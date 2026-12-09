@@ -189,6 +189,8 @@ let grupoAbertoId = "principais";
 let moduloExpandidoCodigo = null;
 let perfilAtual = "todos";
 let BADGES = {};
+const CHAVE_LOCAL_LOGIN = "lovesale_portal_logado";
+let logado = localStorage.getItem(CHAVE_LOCAL_LOGIN) === "1";
 
 function recalcularBadges() {
   BADGES = {};
@@ -299,9 +301,55 @@ function renderTopo() {
           <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0v7l-3 3h18l-3-3zM9 21h6"></path></svg>
         </button>
         <div class="avatar-perfil" title="Perfil: ${labelPerfil(perfilAtual)}">${iniciais}</div>
+        <button type="button" id="botao-sair" class="icone-topo" title="Sair">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg>
+        </button>
       </div>
     </div>
   `;
+}
+
+function renderLogin() {
+  return `
+    <div class="login-tela">
+      <div class="login-card">
+        <img src="assets/love-sale-logo.png" alt="Love Sale" class="login-logo" />
+        <h1>Entrar</h1>
+        <p class="subtitulo">Acesse sua conta Love Sale.</p>
+        <form id="login-form">
+          <label class="login-campo">
+            E-mail
+            <input type="email" required placeholder="voce@exemplo.com" />
+          </label>
+          <label class="login-campo">
+            Senha
+            <input type="password" required placeholder="••••••••" />
+          </label>
+          <button type="submit" class="botao-primario login-entrar">Entrar</button>
+        </form>
+        <p class="login-aviso-demo">Modo demonstração: qualquer e-mail e senha preenchidos entram no protótipo.</p>
+        <div class="login-links">
+          <button type="button" class="link-aviso" data-aviso="Esqueci minha senha: ainda sem tela de demonstração neste protótipo">Esqueci minha senha</button>
+          <button type="button" class="link-aviso" data-aviso="Cadastro: ainda sem tela de demonstração neste protótipo">Ainda não tem uma conta? Cadastre-se</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function ligarEventosLogin() {
+  document.querySelectorAll("[data-aviso]").forEach((el) => {
+    el.addEventListener("click", () => montarAviso(el, el.dataset.aviso));
+  });
+  const form = document.getElementById("login-form");
+  if (form) {
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      logado = true;
+      localStorage.setItem(CHAVE_LOCAL_LOGIN, "1");
+      location.hash = "#/inicio";
+    });
+  }
 }
 
 function renderPromoCards() {
@@ -1178,13 +1226,36 @@ function ligarEventos() {
       renderizar();
     });
   }
+  const botaoSair = document.getElementById("botao-sair");
+  if (botaoSair) {
+    botaoSair.addEventListener("click", () => {
+      logado = false;
+      localStorage.removeItem(CHAVE_LOCAL_LOGIN);
+      location.hash = "#/login";
+    });
+  }
   ligarEventosTestes();
 }
 
 function renderizar() {
-  recalcularBadges();
   const rota = rotaAtual();
   const raiz = document.getElementById("app");
+
+  if (!logado && rota.tipo !== "login") {
+    location.hash = "#/login";
+    return;
+  }
+  if (logado && rota.tipo === "login") {
+    location.hash = "#/inicio";
+    return;
+  }
+  if (rota.tipo === "login") {
+    raiz.innerHTML = renderLogin();
+    ligarEventosLogin();
+    return;
+  }
+
+  recalcularBadges();
   let conteudoPrincipal = "";
   if (rota.tipo === "modulo") conteudoPrincipal = renderModulo(rota.valor);
   else if (rota.tipo === "imovel") conteudoPrincipal = renderImovelDetalhe(rota.valor);
@@ -1217,7 +1288,7 @@ setInterval(() => {
 
 window.addEventListener("hashchange", renderizar);
 window.addEventListener("DOMContentLoaded", async () => {
-  if (!location.hash) location.hash = "#/inicio";
+  if (!location.hash) location.hash = logado ? "#/inicio" : "#/login";
   try { testesCache = JSON.parse(localStorage.getItem(CHAVE_LOCAL_TESTES) || "[]"); } catch {}
   renderizar();
   await carregarTestes();

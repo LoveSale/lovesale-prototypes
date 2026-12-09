@@ -1097,6 +1097,102 @@ body {
 
 .ir-adm-botao svg { width: 20px; height: 20px; }
 
+.login-tela {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--neutro-bg);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(20, 48, 111, 0.12);
+  padding: 36px 32px;
+  text-align: center;
+}
+
+.login-logo {
+  height: 56px;
+  margin-bottom: 18px;
+}
+
+.login-card h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: var(--texto-forte);
+}
+
+.login-card .subtitulo {
+  margin: 0 0 24px;
+  color: var(--texto-apoio);
+  font-size: 14px;
+}
+
+.login-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.login-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-forte);
+}
+
+.login-campo input {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--borda);
+  background: #fbfcfe;
+  color: var(--texto-forte);
+}
+
+.login-entrar {
+  width: 100%;
+  margin-top: 6px;
+  padding: 13px 20px;
+}
+
+.login-aviso-demo {
+  margin: 18px 0 0;
+  padding: 10px 12px;
+  background: #FFF6DE;
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--texto-apoio);
+}
+
+.login-links {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.link-aviso {
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--azul);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 .testes-badge {
   position: absolute;
   top: -6px;
