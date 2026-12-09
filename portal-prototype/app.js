@@ -193,7 +193,7 @@ let perfilAtual = "todos";
 let BADGES = {};
 const CHAVE_LOCAL_LOGIN = "lovesale_portal_logado";
 const CHAVE_LOCAL_USUARIO_NOME = "lovesale_portal_usuario_nome";
-const GOOGLE_CLIENT_ID = "767624694639-n9rpe79ldic3b29f2ssfchn92rumbrjo.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID = "767624694639-l52bv0uk4nchr4p1898nk8i6boao1q1s.apps.googleusercontent.com";
 let logado = localStorage.getItem(CHAVE_LOCAL_LOGIN) === "1";
 let usuarioLogadoNome = localStorage.getItem(CHAVE_LOCAL_USUARIO_NOME) || "Usuário Love Sale";
 
