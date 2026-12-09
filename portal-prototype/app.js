@@ -311,13 +311,20 @@ function renderTopo() {
   `;
 }
 
+let loginMensagem = null;
+let cadastroPerfil = "comprador";
+let recuperacaoEnviada = false;
+
 function renderLogin() {
+  const mensagem = loginMensagem;
+  loginMensagem = null;
   return `
     <div class="login-tela">
       <div class="login-card">
         <img src="assets/love-sale-logo.png" alt="Love Sale" class="login-logo" />
         <h1>Entrar</h1>
         <p class="subtitulo">Acesse sua conta Love Sale.</p>
+        ${mensagem ? `<p class="login-sucesso">${mensagem}</p>` : ""}
         <form id="login-form">
           <p class="login-erro" id="login-erro"></p>
           <label class="login-campo">
@@ -332,8 +339,8 @@ function renderLogin() {
         </form>
         <p class="login-aviso-demo">Modo demonstração: acesso restrito ao usuário e senha de teste.</p>
         <div class="login-links">
-          <button type="button" class="link-aviso" data-aviso="Esqueci minha senha: ainda sem tela de demonstração neste protótipo">Esqueci minha senha</button>
-          <button type="button" class="link-aviso" data-aviso="Cadastro: ainda sem tela de demonstração neste protótipo">Ainda não tem uma conta? Cadastre-se</button>
+          <button type="button" class="link-aviso" id="login-ir-recuperar">Esqueci minha senha</button>
+          <button type="button" class="link-aviso" id="login-ir-cadastro">Ainda não tem uma conta? Cadastre-se</button>
         </div>
       </div>
     </div>
@@ -341,9 +348,6 @@ function renderLogin() {
 }
 
 function ligarEventosLogin() {
-  document.querySelectorAll("[data-aviso]").forEach((el) => {
-    el.addEventListener("click", () => montarAviso(el, el.dataset.aviso));
-  });
   const form = document.getElementById("login-form");
   if (form) {
     form.addEventListener("submit", (e) => {
@@ -359,6 +363,134 @@ function ligarEventosLogin() {
       location.hash = "#/inicio";
     });
   }
+  document.getElementById("login-ir-recuperar")?.addEventListener("click", () => {
+    recuperacaoEnviada = false;
+    location.hash = "#/recuperar-senha";
+  });
+  document.getElementById("login-ir-cadastro")?.addEventListener("click", () => {
+    location.hash = "#/cadastro";
+  });
+}
+
+function renderCadastro() {
+  const mostrarCreci = cadastroPerfil === "corretor";
+  const mostrarCpf = cadastroPerfil === "proprietario" || cadastroPerfil === "comprador";
+  return `
+    <div class="login-tela">
+      <div class="login-card">
+        <img src="assets/love-sale-logo.png" alt="Love Sale" class="login-logo" />
+        <h1>Criar conta</h1>
+        <p class="subtitulo">Cadastre-se para acessar o portal Love Sale.</p>
+        <form id="cadastro-form">
+          <label class="login-campo">
+            Nome completo
+            <input type="text" id="cadastro-nome" required />
+          </label>
+          <label class="login-campo">
+            E-mail
+            <input type="email" id="cadastro-email" required />
+          </label>
+          <label class="login-campo">
+            Senha
+            <input type="password" id="cadastro-senha" required minlength="8" />
+          </label>
+          <label class="login-campo">
+            Telefone
+            <input type="tel" id="cadastro-telefone" required placeholder="(11) 99999-9999" />
+          </label>
+          <label class="login-campo">
+            Perfil
+            <select id="cadastro-perfil">
+              <option value="comprador" ${cadastroPerfil === "comprador" ? "selected" : ""}>Comprador</option>
+              <option value="proprietario" ${cadastroPerfil === "proprietario" ? "selected" : ""}>Proprietário</option>
+              <option value="corretor" ${cadastroPerfil === "corretor" ? "selected" : ""}>Corretor</option>
+            </select>
+          </label>
+          ${mostrarCreci ? `
+          <label class="login-campo">
+            Número do CRECI
+            <input type="text" id="cadastro-creci-numero" required />
+          </label>
+          <label class="login-campo">
+            Estado do CRECI
+            <input type="text" id="cadastro-creci-estado" required placeholder="SP" maxlength="2" />
+          </label>` : ""}
+          ${mostrarCpf ? `
+          <label class="login-campo">
+            CPF/CNPJ
+            <input type="text" id="cadastro-cpf" required />
+          </label>` : ""}
+          <button type="submit" class="botao-primario login-entrar">Cadastrar</button>
+        </form>
+        <p class="login-aviso-demo">Modo demonstração: nenhum cadastro é salvo de verdade neste protótipo.</p>
+        <div class="login-links">
+          <button type="button" class="link-aviso" id="cadastro-ir-login">Já tem uma conta? Entrar</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function ligarEventosCadastro() {
+  const selectPerfil = document.getElementById("cadastro-perfil");
+  if (selectPerfil) {
+    selectPerfil.addEventListener("change", () => {
+      cadastroPerfil = selectPerfil.value;
+      renderizar();
+    });
+  }
+  const form = document.getElementById("cadastro-form");
+  if (form) {
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      loginMensagem = "Cadastro realizado! Faça login para continuar.";
+      location.hash = "#/login";
+    });
+  }
+  document.getElementById("cadastro-ir-login")?.addEventListener("click", () => {
+    location.hash = "#/login";
+  });
+}
+
+function renderRecuperarSenha() {
+  return `
+    <div class="login-tela">
+      <div class="login-card">
+        <img src="assets/love-sale-logo.png" alt="Love Sale" class="login-logo" />
+        <h1>Recuperar senha</h1>
+        ${recuperacaoEnviada ? `
+          <p class="subtitulo">Enviamos instruções de redefinição para o e-mail informado.</p>
+          <p class="login-aviso-demo">Modo demonstração: nenhum e-mail real foi enviado neste protótipo.</p>
+        ` : `
+          <p class="subtitulo">Informe seu e-mail para receber instruções de redefinição de senha.</p>
+          <form id="recuperar-form">
+            <label class="login-campo">
+              E-mail
+              <input type="email" id="recuperar-email" required />
+            </label>
+            <button type="submit" class="botao-primario login-entrar">Enviar instruções</button>
+          </form>
+        `}
+        <div class="login-links">
+          <button type="button" class="link-aviso" id="recuperar-ir-login">Voltar para o login</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function ligarEventosRecuperarSenha() {
+  const form = document.getElementById("recuperar-form");
+  if (form) {
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      recuperacaoEnviada = true;
+      renderizar();
+    });
+  }
+  document.getElementById("recuperar-ir-login")?.addEventListener("click", () => {
+    location.hash = "#/login";
+  });
 }
 
 function renderPromoCards() {
@@ -1246,21 +1378,33 @@ function ligarEventos() {
   ligarEventosTestes();
 }
 
+const ROTAS_PUBLICAS = ["login", "cadastro", "recuperar-senha"];
+
 function renderizar() {
   const rota = rotaAtual();
   const raiz = document.getElementById("app");
 
-  if (!logado && rota.tipo !== "login") {
+  if (!logado && !ROTAS_PUBLICAS.includes(rota.tipo)) {
     location.hash = "#/login";
     return;
   }
-  if (logado && rota.tipo === "login") {
+  if (logado && ROTAS_PUBLICAS.includes(rota.tipo)) {
     location.hash = "#/inicio";
     return;
   }
   if (rota.tipo === "login") {
     raiz.innerHTML = renderLogin();
     ligarEventosLogin();
+    return;
+  }
+  if (rota.tipo === "cadastro") {
+    raiz.innerHTML = renderCadastro();
+    ligarEventosCadastro();
+    return;
+  }
+  if (rota.tipo === "recuperar-senha") {
+    raiz.innerHTML = renderRecuperarSenha();
+    ligarEventosRecuperarSenha();
     return;
   }
 

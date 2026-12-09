@@ -1182,6 +1182,27 @@ body {
   color: var(--texto-apoio);
 }
 
+.login-sucesso {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: var(--verde-bg);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--verde);
+}
+
+.login-card select {
+  width: 100%;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--borda);
+  background: #fbfcfe;
+  color: var(--texto-forte);
+}
+
 .login-links {
   margin-top: 16px;
   display: flex;
