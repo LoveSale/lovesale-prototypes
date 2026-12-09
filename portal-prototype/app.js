@@ -1,4 +1,6 @@
 const GESTOR_PROTOTIPO_URL = "https://lovesale-gestor-prototype.vercel.app";
+const LOGIN_USUARIO_DEMO = "Armando";
+const LOGIN_SENHA_DEMO = "Amor121212";
 
 const ICONES = {
   documento: '<path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"></path>',
@@ -317,17 +319,18 @@ function renderLogin() {
         <h1>Entrar</h1>
         <p class="subtitulo">Acesse sua conta Love Sale.</p>
         <form id="login-form">
+          <p class="login-erro" id="login-erro"></p>
           <label class="login-campo">
-            E-mail
-            <input type="email" required placeholder="voce@exemplo.com" />
+            Usuário
+            <input type="text" id="login-usuario" required placeholder="Usuário" autocomplete="username" />
           </label>
           <label class="login-campo">
             Senha
-            <input type="password" required placeholder="••••••••" />
+            <input type="password" id="login-senha" required placeholder="••••••••" autocomplete="current-password" />
           </label>
           <button type="submit" class="botao-primario login-entrar">Entrar</button>
         </form>
-        <p class="login-aviso-demo">Modo demonstração: qualquer e-mail e senha preenchidos entram no protótipo.</p>
+        <p class="login-aviso-demo">Modo demonstração: acesso restrito ao usuário e senha de teste.</p>
         <div class="login-links">
           <button type="button" class="link-aviso" data-aviso="Esqueci minha senha: ainda sem tela de demonstração neste protótipo">Esqueci minha senha</button>
           <button type="button" class="link-aviso" data-aviso="Cadastro: ainda sem tela de demonstração neste protótipo">Ainda não tem uma conta? Cadastre-se</button>
@@ -345,6 +348,12 @@ function ligarEventosLogin() {
   if (form) {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      const usuario = document.getElementById("login-usuario").value.trim();
+      const senha = document.getElementById("login-senha").value;
+      if (usuario !== LOGIN_USUARIO_DEMO || senha !== LOGIN_SENHA_DEMO) {
+        document.getElementById("login-erro").textContent = "Usuário ou senha incorretos.";
+        return;
+      }
       logado = true;
       localStorage.setItem(CHAVE_LOCAL_LOGIN, "1");
       location.hash = "#/inicio";
