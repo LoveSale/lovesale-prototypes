@@ -192,7 +192,10 @@ let moduloExpandidoCodigo = null;
 let perfilAtual = "todos";
 let BADGES = {};
 const CHAVE_LOCAL_LOGIN = "lovesale_portal_logado";
+const CHAVE_LOCAL_USUARIO_NOME = "lovesale_portal_usuario_nome";
+const GOOGLE_CLIENT_ID = "767624694639-n9rpe79ldic3b29f2ssfchn92rumbrjo.apps.googleusercontent.com";
 let logado = localStorage.getItem(CHAVE_LOCAL_LOGIN) === "1";
+let usuarioLogadoNome = localStorage.getItem(CHAVE_LOCAL_USUARIO_NOME) || "Usuário Love Sale";
 
 function recalcularBadges() {
   BADGES = {};
@@ -281,7 +284,7 @@ function renderCabecalho({ kicker, titulo, subtitulo }) {
         <div class="cab-dir">
           <span class="protegida">👤 Perfil: ${labelPerfil(perfilAtual)}</span>
           <div class="gestor">
-            <strong>Usuário Love Sale</strong>
+            <strong>${usuarioLogadoNome}</strong>
             <span id="relogio">${formatarAgora()}</span>
           </div>
         </div>
@@ -337,6 +340,8 @@ function renderLogin() {
           </label>
           <button type="submit" class="botao-primario login-entrar">Entrar</button>
         </form>
+        <div class="login-divisor"><span>ou</span></div>
+        <div id="google-signin-button" class="google-signin-container"></div>
         <p class="login-aviso-demo">Modo demonstração: acesso restrito ao usuário e senha de teste.</p>
         <div class="login-links">
           <button type="button" class="link-aviso" id="login-ir-recuperar">Esqueci minha senha</button>
@@ -359,7 +364,9 @@ function ligarEventosLogin() {
         return;
       }
       logado = true;
+      usuarioLogadoNome = "Usuário Love Sale";
       localStorage.setItem(CHAVE_LOCAL_LOGIN, "1");
+      localStorage.setItem(CHAVE_LOCAL_USUARIO_NOME, usuarioLogadoNome);
       location.hash = "#/inicio";
     });
   }
@@ -370,6 +377,33 @@ function ligarEventosLogin() {
   document.getElementById("login-ir-cadastro")?.addEventListener("click", () => {
     location.hash = "#/cadastro";
   });
+  iniciarGoogleSignIn();
+}
+
+function iniciarGoogleSignIn(tentativas = 20) {
+  const container = document.getElementById("google-signin-button");
+  if (!container) return;
+  if (!(window.google && window.google.accounts && window.google.accounts.id)) {
+    if (tentativas > 0) setTimeout(() => iniciarGoogleSignIn(tentativas - 1), 150);
+    return;
+  }
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: aoReceberCredencialGoogle });
+  google.accounts.id.renderButton(container, { theme: "outline", size: "large", width: 336, text: "continue_with" });
+}
+
+function aoReceberCredencialGoogle(resposta) {
+  let payload;
+  try {
+    payload = JSON.parse(atob(resposta.credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+  } catch {
+    document.getElementById("login-erro").textContent = "Não foi possível entrar com o Google.";
+    return;
+  }
+  logado = true;
+  usuarioLogadoNome = payload.name || payload.email || "Usuário Love Sale";
+  localStorage.setItem(CHAVE_LOCAL_LOGIN, "1");
+  localStorage.setItem(CHAVE_LOCAL_USUARIO_NOME, usuarioLogadoNome);
+  location.hash = "#/inicio";
 }
 
 function renderCadastro() {
@@ -1371,7 +1405,12 @@ function ligarEventos() {
   if (botaoSair) {
     botaoSair.addEventListener("click", () => {
       logado = false;
+      usuarioLogadoNome = "Usuário Love Sale";
       localStorage.removeItem(CHAVE_LOCAL_LOGIN);
+      localStorage.removeItem(CHAVE_LOCAL_USUARIO_NOME);
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        google.accounts.id.disableAutoSelect();
+      }
       location.hash = "#/login";
     });
   }
