@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <!-- Starter · visão do usuário do módulo. Mesma ordem de scripts dos cadastros oficiais.
+       scripts/criar-modulo.mjs ajusta os caminhos ao copiar para app/dashboard/<modulo>/ e remove as linhas STARTER. -->
+  <link rel="icon" href="../../../../public/assets/love-sale-logo.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Love Sale · Módulo Exemplo</title>
+  <!-- Design Kit Love Sale: um único arquivo de estilo para todos os módulos -->
+  <link rel="stylesheet" href="../../../../styles/kit/kit.css">
+  <link rel="stylesheet" href="../../../../prototipo/testes.css">
+  <link rel="stylesheet" href="../../../../prototipo/prototipo.css"> <!-- PROTÓTIPO -->
+</head>
+<body data-testes="exemplo">
+  <div id="app"></div>
+  <div id="modal" hidden></div>
+  <div id="toast" role="status" hidden></div>
+
+  <!-- Kit (igual em todos os módulos) -->
+  <script src="../../../../lib/modulos.js"></script>
+  <script src="../../../lib/catalogo-starter.js"></script> <!-- STARTER -->
+  <script src="../../../../lib/kit/ls-base.js"></script>
+  <script src="../../../../lib/kit/ls-campos.js"></script>
+  <script src="../../../../lib/kit/ls-cadastro.js"></script>
+  <script src="../../../../lib/kit/ls-api.js"></script>
+  <script src="../../../../prototipo/prototipo.js"></script> <!-- PROTÓTIPO -->
+
+  <!-- Módulo (visão do usuário): especificação, validação, regras e telas -->
+  <script src="../../../components/dashboard/exemplo/dados.js"></script>
+  <script src="../../../lib/validation/exemplo.js"></script>
+  <script src="../../../lib/api/exemplo.js"></script>
+  <script src="../../../components/dashboard/exemplo/app.js"></script>
+
+  <!-- Botão de Testes do gestor (depois do app.js) -->
+  <script src="../../../../prototipo/versoes-testes.js"></script>
+  <script src="../../../../prototipo/dados-testes.js"></script>
+  <script src="../../../../prototipo/sincronia-testes.js"></script>
+  <script src="../../../../prototipo/edicao-testes.js"></script>
+  <script src="../../../../prototipo/botao-testes.js"></script>
+</body>
+</html>

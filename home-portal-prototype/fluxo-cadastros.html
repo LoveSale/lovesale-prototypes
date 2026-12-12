@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- Quadro do fluxo dos 7 cadastros: raias em cima, dependências fora do escopo embaixo.
+     Conteúdo: components/fluxo-cadastros/dados.js · desenho e cliques: components/fluxo-cadastros/app.js -->
+<html lang="pt-BR">
+<head>
+  <link rel="icon" href="public/assets/love-sale-logo.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Love Sale · Fluxo dos cadastros</title>
+  <link rel="stylesheet" href="styles/kit/kit.css">
+  <link rel="stylesheet" href="components/fluxo-cadastros/estilo.css">
+</head>
+<body>
+  <div class="principal cheia fx-tela">
+    <header class="topo">
+      <div class="faixa"></div>
+      <div class="topo-in">
+        <a class="voltar-seta fx-voltar" href="index.html">← Home</a>
+        <a href="index.html"><img src="public/assets/logo-h.png" alt="Love Sale · voltar ao início" class="logo"></a>
+        <div class="sep"></div>
+        <div class="tit">
+          <h1>Fluxo dos cadastros</h1>
+          <div class="trilha">Onde cada cadastro trava, quem libera e do que depende</div>
+        </div>
+      </div>
+      <nav class="fx-filtros" id="fx-filtros" aria-label="Escolher a role"></nav>
+    </header>
+    <main class="fx-pagina">
+      <div class="fx-board" id="fx-board">
+        <div class="fx-quadro" id="fx-quadro"></div>
+      </div>
+      <div class="fx-barra">
+        <div class="fx-legenda" id="fx-legenda"></div>
+        <div class="fx-zoom" id="fx-zoom" role="group" aria-label="Zoom do quadro"></div>
+      </div>
+    </main>
+  </div>
+  <div id="modal" hidden></div>
+  <script src="lib/modulos.js"></script>
+  <script src="lib/kit/ls-base.js"></script>
+  <script src="components/fluxo-cadastros/dados.js"></script>
+  <script src="components/fluxo-cadastros/app.js"></script>
+</body>
+</html>

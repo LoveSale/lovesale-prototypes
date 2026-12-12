@@ -1,0 +1,7 @@
+/* Menu da conta na Home. Os componentes (menu-conta, diversos) e a Poppins vêm de styles/kit/kit.css. */
+
+.home-conta {
+  position: relative;
+  z-index: 3;
+  font-family: var(--ls-fonte);
+}

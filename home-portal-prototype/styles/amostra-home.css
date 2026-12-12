@@ -1,0 +1,118 @@
+/* Love Sale · Design Kit · moldura da amostra da Home (app/kit/home.html).
+   Só a moldura: as peças vêm clonadas de index.html e usam o CSS real da Home (landing.css e conta.css). */
+html,
+body {
+  overflow: hidden;
+}
+
+body {
+  background: var(--ls-branco);
+  padding: 0;
+}
+
+.amostra {
+  display: grid;
+  gap: 18px;
+  padding: 0 2px 4px;
+}
+
+.amostra-tit {
+  margin: 0 0 6px;
+  color: var(--ls-azul);
+  font-family: var(--ls-fonte);
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-titulo);
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.amostra-caixa {
+  overflow: hidden;
+  background: var(--ls-branco);
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio-nav);
+}
+
+.amostra-linha {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.amostra-hero {
+  padding: 24px 20px;
+  background: var(--ls-fundo-2);
+}
+
+/* O iframe tem menos de 1180 px: aqui valem as regras de PC da Home, como em index.html. */
+.amostra .landing-topbar {
+  flex-wrap: nowrap;
+}
+
+.amostra .landing-sidebar {
+  position: static;
+  width: 220px;
+  height: auto;
+  flex: 0 0 220px;
+  overflow: visible;
+  border-right: 1px solid var(--ls-borda-2);
+  border-bottom: 0;
+}
+
+.amostra .landing-brand {
+  min-height: 92px;
+  justify-content: center;
+}
+
+.amostra .landing-nav {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  padding-right: 0;
+}
+
+.amostra .nav-group {
+  grid-column: auto;
+}
+
+.amostra .nav-group[open] .nav-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 6px 0 0 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--ls-azul-borda);
+}
+
+.amostra .sidebar-quote {
+  margin-top: 0;
+}
+
+.amostra .values {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.amostra .value-card:not(:last-child)::after {
+  display: block;
+}
+
+.amostra .landing-footer {
+  grid-template-columns: auto 1fr auto;
+  justify-items: stretch;
+  text-align: left;
+}
+
+.amostra .home-cadastros {
+  max-width: 420px;
+  padding: 14px;
+}
+
+/* Peça que ocupa o resto da linha (hero ao lado do menu). */
+.amostra-caixa.cresce {
+  flex: 1 1 auto;
+}
+
+.amostra-legenda {
+  margin: 10px 14px;
+}

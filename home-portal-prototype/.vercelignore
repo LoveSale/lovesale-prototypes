@@ -1,0 +1,13 @@
+# Arquivos que não vão para o site na Vercel (a Vercel não usa o .gitignore).
+# Documentação interna, relatórios locais, credenciais e ferramentas de desenvolvimento.
+docs/
+.docs/
+*.md
+.artifacts/
+.artifacts-*.log
+*.log
+.env*
+.vercel/
+node_modules/
+tests/
+scripts/

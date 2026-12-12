@@ -1,0 +1,100 @@
+/* Love Sale · Design Kit · tabela de escolhas por linha (vinda de Líderes de Vendas):
+   canais "Usa hoje / Já usou", especialidades "Conheço / Preferida" e notas de 1 a 5.
+   Mesmo visual da tabela de preços aprovada (bordas, cabeçalho azul-claro, linhas de 44 px). */
+.esc-wrap {
+  overflow-x: auto;
+  width: 100%;
+}
+.esc-tab {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--ls-borda-2);
+  border-radius: var(--ls-raio-nav);
+  background: var(--ls-branco);
+  overflow: hidden;
+  font-size: var(--ls-fonte-compacta);
+}
+.esc-tab th {
+  background: var(--ls-fundo);
+  color: var(--ls-azul);
+  text-align: left;
+  padding: 10px 12px;
+  font-size: var(--ls-fonte-pequena);
+  border-bottom: 1px solid var(--ls-borda-2);
+}
+.esc-tab td {
+  padding: 8px 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--ls-borda);
+  min-height: 44px;
+}
+.esc-tab tr:last-child td {
+  border-bottom: 0;
+}
+.esc-tab tr.on td {
+  background: var(--ls-fundo-2);
+}
+.esc-tab td b {
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-texto-forte);
+}
+.esc-tab td small {
+  display: block;
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-pequena);
+  line-height: 1.4;
+}
+.esc-tab .esc-col {
+  width: 110px;
+  text-align: center;
+}
+.esc-ck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.esc-ck input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ls-azul);
+  cursor: pointer;
+  margin: 0;
+}
+.esc-tab .esc-nota-cab {
+  width: 300px;
+}
+.esc-notas-bt {
+  display: flex;
+  gap: 8px;
+}
+.esc-nota {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  font-weight: var(--ls-peso-titulo);
+  font-size: var(--ls-fonte-corpo);
+}
+.campo.tem-erro .esc-tab {
+  border-color: var(--ls-vermelho);
+}
+@media (max-width: 700px) {
+  .esc-tab .esc-col {
+    width: 64px;
+  }
+  .esc-tab .esc-nota-cab {
+    width: auto;
+  }
+  .esc-notas-bt {
+    gap: 4px;
+  }
+  .esc-nota {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+  }
+}

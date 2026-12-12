@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <!-- Amostra da Home para o Design Kit: as peças são clonadas de index.html (components/kit/amostra-home.js),
+       com o CSS real da Home. Para mudar uma peça, mude index.html; esta página acompanha sozinha. -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Amostra · Home institucional</title>
+    <link rel="stylesheet" href="../../styles/kit/kit.css" />
+    <link rel="stylesheet" href="../../styles/home/landing.css" />
+    <link rel="stylesheet" href="../../styles/home/conta.css" />
+    <link rel="stylesheet" href="../../styles/amostra-home.css" />
+    <script src="../../lib/modulos.js" defer></script>
+    <script src="../../lib/kit/ls-base.js" defer></script>
+    <script src="../../lib/kit/ls-cadastro.js" defer></script>
+    <script src="../../components/kit/amostra-home.js" defer></script>
+  </head>
+  <body>
+    <div class="amostra landing-pecas">
+      <section>
+        <p class="amostra-tit">Barra superior (.landing-topbar · .tool3d · .top-link · .top-button)</p>
+        <div class="amostra-caixa" data-peca=".landing-topbar"></div>
+      </section>
+
+      <section>
+        <p class="amostra-tit">Menu lateral (.landing-sidebar · .nav-link.active · .nav-group aberto · .sidebar-quote)</p>
+        <div class="amostra-linha">
+          <div class="amostra-caixa" data-peca=".landing-sidebar"></div>
+          <div class="amostra-caixa cresce">
+            <div data-peca=".hero-content" data-classe="amostra-hero"></div>
+            <p class="amostra-tit amostra-legenda">Títulos e cartões do hero (.hero-tagline · .hero-quote · .action-card · .mini-card)</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="amostra-tit">Diferenciais (.values · .values-texto · .value-card)</p>
+        <div class="amostra-caixa" data-peca=".values"></div>
+      </section>
+
+      <section>
+        <p class="amostra-tit">Seletor do Cadastre-se (.home-cadastros, dentro do pop-up do kit)</p>
+        <div class="amostra-caixa" data-cadastros></div>
+      </section>
+
+      <section>
+        <p class="amostra-tit">Rodapé (.landing-footer · .footer-links · .footer-social)</p>
+        <div class="amostra-caixa" data-peca=".landing-footer"></div>
+      </section>
+    </div>
+  </body>
+</html>

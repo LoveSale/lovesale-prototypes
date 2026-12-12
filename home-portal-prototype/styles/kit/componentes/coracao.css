@@ -1,0 +1,134 @@
+/* Love Sale · Design Kit · Mensagem do fundador no coração e escolha logo depois (antes eram estilos soltos no HTML de Advogados; mesmo visual).
+   Usar em todos os módulos depois da aprovação (ex.: LS-0113/LS-0114 em Advogados, LS-0321 em Fotógrafos). */
+.cor-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.cor-logo {
+  width: 190px;
+  height: auto;
+  position: relative;
+  z-index: 2;
+  margin-bottom: -6px;
+}
+.cor-area {
+  position: relative;
+  width: min(680px, 94vw);
+  aspect-ratio: 680/620;
+}
+.cor-area > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cor-txt {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 25%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 7px;
+}
+.cor-tit {
+  font-size: var(--ls-fonte-titulo-p);
+  font-weight: var(--ls-peso-titulo);
+  color: var(--ls-vermelho);
+  line-height: 1.2;
+  white-space: pre-line;
+}
+.cor-traco {
+  width: 48px;
+  height: 3px;
+  background: var(--ls-amarelo);
+  border-radius: var(--ls-raio-micro);
+}
+.cor-l {
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-azul);
+  line-height: 1.42;
+}
+.cor-ass {
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-texto-2);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+.cor-ass b {
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-corpo);
+  font-style: italic;
+}
+.cor-ass b.cor-cargo {
+  color: var(--ls-vermelho);
+  font-size: var(--ls-fonte-micro);
+  letter-spacing: 0.12em;
+  font-style: normal;
+}
+.cor-pe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: -14px;
+  position: relative;
+  z-index: 2;
+}
+.cor-pe .btn {
+  min-width: 240px;
+}
+.cor-cod {
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-branco);
+}
+#modal.modal-coracao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#modal.modal-coracao > .cor-box,
+#modal.modal-coracao > .lsmsg {
+  position: relative;
+  z-index: 2;
+}
+.esc-ops {
+  width: 100%;
+  background: var(--ls-azul-claro-2);
+  border-radius: var(--ls-raio-gg);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.esc-op {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: var(--ls-branco);
+  border: 2px solid var(--ls-azul);
+  border-radius: var(--ls-raio-m);
+  padding: 16px 18px;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  color: var(--ls-texto);
+}
+.esc-op:hover {
+  background: var(--ls-azul-claro);
+}
+.esc-op span {
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: var(--ls-raio-circulo);
+  border: 2.5px solid var(--ls-azul);
+}
+.esc-op b {
+  font-size: var(--ls-fonte-subtitulo-p);
+  line-height: 1.3;
+}

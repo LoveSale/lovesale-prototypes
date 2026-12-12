@@ -1,0 +1,87 @@
+/* Catálogo dos cadastros do portal, usado pelo navegador e pelos scripts Node.
+   dependeDe: módulos que precisam carregar ANTES (define a ordem dos scripts na ADM; não aceita ciclo).
+   integraCom: módulos usados só em tempo de execução, se estiverem na página (pode haver ciclo; sempre via função,
+   ex.: const L = () => window.ApiLideres || null). Toda referência a outro módulo precisa estar em um dos dois
+   (tests/dependencias-modulos.test.cjs). */
+(() => {
+  'use strict';
+
+  const lista = [
+    {
+      codigo: 'advogados',
+      nome: 'Advogados',
+      sigla: 'ADV',
+      ns: 'ls-advogados-v2',
+      scripts: ['documentos-exemplo']
+    },
+    {
+      codigo: 'correspondentes',
+      nome: 'Correspondentes Bancários',
+      sigla: 'COR',
+      ns: 'ls-correspondentes-v2'
+    },
+    {
+      codigo: 'fotografos',
+      nome: 'Fotógrafos',
+      sigla: 'FOT',
+      ns: 'ls-fotografos-v1',
+      scripts: ['precos', 'portfolio', 'contrato', 'documentos-exemplo'],
+      integraCom: ['lideres']
+    },
+    {
+      codigo: 'investidores',
+      nome: 'Investidores de Leilão',
+      sigla: 'INV',
+      ns: 'ls-investidores-v1',
+      scripts: ['termo'],
+      dependeDe: ['correspondentes', 'corretores', 'lideres'],
+      conviteDaRede: true
+    },
+    {
+      codigo: 'locatarios',
+      nome: 'Locatários',
+      sigla: 'LOC',
+      ns: 'ls-locatarios-v1',
+      scripts: ['campos', 'termos', 'mensagens'],
+      dependeDe: ['correspondentes', 'corretores'],
+      integraCom: ['lideres'],
+      conviteDaRede: true
+    },
+    {
+      codigo: 'lideres',
+      nome: 'Líderes de Vendas',
+      sigla: 'LID',
+      ns: 'ls-lideres-v1',
+      scripts: ['campos'],
+      dependeDe: ['correspondentes', 'corretores']
+    },
+    {
+      codigo: 'corretores',
+      nome: 'Corretores',
+      sigla: 'CRT',
+      ns: 'ls-corretores-v1',
+      scripts: ['campos'],
+      dependeDe: ['correspondentes'],
+      integraCom: ['lideres'],
+      conviteDaRede: true
+    }
+  ].map(item => Object.freeze({
+    ...item,
+    conviteDaRede: item.conviteDaRede === true,
+    scripts: Object.freeze(item.scripts || []),
+    dependeDe: Object.freeze(item.dependeDe || []),
+    integraCom: Object.freeze(item.integraCom || []),
+    caminho: 'app/dashboard/' + item.codigo + '/index.html'
+  }));
+  const porCodigo = new Map(lista.map(item => [item.codigo, item]));
+  const catalogo = Object.freeze({
+    lista: Object.freeze(lista),
+    obter: codigo => porCodigo.get(codigo)
+  });
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = catalogo;
+  else {
+    window.LS = window.LS || {};
+    window.LS.modulos = catalogo;
+  }
+})();

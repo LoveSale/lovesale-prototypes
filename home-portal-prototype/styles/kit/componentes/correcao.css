@@ -1,0 +1,88 @@
+/* Love Sale · Design Kit · Tela de Correção Focada (LS.ui.correcaoFocada): motivo da ADM, documentos recusados e etapas a corrigir. */
+.cf-banner {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 18px 22px;
+  border-radius: var(--ls-raio-g);
+  background: var(--ls-vermelho-alerta);
+  color: var(--ls-branco);
+}
+.cf-banner svg {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cf-banner > div {
+  min-width: 0;
+}
+.cf-banner small {
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-titulo);
+  letter-spacing: 0.1em;
+}
+.cf-banner h2 {
+  margin: 2px 0 6px;
+  font-size: var(--ls-fonte-titulo);
+}
+.cf-banner p {
+  margin: 0;
+  font-size: var(--ls-fonte-media);
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.cf-doc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--ls-vermelho);
+  border-radius: var(--ls-raio-m);
+}
+.cf-doc.ok {
+  border-color: var(--ls-verde);
+}
+.cf-doc-motivo {
+  padding: 9px 12px;
+  border-radius: var(--ls-raio);
+  background: var(--ls-vermelho-claro);
+  color: var(--ls-vermelho-alerta);
+  font-size: var(--ls-fonte-compacta);
+  overflow-wrap: anywhere;
+}
+.cf-doc.ok .cf-doc-motivo {
+  background: var(--ls-verde-claro);
+  color: var(--ls-verde-texto);
+}
+.cf-doc-motivo small {
+  display: block;
+  margin-top: 2px;
+}
+.cf-etapas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 12px;
+}
+.cf-etapas .rs-bloco {
+  margin-top: 0;
+}
+.cf-pendencias {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-compacta);
+}
+.cf-resumo {
+  padding: 4px 0;
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-medio);
+}

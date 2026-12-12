@@ -1,0 +1,165 @@
+/* Love Sale · Design Kit · Base: reset, corpo da página, links e animações.
+   Classes iguais às de Advogados/Fotógrafos (não renomear). Cores: tokens.css. */
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  font-family: var(--ls-fonte);
+  color: var(--ls-texto);
+  background: var(--ls-fundo);
+  font-size: var(--ls-fonte-corpo);
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+button {
+  color: var(--ls-texto);
+}
+#app {
+  display: flex;
+  min-height: 100vh;
+  flex-wrap: wrap;
+}
+.kicker {
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-forte);
+  letter-spacing: 0.08em;
+  color: var(--ls-vermelho-texto);
+}
+.vazio-t {
+  text-align: center;
+  color: var(--ls-texto-suave);
+  padding: 28px !important;
+}
+.mp {
+  margin: 0;
+  color: var(--ls-texto-2);
+  line-height: 1.55;
+}
+.w100 {
+  width: 100%;
+}
+.num {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--ls-raio-circulo);
+  background: var(--ls-vermelho);
+  color: var(--ls-branco);
+  font-weight: var(--ls-peso-titulo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.link {
+  border: 0;
+  background: none;
+  color: var(--ls-azul);
+  font-weight: var(--ls-peso-forte);
+  cursor: pointer;
+  padding: 4px;
+  font-size: inherit;
+  text-decoration: underline;
+}
+.centro {
+  text-align: center;
+}
+.sp-ico {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--ls-raio-gg);
+  background: var(--ls-apoio-vermelho-fundo-1);
+  border: 2px solid var(--ls-vermelho);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lk {
+  color: var(--ls-azul);
+  font-weight: var(--ls-peso-titulo);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lk:hover {
+  color: var(--ls-vermelho);
+}
+.vazio-g {
+  text-align: center;
+  color: var(--ls-texto-suave);
+  padding: 28px !important;
+}
+.treme {
+  animation: treme 0.45s;
+}
+@keyframes treme {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@keyframes pulsa-foco {
+  0%,
+  100% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--ls-amarelo) 75%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--ls-amarelo) 35%, transparent);
+  }
+}
+@keyframes rs-guia-pulso {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+@keyframes um-balanca {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  75% {
+    transform: rotate(-14deg);
+  }
+  85% {
+    transform: rotate(12deg);
+  }
+  92% {
+    transform: rotate(-6deg);
+  }
+}
+/* Utilitários do kit (11/12/2026): substituem estilos inline repetidos nos módulos. */
+.conteudo-centro {
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+}
+.campo-cheio {
+  grid-column: 1/-1;
+}
+.texto-esq {
+  text-align: left;
+}
+.quebra-tudo {
+  word-break: break-all;
+}
+.sep-topo {
+  margin-top: 12px;
+}

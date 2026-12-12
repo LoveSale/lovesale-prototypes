@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Love Sale · Dashboard ADM</title>
+    <link rel="icon" href="../public/assets/love-sale-logo.png" />
+    <link rel="stylesheet" href="../styles/kit/kit.css" />
+    <link rel="stylesheet" href="estilo-adm.css" />
+    <link rel="stylesheet" href="../prototipo/testes.css" />
+    <link rel="stylesheet" href="../prototipo/prototipo.css" />
+    <script src="../lib/modulos.js" defer></script>
+    <script src="../lib/kit/ls-base.js" defer></script>
+    <script src="../lib/kit/ls-campos.js" defer></script>
+    <script src="../lib/kit/ls-cadastro.js" defer></script>
+    <script src="../lib/kit/ls-api.js" defer></script>
+    <script src="../lib/auth/sha256.js" defer></script>
+    <script src="../lib/auth/sessao.js" defer></script>
+    <script src="../prototipo/prototipo.js" defer></script>
+    <!-- Início dos dados de cadastro -->
+    <script src="../components/dashboard/advogados/dados.js" defer></script>
+    <script src="../components/dashboard/advogados/documentos-exemplo.js" defer></script>
+    <script src="../lib/validation/advogados.js" defer></script>
+    <script src="../lib/api/advogados.js" defer></script>
+    <script src="../components/dashboard/correspondentes/dados.js" defer></script>
+    <script src="../lib/validation/correspondentes.js" defer></script>
+    <script src="../lib/api/correspondentes.js" defer></script>
+    <script src="../components/dashboard/fotografos/dados.js" defer></script>
+    <script src="../components/dashboard/fotografos/precos.js" defer></script>
+    <script src="../components/dashboard/fotografos/portfolio.js" defer></script>
+    <script src="../components/dashboard/fotografos/contrato.js" defer></script>
+    <script src="../components/dashboard/fotografos/documentos-exemplo.js" defer></script>
+    <script src="../lib/validation/fotografos.js" defer></script>
+    <script src="../lib/api/fotografos.js" defer></script>
+    <script src="../components/dashboard/corretores/dados.js" defer></script>
+    <script src="../components/dashboard/corretores/campos.js" defer></script>
+    <script src="../lib/validation/corretores.js" defer></script>
+    <script src="../lib/api/corretores.js" defer></script>
+    <script src="../components/dashboard/lideres/dados.js" defer></script>
+    <script src="../components/dashboard/lideres/campos.js" defer></script>
+    <script src="../lib/validation/lideres.js" defer></script>
+    <script src="../lib/api/lideres.js" defer></script>
+    <script src="../components/dashboard/investidores/dados.js" defer></script>
+    <script src="../components/dashboard/investidores/termo.js" defer></script>
+    <script src="../lib/validation/investidores.js" defer></script>
+    <script src="../lib/api/investidores.js" defer></script>
+    <script src="../components/dashboard/locatarios/dados.js" defer></script>
+    <script src="../components/dashboard/locatarios/campos.js" defer></script>
+    <script src="../components/dashboard/locatarios/termos.js" defer></script>
+    <script src="../components/dashboard/locatarios/mensagens.js" defer></script>
+    <script src="../lib/validation/locatarios.js" defer></script>
+    <script src="../lib/api/locatarios.js" defer></script>
+    <!-- Fim dos dados de cadastro -->
+
+  <!-- Visão de administrador (provisória) -->
+    <script src="../components/dashboard/pendencias.js" defer></script>
+    <script src="componentes-adm.js" defer></script>
+    <script src="moldura.js" defer></script>
+    <script src="app-adm.js" defer></script>
+    <!-- Início das visões de cadastro -->
+    <script src="modulos/advogados.js" defer></script>
+    <script src="modulos/correspondentes.js" defer></script>
+    <script src="modulos/fotografos.js" defer></script>
+    <script src="modulos/investidores.js" defer></script>
+    <script src="modulos/locatarios.js" defer></script>
+    <script src="modulos/lideres.js" defer></script>
+    <script src="modulos/corretores.js" defer></script>
+    <!-- Fim das visões de cadastro -->
+    <script src="../prototipo/versoes-testes.js" defer></script>
+    <script src="../prototipo/dados-testes.js" defer></script>
+    <script src="../prototipo/sincronia-testes.js" defer></script>
+    <script src="../prototipo/sincronia-cadastros.js" defer></script>
+    <script src="../prototipo/edicao-testes.js" defer></script>
+    <script src="../prototipo/botao-testes.js" defer></script>
+  </head>
+  <body data-testes="adm">
+    <div id="app"></div>
+    <div id="modal" hidden></div>
+    <div id="toast" role="status" hidden></div>
+    <noscript><p>Ative o JavaScript para acessar o Dashboard ADM. <a href="../index.html">Voltar para a Home</a></p></noscript>
+  </body>
+</html>

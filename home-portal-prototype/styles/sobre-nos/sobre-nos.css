@@ -1,0 +1,173 @@
+/* Sobre Nós · composição institucional com elementos e tokens do Design Kit. */
+.sobre-icone svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sobre-conteudo {
+  gap: 24px;
+}
+
+.sobre-hero {
+  display: flex;
+  align-items: center;
+  min-height: 290px;
+  padding: clamp(28px, 5vw, 64px);
+  border-radius: var(--ls-raio-g);
+  background:
+    linear-gradient(90deg, var(--ls-azul-escuro) 24%, color-mix(in srgb, var(--ls-azul-escuro) 92%, transparent) 48%, transparent 100%),
+    var(--ls-azul-escuro) url('../../public/assets/landing-house.png') center 54% / cover no-repeat;
+  color: var(--ls-branco);
+}
+
+.sobre-hero-texto {
+  max-width: 590px;
+}
+
+.sobre-hero .kicker {
+  margin: 0 0 16px;
+  color: var(--ls-amarelo);
+  letter-spacing: .16em;
+}
+
+.sobre-hero h1 {
+  margin: 0 0 16px;
+  font-size: clamp(var(--ls-fonte-display-p), 5vw, var(--ls-fonte-display-gg));
+  line-height: 1.08;
+  letter-spacing: -.045em;
+}
+
+.sobre-subtitulo {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--ls-azul-claro);
+  font-size: clamp(var(--ls-fonte-media), 1.5vw, var(--ls-fonte-titulo-p));
+  line-height: 1.65;
+}
+
+.sobre-intro {
+  margin: 0;
+  padding: 20px clamp(20px, 3vw, 36px);
+  border: 1px solid var(--ls-azul-borda);
+  border-left: 4px solid var(--ls-vermelho);
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul-escuro);
+  font-size: clamp(var(--ls-fonte-media), 1.5vw, var(--ls-fonte-subtitulo-p));
+  line-height: 1.65;
+}
+
+.sobre-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.13fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.sobre-cartao {
+  padding: 24px;
+  border: 1px solid var(--ls-borda);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--ls-azul-escuro) 6%, transparent);
+}
+
+.sobre-icone {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--ls-raio-m);
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul);
+}
+
+.sobre-gestor .sobre-icone {
+  background: color-mix(in srgb, var(--ls-amarelo) 32%, var(--ls-branco));
+  color: var(--ls-amarelo-texto);
+}
+
+.sobre-cartao h2 {
+  margin: 16px 0;
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-titulo);
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+
+.sobre-cartao ul {
+  display: grid;
+  gap: 12px;
+  padding-left: 17px;
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.58;
+}
+
+.sobre-cartao li::marker {
+  color: var(--ls-vermelho);
+}
+
+.sobre-cartao strong {
+  color: var(--ls-texto-forte);
+  font-weight: var(--ls-peso-forte);
+}
+
+.sobre-assinatura {
+  padding: 32px 24px;
+  border-radius: var(--ls-raio-g);
+  background: var(--ls-azul-escuro);
+  color: var(--ls-branco);
+  text-align: center;
+}
+
+.sobre-assinatura::before {
+  display: block;
+  width: 36px;
+  height: 3px;
+  margin: 0 auto 16px;
+  border-radius: var(--ls-raio-pilula);
+  background: var(--ls-amarelo);
+  content: '';
+}
+
+.sobre-assinatura h2 {
+  margin: 0 0 10px;
+  font-size: var(--ls-fonte-titulo-m);
+}
+
+.sobre-assinatura figure,
+.sobre-assinatura blockquote,
+.sobre-assinatura p {
+  margin: 0;
+}
+
+.sobre-assinatura blockquote {
+  color: var(--ls-azul-claro);
+  font-size: var(--ls-fonte-grande);
+}
+
+.sobre-assinatura figcaption {
+  display: inline-block;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--ls-branco) 25%, transparent);
+}
+
+@media (min-width: 961px) {
+  .sobre-conteudo {
+    width: min(1280px, 100% - 100px);
+  }
+}
+
+@media (max-width: 960px) {
+  .sobre-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sobre-hero {
+    background-image:
+      linear-gradient(90deg, var(--ls-azul-escuro), color-mix(in srgb, var(--ls-azul-escuro) 78%, transparent)),
+      url('../../public/assets/landing-house.png');
+  }
+}

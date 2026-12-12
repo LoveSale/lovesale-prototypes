@@ -6,8 +6,9 @@ Repositório só de referência: dois protótipos estáticos (HTML + CSS + JS pu
 
 ```
 lovesale-prototypes/
-├── portal-prototype/     # tela inicial do portal + módulos de exemplo (lovesale-portal-prototype.vercel.app)
-└── gestor-prototype/      # dashboard do gestor/ADM (lovesale-gestor-prototype.vercel.app)
+├── portal-prototype/       # tela inicial do portal + módulos de exemplo (lovesale-portal-prototype.vercel.app)
+├── gestor-prototype/       # dashboard do gestor/ADM (lovesale-gestor-prototype.vercel.app)
+└── home-portal-prototype/  # home institucional, Dashboard ADM, 7 cadastros e Design Kit (Poppins)
 ```
 
 Cada pasta tem seu próprio `README.md` com os detalhes de como funciona, estrutura interna e como rodar/publicar.

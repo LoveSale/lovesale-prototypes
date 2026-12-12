@@ -1,0 +1,223 @@
+/* Love Sale · API de sincronização dos cadastros em Blobs privados (protótipo).
+   Um arquivo por módulo em homepage-prototype/cadastros/<ns>.json. Sem BLOB_READ_WRITE_TOKEN, responde 204
+   e o navegador continua no localStorage. Cada gravação tenta no máximo 2 vezes (ifMatch com etag). */
+import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import modulos from '../lib/modulos.js';
+import versoes from '../prototipo/versoes-cadastros.js';
+
+const CONSULTAS = 'ls-consultas-v1';
+const PREFIXO_ARQUIVOS = 'homepage-prototype/cadastros/';
+const CHAVES = ['cadastros', 'mensagens', 'itens'];
+// Só estes namespaces e estas listas saem do navegador. Sessão, rascunhos, contas e sequências ficam locais.
+const LISTAS = {
+  ...Object.fromEntries(modulos.lista.map(modulo => [modulo.ns, ['cadastros', 'mensagens']])),
+  [CONSULTAS]: ['itens']
+};
+const LIMITE_REGISTRO = 200000;
+const LIMITE_LOTE = 60;
+const LIMITE_LOTE_BYTES = 1500000;
+
+const responder = (dados, status = 200) =>
+  new Response(dados === null ? null : JSON.stringify(dados), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+  });
+
+const caminho = ns => PREFIXO_ARQUIVOS + ns + '.json';
+const chavesDe = ns => LISTAS[ns] || [];
+const nsPermitido = ns => Object.hasOwn(LISTAS, ns);
+
+function idValido(id, chave) {
+  if (typeof id !== 'string' || id.length < 3 || id.length > 80) return false;
+  if (chave === 'mensagens') return /^m-\d{13}-[a-z0-9]{1,20}$/.test(id);
+  return /^[A-Z]{2,4}-\d{4}$/.test(id);
+}
+
+function normalizarEnvelope(item, ns, chave) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+  if (!idValido(item.id, chave)) return null;
+  if (!versoes.versaoValida(item.v) || !versoes.origemValida(item.origem)) return null;
+  if (item.apagado === true) return { id: item.id, v: item.v, origem: item.origem, apagado: true, dados: {} };
+  if (item.apagado !== false || item.dados?.id !== item.id) return null;
+  const dados = item.dados;
+  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return null;
+  if (JSON.stringify(dados).length > LIMITE_REGISTRO) return null;
+  return { id: item.id, v: item.v, origem: item.origem, apagado: false, dados };
+}
+
+function normalizarArquivo(corpo, ns) {
+  const listas = {};
+  for (const chave of chavesDe(ns)) {
+    const itens = Array.isArray(corpo?.listas?.[chave]) ? corpo.listas[chave] : [];
+    listas[chave] = itens.map(item => normalizarEnvelope(item, ns, chave)).filter(Boolean);
+  }
+  return listas;
+}
+
+async function ler(ns) {
+  const blob = await get(caminho(ns), { access: 'private', useCache: false });
+  if (!blob) return { listas: normalizarArquivo(null, ns), etag: '' };
+  const corpo = await new Response(blob.stream).json();
+  return { listas: normalizarArquivo(corpo, ns), etag: blob.blob.etag };
+}
+
+function proximoId(id, usados, chave) {
+  if (chave === 'mensagens') {
+    let novo = '';
+    do {
+      novo = 'm-' + String(Date.now()).padStart(13, '0') + '-' + Math.random().toString(36).slice(2, 10);
+    } while (usados.has(novo));
+    return novo;
+  }
+  const prefixo = String(id).split('-')[0];
+  let numero = Math.max(0, ...[...usados].map(x => (+String(x).split('-')[1] || 0))) + 1;
+  let novo = prefixo + '-' + String(numero).padStart(4, '0');
+  while (usados.has(novo)) {
+    numero++;
+    novo = prefixo + '-' + String(numero).padStart(4, '0');
+  }
+  return novo;
+}
+
+// Mescla por id e versão. Mesmo id com origem diferente é colisão de código: o registro que chegou
+// depois ganha um código novo e o navegador é avisado em "renomeados" para atualizar sessão e mensagens.
+function comId(envelope, id) {
+  if (envelope.apagado) return { id, v: envelope.v, origem: envelope.origem, apagado: true, dados: {} };
+  return { ...envelope, id, dados: { ...envelope.dados, id } };
+}
+
+function mesclarListas(listas, entradas) {
+  let mudou = false;
+  const renomeados = [];
+  for (const [chave, itens] of Object.entries(entradas)) {
+    if (!CHAVES.includes(chave)) continue;
+    const atuais = new Map((listas[chave] || []).map(item => [item.id, item]));
+    const porOrigem = new Map([...atuais.values()].map(item => [item.origem, item]));
+    for (const entrada of itens) {
+      const atual = atuais.get(entrada.id);
+      const existente = porOrigem.get(entrada.origem);
+      // O mesmo registro pode já ter sido renumerado num envio anterior. Devolve o mapa em vez de duplicar.
+      if (existente && existente.id !== entrada.id) {
+        renomeados.push({ chave, de: entrada.id, para: existente.id, origem: entrada.origem });
+        if (versoes.maisRecente(entrada, existente)) {
+          const atualizado = comId(entrada, existente.id);
+          atuais.set(existente.id, atualizado);
+          porOrigem.set(entrada.origem, atualizado);
+          mudou = true;
+        }
+        continue;
+      }
+      if (!atual) {
+        atuais.set(entrada.id, entrada);
+        porOrigem.set(entrada.origem, entrada);
+        mudou = true;
+        continue;
+      }
+      if (atual.origem === entrada.origem) {
+        if (versoes.maisRecente(entrada, atual)) {
+          atuais.set(entrada.id, versoes.mesclar(atual, entrada));
+          mudou = true;
+        }
+        continue;
+      }
+      if (entrada.apagado) continue;
+      const novoId = proximoId(entrada.id, new Set(atuais.keys()), chave);
+      const renomeado = comId(entrada, novoId);
+      atuais.set(novoId, renomeado);
+      porOrigem.set(entrada.origem, renomeado);
+      renomeados.push({ chave, de: entrada.id, para: novoId, origem: entrada.origem });
+      mudou = true;
+    }
+    listas[chave] = [...atuais.values()];
+  }
+  return { mudou, renomeados };
+}
+
+// Cada gravação no Blob conta como operação avançada no plano Hobby: no máximo 2 tentativas por pedido.
+async function atualizarBlob(ns, alterar) {
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    const { listas, etag } = await ler(ns);
+    const { novas, resposta } = alterar(listas);
+    if (!novas) return resposta;
+    try {
+      await put(caminho(ns), JSON.stringify({ versao: 1, listas: novas }), {
+        access: 'private',
+        addRandomSuffix: false,
+        contentType: 'application/json',
+        ...(etag ? { ifMatch: etag } : { allowOverwrite: false })
+      });
+      return resposta;
+    } catch (erro) {
+      if (erro instanceof BlobPreconditionFailedError) continue;
+      if (!etag && (await ler(ns)).etag) continue;
+      throw erro;
+    }
+  }
+  return null;
+}
+
+async function lerTudo() {
+  const dados = {};
+  for (const ns of Object.keys(LISTAS)) dados[ns] = { listas: (await ler(ns)).listas };
+  return dados;
+}
+
+function lerEntradas(corpo) {
+  const ns = corpo?.ns;
+  if (!nsPermitido(ns) || !corpo.listas || typeof corpo.listas !== 'object') return null;
+  for (const chave of Object.keys(corpo.listas)) if (!LISTAS[ns].includes(chave)) return null;
+  const entradas = {};
+  const recusados = [];
+  let total = 0;
+  let bytes = 0;
+  for (const chave of LISTAS[ns]) {
+    const itens = corpo.listas[chave];
+    if (itens == null) continue;
+    if (!Array.isArray(itens) || itens.length > LIMITE_LOTE) return null;
+    total += itens.length;
+    entradas[chave] = [];
+    for (const item of itens) {
+      bytes += JSON.stringify(item).length;
+      if (bytes > LIMITE_LOTE_BYTES) return null;
+      const normalizado = normalizarEnvelope(item, ns, chave);
+      if (normalizado) entradas[chave].push(normalizado);
+      else recusados.push({ id: String(item?.id ?? ''), chave });
+    }
+  }
+  if (!total || total > LIMITE_LOTE * 2) return null;
+  return { ns, entradas, recusados };
+}
+
+export default {
+  async fetch(request) {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) return responder(null, 204);
+
+    if (request.method !== 'GET' && request.method !== 'POST') return responder({ erro: 'Método inválido.' }, 405);
+    if (request.method === 'POST') {
+      const origem = request.headers.get('origin');
+      if (origem && origem !== new URL(request.url).origin) return responder({ erro: 'Origem inválida.' }, 403);
+      if (!request.headers.get('content-type')?.startsWith('application/json')) return responder({ erro: 'Formato inválido.' }, 415);
+    }
+    try {
+      if (request.method === 'GET') {
+        const ns = new URL(request.url).searchParams.get('ns');
+        if (ns && !nsPermitido(ns)) return responder({ erro: 'Módulo inválido.' }, 400);
+        if (ns) return responder({ ns, listas: (await ler(ns)).listas });
+        return responder({ dados: await lerTudo() });
+      }
+      const corpo = await request.json().catch(() => null);
+      const pedido = lerEntradas(corpo);
+      if (!pedido) return responder({ erro: 'Envio inválido.' }, 400);
+      const { ns, entradas, recusados } = pedido;
+      const validos = Object.values(entradas).some(itens => itens.length);
+      if (!validos) return responder({ erro: 'Nenhum cadastro válido.', recusados }, 400);
+      const resultado = await atualizarBlob(ns, listas => {
+        const { mudou, renomeados } = mesclarListas(listas, entradas);
+        return { novas: mudou ? listas : null, resposta: { ns, listas, renomeados } };
+      });
+      return resultado ? responder({ ...resultado, recusados }) : responder({ erro: 'Repita o envio.' }, 409);
+    } catch {
+      return responder({ erro: 'Sincronização indisponível.' }, 503);
+    }
+  }
+};

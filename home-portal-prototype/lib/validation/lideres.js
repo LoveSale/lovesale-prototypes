@@ -1,0 +1,37 @@
+/* Líderes de Vendas · validação das 9 etapas e do termo de aceite.
+   O kit confere o básico (obrigatório, CPF, CNPJ, CEP, telefone, data e os campos próprios).
+   Aqui ficam as regras do módulo: duplicidade (RN-02), e-mail repetido igual (RN-04), idade, CRECI e limites de texto.
+   `usado(campo, valor)` responde se já existe outro líder com esse CPF, CRECI ou e-mail. */
+window.ValidacaoLideres = (() => {
+  'use strict';
+  const D = window.LideresDados;
+  const campos = i => D.etapas[i].secoes.flatMap(s => s.campos);
+  const camposCreci = campos(0).filter(f => ['creci_fisico', 'creci_fisico_uf', 'creci_juridico', 'creci_juridico_uf'].includes(f.id));
+  const textoLongo = ['outros_canais', 'mais_experiencia', 'obs_espec_vendas', 'obs_espec_locacao', 'obs_comp_tecnicas', 'obs_comp_emocionais'];
+  const etapa = (i, d, usado = () => false, defs = campos(i)) =>
+    LS.campos.validar(defs, d, (f, v, all) => {
+      const t = String(v).trim();
+      if (f.id === 'nome_completo' && t.split(/\s+/).length < 2) return 'Informe nome e sobrenome.';
+      if (f.id === 'cpf' && usado('cpf', LS.dig(v))) return 'Este CPF já tem cadastro de líder.';
+      if (f.id === 'data_nascimento' && LS.valido.idade(v) < 18) return 'O líder precisa ter pelo menos 18 anos.';
+      if (f.id === 'data_nascimento' && LS.valido.idade(v) > 100) return 'Confira o ano de nascimento.';
+      if (
+        f.id === 'email_confirmacao' &&
+        t.toLowerCase() !==
+          String(all.email || '')
+            .trim()
+            .toLowerCase()
+      )
+        return 'Os e-mails precisam ser iguais.';
+      if (['creci_fisico', 'creci_juridico'].includes(f.id) && LS.dig(v).length < 4) return 'Informe o número completo do CRECI.';
+      if (f.id === 'creci_fisico' && usado('creci', LS.dig(v) + '/' + (all.creci_fisico_uf || ''))) return 'Este CRECI já tem cadastro de líder.';
+      if (f.id === 'agencia' && LS.dig(v).length < 3) return 'Informe a agência com 3 ou 4 números.';
+      if (f.id === 'conta' && LS.dig(v).length < 4) return 'Informe a conta com o dígito.';
+      if (f.id === 'capacidade_supervisao' && !(+v >= 1 && +v <= 500)) return 'Informe um número entre 1 e 500.';
+      if (textoLongo.includes(f.id) && t.length > 800) return 'Limite de 800 caracteres.';
+      return '';
+    });
+  const completa = (i, d, usado, defs) => !Object.keys(etapa(i, d, usado, defs)).length;
+  const aceite = d => LS.campos.validar([D.aceite], d);
+  return Object.freeze({ campos, camposCreci, etapa, completa, aceite });
+})();

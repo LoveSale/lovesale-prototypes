@@ -1,0 +1,2 @@
+# Mantém arquivos de texto em LF também no Windows.
+* text=auto eol=lf

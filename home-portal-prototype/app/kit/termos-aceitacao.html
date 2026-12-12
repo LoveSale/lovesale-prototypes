@@ -1,0 +1,281 @@
+<!doctype html>
+<!-- Checklist de referência em docs/termos-aceitacao-conteudo.md. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Termos de aceitação · Love Sale</title>
+    <link rel="icon" href="../../public/assets/love-sale-logo.png">
+    <link rel="stylesheet" href="../../styles/kit/kit.css">
+    <link rel="stylesheet" href="../../styles/termos-aceitacao.css">
+    <link rel="stylesheet" href="../../prototipo/testes.css">
+    <script src="../../lib/modulos.js" defer></script>
+    <script src="../../lib/kit/ls-base.js" defer></script>
+    <script src="../../lib/kit/ls-cadastro.js" defer></script>
+    <script src="../../components/site/topo-publico.js" defer></script>
+    <script src="../../components/kit/termos-aceitacao.js" defer></script>
+    <!-- PROTÓTIPO -->
+    <script src="../../prototipo/versoes-testes.js" defer></script>
+    <script src="../../prototipo/dados-testes.js" defer></script>
+    <script src="../../prototipo/sincronia-testes.js" defer></script>
+    <script src="../../prototipo/edicao-testes.js" defer></script>
+    <script src="../../prototipo/botao-testes.js" defer></script>
+  </head>
+  <body data-testes="termos-aceitacao">
+    <div
+      data-topo-publico
+      data-titulo="Termos de aceitação"
+      data-trilha="Rede Love Sale · Design Kit"
+      data-voltar="index.html#servicos"
+      data-rotulo-voltar="Voltar para o Design Kit"
+    ></div>
+
+    <main class="conteudo conteudo-centro termos">
+      <section class="card termos-intro" aria-labelledby="termos-titulo">
+        <h2 id="termos-titulo">Checklist de aceite — Programadores contratados (LoveSale)</h2>
+        <p class="det termos-meta"><time datetime="2026-12-12">Dec 12, 2026</time> · diego</p>
+        <h3>Como usar</h3>
+        <p class="mp">Este checklist é o portão entre entregar uma tarefa e liberar o pagamento dela. Cada tarefa contratada passa pelas 5 etapas abaixo, em ordem — nenhuma etapa seguinte começa sem a anterior marcada. Use a tabela de registro no final pra acompanhar o status de cada tarefa e dev.</p>
+        <p class="mp">Referência do fluxo técnico completo: <a class="lk" href="guia-rapido-devs.html">Guia rápido para novos devs — LoveSale</a>.</p>
+        <p class="det termos-salvo">As marcações ficam salvas neste navegador. <button type="button" class="lk" data-act="termos-limpar">Desmarcar tudo</button></p>
+      </section>
+
+      <section class="card termos-etapa" aria-labelledby="etapa-1">
+        <h3 id="etapa-1">Etapa 1 — Protótipo</h3>
+        <ul class="checks um termos-checklist" role="list">
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Tarefa publicada no repositório <code>lovesale-prototypes</code>, na pasta correta (<code>portal-prototype/</code> ou <code>gestor-prototype/</code>)</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Push feito na <code>main</code>, com a identidade de git configurada corretamente nesse repositório (sem bloqueio de deploy na Vercel)</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Deploy no ar confirmado (<code>lovesale-portal-prototype.vercel.app</code> ou <code>lovesale-gestor-prototype.vercel.app</code>)</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Link do protótipo no ar enviado para aprovação</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Aprovação explícita registrada (mensagem, print ou linha na tabela de registro no final deste documento)</span>
+            </label>
+          </li>
+        </ul>
+        <p class="errbox termos-bloqueio">
+          <strong>Aviso obrigatório:</strong> Sem aprovação registrada aqui, a tarefa não avança para a Etapa 2.
+        </p>
+      </section>
+
+      <section class="card termos-etapa" aria-labelledby="etapa-2">
+        <h3 id="etapa-2">Etapa 2 — Implementação no repositório principal</h3>
+        <ul class="checks um termos-checklist" role="list">
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Branch criada a partir da <code>main</code> atualizada (<code>git pull</code> antes de começar)</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Nome da branch descritivo, seguindo o padrão já usado no repositório (ex.: <code>feat-nome-da-tela</code>, <code>fix-bug-x</code>)</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Implementação corresponde exatamente ao que foi aprovado no protótipo, sem escopo extra não combinado</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Nenhuma duplicação de lógica ou componente que já existe no projeto</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Identificadores, strings e comentários de código em inglês</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Lint local passou (Frontend: <code>npm run lint</code> / Backend: <code>uv run ruff check .</code>)</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Testes locais passaram (Frontend: <code>npm run test</code> / Backend: <code>uv run pytest</code>)</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Nenhum arquivo sensível commitado (<code>.env</code>, chaves, tokens, credenciais)</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Commits em Conventional Commits, em inglês, mensagem de uma linha só</span>
+            </label>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card termos-etapa" aria-labelledby="etapa-3">
+        <h3 id="etapa-3">Etapa 3 — Pull Request e revisão</h3>
+        <ul class="checks um termos-checklist" role="list">
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>PR aberto contra a <code>main</code>, com descrição do que foi feito e por quê</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>CI passou (obrigatório no <code>Backend-LoveSale</code>; no <code>Frontend-Lovesale</code>, conferir manualmente lint/teste antes do merge, já que não há CI configurado ainda)</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Revisão de código feita por Diego (ou por quem ele apontar)</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Todos os comentários e pendências do review resolvidos</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>PR aprovado e mergeado na <code>main</code></span>
+            </label>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card termos-etapa" aria-labelledby="etapa-4">
+        <h3 id="etapa-4">Etapa 4 — Validação funcional pós-merge</h3>
+        <ul class="checks um termos-checklist" role="list">
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Funcionalidade testada manualmente após o merge, comparando com o protótipo aprovado na Etapa 1</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Sem regressão em telas ou funcionalidades que já existiam</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Quando aplicável, validado em ambiente de homologação ou produção antes de dar a tarefa como concluída</span>
+            </label>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card termos-etapa" aria-labelledby="etapa-5">
+        <h3 id="etapa-5">Etapa 5 — Liberação de pagamento</h3>
+        <ul class="checks um termos-checklist" role="list">
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Etapas 1 a 4 concluídas e marcadas</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Escopo entregue confere com o que foi combinado (nem menos, nem escopo extra não acordado)</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Valor e forma de pagamento confirmados com o dev</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Nota fiscal ou recibo recebido, quando aplicável</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Pagamento efetuado</span>
+            </label>
+          </li>
+          <li>
+            <label class="ck">
+              <input type="checkbox">
+              <span>Dev confirmou o recebimento</span>
+            </label>
+          </li>
+        </ul>
+        <p class="errbox termos-bloqueio">
+          <strong>Aviso obrigatório:</strong> Sem as etapas 1 a 4 marcadas, nenhum pagamento é liberado.
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="termos-registro">
+        <h3 id="termos-registro">Registro de tarefas aceitas e pagamentos</h3>
+        <div class="esc-wrap">
+          <table class="esc-tab" aria-labelledby="termos-registro">
+            <thead>
+              <tr>
+                <th scope="col">Tarefa</th>
+                <th scope="col">Dev</th>
+                <th scope="col">Repositório</th>
+                <th scope="col">PR</th>
+                <th scope="col">Status</th>
+                <th scope="col">Valor</th>
+                <th scope="col">Pago em</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>(exemplo) Tela de login do protótipo</td>
+                <td>Nome do dev</td>
+                <td><code>lovesale-prototypes</code></td>
+                <td>—</td>
+                <td><span class="selo s-verde">Aceito</span></td>
+                <td>R$ 0,00</td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <div id="modal" hidden></div>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

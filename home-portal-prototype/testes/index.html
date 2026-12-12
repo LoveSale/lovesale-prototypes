@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Love Sale · Testes do gestor</title>
+    <link rel="icon" href="../public/assets/love-sale-logo.png" />
+    <link rel="stylesheet" href="../styles/kit/kit.css" />
+    <link rel="stylesheet" href="../prototipo/testes.css" />
+    <script src="../lib/modulos.js" defer></script>
+    <script src="../lib/kit/ls-base.js" defer></script>
+    <script src="../prototipo/versoes-testes.js" defer></script>
+    <script src="../prototipo/dados-testes.js" defer></script>
+    <script src="../prototipo/sincronia-testes.js" defer></script>
+    <script src="../prototipo/edicao-testes.js" defer></script>
+    <script src="../prototipo/pagina-testes.js" defer></script>
+  </head>
+  <body>
+    <header class="topo">
+      <div class="faixa"></div>
+      <div class="topo-in">
+        <a href="../index.html"><img src="../public/assets/logo-h.png" alt="Love Sale" class="logo" /></a>
+        <div class="sep"></div>
+        <div class="tit"><h1>Testes do gestor</h1><div class="trilha">Testes por módulo</div></div>
+      </div>
+    </header>
+    <main class="conteudo pagina-testes">
+      <section class="card">
+        <div class="linha">
+          <a id="ts-voltar" class="btn contorno" href="../index.html">Voltar para a Home</a>
+          <label class="campo">
+            <span class="rot">Módulo ou página</span>
+            <select id="ts-modulo" class="inp ok">
+              <option value="">Todos os módulos</option>
+              <optgroup id="ts-modulos-cadastros" label="Cadastros"></optgroup>
+              <optgroup id="ts-modulos-portal" label="Páginas do portal"></optgroup>
+            </select>
+          </label>
+        </div>
+      </section>
+      <section class="card ts-filtros" aria-labelledby="ts-titulo">
+        <h2 id="ts-titulo">Todos os módulos</h2>
+        <div class="linha">
+          <select id="ts-status" class="inp ok" aria-label="Situação">
+            <option value="abertos">Testes abertos</option>
+            <option value="concluidos">Testes concluídos</option>
+            <option value="todos">Todos os testes</option>
+            <option value="arquivados">Testes arquivados</option>
+          </select>
+          <button id="ts-novo" class="btn verm" type="button" hidden>Novo teste</button>
+          <button id="ts-atualizar" class="btn azul" type="button">Atualizar</button>
+          <button id="ts-copiar" class="btn contorno" type="button">Copiar lista</button>
+        </div>
+        <p id="ts-resumo" role="status"></p>
+      </section>
+      <div id="ts-lista"></div>
+    </main>
+    <div id="modal" hidden></div>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

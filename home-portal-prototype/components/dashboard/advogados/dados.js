@@ -1,0 +1,540 @@
+/* Advogados · especificação do cadastro (Fluxograma de engenharia, Grids, Regras de negócio, Tabelas e Termo).
+   Só descreve o módulo: etapas, campos, status, abas da ADM, mensagens LS-01xx e tutorial. O desenho vem do kit.
+   Regra do módulo: aprovação em duas fases. 1) cadastro básico + OAB conferida no CNA → aprovado; 2) perfil completo + documentos → ATIVO no Diretório Jurídico. */
+(() => {
+  'use strict';
+  const f = (id, l, tipo = 'texto', o = {}) => ({ id, l, tipo, ...o });
+  const UF_NOMES = {
+    AC: 'Acre',
+    AL: 'Alagoas',
+    AP: 'Amapá',
+    AM: 'Amazonas',
+    BA: 'Bahia',
+    CE: 'Ceará',
+    DF: 'Distrito Federal',
+    ES: 'Espírito Santo',
+    GO: 'Goiás',
+    MA: 'Maranhão',
+    MT: 'Mato Grosso',
+    MS: 'Mato Grosso do Sul',
+    MG: 'Minas Gerais',
+    PA: 'Pará',
+    PB: 'Paraíba',
+    PR: 'Paraná',
+    PE: 'Pernambuco',
+    PI: 'Piauí',
+    RJ: 'Rio de Janeiro',
+    RN: 'Rio Grande do Norte',
+    RS: 'Rio Grande do Sul',
+    RO: 'Rondônia',
+    RR: 'Roraima',
+    SC: 'Santa Catarina',
+    SP: 'São Paulo',
+    SE: 'Sergipe',
+    TO: 'Tocantins'
+  };
+  const UFS = Object.keys(UF_NOMES);
+  const rotuloUF = v => (v ? v + ' · ' + (UF_NOMES[v] || '') : '');
+  // Amostras do protótipo; no sistema real vêm das tabelas de cidades/comarcas e da lista de corretores ATIVOS.
+  const CIDADES = ['Santos', 'São Vicente', 'Guarujá', 'Praia Grande', 'Cubatão', 'Bertioga', 'Mongaguá', 'Itanhaém', 'Peruíbe', 'São Paulo', 'Campinas'];
+  const COMARCAS = [
+    'Santos',
+    'São Vicente',
+    'Guarujá',
+    'Praia Grande',
+    'Cubatão',
+    'Bertioga',
+    'Mongaguá',
+    'Itanhaém',
+    'Peruíbe',
+    'São Paulo',
+    'Osasco',
+    'Campinas'
+  ];
+  const CORRETORES = [
+    'Mariana Lopes · Santos',
+    'Carlos Henrique Dias · São Vicente',
+    'Patrícia Moura · Guarujá',
+    'Rafael Nunes · Praia Grande',
+    'Juliana Freitas · Santos',
+    'Eduardo Ramos · Cubatão',
+    'Beatriz Antunes · Bertioga',
+    'Gustavo Pires · Santos'
+  ];
+  const HORAS = ['07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
+  const ESPECIALIDADES = [
+    'Usucapião',
+    'Ação de despejo',
+    'Cobrança de aluguéis',
+    'Revisional de aluguel',
+    'Renovatória de locação',
+    'Imissão na posse',
+    'Reintegração de posse',
+    'Adjudicação compulsória',
+    'Condomínio (cobranças e conflitos)',
+    'Vícios construtivos',
+    'Atraso na entrega da obra',
+    'Distrato imobiliário',
+    'Inventário e partilha de imóveis',
+    'Regularização de imóveis',
+    'Leilões de imóveis',
+    'Contratos de compra e venda'
+  ];
+  const TERMO = 'Termo de Adesão, Parceria e Responsabilidade';
+  const escritorio = d => d.forma_atuacao && d.forma_atuacao !== 'Advogado autônomo';
+
+  const etapas = [
+    {
+      slug: 'basico',
+      nome: 'Básico',
+      titulo: 'Cadastro básico Love Sale',
+      sub: 'Preencha seus dados para cadastrar-se na rede.',
+      secoes: [
+        {
+          titulo: 'PARTE 1 · SEUS DADOS',
+          sub: 'Preencha como está no seu documento.',
+          campos: [
+            f('nome', 'Nome completo', 'texto', { span: 2 }),
+            f('cpf', 'CPF', 'texto', { mask: 'cpf' }),
+            f('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
+            f('celular', 'WhatsApp', 'texto', { mask: 'tel' }),
+            f('email', 'E-mail', 'email', { travado: true }),
+            f('estado', 'Estado', 'select', { opcoes: UFS, rotulo: rotuloUF }),
+            f('cidade', 'Cidade', 'select', { opcoes: CIDADES })
+          ]
+        },
+        {
+          titulo: 'PARTE 2 · OAB E COMARCAS DE ATENDIMENTO',
+          sub: 'Informe sua OAB e as comarcas onde atende. A equipe confere sua inscrição no CNA.',
+          campos: [
+            f('oab_numero', 'Número da OAB', 'texto', { ph: 'Ex.: 123.456' }),
+            f('oab_uf', 'UF da OAB (seccional)', 'select', { opcoes: UFS, rotulo: rotuloUF }),
+            f('comarcas', 'Comarcas onde atende (até 5, ou todas)', 'multi', { opcoes: COMARCAS, max: 5, todas: 'Todas as comarcas', span: 3 })
+          ]
+        },
+        {
+          titulo: 'PARTE 3 · COMO CONHECEU E AUTORIZAÇÕES',
+          sub: 'Informe como conheceu a rede e marque as autorizações obrigatórias.',
+          campos: [
+            // Entrada aberta ou por convite (?ref=): o kit acrescenta "Convite / Indicação da rede" e o código travado de quem convidou.
+            ...LS.convite.campos({ id: 'origem', opcoes: ['Instagram', 'Facebook', 'Google', 'Indicação de corretor', 'Outro'], modulo: 'advogados' }),
+            f('indicador', 'Corretor que indicou', 'select', { opcoes: CORRETORES, span: 2, se: d => d.origem === 'Indicação de corretor' }),
+            f('aceites', 'Autorizações', 'checks', {
+              todos: true,
+              span: 3,
+              htmlOpcoes: {
+                'Li e aceito a Política de Privacidade (LGPD)':
+                  'Li e aceito a <a href="https://www.gov.br/fazenda/pt-br/acesso-a-informacao/acoes-e-programas/protecao-de-dados-pessoais/sobre-lgpd" target="_blank" rel="noopener" class="lk">Política de Privacidade (LGPD)</a>'
+              },
+              opcoes: [
+                'Li e aceito a Política de Privacidade (LGPD)',
+                'Aceito receber avisos da Rede Love Sale por WhatsApp e e-mail',
+                'Autorizo a consulta da minha inscrição no Cadastro Nacional dos Advogados (CNA) da OAB'
+              ]
+            })
+          ]
+        }
+      ]
+    },
+    {
+      slug: 'profissional',
+      nome: 'Profissional',
+      titulo: 'Dados profissionais',
+      sub: 'Informe como você atua na advocacia.',
+      secoes: [
+        {
+          titulo: 'FORMA DE ATUAÇÃO',
+          sub: 'Informe sua forma de atuação e atendimento.',
+          campos: [
+            f('forma_atuacao', 'Você atua como', 'chips', { opcoes: ['Advogado autônomo', 'Sócio de escritório', 'Associado a escritório'], span: 3 }),
+            f('escritorio_nome', 'Nome do escritório', 'texto', { span: 2, se: escritorio }),
+            f('escritorio_cnpj', 'CNPJ do escritório', 'texto', { mask: 'cnpj', req: false, se: escritorio }),
+            f('escritorio_endereco', 'Endereço do escritório', 'texto', { span: 3, ph: 'Rua, número, bairro e cidade', se: escritorio }),
+            f('tempo_oab', 'Tempo de OAB', 'chips', { opcoes: ['Menos de 2 anos', '2 a 5 anos', '5 a 10 anos', 'Mais de 10 anos'], span: 3 }),
+            f('modo_atendimento', 'Como atende', 'chips', { opcoes: ['Online', 'Presencial', 'Online e presencial'], span: 3 })
+          ]
+        }
+      ]
+    },
+    {
+      slug: 'formacao',
+      nome: 'Formação',
+      titulo: 'Formação',
+      sub: 'Informe sua formação.',
+      secoes: [
+        {
+          titulo: 'GRADUAÇÃO E ESPECIALIZAÇÃO',
+          sub: 'Informe sua graduação e especialização.',
+          campos: [
+            f('graduacao_instituicao', 'Instituição da graduação em Direito', 'texto', { span: 2, ph: '' }),
+            f('graduacao_ano', 'Ano de conclusão', 'texto', { mask: 'num', ph: 'Ex.: 2012' }),
+            f('especializacao', 'Especialização', 'chips', { opcoes: ['Nenhuma', 'Pós-graduação', 'Mestrado', 'Doutorado'], span: 3 }),
+            f('especializacao_area', 'Área da especialização (até 3 linhas)', 'area', { span: 3, se: d => d.especializacao && d.especializacao !== 'Nenhuma' })
+          ]
+        }
+      ]
+    },
+    {
+      slug: 'especialidades',
+      nome: 'Especialidades',
+      titulo: 'Especialidades',
+      sub: 'Marque pelo menos uma especialidade.',
+      secoes: [
+        {
+          titulo: 'AÇÕES EM QUE VOCÊ ATUA (16)',
+          sub: 'Selecione as ações em que atua. É por elas que os corretores encontram você no Diretório Jurídico.',
+          campos: [
+            f('especialidades', 'Marque as ações', 'checks', { opcoes: ESPECIALIDADES, colunas: 4, span: 3 }),
+            f('especialidades_outros', 'Outras ações (até 3 linhas)', 'area', { span: 3, req: false })
+          ]
+        }
+      ]
+    },
+    {
+      slug: 'servicos',
+      nome: 'Serviços',
+      titulo: 'Como cobra seus serviços',
+      sub: 'Informe como você cobra seus serviços.',
+      secoes: [
+        {
+          titulo: 'FORMA DE COBRANÇA',
+          sub: 'Informe sua forma de cobrança. A rede não recebe parte dos honorários nem cobra comissão por indicação.',
+          campos: [
+            f('forma_cobranca', 'Explique como você cobra seus serviços (até 5 linhas)', 'area', {
+              span: 3,
+              linhas: 5,
+              ph: 'Ex.: consulta inicial, honorários por ação conforme tabela da OAB, parcelamento...'
+            })
+          ]
+        }
+      ]
+    },
+    {
+      slug: 'atendimento',
+      nome: 'Atendimento',
+      titulo: 'Atendimento',
+      sub: 'Informe sua disponibilidade de atendimento.',
+      secoes: [
+        {
+          titulo: 'COMO VOCÊ ATENDE OS CORRETORES',
+          sub: 'Informe seus prazos, dias, horários e canais de atendimento.',
+          campos: [
+            f('prazo_resposta', 'Prazo de resposta às solicitações', 'chips', { opcoes: ['24 horas', '48 horas', '72 horas'], span: 3 }),
+            f('dias_atendimento', 'Dias de atendimento', 'multi', { opcoes: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'], span: 3 }),
+            f('horario_inicio', 'Horário de início', 'select', { opcoes: HORAS }),
+            f('horario_fim', 'Horário de término', 'select', { opcoes: HORAS }),
+            f('canais', 'Canais de atendimento', 'multi', { opcoes: ['WhatsApp', 'Telefone', 'E-mail', 'Videochamada', 'Presencial'], span: 3 })
+          ]
+        }
+      ]
+    },
+    {
+      slug: 'etica',
+      nome: 'Ética',
+      titulo: 'Ética, termos da rede e termo de parceria',
+      sub: 'Leia os termos da rede e confirme as declarações.',
+      secoes: [
+        {
+          titulo: 'TERMOS DA REDE E DECLARAÇÕES',
+          sub: 'Leia e marque as autorizações obrigatórias. Os aceites são gravados com data, hora e versão do termo.',
+          campos: [
+            f('ver_termo', '', 'info', {
+              span: 3,
+              html:
+                '<div class="aviso">Antes de marcar, leia o resumo do ' +
+                TERMO +
+                '. <button type="button" class="link" data-act="ver-termo">Ler o termo</button></div>'
+            }),
+            f('declaracoes', 'Aceites e declarações', 'checks', {
+              todos: true,
+              span: 3,
+              opcoes: [
+                'Li e aceito os termos de uso da Rede Love Sale',
+                'Não tenho sanção disciplinar ativa na OAB',
+                'Sigo o Código de Ética e Disciplina da OAB',
+                'Não pago nem recebo comissão por indicação de clientes',
+                'Vou comunicar à rede, em até 24 horas, qualquer impedimento para advogar',
+                'Li e assino digitalmente o ' + TERMO + ' (sem vínculo empregatício)'
+              ]
+            })
+          ]
+        }
+      ]
+    },
+    {
+      slug: 'documentos',
+      nome: 'Documentos',
+      titulo: 'Documentos',
+      sub: 'Anexe os documentos em PDF, JPG ou PNG de até 5 MB. Só a equipe Love Sale vê seus documentos.',
+      secoes: [
+        {
+          titulo: 'DOCUMENTOS OBRIGATÓRIOS',
+          sub: 'Anexe os documentos solicitados.',
+          campos: [
+            f('doc_oab', 'Carteira da OAB (frente e verso)', 'upload', { camera: true, anexoLocal: true }),
+            f('doc_rg_cpf', 'Comprovante de CPF (ou documento que contenha o CPF)', 'upload', { camera: true, anexoLocal: true }),
+            f('doc_comprovante', 'Comprovante de residência (menos de 3 meses)', 'upload', { camera: true, anexoLocal: true }),
+            f('doc_certidao', 'Certidão de regularidade da OAB (menos de 30 dias)', 'upload', { camera: true, anexoLocal: true, nomeCurto: 'Certidão da OAB' }),
+            f('doc_selfie', 'Selfie segurando a carteira da OAB', 'upload', { camera: true, anexoLocal: true }),
+            f('doc_contrato_social', 'Contrato social do escritório', 'upload', {
+              camera: true,
+              anexoLocal: true,
+              se: d => d.forma_atuacao === 'Sócio de escritório'
+            })
+          ]
+        }
+      ]
+    }
+  ];
+  const DOCS = etapas[7].secoes[0].campos;
+
+  // Status (Grids). Cor por significado.
+  const ST = {
+    NOVO: 'NOVO ADVOGADO – PENDENTE',
+    VERIF: 'EM VERIFICAÇÃO',
+    FALTA: 'FALTA INFORMAÇÕES',
+    OK: 'VERIFICADO',
+    REC: 'RECUSADO',
+    APROV: 'APROVADO, CLIENTE TERMINANDO O CADASTRO',
+    COMPLETO: 'PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO',
+    ATIVO: 'ATIVO',
+    RENOV: 'RENOVAÇÃO PENDENTE',
+    NAOREN: 'NÃO RENOVADO'
+  };
+  const COR = {
+    [ST.NOVO]: 'amarelo',
+    [ST.VERIF]: 'azul',
+    [ST.FALTA]: 'vermelho',
+    [ST.OK]: 'azul',
+    [ST.REC]: 'cinza',
+    [ST.APROV]: 'azul',
+    [ST.COMPLETO]: 'amarelo',
+    [ST.ATIVO]: 'verde',
+    [ST.RENOV]: 'amarelo',
+    [ST.NAOREN]: 'cinza'
+  };
+  const ABAS_PEND = [
+    { v: 'g1', txt: 'Cadastro básico', guia: 'Consulte a OAB.', adm: true, st: [ST.NOVO, ST.VERIF, ST.FALTA] },
+    { v: 'g2', txt: 'Conferir OAB', guia: 'Aprove se estiver regular.', adm: true, st: [ST.OK] },
+    { v: 'c1', txt: 'Preenchendo perfil', guia: 'Acompanhe o progresso.', st: [ST.APROV] },
+    { v: 'g3', txt: 'Conferir documentos', guia: 'Confira antes de liberar.', adm: true, st: [ST.COMPLETO] },
+    { v: 'c3', txt: 'Renovações', guia: 'Decida se vai renovar.', adm: true, st: [ST.RENOV] }
+  ];
+  const ABAS_CAD = [{ v: 'c2', txt: 'Ativos no Diretório', st: [ST.ATIVO] }];
+  const ABAS_REC = [{ v: 'c4', txt: 'Recusados ou não renovados', st: [ST.REC, ST.NAOREN] }];
+
+  // Mensagens padrão (LS-0101 a LS-0120 = AD-01 a AD-12 do fluxograma + complementos). {variáveis} preenchidas com os dados.
+  // Ajuste do kit: "(5.1 a 5.7)" virou "(etapas 2 a 8)" porque as etapas agora são numeradas 1 a 8 (decisão 21).
+  const M = (id, para, tag, titulo, texto, destaque, quando) => ({ id, para, tag, titulo, texto, destaque, quando });
+  const MENSAGENS = [
+    M(
+      'LS-0101',
+      'advogado',
+      'AVISOS',
+      'Seja bem-vindo à Rede Love Sale!',
+      'Seu login de advogado parceiro foi criado. Agora faça o seu cadastro básico: dados pessoais, OAB e as comarcas onde você atende.',
+      'Leva poucos minutos e fica salvo sozinho.',
+      'Quando o advogado aceita o convite e cria o login.'
+    ),
+    M(
+      'LS-0102',
+      'advogado',
+      'CADASTRO',
+      'Recebemos seu cadastro',
+      'Olá, {primeiro}! Recebemos seu cadastro básico na Rede Love Sale. A equipe Love Sale vai consultar sua OAB {oab} no Cadastro Nacional dos Advogados (CNA).',
+      'Você recebe a resposta em até 24 horas, aqui na sua caixa de mensagens.',
+      'Quando o advogado envia o cadastro básico.'
+    ),
+    M(
+      'LS-0103',
+      'ADM',
+      'OAB',
+      'OAB conferida: {nome}',
+      'Situação {situacao} no CNA em {data}. Print da consulta anexado.',
+      '',
+      'Quando a equipe registra a consulta da OAB no CNA (botão "Ver OAB").'
+    ),
+    M(
+      'LS-0104',
+      'advogado',
+      'CADASTRO',
+      'Precisamos de um ajuste no seu cadastro',
+      'Olá, {primeiro}! Para continuar, corrija ou complete: {motivo}',
+      '',
+      'Quando a equipe pede para corrigir ou completar o cadastro básico.'
+    ),
+    M(
+      'LS-0105',
+      'advogado',
+      'CADASTRO',
+      'Sobre o seu cadastro',
+      'Olá, {primeiro}. Neste momento não conseguimos aprovar seu cadastro na Rede Love Sale. Motivo: {motivo}',
+      '',
+      'Quando a equipe recusa o cadastro.'
+    ),
+    M(
+      'LS-0106',
+      'advogado',
+      'CADASTRO',
+      'Você foi aprovado!',
+      'Parabéns, {primeiro}! Sua OAB {oab} foi conferida e seu cadastro básico foi aprovado pela equipe Love Sale.',
+      'Agora complete seu perfil (etapas 2 a 8) para entrar no Diretório Jurídico.',
+      'Quando a equipe aprova o cadastro básico (OAB REGULAR).'
+    ),
+    M(
+      'LS-0109',
+      'ADM',
+      'DOCUMENTOS',
+      '{nome} completou o perfil',
+      '{cod} · perfil 100%. Confira os documentos e libere no Diretório Jurídico.',
+      '',
+      'Quando o advogado conclui o perfil 100%.'
+    ),
+    M(
+      'LS-0110',
+      'advogado',
+      'CADASTRO',
+      'Seu perfil foi liberado!',
+      'Parabéns, {primeiro}! Seus documentos foram conferidos e você agora está ATIVO no Diretório Jurídico da Rede Love Sale.',
+      'Parceria válida até {venc}. A renovação é feita após nova consulta da OAB.',
+      'Quando a equipe libera o perfil no Diretório Jurídico.'
+    ),
+    M(
+      'LS-0112',
+      'advogado',
+      'RENOVAÇÃO',
+      'Sua parceria foi renovada',
+      'Sua parceria com a Rede Love Sale foi renovada por mais 6 meses.',
+      '',
+      'Quando a equipe renova a parceria por mais 6 meses.'
+    ),
+    M(
+      'LS-0113',
+      'advogado',
+      'AVISOS',
+      'FICAMOS MUITO CONTENTES\nCOM SUA PRESENÇA!',
+      '*Aqui você terá* corretores de toda a rede precisando do seu trabalho.\n*Após a conclusão e aprovação do seu perfil*, ele aparecerá no nosso Diretório Jurídico.\n*Terá contato direto com* clientes e corretores nas comarcas onde você atende.\n*Seja bem-vindo à nossa* rede de negócios imobiliários.',
+      '',
+      'Primeira vez depois da aprovação (mensagem do fundador, no coração).'
+    ),
+    M(
+      'LS-0114',
+      'advogado',
+      'AVISOS',
+      'Escolha depois do fundador',
+      'Quero continuar e efetuar meu cadastro completo\nVoltar para o menu e iniciar os trabalhos?',
+      '',
+      'Logo depois do coração: cada linha é uma opção.'
+    ),
+    M(
+      'LS-0115',
+      'advogado',
+      'CADASTRO',
+      'Seu perfil está 100% completo',
+      'Obrigado, {primeiro}! A equipe Love Sale vai conferir seus documentos e o termo de parceria.',
+      'Assim que tudo for conferido, seu perfil entra no Diretório Jurídico da rede.',
+      'Quando o advogado conclui o perfil.'
+    ),
+    M(
+      'LS-0116',
+      'ADM',
+      'CADASTRO',
+      'Novo advogado para verificar: {nome}',
+      '{cod} · OAB {oab} · comarcas: {comarcas}. Prazo de resposta: 24 horas.',
+      '',
+      'Quando chega um cadastro básico novo.'
+    ),
+    M(
+      'LS-0117',
+      'ADM',
+      'CADASTRO',
+      'Advogado reenviou o cadastro: {nome}',
+      'O cadastro voltou para a verificação.',
+      '',
+      'Quando o advogado corrige e reenvia depois de "Falta info".'
+    ),
+    M(
+      'LS-0118',
+      'advogado',
+      'RENOVAÇÃO',
+      'Sobre a renovação da sua parceria',
+      'Sua parceria não foi renovada. Motivo: {motivo}',
+      '',
+      'Quando a equipe decide não renovar.'
+    ),
+    M(
+      'LS-0119',
+      'advogado',
+      'DOCUMENTOS',
+      'Precisamos de um ajuste no seu perfil',
+      'Olá, {primeiro}! Um documento foi recusado na conferência: {motivo}',
+      'Os outros documentos já foram aceitos. Reenvie só este e conclua o perfil de novo.',
+      'Quando um documento do perfil é recusado na conferência.'
+    ),
+    M(
+      'LS-0120',
+      'ADM',
+      'DOCUMENTOS',
+      '{nome} liberado no Diretório Jurídico',
+      '{cod} · ATIVO até {venc}.',
+      '',
+      'Quando o perfil é liberado no Diretório Jurídico.'
+    )
+  ];
+
+  const TUTORIAL = [
+    {
+      titulo: 'Para que serve',
+      itens: [
+        'Cadastrar, conferir e liberar advogados parceiros da Rede Love Sale, pelo site (cadastro aberto) ou por link de convite.',
+        'Garantir que só advogados com OAB regular no Cadastro Nacional dos Advogados (CNA) apareçam no Diretório Jurídico.',
+        'Ligar corretores e clientes da rede a advogados das comarcas e especialidades de que precisam.'
+      ]
+    },
+    {
+      titulo: 'Vantagens do prestador de serviços',
+      itens: [
+        'Novos clientes vindos de corretores de toda a rede, sem custo de captação.',
+        'Perfil no Diretório Jurídico, encontrado por especialidade e comarca.',
+        'Você combina os honorários direto com o cliente; a rede não fica com parte deles.',
+        'Tudo pelo app, sem mensalidade e sem vínculo empregatício.'
+      ]
+    },
+    {
+      titulo: 'Regras do módulo em resumo',
+      itens: [
+        'Cadastro aberto pelo site ou por convite (?ref=, só com o código de quem indicou); cadastro básico com OAB e até 5 comarcas (ou todas).',
+        'OAB conferida no CNA com resposta em até 24 h; aprovar só com situação REGULAR e print anexado.',
+        'Perfil completo em 8 etapas, documentos conferidos e termo de parceria assinado.',
+        'Sem comissão por indicação de clientes e sem divisão de honorários (regra da OAB).',
+        'Parceria de 6 meses, renovada pela equipe após nova consulta da OAB.'
+      ]
+    }
+  ];
+  const TERMO_HTML =
+    '<p>Resumo do <b>' +
+    TERMO +
+    '</b> (versão 1.0). O texto completo é preenchido automaticamente com os seus dados e assinado eletronicamente no app.</p><ul>' +
+    '<li><b>Sem vínculo:</b> não há vínculo empregatício, societário ou de subordinação com a Rede Love Sale.</li><li><b>Sem divisão de honorários:</b> a rede não recebe parte dos seus honorários e você não paga nada por indicação de clientes.</li>' +
+    '<li><b>Diretório Jurídico:</b> seu perfil aparece para corretores e usuários da rede nas comarcas e especialidades que você indicou. O serviço é contratado direto entre você e o cliente.</li><li><b>Independência profissional:</b> você define honorários, forma de trabalho e responde pelos seus serviços.</li>' +
+    '<li><b>OAB regular:</b> você mantém sua inscrição ativa e comunica à rede em até 24 horas qualquer impedimento.</li><li><b>Vigência:</b> 6 meses, renovável após nova consulta da OAB.</li></ul>';
+  const CNA_URL = 'https://cna.oab.org.br/';
+
+  window.AdvogadosDados = Object.freeze({
+    etapas,
+    DOCS,
+    ST,
+    COR,
+    ABAS_PEND,
+    ABAS_CAD,
+    ABAS_REC,
+    MENSAGENS,
+    TUTORIAL,
+    TERMO,
+    TERMO_HTML,
+    CNA_URL,
+    COMARCAS,
+    CIDADES,
+    rotuloUF
+  });
+})();

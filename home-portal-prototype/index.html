@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1A3A8F" />
+    <meta
+      name="description"
+      content="LOVE SALE — plataforma para comprar, vender e criar conexões imobiliárias com mais confiança."
+    />
+    <title>LOVE SALE</title>
+    <link rel="icon" href="public/assets/love-sale-logo.png" />
+    <link rel="stylesheet" href="styles/kit/kit.css" />
+    <link rel="stylesheet" href="styles/home/landing.css" />
+    <link rel="stylesheet" href="styles/home/conta.css" />
+    <link rel="stylesheet" href="prototipo/testes.css" />
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+    <script src="lib/modulos.js" defer></script>
+    <script src="lib/kit/ls-base.js" defer></script>
+    <script src="lib/kit/ls-cadastro.js" defer></script>
+    <script src="lib/auth/sha256.js" defer></script>
+    <script src="lib/auth/sessao.js" defer></script>
+    <script src="components/home/menu.js" defer></script>
+    <script src="components/home/ferramentas.js" defer></script>
+    <script src="components/home/conta.js" defer></script>
+    <script src="prototipo/versoes-testes.js" defer></script>
+    <script src="prototipo/dados-testes.js" defer></script>
+    <script src="prototipo/sincronia-testes.js" defer></script>
+    <script src="prototipo/edicao-testes.js" defer></script>
+    <script src="prototipo/botao-testes.js" defer></script>
+  </head>
+  <body data-testes="home">
+    <div class="landing-shell">
+      <aside class="landing-sidebar" aria-label="Menu institucional">
+        <a class="landing-brand" href="#inicio" aria-label="LOVE SALE — início">
+          <img src="public/assets/love-sale-logo-horizontal.png" alt="LoveSale" width="220" height="72" />
+        </a>
+
+        <nav class="landing-nav" aria-label="Menu principal">
+          <button class="nav-link active" type="button" data-nav="inicio" aria-current="page">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z" /></svg></span>
+            <span>Início</span>
+          </button>
+          <a class="nav-link" href="app/area-trabalho/index.html">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" /></svg></span>
+            <span>Área de trabalho</span>
+          </a>
+          <button class="nav-link" type="button" data-nav="comprar">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V5l8-3 8 3v16M2 21h20M9 21v-5h6v5M8 7h1m6 0h1M8 11h1m6 0h1" /></svg></span>
+            <span>Comprar</span>
+          </button>
+          <button class="nav-link" type="button" data-nav="alugar">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4" /><path d="m11 12 8-8M15 4l5 5M13 6l4 4" /></svg></span>
+            <span>Alugar</span>
+          </button>
+          <button class="nav-link" type="button" data-nav="vender">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-8 8 8M6 9h11M5 12v7h14v-7M10 16h4" /></svg></span>
+            <span>Vender</span>
+          </button>
+          <button class="nav-link" type="button" data-nav="imoveis">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16M2 21h20M9 21v-5h6v5M8 7h1m6 0h1M8 11h1m6 0h1" /></svg></span>
+            <span>Imóveis disponíveis</span>
+          </button>
+          <button class="nav-link" type="button" data-nav="propostas">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg></span>
+            <span>Propostas</span>
+          </button>
+          <button class="nav-link" type="button" data-nav="corretores">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg></span>
+            <span>Corretores</span>
+          </button>
+          <button class="nav-link" type="button" data-nav="parceiros">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3" /><circle cx="16" cy="9" r="3" /><path d="M2.5 20a5.5 5.5 0 0 1 11 0M10.5 20a5.5 5.5 0 0 1 11 0" /></svg></span>
+            <span>Profissionais parceiros</span>
+          </button>
+
+          <details class="nav-group">
+            <summary class="nav-link nav-group-titulo">
+              <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg></span>
+              <span>Mais informações</span>
+            </summary>
+            <div class="nav-sub">
+              <button class="nav-link" type="button" data-nav="vistoriador">
+                <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2" /><rect x="9" y="2" width="6" height="4" rx="1" /><path d="m9 13 2 2 4-4" /></svg></span>
+                <span>Vistoriador site</span>
+              </button>
+              <button class="nav-link" type="button" data-nav="analise-clientes">
+                <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16" /><path d="m7 15 3-4 3 2 4-6" /></svg></span>
+                <span>Análise de clientes</span>
+              </button>
+              <a class="nav-link" href="app/sobre-nos/index.html">
+                <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 10v6M12 7h.01" /></svg></span>
+                <span>Sobre Nós</span>
+              </a>
+              <button class="nav-link" type="button" data-nav="documentacao">
+                <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C10.5 4.8 8.5 4 6 4H3v14h4c2 0 3.5.7 5 2 1.5-1.3 3-2 5-2h4V4h-3c-2.5 0-4.5.8-6 2z" /><path d="M12 6v14" /></svg></span>
+                <span>Documentação</span>
+              </button>
+              <button class="nav-link" type="button" data-nav="fale-conosco">
+                <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 6 9 7 9-7" /></svg></span>
+                <span>Fale Conosco</span>
+              </button>
+            </div>
+          </details>
+        </nav>
+
+        <div class="sidebar-quote">
+          <span class="quote-heart">❤</span>
+          <p>Mais que imóveis,<br />realizamos sonhos.</p>
+        </div>
+      </aside>
+
+      <main class="landing-main" id="inicio">
+        <header class="landing-topbar">
+          <div class="topbar-spacer"></div>
+          <div class="topbar-ferramentas" role="toolbar" aria-label="Ferramentas rápidas">
+            <button class="tool3d" type="button" data-ferramenta="enviar-email">
+              <span class="tool3d-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8z" /><path d="M11 11h.01" /></svg></span>
+              <span class="tool3d-rotulo">Enviar email</span>
+            </button>
+            <button class="tool3d" type="button" data-ferramenta="simulador-caixa">
+              <span class="tool3d-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-6 9 6M5 10h14M6 10v8M10 10v8M14 10v8M18 10v8M3 21h18" /></svg></span>
+              <span class="tool3d-rotulo">Simulador Caixa</span>
+            </button>
+            <button class="tool3d" type="button" data-ferramenta="avaliacao-imoveis">
+              <span class="tool3d-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z" /><path d="m9 13 2 2 4-4" /></svg></span>
+              <span class="tool3d-rotulo">Avaliação de imóveis</span>
+            </button>
+            <button class="tool3d" type="button" data-ferramenta="regras-comissoes">
+              <span class="tool3d-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6" /><circle cx="7.5" cy="7.5" r="2.5" /><circle cx="16.5" cy="16.5" r="2.5" /></svg></span>
+              <span class="tool3d-rotulo">Regras de comissões</span>
+            </button>
+            <button class="tool3d" type="button" data-ferramenta="lei-inquilinato">
+              <span class="tool3d-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 21h8M4 7h16M6 7l-3 6h6zM18 7l-3 6h6z" /></svg></span>
+              <span class="tool3d-rotulo">Lei do inquilinato</span>
+            </button>
+            <button class="tool3d" type="button" data-ferramenta="redes-sociais">
+              <span class="tool3d-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="m8.3 10.8 7.4-3.6M8.3 13.2l7.4 3.6" /></svg></span>
+              <span class="tool3d-rotulo">Redes sociais</span>
+            </button>
+            <button class="tool3d" type="button" data-ferramenta="calculadora-imobiliaria">
+              <span class="tool3d-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01M8 19h2M12 19h2M16 19h.01" /></svg></span>
+              <span class="tool3d-rotulo">Calculadora imobiliária</span>
+            </button>
+            <button class="tool3d" type="button" data-ferramenta="itbi">
+              <span class="tool3d-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6M9 16h3" /></svg></span>
+              <span class="tool3d-rotulo">ITBI</span>
+            </button>
+            <button class="tool3d" type="button" data-ferramenta="mapas">
+              <span class="tool3d-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11z" /><circle cx="12" cy="10" r="2.5" /></svg></span>
+              <span class="tool3d-rotulo">Mapas</span>
+            </button>
+            <button class="tool3d" type="button" data-ferramenta="pontuacao">
+              <span class="tool3d-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" /></svg></span>
+              <span class="tool3d-rotulo">Pontuação</span>
+            </button>
+          </div>
+          <div class="topbar-actions">
+            <a class="top-link" id="entrar" href="app/login/index.html">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+              <span>Entrar</span>
+            </a>
+            <div class="home-conta" id="conta" hidden></div>
+            <button class="top-button" id="cadastre-se" type="button" data-act="escolher-cadastro" aria-haspopup="dialog">Cadastre-se</button>
+          </div>
+        </header>
+
+        <section class="landing-hero" aria-labelledby="hero-title">
+          <div class="hero-stage">
+            <div class="hero-focus-panel">
+              <div class="hero-content">
+                <model-viewer
+                  class="hero-logo-3d"
+                  src="public/assets/logo-3d.glb"
+                  alt="Logo 3D LoveSale"
+                  auto-rotate
+                  auto-rotate-delay="0"
+                  rotation-per-second="10deg"
+                  interaction-prompt="none"
+                  shadow-intensity="0.45"
+                  shadow-softness="0.9"
+                  exposure="1.08"
+                  environment-image="neutral"
+                  camera-orbit="0deg 78deg 78%"
+                  field-of-view="18deg"
+                  loading="eager"
+                  reveal="auto"
+                  aria-label="Logo 3D LoveSale girando automaticamente">
+                </model-viewer>
+                <p class="hero-tagline">Conectando pessoas aos seus sonhos...</p>
+                <h1 id="hero-title" class="hero-quote">&quot;...Não queremos apenas vender e alugar imóveis... Queremos, <span class="hero-quote-highlight">com amor e honestidade</span>, ajudar a construir um mundo melhor...&quot;</h1>
+
+                <div class="hero-actions" id="compradores">
+                  <div class="action-card primary">
+                    <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z" /></svg></span>
+                    <span><strong>COMPRADORES</strong><small>Encontre o imóvel ideal</small></span>
+                  </div>
+                  <div class="action-card dark" id="vendedores">
+                    <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-8 8 8M6 9h11M5 12v7h14v-7M10 16h4" /></svg></span>
+                    <span><strong>VENDEDORES</strong><small>Anuncie seu imóvel</small></span>
+                  </div>
+                </div>
+
+                <div class="mini-cards">
+                  <div class="mini-card" id="corretores">
+                    <span class="mini-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg></span>
+                    <span><strong>CORRETORES</strong><small>Amplie suas oportunidades</small></span>
+                  </div>
+                  <div class="mini-card" id="parceiros">
+                    <span class="mini-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3" /><circle cx="16" cy="9" r="3" /><path d="M2.5 20a5.5 5.5 0 0 1 11 0M10.5 20a5.5 5.5 0 0 1 11 0" /></svg></span>
+                    <span><strong>PARCEIROS</strong><small>Junte-se a nós</small></span>
+                  </div>
+                  <div class="mini-card" id="imoveis">
+                    <span class="mini-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16M2 21h20M9 21v-5h6v5M8 7h1m6 0h1M8 11h1m6 0h1" /></svg></span>
+                    <span><strong>IMÓVEIS</strong><small>Busque por região, tipo e preço</small></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="values" id="sobre" aria-label="Diferenciais da LoveSale">
+          <p class="values-texto">
+            &quot;...A LoveSale é a plataforma que conecta compradores, vendedores,
+            corretores e parceiros, tornando o mercado imobiliário mais simples,
+            seguro e eficiente para todos...&quot;
+          </p>
+          <article class="value-card">
+            <span class="value-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6q-1 6-8 10-7-4-8-10V6zM8 12l3 3 5-6" /></svg></span>
+            <h2>Segurança</h2>
+            <p>Negociações protegidas e com suporte especializado.</p>
+          </article>
+          <article class="value-card">
+            <span class="value-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 7 4-14 3 7h4" /></svg></span>
+            <h2>Transparência</h2>
+            <p>Informações claras e processos confiáveis em cada etapa.</p>
+          </article>
+          <article class="value-card">
+            <span class="value-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" /></svg></span>
+            <h2>Agilidade</h2>
+            <p>Tudo em um só lugar, de forma simples e rápida.</p>
+          </article>
+          <article class="value-card">
+            <span class="value-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.35-9.5-8.26C.43 9.44 2.2 5 6.5 5c2.34 0 4.02 1.32 5.5 3.09C13.48 6.32 15.16 5 17.5 5c4.3 0 6.07 4.44 4 7.74C19 16.65 12 21 12 21Z" /></svg></span>
+            <h2>Mais oportunidades</h2>
+            <p>Conectamos você às melhores ofertas e profissionais.</p>
+          </article>
+        </section>
+
+        <footer class="landing-footer" id="contato">
+          <div class="footer-brand">
+            <img src="public/assets/love-sale-logo-horizontal.png" alt="LoveSale" width="180" height="56" />
+            <p>© 2026 LoveSale. Todos os direitos reservados.</p>
+          </div>
+          <nav class="footer-links" aria-label="Links do rodapé">
+            <a href="#inicio">Início</a>
+            <a href="#compradores">Comprar</a>
+            <a href="#vendedores">Vender</a>
+            <a href="#imoveis">Imóveis</a>
+            <a href="#corretores">Corretores</a>
+            <a href="#parceiros">Parceiros</a>
+            <a href="app/sobre-nos/index.html">Sobre Nós</a>
+            <a href="#contato">Fale Conosco</a>
+          </nav>
+          <div class="footer-social" aria-label="Redes sociais">
+            <a href="#" data-act="rede-social" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.5 6.5h.01" /></svg></a>
+            <a href="#" data-act="rede-social" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V3h-3a5 5 0 0 0-5 5v3H6v5h3v5h5v-5h3.2l.8-5H14V8a1 1 0 0 1 1-1Z" /></svg></a>
+            <a href="#" data-act="rede-social" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9v10M7 5v.01M12 19V9M12 12a4 4 0 0 1 8 0v7" /><rect x="3" y="3" width="18" height="18" rx="2" /></svg></a>
+            <a href="#" data-act="rede-social" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="3" /><path d="m10 9 5 3-5 3z" /></svg></a>
+          </div>
+        </footer>
+      </main>
+    </div>
+    <div id="modal" hidden></div>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
+
