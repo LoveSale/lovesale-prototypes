@@ -1,0 +1,215 @@
+/* Love Sale · Design Kit · tokens (cores, fonte, tipografia, raios, faixa e grade única).
+   Mudou aqui, muda em todos os módulos. Nunca renomeie um token existente: só acrescente. */
+:root{
+  /* Azuis da marca */
+  --ls-azul:#1A3A8F;
+  --ls-azul-escuro:#14306F;
+  --ls-azul-botao:#1B3166;
+  --ls-azul-medio:#2F5BD3;
+  --ls-azul-claro:#E5EDFC;
+  --ls-azul-claro-2:#DCE7FB;
+  --ls-azul-borda:#C3D3F2;
+  /* Ação já feita na grade única da ADM ("azul médio" das regras dos módulos): .gb.feito */
+  --ls-azul-feito:#A8C0EE;
+  --ls-azul-feito-borda:#7D9FDF;
+
+  /* Vermelhos: marca, texto e o único vermelho de alerta */
+  --ls-vermelho:#E02424;
+  --ls-vermelho-texto:#C81E1E;
+  --ls-vermelho-alerta:#B91C1C;
+  --ls-vermelho-claro:#FEE2E2;
+
+  /* Amarelos: destaque, contorno de etapa pendente, texto sobre amarelo e o botão "Mais..." */
+  --ls-amarelo:#F9C846;
+  --ls-amarelo-claro:#FCF0C4;
+  --ls-amarelo-medio:#E9C155;
+  --ls-amarelo-escuro:#C98A00;
+  --ls-amarelo-texto:#3D2A00;
+
+  /* Apoio */
+  --ls-branco:#FFF;
+  --ls-whatsapp:#25D366;
+  --ls-verde:#16A34A;
+  --ls-verde-texto:#166534;
+  --ls-verde-claro:#DCFCE7;
+
+  /* Textos */
+  --ls-texto:#111827;
+  --ls-texto-forte:#1F2A44;
+  --ls-texto-2:#3B4458;
+  --ls-texto-suave:#5B6478;
+  --ls-texto-apagado:#8A93A6;
+
+  /* Bordas, bloqueios e fundos */
+  --ls-borda:#E3E7EF;
+  --ls-borda-2:#D8DEEA;
+  --ls-cinza-bloqueado:#EEF0F4;
+  --ls-cinza-bloqueado-texto:#A3AAB8;
+  --ls-fundo:#F1F3F7;
+  --ls-fundo-2:#F7F9FD;
+
+  /* Tipografia: Poppins em tudo (pesos 400, 500, 600, 700 e 800 carregados em kit.css).
+     Escala oficial (12/12/2026): passos de 1 px de 10 a 18 e saltos maiores para títulos e displays.
+     Nenhum componente cria tamanho novo: escolha o token mais próximo. */
+  --ls-fonte:Poppins,system-ui,sans-serif;
+  --ls-fonte-micro:10px;
+  --ls-fonte-legenda:11px;
+  --ls-fonte-pequena:12px;
+  --ls-fonte-compacta:13px;
+  --ls-fonte-corpo:14px;
+  --ls-fonte-media:15px;
+  --ls-fonte-grande:16px;
+  --ls-fonte-subtitulo-p:17px;
+  --ls-fonte-subtitulo:18px;
+  --ls-fonte-titulo-p:20px;
+  --ls-fonte-titulo:21px;
+  --ls-fonte-titulo-m:24px;
+  --ls-fonte-titulo-g:26px;
+  --ls-fonte-pagina:28px;
+  --ls-fonte-display-p:36px;
+  --ls-fonte-display:40px;
+  --ls-fonte-display-g:56px;
+  --ls-fonte-display-gg:64px;
+
+  /* Aliases antigos: continuam válidos e apontam para a escala oficial. */
+  --ls-texto-p:var(--ls-fonte-pequena);
+  --ls-texto-m:var(--ls-fonte-corpo);
+  --ls-texto-g:var(--ls-fonte-subtitulo);
+  --ls-titulo-p:var(--ls-fonte-subtitulo);
+  --ls-titulo:var(--ls-fonte-titulo);
+  --ls-titulo-g:var(--ls-fonte-titulo-g);
+
+  /* Pesos: 800 = extra bold (cartas, "Mais..." do GRID e títulos de destaque). */
+  --ls-peso-normal:400;
+  --ls-peso-medio:500;
+  --ls-peso-forte:600;
+  --ls-peso-titulo:700;
+  --ls-peso-extra:800;
+
+  /* Ícones desenhados como texto (emoji/glyph), fora da escala tipográfica. */
+  --ls-icone-m:22px;
+  --ls-icone-g:64px;
+  --ls-icone-gg:94px;
+
+  /* Raios: escala oficial por tipo de peça.
+     micro/selo = detalhes; p = controle pequeno; raio = botão, campo e item de menu;
+     nav = navegação; m = card e aviso; g = modal; gg = quadro/card grande;
+     xl = carta; hero = painel decorativo da Home; pilula/circulo = formas fixas. */
+  --ls-raio-micro:4px;
+  --ls-raio-pp:6px;
+  --ls-raio-p:8px;
+  --ls-raio:10px;
+  /* Exceção aprovada pelo gestor: menu lateral e botão principal da Home usam 9 px. */
+  --ls-raio-home-controle:9px;
+  --ls-raio-nav:12px;
+  --ls-raio-m:14px;
+  --ls-raio-g:16px;
+  --ls-raio-gg:18px;
+  --ls-raio-xl:22px;
+  --ls-raio-hero:36px;
+  --ls-raio-hero-veu:44px;
+  --ls-raio-pilula:999px;
+  --ls-raio-circulo:50%;
+
+  /* Faixa institucional azul → vermelha (cabeçalho do usuário, moldura e cartões) */
+  --ls-faixa:linear-gradient(90deg,var(--ls-azul) 0 55%,var(--ls-vermelho) 55% 100%);
+  --ls-faixa-altura:4px;
+  /* Altura mínima da linha do cabeçalho padrão: reserva o bloco "Tutorial do módulo". */
+  --ls-topo-altura:82px;
+
+  /* Sombras: mesmos valores usados pela Home, ADM, kit e pop-ups.
+     Sombras de cor da marca usam rgba do token correspondente; ajuste só aqui. */
+  --ls-sombra-p:0 4px 18px rgba(20,48,111,.08);
+  --ls-sombra:0 10px 26px rgba(20,48,111,.10);
+  --ls-sombra-alto:0 18px 34px rgba(20,48,111,.18);
+  --ls-sombra-flutuante:0 10px 28px rgba(20,48,111,.18);
+  --ls-sombra-selecao:0 3px 10px rgba(26,58,143,.25);
+  --ls-sombra-controle:0 6px 18px rgba(20,48,111,.12);
+  --ls-sombra-lateral:14px 0 36px rgba(20,48,111,.04);
+  --ls-sombra-topo:0 8px 28px rgba(20,48,111,.05);
+  --ls-sombra-menu:0 18px 44px rgba(20,48,111,.22);
+  --ls-sombra-modal:0 24px 60px rgba(20,48,111,.28);
+
+  /* Grade única da ADM: botão de ação (largura, altura e a largura máxima da linha de ações) */
+  --ls-gb-largura:72px;
+  --ls-gb-tamanho:64px;
+  --ls-acoes-max:560px;
+
+  /* Tons de apoio do kit (11/12/2026): fundos, bordas e textos que antes eram cores soltas no CSS dos componentes.
+     Mudou aqui, muda em todos os componentes. Nome: --ls-apoio-<família>-<tom>-<n>. */
+  --ls-apoio-vermelho-escuro-1:#991B1B;
+  --ls-apoio-laranja-medio-1:#FFD36B;
+  --ls-apoio-vermelho-fundo-1:#FDECEC;
+  --ls-apoio-vermelho-claro-1:#FCA5A5;
+  --ls-apoio-vermelho-escuro-2:#B42318;
+  --ls-apoio-azul-claro-1:#CBD9F4;
+  --ls-apoio-laranja-escuro-1:#92400E;
+  --ls-apoio-vermelho-fundo-2:#FFF5F5;
+  --ls-apoio-amarelo-fundo-1:#FFF7DE;
+  --ls-apoio-azul-medio-1:#2F5BC9;
+  --ls-apoio-amarelo-claro-1:#FFF3CC;
+  --ls-apoio-laranja-escuro-2:#825514;
+  --ls-apoio-verde-escuro-1:#15803D;
+  --ls-apoio-verde-escuro-2:#14532D;
+  --ls-apoio-laranja-escuro-3:#B45309;
+  --ls-apoio-verde-fundo-1:#F0FDF4;
+  --ls-apoio-verde-claro-1:#BBF7D0;
+  --ls-apoio-azul-claro-2:#C9D3E6;
+  --ls-apoio-verde-escuro-3:#1F9D55;
+  --ls-apoio-amarelo-claro-2:#F5DB8B;
+  --ls-apoio-azul-medio-2:#1E40AF;
+  --ls-apoio-verde-fundo-2:#E4F6EB;
+  --ls-apoio-laranja-medio-2:#F2B92E;
+  --ls-apoio-laranja-escuro-4:#6B4E0A;
+  --ls-apoio-vermelho-escuro-3:#7F1D1D;
+  --ls-apoio-vermelho-claro-2:#FECACA;
+  --ls-apoio-azul-claro-3:#B1C5EA;
+  --ls-apoio-azul-escuro-1:#25344D;
+  --ls-apoio-amarelo-claro-3:#EFDF9E;
+  --ls-apoio-laranja-escuro-5:#74500D;
+  --ls-apoio-vermelho-claro-3:#F3B4B4;
+  --ls-apoio-amarelo-escuro-1:#8A6D00;
+  --ls-apoio-amarelo-medio-1:#F2C94C;
+  --ls-apoio-laranja-escuro-6:#8A5A00;
+  --ls-apoio-azul-claro-4:#D6E1F3;
+  --ls-apoio-vermelho-medio-1:#C62828;
+  --ls-apoio-azul-claro-5:#BCC8DF;
+  --ls-apoio-vermelho-claro-4:#F5C2C2;
+  --ls-apoio-laranja-medio-3:#F28C28;
+  --ls-apoio-laranja-claro-1:#FDE3C4;
+  --ls-apoio-amarelo-fundo-2:#FFFAEA;
+  --ls-apoio-amarelo-claro-4:#FDEBB0;
+  --ls-apoio-laranja-escuro-7:#78350F;
+  --ls-apoio-laranja-claro-2:#FFE08A;
+  --ls-apoio-azul-medio-3:#8FA6D6;
+  --ls-apoio-roxo-medio-1:#7C3AED;
+
+  /* Ilustrações (12/12/2026): cores só dos desenhos de exemplo (documentos fictícios em SVG e fotos de teste em canvas).
+     No JS, use 'cor:<nome sem --ls->' nos desenhos (LS.resolverCores) ou LS.cor('--ls-...') no canvas. Não usar em telas. */
+  --ls-ilustra-silhueta:#B8C2D3;
+  --ls-ilustra-linha:#CBD3E1;
+  --ls-ilustra-linha-clara:#DCE3F0;
+  --ls-ilustra-foto:#E8EDF5;
+  --ls-ilustra-faixa:#F1F5FD;
+  --ls-ilustra-marrom:#7A6A5A;
+  --ls-ilustra-vinho:#9B2C2C;
+  --ls-ilustra-cinza:#AEB9CC;
+  --ls-ilustra-gelo:#DDE5F0;
+  --ls-ilustra-mesa:#EEF1F6;
+  --ls-ilustra-creme:#F4F1EA;
+  --ls-ilustra-petroleo:#0E7490;
+  --ls-ilustra-verde:#2F6B3A;
+  --ls-ilustra-ceu:#CFE0F5;
+  --ls-ilustra-menta:#D8EEDB;
+  --ls-ilustra-verde-claro:#EAF3EA;
+  --ls-ilustra-areia:#F5E6CF;
+  --ls-ilustra-nevoa:#F3F6FC;
+}
+
+/* A coluna de ações ocupa o que a grade suporta; abaixo de 1600 px ela encolhe para não espremer o texto. */
+@media (max-width:1599px){
+  :root{--ls-acoes-max:400px}
+}
+@media (max-width:1199px){
+  :root{--ls-acoes-max:340px}
+}

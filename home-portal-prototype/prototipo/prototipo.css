@@ -1,0 +1,56 @@
+/* Ferramentas flutuantes dos cadastros, acima do botão Testes. */
+.pt-pilha {
+  position: fixed;
+  right: 22px;
+  bottom: 85px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+.pt-pilha .pt-fab {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  pointer-events: auto;
+}
+
+.cad-util.preencher {
+  border-color: var(--ls-verde);
+  color: var(--ls-verde-texto);
+}
+.cad-util.preencher:hover:not(:disabled) {
+  background: var(--ls-verde);
+  color: var(--ls-branco);
+}
+.cad-util.reiniciar {
+  border-color: var(--ls-vermelho);
+  color: var(--ls-vermelho-texto);
+}
+.cad-util.reiniciar:hover {
+  background: var(--ls-vermelho);
+  color: var(--ls-branco);
+}
+.cad-util small {
+  font-size: var(--ls-fonte-micro);
+}
+
+/* Simulações de passagem do tempo em Corretores e Líderes. */
+.espera-teste {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.espera-teste small {
+  flex: 1 1 100%;
+  margin-bottom: 0;
+}
+.espera-teste .btn {
+  min-width: 0;
+  flex: 1 1 220px;
+  max-width: 260px;
+}

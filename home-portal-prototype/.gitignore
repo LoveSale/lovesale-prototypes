@@ -1,0 +1,13 @@
+# Sistema operacional
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# Artefatos locais e QA
+.artifacts/
+*.log
+
+# Dependências locais e credenciais
+node_modules/
+.vercel/
+.env*

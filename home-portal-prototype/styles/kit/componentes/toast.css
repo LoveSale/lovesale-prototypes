@@ -1,0 +1,19 @@
+/* Love Sale · Design Kit · Aviso rápido (#toast).
+   Classes iguais às de Advogados/Fotógrafos (não renomear). Cores: tokens.css. */
+#toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ls-texto);
+  color: var(--ls-branco);
+  padding: 12px 18px;
+  border-radius: var(--ls-raio-nav);
+  font-size: var(--ls-fonte-compacta);
+  z-index: 60;
+  max-width: 90vw;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+#toast[hidden] {
+  display: none;
+}

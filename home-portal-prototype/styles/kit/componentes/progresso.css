@@ -1,0 +1,152 @@
+/* Love Sale · Design Kit · Progresso do cadastro: barra, etapas (passos) e legenda.
+   Classes iguais às de Advogados/Fotógrafos (não renomear). Cores: tokens.css. */
+.passos {
+  margin: 0;
+  padding: 16px 16px 16px 34px;
+  background: var(--ls-azul-claro);
+  border-radius: var(--ls-raio-nav);
+  line-height: 1.9;
+  flex: 0 1 360px;
+}
+.barra {
+  height: 8px;
+  background: var(--ls-azul-claro);
+  border-radius: var(--ls-raio-micro);
+}
+.barra i {
+  display: block;
+  height: 8px;
+  background: linear-gradient(90deg, var(--ls-azul), var(--ls-azul-medio));
+  border-radius: var(--ls-raio-micro);
+  transition: width 0.3s;
+}
+.passos-l {
+  display: grid;
+  gap: 6px;
+}
+.passo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-texto-suave);
+  padding: 4px 0;
+}
+.passo .bola {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ls-raio-circulo);
+  background: var(--ls-azul-claro);
+  color: var(--ls-texto-suave);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-titulo);
+}
+.passo.ok .bola {
+  background: var(--ls-verde);
+  color: var(--ls-branco);
+}
+.passo.atual .bola {
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+}
+.passo.atual {
+  color: var(--ls-azul);
+}
+.leg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--ls-fonte-compacta);
+  margin: 6px 0;
+}
+.passos-home .card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.passos-home p {
+  margin: 0;
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-texto-2);
+  line-height: 1.55;
+}
+.passo.ok .bola {
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+}
+.passo.atual .bola {
+  background: var(--ls-amarelo);
+  color: var(--ls-amarelo-texto);
+  box-shadow: 0 0 0 3px var(--ls-apoio-amarelo-claro-4);
+}
+.passo.atual {
+  color: var(--ls-azul);
+}
+.passo.desl {
+  opacity: 0.55;
+}
+.passo.bloq {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.passo.bloq .bola {
+  background: var(--ls-cinza-bloqueado);
+  color: var(--ls-texto-apagado);
+  font-size: var(--ls-fonte-compacta);
+}
+.passos-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.prog {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--ls-fonte-compacta);
+}
+.prog span {
+  color: var(--ls-azul);
+  font-weight: var(--ls-peso-forte);
+}
+.passos-leg {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  font-size: var(--ls-fonte-legenda);
+  color: var(--ls-texto-suave);
+  flex-wrap: wrap;
+}
+.passos-leg span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.passos-leg span::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: var(--ls-raio-circulo);
+  display: inline-block;
+  flex: none;
+}
+.passos-leg .l-ok::before {
+  background: var(--ls-azul);
+}
+.passos-leg .l-atual::before {
+  background: var(--ls-amarelo);
+}
+.passos-leg .l-vazio::before {
+  background: var(--ls-azul-claro);
+  border: 1px solid var(--ls-azul-borda);
+}
+.passos-leg .l-bloq::before {
+  display: none;
+}

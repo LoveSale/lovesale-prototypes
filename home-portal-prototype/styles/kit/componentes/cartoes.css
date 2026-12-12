@@ -1,0 +1,138 @@
+/* Love Sale · Design Kit · Cartões, avisos e barra "Status do seu cadastro".
+   Classes iguais às de Advogados/Fotógrafos (não renomear). Cores: tokens.css. */
+.card {
+  background: var(--ls-branco);
+  border-radius: var(--ls-raio-g);
+  padding: 20px 22px;
+}
+.card h3 {
+  margin: 0 0 8px;
+  font-size: var(--ls-fonte-media);
+  color: var(--ls-azul);
+}
+.card ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.7;
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-compacta);
+}
+.hero {
+  border-top: 4px solid var(--ls-azul);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: center;
+}
+.hero > div {
+  flex: 1 1 480px;
+}
+.hero h2 {
+  margin: 4px 0 8px;
+  font-size: var(--ls-fonte-titulo-g);
+  color: var(--ls-azul);
+}
+.hero p {
+  margin: 0;
+  color: var(--ls-texto-2);
+  line-height: 1.6;
+}
+.statusbox {
+  background: var(--ls-branco);
+  border-radius: var(--ls-raio-m);
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-size: var(--ls-fonte-compacta);
+}
+/* Quadro grande compartilhado: card da ADM e da Área de trabalho (ícone no topo, faixa azul na base). */
+.qcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio-gg);
+  background: var(--ls-branco);
+  box-shadow: var(--ls-sombra);
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.qcard::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 8px;
+  border-radius: 0 0 var(--ls-raio-gg) var(--ls-raio-gg);
+  background: var(--ls-azul);
+}
+.qcard:hover {
+  border-color: var(--ls-azul-borda);
+  box-shadow: var(--ls-sombra-alto);
+  transform: translateY(-4px);
+}
+.aviso {
+  background: var(--ls-amarelo-claro);
+  border: 1px solid var(--ls-amarelo);
+  border-radius: var(--ls-raio);
+  padding: 9px 12px;
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-apoio-laranja-escuro-4);
+}
+.azulbox {
+  background: var(--ls-fundo-2);
+  border-color: var(--ls-azul-feito);
+  color: var(--ls-texto-forte);
+}
+.mini {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--ls-raio);
+  border: 0;
+  background: var(--ls-azul-claro);
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-forte);
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--ls-texto);
+}
+.det {
+  font-size: var(--ls-fonte-legenda);
+  color: var(--ls-texto-suave);
+}
+.info {
+  background: var(--ls-fundo);
+  border-radius: var(--ls-raio);
+  padding: 12px;
+  font-weight: var(--ls-peso-forte);
+}
+.dica {
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-texto-suave);
+  margin-top: 12px;
+}
+.okbox {
+  background: var(--ls-verde-claro);
+  color: var(--ls-apoio-verde-escuro-2);
+  border-radius: var(--ls-raio);
+  padding: 9px 12px;
+  font-size: var(--ls-fonte-compacta);
+}
+.errbox {
+  background: var(--ls-vermelho-claro);
+  color: var(--ls-apoio-vermelho-escuro-3);
+  border-radius: var(--ls-raio);
+  padding: 9px 12px;
+  font-size: var(--ls-fonte-compacta);
+}
+.statusbox .aviso {
+  flex-basis: 100%;
+}

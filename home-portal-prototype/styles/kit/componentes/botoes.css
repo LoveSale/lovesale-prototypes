@@ -1,0 +1,106 @@
+/* Love Sale · Design Kit · Botões: .btn + variantes verm, azul, verde, contorno, amarelo, verm-cont, grande, w100.
+   Classes iguais às de Advogados/Fotógrafos (não renomear). Cores: tokens.css. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--ls-raio);
+  border: 0;
+  font-weight: var(--ls-peso-forte);
+  font-size: var(--ls-fonte-corpo);
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn.verm {
+  background: var(--ls-vermelho);
+  color: var(--ls-branco);
+}
+.btn.verm:hover {
+  background: var(--ls-vermelho-texto);
+}
+.btn.azul {
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+}
+.btn.contorno {
+  background: var(--ls-branco);
+  color: var(--ls-azul);
+  border: 2px solid var(--ls-azul);
+}
+.btn.mini-w {
+  width: 100%;
+  margin-top: 8px;
+  font-size: var(--ls-fonte-compacta);
+  background: var(--ls-azul-claro-2);
+  color: var(--ls-texto);
+}
+.btn.mini-w.contorno {
+  background: var(--ls-branco);
+}
+.btn.grande {
+  height: 50px;
+  padding: 0 26px;
+  font-size: var(--ls-fonte-media);
+}
+.btn:disabled {
+  background: var(--ls-cinza-bloqueado);
+  color: var(--ls-texto-apagado);
+  cursor: not-allowed;
+}
+.btn.verde {
+  background: var(--ls-verde);
+  color: var(--ls-branco);
+  border-color: var(--ls-verde);
+}
+.btn.verde:hover {
+  background: var(--ls-apoio-verde-escuro-1);
+}
+.btn-sim {
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--ls-raio);
+  background: var(--ls-verde);
+  color: var(--ls-branco);
+  font-family: inherit;
+  font-weight: var(--ls-peso-titulo);
+  font-size: var(--ls-fonte-compacta);
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.btn-sim:hover {
+  background: var(--ls-apoio-verde-escuro-1);
+}
+.btn.amarelo {
+  background: var(--ls-amarelo);
+  color: var(--ls-amarelo-texto);
+  border: 0;
+}
+.btn.amarelo:hover {
+  background: var(--ls-apoio-laranja-medio-2);
+}
+.btn.amarelo:disabled {
+  background: var(--ls-cinza-bloqueado);
+  color: var(--ls-cinza-bloqueado-texto);
+  cursor: not-allowed;
+}
+.btn.verm-cont {
+  background: var(--ls-branco);
+  color: var(--ls-vermelho);
+  border: 2px solid var(--ls-vermelho);
+}
+.btn.verm-cont:hover {
+  background: var(--ls-apoio-vermelho-fundo-1);
+}
+.btn.bv-criar {
+  width: 100%;
+  max-width: 360px;
+  height: 58px;
+  font-size: var(--ls-fonte-subtitulo);
+  font-weight: var(--ls-peso-extra);
+  letter-spacing: 0.06em;
+  border-radius: var(--ls-raio-m);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--ls-vermelho) 28%, transparent);
+}

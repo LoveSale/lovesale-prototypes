@@ -1,0 +1,719 @@
+/* Advogados · telas e fluxo do protótipo, montados só com peças do kit (LS.ui, LS.adm, LS.campos).
+   Usuário: convite → criar conta → cadastro básico (etapa 1) → espera → (ADM aprova) LS-0106 → coração LS-0113 → escolha LS-0114
+     → perfil (etapas 2 a 8) → Concluir perfil → espera do perfil → (ADM libera) LS-0110 → ATIVO no Diretório Jurídico.
+   Menu da conta: disponível desde o envio do básico. Meus dados: só consulta.
+   A visão de administrador NÃO fica aqui: está em dashboard-adm/ (provisória). As regras ficam em lib/api/advogados.js. */
+(() => {
+  'use strict';
+  const D = window.AdvogadosDados,
+    V = window.ValidacaoAdvogados,
+    API = window.ApiAdvogados;
+  const UI = LS.ui,
+    C = LS.campos,
+    esc = LS.esc,
+    st = API.st,
+    ST = D.ST;
+  const A = API.acoes;
+  const MOD = LS.modulos.obter('advogados');
+  const N = D.etapas.length,
+    DOCS_I = N - 1;
+  const selo = s => UI.selo(s, D.COR[s] || 'cinza');
+
+  // ---------- estado ----------
+  LS.iniciarEntrada(st);
+  const sessao = () => st.ler('sessao', {});
+  const gravarSessao = s => st.gravar('sessao', s);
+  const novoR = () => ({ d: {}, etapa: 0, erros: {} });
+  let R = st.ler('rascunho', novoR());
+  const salvarR = () => st.gravar('rascunho', R);
+  const meu = () => {
+    const s = sessao();
+    return s.reg ? API.obter(s.reg) : null;
+  };
+  const mem = { aba: {}, busca: '', erroConta: {}, erroLogin: '', msgCat: 'TODAS', msgPadrao: '' };
+  const usado = (tipo, valor) => API.usado(tipo, valor, meu()?.id);
+  const aprovado = r => !!r?.aprovado;
+  const corrigirDocs = r => r?.status === ST.COMPLETO && !!r.falta;
+  const emCorrecao = r => !!r?.falta && (!r.aprovado || corrigirDocs(r));
+  // Tela de Correção Focada (kit): documentos recusados na fase do perfil ou só a etapa 1 na fase do básico.
+  const correcao = r => {
+    const docs = corrigirDocs(r) ? API.acoes.docsComErro(r).map(campo => ({ campo, motivo: r.docs[campo.id].motivo })) : [];
+    if (
+      UI.prepararCorrecao(
+        R,
+        r,
+        r.em + ' · ' + r.falta,
+        docs.map(doc => doc.campo.id)
+      )
+    )
+      salvarR();
+    sincronizar(R.d);
+    const etapas = r.aprovado ? [] : [{ i: 0, titulo: D.etapas[0].titulo, ok: V.completa(0, R.d, usado) }];
+    return { codigo: r.id, motivo: r.falta, d: R.d, original: r.d, total: N, salvas: R.salvas, docs, etapas };
+  };
+  // etapas que o advogado pode editar agora
+  const podeEditar = i => {
+    const r = meu();
+    if (!r) return i === 0;
+    if (!r.aprovado) return i === 0 && !!r.falta;
+    if (r.status === ST.APROV) return i > 0;
+    return false;
+  };
+  const sincronizar = d => {
+    d.email = sessao().email || d.email;
+  };
+  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)));
+  C.ligar(
+    () => R.d,
+    (id, redesenhar) => {
+      if (id) delete R.erros[id];
+      sincronizar(R.d);
+      salvarR();
+      const r = meu();
+      if (r?.status === ST.APROV && podeEditar(R.etapa))
+        API.atualizar(r.id, x => {
+          x.d = R.d;
+          x.pct = Math.min(99, API.progresso(R.d));
+        });
+      if (redesenhar) LS.render();
+    }
+  );
+
+  // ---------- cabeçalho do usuário ----------
+  const msgsUsuario = r => API.mensagens().filter(m => m.para === 'advogado' && r && m.reg === r.id);
+  const topoUsuario = (titulo, trilha, ativo = '') => {
+    const r = meu(),
+      lib = aprovado(r) && r.status !== ST.NAOREN;
+    const nl = r ? msgsUsuario(r).filter(m => !m.lida).length : 0;
+    const completo = r && [ST.COMPLETO, ST.ATIVO, ST.RENOV].includes(r.status) && !corrigirDocs(r);
+    const conta = lib
+      ? UI.menuConta({
+          nome: r.d.nome,
+          papel: 'Advogado parceiro · ' + r.id,
+          avisos: nl + (completo ? 0 : 1),
+          itens: [
+            completo
+              ? { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: ativo === 'meus-dados' }
+              : {
+                  act: 'ir',
+                  extra: 'data-v="' + (corrigirDocs(r) ? 'correcao' : 'cadastro/profissional') + '"',
+                  icone: 'pessoa',
+                  rotulo: 'Meu cadastro',
+                  on: ativo === 'cad',
+                  aviso: corrigirDocs(r)
+                    ? 'A equipe pediu uma correção nos seus documentos.'
+                    : 'Cadastro aprovado! Conclua o seu cadastro completando o perfil.'
+                },
+            UI.itemNotificacoes(nl, ativo)
+          ]
+        })
+      : r
+        ? UI.menuAcompanhamento({
+            nome: r.d.nome,
+            papel: 'Advogado parceiro · ' + r.id,
+            naoLidas: nl,
+            rota: ativo
+          })
+        : '';
+    return UI.topo({
+      titulo,
+      trilha,
+      conta,
+      nav: lib ? UI.navUsuario([{ act: 'ir', extra: ' data-v="area"', txt: 'Área de trabalho', on: ativo === 'area' }]) : ''
+    });
+  };
+  const pagina = (topo, miolo) => '<div class="principal cheia">' + topo + miolo + '</div>';
+  const colMain = html => '<main class="conteudo"><div class="col-main conteudo-centro">' + html + '</div></main>';
+
+  // ================= TELAS DO USUÁRIO =================
+  const telaUsuario = rota => {
+    const s = sessao(),
+      r = meu();
+    if (!s.email) {
+      // Entrada aberta pelo site ou por convite (?ref=CODIGO): só o código de quem convidou aparece (ROLES-E-INTEGRACOES §3).
+      const ent = LS.convite.entrada('advogados', 'ADVOGADO PARCEIRO');
+      if (rota === 'criar-conta')
+        return [
+          'criar-conta',
+          'Criar conta',
+          pagina(
+            UI.topo({ titulo: 'Criar conta · Advogado parceiro', trilha: 'Rede Love Sale · Cadastro de advogados' }),
+            UI.criarConta({
+              tag: ent.tag,
+              aviso: ent.aviso,
+              email: s.conviteEmail || '',
+              texto:
+                'Faça parte da Rede Love Sale como <b>advogado parceiro</b>. Seu perfil vai aparecer no Diretório Jurídico, onde corretores da rede encontram advogados para os seus clientes.',
+              erros: mem.erroConta
+            })
+          )
+        ];
+      if (rota === 'entrar')
+        return [
+          'entrar',
+          'Entrar',
+          pagina(UI.topo({ titulo: 'Entrar · Advogado parceiro', trilha: 'Rede Love Sale · Cadastro de advogados' }), UI.entrar({ erro: mem.erroLogin }))
+        ];
+      return [
+        'convite',
+        'Convite',
+        pagina(
+          UI.topo({ titulo: ent.topo, trilha: 'Rede Love Sale · Advogados parceiros' }),
+          UI.boasVindas({
+            tag: ent.tag,
+            titulo: ent.titulo,
+            texto: 'Ficamos muito felizes em ter você na <b>Rede Love Sale</b>. Crie a sua conta para começar o cadastro: leva poucos minutos.' + ent.selo,
+            passos: [
+              ['Crie sua conta', 'cadastro básico com seus dados e OAB'],
+              ['A equipe confere', 'resposta em até 24 horas'],
+              ['Complete o perfil', 'e entre no Diretório Jurídico']
+            ],
+            entrar: 'Se você já é um advogado parceiro Love Sale,'
+          })
+        )
+      ];
+    }
+    if (r && rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens(r)];
+    if (r && r.status === ST.REC) return ['recusado', 'Cadastro recusado', telaRecusado(r)];
+    if (r && !r.aprovado && !r.falta) return ['enviado', 'Cadastro enviado', telaEspera(r, false)];
+    if (r?.status === ST.COMPLETO && !r.falta) {
+      if (rota === 'meus-dados') return ['meus-dados', 'Meus dados', telaMeusDados(r)];
+      if (rota === 'area') return ['area', 'Área de trabalho', telaArea(r)];
+      return ['perfil-enviado', 'Perfil enviado', telaEspera(r, true)];
+    }
+    if (r && [ST.ATIVO, ST.RENOV, ST.NAOREN].includes(r.status)) {
+      if (rota === 'meus-dados') return ['meus-dados', 'Meus dados', telaMeusDados(r)];
+      return ['area', 'Área de trabalho', telaArea(r)];
+    }
+    if (r?.aprovado && rota === 'area') return ['area', 'Área de trabalho', telaArea(r)];
+    if (emCorrecao(r)) {
+      const cfg = correcao(r);
+      if (rota === 'resumo') return ['resumo', 'Resumo do cadastro', telaCorrecao(r, UI.correcaoResumo({ codigo: r.id, blocos: blocosResumo(r) }))];
+      if (r.aprovado || rota !== 'cadastro/basico') return ['correcao', 'Corrigir cadastro', telaCorrecao(r, UI.correcaoFocada(cfg))];
+    }
+    const m = /^cadastro\/(.+)$/.exec(rota);
+    let i = m ? D.etapas.findIndex(e => e.slug === m[1]) : -1;
+    if (i < 0) i = r && r.aprovado ? Math.max(1, R.etapa) : 0;
+    R.etapa = i;
+    return ['cadastro-' + D.etapas[i].slug, 'Cadastro · ' + D.etapas[i].nome, telaEtapa()];
+  };
+
+  const telaCorrecao = (r, html) => pagina(topoUsuario('Corrigir cadastro', 'Início · Correção solicitada', r.aprovado ? 'cad' : ''), colMain(html));
+  // Resumo consultado durante a correção: só o básico enquanto o perfil não foi liberado.
+  const blocosResumo = r =>
+    D.etapas
+      .slice(0, r.aprovado ? N : 1)
+      .map((e, i) =>
+        UI.resumoBloco({
+          i,
+          total: N,
+          titulo: e.titulo,
+          d: R.d,
+          ok: V.completa(i, R.d, usado),
+          editar: false,
+          campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, R.d) && f.tipo !== 'info')
+        })
+      )
+      .join('');
+
+  function telaEtapa() {
+    const r = meu(),
+      i = R.etapa,
+      e = D.etapas[i];
+    if (r && (LS.vazio(R.d) || R.reg !== r.id)) {
+      R.d = JSON.parse(JSON.stringify(r.d));
+      R.reg = r.id;
+      salvarR();
+    }
+    sincronizar(R.d);
+    const bloqMsg = 'Esta etapa é liberada depois que a ADM aprovar o cadastro básico.';
+    const estados = D.etapas.map((x, k) => {
+      if (!aprovado(r) && k > 0) return { nome: x.nome, estado: 'bloq', msg: bloqMsg };
+      if (k === i) return { nome: x.nome, estado: 'atual' };
+      return { nome: x.nome, estado: (k === 0 && aprovado(r)) || V.completa(k, R.d, usado) ? 'ok' : '' };
+    });
+    const status = r
+      ? UI.statusbox(r.falta ? 'CORREÇÃO SOLICITADA' : r.status, r.falta ? 'vermelho' : D.COR[r.status], r.falta ? 'A equipe pediu: ' + r.falta : '')
+      : '';
+    let corpo,
+      rodape = null;
+    if (!podeEditar(i)) {
+      // etapa só para consulta (básico aprovado): mostra o resumo, sem editar
+      corpo =
+        '<div class="aviso">Esta etapa já foi aprovada pela equipe e fica só para consulta. Para alterar, fale com o suporte da Love Sale.</div>' +
+        UI.resumoBloco({
+          i,
+          total: N,
+          titulo: e.titulo,
+          d: R.d,
+          editar: false,
+          campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, R.d) && f.tipo !== 'info')
+        });
+      rodape =
+        '<div class="rodape"><span class="salvo"></span><div class="linha">' +
+        (podeEditar(1) ? '<button class="btn verm" data-act="ir" data-v="cadastro/profissional">Continuar o perfil →</button>' : '') +
+        '</div></div>';
+    } else {
+      corpo = C.secoesVisiveis(e.secoes, R.d)
+        .map(sc => C.secao(sc, R.d, R.erros))
+        .join('');
+    }
+    const ultimo = i === DOCS_I;
+    const avancar = !aprovado(r) ? (r ? 'Salvar e voltar à correção' : 'Enviar cadastro básico') : ultimo ? 'Concluir perfil' : 'Salvar e continuar →';
+    const form = rodape
+      ? '<div class="card form"><div class="form-top"><div><h2>' +
+        (i + 1) +
+        ' · ' +
+        esc(e.titulo) +
+        '</h2><p>' +
+        esc(e.sub) +
+        '</p></div><span class="pill">Etapa ' +
+        (i + 1) +
+        ' de ' +
+        N +
+        '</span></div>' +
+        corpo +
+        rodape +
+        '</div>'
+      : UI.formEtapa({
+          n: i + 1,
+          total: N,
+          titulo: e.titulo,
+          sub: e.sub,
+          nErros: Object.keys(R.erros).length,
+          voltar: emCorrecao(r) || (i > 1 && r?.status === ST.APROV),
+          avancar,
+          corpo
+        });
+    const progresso = UI.progresso({
+      etapas: estados,
+      atual: i,
+      pct: Math.min(99, API.progresso(R.d)),
+      legendaBloqueio: aprovado(r) ? '' : 'liberada depois do cadastro básico'
+    });
+    return pagina(topoUsuario('Cadastro de Advogado Parceiro', 'Início · Cadastro · Etapa ' + (i + 1) + ' de ' + N, 'cad'), colMain(progresso + status + form));
+  }
+  LS.acao('etapa', el => {
+    R.etapa = +el.dataset.i;
+    R.erros = {};
+    salvarR();
+    LS.ir('cadastro/' + D.etapas[R.etapa].slug);
+  });
+  LS.acao('voltar-etapa', () => {
+    if (emCorrecao(meu())) return LS.ir('correcao');
+    if (R.etapa > 1) {
+      R.etapa--;
+      R.erros = {};
+      salvarR();
+      LS.ir('cadastro/' + D.etapas[R.etapa].slug);
+    }
+  });
+  LS.acao('ver-termo', () => LS.modal({ titulo: D.TERMO, corpo: '<div class="termo">' + D.TERMO_HTML + '</div>' }));
+  LS.acao('avancar', () => {
+    if (!podeEditar(R.etapa)) return;
+    sincronizar(R.d);
+    const r = meu();
+    R.erros = V.etapa(R.etapa, R.d, usado);
+    salvarR();
+    if (Object.keys(R.erros).length) {
+      LS.render();
+      document.querySelector('.tem-erro')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (emCorrecao(r)) {
+      UI.marcarCorrecao(R, R.etapa);
+      salvarR();
+      return LS.ir('correcao');
+    }
+    if (R.etapa === 0) return enviarBasico();
+    if (R.etapa < DOCS_I) {
+      R.etapa++;
+      salvarR();
+      LS.ir('cadastro/' + D.etapas[R.etapa].slug);
+      return;
+    }
+    // Concluir perfil: todas as etapas 2 a 8 completas
+    const falta = D.etapas.findIndex((_, k) => k > 0 && !V.completa(k, R.d, usado));
+    if (falta > 0) {
+      R.etapa = falta;
+      R.erros = V.etapa(falta, R.d, usado);
+      salvarR();
+      LS.ir('cadastro/' + D.etapas[falta].slug);
+      LS.toast('Falta completar a etapa ' + (falta + 1) + ' · ' + D.etapas[falta].nome + '.');
+      return;
+    }
+    concluirPerfil(r, 'Concluir perfil');
+  });
+  function concluirPerfil(r, acao) {
+    LS.confirmar({
+      titulo: acao,
+      texto: 'Enviar os documentos para a conferência da equipe Love Sale?',
+      sim: acao,
+      cls: 'verm',
+      fn: () => {
+        const m = API.acoes.concluirPerfil(r.id, R.d);
+        if (m?.erro) {
+          LS.toast(m.erro);
+          return false;
+        }
+        LS.ir('perfil-enviado', () => mostrarMsg(m));
+        return false;
+      }
+    });
+  }
+  LS.acao('cf-etapa', () => LS.ir('cadastro/basico'));
+  LS.acao('cf-reenviar', () => {
+    const r = meu();
+    if (!emCorrecao(r) || UI.correcaoPendencias(correcao(r)).length) return;
+    if (r.aprovado) concluirPerfil(r, 'Reenviar cadastro');
+    else enviarBasico();
+  });
+  function enviarBasico() {
+    const r = meu();
+    LS.confirmar({
+      titulo: r ? 'Reenviar cadastro' : 'Enviar cadastro básico',
+      texto: 'Enviar o cadastro básico para a equipe Love Sale conferir sua OAB no CNA? A resposta chega em até 24 horas.',
+      sim: 'Enviar',
+      cls: 'verm',
+      fn: () => {
+        const resultado = r ? API.acoes.reenviarBasico(r.id, R.d) : API.acoes.enviarBasico(R.d);
+        if (resultado?.erro) {
+          LS.toast(resultado.erro);
+          return false;
+        }
+        if (!r) {
+          gravarSessao({ ...sessao(), reg: resultado });
+          R.reg = resultado;
+          salvarR();
+        }
+        LS.ir('enviado');
+      }
+    });
+  }
+
+  function telaEspera(r, perfil) {
+    const nome = LS.primeiroNome(r.d.nome);
+    return pagina(
+      topoUsuario(perfil ? 'Perfil enviado' : 'Cadastro enviado', 'Início · Aguardando análise', 'acompanhar'),
+      perfil
+        ? UI.espera({
+            nome,
+            codigo: r.id,
+            etiqueta: 'PERFIL ENVIADO',
+            titulo: 'Obrigado por completar seu perfil!',
+            texto: 'recebemos seu perfil completo e seus documentos. Nossa equipe Love Sale vai conferir as informações enviadas.',
+            status: 'AGUARDANDO LIBERAÇÃO DO PERFIL',
+            avisoTexto: 'Você será notificado assim que a equipe concluir a análise. Você pode voltar mais tarde usando seu e-mail e senha.',
+            acoesHTML: '<button class="btn azul grande" data-act="ir" data-v="area">Ir para a Área de trabalho</button>'
+          })
+        : UI.espera({
+            nome,
+            codigo: r.id,
+            texto: 'recebemos seu cadastro com sucesso. Nossa equipe Love Sale vai conferir as informações enviadas.',
+            status: 'AGUARDANDO APROVAÇÃO',
+            avisoTexto:
+              'Você será notificado assim que a equipe concluir a análise. A resposta é prevista em até 24 horas. Você pode voltar mais tarde usando seu e-mail e senha.'
+          })
+    );
+  }
+  function telaRecusado(r) {
+    return pagina(
+      topoUsuario('Cadastro de Advogado Parceiro', 'Início · Cadastro recusado'),
+      UI.espera({
+        nome: LS.primeiroNome(r.d.nome),
+        codigo: r.id,
+        alerta: true,
+        etiqueta: 'CADASTRO NÃO APROVADO',
+        titulo: 'Sobre o seu cadastro',
+        texto: 'neste momento não conseguimos aprovar seu cadastro na Rede Love Sale. Motivo: ' + esc(r.motivo || 'veja a mensagem enviada.'),
+        status: ST.REC,
+        statusCor: 'cinza',
+        avisoTitulo: 'Ficou com dúvida?',
+        avisoTexto: 'Fale com a equipe Love Sale pelo WhatsApp informado no convite.',
+        acoesHTML: window.LS_PROTOTIPO ? '<button class="btn contorno" data-act="recomecar">Recomeçar a demonstração</button>' : ''
+      })
+    );
+  }
+  LS.acao('recomecar', () => LS.app.reiniciar());
+  function telaArea(r) {
+    return pagina(
+      topoUsuario('Área de trabalho', 'Início · Área de trabalho', 'area'),
+      UI.areaMinima({ usuario: r.d.nome || r.d.email, cargo: 'Advogado parceiro' })
+    );
+  }
+  LS.acao('voltar-area', () => {
+    const r = meu();
+    if (corrigirDocs(r)) return LS.ir('correcao');
+    if (r?.status === ST.APROV) return LS.ir('cadastro/profissional');
+    LS.ir(r?.status === ST.COMPLETO ? 'perfil-enviado' : 'meus-dados');
+  });
+  function telaMeusDados(r) {
+    return pagina(
+      topoUsuario('Meus dados', 'Início · Meus dados', 'meus-dados'),
+      colMain(
+        UI.statusbox(r.status, D.COR[r.status], r.venc ? 'Parceria válida até ' + r.venc + '.' : '') +
+          '<div class="card form"><div class="form-top"><div><h2>Meus dados</h2><p>Seus dados são só para consulta. Para alterar alguma informação, fale com o suporte da Love Sale.</p></div><span class="pill">' +
+          esc(r.id) +
+          '</span></div>' +
+          D.etapas
+            .map((e, i) =>
+              UI.resumoBloco({
+                i,
+                total: N,
+                titulo: e.titulo,
+                d: r.d,
+                editar: false,
+                campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, r.d) && f.tipo !== 'info')
+              })
+            )
+            .join('') +
+          '</div>'
+      )
+    );
+  }
+  function telaMensagens(r) {
+    const itens = msgsUsuario(r);
+    if (itens.some(m => !m.lida)) API.marcarLidas(m => m.para === 'advogado' && m.reg === r.id);
+    const html = pagina(
+      topoUsuario('Minhas mensagens', 'Início · Mensagens', 'mensagens'),
+      '<main class="conteudo">' +
+        UI.mensagens({
+          categorias: ['CADASTRO', 'OAB', 'DOCUMENTOS', 'AVISOS', 'RENOVAÇÃO'],
+          ativa: mem.msgCat,
+          itens,
+          vazioTexto: 'As mensagens da equipe Love Sale aparecem aqui.'
+        }) +
+        '</main>'
+    );
+    return html;
+  }
+  LS.acao('msg-cat', el => {
+    mem.msgCat = el.dataset.v;
+    LS.render();
+  });
+  LS.acao('voltar', () => LS.ir(''));
+  const mostrarMsg = (m, depois) => m && LS.mensagem({ titulo: m.titulo, texto: m.texto, destaque: m.destaque, codigo: m.cod, depois });
+
+  // boas-vindas depois da aprovação: LS-0106 → coração LS-0113 → escolha LS-0114 (uma vez só)
+  function boasVindas() {
+    const r = meu();
+    if (!r?.aprovado || r.falta || r.coracaoVisto || LS.rota() === 'mensagens') return;
+    const m106 = msgsUsuario(r).find(m => m.cod === 'LS-0106' && !m.lida);
+    API.atualizar(r.id, x => {
+      x.coracaoVisto = true;
+    });
+    const c = D.MENSAGENS.find(x => x.id === 'LS-0113'),
+      e = D.MENSAGENS.find(x => x.id === 'LS-0114');
+    const coracao = () =>
+      UI.coracao({
+        titulo: c.titulo,
+        texto: c.texto,
+        codigo: c.id,
+        depois: () =>
+          UI.escolha({
+            opcoes: e.texto.split('\n'),
+            codigo: e.id,
+            fn: i => {
+              if (i === 0) {
+                R.etapa = 1;
+                salvarR();
+                LS.ir('cadastro/profissional');
+              } else LS.ir('area');
+            }
+          })
+      });
+    if (m106) mostrarMsg(m106, coracao);
+    else coracao();
+  }
+
+  // ---------- conta ----------
+  LS.acao('bv-criar', () => LS.ir('criar-conta'));
+  LS.acao('entrar', () => LS.ir('entrar'));
+  LS.acao('aceitar-convite', async () => {
+    const email = document.getElementById('c_email').value.trim(),
+      s1 = document.getElementById('c_senha').value,
+      s2 = document.getElementById('c_senha2').value,
+      e = {};
+    if (!LS.valido.email(email)) e.c_email = 'Informe um e-mail válido.';
+    if (s1.length < 8) e.c_senha = 'A senha precisa ter pelo menos 8 caracteres.';
+    if (s1 !== s2) e.c_senha2 = 'As senhas não são iguais.';
+    mem.erroConta = e;
+    if (Object.keys(e).length) {
+      LS.render();
+      document.getElementById('c_email').value = email;
+      return;
+    }
+    await API.criarConta(email, s1);
+    gravarSessao({ email });
+    R = novoR();
+    R.d.email = email;
+    LS.convite.aplicar(R.d, 'advogados', 'origem');
+    salvarR();
+    const m = API.registrarMensagem({
+      cod: 'LS-0101',
+      tag: 'AVISOS',
+      ...(({ titulo, texto, destaque }) => ({ titulo, texto, destaque }))(D.MENSAGENS[0]),
+      para: 'advogado',
+      reg: ''
+    });
+    LS.ir('cadastro/basico', () => mostrarMsg(m));
+  });
+  LS.acao('login', async () => {
+    const email = document.getElementById('l_email').value.trim(),
+      senha = document.getElementById('l_senha').value;
+    const res = await API.entrar(email, senha);
+    if (!res.ok) {
+      mem.erroLogin = res.erro;
+      LS.render();
+      document.getElementById('l_email').value = email;
+      return;
+    }
+    mem.erroLogin = '';
+    const reg = API.lista().find(x => (x.d.email || '').toLowerCase() === email.toLowerCase());
+    gravarSessao({ email, reg: reg?.id });
+    R = novoR();
+    salvarR();
+    LS.ir('', boasVindas);
+  });
+  LS.acao('sair', () => {
+    gravarSessao({});
+    R = novoR();
+    salvarR();
+    LS.ir('convite');
+  });
+  LS.acao('ir', el => LS.ir(el.dataset.v));
+  LS.acao('tutorial', () => UI.tutorial({ subtitulo: 'Cadastro de advogados parceiros · primeira página do módulo', secoes: D.TUTORIAL }));
+
+  // ---------- atalhos de teste ----------
+  const EX = {
+    nome: 'Advogado de Teste',
+    data_nascimento: '14/03/1988',
+    celular: '(13) 90000-0001',
+    estado: 'SP',
+    cidade: 'Santos',
+    oab_uf: 'SP',
+    comarcas: ['Santos', 'São Vicente'],
+    origem: 'Instagram',
+    forma_atuacao: 'Advogado autônomo',
+    tempo_oab: '5 a 10 anos',
+    modo_atendimento: 'Online e presencial',
+    graduacao_instituicao: 'Instituição de exemplo',
+    graduacao_ano: '2014',
+    especializacao: 'Nenhuma',
+    especialidades: ['Usucapião', 'Ação de despejo'],
+    forma_cobranca: 'Honorários de exemplo, conforme tabela da OAB.',
+    prazo_resposta: '24 horas',
+    dias_atendimento: ['Segunda', 'Terça', 'Quarta'],
+    horario_inicio: '09:00',
+    horario_fim: '18:00',
+    canais: ['WhatsApp', 'E-mail']
+  };
+  async function preencher() {
+    const rota = LS.rota();
+    if (rota === 'criar-conta') {
+      const n = [
+        ['c_email', 'teste-advogados-' + Date.now() + '@example.invalid'],
+        ['c_senha', 'LoveSaleTeste123!'],
+        ['c_senha2', 'LoveSaleTeste123!']
+      ].filter(([id, v]) => {
+        const el = document.getElementById(id);
+        if (!el || el.value) return false;
+        el.value = v;
+        el.classList.replace('vazio', 'ok');
+        return true;
+      }).length;
+      LS.toast(n ? 'Dados fictícios preenchidos. Confira e clique em criar.' : 'Os campos já estavam preenchidos.');
+      return;
+    }
+    if (LS.app.tela().id === 'correcao') {
+      UI.correcaoPreencher(correcao(meu()));
+      salvarR();
+      return LS.render();
+    }
+    if (!podeEditar(R.etapa)) {
+      LS.toast('Esta etapa não está aberta para edição.');
+      return;
+    }
+    const d = R.d;
+    let n = 0;
+    for (let volta = 0; volta < 3; volta++)
+      for (const f of V.campos(R.etapa)) {
+        if (!C.visivel(f, d) || f.travado || f.tipo === 'info' || !LS.vazio(d[f.id]) || f.req === false) continue;
+        let v = EX[f.id];
+        if (f.id === 'cpf') {
+          let k = 0;
+          do {
+            v = LS.cpfTeste(987650000 + k++);
+          } while (usado('cpf', LS.dig(v)) && k < 500);
+        }
+        if (f.id === 'oab_numero') {
+          let k = 900000;
+          while (usado('oab', String(k))) k++;
+          v = String(k);
+        }
+        if (f.tipo === 'upload') {
+          v = API.arquivosExemplo[f.id];
+          (d.anexos ||= {})[f.id] = 'exemplo';
+        }
+        if (v === undefined)
+          v =
+            f.tipo === 'checks'
+              ? f.todos
+                ? f.opcoes.slice()
+                : f.opcoes.slice(0, 2)
+              : f.tipo === 'multi'
+                ? f.opcoes.slice(0, 2)
+                : ['chips', 'select'].includes(f.tipo)
+                  ? f.opcoes[0]
+                  : f.tipo === 'area'
+                    ? 'Informação fictícia para teste.'
+                    : f.mask === 'cnpj'
+                      ? '11.222.333/0001-81'
+                      : 'Exemplo';
+        d[f.id] = v;
+        n++;
+      }
+    sincronizar(d);
+    R.erros = {};
+    salvarR();
+    const r = meu();
+    if (r?.status === ST.APROV)
+      API.atualizar(r.id, x => {
+        x.d = d;
+        x.pct = Math.min(99, API.progresso(d));
+      });
+    LS.render();
+    LS.toast(n ? 'Etapa preenchida com dados fictícios. Confira e avance quando quiser.' : 'Esta etapa já estava preenchida.');
+  }
+
+  LS.app = {
+    modulo: MOD,
+    render(rota) {
+      const [id, nome, html] = telaUsuario(rota);
+      this._tela = { id, nome };
+      return html;
+    },
+    tela() {
+      return this._tela || { id: 'inicio', nome: 'Início' };
+    },
+    podeReiniciar: () => !!sessao().email || LS.rota() === 'criar-conta',
+    podePreencher: () => {
+      const r = LS.rota();
+      return r === 'criar-conta' || LS.app.tela().id === 'correcao' || (!!sessao().email && (/^cadastro\//.test(r) || r === '') && podeEditar(R.etapa));
+    },
+    preencher,
+    reiniciar() {
+      const s = sessao();
+      gravarSessao({});
+      R = novoR();
+      salvarR();
+      LS.ir('convite');
+      if (s.reg) LS.toast('Cadastro reiniciado. O cadastro ' + s.reg + ' continua na visão de administrador.');
+    }
+  };
+  UI.atualizarEspera({ st, meu, mensagens: msgsUsuario, depois: boasVindas });
+  document.addEventListener('DOMContentLoaded', () => {
+    LS.render();
+    boasVindas();
+  });
+})();

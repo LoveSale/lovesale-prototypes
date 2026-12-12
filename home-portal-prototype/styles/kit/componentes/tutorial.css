@@ -1,0 +1,152 @@
+/* Love Sale · Design Kit · Tutorial do módulo.
+   Classes iguais às de Advogados/Fotógrafos (não renomear). Cores: tokens.css. */
+.tut {
+  position: relative;
+  width: min(760px, 94vw);
+  background: var(--ls-branco);
+  border-radius: var(--ls-raio-xl);
+  overflow: hidden;
+  box-shadow: var(--ls-sombra-modal);
+  display: flex;
+  flex-direction: column;
+}
+.tut-top {
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px;
+  border-bottom: 5px solid var(--ls-vermelho);
+}
+.tut-top img {
+  height: 46px;
+  width: auto;
+  background: var(--ls-branco);
+  border-radius: var(--ls-raio);
+  padding: 5px 9px;
+}
+.tut-tit {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tut-tit b {
+  font-size: var(--ls-fonte-titulo-m);
+  letter-spacing: 0.04em;
+}
+.tut-tit small {
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-azul-claro-2);
+}
+.tut-editar {
+  background: var(--ls-amarelo);
+  color: var(--ls-azul-escuro);
+  border: 2px solid var(--ls-azul-escuro);
+  border-radius: var(--ls-raio);
+  font-weight: var(--ls-peso-extra);
+  font-size: var(--ls-fonte-compacta);
+  padding: 9px 12px;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.tut-editar:hover {
+  background: var(--ls-branco);
+}
+.tut-x {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ls-raio-circulo);
+  border: 0;
+  background: color-mix(in srgb, var(--ls-branco) 18%, transparent);
+  color: var(--ls-branco);
+  font-size: var(--ls-fonte-grande);
+  cursor: pointer;
+}
+.tut-corpo {
+  padding: 20px 24px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tut-corpo h3 {
+  margin: 0 0 8px;
+  background: var(--ls-apoio-azul-medio-1);
+  color: var(--ls-branco);
+  border-radius: var(--ls-raio);
+  padding: 9px 14px;
+  font-size: var(--ls-fonte-grande);
+}
+.tut-corpo ul {
+  margin: 0;
+  padding: 0 6px 0 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tut-corpo li {
+  font-size: var(--ls-fonte-media);
+  line-height: 1.5;
+  color: var(--ls-texto-forte);
+}
+.tut-corpo li::marker {
+  color: var(--ls-vermelho);
+}
+.tut-bts {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 0 4px;
+}
+.tut-pe {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-azul);
+  padding: 14px;
+  background: var(--ls-fundo);
+  margin-top: 12px;
+}
+.tut-editar-rapido {
+  background: var(--ls-amarelo);
+  color: var(--ls-azul-escuro);
+  border: 2px solid var(--ls-azul-escuro);
+}
+.tut-editar-rapido:hover {
+  background: var(--ls-apoio-laranja-claro-2);
+}
+.tut-corpo,
+#modal .mcaixa,
+#edpop * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ls-apoio-azul-claro-2) transparent;
+}
+.tut-corpo:hover {
+  scrollbar-color: var(--ls-apoio-azul-medio-3) transparent;
+}
+/* Editor do tutorial: qualquer perfil pode ajustar o texto e salvar. */
+.tut-cx {
+  padding: 18px 24px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tut-cx textarea {
+  width: 100%;
+  min-height: 300px;
+  max-height: 52vh;
+  resize: vertical;
+  border: 1.5px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-nav);
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.55;
+  color: var(--ls-texto);
+  background: var(--ls-fundo-2);
+}

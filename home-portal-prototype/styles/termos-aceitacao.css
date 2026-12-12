@@ -1,0 +1,81 @@
+/* Love Sale · Diagramação do checklist e destaques para leitura. */
+.termos {
+  padding-bottom: 72px;
+}
+
+.termos .card {
+  min-width: 0;
+  border: 1px solid var(--ls-borda);
+  box-shadow: var(--ls-sombra);
+}
+
+.termos .termos-intro {
+  border-top: 4px solid var(--ls-azul);
+}
+
+.termos-intro h2 {
+  max-width: 32ch;
+  margin: 0;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-display-p);
+  line-height: 1.2;
+}
+
+.termos-meta {
+  margin: 8px 0 20px;
+  font-size: var(--ls-fonte-pequena);
+}
+
+.termos-intro .mp + .mp {
+  margin-top: 8px;
+}
+
+.termos .card h3 {
+  margin-bottom: 12px;
+  font-size: var(--ls-fonte-subtitulo);
+}
+
+.termos .termos-checklist {
+  padding: 0;
+  list-style: none;
+}
+
+.termos-checklist .ck {
+  padding: 6px 8px;
+  border-radius: var(--ls-raio-p);
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.55;
+}
+
+.termos-checklist .ck:hover,
+.termos-checklist .ck:focus-within {
+  background: var(--ls-fundo);
+}
+
+.termos-checklist .ck input {
+  margin-top: 2px;
+}
+
+.termos code {
+  padding: 1px 5px;
+  border-radius: var(--ls-raio-pp);
+  background: var(--ls-fundo);
+  color: var(--ls-azul);
+  overflow-wrap: anywhere;
+}
+
+.termos-bloqueio {
+  margin: 14px 0 0;
+  border-inline-start: 3px solid var(--ls-vermelho-alerta);
+  color: var(--ls-vermelho-alerta);
+}
+
+/* Aviso de que as marcações ficam neste navegador, com o atalho Desmarcar tudo no estilo de link do kit (.lk). */
+.termos-salvo .lk {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--ls-peso-titulo);
+  cursor: pointer;
+}

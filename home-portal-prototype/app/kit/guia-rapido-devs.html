@@ -1,0 +1,154 @@
+<!doctype html>
+<!-- Versão navegável do PDF Guia rápido para novos devs — LoveSale, de Diego. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guia rápido para novos devs — LoveSale</title>
+    <link rel="icon" href="../../public/assets/love-sale-logo.png">
+    <link rel="stylesheet" href="../../styles/kit/kit.css">
+    <link rel="stylesheet" href="../../styles/guia-rapido-devs.css">
+    <script src="../../lib/kit/ls-base.js" defer></script>
+    <script src="../../lib/kit/ls-cadastro.js" defer></script>
+    <script src="../../components/site/topo-publico.js" defer></script>
+  </head>
+  <body>
+    <div
+      data-topo-publico
+      data-titulo="Guia rápido para novos devs"
+      data-trilha="Rede Love Sale · Design Kit"
+      data-voltar="index.html#servicos"
+      data-rotulo-voltar="Voltar para o Design Kit"
+    ></div>
+
+    <main class="conteudo guia-devs">
+      <section class="card guia-devs-intro" aria-labelledby="visao-geral">
+        <p class="det guia-devs-meta"><time datetime="2026-12-12">Dec 12, 2026</time> · diego</p>
+        <h2 id="visao-geral">Visão geral</h2>
+        <p class="mp">
+          O trabalho acontece em dois estágios. Primeiro, a tela/comportamento é construído e validado como página
+          estática no repositório <code>lovesale-prototypes</code>, com deploy automático na Vercel a cada push —
+          é o espaço de iteração rápida, revisado visualmente antes de qualquer aprovação. Depois de aprovado, a
+          implementação de verdade é portada para o repositório principal (<code>Frontend-Lovesale</code> ou
+          <code>Backend-LoveSale</code>), seguindo o fluxo normal de branch + Pull Request.
+        </p>
+        <nav class="guia-devs-indice" aria-label="Seções do guia">
+          <a class="btn contorno" href="#prototipos">Etapa 1 · Protótipos</a>
+          <a class="btn contorno" href="#produto">Etapa 2 · Produto</a>
+          <a class="btn contorno" href="#resumo">Resumo rápido</a>
+        </nav>
+      </section>
+
+      <section id="prototipos" class="card" aria-labelledby="prototipos-titulo">
+        <h2 id="prototipos-titulo">Etapa 1 — Páginas estáticas (protótipos)</h2>
+        <p class="mp">
+          Repositório <code>LoveSale/lovesale-prototypes</code> (privado), com duas pastas:
+          <code>portal-prototype/</code> e <code>gestor-prototype/</code>. HTML/CSS/JS puro, sem build.
+        </p>
+        <p class="aviso">
+          O push direto na <code>main</code> descrito aqui vale para <code>LoveSale/lovesale-prototypes</code>.
+          Para mudanças neste portal (<code>LS_portal</code>), trabalhe em branch própria e abra um PR para a <code>main</code>.
+        </p>
+        <ol class="guia-devs-passos">
+          <li>Clone o repositório (uma vez) com <code>git clone https://github.com/LoveSale/lovesale-prototypes.git</code>.</li>
+          <li>Antes de começar qualquer mudança, atualize com <code>git pull origin main</code>.</li>
+          <li>
+            Edite os arquivos direto dentro da pasta correspondente (<code>portal-prototype/</code> ou <code>gestor-prototype/</code>)
+            e teste localmente abrindo o <code>index.html</code> ou servindo a pasta (<code>npx serve .</code>, por exemplo).
+          </li>
+          <li>
+            Configure sua identidade do git <strong>dentro deste repositório</strong> pra bater com a sua conta do GitHub
+            (<code>git config user.name "seu-usuario-github"</code> e <code>git config user.email "seu-email-de-commit"</code>) —
+            sem isso a Vercel bloqueia o deploy com o erro <code>commit author doesn't have permission</code>.
+          </li>
+          <li>
+            Comite em Conventional Commits, em inglês, mensagem de uma linha só
+            (<code>feat: ...</code>, <code>fix: ...</code>, <code>docs: ...</code>, <code>chore: ...</code>).
+          </li>
+          <li>
+            Dê push direto na <code>main</code> (<code>git push origin main</code>) — nesse estágio não tem Pull Request,
+            é pra iterar rápido antes da aprovação.
+          </li>
+        </ol>
+        <h3>Deploy na Vercel</h3>
+        <p class="mp">O push dispara o deploy automático na Vercel, sem precisar rodar nenhum comando de deploy manual.</p>
+        <ul class="guia-devs-lista">
+          <li>Mudanças em <code>portal-prototype/</code> sobem pra <code>lovesale-portal-prototype.vercel.app</code>.</li>
+          <li>Mudanças em <code>gestor-prototype/</code> sobem pra <code>lovesale-gestor-prototype.vercel.app</code>.</li>
+        </ul>
+        <p class="mp">Depois do push, espere uns 10–20 segundos e confira o site no ar antes de avisar que a mudança está pronta pra revisão.</p>
+      </section>
+
+      <section id="produto" class="card" aria-labelledby="produto-titulo">
+        <h2 id="produto-titulo">Etapa 2 — Repositório principal, depois de aprovado</h2>
+        <p class="mp">
+          Com a tela/comportamento aprovado no protótipo, a implementação de verdade entra em um dos dois repositórios
+          do produto: <code>Frontend-Lovesale</code> (Next.js) ou <code>Backend-LoveSale</code> (FastAPI).
+        </p>
+        <ol class="guia-devs-passos">
+          <li>Atualize a <code>main</code> com <code>git checkout main &amp;&amp; git pull</code>.</li>
+          <li>
+            Crie uma branch nova e descritiva (ex.: <code>feat-nome-da-tela</code>, <code>fix-bug-x</code>),
+            seguindo o padrão já usado nesses repositórios.
+          </li>
+          <li>Implemente seguindo os padrões já existentes no código.</li>
+          <li>
+            Antes de abrir o PR, rode os checks localmente.
+            <ul class="guia-devs-lista">
+              <li>Frontend: <code>npm run lint</code> e <code>npm run test</code>.</li>
+              <li>Backend: <code>uv run ruff check .</code> e <code>uv run pytest</code>.</li>
+            </ul>
+          </li>
+          <li>Comite em Conventional Commits, em inglês, mensagem de uma linha só.</li>
+          <li>
+            Dê push na branch e abra um Pull Request (<code>gh pr create</code> ou pela interface do GitHub),
+            descrevendo o que mudou.
+          </li>
+          <li>
+            No <code>Backend-LoveSale</code>, abrir o PR já dispara o CI automaticamente (lint com <code>ruff</code> +
+            <code>pytest</code> contra um Postgres de teste) — ele precisa passar antes do merge. No <code>Frontend-Lovesale</code>
+            ainda não há CI configurado, então o lint/teste do passo 4 precisa ser conferido manualmente antes do merge.
+          </li>
+          <li>Depois da revisão/aprovação, faça o merge do PR na <code>main</code>.</li>
+        </ol>
+        <p class="aviso">
+          Esses dois repositórios <strong>ainda não têm deploy automático configurado</strong> —
+          a publicação em produção, quando chegar a hora, é feita separadamente.
+        </p>
+      </section>
+
+      <section id="resumo" class="card" aria-labelledby="resumo-titulo">
+        <h2 id="resumo-titulo">Resumo rápido</h2>
+        <div class="esc-wrap" role="region" aria-label="Tabela comparativa das etapas" tabindex="0">
+          <table class="esc-tab" aria-labelledby="resumo-titulo">
+            <thead>
+              <tr>
+                <th scope="col">Etapa</th>
+                <th scope="col">Repositório</th>
+                <th scope="col">Branch / push</th>
+                <th scope="col">Testes</th>
+                <th scope="col">Deploy</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Etapa 1 — Protótipo</strong></td>
+                <td><code>lovesale-prototypes</code></td>
+                <td>Push direto na <code>main</code></td>
+                <td>Nenhum automatizado</td>
+                <td>Automático na Vercel</td>
+              </tr>
+              <tr>
+                <td><strong>Etapa 2 — Produto</strong></td>
+                <td><code>Frontend-Lovesale</code> / <code>Backend-LoveSale</code></td>
+                <td>Branch + Pull Request</td>
+                <td>Lint/test local (+ CI no backend)</td>
+                <td>Manual, ainda não configurado</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

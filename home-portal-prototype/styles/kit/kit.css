@@ -1,0 +1,25 @@
+/* Love Sale · Design Kit · arquivo único para as páginas: <link rel="stylesheet" href="../../styles/kit/kit.css"> */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+@import 'tokens.css';
+@import 'componentes/base.css';
+@import 'componentes/cabecalho.css';
+@import 'componentes/botoes.css';
+@import 'componentes/cartoes.css';
+@import 'componentes/formulario.css';
+@import 'componentes/progresso.css';
+@import 'componentes/selos.css';
+@import 'componentes/modal.css';
+@import 'componentes/toast.css';
+@import 'componentes/menu-conta.css';
+@import 'componentes/boas-vindas.css';
+@import 'componentes/grade.css';
+@import 'componentes/mensagens.css';
+@import 'componentes/resumo.css';
+@import 'componentes/correcao.css';
+@import 'componentes/documentos.css';
+@import 'componentes/precos.css';
+@import 'componentes/galeria.css';
+@import 'componentes/escolhas.css';
+@import 'componentes/tutorial.css';
+@import 'componentes/coracao.css';
+@import 'componentes/diversos.css';

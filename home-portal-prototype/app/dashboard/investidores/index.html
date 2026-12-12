@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <link rel="icon" href="../../../public/assets/love-sale-logo.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Love Sale – Investidores de Leilão</title>
+  <link rel="stylesheet" href="../../../styles/kit/kit.css">
+  <link rel="stylesheet" href="../../../prototipo/testes.css">
+  <link rel="stylesheet" href="../../../prototipo/prototipo.css"> <!-- PROTÓTIPO -->
+</head>
+<body data-testes="investidores">
+  <div id="app"></div><div id="modal" hidden></div><div id="toast" role="status" hidden></div>
+  <script src="../../../lib/modulos.js"></script>
+  <script src="../../../lib/kit/ls-base.js"></script>
+  <script src="../../../lib/kit/ls-campos.js"></script>
+  <script src="../../../lib/kit/ls-cadastro.js"></script>
+  <script src="../../../lib/kit/ls-api.js"></script>
+  <script src="../../../prototipo/prototipo.js"></script> <!-- PROTÓTIPO -->
+  <!-- Integração: corretores reais do módulo Corretores -->
+  <script src="../../../components/dashboard/corretores/dados.js"></script>
+  <script src="../../../components/dashboard/corretores/campos.js"></script>
+  <script src="../../../lib/validation/corretores.js"></script>
+  <script src="../../../lib/api/corretores.js"></script>
+  <!-- Integração: Líderes (roteamento ?ref=LID) e fila de pré-análise do Correspondente (CRD-0000) -->
+  <script src="../../../components/dashboard/lideres/dados.js"></script>
+  <script src="../../../components/dashboard/lideres/campos.js"></script>
+  <script src="../../../lib/validation/lideres.js"></script>
+  <script src="../../../lib/api/lideres.js"></script>
+  <script src="../../../components/dashboard/correspondentes/dados.js"></script>
+  <script src="../../../lib/validation/correspondentes.js"></script>
+  <script src="../../../lib/api/correspondentes.js"></script>
+  <script src="../../../components/dashboard/investidores/dados.js"></script>
+  <script src="../../../components/dashboard/investidores/termo.js"></script>
+  <script src="../../../lib/validation/investidores.js"></script>
+  <script src="../../../lib/api/investidores.js"></script>
+  <script src="../../../components/dashboard/investidores/app.js"></script>
+  <script src="../../../prototipo/versoes-testes.js"></script>
+  <script src="../../../prototipo/dados-testes.js"></script>
+  <script src="../../../prototipo/sincronia-testes.js"></script>
+  <script src="../../../prototipo/sincronia-cadastros.js"></script>
+  <script src="../../../prototipo/edicao-testes.js"></script>
+  <script src="../../../prototipo/botao-testes.js"></script>
+</body></html>

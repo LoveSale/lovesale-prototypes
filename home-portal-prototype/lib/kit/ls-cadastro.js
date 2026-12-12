@@ -1,0 +1,999 @@
+/* Love Sale · Design Kit · telas do usuário (ls-cadastro.js)
+   Peças prontas para o cadastro de qualquer módulo: cabeçalho, menu da conta, convite, criar conta, entrar,
+   progresso, formulário da etapa, barra de status, resumo, Tela de Correção Focada, cartão de agradecimento/espera, Meus dados e Mensagens.
+   Cada função devolve HTML com as classes aprovadas. O módulo só passa textos e dados. */
+(() => {
+  'use strict';
+  const LS = window.LS,
+    esc = LS.esc,
+    I = LS.icones;
+  const UI = (LS.ui = LS.ui || {});
+
+  // Selo de status: cor por significado (amarelo = aguardando, azul = em andamento, verde = ok, vermelho = problema, cinza = inativo).
+  UI.selo = (txt, cor = 'amarelo') => '<span class="selo s-' + cor + '">' + esc(txt) + '</span>';
+
+  // ---------- botão e célula da grade padrão (usuário e ADM) ----------
+  // motivo preenchido = botão cinza que explica por que está bloqueado (decisão 3).
+  // aviso = mantém o botão com aparência normal, mas o clique continua explicando o bloqueio.
+  // feito = ação já concluída no fluxo, em um azul mais fraco que o botão principal (Abrir).
+  // destaque preenchido = PRÓXIMA AÇÃO de quem está vendo: botão pisca em amarelo e, ao passar o mouse, explica o que fazer.
+  UI.iconeZap =
+    '<svg class="ls-icone-zap" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="12"/><path d="M6.5 17.5l.8-2.6A6 6 0 1 1 9.1 17l-2.6.5z"/>' +
+    '<path class="ls-zap-telefone" d="M9.6 8.8c-.6.3-.9 1-.5 1.9.7 1.8 2.2 3.3 4.1 4 .8.3 1.5 0 1.8-.6l.2-.6-1.7-.9-.7.8a6 6 0 0 1-2.2-2.2l.6-.7-.8-1.7z"/></svg>';
+  UI.gb = ({ ico, txt, act, id = '', prim = false, motivo = '', destaque = '', aviso = false, feito = false }) => {
+    const icone = txt === 'Zap' ? UI.iconeZap : ico;
+    const base = 'gb' + (prim ? ' prim' : '') + (feito ? ' feito' : '');
+    const conteudo = '<span aria-hidden="true">' + icone + '</span>' + esc(txt);
+    if (motivo)
+      return (
+        '<button class="' +
+        base +
+        (aviso ? '' : ' off') +
+        '" data-act="g-bloq" ' +
+        'data-acao="' +
+        esc(act) +
+        '" data-id="' +
+        esc(id) +
+        '" data-motivo="' +
+        esc(motivo) +
+        '" aria-disabled="true">' +
+        conteudo +
+        '</button>'
+      );
+    const classes = base + (destaque ? ' proxima' : '');
+    const dica = destaque ? ' data-dica="' + esc(destaque) + '" aria-description="' + esc(destaque) + '"' : '';
+    return '<button class="' + classes + '" data-act="' + act + '" data-id="' + esc(id) + '"' + dica + '>' + conteudo + '</button>';
+  };
+  // Grade única da ADM (decisão de 09/12/2026, válida para todos os módulos): sem pulso e sem cinza.
+  // - feito: true → ação já concluída, em azul médio (.gb.feito, tokens --ls-azul-feito*).
+  // - motivo: '…' → aparência normal; o clique abre "Ação bloqueada" com o motivo (aviso sempre ligado).
+  // - destaque é ignorado: nenhum botão da grade única pisca.
+  UI.gbGrade = ({ destaque, aviso, ...resto }) => UI.gb({ ...resto, aviso: true });
+  UI.cel = (b, small = '') => '<td><b>' + b + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</td>';
+
+  // ---------- cabeçalho do usuário ----------
+  // O link "← Voltar" fica em uma linha própria abaixo do cabeçalho, alinhado à logo.
+  // O conjunto (cabeçalho + Voltar) é fixo no topo da janela para o Voltar não sumir ao rolar.
+  // `voltar`: endereço do link (padrão: Home). Use '' para esconder a linha.
+  // `tutorial`: false esconde o coração do Tutorial do módulo nas telas públicas (Login, Sobre Nós etc.).
+  UI.topo = ({ titulo, trilha = '', conta = '', nav = '', voltar = LS.raiz + 'index.html', rotuloVoltar = 'Voltar', tutorial = true }) => {
+    const linhaVoltar = voltar
+      ? '<div class="topo-voltar-linha"><a class="topo-voltar" href="' +
+        esc(voltar) +
+        '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>' +
+        esc(rotuloVoltar) + '</a></div>'
+      : '';
+    return (
+      '<div class="topo-fixo">' +
+      '<header class="topo"><div class="faixa"></div><div class="topo-in"><div class="topo-marca"><img src="' +
+      LS.asset('logo-h.png') +
+      '" alt="Love Sale – Rede de Negócios Imobiliários" class="logo"></div><div class="sep"></div>' +
+      '<div class="tit"><h1>' +
+      esc(titulo) +
+      '</h1><div class="trilha">' +
+      esc(trilha) +
+      '</div></div>' +
+      nav +
+      conta +
+      (tutorial
+        ? '<div class="sobre"><button class="heart" data-act="tutorial" aria-label="Tutorial do módulo">' +
+          I.coracao +
+          '</button><small>Tutorial do módulo</small></div>'
+        : '') +
+      '</div></header>' +
+      linhaVoltar +
+      '</div>'
+    );
+  };
+  UI.navUsuario = itens =>
+    itens.length
+      ? '<nav class="unav">' +
+        itens.map(i => '<button data-act="' + i.act + '"' + (i.extra || '') + ' class="' + (i.on ? 'on' : '') + '">' + esc(i.txt) + '</button>').join('') +
+        '</nav>'
+      : '';
+
+  // ---------- menu da conta (avatar, nome, sino, Meu cadastro, Mensagens, Sair) ----------
+  UI.menuConta = ({ nome, papel, avisos = 0, itens = [] }) => {
+    const ini = esc(LS.iniciais(nome));
+    const item = ({ act, extra = '', icone = 'pessoa', rotulo, aviso = '', num = 0, on = false, sair = false }) =>
+      '<button type="button" class="um-item' +
+      (sair ? ' um-sair' : '') +
+      (aviso ? ' tem' : '') +
+      (on ? ' on' : '') +
+      '" data-act="' +
+      act +
+      '" ' +
+      extra +
+      ' role="menuitem">' +
+      (I[icone] || I.pessoa) +
+      '<span class="um-rot">' +
+      esc(rotulo) +
+      '</span>' +
+      (num ? '<span class="um-num">' + num + '</span>' : aviso ? '<span class="um-ponto"></span>' : '') +
+      (aviso ? '<span class="um-dica" role="tooltip">' + esc(aviso) + '</span>' : '') +
+      '</button>';
+    return (
+      '<div class="usu um"><button type="button" class="um-btn" data-act="um-abrir" aria-haspopup="true" aria-expanded="false" title="' +
+      (avisos ? 'Você tem ' + avisos + (avisos === 1 ? ' aviso' : ' avisos') : 'Menu da conta') +
+      '"><span class="av um-av">' +
+      ini +
+      (avisos ? '<span class="um-sino" aria-label="Novos avisos">' + I.sino + '</span>' : '') +
+      '</span><span class="um-nome"><b>' +
+      esc(nome) +
+      '</b><small>' +
+      esc(papel) +
+      '</small></span><span class="um-seta">' +
+      I.seta +
+      '</span></button>' +
+      '<div class="um-menu" role="menu"><div class="um-topo"><span class="av">' +
+      ini +
+      '</span><div><b>' +
+      esc(nome) +
+      '</b><small>' +
+      esc(papel) +
+      '</small></div></div>' +
+      itens.map(item).join('') +
+      '<div class="um-div"></div>' +
+      item({ act: 'sair', icone: 'sair', rotulo: 'Sair da conta', sair: true }) +
+      '</div></div>'
+    );
+  };
+  UI.itemNotificacoes = (num, rota) => ({
+    act: 'ir',
+    extra: 'data-v="mensagens"',
+    icone: 'balao',
+    rotulo: 'Mensagens / Notificações',
+    num,
+    on: rota === 'mensagens'
+  });
+  UI.menuAcompanhamento = ({ nome, papel, naoLidas, rota, acompanhamento = 'acompanhar' }) =>
+    UI.menuConta({
+      nome,
+      papel,
+      avisos: naoLidas,
+      itens: [
+        { act: 'ir', extra: 'data-v="' + acompanhamento + '"', icone: 'ficha', rotulo: 'Acompanhar cadastro', on: rota === acompanhamento },
+        UI.itemNotificacoes(naoLidas, rota)
+      ]
+    });
+  const fecharMenus = () =>
+    document.querySelectorAll('.um.aberto').forEach(m => {
+      m.classList.remove('aberto');
+      m.querySelector('.um-btn')?.setAttribute('aria-expanded', 'false');
+    });
+  LS.acao('um-abrir', el => {
+    const m = el.closest('.um');
+    const abrir = !m.classList.contains('aberto');
+    fecharMenus();
+    if (abrir) {
+      m.classList.add('aberto');
+      el.setAttribute('aria-expanded', 'true');
+    }
+  });
+  document.addEventListener('click', ev => {
+    if (!ev.target.closest('.um')) fecharMenus();
+  });
+
+  // ---------- convite (boas-vindas) ----------
+  UI.boasVindas = ({ tag, titulo = 'Obrigado por aceitar o convite!', texto, botao = 'CRIAR CONTA', act = 'bv-criar', entrar = '' }) =>
+    '<main class="bv"><section class="bv-card"><div class="bv-coracao">' +
+    I.coracao +
+    '</div><div class="conv-tag">' +
+    esc(tag) +
+    '</div><h1>' +
+    esc(titulo) +
+    '</h1><p class="bv-txt">' +
+    texto +
+    '</p>' +
+    '<button class="btn verm bv-criar" data-act="' +
+    act +
+    '">' +
+    esc(botao) +
+    '</button>' +
+    (entrar ? '<p class="bv-entrar">' + entrar + ' <button class="link" data-act="entrar">entrar</button>.</p>' : '') +
+    '</section></main>';
+
+  // ---------- criar conta (e-mail, senha, repetir senha) ----------
+  // O botão lateral "Preencher essa parte" é o único atalho de preenchimento (regra de 04/12/2026).
+  UI.criarConta = ({
+    tag = 'CONVITE DA EQUIPE LOVE SALE',
+    titulo = 'Crie sua conta na Rede Love Sale',
+    texto,
+    aviso = ['Cadastro somente por convite', 'Este link é pessoal e vale uma única vez.'],
+    erros = {},
+    email = ''
+  }) => {
+    const campo = (id, rotulo, tipo, auto, ph = '', v = '') =>
+      '<label class="campo' +
+      (erros[id] ? ' tem-erro' : '') +
+      '"><div class="rot">' +
+      rotulo +
+      ' <span class="ast">*</span></div><input id="' +
+      id +
+      '" class="inp ' +
+      (v ? 'ok' : 'vazio') +
+      '" type="' +
+      tipo +
+      '" autocomplete="' +
+      auto +
+      '" placeholder="' +
+      esc(ph) +
+      '" value="' +
+      esc(v) +
+      '">' +
+      (erros[id] ? '<div class="erro">' + esc(erros[id]) + '</div>' : '') +
+      '</label>';
+    return (
+      '<main class="site estreito"><div class="card auth"><div class="conv-tag">' +
+      esc(tag) +
+      '</div><h1>' +
+      esc(titulo) +
+      '</h1><p class="mp">' +
+      texto +
+      '</p>' +
+      campo('c_email', 'E-mail', 'email', 'username', LS.exemplos.email, email) +
+      campo('c_senha', 'Crie sua senha', 'password', 'new-password', 'mínimo 8 caracteres') +
+      campo('c_senha2', 'Repita a senha', 'password', 'new-password') +
+      '<button class="btn verm grande w100" data-act="aceitar-convite">Criar meu login</button><p class="mp centro">Já tem login? <button class="link" data-act="entrar">Entrar</button></p></div></main>'
+    );
+  };
+  UI.entrar = ({ texto = 'Entre com o e-mail e a senha que você criou.', erro = '', voltar = '' }) => {
+    const tag = voltar ? 'form' : 'div';
+    const obrigatorio = voltar ? ' required' : '';
+    const botao = voltar ? 'type="submit"' : 'type="button" data-act="login"';
+    const rodape = voltar
+      ? '<a class="link" href="' + esc(voltar) + '">Voltar para a Home</a>'
+      : 'Ainda não tem conta? Volte à página do cadastro e use Criar conta.';
+    return `<main class="site estreito"><${tag} class="card auth">
+      <div class="conv-tag">REDE LOVE SALE</div>
+      <h1>Entrar</h1>
+      <p class="mp">${esc(texto)}</p>
+      <label class="campo"><div class="rot">E-mail <span class="ast">*</span></div>
+        <input id="l_email" class="inp vazio" type="email" autocomplete="username" placeholder="${LS.exemplos.email}"${obrigatorio}>
+      </label>
+      <label class="campo${erro ? ' tem-erro' : ''}"><div class="rot">Senha <span class="ast">*</span></div>
+        <input id="l_senha" class="inp vazio" type="password" autocomplete="current-password" aria-describedby="l_erro"${obrigatorio}>
+        <span id="l_erro" class="erro" role="alert">${esc(erro)}</span>
+      </label>
+      <button class="btn verm grande w100" ${botao}>Entrar</button>
+      <p class="mp centro">${rodape}</p>
+    </${tag}></main>`;
+  };
+
+  // ---------- login do portal (tela do Diego, 12/12/2026) ----------
+  // tela: 'entrar' | 'recuperar'. texto: frase abaixo de Entrar. mensagem: aviso verde no topo.
+  // enviado: recuperar já enviado.
+  // O botão do Google é desenhado pelo próprio Google dentro de #lp-google (app/login/login.js).
+  UI.loginPortal = ({ tela = 'entrar', texto = 'Acesse sua conta Love Sale.', mensagem = '', enviado = false } = {}) => {
+    const campo = (rotulo, id, tipo, extra = '') =>
+      `<label class="campo"><div class="rot">${esc(rotulo)}</div>
+        <input id="${id}" class="inp vazio" type="${tipo}"${extra}>
+      </label>`;
+    const link = (txt, ir) => `<button type="button" class="link" data-act="lp-ir" data-v="${ir}">${esc(txt)}</button>`;
+    // "Cadastre-se" abre o mesmo menu de tipos de cadastro da Home (LS.escolherCadastro).
+    const linkCadastro = '<button type="button" class="link" data-act="escolher-cadastro" aria-haspopup="dialog">' +
+      'Ainda não tem uma conta? Cadastre-se</button>';
+    const aviso = mensagem ? `<p class="lp-sucesso" role="status">${esc(mensagem)}</p>` : '';
+    let miolo = '';
+
+    if (tela === 'recuperar') {
+      miolo = `<h1>Recuperar senha</h1>` + (enviado
+        ? `<p class="lp-sucesso" role="status">Enviamos instruções de redefinição para o e-mail informado.</p>`
+        : `<p class="mp">Informe seu e-mail para receber instruções de redefinição de senha.</p>
+          <form id="lp-form" class="lp-form" data-tela="recuperar">
+            ${campo('E-mail', 'lp_email', 'email', ' required autocomplete="email" placeholder="' + LS.exemplos.email + '"')}
+            <button class="btn verm grande w100" type="submit">Enviar instruções</button>
+          </form>`) +
+        `<div class="lp-links">${link('Voltar para o login', 'entrar')}</div>`;
+    } else {
+      miolo = `<h1>Entrar</h1>
+        <p class="mp">${esc(texto)}</p>
+        ${aviso}
+        <form id="lp-form" class="lp-form" data-tela="entrar">
+          ${campo('Usuário', 'lp_usuario', 'text', ' required autocomplete="username" placeholder="Usuário"')}
+          <label class="campo"><div class="rot">Senha</div>
+            <input id="lp_senha" class="inp vazio" type="password" required autocomplete="current-password" aria-describedby="lp_erro">
+            <span id="lp_erro" class="erro" role="alert"></span>
+          </label>
+          <button class="btn verm grande w100" type="submit">Entrar</button>
+        </form>
+        <div class="lp-divisor"><span>ou</span></div>
+        <div id="lp-google" class="lp-google"></div>
+        <div class="lp-links">
+          ${link('Esqueci minha senha', 'recuperar')}
+          ${linkCadastro}
+        </div>`;
+    }
+
+    return `<main class="site estreito"><section class="card auth lp-card">
+      <img class="lp-logo" src="${LS.asset('love-sale-logo.png')}" alt="Love Sale">
+      ${miolo}
+    </section></main>`;
+  };
+
+  // ---------- menu "Escolha seu cadastro" (Home e Login) ----------
+  // Abre o pop-up com os tipos de cadastro do catálogo (lib/modulos.js). Os links partem da raiz do portal.
+  // UI.cadastrosHome devolve só a lista (a amostra da Home no Design Kit usa a mesma função).
+  UI.cadastrosHome = () => {
+    const modulo = codigo => LS.modulos.lista.find(m => m.codigo === codigo);
+    const link = (rotulo, caminho) => '<a class="btn contorno" href="' + esc(LS.raiz + caminho) + '">' + esc(rotulo) + '</a>';
+    // Comprador e locatário ainda não têm tela: os botões ficam na lista, sem destino.
+    const semDestino = rotulo => '<button class="btn contorno" type="button">' + esc(rotulo) + '</button>';
+    const itens = [
+      semDestino('Quero comprar imóvel'),
+      semDestino('Quero alugar imóvel'),
+      link('Sou corretor', modulo('corretores').caminho),
+      link('Sou corretor líder de vendas', modulo('lideres').caminho)
+    ];
+    const jaListados = new Set(['corretores', 'lideres']);
+    LS.modulos.lista
+      .filter(item => !jaListados.has(item.codigo))
+      .forEach(({ caminho, nome }) => itens.push(link(nome, caminho)));
+    return '<nav class="home-cadastros" aria-label="Cadastros da rede">' + itens.join('') + '</nav>';
+  };
+  LS.escolherCadastro = () => LS.modal({ titulo: 'Escolha seu cadastro', corpo: UI.cadastrosHome() });
+
+  // ---------- progresso do cadastro ----------
+  // etapas: [{ nome, estado: 'ok' | 'atual' | '' | 'bloq', msg }]; o total exibido é sempre o número de etapas (decisão 23).
+  UI.progresso = ({ etapas, atual, pct, legendaBloqueio = '' }) => {
+    const n = etapas.length,
+      faltam = etapas.filter((e, i) => e.estado !== 'ok' && i !== atual).length;
+    const passo = (e, i) =>
+      e.estado === 'bloq'
+        ? '<button class="passo bloq" data-act="passo-bloq" data-msg="' +
+          esc(e.msg || 'Esta etapa ainda não está liberada.') +
+          '" aria-disabled="true"><span class="bola">🔒</span><span>' +
+          esc(e.nome) +
+          '</span></button>'
+        : '<button class="passo ' +
+          (e.estado || '') +
+          '" data-act="etapa" data-i="' +
+          i +
+          '"><span class="bola">' +
+          (e.estado === 'ok' ? '✓' : i + 1) +
+          '</span><span>' +
+          esc(e.nome) +
+          '</span></button>';
+    return (
+      '<div class="card passos-card"><div class="prog"><b>Etapa ' +
+      (atual + 1) +
+      ' de ' +
+      n +
+      '</b><span>' +
+      (faltam ? 'faltam ' + faltam + (faltam === 1 ? ' etapa' : ' etapas') + ' · ' : '') +
+      pct +
+      '% preenchido</span></div><div class="barra"><i style="width:' +
+      pct +
+      '%"></i></div>' +
+      '<div class="passos-l" style="grid-template-columns: repeat(' +
+      n +
+      ', minmax(0,1fr))">' +
+      etapas.map(passo).join('') +
+      '</div>' +
+      '<div class="passos-leg" aria-label="Legenda do progresso"><span class="l-ok">✓ preenchido</span><span class="l-atual">preenchendo agora</span><span class="l-vazio">ainda não preenchido</span>' +
+      (legendaBloqueio ? '<span class="l-bloq">🔒 ' + esc(legendaBloqueio) + '</span>' : '') +
+      '</div></div>'
+    );
+  };
+
+  // ---------- barra "Status do seu cadastro" (todos os módulos, depois do primeiro envio) ----------
+  UI.statusbox = (txt, cor, aviso = '') =>
+    '<div class="statusbox"><span>Status do seu cadastro:</span> ' +
+    UI.selo(txt, cor) +
+    (aviso ? '<div class="aviso">' + esc(aviso) + '</div>' : '') +
+    '</div>';
+
+  // ---------- formulário da etapa ----------
+  // Título: "n · Nome" (decisão 21). Descrição curta no imperativo, sem prefixo (decisão 18).
+  UI.formEtapa = ({ n, total, titulo, sub, corpo, nErros = 0, voltar = true, avancar = 'Salvar e continuar →', actAvancar = 'avancar' }) =>
+    '<div class="card form"><div class="form-top"><div><h2>' +
+    n +
+    ' · ' +
+    esc(titulo) +
+    '</h2><p>' +
+    esc(sub || '') +
+    '</p></div><span class="pill">Etapa ' +
+    n +
+    ' de ' +
+    total +
+    '</span></div>' +
+    (nErros ? '<div class="erro-geral">Faltam ' + nErros + (nErros === 1 ? ' item' : ' itens') + ' nesta etapa. Veja os campos em vermelho.</div>' : '') +
+    corpo +
+    '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
+    (voltar ? '<button class="btn contorno" data-act="voltar-etapa">← Voltar</button>' : '') +
+    '<button class="btn verm" data-act="' +
+    actAvancar +
+    '">' +
+    esc(avancar) +
+    '</button></div></div></div>';
+
+  // ---------- resumo (um único estilo de bloco: .rs-bloco — decisão 5) ----------
+  UI.valor = (f, v, d = {}) => {
+    // campo opcional vazio não é erro: aparece em cinza como "Não informado"
+    const vazio = f.req === false ? '<span class="fc-opcional">Não informado</span>' : '<span class="fc-vazio">Não preenchido</span>';
+    const t = LS.campos && LS.campos.tipos[f.tipo];
+    if (t && t.valor) return t.valor(f, v, d);
+    // Código de quem indicou: o nome do convidante só aparece na visão interna da ADM (LS.adm), nunca na tela pública.
+    if (f.id === 'indicador_codigo' && v && LS.adm && LS.roles) {
+      const x = LS.roles.resolver(v);
+      return esc(v) + (x ? ' · ' + esc(x.nome) : ' · <span class="fc-opcional">código não encontrado</span>');
+    }
+    if (f.tipo === 'upload') return v ? '📄 ' + esc(v) : vazio;
+    if (f.tipo === 'aceite') return v ? '✓ Aceito' : vazio;
+    if (Array.isArray(v))
+      return v.length
+        ? f.todas && f.opcoes && v.length === f.opcoes.length
+          ? esc(f.todas)
+          : f.tipo === 'checks' && f.todos && v.length === f.opcoes.length
+            ? '✓ Tudo aceito'
+            : esc(v.join(', '))
+        : vazio;
+    if (f.rotulo && v) return esc(f.rotulo(v));
+    if (v == null || v === '') return vazio;
+    return esc(f.mostrar ? f.mostrar(v) : String(v));
+  };
+  // blocos: [{ i, total, titulo, campos, d, ok, pedido, editar }]
+  UI.resumoBloco = ({ i, total, titulo, campos, d, ok = true, pedido = false, editar = true, rotuloEtapa = 'ETAPA' }) =>
+    '<section class="rs-bloco ' +
+    (ok ? '' : 'falta') +
+    ' ' +
+    (pedido ? 'pedido' : '') +
+    '"><div class="rs-top"><div><small>' +
+    rotuloEtapa +
+    ' ' +
+    (i + 1) +
+    ' DE ' +
+    total +
+    '</small><h3>' +
+    esc(titulo) +
+    '</h3></div>' +
+    '<div class="rs-tags">' +
+    (pedido ? '<span class="fc-tag erro">A equipe pediu correção</span>' : '') +
+    (ok ? '<span class="fc-tag ok">Completo ✓</span>' : '<span class="fc-tag erro">Incompleto</span>') +
+    (editar ? '<button class="btn azul rs-editar" data-act="rs-editar" data-i="' + i + '">✏️ EDITAR</button>' : '') +
+    '</div></div>' +
+    '<div class="rs-grade">' +
+    campos
+      .filter(f => f.resumo !== false)
+      .map(
+        f =>
+          '<div class="rs-l ' +
+          ((f.span || 1) >= 3 || f.tipo === 'aceite' ? 'largo' : '') +
+          '"><small>' +
+          esc(f.l) +
+          '</small><b>' +
+          UI.valor(f, d[f.id], d) +
+          '</b></div>'
+      )
+      .join('') +
+    '</div></section>';
+
+  // Guia compartilhado do resumo: apenas navega até a ação final, nunca envia sozinho.
+  UI.guiaResumo = ({ titulo = 'Falta só concluir seu cadastro!', botao = 'ENVIAR CADASTRO' } = {}) =>
+    '<button type="button" class="rs-guia-fim" data-act="rs-guia-fim" aria-label="Ir para o botão ' +
+    esc(botao) +
+    '"><span class="rs-guia-coracao" aria-hidden="true"><img src="' +
+    LS.asset('coracao-3d-clean-fofo.gif') +
+    '" alt=""><span class="rs-guia-coracao-estatico">♥</span></span><span><b>' +
+    esc(titulo) +
+    '</b><small>Desça até o botão ' +
+    esc(botao) +
+    '</small></span><span class="rs-guia-seta" aria-hidden="true">↓</span></button>';
+  // Guia scroll: nome oficial do balão com o coração 3D (11/12/2026). UI.guiaResumo continua valendo.
+  UI.guiaScroll = UI.guiaResumo;
+  let observadorGuia = null;
+  window.addEventListener('ls:render', () => {
+    observadorGuia?.disconnect();
+    const guia = document.querySelector('.rs-guia-fim'),
+      bt = document.querySelector('.rs-enviar');
+    if (!guia || !bt) return;
+    const r = bt.getBoundingClientRect();
+    guia.hidden = r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+    if (!window.IntersectionObserver) return;
+    observadorGuia = new IntersectionObserver(
+      es =>
+        es.forEach(e => {
+          guia.hidden = e.isIntersecting && e.intersectionRatio >= 0.85;
+        }),
+      { threshold: [0, 0.85, 1] }
+    );
+    observadorGuia.observe(bt);
+  });
+  LS.acao('rs-guia-fim', () => document.querySelector('.rs-enviar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+
+  // ---------- Tela de Correção Focada (ajuste pedido ou documento reprovado pela ADM) ----------
+  // Só desenha e confere a tela; a regra de reenvio continua em lib/api/<modulo>.js. O módulo registra cf-etapa e cf-reenviar e monta:
+  // { codigo, status, motivo, d (rascunho), original (dados enviados), total, salvas: [i],
+  //   docs: [{ campo, motivo }], etapas: [{ i, titulo, ok }], extra (HTML), extraPendencia }
+  const copiar = v => JSON.parse(JSON.stringify(v));
+  // Começa a rodada pelos dados enviados, sem os arquivos recusados. Na mesma rodada, mantém o que a pessoa já corrigiu.
+  UI.prepararCorrecao = (R, r, rodada, limpar = []) => {
+    const chave = r.id + ' · ' + rodada;
+    if (R.correcao === chave) return false;
+    Object.assign(R, { correcao: chave, reg: r.id, d: copiar(r.d), erros: {}, salvas: [] });
+    for (const id of limpar) {
+      delete R.d[id];
+      if (R.d.anexos) delete R.d.anexos[id];
+      LS.campos.esquecerArquivo(id);
+    }
+    return true;
+  };
+  UI.marcarCorrecao = (R, i) => {
+    R.salvas = [...new Set([...(R.salvas || []), i])];
+  };
+  // Documento corrigido = anexado de novo (outro arquivo ou outra versão do mesmo nome).
+  const versao = (d, id) => JSON.stringify([d[id] || '', d.anexos?.[id] || '']);
+  const docCorrigido = (cfg, doc) => !LS.vazio(cfg.d[doc.campo.id]) && versao(cfg.d, doc.campo.id) !== versao(cfg.original, doc.campo.id);
+  // Pendências que seguram o botão Reenviar cadastro (lista vazia = liberado).
+  UI.correcaoPendencias = cfg => {
+    const { docs = [], etapas = [], salvas = [] } = cfg;
+    const faltam = docs.filter(doc => !docCorrigido(cfg, doc)).map(doc => 'Anexe de novo: ' + doc.campo.l + '.');
+    const incompletas = etapas.filter(e => !e.ok);
+    faltam.push(...incompletas.map(e => 'Complete a etapa ' + (e.i + 1) + ' · ' + e.titulo + '.'));
+    if (etapas.length && !docs.length && !salvas.length && !incompletas.length) faltam.push('Abra a etapa que precisa de correção e salve.');
+    if (cfg.extraPendencia) faltam.push(cfg.extraPendencia);
+    return faltam;
+  };
+  UI.correcaoFocada = cfg => {
+    const { codigo, status = 'CORREÇÃO SOLICITADA', motivo, d, docs = [], etapas = [], salvas = [], total = 1, extra = '' } = cfg;
+    const pendencias = UI.correcaoPendencias(cfg);
+    const docHTML = doc => {
+      const ok = docCorrigido(cfg, doc);
+      const antes = cfg.original[doc.campo.id];
+      return (
+        '<div class="cf-doc' +
+        (ok ? ' ok' : '') +
+        '"><div class="cf-doc-motivo"><b>' +
+        (ok ? '✓ Novo arquivo anexado' : 'Motivo da recusa') +
+        ':</b> ' +
+        esc(ok ? 'pronto para reenviar.' : doc.motivo) +
+        (!ok && typeof antes === 'string' && antes ? '<small>Arquivo recusado: ' + esc(antes) + '</small>' : '') +
+        '</div>' +
+        LS.campos.html({ ...doc.campo, se: null, span: 3, req: true }, d) +
+        '</div>'
+      );
+    };
+    const etapaHTML = e =>
+      '<section class="rs-bloco' +
+      (e.ok ? '' : ' falta') +
+      '"><div class="rs-top"><div><small>ETAPA ' +
+      (e.i + 1) +
+      ' DE ' +
+      total +
+      '</small>' +
+      '<h3>' +
+      esc(e.titulo) +
+      '</h3></div><div class="rs-tags">' +
+      (!e.ok ? '<span class="fc-tag erro">Incompleta</span>' : salvas.includes(e.i) ? '<span class="fc-tag ok">Revisada ✓</span>' : '') +
+      '<button type="button" class="btn azul rs-editar" data-act="cf-etapa" data-i="' +
+      e.i +
+      '">✏️ CORRIGIR</button></div></div></section>';
+    const secao = (titulo, sub, corpo) =>
+      '<section class="secao"><div class="sec-t">' + titulo + '</div><div class="sec-sub">' + sub + '</div>' + corpo + '</section>';
+    const partes = [
+      docs.length ? ['DOCUMENTOS PARA REENVIAR', 'Anexe de novo somente os documentos abaixo.', docs.map(docHTML).join('')] : null,
+      etapas.length ? ['ETAPAS PARA CORRIGIR', 'Abra a etapa, corrija e salve.', '<div class="cf-etapas">' + etapas.map(etapaHTML).join('') + '</div>'] : null
+    ].filter(Boolean);
+    return (
+      '<section class="cf-banner" role="alert">' +
+      I.alerta +
+      '<div><small>CORREÇÃO SOLICITADA PELA EQUIPE LOVE SALE</small>' +
+      '<h2>Corrija seu cadastro e reenvie</h2><p><b>Motivo:</b> ' +
+      esc(motivo) +
+      '</p></div></section>' +
+      '<div class="card form cf"><div class="form-top"><div>' +
+      UI.selo(status, 'vermelho') +
+      '</div><span class="pill">' +
+      esc(codigo) +
+      '</span></div>' +
+      partes.map(([titulo, sub, corpo], i) => secao('PARTE ' + (i + 1) + ' · ' + titulo, sub, corpo)).join('') +
+      extra +
+      '<div class="rodape"><div class="cf-pendencias" aria-live="polite">' +
+      (pendencias.length ? pendencias.map(p => '<span>' + esc(p) + '</span>').join('') : '<span class="salvo">✓ Tudo pronto para reenviar</span>') +
+      '<button type="button" class="link cf-resumo" data-act="ir" data-v="resumo">Ver resumo completo</button></div>' +
+      '<button type="button" class="btn verm grande" data-act="cf-reenviar"' +
+      (pendencias.length ? ' disabled title="' + esc(pendencias[0]) + '"' : '') +
+      '>Reenviar cadastro</button></div></div>'
+    );
+  };
+  // Resumo completo durante a correção: só consulta, com a volta para a tela focada.
+  UI.correcaoResumo = ({ codigo, blocos }) =>
+    '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2><p>Confira as respostas. ' +
+    'Para corrigir, volte à correção.</p></div><span class="pill">' +
+    esc(codigo) +
+    '</span></div><div>' +
+    blocos +
+    '</div>' +
+    '<div class="rodape"><button type="button" class="btn azul" data-act="ir" data-v="correcao">← Voltar à correção</button></div></div>';
+  // "Preencher essa parte" do protótipo: novo arquivo fictício nos documentos ainda não corrigidos.
+  UI.correcaoPreencher = cfg => {
+    const docs = (cfg.docs || []).filter(doc => doc.campo.tipo === 'upload' && !docCorrigido(cfg, doc));
+    for (const { campo } of docs) {
+      cfg.d[campo.id] = 'REENVIO-' + (cfg.original[campo.id] || campo.id + '.png');
+      (cfg.d.anexos ||= {})[campo.id] = 'exemplo';
+    }
+    LS.toast(docs.length ? 'Novo arquivo fictício anexado. Confira e reenvie.' : 'Nenhum documento para preencher. Abra a etapa a corrigir.');
+  };
+
+  // ---------- cartão de agradecimento / espera (mesmo cartão em todos os módulos) ----------
+  UI.espera = ({
+    nome,
+    codigo,
+    etiqueta = 'CADASTRO ENVIADO COM SUCESSO',
+    titulo = 'Obrigado pelo seu cadastro!',
+    texto = 'recebemos seu cadastro com sucesso. Nossa equipe Love Sale vai conferir as informações enviadas.',
+    status = 'AGUARDANDO APROVAÇÃO',
+    statusCor = 'amarelo',
+    avisoTitulo = 'Acompanhe sua aprovação',
+    avisoTexto = 'Você será notificado assim que a equipe concluir a análise. Você pode voltar mais tarde usando seu e-mail e senha.',
+    acoesHTML = '',
+    alerta = false
+  }) =>
+    '<main class="bv"><section class="bv-card espera-cadastro" aria-labelledby="espera-titulo"><div class="espera-icone' +
+    (alerta ? ' alerta' : '') +
+    '">' +
+    (alerta ? I.alerta : I.certo) +
+    '</div>' +
+    '<div class="conv-tag">' +
+    esc(etiqueta) +
+    '</div><h1 id="espera-titulo">' +
+    esc(titulo) +
+    '</h1><p class="bv-txt">' +
+    (nome ? '<b>' + esc(nome) + '</b>, ' : '') +
+    esc(texto) +
+    '</p>' +
+    (codigo
+      ? '<div class="espera-protocolo"><div><small>Seu protocolo</small><b>' +
+        esc(codigo) +
+        '</b></div><span class="espera-status ' +
+        esc(statusCor) +
+        '">' +
+        esc(status) +
+        '</span></div>'
+      : '') +
+    '<div class="espera-aviso">' +
+    I.aviso +
+    '<div><b>' +
+    esc(avisoTitulo) +
+    '</b><br>' +
+    esc(avisoTexto) +
+    '</div></div>' +
+    (acoesHTML ? '<div class="espera-acoes">' + acoesHTML + '</div>' : '') +
+    '<p class="espera-sair"><button class="link" data-act="sair">Sair da conta</button></p></section></main>';
+
+  // Atualiza somente a tela de espera e somente se o cadastro da sessão ou seu contador mudou.
+  UI.atualizarEspera = ({ st, meu, mensagens, depois }) => {
+    let anterior;
+    let agendado;
+    const estado = () => {
+      if (!document.querySelector('#app .espera-cadastro')) return;
+      const r = meu();
+      if (!r) return;
+      const naoLidas = mensagens(r).filter(m => !m.lida).length;
+      return JSON.stringify([r, naoLidas], (chave, valor) => (chave === 'hist' ? undefined : valor));
+    };
+    const sincronizar = () => {
+      if (anterior === undefined || anterior === estado()) return;
+      LS.render();
+      depois?.();
+    };
+    window.addEventListener('ls:render', () => {
+      anterior = estado();
+    });
+    window.addEventListener('pageshow', ev => {
+      if (ev.persisted) sincronizar();
+    });
+    st.aoAlterarEmOutraAba(['cadastros', 'mensagens'], () => {
+      if (anterior === undefined) return;
+      clearTimeout(agendado);
+      // A ação da ADM grava o registro e as mensagens em chaves separadas.
+      agendado = setTimeout(sincronizar, 0);
+    });
+  };
+
+  // ---------- mensagens (linha do tempo) — usuário e ADM ----------
+  const CORES_TAG = { CADASTRO: 'var(--ls-azul)', EQUIPE: 'var(--ls-apoio-roxo-medio-1)', AVISOS: 'var(--ls-vermelho)', CONTRATO: 'var(--ls-verde)', FINANCEIRO: 'var(--ls-apoio-laranja-escuro-3)' };
+  // linkCadastro(codigo) → endereço da ficha (ex.: '#/advogados/ficha/ADV-0015') ou '' se o código não existe.
+  // Usado na visão da ADM: todo código de cadastro citado na mensagem vira link, e a mensagem ganha "Abrir cadastro".
+  const CODIGO_CAD = /\b([A-Z]{2,4}-\d{4})\b/g;
+  UI.mensagens = ({
+    categorias,
+    ativa = 'TODAS',
+    itens,
+    vazioTitulo = 'Nenhuma mensagem ainda.',
+    vazioTexto = '',
+    abas = '',
+    linkCadastro = null,
+    formatar = false
+  }) => {
+    const textoHTML = t => (formatar ? UI.formatar(t) : esc(t).replace(/\n/g, '<br>'));
+    const ligar = html =>
+      linkCadastro
+        ? html.replace(CODIGO_CAD, c => {
+            const u = linkCadastro(c);
+            return u ? '<a class="tl-link" href="' + esc(u) + '" title="Abrir o cadastro ' + c + '">' + c + '</a>' : c;
+          })
+        : html;
+    const abrir = m => {
+      const u = linkCadastro && m.reg ? linkCadastro(m.reg) : '';
+      return u ? '<a class="btn contorno tl-abrir" href="' + esc(u) + '">Abrir cadastro ' + esc(m.reg) + ' →</a>' : '';
+    };
+    const lista = itens.filter(m => ativa === 'TODAS' || m.tag === ativa);
+    const nl = itens.filter(m => !m.lida).length;
+    const cat = c => {
+      const n = c === 'TODAS' ? itens.length : itens.filter(m => m.tag === c).length;
+      return (
+        '<button data-act="msg-cat" data-v="' + esc(c) + '" class="tl-cat-b ' + (c === ativa ? 'on' : '') + '">' + esc(c) + '<span>' + n + '</span></button>'
+      );
+    };
+    const item = m =>
+      '<div class="tl-item"><div class="tl-ico">' +
+      I.coracao +
+      '</div><div class="tl-card ' +
+      (m.lida ? '' : 'nova') +
+      '"><div class="tl-tag"><span style="background:' +
+      (CORES_TAG[m.tag] || 'var(--ls-azul)') +
+      '">' +
+      esc(m.tag) +
+      '</span><b>' +
+      esc(m.cod || '') +
+      '</b></div><h5>' +
+      ligar(formatar ? UI.formatar(m.titulo) : esc(m.titulo)) +
+      '</h5><p>' +
+      ligar(textoHTML(m.texto)) +
+      '</p>' +
+      abrir(m) +
+      '<div class="tl-pe"><span>' +
+      esc(m.quando) +
+      (m.para ? ' · para ' + esc(m.para) : '') +
+      '</span>' +
+      (m.lida ? '<span class="ld">✓✓ LIDA</span>' : '<span class="nl">● NÃO LIDA</span>') +
+      '</div></div></div>';
+    // "← Voltar" fica na coluna das categorias, logo abaixo da lista (padrão do kit)
+    return (
+      '<div class="tl"><aside class="tl-cat"><h4>CATEGORIAS</h4>' +
+      ['TODAS', ...categorias].map(cat).join('') +
+      '<footer class="tl-voltar"><button class="btn contorno" data-act="voltar">← Voltar</button></footer></aside><section class="tl-main">' +
+      abas +
+      '<div class="tl-topo"><div class="naolidas">Não lidas <span>' +
+      nl +
+      '</span></div></div>' +
+      (lista.length ? lista.map(item).join('') : '<div class="tc-vazio"><b>' + esc(vazioTitulo) + '</b><span>' + esc(vazioTexto) + '</span></div>') +
+      '</section></div>'
+    );
+  };
+
+  // ---------- texto com *negrito* (mensagens editáveis usam esse formato) ----------
+  UI.formatar = t =>
+    esc(t)
+      .replace(/\*([^*]+)\*/g, '<b>$1</b>')
+      .replace(/\n/g, '<br>');
+
+  // ---------- mensagem do fundador no coração (depois da aprovação) ----------
+  // linhas: cada linha do texto vira um parágrafo. depois(): o que acontece em "Continuar".
+  const CORACAO =
+    '<svg viewBox="0 0 24 24" preserveAspectRatio="none" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#fff" stroke="#E02424" stroke-width=".55"/><path d="M12 20.2l-1.2-1.1C6 14.8 2.9 12 2.9 8.6c0-2.6 2-4.7 4.6-4.7 1.6 0 3.1.8 4.5 2.4 1.4-1.6 2.9-2.4 4.5-2.4 2.6 0 4.6 2.1 4.6 4.7 0 3.4-3.1 6.2-7.9 10.5L12 20.2z" fill="none" stroke="#F5B5B5" stroke-width=".12" stroke-dasharray=".35 .3"/></svg>';
+  UI.coracaoHTML = ({ titulo, texto, codigo, assinatura = 'Armando Ferrari Neto', cargo = 'FUNDADOR', inerte = false }) =>
+    '<div class="cor-box"><img class="cor-logo" src="' +
+    LS.asset('logo-q.png') +
+    '" alt="Love Sale"><div class="cor-area">' +
+    CORACAO +
+    '<div class="cor-txt"><div class="cor-tit">' +
+    UI.formatar(titulo) +
+    '</div><div class="cor-traco"></div>' +
+    String(texto || '')
+      .split('\n')
+      .filter(l => l.trim())
+      .map(l => '<div class="cor-l">' + UI.formatar(l) + '</div>')
+      .join('') +
+    '<div class="cor-ass">Att.,<br><b>' +
+    esc(assinatura) +
+    '</b><br><b class="cor-cargo">' +
+    esc(cargo) +
+    '</b></div></div></div>' +
+    '<div class="cor-pe"><button class="btn verm grande"' +
+    (inerte ? ' tabindex="-1"' : ' data-act="cor-continuar"') +
+    '>Continuar →</button><div class="cor-cod">Código da mensagem: <b>' +
+    esc(codigo) +
+    '</b></div></div></div>';
+  UI.coracao = opts => {
+    const m = document.getElementById('modal');
+    m.className = 'modal-coracao';
+    m.innerHTML = '<div class="mfundo"></div>' + UI.coracaoHTML(opts);
+    m.hidden = false;
+    UI._depoisCoracao = opts.depois;
+  };
+  LS.acao('cor-continuar', () => {
+    const d = UI._depoisCoracao;
+    UI._depoisCoracao = null;
+    LS.fecharModal();
+    if (d) d();
+  });
+  // escolha logo depois do coração: cada opção é um botão grande
+  UI.escolhaHTML = ({ opcoes, codigo, inerte = false }) =>
+    '<div class="lsmsg escolha"><img src="' +
+    LS.asset('logo-q.png') +
+    '" alt="Love Sale"><div class="esc-ops">' +
+    opcoes
+      .map(
+        (t, i) =>
+          '<button type="button" class="esc-op"' +
+          (inerte ? ' tabindex="-1"' : ' data-act="esc-op" data-i="' + i + '"') +
+          '><span></span><b>' +
+          UI.formatar(t) +
+          '</b></button>'
+      )
+      .join('') +
+    '</div><div class="lsm-cod">Código da mensagem: <b>' +
+    esc(codigo) +
+    '</b></div><div class="lsm-rede">' +
+    I.coracao +
+    ' Rede de Negócios Imobiliários</div><div class="lsm-bar"></div></div>';
+  UI.escolha = opts => {
+    const m = document.getElementById('modal');
+    m.className = 'modal-coracao';
+    m.innerHTML = '<div class="mfundo"></div>' + UI.escolhaHTML(opts);
+    m.hidden = false;
+    UI._escolha = opts.fn;
+  };
+  LS.acao('esc-op', el => {
+    const f = UI._escolha;
+    UI._escolha = null;
+    LS.fecharModal();
+    if (f) f(+el.dataset.i);
+  });
+
+  // ---------- área de trabalho mínima (a real é de outra equipe): Usuário | Cargo ----------
+  UI.areaMinima = ({ usuario, cargo }) =>
+    '<main class="area-min"><button class="voltar-seta" data-act="voltar-area" aria-label="Voltar">← Voltar</button><div class="area-linha"><span><small>USUÁRIO</small><b>' +
+    esc(usuario) +
+    '</b></span><i aria-hidden="true">|</i><span><small>TIPO DE CADASTRO (CARGO)</small><b>' +
+    esc(cargo) +
+    '</b></span></div></main>';
+
+  // ---------- links de convite (?ref=CODIGO) de quem pode convidar (ROLES-E-INTEGRACOES §3.3) ----------
+  // Mostra só os módulos que o código pode convidar. O link leva apenas o código, nunca o nome de quem convida.
+  UI.linksConvite = (codigo, titulo = 'MEUS LINKS DE CONVITE') => {
+    const c = LS.convite.normalizar(codigo);
+    const mods = LS.modulos.lista.filter(m => LS.roles.podeConvidar(c, m.codigo));
+    if (!c || !mods.length) return '';
+    return (
+      '<div class="gpad"><div class="gpad-t">' +
+      esc(titulo) +
+      ' · CÓDIGO ' +
+      esc(c) +
+      '</div><div class="tabwrap"><table class="gadv"><thead><tr>' +
+      '<th>Cadastro</th><th>Link de convite</th><th>Ações</th></tr></thead><tbody>' +
+      mods
+        .map(m => {
+          const link = LS.convite.link(c, m.codigo);
+          return (
+            '<tr>' +
+            UI.cel('<span class="nm">' + esc(m.nome) + '</span>', 'quem abrir já chega com o seu código') +
+            '<td><small class="quebra-tudo">' +
+            esc(link) +
+            '</small></td><td class="acoes">' +
+            UI.gb({ ico: '🔗', txt: 'Copiar', act: 'copiar-link', id: link }) +
+            '</td></tr>'
+          );
+        })
+        .join('') +
+      '</tbody></table></div></div>'
+    );
+  };
+  LS.acao('copiar-link', el => {
+    const link = el.dataset.id || '';
+    const ok = () => LS.toast('Link copiado. Envie pelo WhatsApp ou e-mail.');
+    try {
+      navigator.clipboard.writeText(link).then(ok, () => LS.modal({ titulo: 'Link de convite', corpo: '<p class="mp">' + esc(link) + '</p>' }));
+    } catch (e) {
+      LS.modal({ titulo: 'Link de convite', corpo: '<p class="mp">' + esc(link) + '</p>' });
+    }
+  });
+
+  // ---------- tutorial do módulo (mesmo pop-up em todos os módulos) ----------
+  // O texto pode ser editado por qualquer perfil: o que for salvo fica no navegador e vale para os próximos acessos.
+  let tutorialAtual = null;
+  const tutorialChave = () => 'ls-tutorial-v1:' + location.pathname.replace(/index\.html$/, '').replace(/\/$/, '');
+  const tutorialSalvo = (chave, padrao) => {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(chave));
+      return Array.isArray(salvo) && salvo.length ? salvo : padrao;
+    } catch (e) {
+      return padrao;
+    }
+  };
+  const tutorialTexto = secoes => secoes.map(s => s.titulo + '\n' + (s.itens || []).map(t => '- ' + t).join('\n')).join('\n\n');
+  const tutorialSecoes = texto =>
+    String(texto || '')
+      .split(/\n\s*\n/)
+      .map(bloco => {
+        const linhas = bloco
+          .split('\n')
+          .map(l => l.trim())
+          .filter(Boolean);
+        if (!linhas.length) return null;
+        const titulo = linhas.find(l => !l.startsWith('-')) || '';
+        const itens = linhas.filter(l => l.startsWith('-')).map(l => l.replace(/^-\s*/, ''));
+        return titulo ? { titulo, itens } : null;
+      })
+      .filter(Boolean);
+
+  function desenharTutorial(modo = 'ver', rascunho = '') {
+    const { subtitulo, abas = [], ativa = 0, secoes } = tutorialAtual;
+    const m = document.getElementById('modal');
+    m.className = 'modal-tut';
+    const corpo =
+      modo === 'editar'
+        ? '<div class="tut-cx"><p class="mp">Uma seção por bloco: o título na primeira linha e cada item em uma linha começando com "-".</p>' +
+          '<textarea id="tut-texto" aria-label="Conteúdo do tutorial">' +
+          esc(rascunho) +
+          '</textarea></div>'
+        : '<div class="tut-corpo">' +
+          secoes
+            .map(
+              (s, i) =>
+                '<section><h3>' +
+                (i + 1) +
+                ') ' +
+                esc(s.titulo) +
+                '</h3><ul>' +
+                (s.itens || []).map(t => '<li>' + esc(t) + '</li>').join('') +
+                '</ul></section>'
+            )
+            .join('') +
+          '</div>';
+    const botoes =
+      modo === 'editar'
+        ? '<button class="btn azul grande" data-act="tut-salvar">Salvar</button><button class="btn contorno" data-act="tut-cancelar">Cancelar</button>'
+        : '<button class="tut-editar" data-act="tut-editar">Editar texto</button><button class="btn azul grande" data-act="mfechar">Entendi, fechar</button>';
+    m.innerHTML =
+      '<div class="mfundo" data-act="mfechar"></div><div class="tut" role="dialog" aria-label="Tutorial do módulo"><div class="tut-top"><img src="' +
+      LS.asset('logo-h.png') +
+      '" alt="Love Sale – Rede de Negócios Imobiliários"><div class="tut-tit"><b>TUTORIAL DO MÓDULO</b><small>' +
+      esc(subtitulo) +
+      '</small></div><button class="tut-x" data-act="mfechar" aria-label="Fechar">✕</button></div>' +
+      (abas.length
+        ? '<div class="tc-abas tc-abas-tut" role="tablist">' +
+          abas
+            .map((a, i) => '<button role="tab" class="' + (i === ativa ? 'on' : '') + '" data-act="tut-aba" data-i="' + i + '">' + esc(a) + '</button>')
+            .join('') +
+          '</div>'
+        : '') +
+      corpo +
+      '<div class="tut-bts">' +
+      botoes +
+      '</div><div class="tut-pe">' +
+      I.coracao +
+      ' Rede Love Sale · tratando você com respeito e carinho</div></div>';
+    m.hidden = false;
+    if (modo === 'editar') document.getElementById('tut-texto').focus();
+  }
+
+  UI.tutorial = args => {
+    tutorialAtual = { ...args, chave: tutorialChave() };
+    tutorialAtual.secoes = tutorialSalvo(tutorialAtual.chave, args.secoes);
+    desenharTutorial('ver');
+  };
+  // Abas do tutorial (variante do Design Kit): o clique marca a aba escolhida.
+  LS.acao('tut-aba', el => {
+    tutorialAtual.ativa = Number(el.dataset.i) || 0;
+    desenharTutorial('ver');
+  });
+  LS.acao('tut-editar', () => desenharTutorial('editar', tutorialTexto(tutorialAtual.secoes)));
+  LS.acao('tut-cancelar', () => desenharTutorial('ver'));
+  LS.acao('tut-salvar', () => {
+    const campo = document.getElementById('tut-texto');
+    const secoes = tutorialSecoes(campo.value);
+    if (!secoes.length) return LS.toast('Escreva pelo menos um título de seção.');
+    try {
+      localStorage.setItem(tutorialAtual.chave, JSON.stringify(secoes));
+    } catch (e) {
+      return LS.toast('Não foi possível salvar neste navegador.');
+    }
+    tutorialAtual.secoes = secoes;
+    desenharTutorial('ver');
+    LS.toast('Tutorial salvo.');
+  });
+})();

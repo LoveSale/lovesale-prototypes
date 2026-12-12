@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Love Sale · Entrar</title>
+    <link rel="icon" href="../../public/assets/love-sale-logo.png" />
+    <link rel="stylesheet" href="../../styles/kit/kit.css" />
+    <link rel="stylesheet" href="../../prototipo/testes.css" />
+    <script src="../../lib/modulos.js" defer></script>
+    <script src="../../lib/kit/ls-base.js" defer></script>
+    <script src="../../lib/kit/ls-cadastro.js" defer></script>
+    <script src="../../components/site/topo-publico.js" defer></script>
+    <script src="../../lib/auth/sha256.js" defer></script>
+    <script src="../../lib/auth/sessao.js" defer></script>
+    <script src="login.js" defer></script>
+    <!-- Botão "Continuar com o Google" (Google Identity Services) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="../../prototipo/versoes-testes.js" defer></script>
+    <script src="../../prototipo/dados-testes.js" defer></script>
+    <script src="../../prototipo/sincronia-testes.js" defer></script>
+    <script src="../../prototipo/edicao-testes.js" defer></script>
+    <script src="../../prototipo/botao-testes.js" defer></script>
+  </head>
+  <body data-testes="login">
+    <div
+      data-topo-publico
+      data-titulo="Entrar"
+      data-trilha="Rede Love Sale · Acesso ao portal"
+      data-voltar="../../index.html"
+    ></div>
+    <div id="login"></div>
+    <noscript><p>Ative o JavaScript para entrar. <a href="../../index.html">Voltar para a Home</a></p></noscript>
+    <div id="modal" hidden></div>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

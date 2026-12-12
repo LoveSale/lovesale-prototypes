@@ -1,0 +1,234 @@
+/* Love Sale · Design Kit · galeria de fotos (portfólio): até 30 fotos, miniaturas fixas, foto ampliada com setas e rolo.
+   Vem da versão aprovada de Fotógrafos; abre no pop-up único do kit (LS.modal), não em <dialog>. */
+.fot-portfolio-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--ls-fundo-2);
+  border: 1px solid var(--ls-apoio-azul-claro-4);
+  border-radius: var(--ls-raio-nav);
+  padding: 16px;
+}
+.fot-portfolio-box b {
+  color: var(--ls-azul);
+}
+.pf-drop {
+  border: 2px dashed var(--ls-apoio-azul-claro-3);
+  background: var(--ls-fundo-2);
+  border-radius: var(--ls-raio-nav);
+  padding: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.pf-drop.arrastando {
+  background: var(--ls-azul-claro);
+  border-color: var(--ls-azul);
+}
+.pf-drop span {
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-texto-suave);
+}
+.pf-box .pf-galeria {
+  --pf-miniatura: 144px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--pf-miniatura));
+  justify-content: start;
+  align-items: start;
+  gap: 14px;
+  margin-top: 18px;
+}
+.pf-box .pf-galeria-item {
+  position: relative;
+  display: block;
+  width: var(--pf-miniatura);
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--ls-apoio-azul-claro-4);
+  border-radius: var(--ls-raio-p);
+  background: var(--ls-branco);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.pf-box .pf-galeria-item .pf-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1/1;
+  border: 0;
+  border-radius: 0;
+  background: var(--ls-fundo);
+  cursor: zoom-in;
+  padding: 0;
+  overflow: hidden;
+}
+.pf-box .pf-galeria-item .pf-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+  margin: 0;
+}
+.pf-box .pf-galeria-item .pf-sem {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-texto-suave);
+}
+.pf-box .pf-galeria-item small {
+  display: block;
+  padding: 7px 8px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--ls-fonte-legenda);
+  color: var(--ls-texto-suave);
+  line-height: 1.4;
+}
+.pf-remove {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  border: 0;
+  border-radius: var(--ls-raio-pp);
+  width: 26px;
+  height: 26px;
+  background: var(--ls-branco);
+  color: var(--ls-apoio-vermelho-medio-1);
+  cursor: pointer;
+  font-size: var(--ls-fonte-subtitulo);
+  line-height: 1;
+  font-weight: var(--ls-peso-titulo);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+}
+.pf-erro {
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-vermelho-alerta);
+  margin-top: 8px;
+}
+.pf-ampliada {
+  margin-top: 0;
+  text-align: center;
+}
+.pf-visor-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.pf-visor-topo span {
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-texto-suave);
+  font-weight: var(--ls-peso-forte);
+}
+.pf-visor {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 12px;
+}
+.pf-visor-imagem {
+  min-height: 180px;
+  background: var(--ls-fundo);
+  border-radius: var(--ls-raio);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.pf-visor-imagem img {
+  display: block;
+  width: 100%;
+  height: min(48vh, 500px);
+  object-fit: contain;
+}
+.pf-visor-imagem .pf-sem {
+  padding: 50px 15px;
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-corpo);
+}
+.pf-seta {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ls-azul);
+  border-radius: var(--ls-raio);
+  color: var(--ls-branco);
+  background: var(--ls-azul);
+  display: grid;
+  place-items: center;
+  font-size: var(--ls-fonte-titulo-g);
+  font-weight: var(--ls-peso-titulo);
+  line-height: 1;
+  cursor: pointer;
+}
+.pf-seta:disabled {
+  background: var(--ls-borda);
+  color: var(--ls-cinza-bloqueado-texto);
+  border-color: var(--ls-borda);
+  cursor: default;
+}
+.pf-seta:hover:not(:disabled) {
+  background: var(--ls-azul-escuro);
+}
+.pf-legenda {
+  color: var(--ls-texto-suave);
+  word-break: break-all;
+  font-size: var(--ls-fonte-pequena);
+  margin: 9px 0 12px;
+}
+.pf-rolo {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 5px 3px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ls-apoio-azul-claro-5) var(--ls-fundo);
+  align-items: center;
+}
+.pf-rolo-item {
+  flex: 0 0 76px;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--ls-raio-p);
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--ls-cinza-bloqueado);
+  box-sizing: border-box;
+}
+.pf-rolo-item[aria-current="true"] {
+  border-color: var(--ls-azul);
+  outline: 2px solid var(--ls-apoio-azul-claro-1);
+  outline-offset: 1px;
+}
+.pf-rolo-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pf-rolo-item .pf-sem {
+  font-size: var(--ls-fonte-legenda);
+  color: var(--ls-texto-suave);
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.pf-box .pf-contagem {
+  display: block;
+  margin-top: 12px;
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-texto-suave);
+}
+.pf-box .pf-galeria:empty {
+  display: none;
+}

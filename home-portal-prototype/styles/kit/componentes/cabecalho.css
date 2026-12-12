@@ -1,0 +1,295 @@
+/* Love Sale · Design Kit · Cabeçalho do usuário (logo, faixa azul/vermelha, título, trilha, coração do tutorial) e áreas de conteúdo.
+   Classes iguais às de Advogados/Fotógrafos (não renomear). Cores: tokens.css. */
+.principal {
+  flex: 999 1 700px;
+  min-width: 0;
+}
+/* Conjunto fixo: cabeçalho + linha do Voltar (UI.topo). O Voltar não some ao rolar. */
+.topo-fixo {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: transparent;
+}
+.topo-fixo > .topo {
+  position: relative;
+  top: auto;
+  z-index: auto;
+}
+.topo {
+  background: var(--ls-branco);
+  border-bottom: 1px solid var(--ls-borda);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.faixa {
+  height: var(--ls-faixa-altura);
+  background: var(--ls-faixa);
+}
+.topo-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  padding: 10px 28px;
+  /* Reserva a altura do bloco "Tutorial do módulo": a navbar sem o coração fica do mesmo tamanho. */
+  min-height: var(--ls-topo-altura);
+}
+.logo {
+  height: 40px;
+  width: auto;
+}
+/* Logo no cabeçalho; o link "← Voltar" fica em uma linha própria abaixo do header, dentro do conjunto fixo. */
+.topo-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.topo-voltar-linha {
+  display: flex;
+  padding: 8px 28px 0;
+  background: color-mix(in srgb, var(--ls-fundo) 82%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.topo-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  border-radius: var(--ls-raio-p);
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-azul);
+  text-decoration: none;
+}
+.topo-voltar:hover,
+.topo-voltar:focus-visible {
+  background: var(--ls-azul-claro);
+}
+.topo-voltar svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sep {
+  width: 1px;
+  height: 40px;
+  background: var(--ls-borda);
+}
+.tit {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.tit h1 {
+  margin: 0;
+  font-size: var(--ls-fonte-titulo);
+}
+.trilha {
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-texto-suave);
+}
+.sobre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.sobre small {
+  font-size: var(--ls-fonte-micro);
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-vermelho-texto);
+}
+.heart {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ls-raio-nav);
+  border: 2px solid var(--ls-vermelho);
+  background: var(--ls-apoio-vermelho-fundo-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.conteudo {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.conteudo.duas {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.col-main {
+  flex: 999 1 640px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.col-side {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 90px;
+}
+.borda-verm {
+  border: 2px solid var(--ls-vermelho);
+}
+.verm-t {
+  color: var(--ls-vermelho-texto) !important;
+}
+.principal.cheia {
+  flex: 1 1 100%;
+}
+/* Só a tela de boas-vindas usa a coluna de altura cheia; as demais seguem em bloco. */
+.principal.cheia:has(> .bv) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+/* Área central das telas públicas; o Login usa .site.estreito. */
+.site {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 28px 90px;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+.site.estreito {
+  max-width: 640px;
+}
+.unav {
+  display: flex;
+  gap: 4px;
+}
+.unav button,
+.unav a {
+  border: 0;
+  background: none;
+  padding: 10px 12px;
+  border-radius: var(--ls-raio-p);
+  font-weight: var(--ls-peso-medio);
+  font-size: var(--ls-fonte-corpo);
+  cursor: pointer;
+  color: var(--ls-texto-forte);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  text-decoration: none;
+}
+.unav button:hover,
+.unav a:hover {
+  background: var(--ls-fundo);
+}
+.unav button.on,
+.unav a.on {
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul);
+  font-weight: var(--ls-peso-forte);
+}
+@media (max-width: 900px) {
+  .col-side {
+    position: static;
+  }
+}
+.voltar-seta {
+  border: 0;
+  background: var(--ls-azul-claro-2);
+  color: var(--ls-azul);
+  font-weight: var(--ls-peso-titulo);
+  font-size: var(--ls-fonte-media);
+  border-radius: var(--ls-raio);
+  padding: 10px 16px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.voltar-seta:hover {
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+}
+.usu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.usu b {
+  display: block;
+  font-size: var(--ls-fonte-compacta);
+}
+.usu small {
+  font-size: var(--ls-fonte-legenda);
+  color: var(--ls-texto-suave);
+}
+/* Área de trabalho mínima (a área de trabalho real é feita por outra equipe): Usuário | Cargo e voltar */
+.area-min {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: flex-start;
+}
+.area-linha {
+  width: 100%;
+  background: var(--ls-branco);
+  border-radius: var(--ls-raio-g);
+  border-top: 4px solid var(--ls-azul);
+  box-shadow: 0 1px 0 var(--ls-borda);
+  padding: 26px 30px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.area-linha span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.area-linha small {
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-titulo);
+  letter-spacing: 0.16em;
+  color: var(--ls-texto-suave);
+}
+.area-linha b {
+  font-size: var(--ls-fonte-titulo-m);
+  color: var(--ls-azul-escuro);
+}
+.area-linha i {
+  font-style: normal;
+  font-size: var(--ls-fonte-display);
+  color: var(--ls-azul-borda);
+  font-weight: var(--ls-peso-normal);
+}
+/* celular: a linha Usuário | Cargo quebra em vez de passar da largura da tela (desktop sem mudança) */
+@media (max-width: 560px) {
+  .area-min {
+    padding: 16px;
+  }
+  .area-linha {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px;
+  }
+  .area-linha i {
+    display: none;
+  }
+  .area-linha b {
+    font-size: var(--ls-fonte-titulo-p);
+  }
+}

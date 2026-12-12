@@ -1,0 +1,73 @@
+/* Love Sale · Design Kit · Selos de status (s-amarelo, s-azul, s-verde, s-vermelho, s-cinza), contadores e badge.
+   Classes iguais às de Advogados/Fotógrafos (não renomear). Cores: tokens.css. */
+.badge {
+  background: var(--ls-vermelho);
+  color: var(--ls-branco);
+  border-radius: var(--ls-raio-pilula);
+  font-size: var(--ls-fonte-legenda);
+  padding: 1px 8px;
+  font-weight: var(--ls-peso-titulo);
+}
+.selo {
+  border-radius: var(--ls-raio-pilula);
+  padding: 4px 10px;
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-forte);
+  white-space: nowrap;
+  display: inline-block;
+}
+.s-amarelo {
+  background: var(--ls-amarelo-claro);
+  color: var(--ls-apoio-laranja-escuro-7);
+}
+.s-vermelho {
+  background: var(--ls-vermelho-claro);
+  color: var(--ls-apoio-vermelho-escuro-1);
+}
+.s-azul {
+  background: var(--ls-azul-claro-2);
+  color: var(--ls-apoio-azul-medio-2);
+}
+.s-verde {
+  background: var(--ls-verde-claro);
+  color: var(--ls-verde-texto);
+}
+.s-cinza {
+  background: var(--ls-borda);
+  color: var(--ls-texto-2);
+}
+.c-amarelo b {
+  color: var(--ls-apoio-laranja-escuro-1);
+}
+.c-vermelho b {
+  color: var(--ls-vermelho-alerta);
+}
+.c-azul b {
+  color: var(--ls-apoio-azul-medio-2);
+}
+.c-verde b {
+  color: var(--ls-verde-texto);
+}
+.c-cinza b {
+  color: var(--ls-texto-2);
+}
+.tag {
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul);
+  border-radius: var(--ls-raio-pp);
+  padding: 2px 7px;
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-forte);
+}
+.tag.alerta {
+  background: var(--ls-vermelho-claro);
+  color: var(--ls-apoio-vermelho-escuro-1);
+}
+.tagm {
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+  font-size: var(--ls-fonte-micro);
+  font-weight: var(--ls-peso-titulo);
+  border-radius: var(--ls-raio-pp);
+  padding: 3px 8px;
+}

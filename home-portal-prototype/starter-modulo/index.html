@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <!-- Starter · página inicial do mini projeto para novos módulos. Não aparece nos menus oficiais. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Love Sale · Starter de módulo</title>
+  <link rel="icon" href="../public/assets/love-sale-logo.png">
+  <link rel="stylesheet" href="../styles/kit/kit.css">
+</head>
+<body>
+  <div id="app"></div>
+  <div id="modal" hidden></div>
+  <div id="toast" role="status" hidden></div>
+  <script src="../lib/modulos.js"></script>
+  <script src="lib/catalogo-starter.js"></script>
+  <script src="../lib/kit/ls-base.js"></script>
+  <script src="../lib/kit/ls-campos.js"></script>
+  <script src="../lib/kit/ls-cadastro.js"></script>
+  <script src="../lib/auth/sha256.js"></script>
+  <script src="../lib/auth/sessao.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    const UI = LS.ui;
+    const esc = LS.esc;
+    const MOD = LS.modulos.obter('exemplo');
+
+    const passos = [
+      ['Crie a branch', 'git switch -c feat/modulo-<codigo>'],
+      ['Gere o módulo', 'node scripts/criar-modulo.mjs --codigo <codigo> --nome "<Nome>" --sigla <SIGLA>'],
+      ['Escreva as regras', 'Etapas em dados.js, regras em lib/api/<codigo>.js'],
+      ['Teste e abra o PR', 'npm test · npm run verify · navegador · PR para main']
+    ];
+
+    function cartao(titulo, texto, botao) {
+      return '<div class="card"><h3>' + esc(titulo) + '</h3><p class="mp">' + texto + '</p><br>' + botao + '</div>';
+    }
+    const link = (href, txt, cls = 'azul') => '<a class="btn ' + cls + '" href="' +
+      href + '">' + esc(txt) + '</a>';
+
+    function pagina() {
+      const conta = LS.auth.atual();
+      const sessao = conta
+        ? UI.selo('SESSÃO SUPERADM ATIVA', 'verde') + ' <span class="mp">' + esc(conta.nome) + '. A prévia da ADM abre direto.</span>'
+        : UI.selo('SEM SESSÃO', 'cinza') + ' <span class="mp">Entre como SuperADM no Login e volte aqui para abrir a prévia da ADM.</span>';
+      const botaoAdm = conta
+        ? link('previa-adm.html#/' + MOD.codigo, 'Abrir a prévia da ADM')
+        : link('../app/login/index.html', 'Entrar como SuperADM', 'contorno');
+
+      return '<div class="principal cheia">' +
+        UI.topo({ titulo: 'Starter de módulo', trilha: 'Template plug-and-play para novos cadastros do portal' }) +
+        '<main class="conteudo">' +
+          '<div class="card hero"><div><div class="kicker">MINI PROJETO</div><h2>Comece um módulo novo em minutos</h2>' +
+          '<p>Template mínimo e funcional com a mesma arquitetura dos cadastros oficiais: Design Kit, sessão compartilhada, ' +
+          'grade única da ADM e Botão de Testes. Ele não entra nos menus oficiais.</p></div>' +
+          '<ol class="passos">' + passos.map(p => '<li><b>' + esc(p[0]) + '</b><br><small>' + esc(p[1]) + '</small></li>').join('') + '</ol></div>' +
+          '<div class="statusbox"><span>Sessão compartilhada:</span> ' + sessao + '</div>' +
+          '<div class="conteudo duas" style="padding:0">' +
+            cartao('Visão do usuário', 'Convite, conta, ' + 'etapas, resumo, envio, espera, mensagens e correção.',
+              link('app/dashboard/' + MOD.codigo + '/index.html', 'Abrir a visão do usuário', 'verm')) +
+            cartao('Visão da ADM', 'Grade única sem pulso e sem cinza, ficha, conferência de documentos, mensagens e lembrete.', botaoAdm) +
+            cartao('Design Kit', 'Antes de criar qualquer tela, procure a peça pronta no catálogo do kit.',
+              link('../app/kit/index.html', 'Abrir o Design Kit', 'contorno')) +
+          '</div>' +
+          '<div class="card"><h3>Guia passo a passo</h3><p class="mp">Leia <b>docs/COMO-PLUGAR-MODULO.md</b> e ' +
+          '<b>starter-modulo/README.md</b>. A Home não muda até o módulo entrar no catálogo <b>lib/modulos.js</b>.</p><br>' +
+          link('../index.html', 'Voltar para a Home', 'contorno') + '</div>' +
+        '</main></div>';
+    }
+
+    LS.app = {
+      tela: () => ({ id: 'starter', nome: 'Starter de módulo' }),
+      render: pagina
+    };
+    LS.auth.observar(LS.render);
+    LS.acao('tutorial', () => UI.tutorial({
+      subtitulo: 'Starter de módulo',
+      secoes: [{ titulo: 'Para que serve', itens: ['Começar um módulo novo com a arquitetura e o visual do portal.'] }]
+    }));
+    document.addEventListener('DOMContentLoaded', LS.render);
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+/* Love Sale · Diagramação de leitura do guia para novos desenvolvedores. */
+.guia-devs {
+  max-width: 1040px;
+  padding-bottom: 64px;
+}
+
+.guia-devs .card {
+  min-width: 0;
+  border: 1px solid var(--ls-borda);
+  box-shadow: var(--ls-sombra-p);
+  scroll-margin-top: calc(var(--ls-topo-altura) + 100px);
+}
+
+.guia-devs .guia-devs-intro {
+  border-top: 4px solid var(--ls-azul);
+}
+
+.guia-devs-meta {
+  margin: 0 0 8px;
+}
+
+.guia-devs h2 {
+  margin: 0 0 12px;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-titulo-m);
+  line-height: 1.25;
+}
+
+.guia-devs-indice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.guia-devs .guia-devs-passos,
+.guia-devs .guia-devs-lista {
+  margin: 14px 0 18px;
+  padding-inline-start: 22px;
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.6;
+}
+
+.guia-devs-passos > li + li,
+.guia-devs-lista > li + li {
+  margin-top: 8px;
+}
+
+.guia-devs-passos > li::marker {
+  color: var(--ls-azul);
+  font-weight: var(--ls-peso-forte);
+}
+
+.guia-devs-passos .guia-devs-lista {
+  margin: 6px 0;
+}
+
+.guia-devs code {
+  padding: 2px 4px;
+  border-radius: var(--ls-raio-pp);
+  background: var(--ls-fundo);
+  color: var(--ls-azul);
+  overflow-wrap: anywhere;
+}
+
+.guia-devs .esc-tab {
+  min-width: 580px;
+}
+
+.guia-devs p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 560px) {
+  .guia-devs {
+    padding-inline: 14px;
+  }
+
+  .guia-devs .card {
+    padding-inline: 16px;
+  }
+}

@@ -1,0 +1,1671 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Love Sale · Design Kit</title>
+  <link rel="icon" href="../../public/assets/love-sale-logo.png">
+  <link rel="stylesheet" href="../../styles/kit/kit.css">
+  <!-- Só para as seções da visão de administrador e do Botão de Testes -->
+  <link rel="stylesheet" href="../../dashboard-adm/estilo-adm.css">
+  <link rel="stylesheet" href="../../prototipo/testes.css">
+  <style>
+    /* Estilo só de Design Kit (moldura das amostras). Não usar nas telas dos módulos. */
+    .vt {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 24px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+    }
+    .vt-sec {
+      min-width: 0;
+      background: var(--ls-branco);
+      border-radius: var(--ls-raio-g);
+      padding: 22px 24px;
+    }
+    .vt-sec > h2 {
+      margin: 0 0 4px;
+      color: var(--ls-azul);
+      font-size: var(--ls-fonte-titulo-p);
+    }
+    .vt-sec > p {
+      margin: 0 0 14px;
+      color: var(--ls-texto-suave);
+      font-size: var(--ls-fonte-compacta);
+    }
+    .vt-uso[data-act] {
+      cursor: copy;
+    }
+    /* Guia scroll parado dentro do catálogo (na página real ele é fixo no canto). */
+    .vt-estatico .rs-guia-fim {
+      position: static;
+    }
+    /* Ficha e mensagens da ADM dentro do catálogo: sem a altura mínima da tela inteira. */
+    .vt-ficha .adm-pagina {
+      min-height: 0;
+    }
+    /* Media Kit: cartões com a prévia do arquivo, o uso, o fundo e o caminho. */
+    .vt-media {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .vt-midia {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--ls-borda);
+      border-radius: var(--ls-raio-m);
+      overflow: hidden;
+      background: var(--ls-branco);
+    }
+    .vt-midia-img {
+      display: grid;
+      place-items: center;
+      height: 140px;
+      padding: 12px;
+      background: var(--ls-fundo);
+    }
+    .vt-midia-img {
+      overflow: hidden;
+    }
+    .vt-midia-img img {
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 116px;
+      object-fit: contain;
+    }
+    .vt-midia-3d {
+      color: var(--ls-azul);
+      font-weight: var(--ls-peso-forte);
+    }
+    .vt-midia figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 12px 12px;
+    }
+    .vt-midia figcaption small {
+      color: var(--ls-texto-suave);
+      font-size: var(--ls-fonte-pequena);
+    }
+    .vt-midia .vt-uso {
+      margin-top: 6px;
+    }
+    .vt-uso {
+      display: block;
+      background: var(--ls-fundo);
+      border-radius: var(--ls-raio);
+      padding: 10px 12px;
+      font-family: Consolas, monospace;
+      font-size: var(--ls-fonte-pequena);
+      line-height: 1.5;
+      color: var(--ls-texto-forte);
+      margin-top: 12px;
+      white-space: pre-wrap;
+    }
+    .vt-linha {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .vt-cor {
+      width: 150px;
+      border: 1px solid var(--ls-borda);
+      border-radius: var(--ls-raio-nav);
+      overflow: hidden;
+      font-size: var(--ls-fonte-legenda);
+    }
+    .vt-cor i {
+      display: block;
+      height: 46px;
+    }
+    .vt-cor span {
+      display: block;
+      padding: 6px 8px;
+    }
+    .vt-caixa {
+      border: 1px dashed var(--ls-azul-borda);
+      border-radius: var(--ls-raio-m);
+      overflow: auto;
+      background: var(--ls-fundo);
+    }
+    .vt-indice {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .vt-indice a {
+      font-size: var(--ls-fonte-compacta);
+      color: var(--ls-azul);
+      font-weight: var(--ls-peso-forte);
+    }
+    /* Amostra da Home: iframe isolado para carregar o CSS real sem afetar o kit. */
+    .vt-frame {
+      width: 100%;
+      min-height: 600px;
+      display: block;
+      border: 0;
+      background: var(--ls-branco);
+    }
+    /* Entrada do cadastro: as três telas lado a lado, sem o wrapper de página. */
+    .vt-centro {
+      display: flex;
+      justify-content: center;
+    }
+    /* Peças que aparecem sobre o fundo escuro do pop-up (textos brancos). */
+    .vt-fundo-modal {
+      padding: 18px 0 12px;
+      border-radius: var(--ls-raio-m);
+      background: color-mix(in srgb, var(--ls-texto) 45%, transparent);
+    }
+    .vt-pecas {
+      display: grid;
+      gap: 14px;
+    }
+    .vt-peca {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      border: 1px dashed var(--ls-azul-borda);
+      border-radius: var(--ls-raio-m);
+      padding: 14px;
+      background: var(--ls-fundo);
+    }
+    .vt-peca > small {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: var(--ls-peso-titulo);
+      color: var(--ls-azul);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: var(--ls-fonte-legenda);
+    }
+    .vt-peca .bv {
+      min-height: 0;
+      padding: 0;
+      background: none;
+    }
+    .vt-peca .card.auth {
+      box-shadow: none;
+    }
+    /* Acessos do portal: um cartão por recurso, com título, descrição e botão. */
+    .vt-acessos {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .vt-acesso {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 14px 16px;
+      border: 1px solid var(--ls-borda);
+      border-radius: var(--ls-raio-m);
+      background: var(--ls-fundo);
+    }
+    .vt-acesso b {
+      color: var(--ls-azul-escuro);
+      font-size: var(--ls-fonte-media);
+    }
+    .vt-acesso p {
+      margin: 0;
+      flex: 1 1 auto;
+      font-size: var(--ls-fonte-compacta);
+      color: var(--ls-texto-suave);
+    }
+    .vt-acesso .btn {
+      margin-top: 2px;
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    /* Seletor do GRID de exemplo: uma pílula por cadastro. */
+    .vt-seletor {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 16px 0;
+    }
+    .vt-seletor button {
+      border: 1px solid var(--ls-azul-borda);
+      background: var(--ls-branco);
+      color: var(--ls-azul-escuro);
+      border-radius: var(--ls-raio-pilula);
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: var(--ls-fonte-compacta);
+      font-weight: var(--ls-peso-forte);
+      cursor: pointer;
+    }
+    .vt-seletor button.on {
+      background: var(--ls-azul);
+      border-color: var(--ls-azul);
+      color: var(--ls-branco);
+    }
+    /* Na legenda, o botão não pode herdar o flex-basis de largura: o eixo ali é vertical. */
+    .vt-legenda .gb {
+      flex: 0 0 auto;
+    }
+    .vt-tipo {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .vt-tipo span {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: baseline;
+    }
+    .vt-tipo small {
+      flex: 0 0 210px;
+      color: var(--ls-texto-suave);
+      font-family: Consolas, monospace;
+      font-size: var(--ls-fonte-pequena);
+    }
+    .vt-tipo em {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 600px) {
+      .vt-tipo span {
+        display: block;
+      }
+      .vt-tipo small {
+        flex-basis: 100%;
+      }
+    }
+    .vt-raios, .vt-sombras, .vt-quebras {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .vt-raio, .vt-sombra, .vt-quebra {
+      width: 160px;
+      padding: 10px;
+      border: 1px dashed var(--ls-azul-borda);
+      font-size: var(--ls-fonte-legenda);
+      color: var(--ls-texto-suave);
+    }
+    .vt-quebra b {
+      display: block;
+      color: var(--ls-azul);
+      font-size: var(--ls-fonte-subtitulo);
+    }
+    .vt-raio i {
+      display: block;
+      height: 54px;
+      margin-bottom: 8px;
+      background: var(--ls-azul-claro);
+      border: 1px solid var(--ls-azul-borda);
+    }
+    .vt-sombra i {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 54px;
+      margin-bottom: 8px;
+      background: var(--ls-branco);
+      border-radius: var(--ls-raio-m);
+      color: var(--ls-azul);
+      font-style: normal;
+      font-weight: var(--ls-peso-forte);
+    }
+    .vt-faixa {
+      height: var(--ls-faixa-altura);
+      background: var(--ls-faixa);
+      border-radius: var(--ls-raio-micro);
+    }
+    .vt-legenda {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: flex-start;
+      font-size: var(--ls-fonte-pequena);
+      color: var(--ls-texto-suave);
+    }
+    .vt-legenda > span {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      width: 120px;
+      text-align: center;
+    }
+    /* O botão Testes real fica fixo na tela; aqui ele aparece parado dentro da amostra. */
+    .vt-fab {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .vt-fab .pt-fab {
+      position: static;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="modal" hidden></div>
+  <div id="toast" role="status" hidden></div>
+  <script src="../../lib/modulos.js"></script>
+  <script src="../../lib/kit/ls-base.js"></script>
+  <script src="../../lib/kit/ls-campos.js"></script>
+  <script src="../../lib/kit/ls-cadastro.js"></script>
+  <!-- Sessão compartilhada (Home, Login e ADM) -->
+  <script src="../../lib/auth/sha256.js"></script>
+  <script src="../../lib/auth/sessao.js"></script>
+  <!-- Só para a seção da visão de administrador -->
+  <script src="../../dashboard-adm/componentes-adm.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    const UI = LS.ui;
+    const ADM = LS.adm;
+    const C = LS.campos;
+    const esc = LS.esc;
+    // Páginas próprias do catálogo, selecionadas pelo parâmetro secao.
+    const secaoPedida = new URLSearchParams(location.search).get('secao');
+    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao'].includes(secaoPedida);
+    const noGuiaLogin = secaoPedida === 'login-padrao';
+    const titulosSecao = {
+      grade: ['Botões do GRID', 'Design Kit · Como implementar o GRID de botões no módulo'],
+      adm: ['MENU ADM', 'Design Kit · Como implementar o módulo na ADM'],
+      senhas: ['Sistema de senhas', 'Design Kit · Login do portal e botão do Google'],
+      'login-padrao': ['Login padrão', 'Design Kit · Guia de implementação']
+    };
+
+    // ---------- dados fictícios das amostras ----------
+    const d = {
+      nome: 'Pessoa de Exemplo',
+      cpf: '123.456',
+      tipo: 'Pessoa física (CPF)',
+      uf: 'SP',
+      bancos: ['Itaú'],
+      itbi: 'Sim',
+      aceite: false,
+      email: 'exemplo@example.invalid',
+      obs: '',
+      servicos: ['Venda'],
+      senha_ex: ''
+    };
+    const campos = [
+      { id: 'nome', l: 'Nome completo', tipo: 'texto', span: 2 },
+      { id: 'nasc', l: 'Data de nascimento', tipo: 'texto', mask: 'data' },
+      { id: 'tipo', l: 'Você vai se cadastrar como', tipo: 'chips', span: 2, opcoes: ['Pessoa física (CPF)', 'Pessoa jurídica (CNPJ)'] },
+      { id: 'cpf', l: 'CPF ou CNPJ', tipo: 'texto', mask: 'doc' },
+      { id: 'tel', l: 'WhatsApp com DDD', tipo: 'texto', mask: 'tel' },
+      { id: 'uf', l: 'Estado', tipo: 'select', opcoes: ['SP', 'RJ', 'MG'] },
+      { id: 'email', l: 'E-mail de login', tipo: 'email', travado: true, dica: 'Campo travado: vem da conta.' },
+      { id: 'bancos', l: 'Bancos (várias opções, máx. 3)', tipo: 'multi', span: 2, max: 3, opcoes: ['Caixa', 'Itaú', 'Santander', 'Bradesco'] },
+      { id: 'itbi', l: 'Emite ITBI?', tipo: 'bool' },
+      { id: 'obs', l: 'Observações', tipo: 'area', span: 3, req: false, ph: 'Até 3 linhas' },
+      { id: 'servicos', l: 'Serviços oferecidos (caixas de seleção)', tipo: 'checks', span: 3, opcoes: ['Venda', 'Locação', 'Leilão'] },
+      { id: 'senha_ex', l: 'Senha', tipo: 'senha', req: false },
+      { id: 'info_ex', l: 'Bloco informativo (tipo info)', tipo: 'info', span: 2, texto: 'Texto de orientação dentro da etapa, sem resposta.' },
+      { id: 'doc', l: 'Documento (PDF ou JPG até 5 MB)', tipo: 'upload', span: 3 },
+      { id: 'aceite', l: 'Li e aceito o termo de exemplo', tipo: 'aceite', span: 3 }
+    ];
+    C.definir(campos);
+    let erros = {};
+    C.ligar(() => d, (id, redesenhar) => {
+      if (id) delete erros[id];
+      if (redesenhar) LS.render();
+    });
+
+    // ---------- ações das amostras ----------
+    // Amostras do Login do portal: os links e os botões não navegam aqui, só avisam.
+    LS.acao('lp-ir', () => LS.toast('Amostra parada. Use "Abrir o Login" para navegar entre as telas.'));
+    LS.acao('escolher-cadastro', () => LS.escolherCadastro());
+    document.addEventListener('submit', ev => {
+      if (!ev.target.closest('.vt-peca')) return;
+      ev.preventDefault();
+      LS.toast('Amostra parada. Use "Abrir o Login" para entrar de verdade.');
+    });
+    LS.acao('vt-validar', () => {
+      erros = C.validar(campos, d);
+      LS.render();
+    });
+    LS.acao('vt-modal', () => LS.modal({
+      titulo: 'Pop-up padrão',
+      corpo: '<p class="mp">Um só modelo de pop-up para tudo (decisão 1 do kit).</p>',
+      botoes: [{ txt: 'Confirmar', cls: 'verm' }, { txt: 'Cancelar', cls: 'contorno' }]
+    }));
+    LS.acao('vt-modal-largo', () => LS.modal({
+      titulo: 'Pop-up largo',
+      largo: true,
+      corpo: '<p class="mp">Use <b>largo: true</b> para fichas, termos e listas que precisam de mais espaço.</p>'
+    }));
+    LS.acao('vt-modal-form', () => LS.modal({
+      titulo: 'Formulário extenso',
+      classe: 'modal-formulario',
+      corpo: C.secao({ titulo: 'PARTE 1 · DADOS', sub: 'Variante ampla: as listas abrem no fluxo, sem cortar no rodapé.', campos: campos.slice(0, 6) }, d, {}),
+      botoes: [{ txt: 'Salvar', cls: 'azul' }, { txt: 'Cancelar', cls: 'contorno' }]
+    }));
+    LS.acao('vt-confirmar', () => LS.confirmar({
+      titulo: 'Ação que não se desfaz',
+      texto: 'Use sempre esta confirmação antes de apagar, recusar, desativar ou enviar.',
+      sim: 'Confirmar'
+    }));
+    LS.acao('vt-msg', () => LS.mensagem({
+      titulo: 'Bem-vindo à Rede Love Sale',
+      texto: 'Seu login foi criado. Agora faça o seu cadastro básico: dados pessoais e os documentos necessários.',
+      destaque: 'Leva poucos minutos e fica salvo sozinho.',
+      codigo: 'LS-0001'
+    }));
+    LS.acao('vt-toast', () => LS.toast('Aviso rápido: some sozinho em 4 segundos.'));
+    LS.acao('tutorial', () => UI.tutorial({
+      subtitulo: 'Cadastro de exemplo · primeira página do módulo',
+      abas: ['Tutorial geral de cadastros', 'Tutorial · Módulo'],
+      ativa: 1,
+      secoes: [
+        { titulo: 'Para que serve', itens: ['Item curto e direto.'] },
+        { titulo: 'Vantagens do prestador de serviços', itens: ['Item curto e direto.'] },
+        { titulo: 'Regras do módulo em resumo', itens: ['Item curto e direto.'] }
+      ]
+    }));
+    LS.acao('vt-anexar', () => C.anexar({ nome: 'Documento de exemplo', fn: () => LS.toast('Arquivo enviado (exemplo).') }));
+
+    const apiExemplo = { registrarConsultaFicha: () => true, obter: () => ({ d: { nome: d.nome } }) };
+    LS.acao('vt-zap', () => ADM.zap({
+      api: apiExemplo,
+      nome: d.nome,
+      cod: 'EXE-0001',
+      papel: 'Parceiro',
+      selo: UI.selo('AGUARDANDO APROVAÇÃO'),
+      tel: LS.exemplos.tel,
+      email: d.email
+    }));
+    LS.acao('vt-docs', () => ADM.conferirDocs({
+      api: apiExemplo,
+      id: 'EXE-0001',
+      nome: d.nome,
+      docs: [
+        { chave: 'a', nome: 'Documento com foto', arquivo: 'rg.pdf', exemplo: true },
+        { chave: 'b', nome: 'Comprovante de residência', arquivo: 'conta.pdf', exemplo: true }
+      ],
+      aoConcluir: () => LS.toast('Conferência concluída (exemplo).')
+    }));
+    // Copia a linha de código da caixa cinza para colar no módulo.
+    LS.acao('vt-copiar', el => {
+      const texto = el.textContent;
+      const ok = () => LS.toast('Código copiado.');
+      try {
+        navigator.clipboard.writeText(texto).then(ok, () => LS.toast('Selecione o texto e copie com Ctrl+C.'));
+      } catch (e) {
+        LS.toast('Selecione o texto e copie com Ctrl+C.');
+      }
+    });
+    LS.acao('vt-testes', () => LS.toast('Nas páginas reais, o botão abre: Testes desta página, Criar teste e Ver página de testes.'));
+    const acoesDeAmostra = ['vt-exemplo', 'voltar-area', 'g-abrir', 'g-zap', 'ir', 'etapa', 'avancar', 'voltar-etapa', 'rs-editar', 'aba', 'um-item', 'sair', 'g-convidar', 'adm-msgs', 'cf-etapa', 'cf-reenviar', 'msg-cat', 'voltar', 'bv-criar', 'entrar', 'aceitar-convite', 'login', 'ct-linha'];
+    acoesDeAmostra.forEach(a => {
+      if (!LS.acoes[a]) LS.acao(a, () => LS.toast('Ação de exemplo: "' + a + '".'));
+    });
+
+    // Popover "Mais ações": o mesmo balão que as grades abrem no botão Mais...
+    LS.acao('vt-balao', el => LS.balao({
+      ancora: el,
+      titulo: 'Mais ações',
+      sub: 'Pessoa de Exemplo · EXE-0001 · 3 ações',
+      html: [
+        UI.gb({ ico: '⚠️', txt: 'Pedir ajuste', act: 'vt-exemplo', id: 'EXE-0001' }),
+        UI.gb({ ico: '⛔', txt: 'Recusar', act: 'vt-exemplo', id: 'EXE-0001' }),
+        UI.gb({ ico: '🕘', txt: 'Histórico', act: 'vt-exemplo', id: 'EXE-0001' })
+      ].join('')
+    }));
+    // Consulta manual (CRECI, OAB/CNA, SPC): peça única da ADM, sem comprovante.
+    LS.acao('vt-consultar', () => ADM.consultar({
+      titulo: 'Consultar CRECI · Pessoa de Exemplo',
+      topo: '<b>Pessoa de Exemplo</b> · CRECI <b>000.000-F/SP</b>',
+      link: { href: 'https://www.crecisp.gov.br/cidadao/buscaporcorretores', txt: 'Abrir consulta CRECI' },
+      rotulo: 'Situação no CRECI',
+      opcoes: ['ATIVO', 'INATIVO', 'NÃO ENCONTRADO'],
+      aoRegistrar: ({ resultado }) => {
+        LS.toast('Consulta registrada (exemplo): ' + resultado + '.');
+        return true;
+      }
+    }));
+    LS.acao('vt-consultar-spc', () => ADM.consultar({
+      titulo: 'Registrar SPC (ADM) · Pessoa de Exemplo',
+      topo: '<b>Pessoa de Exemplo</b> · CPF <b>' + LS.exemplos.cpf + '</b>',
+      rotulo: 'Resultado do SPC',
+      opcoes: ['Sem restrições', 'Possui restrições'],
+      detalhe: { rotulo: 'Pendências encontradas', quando: r => r === 'Possui restrições' },
+      botao: 'Registrar SPC',
+      cls: 'azul',
+      aoRegistrar: ({ resultado }) => {
+        LS.toast('SPC registrado (exemplo): ' + resultado + '.');
+        return true;
+      }
+    }));
+
+    // ---------- moldura das seções ----------
+    const sec = (id, titulo, desc, html, uso) => '<section class="vt-sec" id="' + id + '">' +
+      '<h2>' + titulo + '</h2>' +
+      (desc ? '<p>' + desc + '</p>' : '') +
+      html +
+      (uso ? '<code class="vt-uso" data-act="vt-copiar" title="Clique para copiar">' + esc(uso) + '</code>' : '') +
+      '</section>';
+
+    const indice = [
+      ['servicos', 'Acessos do portal'], ['senhas', 'Sistema de senhas'], ['guia', 'Guia do programador'], ['cores', 'Cores'], ['home', 'Home institucional'],
+      ['tipografia', 'Tipografia'], ['raios', 'Raios'], ['sombras', 'Sombras'], ['breakpoints', 'Breakpoints'], ['cabecalho', 'Cabeçalho e faixa'], ['botoes', 'Botões'],
+      ['selos', 'Selos'], ['progresso', 'Progresso'], ['form', 'Formulário e etapas'], ['status', 'Status e avisos'],
+      ['resumo', 'Resumo'], ['correcao', 'Correção focada'], ['espera', 'Cartão de espera'], ['popups', 'Pop-ups e mensagem'],
+      ['grade-unica', 'GRID único da ADM'], ['adm', 'Quadros da ADM'], ['links-adm', 'Links da ADM'],
+      ['mensagens', 'Mensagens'], ['sessao', 'Sessão compartilhada'], ['testes', 'Botão de Testes'],
+      ['entrada', 'Entrada do cadastro'], ['login-portal', 'Login do portal'], ['guia-scroll', 'Guia scroll'], ['mais-acoes', 'Popover Mais ações'],
+      ['correcao-fluxo', 'Fluxo de correção'], ['pecas-adm', 'Peças da ADM'], ['pecas-modulos', 'Peças dos módulos'],
+      ['media-kit', 'Media Kit'], ['sem-uso', 'Classes sem uso']
+    ];
+    const linkIndice = ([alvo, nome]) => '<a href="#' + alvo + '" onclick="document.getElementById(\'' + alvo +
+      '\').scrollIntoView();return false">' + nome + '</a>';
+
+    const cores = [
+      ['--ls-azul', 'Azul principal'], ['--ls-azul-escuro', 'Azul escuro'], ['--ls-azul-botao', 'Botão Abrir'],
+      ['--ls-azul-medio', 'Azul médio (barras)'], ['--ls-azul-feito', 'Ação feita (GRID)'], ['--ls-azul-claro-2', 'Azul claro'],
+      ['--ls-vermelho', 'Vermelho da marca'], ['--ls-vermelho-alerta', 'Vermelho de alerta'], ['--ls-amarelo', 'Amarelo'],
+      ['--ls-amarelo-escuro', 'Contorno de etapa pendente'], ['--ls-verde', 'Verde'], ['--ls-texto', 'Texto'],
+      ['--ls-texto-suave', 'Texto suave'], ['--ls-borda', 'Borda'], ['--ls-cinza-bloqueado', 'Etapa bloqueada'], ['--ls-fundo', 'Fundo']
+    ];
+    const amostraCor = ([token, nome]) => '<div class="vt-cor"><i style="background:var(' + token + ')"></i>' +
+      '<span><b>' + nome + '</b><br>' + token + '</span></div>';
+
+    const tipos = [
+      ['--ls-fonte-display-gg · 64px', 'font-size:var(--ls-fonte-display-gg);font-weight:var(--ls-peso-titulo);color:var(--ls-azul)', 'Hero de página (Sobre Nós)'],
+      ['--ls-fonte-display-g · 56px', 'font-size:var(--ls-fonte-display-g);font-weight:var(--ls-peso-titulo);color:var(--ls-azul)', 'Título de página (Área de trabalho)'],
+      ['--ls-fonte-display · 40px', 'font-size:var(--ls-fonte-display);font-weight:var(--ls-peso-titulo);color:var(--ls-azul)', 'Tagline da Home'],
+      ['--ls-fonte-display-p · 36px', 'font-size:var(--ls-fonte-display-p);font-weight:var(--ls-peso-titulo);color:var(--ls-azul)', 'Número de destaque'],
+      ['--ls-fonte-pagina · 28px', 'font-size:var(--ls-fonte-pagina);font-weight:var(--ls-peso-titulo);color:var(--ls-azul)', 'Título de página e cabeçalho da ADM'],
+      ['--ls-fonte-titulo-g · 26px', 'font-size:var(--ls-fonte-titulo-g);font-weight:var(--ls-peso-titulo);color:var(--ls-azul)', 'Título do GRID da ADM'],
+      ['--ls-fonte-titulo-m · 24px', 'font-size:var(--ls-fonte-titulo-m);font-weight:var(--ls-peso-titulo);color:var(--ls-azul)', 'Título de cartão grande'],
+      ['--ls-fonte-titulo · 21px', 'font-size:var(--ls-fonte-titulo);font-weight:var(--ls-peso-titulo)', 'Título do cabeçalho'],
+      ['--ls-fonte-titulo-p · 20px', 'font-size:var(--ls-fonte-titulo-p);font-weight:var(--ls-peso-forte)', 'Título de cartão e pop-up'],
+      ['--ls-fonte-subtitulo · 18px', 'font-size:var(--ls-fonte-subtitulo)', 'Subtítulo e texto da mensagem Love Sale'],
+      ['--ls-fonte-subtitulo-p · 17px', 'font-size:var(--ls-fonte-subtitulo-p)', 'Texto de destaque'],
+      ['--ls-fonte-grande · 16px', 'font-size:var(--ls-fonte-grande)', 'Corpo grande e item da ADM'],
+      ['--ls-fonte-media · 15px', 'font-size:var(--ls-fonte-media)', 'Texto de apoio'],
+      ['--ls-fonte-corpo · 14px', 'font-size:var(--ls-fonte-corpo)', 'Texto padrão das telas'],
+      ['--ls-fonte-compacta · 13px', 'font-size:var(--ls-fonte-compacta)', 'Tabelas, menus e cartões'],
+      ['--ls-fonte-pequena · 12px', 'font-size:var(--ls-fonte-pequena);color:var(--ls-texto-suave)', 'Trilha, legendas e linhas secundárias'],
+      ['--ls-fonte-legenda · 11px', 'font-size:var(--ls-fonte-legenda);color:var(--ls-texto-suave)', 'Rótulos pequenos'],
+      ['--ls-fonte-micro · 10px', 'font-size:var(--ls-fonte-micro);color:var(--ls-texto-suave)', 'Micro-rótulo']
+    ];
+    const amostraTipo = ([token, estilo, txt]) => '<span><small>' + token + '</small>' +
+      '<em style="font-style:normal;font-weight:var(--ls-peso-normal);' + estilo + '">' + txt + '</em></span>';
+
+    const raios = [
+      ['--ls-raio-micro · 4px', 'Detalhe (barra fina e selo)'],
+      ['--ls-raio-pp · 6px', 'Selo e tag pequena'],
+      ['--ls-raio-p · 8px', 'Controle pequeno'],
+      ['--ls-raio · 10px', 'Botão, campo, item de menu e aviso'],
+      ['--ls-raio-home-controle · 9px', 'Menu e botão principal da Home (exceção do gestor)'],
+      ['--ls-raio-nav · 12px', 'Navegação e bloco'],
+      ['--ls-raio-m · 14px', 'Card'],
+      ['--ls-raio-g · 16px', 'Modal e card grande'],
+      ['--ls-raio-gg · 18px', 'Quadro da ADM e card de setor'],
+      ['--ls-raio-xl · 22px', 'Carta e mensagem'],
+      ['--ls-raio-hero · 36px', 'Painel decorativo da Home'],
+      ['--ls-raio-hero-veu · 44px', 'Véu do painel da Home'],
+      ['--ls-raio-pilula · 999px', 'Pílula'],
+      ['--ls-raio-circulo · 50%', 'Avatar e ícone redondo']
+    ];
+    const amostraRaio = ([token, txt]) => '<div class="vt-raio"><i style="border-radius:var(' + token.split(' ')[0] + ')"></i><b>' +
+      token + '</b><br>' + txt + '</div>';
+
+    const sombras = [
+      ['--ls-sombra-p', 'Card em repouso (Home)'],
+      ['--ls-sombra', 'Card da ADM e da Área de trabalho'],
+      ['--ls-sombra-alto', 'Card em hover'],
+      ['--ls-sombra-flutuante', 'Lista e balão'],
+      ['--ls-sombra-selecao', 'Item selecionado'],
+      ['--ls-sombra-controle', 'Controle em relevo'],
+      ['--ls-sombra-lateral', 'Menu lateral da Home'],
+      ['--ls-sombra-topo', 'Barra superior'],
+      ['--ls-sombra-menu', 'Menu e painel'],
+      ['--ls-sombra-modal', 'Pop-up e carta']
+    ];
+    const amostraSombra = ([token, txt]) => '<div class="vt-sombra"><i style="box-shadow:var(' + token + ')">Aa</i><b>' +
+      token + '</b><br>' + txt + '</div>';
+
+    const quebras = [
+      ['560 px', 'Celular: menu, modal, pop-up e documentos'],
+      ['600 px', 'Celular grande: login, conta e preços'],
+      ['760 px', 'Tablet: Home, Área de trabalho e formulários'],
+      ['900 px', 'Tablet grande: cabeçalho e grades'],
+      ['1100 px', 'Desktop pequeno: ADM e Área de trabalho'],
+      ['1200 px', 'Desktop: coluna de ações da grade'],
+      ['1600 px', 'Desktop grande: Home e coluna de ações']
+    ];
+    const amostraQuebra = ([valor, txt]) => '<div class="vt-quebra"><b>' + valor + '</b>' + txt + '</div>';
+
+    // ---------- GRIDs de exemplo da ADM (dados fictícios; colunas e ações como nos GRIDs reais) ----------
+    const gbg = ADM.gbGrade;
+    // Ação → ícone do GRID. Zap usa o ícone próprio do kit (UI.iconeZap).
+    const ICO_ACAO = {
+      'Abrir': '📂', 'Conferir docs': '📑', 'Aprovar': '✅', 'Aprovar básico': '✅', 'Liberar': '🔓',
+      'Liberar acesso': '🔓', 'Renovar': '🔁', 'Pedir ajuste': '⚠️', 'Recusar': '⛔', 'Encerrar': '⛔',
+      'Reabrir': '↩️', 'Desativar': '⛔', 'Histórico': '🕘', 'Consultar OAB': '⚖️', 'Consultar CRECI': '🏛️',
+      'Liderança': '👥', 'Promover a Líder': '⭐', 'Enviar CPF': '🪪', 'Enviar SPC': '📤', 'Analisar renda': '💰',
+      'Corretor': '👤', 'Garantia': '📋', 'Comprov.': '📤', 'Verificar': '✅', 'Para líder': '📤',
+      'Retomar': '↩️', 'Ver bancários': '🏦', 'Atender': '▶', 'Realocar': '👤', 'Nível': '🏅',
+      'Bloquear': '🔒', 'Inativar': '🚫'
+    };
+    const botoesGrade = (acoes, cod) => acoes.map((txt, i) =>
+      gbg({ ico: ICO_ACAO[txt] || '•', txt, act: 'vt-acao', id: cod || txt, prim: i === 0, feito: txt === 'Conferir docs' })).join('');
+    const GRIDS = {
+      advogados: {
+        nome: 'Advogados',
+        nomeNaPrimeira: false,
+        colunas: ['Advogado', 'Nome', 'Etapa do fluxo', 'OAB · CNA', 'Status', 'Ações'],
+        acoes: ['Abrir', 'Zap', 'Consultar OAB', 'Aprovar básico', 'Conferir docs', 'Liberar', 'Renovar', 'Pedir ajuste', 'Recusar', 'Reabrir'],
+        linhas: [
+          { cod: 'ADV-2001', nome: 'Pessoa de Exemplo Um', local: 'Santos/SP', grupo: 'pendentes', celulas: ['Pessoa de Exemplo Um', 'Cadastro básico<small>perfil 34%</small>', '100.001<small>OAB/SP · CNA a consultar</small>'], status: ['NOVO ADVOGADO – PENDENTE', 'amarelo'] },
+          { cod: 'ADV-2002', nome: 'Pessoa de Exemplo Dois', local: 'Guarujá/SP', grupo: 'cadastrados', celulas: ['Pessoa de Exemplo Dois', 'Ativo no Diretório<small>perfil 100%</small>', '100.002<small>OAB/SP · REGULAR</small>'], status: ['ATIVO', 'verde'] },
+          { cod: 'ADV-2003', nome: 'Pessoa de Exemplo Três', local: 'São Vicente/SP', grupo: 'recusados', celulas: ['Pessoa de Exemplo Três', 'Cadastro básico<small>perfil 12%</small>', '—<small>Sem OAB</small>'], status: ['RECUSADO', 'cinza'] }
+        ]
+      },
+      correspondentes: {
+        nome: 'Correspondentes',
+        colunas: ['Correspondente', 'Bancos', 'Especialidades', 'Atuação', 'Documentos', 'Status', 'Ações'],
+        nomeNaPrimeira: true,
+        acoes: ['Abrir', 'Zap', 'Conferir docs', 'Comprov.', 'Verificar', 'Pedir ajuste', 'Desativar', 'Histórico'],
+        linhas: [
+          { cod: 'COR-2001', nome: 'Pessoa de Exemplo Um', local: 'Bauru/SP', grupo: 'pendentes', celulas: ['Caixa<small>Itaú</small>', 'SBPE · MCMV', 'Bauru<small>+1 cidade</small>', 'Certificado ok<small>Sem comprov. bancário</small>'], status: ['A verificar', 'amarelo'] },
+          { cod: 'COR-2002', nome: 'Pessoa de Exemplo Dois', local: 'Santos/SP', grupo: 'cadastrados', celulas: ['Itaú', 'Consórcio', 'Santos<small>+2 cidades</small>', 'Certificado ok<small>Comprov. aprovado</small>'], status: ['Ativo', 'verde'] },
+          { cod: 'COR-2003', nome: 'Pessoa de Exemplo Três', local: 'Guarujá/SP', grupo: 'recusados', celulas: ['Caixa', 'SBPE', 'Guarujá', 'Comprov. vencido'], status: ['Recusado', 'cinza'] }
+        ]
+      },
+      corretores: {
+        nome: 'Corretores',
+        colunas: ['Corretor', 'CRECI', 'Atuação', 'Verificações', 'Liderança', 'Status', 'Ações'],
+        nomeNaPrimeira: true,
+        acoes: ['Abrir', 'Zap', 'Enviar CPF', 'Consultar CRECI', 'Aprovar', 'Liderança', 'Conferir docs', 'Liberar', 'Pedir ajuste', 'Encerrar', 'Reabrir', 'Promover a Líder', 'Histórico'],
+        linhas: [
+          { cod: 'CRT-2001', nome: 'Pessoa de Exemplo Um', local: 'Praia Grande/SP', grupo: 'pendentes', celulas: ['F · 100.001/SP', 'Praia Grande<small>Gonzaga +3</small>', 'SPC · Sem restrições<small>CRECI · ATIVO</small>', 'A definir<small>Sem convite</small>'], status: ['APROVADO – ESCOLHER LIDERANÇA', 'azul'] },
+          { cod: 'CRT-2002', nome: 'Pessoa de Exemplo Dois', local: 'Santos/SP', grupo: 'cadastrados', celulas: ['F · 100.002/SP', 'Santos<small>Centro +5</small>', 'SPC · Sem restrições<small>CRECI · ATIVO</small>', 'Equipe de exemplo'], status: ['ATIVO', 'verde'] },
+          { cod: 'CRT-2003', nome: 'Pessoa de Exemplo Três', local: 'Cubatão/SP', grupo: 'recusados', celulas: ['F · 100.003/SP', 'Cubatão', 'CPF divergente', 'Sem líder'], status: ['RECUSADO', 'cinza'] }
+        ]
+      },
+      fotografos: {
+        nome: 'Fotógrafos',
+        nomeNaPrimeira: false,
+        colunas: ['Código', 'Nome', 'Serviços', 'Cidades', 'Documentos · Líder', 'Status', 'Ações'],
+        acoes: ['Abrir', 'Zap', 'Conferir docs', 'Para líder', 'Retomar', 'Aprovar', 'Pedir ajuste', 'Recusar', 'Inativar', 'Reabrir'],
+        linhas: [
+          { cod: 'FOT-2001', nome: 'Pessoa de Exemplo Um', local: 'Santos/SP', grupo: 'pendentes', celulas: ['Pessoa de Exemplo Um', 'Foto<small>Vídeo</small><small>Drone</small>', 'Santos +2<small>SP · até 30 km</small>', 'Não conferido<small>Portfólio (4)</small>'], status: ['A conferir', 'amarelo'] },
+          { cod: 'FOT-2002', nome: 'Pessoa de Exemplo Dois', local: 'Guarujá/SP', grupo: 'cadastrados', celulas: ['Pessoa de Exemplo Dois', 'Foto<small>Vídeo</small>', 'Guarujá<small>SP</small>', 'Conferido<small>Portfólio (8)</small>'], status: ['Aprovado', 'verde'] },
+          { cod: 'FOT-2003', nome: 'Pessoa de Exemplo Três', local: 'Bertioga/SP', grupo: 'recusados', celulas: ['Pessoa de Exemplo Três', 'Foto', 'Bertioga', 'Não conferido<small>Sem portfólio</small>'], status: ['Recusado', 'cinza'] }
+        ]
+      },
+      investidores: {
+        nome: 'Investidores',
+        nomeNaPrimeira: false,
+        colunas: ['Investidor', 'Nome', 'Busca', 'Compra', 'Responsável', 'Status', 'Ações'],
+        acoes: ['Abrir', 'Zap', 'Ver bancários', 'Atender', 'Realocar', 'Desativar', 'Histórico'],
+        linhas: [
+          { cod: 'INV-2001', nome: 'Pessoa de Exemplo Um', local: 'São Paulo – SP', grupo: 'pendentes', celulas: ['Pessoa de Exemplo Um', 'Apartamento<small>Santos – SP</small>', 'Moradia<small>À vista</small>', 'Responsável<small>Indicado por Líder LID-2001</small>'], status: ['NOVO · Cód. 4 · Cód. 5', 'amarelo'] },
+          { cod: 'INV-2002', nome: 'Pessoa de Exemplo Dois', local: 'Santos – SP', grupo: 'cadastrados', celulas: ['Pessoa de Exemplo Dois', 'Casa<small>Guarujá – SP</small>', 'Investimento<small>Financiado</small>', 'Responsável<small>Líder LID-2002</small>'], status: ['ATIVO', 'verde'] },
+          { cod: 'INV-2003', nome: 'Pessoa de Exemplo Três', local: 'Guarujá – SP', grupo: 'recusados', celulas: ['Pessoa de Exemplo Três', 'Terreno<small>Bertioga – SP</small>', 'Moradia<small>Financiado</small>', 'Sem responsável'], status: ['RECUSADO', 'cinza'] }
+        ]
+      },
+      lideres: {
+        nome: 'Líderes de Vendas',
+        colunas: ['Líder', 'CRECI', 'Especialidades', 'Equipe', 'Nível', 'Status', 'Ações'],
+        nomeNaPrimeira: true,
+        acoes: ['Abrir', 'Zap', 'Conferir docs', 'Consultar CRECI', 'Aprovar', 'Nível', 'Pedir ajuste', 'Liberar acesso', 'Histórico'],
+        linhas: [
+          { cod: 'LID-2001', nome: 'Pessoa de Exemplo Um', local: 'Santos/SP', grupo: 'pendentes', celulas: ['F · 100.001/SP', 'Vendas: —<small>Locação: —</small>', 'Origem: CRT-2001', 'Sem nível'], status: ['Em promoção', 'azul'] },
+          { cod: 'LID-2002', nome: 'Pessoa de Exemplo Dois', local: 'Praia Grande/SP', grupo: 'cadastrados', celulas: ['F · 100.002/SP', 'Vendas: 4<small>Locação: 2</small>', 'Convite aceito', 'Nível 3'], status: ['Ativo', 'verde'] },
+          { cod: 'LID-2003', nome: 'Pessoa de Exemplo Três', local: 'Cubatão/SP', grupo: 'recusados', celulas: ['F · 100.003/SP', 'Vendas: —<small>Locação: —</small>', 'Sem origem', 'Sem nível'], status: ['Recusado', 'cinza'] }
+        ]
+      },
+      locatarios: {
+        nome: 'Locatários',
+        colunas: ['Locatário', 'Imóvel', 'Renda', 'SPC', 'Corretor', 'Status', 'Ações'],
+        nomeNaPrimeira: true,
+        acoes: ['Abrir', 'Zap', 'Enviar SPC', 'Analisar renda', 'Aprovar', 'Corretor', 'Garantia', 'Liberar', 'Pedir ajuste', 'Recusar', 'Reabrir', 'Histórico'],
+        linhas: [
+          { cod: 'LOC-2001', nome: 'Pessoa de Exemplo Um', local: 'Santos/SP', grupo: 'pendentes', celulas: ['Apartamento<small>2 dormitórios</small><small>R$ 2.300,00</small>', 'A conferir', 'Aguardando', 'A definir<small>Sem corretor</small>'], status: ['AGUARDANDO ANÁLISE', 'amarelo'] },
+          { cod: 'LOC-2002', nome: 'Pessoa de Exemplo Dois', local: 'Santos/SP', grupo: 'cadastrados', celulas: ['Apartamento<small>2 dormitórios</small><small>R$ 2.300,00</small>', 'Conferida<small>28%</small><small>R$ 8.200,00</small>', 'Nada consta<small>Pessoa de Exemplo</small>', 'Corretor de Exemplo<small>Válido até 06/02/2027</small>'], status: ['CADASTRO APROVADO PARA LOCAÇÃO', 'verde'] },
+          { cod: 'LOC-2003', nome: 'Pessoa de Exemplo Três', local: 'Guarujá/SP', grupo: 'recusados', celulas: ['Casa<small>3 dormitórios</small><small>R$ 3.100,00</small>', 'Não conferida', 'Com restrição<small>SPC</small>', 'A definir'], status: ['RECUSADO', 'cinza'] }
+        ]
+      }
+    };
+    // As abas contam os exemplos por grupo: sempre há pelo menos um pendente, um cadastrado e um recusado.
+    const abasGrade = g => [
+      { v: 'todos', txt: 'Todos', n: g.linhas.length, on: true },
+      { v: 'pendentes', txt: 'Pendentes', n: g.linhas.filter(r => r.grupo === 'pendentes').length },
+      { v: 'cadastrados', txt: 'Cadastrados', n: g.linhas.filter(r => r.grupo === 'cadastrados').length },
+      { v: 'recusados', txt: 'Recusados', n: g.linhas.filter(r => r.grupo === 'recusados').length }
+    ];
+    const linhaExemplo = (g, r) => '<tr data-nome="' + esc(r.nome) + '">' +
+      (g.nomeNaPrimeira
+        ? ADM.codNome({ cod: r.cod, nome: r.nome, detalhe: r.local })
+        : '<td><b><span class="cod">' + r.cod + '</span></b><small>' + r.local + '</small></td>') +
+      r.celulas.map(celula => '<td>' + celula + '</td>').join('') +
+      '<td>' + UI.selo(r.status[0], r.status[1]) + '</td>' +
+      '<td class="acoes">' + botoesGrade(g.acoes, r.cod) + '</td></tr>';
+    let gridAtivo = 'advogados';
+    LS.acao('vt-grid', el => {
+      gridAtivo = el.dataset.v;
+      LS.render();
+      document.querySelector('.vt-seletor button[aria-selected="true"]')?.focus({ preventScroll: true });
+    });
+    LS.acao('vt-acao', el => LS.toast('Ação de exemplo: "' + (el.dataset.id || '') + '".'));
+    const gradeExemplo = () => {
+      const g = GRIDS[gridAtivo];
+      const seletor = '<div class="vt-seletor" role="tablist" aria-label="GRID de exemplo">' +
+        Object.entries(GRIDS).map(([chave, item]) => '<button type="button" role="tab" data-act="vt-grid" data-v="' + chave + '"' +
+          ' aria-selected="' + (chave === gridAtivo) + '" class="' + (chave === gridAtivo ? 'on' : '') + '">' + item.nome + '</button>').join('') +
+        '</div>';
+      return seletor + ADM.grade({
+        titulo: 'Cadastros de exemplo · ' + g.nome,
+        desc: 'Mesmas colunas e mesmas ações do GRID real, com dados fictícios.',
+        buscaPh: 'Buscar por nome ou código',
+        abas: abasGrade(g),
+        gpadT: 'EXEMPLO · ' + g.nome.toUpperCase() + ' (ADM)',
+        colunas: g.colunas,
+        linhas: g.linhas.map(r => linhaExemplo(g, r))
+      });
+    };
+    const legendaGrade = '<div class="vt-legenda">' +
+      '<span>' + gbg({ ico: '📂', txt: 'Abrir', act: 'g-abrir', prim: true }) + 'prim: true<br>principal da linha</span>' +
+      '<span>' + gbg({ ico: '✏️', txt: 'Pedir ajuste', act: 'g-abrir' }) + 'normal<br>ainda não feita</span>' +
+      '<span>' + gbg({ ico: '📑', txt: 'Conferir docs', act: 'g-abrir', feito: true }) + 'feito: true<br>azul médio</span>' +
+      '<span>' + gbg({ ico: '✅', txt: 'Aprovar', act: 'g-abrir', motivo: 'Exemplo: confira os documentos antes.' }) +
+      'motivo: \'…\'<br>clique explica</span></div>';
+
+
+    // ---------- sessão compartilhada (lib/auth) ----------
+    const sessaoAtual = () => {
+      const conta = LS.auth.atual();
+      const selo = conta ? UI.selo('SESSÃO SUPERADM ATIVA', 'verde') : UI.selo('SEM SESSÃO', 'cinza');
+      const texto = conta
+        ? conta.nome + ' · ' + conta.role + '. A Home, a ADM e o starter leem a mesma sessão.'
+        : 'Entre pelo Login para abrir a ADM. Ao sair em qualquer página, todas as abas percebem.';
+      return '<div class="vt-linha">' + selo + '<span class="mp">' + esc(texto) + '</span></div>';
+    };
+    LS.auth.observar(LS.render);
+
+    const quadrosAdm = [
+      { tit: 'Advogados', icone: 'balanca', act: 'ir' },
+      { tit: 'Fotógrafos', icone: 'camera', act: 'ir' },
+      { tit: 'Correspondentes Bancários', icone: 'banco', act: 'ir', linha: '2 pendentes · 4 cadastrados' },
+      { tit: 'Investidores de Leilão', icone: 'leilao', act: 'ir', linha: '3 novos · 5 cadastrados' },
+      { tit: 'Locatários', icone: 'locacao', act: 'ir', linha: '2 novos · 5 cadastrados' },
+      { tit: 'Líderes de Vendas', icone: 'lider', act: 'ir', linha: '1 em análise · 4 cadastrados' },
+      { tit: 'Corretores', icone: 'corretor', act: 'ir', linha: '2 esperando a ADM · 21 cadastrados', pendencias: 2 }
+    ];
+
+    // Origem de cada ícone dos quadros: o mesmo mapa usado por LS.adm.quadros (dashboard-adm/componentes-adm.js).
+    const nomesEmoji = {
+      '⚖️': 'Balança', '📸': 'Câmera com flash', '🏦': 'Banco', '💰': 'Saco de dinheiro', '🔑': 'Chave',
+      '🏅': 'Medalha esportiva', '🏡': 'Casa com jardim', '📋': 'Prancheta', '⚠️': 'Aviso', '👤': 'Silhueta de pessoa',
+      '✅': 'Marca de verificação', '✔️': 'Visto', '🪪': 'Carteira de identidade'
+    };
+    const codigoUnicode = e => [...e].map(c => c.codePointAt(0)).filter(n => n !== 0xfe0f)
+      .map(n => 'U+' + n.toString(16).toUpperCase()).join(' ');
+    const usadoPor = chave => quadrosAdm.filter(q => q.icone === chave).map(q => q.tit).join(', ');
+    const tabelaIcones = () => '<div class="tabwrap" style="margin-top:14px"><table class="gadv"><thead><tr>' +
+      '<th>Ícone</th><th>Nome do emoji (Unicode)</th><th>Código</th><th>Chave no código (icone)</th><th>Quadro</th></tr></thead><tbody>' +
+      Object.entries(ADM.emojisQuadro).map(([chave, e]) => '<tr><td style="font-size:var(--ls-fonte-pagina)">' + e + '</td><td>' + (nomesEmoji[e] || '') +
+        '</td><td><code>' + codigoUnicode(e) + '</code></td><td><code>' + chave + '</code></td><td>' + (usadoPor(chave) || '—') + '</td></tr>').join('') +
+      '</tbody></table></div>';
+
+    const iconeTestes = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/>' +
+      '<path d="M8 3v3h8V3M8 12l2 2 4-4M8 17h8"/></svg>';
+
+    // ---------- Media Kit: arquivos de public/assets/ com uso, fundo e caminho ----------
+    // [arquivo, nome, uso, fundo, tamanho]
+    const MEDIA = [
+      ['logo-h.png', 'Logo horizontal', 'Cabeçalho do kit e das telas de cadastro (LS.ui.topo), contratos.', 'Fundo claro', '37 KB'],
+      ['logo-q.png', 'Logo quadrada', 'Moldura da ADM e espaços quadrados.', 'Fundo claro', '43 KB'],
+      ['love-sale-logo.png', 'Logo completa', 'Home, Sobre Nós, Login e rodapés.', 'Fundo claro (no azul-escuro o contraste é baixo)', '686 KB'],
+      ['love-sale-logo-horizontal.png', 'Logo completa horizontal', 'Home e páginas institucionais.', 'Fundo claro', '443 KB'],
+      ['coracao-3d-clean-fofo.gif', 'Coração 3D animado', 'Guia scroll ("Falta só enviar…") e mensagem do fundador.', 'Fundo branco', '1,5 MB'],
+      ['hero-background.png', 'Fundo do hero', 'Topo da Home institucional.', 'Imagem de fundo', '1,5 MB'],
+      ['landing-house.png', 'Casa da Home', 'Cartões da Home e exemplo da galeria.', 'Qualquer', '137 KB'],
+      ['exemplo-cin.jpg', 'Documento de exemplo (CIN)', 'Prévia fictícia de documento nos cadastros.', 'Qualquer', '98 KB'],
+      ['documentos-exemplo/rg_cpf.png', 'Documentos fictícios', 'Prévias de RG/CPF, CRECI, comprovante de residência e consultas antigas (pasta documentos-exemplo/).', 'Qualquer', '15 KB cada']
+    ];
+    const REDES = ['facebook', 'instagram', 'kwai', 'linkedin', 'pinterest', 'threads', 'tiktok', 'whatsapp', 'x', 'youtube'];
+    // O modelo 3D (.glb) não é imagem: a amostra mostra só o rótulo.
+    const previaMidia = (arquivo, nome) => /\.glb$/.test(arquivo)
+      ? '<span class="vt-midia-3d">Modelo 3D (.glb)</span>'
+      : '<img src="' + LS.asset(arquivo) + '" alt="' + esc(nome) + '" loading="lazy">';
+    const midia = ([arquivo, nome, uso, fundo, tamanho]) => '<figure class="vt-midia"><div class="vt-midia-img">' + previaMidia(arquivo, nome) +
+      '</div><figcaption><b>' + esc(nome) + '</b><small>' + esc(uso) + '</small>' +
+      '<small>Fundo: ' + esc(fundo) + ' · ' + esc(tamanho) + '</small><code class="vt-uso" data-act="vt-copiar" title="Clique para copiar">public/assets/' +
+      esc(arquivo) + '</code></figcaption></figure>';
+    MEDIA.push(['redes/instagram.svg', 'Redes sociais (10 logos SVG)', 'Cards e menu do Marketing na ADM e rodapé da Home: ' + REDES.join(', ') + '.', 'Qualquer', '< 3 KB cada']);
+    MEDIA.push(['logo-3d.glb', 'Logo 3D (modelo .glb)', 'Modelo 3D da logo para o visualizador da Home. Abre em visualizador 3D; não é imagem.', '—', '2,4 MB']);
+
+    // Classes de layout que só um módulo usa na ADM (dashboard-adm/estilo-adm.css), por prefixo.
+    const CLASSES_MODULO = [
+      ['Advogados (adv-)', '.adv-acoes .adv-auditoria .adv-conteudo .adv-doc-item .adv-estacao .adv-estacao-indicadores .adv-motivo-completo ' +
+        '.adv-oab-bloco .adv-oab-modal .adv-oab-resumo .adv-oab-situacoes .adv-producao .adv-renovacoes .adv-seta .adv-status'],
+      ['Correspondentes (cor-)', '.cor-acoes .cor-atuacao .cor-bancos .cor-cadastros .cor-docs-conferencia .cor-envio .cor-esp .cor-tags'],
+      ['Corretores (crt-)', '.crt-acoes .crt-cadastros .crt-renda'],
+      ['Fotógrafos (fot-)', '.fot-acoes .fot-cadastros'],
+      ['Investidores (inv-)', '.inv-acoes .inv-acompanhamento .inv-cadastrados .inv-grid .inv-responsavel'],
+      ['Líderes (lid-)', '.lid-acoes .lid-cadastros .lid-convites .lid-filtros .lid-pendentes .lid-promover .lid-voltar'],
+      ['Locatários (loc-)', '.loc-acoes .loc-corretor-grade .loc-grid .loc-imovel .loc-renda']
+    ];
+
+    // ---------- página ----------
+    function pagina() {
+      const topo = UI.topo({
+        titulo: secaoValida ? titulosSecao[secaoPedida][0] : 'Love Sale · Design Kit',
+        trilha: secaoValida ? titulosSecao[secaoPedida][1] : 'Catálogo dos componentes aprovados do portal unificado',
+        voltar: secaoValida ? 'index.html' : '../../dashboard-adm/index.html',
+        tutorial: !noGuiaLogin,
+        conta: noGuiaLogin ? '' : UI.menuConta({
+          nome: 'Pessoa de Exemplo',
+          papel: 'Parceiro · EXE-0001',
+          avisos: 2,
+          itens: [
+            { act: 'um-item', icone: 'ficha', rotulo: 'Meu cadastro', aviso: 'Aviso de exemplo' },
+            { act: 'um-item', icone: 'balao', rotulo: 'Mensagens', num: 2 }
+          ]
+        })
+      });
+
+      // Seções que moram nas páginas próprias (?secao=grade e ?secao=adm) saem do índice da raiz.
+      const indiceRaiz = indice.filter(([alvo]) => !['grade-unica', 'mais-acoes', 'adm'].includes(alvo));
+      const comoUsar = '<div class="vt-sec"><h2>Como usar</h2>' +
+        '<p>Esta página mostra cada peça do kit com dados de exemplo. Antes de criar qualquer tela, procure aqui a peça com a mesma ' +
+        'finalidade e use a função indicada. Mudou o visual? Mude no kit (styles/kit e lib/kit), nunca só num módulo.</p>' +
+        '<p>Mudou na raiz, muda para todos: quem carrega os arquivos do kit (styles/kit/kit.css e lib/kit/*.js) e usa as classes, as funções e as ' +
+        'variáveis --ls-* recebe a mudança sozinho. Quem copia os arquivos para outro projeto, ou escreve o código da cor (#1A3A8F) em vez da variável, ' +
+        'fica com a versão antiga. Desde 11/12/2026 o CSS do kit não tem nenhuma cor solta (npm run verify bloqueia hex fora de tokens.css).</p>' +
+        '<div class="vt-indice">' + indiceRaiz.map(linkIndice).join(' · ') + '</div></div>';
+
+      // ---------- guia do programador: como levar uma peça desta página para o código ----------
+      const passo = (n, titulo, texto, codigo) => '<div class="vt-peca"><small>Passo ' + n + ' · ' + titulo + '</small>' +
+        '<p class="mp">' + texto + '</p>' + (codigo ? '<code class="vt-uso" data-act="vt-copiar" title="Clique para copiar">' + esc(codigo) + '</code>' : '') + '</div>';
+      const guia = sec('guia', 'Guia do programador · como pegar uma peça e usar no seu código',
+        'Cada seção desta página mostra a peça pronta e, na caixa cinza de baixo, a linha de código que a desenha. Clique na caixa cinza para copiar. ' +
+        'A peça vem do kit (styles/kit/ e lib/kit/): você chama a função ou usa a classe, sem copiar CSS para o seu módulo.',
+        '<div class="vt-pecas">' +
+          passo(1, 'Carregue o kit na sua página',
+            'Um único CSS e os scripts do kit, nesta ordem, e os três contêineres que o kit usa (página, pop-up e aviso rápido). Ajuste os ../ ao lugar do seu arquivo.',
+            '<link rel="stylesheet" href="../../../styles/kit/kit.css">\n\n' +
+            '<div id="app"></div>\n<div id="modal" hidden></div>\n<div id="toast" role="status" hidden></div>\n\n' +
+            '<script src="../../../lib/modulos.js"><\/script>\n<script src="../../../lib/kit/ls-base.js"><\/script>\n' +
+            '<script src="../../../lib/kit/ls-campos.js"><\/script>\n<script src="../../../lib/kit/ls-cadastro.js"><\/script>\n' +
+            '<script src="../../../lib/kit/ls-api.js"><\/script>\n<script src="meu-modulo.js"><\/script>') +
+          passo(2, 'Ache a peça e copie a linha da caixa cinza',
+            'Use o índice do topo. Ex.: em "Botões" ou "Selos", a caixa cinza mostra a chamada. O nome entre aspas é o texto que você troca.',
+            "LS.ui.selo('AGUARDANDO APROVAÇÃO')") +
+          passo(3, 'Monte a tela com as funções e entregue o HTML ao kit',
+            'A página é desenhada por LS.app.render(rota), que devolve o HTML. As funções LS.ui.* devolvem texto HTML; junte as peças e devolva.',
+            "LS.app = {\n  render: rota => LS.ui.topo({ titulo: 'Meu módulo', trilha: 'Rede Love Sale · Meu módulo' }) +\n" +
+            "    '<main class=\"conteudo\"><div class=\"card\">' + LS.ui.selo('AGUARDANDO APROVAÇÃO') +\n" +
+            "    '<button class=\"btn azul\" data-act=\"salvar\">Salvar</button></div></main>',\n  tela: () => ({ id: 'meu-modulo', nome: 'Meu módulo' })\n};\n" +
+            "document.addEventListener('DOMContentLoaded', LS.render);") +
+          passo(4, 'Ligue os botões pelo data-act',
+            'Nenhum onclick no HTML: o botão leva data-act="nome" e o código registra a ação uma vez. data-id e data-v levam os dados do clique.',
+            "LS.acao('salvar', el => LS.toast('Salvo.'));\nLS.acao('abrir', el => LS.modal({ titulo: 'Ficha', corpo: '<p class=\"mp\">' + LS.esc(el.dataset.id) + '</p>' }));") +
+          passo(5, 'Peças só de CSS: use a classe e as variáveis',
+            'Quando a caixa cinza mostra classes (ex.: .card, .btn azul, .aviso), escreva o HTML com essas classes. Cores, fonte e raios sempre pelas variáveis --ls-*, nunca pelo código da cor.',
+            '<div class="card"><p class="mp">Texto</p><button class="btn verm">Excluir</button></div>\n.minha-peca { color: var(--ls-azul); font-family: var(--ls-fonte); border-radius: var(--ls-raio); }') +
+          passo(6, 'Regras para não quebrar o padrão',
+            'Não copie o CSS do kit para o seu módulo e não renomeie classes nem variáveis. Se precisar de um visual diferente, peça a mudança no kit: muda em todos os módulos ao mesmo tempo. ' +
+            'Para um cadastro completo, comece pelo starter-modulo/ (node scripts/criar-modulo.mjs --codigo &lt;codigo&gt; --nome "&lt;Nome&gt;" --sigla &lt;SIGLA&gt;).',
+            '') +
+        '</div>',
+        'Página mínima pronta para copiar: starter-modulo/app/dashboard/exemplo/index.html');
+
+      // As funções de entrada devolvem <main>; no catálogo elas entram como bloco.
+      const semMain = html => html.replace(/<main([^>]*)>/g, '<div$1>').replace(/<\/main>/g, '</div>');
+
+      const codigoLogin = codigo =>
+        '<code class="vt-uso" data-act="vt-copiar" role="button" tabindex="0" title="Clique para copiar">' +
+        esc(codigo) + '</code>';
+      const renderizarLogin = [
+        "const tela = location.hash === '#/recuperar-senha' ? 'recuperar' : 'entrar';",
+        'const area = document.getElementById("login");',
+        'area.innerHTML = LS.ui.loginPortal({ tela, texto, mensagem, enviado });'
+      ].join('\n');
+      const apiLogin = [
+        'const acesso = LS.auth.entrar(usuario, senha); // Promise<boolean>',
+        'LS.auth.entrarGoogle(credencial); // boolean',
+        "LS.auth.atual(); // { id, nome, role: 'SUPERADM', email? } | null",
+        'LS.auth.observar(atualizarCabecalho); // mudanças em outras abas',
+        'LS.auth.sair();',
+        'LS.escolherCadastro();'
+      ].join('\n');
+      const scriptsSessao = [
+        '<script src="../../lib/auth/sha256.js" defer><\/script>',
+        '<script src="../../lib/auth/sessao.js" defer><\/script>'
+      ].join('\n');
+      // As prévias ficam inertes. O formulário de recuperação recebe um ID próprio só no catálogo.
+      // Imagem do configurador oficial do Google, localizada só para a prévia.
+      const imagemGoogle = '<img class="lp-previa-google" src="' + LS.asset('botao-google-previa.png') + '"' +
+        ' width="240" height="40" alt="Continuar com o Google">';
+      const previaEntrar = semMain(UI.loginPortal({ tela: 'entrar' }))
+        .replace('<div id="lp-google" class="lp-google"></div>', '<div id="lp-google" class="lp-google">' + imagemGoogle + '</div>');
+      const previaRecuperar = semMain(UI.loginPortal({ tela: 'recuperar' }))
+        .replace('id="lp-form"', 'id="lp-form-previa-recuperar"')
+        .replace(esc(LS.exemplos.email), 'dev@example.invalid');
+      const guiaLoginPadrao = sec(
+        'login-padrao',
+        'O que é o Login padrão',
+        'Diego Sampaio criou a tela em lovesale-prototypes. A versão em app/login/index.html usa as cores e a fonte do Design Kit.',
+        `
+          <div class="vt-pecas">
+            <p class="mp">
+              É a tela de entrada do portal, que inclui Home, Login, Sobre Nós, Área de trabalho e telas internas.
+              O Dashboard ADM usa a mesma sessão SuperADM via <code>localStorage</code>. Cada cadastro tem seu próprio login.
+            </p>
+
+            <div class="card vt-peca">
+              <h3>Prévia da tela</h3>
+              <div class="vt-linha">
+                <p class="mp">As duas prévias são apenas visuais. Abra o Login para testar os fluxos.</p>
+                <a class="btn azul" href="../login/index.html">Abrir o Login</a>
+              </div>
+              <div class="lp-previas sep-topo">
+                <div class="vt-peca">
+                  <small>Entrar · #/</small>
+                  <div class="vt-caixa" inert>${previaEntrar}</div>
+                </div>
+                <div class="vt-peca">
+                  <small>Recuperar senha · #/recuperar-senha</small>
+                  <div class="vt-caixa" inert>${previaRecuperar}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card vt-peca">
+              <h3>Estrutura da tela</h3>
+              <ul>
+                <li>O cartão exibe a logo Love Sale no topo e o título <strong>Entrar</strong>.</li>
+                <li>O campo <strong>Usuário</strong> aceita usuário ou e-mail. Abaixo ficam o campo <strong>Senha</strong> e o botão vermelho <strong>Entrar</strong>.</li>
+                <li>Depois do divisor <strong>ou</strong>, o Google desenha seu botão oficial em <code>#lp-google</code>.</li>
+                <li>Os links são <strong>Esqueci minha senha</strong> e <strong>Ainda não tem uma conta? Cadastre-se</strong>.</li>
+                <li><strong>Recuperar senha</strong> pede apenas o e-mail e oferece o botão <strong>Enviar instruções</strong>.</li>
+                <li><strong>Cadastre-se</strong> abre o menu <strong>Escolha seu cadastro</strong> da Home com <code>LS.escolherCadastro()</code>.</li>
+              </ul>
+            </div>
+
+            <div class="card vt-peca">
+              <h3>Como implementar</h3>
+              <p class="mp">
+                Use <code>LS.ui.loginPortal</code> com <code>tela</code> igual a <code>'entrar'</code> ou <code>'recuperar'</code>,
+                <code>texto</code> para a descrição, <code>mensagem</code> para um aviso e <code>enviado</code> para o estado da recuperação.
+                Clique em um exemplo ou foque a caixa pelo teclado e pressione Enter para copiar.
+              </p>
+              ${codigoLogin(renderizarLogin)}
+              <p class="mp sep-topo">
+                <code>app/login/login.js</code> trata o envio de <code>#lp-form</code> e as rotas <code>#/</code> e <code>#/recuperar-senha</code>.
+                Reserve <code>#lp-google</code> para o Google Identity Services renderizar o botão.
+              </p>
+              ${codigoLogin(apiLogin)}
+            </div>
+
+            <div class="card vt-peca">
+              <h3>Sessão e segurança</h3>
+              <ul>
+                <li>A sessão fica em <code>localStorage</code> na chave <code>ls-homepage-sessao-v2</code>.</li>
+                <li>Na entrada por senha, o token deriva de <code>SHA-256('ls-sessao-v2:' + senha)</code>.
+                  A lista de acessos guarda o hash do token de referência. <code>LS.auth.atual()</code> verifica a sessão a cada leitura.</li>
+                <li>Os dois acessos SuperADM são o e-mail e a senha anteriores e o usuário e a senha do protótipo do Diego. A lista guarda os hashes.</li>
+                <li>A pedido do Roberto, o formulário de teste vem preenchido com <code>demo</code>, em texto puro. Remova <code>demo</code> antes de usar dados reais.</li>
+                <li>Qualquer conta Google entra como SuperADM e mostra seu nome no topo. A assinatura do token fica sem verificação,
+                  conforme decisão do Roberto confirmada pelo Diego para o protótipo.</li>
+                <li>O login de produção depende do backend do Diego, com cookie <code>HttpOnly</code>, hash de senha com sal e validação no servidor.</li>
+              </ul>
+              <p class="mp sep-topo">Carregue <code>lib/auth/sha256.js</code> antes de <code>lib/auth/sessao.js</code> em toda página que usa a sessão.</p>
+              ${codigoLogin(scriptsSessao)}
+              <p class="aviso sep-topo">Mantenha senhas, e-mails reais, CPFs e tokens fora do código, da documentação e dos dados de exemplo.</p>
+            </div>
+
+            <div class="card vt-peca" id="login-google">
+              <h3>Google e erro 403</h3>
+              <p class="mp">
+                O botão oficial usa o Client ID do Diego. O Google Cloud recusa as origens abaixo com <code>origin not allowed</code> (HTTP 403).
+                O botão pode aparecer mesmo com a origem bloqueada. A janela de seleção de conta é que falha.
+              </p>
+              <ol>
+                <li>Peça ao Diego para liberar <code>http://localhost:8000</code> e <code>https://lovesale-homepage-prototype.vercel.app</code>
+                  nas origens JavaScript autorizadas do Google Cloud.</li>
+                <li>Ou crie um Client ID próprio do portal e autorize essas duas origens nele.</li>
+              </ol>
+              <p class="aviso">Use o botão oficial. O pop-up simulado foi testado e revertido a pedido do Roberto.</p>
+            </div>
+
+            <div class="card vt-peca">
+              <h3>Fluxos para testar</h3>
+              <ul>
+                <li>Entre com usuário e senha corretos.</li>
+                <li>Tente uma senha incorreta e confira a mensagem.</li>
+                <li>Use <strong>Continuar com o Google</strong> quando a origem estiver liberada.</li>
+                <li>Recupere a senha e confira a confirmação de envio simulado, sem envio de e-mail.</li>
+                <li>Abra <strong>Cadastre-se</strong> e confira o menu de cadastros da Home.</li>
+                <li>Saia e confira que a sessão é apagada e o Google deixa de selecionar a última conta automaticamente.</li>
+                <li>Abra a ADM sem sessão e confira que o Login é exigido.</li>
+                <li>Abra a ADM com sessão de SuperADM e confira o acesso.</li>
+              </ul>
+            </div>
+
+            <div class="card vt-peca">
+              <h3>Checklist do programador</h3>
+              <ul>
+                <li>Carregue <code>sha256.js</code> antes de <code>sessao.js</code>.</li>
+                <li>Use <code>LS.ui.topo</code> com <code>tutorial: false</code> nas telas públicas.</li>
+                <li>Monte a tela com <code>LS.ui.loginPortal</code> e o CSS do Design Kit.</li>
+                <li>Reserve <code>#lp-google</code> para o Google Identity Services.</li>
+                <li>Ligue <strong>Cadastre-se</strong> a <code>LS.escolherCadastro()</code>.</li>
+                <li>Confira que o código e os exemplos usam apenas dados fictícios.</li>
+                <li>Confira o console, as respostas HTTP 404, a rolagem horizontal e o uso por teclado.</li>
+              </ul>
+            </div>
+
+            <div class="card vt-peca">
+              <h3>O que ainda é protótipo</h3>
+              <ul>
+                <li>Sessão limitada ao navegador.</li>
+                <li>Credencial <code>demo</code> em texto puro.</li>
+                <li>Google sem validação de token.</li>
+                <li>Recuperação de senha simulada.</li>
+                <li>Backend, LGPD e logs de produção ficam com o Diego.</li>
+              </ul>
+            </div>
+          </div>`
+      );
+
+      const secoes = [
+        sec('cores', 'Cores (styles/kit/tokens.css)',
+          'Use as variáveis, não o código da cor. Vermelho de alerta é um só (decisão 4). Tokens novos só são acrescentados; nunca renomeie um token. ' +
+          'Além das cores principais abaixo, tokens.css tem os tons de apoio (--ls-apoio-&lt;família&gt;-&lt;tom&gt;-&lt;n&gt;) usados em fundos, bordas e textos dos componentes.',
+          '<div class="vt-linha">' + cores.map(amostraCor).join('') + '</div>',
+          'color: var(--ls-azul);   background: var(--ls-cinza-bloqueado);   border-color: var(--ls-amarelo-escuro);'),
+
+        sec('home', 'Home institucional · peças fora do kit dos cadastros',
+          'Barra superior com ferramentas, menu lateral, títulos e cartões do hero, diferenciais, seletor de cadastros e rodapé. ' +
+          'A amostra usa a mesma marcação de index.html e as mesmas folhas (styles/kit/kit.css, styles/home/landing.css e conta.css), na versão de PC.',
+          '<iframe class="vt-frame" src="home.html" title="Amostra da Home institucional" scrolling="no"></iframe>',
+          '.landing-topbar  ·  .tool3d  ·  .top-button  ·  .landing-sidebar  ·  .nav-link.active  ·  .nav-group  ·  .hero-tagline  ·  .hero-quote  ·  .action-card  ·  .mini-card  ·  .values  ·  .value-card  ·  .home-cadastros  ·  .landing-footer'),
+
+        sec('tipografia', 'Tipografia · Poppins',
+          'Fonte única Poppins (--ls-fonte), pesos 400, 500, 600, 700 e 800. A escala oficial vai de 10 px a 64 px: ' +
+          'use o token mais próximo, sem criar tamanho novo. Tamanhos de ícone/emoji usam --ls-icone-*.',
+          '<div class="vt-tipo">' + tipos.map(amostraTipo).join('') + '</div>',
+          'font-family: var(--ls-fonte);   font-size: var(--ls-fonte-titulo);   font-weight: var(--ls-peso-titulo);'),
+
+        sec('raios', 'Raios · escala por tipo de peça',
+          'Cada tipo de peça tem um raio fixo: controle = 10 px, card = 14 px, modal = 16 px, quadro = 18 px, carta = 22 px. ' +
+          'Exceção aprovada pelo gestor: o menu lateral e o botão principal da Home mantêm 9 px. Não crie raio novo: escolha o token do tipo de peça.',
+          '<div class="vt-raios">' + raios.map(amostraRaio).join('') + '</div>',
+          'border-radius: var(--ls-raio);   border-radius: var(--ls-raio-g);   border-radius: var(--ls-raio-gg);   border-radius: var(--ls-raio-pilula);'),
+
+        sec('sombras', 'Sombras · escala única',
+          'As sombras saem dos tokens --ls-sombra-*. Card em repouso, card em hover, item selecionado, menu, pop-up e carta usam os mesmos valores em todo o portal.',
+          '<div class="vt-sombras">' + sombras.map(amostraSombra).join('') + '</div>',
+          'box-shadow: var(--ls-sombra);   box-shadow: var(--ls-sombra-alto);   box-shadow: var(--ls-sombra-modal);'),
+
+        sec('breakpoints', 'Breakpoints · faixas de largura',
+          'Faixas de referência para novas telas e componentes. Hoje o projeto ainda tem exceções herdadas (por exemplo 640, 720, 980, 1180 e 1440 px); ' +
+          'consolidar todas depende da decisão de manter ou não a versão celular. Em telas novas, use uma das sete faixas abaixo.',
+          '<div class="vt-quebras">' + quebras.map(amostraQuebra).join('') + '</div>',
+          '@media (max-width: 760px) { … }   @media (max-width: 1100px) { … }   @media (max-width: 1600px) { … }'),
+
+        sec('cabecalho', 'Cabeçalho institucional e faixa azul → vermelha',
+          'O topo desta página é o cabeçalho padrão (LS.ui.topo): faixa, logo, título, trilha, menu da conta e coração do Tutorial do módulo. ' +
+          'O link ← Voltar fica em uma linha própria logo abaixo do cabeçalho, alinhado à logo; o conjunto cabeçalho + Voltar é fixo no topo (`.topo-fixo`) e o Voltar não some ao rolar. A linha interna tem altura mínima de 82 px (`--ls-topo-altura`), a mesma do tutorial, para a navbar sem coração ficar do mesmo tamanho. ' +
+          'Use tutorial:false nas telas públicas (Login, Sobre Nós e Área de trabalho) para esconder o coração. ' +
+          'A faixa usa o token --ls-faixa; a ADM usa a moldura própria (dashboard-adm/moldura.js).',
+          '<div class="vt-faixa"></div>',
+          "LS.ui.topo({ titulo, trilha, conta, nav, voltar, tutorial })  ·  voltar: linha ← Voltar no conjunto fixo (padrão: Home; '' esconde)  ·  tutorial:false esconde o coração  ·  .faixa { background: var(--ls-faixa) }"),
+
+        sec('botoes', 'Botões',
+          'Vermelho = ação principal do usuário · azul = ação da ADM ou confirmação · verde = aprovar/concluir · contorno = voltar/cancelar · ' +
+          'amarelo = editar · vermelho-contorno = recusar de forma suave.',
+          '<div class="vt-linha">' +
+            '<button class="btn verm">btn verm</button>' +
+            '<button class="btn azul">btn azul</button>' +
+            '<button class="btn verde">btn verde</button>' +
+            '<button class="btn contorno">btn contorno</button>' +
+            '<button class="btn amarelo">btn amarelo</button>' +
+            '<button class="btn verm-cont">btn verm-cont</button>' +
+            '<button class="btn verm grande">grande</button>' +
+            '<button class="mini">mini</button>' +
+            '<button class="btn verm" disabled>desligado</button>' +
+          '</div>',
+          '<button class="btn verm">Enviar</button>'),
+
+        sec('selos', 'Selos de status',
+          'Cor pelo significado: amarelo aguardando · azul em andamento · verde ok · vermelho problema · cinza inativo.',
+          '<div class="vt-linha">' + [
+            ['AGUARDANDO APROVAÇÃO', 'amarelo'], ['EM VERIFICAÇÃO', 'azul'], ['APROVADO', 'verde'],
+            ['FALTA INFORMAÇÕES', 'vermelho'], ['INATIVO', 'cinza']
+          ].map(s => UI.selo(s[0], s[1])).join('') + '</div>',
+          "LS.ui.selo('APROVADO', 'verde')"),
+
+        sec('progresso', 'Progresso do cadastro',
+          'O total é sempre o número de etapas (decisão 23). Etapa bloqueada explica o motivo ao clicar.',
+          UI.progresso({
+            atual: 1,
+            pct: 37,
+            legendaBloqueio: 'liberada depois do cadastro básico',
+            etapas: [
+              { nome: 'Básico', estado: 'ok' },
+              { nome: 'Profissional', estado: 'atual' },
+              { nome: 'Documentos', estado: '' },
+              { nome: 'Contrato', estado: 'bloq', msg: 'Liberada depois da aprovação.' }
+            ]
+          }),
+          "LS.ui.progresso({ etapas:[{nome:'Básico', estado:'ok'}, …], atual:1, pct:37 })"),
+
+        sec('form', 'Formulário da etapa',
+          'Título "n · Nome", descrição curta no imperativo, exemplo de preenchimento no campo (decisões 18, 19 e 21). ' +
+          'Clique em "Validar" para ver o erro padrão: contorno vermelho de 1 px e mensagem curta abaixo do campo.',
+          UI.formEtapa({
+            n: 1,
+            total: 4,
+            titulo: 'Cadastro básico',
+            sub: 'Preencha seus dados para cadastrar-se na rede.',
+            nErros: Object.keys(erros).length,
+            voltar: false,
+            avancar: 'Validar (exemplo)',
+            actAvancar: 'vt-validar',
+            corpo: C.secao({ titulo: 'PARTE 1 · SEUS DADOS', sub: 'Preencha como está no seu documento.', campos }, d, erros) +
+              C.secao({
+                titulo: 'PARTE 2 · SUGESTÕES',
+                sub: 'Seção opcional (fundo amarelo tracejado).',
+                sugestao: true,
+                campos: [{ id: 'x', l: 'Campo opcional', tipo: 'texto', req: false }]
+              }, d, erros)
+          }),
+          "{ id:'cpf', l:'CPF ou CNPJ', tipo:'texto', mask:'doc' }   →   LS.campos.secao({ titulo, sub, campos }, dados, erros)"),
+
+        sec('status', 'Status do cadastro e avisos',
+          'Barra presente em todos os módulos depois do primeiro envio (decisão 22).',
+          UI.statusbox('AGUARDANDO APROVAÇÃO', 'amarelo') + '<br><div class="aviso">Aviso amarelo: informação importante.</div>',
+          "LS.ui.statusbox('AGUARDANDO APROVAÇÃO', 'amarelo', 'texto opcional')"),
+
+        sec('resumo', 'Resumo (e Meus dados)',
+          'Um estilo só de bloco (decisão 5). Em Meus dados, editar = false (só consulta).',
+          UI.resumoBloco({ i: 0, total: 4, titulo: 'Cadastro básico', d, campos: campos.slice(0, 6) }),
+          'LS.ui.resumoBloco({ i, total, titulo, campos, d, ok, pedido, editar })'),
+
+        sec('correcao', 'Tela de Correção Focada',
+          'Ajuste pedido ou documento reprovado pela ADM: motivo no topo, só o que corrigir e o botão Reenviar cadastro.',
+          UI.correcaoFocada({
+            codigo: 'EXE-0001',
+            motivo: 'Certidão: emitida há 35 dias.',
+            d: {},
+            original: { vt_doc: 'certidao.pdf' },
+            total: 4,
+            docs: [{ campo: { id: 'vt_doc', l: 'Certidão', tipo: 'upload' }, motivo: 'Emitida há 35 dias.' }],
+            etapas: [{ i: 0, titulo: 'Cadastro básico', ok: true }]
+          }),
+          'LS.ui.correcaoFocada({ codigo, status, motivo, d, original, total, salvas, docs:[{ campo, motivo }], etapas:[{ i, titulo, ok }] })'),
+
+        sec('espera', 'Cartão de agradecimento / espera',
+          'Mesmo cartão em todos os módulos. O menu da conta dá acesso ao acompanhamento e às notificações.',
+          '<div class="vt-caixa">' + UI.espera({ nome: 'Pessoa', codigo: 'EXE-0001' }) + '</div>',
+          'LS.ui.espera({ nome, codigo, status, statusCor, avisoTitulo, avisoTexto, acoesHTML })'),
+
+        sec('popups', 'Pop-ups, avisos e mensagem padrão (LS.modal)',
+          'Um modelo de pop-up para tudo, inclusive anexos (decisão 1). Nunca use &lt;dialog&gt;. Escape fecha e o foco volta ao botão de origem. ' +
+          'Variantes: largo (largo: true) e formulário extenso (classe: \'modal-formulario\'). A mensagem padrão usa a carta abaixo, com título azul, ' +
+          'traço vermelho, CTA, assinatura, logo e rodapé. O tutorial do módulo é o coração do cabeçalho (.sobre > .heart), não um botão de texto.',
+          '<div class="vt-linha">' +
+            '<button class="btn azul" data-act="vt-modal">LS.modal</button>' +
+            '<button class="btn azul" data-act="vt-modal-largo">LS.modal largo</button>' +
+            '<button class="btn azul" data-act="vt-modal-form">modal-formulario</button>' +
+            '<button class="btn verm" data-act="vt-confirmar">LS.confirmar</button>' +
+            '<button class="btn azul" data-act="vt-msg">LS.mensagem</button>' +
+            '<button class="btn contorno" data-act="vt-toast">LS.toast</button>' +
+            '<div class="sobre"><button class="heart" type="button" data-act="tutorial" aria-label="Tutorial do módulo" title="Tutorial do módulo">' +
+              LS.icones.coracao +
+            '</button><small>Tutorial do módulo</small></div>' +
+            '<button class="btn contorno" data-act="vt-anexar">LS.campos.anexar</button>' +
+            '<button class="btn contorno" data-act="vt-zap">LS.adm.zap</button>' +
+            '<button class="btn contorno" data-act="vt-docs">LS.adm.conferirDocs</button>' +
+          '</div>' +
+          '<div class="vt-peca" style="margin-top:18px"><small>Mensagem padrão · LS.mensagem · .lsmsg.lsm-carta</small>' +
+            '<div class="vt-centro vt-fundo-modal">' + LS.mensagemHTML({
+              titulo: 'Bem-vinda à Rede Love Sale',
+              texto: 'Olá, Juliana! ❤️\n\n*Recebemos seu cadastro para compra de imóvel.*\nAqui você terá ajuda de centenas de corretores e muitos imóveis disponíveis.\n\n*Pedimos que nos fale o tipo de imóvel que deseja comprar.*',
+              botao: 'Informar o imóvel desejado',
+              codigo: 'LS-0001',
+              rodape: { esquerda: 'M1 – MÓDULO COMPRADORES', direita: 'P1 – CÓD 0001' },
+              inerte: true
+            }) + '</div>' +
+          '</div>',
+          "LS.mensagemHTML({ titulo, texto, destaque, codigo, botao, rodape })   ·   " +
+          "LS.mensagem({ titulo, texto, destaque, codigo, botao, depois })"),
+
+        sec('grade-unica', 'GRID único da ADM · sem pulso e sem cinza',
+          'Padrão aprovado em todos os módulos: as mesmas ações, na ordem do fluxo, em todas as linhas; botões de 72 × 64 px numa linha só; ' +
+          'o que não couber no espaço entra no botão amarelo Mais..., com a contagem; ação já feita em azul médio; ação indisponível mantém ' +
+          'a aparência normal e o clique abre "Ação bloqueada" com o motivo. Nenhum botão pisca. Regras da ação ficam em lib/api/<modulo>.js (API.acoes). ' +
+          'Use o seletor para ver o GRID de cada cadastro, sempre com dados fictícios.',
+          legendaGrade + '<br><div class="vt-caixa db-miolo" style="display:block;padding:0">' + gradeExemplo() + '</div>',
+          "LS.ui.gbGrade({ ico:'✅', txt:'Aprovar', act:'exe-aprovar', id, feito, motivo })   ·   alias: LS.adm.gbGrade"),
+
+        sec('adm', 'Quadros da ADM (dashboard-adm/)',
+          'Os quadros abrem o GRID de cada módulo; o sino mostra as pendências da ADM. ' +
+          '<b>De onde saem os ícones:</b> não são imagens nem arquivos do projeto. São emojis do padrão Unicode (texto), escolhidos pela chave ' +
+          '<code>icone</code> de cada módulo (dashboard-adm/modulos/&lt;modulo&gt;.js) no mapa de dashboard-adm/componentes-adm.js. ' +
+          'Quem desenha é a fonte de emoji do sistema operacional: no Windows 11, o desenho da Microsoft (o que aparece aqui); no Mac e no iPhone, o da Apple; ' +
+          'no Android, o do Google. Por isso o mesmo quadro muda de aparência conforme o aparelho. Para ter o mesmo desenho em todos, seria preciso trocar por arquivos de imagem.',
+          '<div class="vt-caixa db-miolo" style="display:block;padding:0">' + ADM.quadros({ itens: quadrosAdm }) + '</div>' + tabelaIcones(),
+          "LS.adm.quadros({ itens:[{ tit, icone, act:'ir', v, linha, pendencias }] })"),
+
+        sec('links-adm', 'Links embaixo do logo da ADM',
+          'A moldura da ADM mostra dois atalhos abaixo da logo, um em cada linha: Voltar ao site, com a borda vermelha, e PROGRAMADORES AQUI (esta página). ' +
+          'Os dois usam a pílula de contorno claro (.db-links); um atalho novo entra nesta classe, sem criar variação de botão.',
+          '<div class="vt-caixa" style="background:var(--ls-branco);padding:0;max-width:320px">' +
+            '<div class="db-links">' +
+              '<a class="db-site" href="../../index.html">Voltar ao site</a>' +
+              '<a href="index.html">PROGRAMADORES AQUI</a>' +
+            '</div>' +
+          '</div>',
+          'dashboard-adm/moldura.js → <div class="db-links"> <a class="db-site" href="../index.html">Voltar ao site</a> ' +
+          '<a href="../app/kit/index.html">PROGRAMADORES AQUI</a> </div>'),
+
+        sec('mensagens', 'Mensagens (linha do tempo)',
+          'A mesma página para o usuário e para a ADM.',
+          '<div class="vt-caixa">' + UI.mensagens({
+            categorias: ['CADASTRO', 'AVISOS'],
+            itens: [{ tag: 'CADASTRO', cod: 'Cód. 0', titulo: 'Título da mensagem', texto: 'Texto da mensagem.', quando: LS.agora(), lida: false }]
+          }) + '</div>',
+          'LS.ui.mensagens({ categorias, itens:[{ tag, cod, titulo, texto, quando, lida }] })'),
+
+        sec('sessao', 'Autenticação e sessão compartilhada (lib/auth/)',
+          'Uma só sessão SuperADM no navegador para Home, Login, Dashboard ADM e o starter. Usuário e senha conferidos por hash SHA-256; ' +
+          'a conta Google entra sem conferir o token (protótipo). ' +
+          'na Fase 2 a sessão vira cookie HttpOnly no servidor. Os cadastros de usuário têm conta própria por módulo (LS.criarApi).',
+          sessaoAtual() + '<br><div class="vt-linha"><a class="btn contorno" style="display:inline-flex;align-items:center" ' +
+            'href="../login/index.html">Abrir o Login</a></div>',
+          '<script src="…/lib/auth/sha256.js"><\/script> <script src="…/lib/auth/sessao.js"><\/script>\n' +
+          "LS.auth.atual() → { id, nome, role:'SUPERADM', email? } | null   ·   LS.auth.entrar(usuario, senha)   ·   LS.auth.entrarGoogle(credencial)\n" +
+          "LS.auth.sair()   ·   LS.auth.observar(fn)"),
+
+        sec('testes', 'Botão de Testes do protótipo (prototipo/)',
+          'Botão flutuante fixo sobre o conteúdo, sem reservar espaço no layout. Registra testes do gestor por página e por módulo. ' +
+          'Em cadastros, Reiniciar e Preencher ficam acima dele (prototipo.js). Para publicar sem as ferramentas, remova as linhas marcadas como PROTÓTIPO.',
+          '<div class="vt-fab">' +
+            '<button type="button" class="pt-fab testes-fab" data-act="vt-testes" title="Testes">' + iconeTestes + '<small>Testes</small></button>' +
+            '<p class="mp">Amostra parada. Nas páginas reais ele fica no canto inferior direito.</p>' +
+          '</div>',
+          '<body data-testes="<codigo do catálogo>">  +  prototipo/testes.css  +  prototipo.css\n' +
+          'versoes-testes.js → dados-testes.js → sincronia-testes.js → edicao-testes.js → botao-testes.js (depois do app.js)'),
+
+        sec('entrada', 'Entrada do cadastro · boas-vindas, criar conta e entrar',
+          'As três telas de entrada são iguais em todos os módulos. Desde 10/12/2026 elas não mostram mais as dicas numeradas nem o aviso de convite; ' +
+          'o botão de criar conta diz "Criar meu login".',
+          '<div class="vt-pecas">' +
+            '<div class="vt-peca"><small>Boas-vindas · LS.ui.boasVindas</small>' +
+              semMain(UI.boasVindas({ tag: 'CADASTRO ABERTO · EXEMPLO', titulo: 'Quero me cadastrar na Rede Love Sale', texto: 'Faça parte da Rede Love Sale. O cadastro tem 9 etapas e leva cerca de 15 minutos.', entrar: 'Se você já tem cadastro,' })) +
+            '</div>' +
+            '<div class="vt-peca"><small>Criar conta · LS.ui.criarConta</small>' +
+              semMain(UI.criarConta({ tag: 'EXEMPLO', texto: 'Crie sua conta para fazer o cadastro.', erros: {} })) +
+            '</div>' +
+            '<div class="vt-peca"><small>Entrar · LS.ui.entrar</small>' +
+              semMain(UI.entrar({ texto: 'Entre com e-mail e senha.' })) +
+            '</div>' +
+          '</div>',
+          "LS.ui.boasVindas({ tag, titulo, texto, botao, act, entrar })   ·   LS.ui.criarConta({ tag, texto, erros, email })   ·   LS.ui.entrar({ texto, erro, voltar })"),
+
+        sec('login-portal', 'Login do portal',
+          'Veja as prévias de Entrar e Recuperar senha e confira como usar o componente no portal.',
+          '<a class="btn contorno" href="index.html?secao=login-padrao">Ver guia Login padrão</a>'),
+
+        guiaLoginPadrao,
+
+        sec('guia-scroll', 'Guia scroll · balão com o coração 3D',
+          'Aparece no resumo do cadastro enquanto o botão de envio está fora da tela: coração 3D (GIF do Media Kit), título, ' +
+          '"Desça até o botão…" e a seta. Clicar rola até o botão .rs-enviar; ao chegar perto do botão, o balão some sozinho. ' +
+          'Na página real ele fica fixo no canto inferior esquerdo; aqui aparece parado. Nome antigo (continua valendo): LS.ui.guiaResumo.',
+          '<div class="vt-estatico vt-linha">' +
+            UI.guiaScroll({ titulo: 'Falta só enviar o seu cadastro!', botao: 'ENVIAR CADASTRO' }) +
+            UI.guiaScroll({ titulo: 'Falta só finalizar o seu perfil!', botao: 'FINALIZAR PERFIL' }) +
+          '</div>',
+          "LS.ui.guiaScroll({ titulo: 'Falta só enviar o seu cadastro!', botao: 'ENVIAR CADASTRO' })   ·   o botão de destino usa a classe .rs-enviar"),
+
+        sec('mais-acoes', 'Popover Mais ações · botão Mais... e balão preso ao botão',
+          'Nos GRIDs da ADM, o que não cabe na linha entra no botão amarelo Mais... (com a contagem +N). O balão mostra o nome e o código ' +
+          'do registro e os mesmos botões da linha. Abre para baixo; se não houver espaço embaixo, abre para cima, com a seta na borda de baixo. ' +
+          'Com muitas ações, a lista rola dentro do balão. Fecha com Esc, com o ✕, com um clique fora ou ao rolar a página. ' +
+          'O agrupamento é automático em toda linha .g-acoes desenhada por LS.render (não é preciso chamar nada).',
+          '<div class="vt-linha"><button type="button" class="gb mais" data-act="vt-balao"><span class="gb-mais-ico" aria-hidden="true">+</span>' +
+            '<span class="gb-mais-txt">Mais...</span><span class="gb-mais-n">+3</span></button>' +
+            '<p class="mp">Clique no botão para abrir o balão de exemplo.</p></div>',
+          "automático: <div class=\"g-acoes\"> + LS.ui.gb(...)   ·   manual: LS.balao({ ancora, titulo: 'Mais ações', sub, html })   ·   LS.fecharBalao()"),
+
+        sec('correcao-fluxo', 'Fluxo de correção · peças auxiliares da Correção Focada',
+          'A tela de Correção Focada (seção acima) usa estas funções: prepararCorrecao abre a correção, marcarCorrecao marca a etapa revisada, ' +
+          'correcaoPendencias lista o que falta (o botão Reenviar fica desligado enquanto houver pendência), correcaoResumo mostra o resumo só para consulta ' +
+          'e correcaoPreencher é o atalho do protótipo. UI.atualizarEspera redesenha o cartão de espera quando a ADM responde em outra aba.',
+          '<div class="vt-caixa">' + UI.correcaoResumo({ codigo: 'EXE-0001', blocos: UI.resumoBloco({ i: 0, total: 4, titulo: 'Cadastro básico', d, campos: campos.slice(0, 4), editar: false }) }) + '</div>',
+          'LS.ui.prepararCorrecao(R, cfg)  ·  LS.ui.marcarCorrecao(R, i)  ·  LS.ui.correcaoPendencias(cfg) → [textos]  ·  ' +
+          'LS.ui.correcaoResumo({ codigo, blocos })  ·  LS.ui.correcaoPreencher(cfg)  ·  LS.ui.atualizarEspera({ st, meu, mensagens, depois })'),
+
+        sec('pecas-adm', 'Peças da ADM · GRID, ficha, consulta, mensagens e navegação',
+          'Funções de LS.adm (dashboard-adm/componentes-adm.js e app-adm.js) usadas pelos sete cadastros. Os exemplos usam dados fictícios.',
+          '<div class="vt-pecas">' +
+            '<div class="vt-peca"><small>Células do GRID · LS.ui.cel (duas linhas) · LS.adm.codNome (código + nome) · LS.adm.tag</small>' +
+              '<table class="gadv"><thead><tr><th>Cadastro</th><th>Cidade</th><th>Etiquetas</th></tr></thead><tbody><tr>' +
+                ADM.codNome({ cod: 'EXE-0001', nome: 'Pessoa de Exemplo', detalhe: 'Detalhe curto' }) +
+                UI.cel('Santos/SP', 'Centro') +
+                '<td>' + ADM.tag('Conferido') + ' ' + ADM.tag('Pendente', 'falta') + '</td>' +
+              '</tr></tbody></table>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Valor formatado de um campo · LS.ui.valor (usado na ficha e no resumo)</small>' +
+              '<p class="mp">' + UI.valor({ id: 'bancos', tipo: 'multi' }, ['Caixa', 'Itaú'], {}) + '</p>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Consulta manual sem comprovante · LS.adm.consultar (CRECI, OAB/CNA, SPC) · atalho LS.adm.consultarCreci</small>' +
+              '<div class="vt-linha"><button class="btn azul" data-act="vt-consultar">Consultar CRECI (exemplo)</button>' +
+              '<button class="btn azul" data-act="vt-consultar-spc">Registrar SPC (exemplo)</button></div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Resumo e quadros do cadastro · LS.adm.resumoCadastro · LS.adm.quadrosCadastro</small>' +
+              '<p class="mp">' + ADM.resumoCadastro({ lista: () => [{ st: 'p' }, { st: 'p' }, { st: 'c' }, { st: 'r' }], grupoCadastro: r => ({ p: 'pendentes', c: 'cadastrados' })[r.st] || 'recusados' }) + '</p>' +
+              '<div class="vt-caixa db-miolo" style="display:block;padding:0">' + ADM.quadrosCadastro({ codigo: 'exemplo' }, { lista: () => [{ st: 'p' }, { st: 'p' }, { st: 'c' }, { st: 'r' }], grupoCadastro: r => ({ p: 'pendentes', c: 'cadastrados' })[r.st] || 'recusados' }) + '</div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Ficha do cadastro · LS.adm.ficha (cabeçalho, ações, progresso, etapas e histórico)</small>' +
+              '<div class="vt-caixa vt-ficha">' + ADM.ficha({
+                nome: 'Pessoa de Exemplo',
+                linha: 'EXE-0001 · Santos/SP',
+                selo: UI.selo('EM ANÁLISE', 'azul'),
+                acoes: UI.gb({ ico: '✅', txt: 'Aprovar', act: 'vt-exemplo', id: 'EXE-0001' }),
+                prog: { pct: 50, passos: [{ nome: 'Básico', estado: 'ok' }, { nome: 'Documentos', estado: 'falta' }] },
+                etapas: [{ titulo: 'Cadastro básico', tag: ADM.tag('Conferido'), secoes: [{ t: 'Dados pessoais', campos: [
+                  { l: 'Nome completo', v: 'Pessoa de Exemplo' }, { l: 'CPF', v: LS.exemplos.cpf }, { l: 'E-mail', v: 'exemplo@example.invalid', largo: true }] }] }],
+                historico: [['10/12/2026 09:12', 'Cadastro enviado'], ['10/12/2026 10:40', 'Armando (ADM) · consulta do CRECI: ATIVO']]
+              }) + '</div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Mensagens padrão do módulo · LS.adm.mensagensPadrao + LS.adm.previaMensagem</small>' +
+              '<div class="vt-caixa vt-ficha">' + ADM.mensagensPadrao({
+                itens: [{ id: 'LS-0001', para: 'Usuário', titulo: 'Bem-vindo à Rede Love Sale', texto: 'Olá, [nome]! Recebemos o seu cadastro.', quando: 'Ao enviar o cadastro' }],
+                sel: 'LS-0001',
+                previa: m => ADM.previaMensagem(m.titulo, m.texto.replace('[nome]', 'Pessoa'), m.id)
+              }) + '</div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Só código (precisam da moldura da ADM carregada)</small>' +
+              '<p class="mp"><b>LS.adm.shell</b> desenha a moldura com a trilha e o miolo. <b>LS.adm.trilha</b> monta a trilha "Cadastros › Módulo › …". ' +
+              '<b>LS.adm.destino</b> abre o pop-up "Próximo passo" ao mandar o cadastro para outro módulo. <b>LS.adm.convidar</b> abre o pop-up de convite ' +
+              '(sem botão na tela de Líderes desde 11/12/2026). <b>LS.adm.telaMensagens</b> é a linha do tempo de mensagens da ADM.</p>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Classes próprias de cada módulo na ADM · dashboard-adm/estilo-adm.css</small>' +
+              '<p class="mp">Ajustes de layout que só um módulo usa. Não reutilize em outro módulo: se a mesma necessidade aparecer em dois módulos, ' +
+              'a peça vai para o kit. Prefixo = módulo.</p>' +
+              '<table class="gadv"><thead><tr><th>Módulo</th><th>Classes</th></tr></thead><tbody>' +
+              CLASSES_MODULO.map(([m, c]) => '<tr><td><b>' + m + '</b></td><td><code>' + c + '</code></td></tr>').join('') +
+              '</tbody></table>' +
+            '</div>' +
+          '</div>',
+          "LS.adm.shell({ trilha, voltar, miolo })  ·  LS.adm.trilha(mod, ...itens)  ·  LS.adm.ficha({ nome, linha, selo, acoes, prog, etapas, historico })  ·  " +
+          "LS.adm.consultar({ titulo, topo, link, rotulo, opcoes, confirmar, detalhe, aoRegistrar })  ·  LS.adm.destino({ nome, detalhe, rota })  ·  " +
+          "LS.adm.mensagensPadrao({ itens, sel, previa })  ·  LS.adm.resumoCadastro(API)  ·  LS.adm.tag(txt, tipo)"),
+
+        sec('pecas-modulos', 'Peças dos módulos · componentes do kit usados dentro dos cadastros',
+          'Peças que já existem no kit (styles/kit/componentes/ e lib/kit/) e são usadas pelos módulos, mas não tinham amostra aqui. ' +
+          'As que têm função no kit usam a própria função; as demais repetem a marcação do módulo indicado, com dados fictícios.',
+          '<div class="vt-pecas">' +
+            '<div class="vt-peca"><small>Mensagem do fundador (coração) · LS.ui.coracao · coracao.css · usada após a aprovação</small>' +
+              '<div class="vt-centro vt-fundo-modal">' + UI.coracaoHTML({ titulo: 'Parabéns, *Pessoa de Exemplo*!', texto: 'Seu cadastro foi aprovado.\nAgora você faz parte da Rede Love Sale.', codigo: 'LS-0000', inerte: true }) + '</div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Escolha depois do coração · LS.ui.escolha · .lsmsg + .esc-op</small>' +
+              '<div class="vt-centro">' + UI.escolhaHTML({ opcoes: ['Quero completar meu perfil agora', 'Prefiro completar depois'], codigo: 'LS-0000', inerte: true }) + '</div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Navegação e menu de acompanhamento do usuário · LS.ui.navUsuario · LS.ui.menuAcompanhamento · LS.ui.itemNotificacoes</small>' +
+              '<div class="vt-linha">' + UI.navUsuario([{ act: 'vt-exemplo', txt: 'Meu cadastro', on: true }, { act: 'vt-exemplo', txt: 'Mensagens' }]) +
+                UI.menuAcompanhamento({ nome: 'Pessoa de Exemplo', papel: 'Parceiro · EXE-0001', naoLidas: 2, rota: 'acompanhar' }) + '</div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Área de trabalho mínima · LS.ui.areaMinima (a área real é de outra equipe)</small>' +
+              semMain(UI.areaMinima({ usuario: 'Pessoa de Exemplo', cargo: 'Corretor' })) +
+            '</div>' +
+            '<div class="vt-peca"><small>Links de convite (?ref=CÓDIGO) · LS.ui.linksConvite · só os módulos que o código pode convidar</small>' +
+              UI.linksConvite('LID-0001') +
+            '</div>' +
+            '<div class="vt-peca"><small>Matriz de escolhas e notas · escolhas.css (.esc-tab, .esc-nota) · Líderes de Vendas</small>' +
+              '<div class="esc-wrap"><table class="esc-tab"><thead><tr><th>Especialidade</th><th>Detalhe</th><th class="esc-col">Conheço</th><th class="esc-col">Preferida</th></tr></thead><tbody>' +
+                '<tr class="on"><td><b>Apartamentos</b></td><td><small>Venda</small></td><td><label class="esc-ck"><input type="checkbox" checked tabindex="-1"></label></td><td><label class="esc-ck"><input type="checkbox" checked tabindex="-1"></label></td></tr>' +
+                '<tr><td><b>Casas</b></td><td><small>Venda</small></td><td><label class="esc-ck"><input type="checkbox" tabindex="-1"></label></td><td><label class="esc-ck"><input type="checkbox" tabindex="-1"></label></td></tr>' +
+              '</tbody></table></div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Galeria do portfólio · galeria.css (.pf-box, .pf-galeria, .pf-drop) · Fotógrafos</small>' +
+              '<div class="pf-box"><span class="pf-contagem">2 de 20 fotos</span><div class="pf-galeria">' +
+                ['landing-house.png', 'hero-background.png'].map(a => '<div class="pf-galeria-item"><button type="button" class="pf-thumb" tabindex="-1"><img src="' + LS.asset(a) + '" alt="Foto de exemplo"></button><small>' + a + '</small><button type="button" class="pf-remove" tabindex="-1" aria-label="Remover">×</button></div>').join('') +
+              '</div></div>' +
+              '<div class="pf-drop" style="margin-top:10px"><strong>Arraste e solte suas fotos aqui</strong><span>ou selecione arquivos do computador · JPG, PNG, WEBP ou GIF</span></div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Tabela de preços · precos.css (.fot-precos) · Fotógrafos</small>' +
+              '<div class="fot-precos-wrap"><table class="fot-precos"><thead><tr><th>Categoria do imóvel</th><th>Fotos</th><th>Vídeo</th></tr></thead><tbody>' +
+                '<tr><td>Apartamento</td><td>' + LS.exemplos.moeda + '</td><td>' + LS.exemplos.moeda + '</td></tr>' +
+                '<tr><td>Casa</td><td>' + LS.exemplos.moeda + '</td><td>' + LS.exemplos.moeda + '</td></tr>' +
+              '</tbody></table></div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Contrato / termo · documentos.css (.contrato-fot-aviso, .contrato-fot-papel) · Fotógrafos e Correspondentes</small>' +
+              '<div class="contrato-fot-aviso">Modelo para demonstração: valores entre colchetes ainda precisam de revisão jurídica.</div>' +
+              '<article class="contrato-fot-papel"><header><img src="' + LS.asset('logo-h.png') + '" alt="Love Sale"><h2>Termo de exemplo</h2><small>Versão de exemplo</small></header>' +
+                '<p>Pelo presente termo, a <strong>[RAZÃO SOCIAL]</strong> e <strong>Pessoa de Exemplo</strong> combinam as condições abaixo.</p>' +
+                '<p><strong>1. OBJETO.</strong> Texto da cláusula de exemplo.</p></article>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Bairros de atuação (lista livre, até 5) · Corretores (components/dashboard/corretores/campos.js)</small>' +
+              '<p class="mp">Diferente do campo de chips do kit (opções fixas): a pessoa digita o bairro, clica em + ADICIONAR e cada bairro vira um chip ' +
+              'com ✕. "Todos os bairros" limpa a lista. O 6º bairro é bloqueado com aviso. Se outro módulo precisar de lista livre, esta peça deve ir para o kit.</p>' +
+              '<div class="chips"><button type="button" class="chip on" tabindex="-1">Gonzaga ✕</button><button type="button" class="chip on" tabindex="-1">Boqueirão ✕</button>' +
+              '<button type="button" class="chip todas" tabindex="-1">Todos os bairros</button></div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Histórico do cadastro na ficha da ADM · grade.css (.hist)</small>' +
+              '<ul class="hist"><li><b>10/12/2026 09:12</b> · Cadastro enviado</li><li><b>10/12/2026 10:40</b> · ADM: documentos conferidos</li><li><b>10/12/2026 11:05</b> · ADM: cadastro aprovado</li></ul>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Campos especiais · formulario.css (.valor-calculado, .campos.linha-repetivel) · Locatários</small>' +
+              '<div class="campo"><div class="rot">Renda total (calculada)</div><div class="valor-calculado"><b>' + LS.exemplos.moeda + '</b></div></div>' +
+              '<div class="campos linha-repetivel" style="margin-top:10px"><label class="campo"><div class="rot">Nome</div><input class="inp ok" tabindex="-1" placeholder="Pessoa de Exemplo"></label>' +
+                '<label class="campo"><div class="rot">Parentesco</div><input class="inp ok" tabindex="-1" placeholder="Filho(a)"></label>' +
+                '<label class="campo"><div class="rot">Idade</div><input class="inp ok" tabindex="-1" placeholder="0"></label>' +
+                '<button class="mini" type="button" tabindex="-1">Remover</button></div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Cabeçalho padrão · LS.ui.topo() · todas as telas</small>' +
+              '<header class="topo" style="position:static"><div class="faixa"></div><div class="topo-in">' +
+                '<div class="topo-marca"><img class="logo" src="' + LS.asset('logo-h.png') + '" alt="Love Sale"></div>' +
+                '<div class="sep"></div>' +
+                '<div class="tit"><h1>Título da página</h1><div class="trilha">Rede Love Sale · Trilha da página</div></div>' +
+                '<div class="sobre"><button class="heart" type="button" tabindex="-1" aria-label="Tutorial do módulo">' +
+                  LS.icones.coracao +
+                '</button><small>Tutorial do módulo</small></div>' +
+              '</div></header>' +
+              '<div class="topo-voltar-linha"><a class="topo-voltar" href="#" onclick="return false">' +
+                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>Voltar</a></div>' +
+            '</div>' +
+          '</div>',
+          "LS.ui.topo({ titulo, trilha, voltar, tutorial })  ·  LS.ui.coracao({ titulo, texto, codigo, depois })  ·  LS.ui.escolha({ opcoes, codigo, fn })  ·  LS.ui.navUsuario(itens)  ·  " +
+          "LS.ui.menuAcompanhamento({ nome, papel, naoLidas, rota })  ·  LS.ui.areaMinima({ usuario, cargo })  ·  LS.ui.linksConvite(codigo)"),
+
+        sec('media-kit', 'Media Kit · imagens, logos, ícones e animações da marca (public/assets/)',
+          'Todo arquivo de mídia do portal fica em public/assets/. Use pelo caminho ou por LS.asset(\'arquivo\'), que já resolve o ../ certo. ' +
+          'Nunca embuta a mídia em base64 no HTML (regra do AGENTS.md). Logos e cores da marca não se alteram; os ícones das redes sociais são os logos oficiais.',
+          '<div class="vt-media">' + MEDIA.map(midia).join('') + '</div>',
+          "<img src=\"' + LS.asset('logo-h.png') + '\" alt=\"Love Sale\">   ·   caminho: public/assets/<arquivo>"),
+
+        sec('sem-uso', 'Classes do kit sem uso atual',
+          'Definidas em styles/kit/componentes/ e catalogadas aqui, mas nenhum módulo as usa hoje (10/12/2026). Antes de usar ou remover, confirme com o Roberto.',
+          '<div class="vt-pecas">' +
+            '<div class="vt-peca"><small>Caixas de aviso · cartoes.css (.aviso.azulbox, .okbox, .errbox)</small>' +
+              '<div class="vt-linha" style="align-items:stretch"><div class="aviso azulbox">Aviso azul (.aviso.azulbox)</div><div class="okbox">Tudo certo (.okbox)</div><div class="errbox">Algo deu errado (.errbox)</div></div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Contadores coloridos e etiqueta cheia · selos.css (.contadores, .c-amarelo … .c-cinza, .tagm)</small>' +
+              '<div class="contadores">' + [['c-amarelo', 'Pendentes', 4], ['c-azul', 'Em análise', 2], ['c-verde', 'Aprovados', 7], ['c-vermelho', 'Recusados', 1], ['c-cinza', 'Arquivados', 0]]
+                .map(([c, t, n]) => '<span class="' + c + '">' + t + ': <b>' + n + '</b></span>').join('') + ' <span class="tagm">NOVO</span></div>' +
+            '</div>' +
+          '</div>',
+          '.aviso.azulbox  ·  .okbox  ·  .errbox  ·  .contadores  ·  .c-amarelo / .c-azul / .c-verde / .c-vermelho / .c-cinza  ·  .tagm')
+      ];
+
+      // ---------- páginas próprias: grade de botões e MENU ADM ----------
+      const guiaGrade = '<section class="vt-sec" id="guia-botoes-grid"><h2>Como implementar o GRID no módulo</h2>' +
+        '<p>O GRID é o mesmo em todos os módulos. O módulo declara as colunas, as ações e as regras; o desenho, a ordem, ' +
+        'o agrupamento do <b>Mais...</b> e o clique são do kit. Não copie CSS nem crie um botão novo para uma ação do GRID. ' +
+        'No código, a função continua se chamando <b>ADM.grade</b> e o atalho <b>LS.ui.gbGrade</b> por compatibilidade.</p>' +
+        '<div class="vt-pecas">' +
+          passo(1, 'Regras no módulo', 'Em <b>lib/api/&lt;modulo&gt;.js</b>, crie a API com LS.criarApi e coloque as regras em API.acoes. ' +
+            'Cada ação valida o registro e devolve { ok: true } ou { erro: "motivo" }.',
+            "const B = LS.criarApi({ ns: 'ls-meumodulo-v1', prefixo: 'MEU', semente });\n" +
+            "const acoes = {\n  aprovar(id) { /* valida e grava */ return { ok: true }; }\n};") +
+          passo(2, 'Botões na ordem do fluxo', 'Em <b>dashboard-adm/modulos/&lt;modulo&gt;.js</b>, monte a linha de ações com ' +
+            '<b>ADM.gbGrade</b> (alias de LS.ui.gbGrade), sempre na mesma ordem em todas as linhas. ' +
+            '<b>prim: true</b> marca a ação principal; <b>feito: true</b> pinta a ação já concluída em azul médio; ' +
+            '<b>motivo</b> mantém o botão com aparência normal e explica o bloqueio no clique.',
+            "ADM.gbGrade({ ico: '📂', txt: 'Abrir', act: 'meu-abrir', id: r.id, prim: true })\n" +
+            "ADM.gbGrade({ ico: '✅', txt: 'Aprovar', act: 'meu-aprovar', id: r.id, motivo: API.motivo(r) })") +
+          passo(3, 'A linha e o GRID', 'Monte as linhas com ADM.codNome, UI.cel e UI.selo e entregue tudo para ' +
+            '<b>ADM.grade</b>. A busca, as abas, a tabela e o botão Mais... já vêm prontos.',
+            "ADM.grade({\n  titulo: 'Cadastros de exemplo · Meu módulo',\n  abas, colunas,\n" +
+            "  linhas: registros.map(r => linha(r))\n});") +
+          passo(4, 'Mais... é automático', 'Cada célula de ações usa a classe <b>.g-acoes</b>. O LS.render chama ' +
+            'agruparAcoes() e move o que não couber para o botão amarelo Mais..., com a contagem. Não chame nada à mão.',
+            '<td class="acoes"><div class="g-acoes">' + '…botões…' + '</div></td>') +
+          passo(5, 'Registre e confira', 'Inclua o módulo em <b>lib/modulos.js</b> e rode <b>npm run modulos:adm</b> para ' +
+            'sincronizar os scripts da ADM. Abra a ADM, entre no módulo e confira as três abas e a ficha.',
+            'npm run modulos:adm') +
+        '</div></section>';
+
+      const guiaAdm = '<section class="vt-sec" id="guia-menu-adm"><h2>Como implementar o módulo na ADM</h2>' +
+        '<p>O MENU ADM nasce do catálogo de módulos e do registro de cada módulo em <b>dashboard-adm/modulos/</b>. ' +
+        'O quadro, o sino, as rotas e os botões são montados pelo kit; o módulo só declara os dados e as ações.</p>' +
+        '<div class="vt-pecas">' +
+          passo(1, 'Cadastre o módulo', 'Em <b>lib/modulos.js</b>, informe código, nome, sigla e namespace. ' +
+            'O namespace é a chave do localStorage e do Blob; scripts lista os arquivos extras do módulo.',
+            "{ codigo: 'meumodulo', nome: 'Meu módulo', sigla: 'MEU', ns: 'ls-meumodulo-v1', scripts: ['campos'] }") +
+          passo(2, 'Crie a visão da ADM', 'Em <b>dashboard-adm/modulos/&lt;modulo&gt;.js</b>, registre o módulo com ' +
+            '<b>ADM.registrar</b>. O registro leva o ícone do quadro, o lembrete de pendências, a busca de ficha e as rotas.',
+            "ADM.registrar({\n  ...MOD, icone: 'balanca',\n  rotas(rota) {\n" +
+            "    if (!rota) return ['meu-grid', 'ADM · Meu módulo', grade('')];\n" +
+            "    if (rota === 'pendentes') return ['meu-grid', 'ADM · Meu módulo', grade('pendentes')];\n" +
+            "  }\n});") +
+          passo(3, 'Monte o GRID e os botões', 'O GRID usa <b>ADM.grade</b> e os botões usam <b>ADM.gbGrade</b>, ' +
+            'com a mesma ordem do fluxo em todas as linhas. Use <b>ADM.shell</b> para a moldura, a trilha e o menu da conta.',
+            "ADM.gbGrade({ ico: '📂', txt: 'Abrir', act: 'meu-abrir', id: r.id, prim: true })\n" +
+            "ADM.gbGrade({ ico: '📑', txt: 'Conferir docs', act: 'meu-docs', id: r.id, feito: true })") +
+          passo(4, 'Ligue o clique à regra', 'Registre o clique com <b>LS.acao</b> e chame a ação da API. Depois de ' +
+            'gravar, redesenhe com LS.render() ou navegue com LS.ir(). Nada de regra dentro do HTML.',
+            "LS.acao('meu-aprovar', el => {\n  const ret = API.acoes.aprovar(el.dataset.id);\n" +
+            "  if (ret.erro) return LS.toast(ret.erro);\n  LS.render();\n});") +
+          passo(5, 'Quadro e ícones', 'O quadro no menu usa a chave <b>icone</b> no mapa ADM.emojisQuadro ' +
+            '(dashboard-adm/componentes-adm.js). Os emojis mudam conforme o aparelho; para um desenho fixo, seria preciso trocar por imagens.',
+            "icone: 'balanca'   ·   ADM.emojisQuadro.balanca") +
+          passo(6, 'Rode o catálogo e teste', 'Rode <b>npm run modulos:adm</b>, abra a ADM e confira o quadro, as abas, ' +
+            'a ficha, as mensagens e o botão Mais... com dados fictícios.',
+            'npm run modulos:adm') +
+        '</div></section>';
+
+      const guiaSenhas = sec('guia-login', 'Sistema de senhas',
+        'O portal usa o Login padrão do Diego. O guia reúne as prévias, a implementação da sessão e os passos para liberar o Google.',
+        '<a class="btn azul" href="index.html?secao=login-padrao">Ver guia Login padrão</a>');
+
+      // ---------- acessos do portal, no topo da página (fora do catálogo de peças) ----------
+      // Cada item tem título, descrição e o botão do recurso.
+      const acesso = (titulo, descricao, botao) => '<article class="vt-acesso">' +
+        '<b>' + titulo + '</b><p>' + descricao + '</p>' + botao + '</article>';
+      const planilhaApi = 'https://docs.google.com/spreadsheets/d/10uZoGqtyPYNFD2gToWxZHpwzJUeY4zasH3IFKSxogPg/edit?usp=sharing';
+      const planilhaEntrega = 'https://docs.google.com/spreadsheets/d/1MvS0mB2wkLh2XLWcb0vmXfkimbDJYmkPRh163QhMVhQ/edit?gid=0#gid=0';
+      const docContratos = 'https://docs.google.com/document/d/1WKbJSQTWL_f2uTLP7OB_nmmu_4yi37jT36MZUF4jZkA/edit?tab=t.0';
+      const planilhaContratos = 'https://docs.google.com/spreadsheets/d/1frLrp7-SeU-zKPjOAf3JgOA_o5ix7a4l-mewvS7To7s/edit?gid=0#gid=0';
+      const acessos = [
+        sec('servicos', 'Acessos do portal',
+          '',
+          '<div class="vt-acessos sep-topo">' +
+            acesso('Entrega do módulo pronto', 'Fazer uma cópia desse checklist e enviar ao Armando.',
+              '<a class="btn azul" href="' + planilhaEntrega + '" target="_blank" rel="noopener">Entrega do módulo pronto</a>') +
+            acesso('Guia rápido para novos devs', 'Do protótipo na Vercel à implementação e revisão no repositório principal.',
+              '<a class="btn azul" href="guia-rapido-devs.html">Guia rápido para novos devs</a>') +
+            acesso('Mensagem padrão', 'Modelo de mensagem aprovado para falar com o candidato.',
+              '<a class="btn azul" href="https://docs.google.com/document/d/1N1pqr41v_D1At62TIvBh4V2r7B9eidccqlE9xCOdvE0/edit?usp=sharing" ' +
+              'target="_blank" rel="noopener">Mensagem padrão</a>') +
+            acesso('Termos de aceitação', 'Checklist de aceite e liberação de pagamento dos programadores contratados.',
+              '<a class="btn azul" href="termos-aceitacao.html">Termos de aceitação</a>') +
+            acesso('Módulo de contratos digitais', 'Documento do módulo de contratos digitais.',
+              '<a class="btn azul" href="' + docContratos + '" target="_blank" rel="noopener">Módulo de contratos digitais</a>') +
+            acesso('Contratos digitáveis', 'Planilha da versão digitável dos contratos.',
+              '<a class="btn azul" href="' + planilhaContratos + '" target="_blank" rel="noopener">Contratos digitáveis</a>') +
+            acesso('Backend', 'Documentação técnica do backend do portal.',
+              '<a class="btn azul" href="https://docs.google.com/document/d/1u30Spzk7X5gdcRektTvtR39OFOTx3LpP9fbQ-xsc1AQ/edit?usp=sharing" ' +
+              'target="_blank" rel="noopener">Backend</a>') +
+            acesso('Botões do GRID', 'Como implementar o GRID de ações no módulo, com a peça e o exemplo de uso.',
+              '<a class="btn azul" href="index.html?secao=grade">Botões do GRID</a>') +
+            acesso('MENU ADM', 'Como registrar o módulo e montar o quadro e os botões da ADM.',
+              '<a class="btn azul" href="index.html?secao=adm">MENU ADM</a>') +
+            acesso('Controle APIs', 'Planilha de controle das APIs do portal.',
+              '<a class="btn azul" href="' + planilhaApi + '" target="_blank" rel="noopener">Controle APIs</a>') +
+            acesso('Login padrão', 'Guia de implementação do login padrão do Diego Sampaio.',
+              '<a class="btn azul" href="index.html?secao=login-padrao">Login padrão</a>') +
+          '</div>',
+          '<a class="btn azul" href="URL" target="_blank" rel="noopener">Recurso</a>'),
+
+        sec('senhas', 'Sistema de senhas',
+          'Resumo da sessão do portal, com acesso ao guia Login padrão.',
+          '<div class="vt-acessos">' +
+            acesso('Sistema de senhas', 'Sessão do portal e configuração do Google.',
+              '<a class="btn azul" href="index.html?secao=senhas">Sistema de senhas</a>') +
+          '</div>',
+          '<a class="btn azul" href="index.html?secao=senhas">Sistema de senhas</a>')
+      ];
+
+      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao'];
+      const secoesRaiz = secoes.filter(secao => !naPaginaPropria.some(id => secao.includes('id="' + id + '"')));
+      if (secaoValida) {
+        // Botões do GRID leva também o Popover Mais ações (botão Mais... das linhas do GRID).
+        const alvos = {
+          grade: ['grade-unica', 'mais-acoes'],
+          adm: ['adm'],
+          senhas: [],
+          'login-padrao': ['login-padrao']
+        }[secaoPedida];
+        const guiaSecao = { grade: guiaGrade, adm: guiaAdm, senhas: guiaSenhas }[secaoPedida] || '';
+        const conteudo = alvos.map(alvo => secoes.find(secao => secao.includes('id="' + alvo + '"')) || '').join('');
+        return '<div class="principal cheia">' + topo + '<div class="vt">' + guiaSecao + conteudo + '</div></div>';
+      }
+      return '<div class="principal cheia">' + topo + '<div class="vt">' + acessos.join('') + comoUsar + guia + secoesRaiz.join('') + '</div></div>';
+    }
+
+    LS.app = {
+      tela: () => ({ id: 'kit', nome: 'Design Kit' }),
+      render: pagina
+    };
+
+    // A amostra da Home não pode ter rolagem própria: o iframe assume a altura do conteúdo.
+    const ajustarFrames = () => {
+      document.querySelectorAll('iframe.vt-frame').forEach(frame => {
+        const medir = () => {
+          try {
+            const doc = frame.contentDocument;
+            if (doc?.body) frame.style.height = doc.documentElement.scrollHeight + 'px';
+          } catch (e) { /* iframe de outra origem: mantém a altura mínima */ }
+        };
+        // Fonte e imagens terminam de carregar depois do load: a altura acompanha o conteúdo.
+        const observar = () => {
+          medir();
+          try {
+            if (frame.contentDocument?.body && !frame._lsObservador) {
+              frame._lsObservador = new ResizeObserver(medir);
+              frame._lsObservador.observe(frame.contentDocument.body);
+            }
+          } catch (e) { /* sem acesso ao documento: fica a medida do load */ }
+        };
+        frame.addEventListener('load', observar);
+        if (frame.contentDocument?.readyState === 'complete') observar();
+      });
+    };
+    window.addEventListener('ls:render', () => setTimeout(ajustarFrames, 60));
+    window.addEventListener('resize', ajustarFrames);
+    document.addEventListener('DOMContentLoaded', LS.render);
+  })();
+  </script>
+</body>
+</html>

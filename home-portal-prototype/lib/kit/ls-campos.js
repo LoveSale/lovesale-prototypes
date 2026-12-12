@@ -1,0 +1,705 @@
+/* Love Sale · Design Kit · campos do formulário (ls-campos.js)
+   Um campo é descrito por um objeto e o kit desenha sempre o mesmo HTML:
+     { id, l (rótulo), tipo, req (padrão: true), span (1 a 3), se: d => mostrar?, ph, mask, opcoes, max, exclusivo, travado, dica }
+   Tipos: texto · email · senha · area · select · chips (1 opção) · multi (várias) · bool (Sim/Não) · aceite (1 caixa) · checks (lista de caixas) · upload · info
+   Máscaras (mask): cpf · cnpj · doc (CPF ou CNPJ conforme d.tipo_pessoa) · cep · tel · data · moeda · num
+   O exemplo de preenchimento (placeholder) sai da máscara: 000.000.000-00, (00) 00000-0000…
+   Erro: contorno vermelho de 1 px no campo e mensagem curta abaixo (regra de regrasimportantes.md). */
+(() => {
+  'use strict';
+  const LS = window.LS,
+    esc = LS.esc;
+  const C = (LS.campos = {});
+  let aberto = null; // lista (dd) aberta
+  const arquivos = {}; // arquivos anexados nesta sessão (prévia); no sistema real vão para a API
+
+  C.visivel = (f, d) => !f.se || f.se(d);
+  // opções que dependem de outra resposta (ex.: cidades do estado escolhido): opcoesDe: d => [...]
+  C.ops = (f, d) => (f.tipo === 'bool' ? ['Sim', 'Não'] : f.opcoesDe ? f.opcoesDe(d || {}) : f.opcoes || []);
+  // campo travado: true, ou uma função d => bool (ex.: favorecido igual ao cadastro básico até a pessoa pedir para editar)
+  C.travado = (f, d) => (typeof f.travado === 'function' ? !!f.travado(d || {}) : !!f.travado);
+  // Tipos próprios de um módulo (ex.: tabela de preços dos Fotógrafos). O módulo registra:
+  //   LS.campos.tipos.<tipo> = { html(f, d, erros), valor(f, v, d) → texto do resumo, validar(f, d) → mensagem de erro ou '' }
+  C.tipos = {};
+  C.obrig = f => f.req !== false && !['info'].includes(f.tipo);
+  C.mascaraDe = (f, d) => (typeof f.mask === 'function' ? f.mask(d) : f.mask === 'doc' ? (/CNPJ/.test(d.tipo_pessoa || '') ? 'cnpj' : 'cpf') : f.mask);
+  C.exemplo = (f, d) => (f.ph != null ? f.ph : LS.exemplos[C.mascaraDe(f, d)] || (f.tipo === 'email' ? LS.exemplos.email : ''));
+
+  const rot = (f, extra = '', travado = false) =>
+    '<div class="rot">' + esc(f.l) + (C.obrig(f) && !travado ? ' <span class="ast">*</span>' : '') + extra + '</div>';
+  const erroHTML = msg => (msg ? '<div class="erro">' + esc(msg) + '</div>' : '');
+  const dicaHTML = f => (f.dica ? '<small class="up-dica">' + esc(f.dica) + '</small>' : '');
+  const estilo = f => ' style="grid-column: span ' + (f.span || 1) + '"';
+  const classeInp = (v, err) => 'inp ' + (err ? 'err' : LS.vazio(v) ? 'vazio' : 'ok');
+
+  C.html = (f, d, erros = {}) => {
+    if (!C.visivel(f, d)) return '';
+    if (typeof f.span === 'function') f = { ...f, span: f.span(d) };
+    if (C.tipos[f.tipo]) return C.tipos[f.tipo].html(f, d, erros);
+    const v = d[f.id],
+      err = erros[f.id],
+      cls = 'campo' + (err ? ' tem-erro' : '');
+    switch (f.tipo) {
+      case 'info':
+        return (
+          '<div class="campo"' +
+          estilo(f) +
+          '>' +
+          (f.l ? '<div class="rot">' + esc(f.l) + '</div>' : '') +
+          (f.html || '<div class="aviso">' + esc(f.texto || '') + '</div>') +
+          '</div>'
+        );
+      case 'area':
+        return (
+          '<label class="' +
+          cls +
+          '"' +
+          estilo(f) +
+          '>' +
+          rot(f) +
+          '<textarea class="' +
+          classeInp(v, err) +
+          '" data-f="' +
+          f.id +
+          '" rows="' +
+          (f.linhas || 3) +
+          '" placeholder="' +
+          esc(f.ph || '') +
+          '">' +
+          esc(v || '') +
+          '</textarea>' +
+          dicaHTML(f) +
+          erroHTML(err) +
+          '</label>'
+        );
+      case 'select': {
+        const on = aberto === f.id;
+        return (
+          '<div class="' +
+          cls +
+          '"' +
+          estilo(f) +
+          '>' +
+          rot(f) +
+          '<div class="dd' +
+          (on ? ' aberto' : '') +
+          '"><button type="button" class="inp dd-btn ' +
+          (LS.vazio(v) ? 'vazio' : 'ok') +
+          '" data-act="dd" data-f="' +
+          f.id +
+          '" aria-haspopup="listbox" aria-expanded="' +
+          on +
+          '"><span>' +
+          esc(v || 'Selecione') +
+          '</span><span class="dd-seta" aria-hidden="true">▾</span></button>' +
+          (on
+            ? '<ul class="dd-lista" role="listbox" aria-label="' +
+              esc(f.l) +
+              '">' +
+              C.ops(f, d)
+                .map(
+                  o =>
+                    '<li><button type="button" role="option" aria-selected="' +
+                    (o === v) +
+                    '" class="' +
+                    (o === v ? 'on' : '') +
+                    '" data-act="dd-op" data-f="' +
+                    f.id +
+                    '" data-v="' +
+                    esc(o) +
+                    '">' +
+                    esc(f.rotulo ? f.rotulo(o) : o) +
+                    '</button></li>'
+                )
+                .join('') +
+              '</ul>'
+            : '') +
+          '</div>' +
+          erroHTML(err) +
+          '</div>'
+        );
+      }
+      case 'chips':
+      case 'bool':
+      case 'multi': {
+        const ops = C.ops(f, d);
+        const sel = f.tipo === 'multi' ? v || [] : [v];
+        const cont = f.tipo === 'multi' && f.max ? ' <span class="cont">' + sel.length + ' de ' + f.max + '</span>' : '';
+        const todasOn = f.todas && sel.length === ops.length;
+        const todasBt = f.todas
+          ? '<button type="button" class="chip todas ' + (todasOn ? 'on' : '') + '" data-act="chip-todas" data-f="' + f.id + '">' + esc(f.todas) + '</button>'
+          : '';
+        return (
+          '<div class="' +
+          cls +
+          '"' +
+          estilo(f) +
+          '>' +
+          rot(f, f.todas && todasOn ? ' <span class="cont">' + esc(f.todas) + '</span>' : cont) +
+          '<div class="chips">' +
+          todasBt +
+          ops
+            .map(
+              o =>
+                '<button type="button" class="chip ' +
+                (sel.includes(o) && !(f.todas && sel.length === ops.length) ? 'on' : '') +
+                '" data-act="chip" data-f="' +
+                f.id +
+                '" data-v="' +
+                esc(o) +
+                '">' +
+                esc(o) +
+                '</button>'
+            )
+            .join('') +
+          '</div>' +
+          dicaHTML(f) +
+          erroHTML(err) +
+          '</div>'
+        );
+      }
+      case 'aceite':
+        return (
+          '<div class="' +
+          cls +
+          '"' +
+          estilo(f) +
+          '><div class="checks um"><label class="ck"><input type="checkbox" data-f="' +
+          f.id +
+          '"' +
+          (v ? ' checked' : '') +
+          '> <span>' +
+          (f.html || esc(f.l)) +
+          (C.obrig(f) ? ' <span class="ast">*</span>' : '') +
+          '</span></label></div>' +
+          erroHTML(err) +
+          '</div>'
+        );
+      case 'checks': {
+        const sel = v || [];
+        return (
+          '<div class="' +
+          cls +
+          '"' +
+          estilo(f) +
+          '>' +
+          rot(f) +
+          '<div class="checks" style="grid-template-columns: repeat(' +
+          (f.colunas || 1) +
+          ', minmax(0,1fr))">' +
+          (f.opcoes || [])
+            .map(
+              o =>
+                '<label class="ck"><input type="checkbox" data-f="' +
+                f.id +
+                '" data-v="' +
+                esc(o) +
+                '"' +
+                (sel.includes(o) ? ' checked' : '') +
+                '> <span>' +
+                ((f.htmlOpcoes && f.htmlOpcoes[o]) || esc(o)) +
+                '</span></label>'
+            )
+            .join('') +
+          '</div>' +
+          erroHTML(err) +
+          '</div>'
+        );
+      }
+      case 'upload': {
+        const linha = v
+          ? '<span class="arq ok" title="' +
+            esc(v) +
+            '">📄 ' +
+            esc(v) +
+            '</span><button type="button" class="mini up-ver" data-act="up-ver" data-f="' +
+            f.id +
+            '">👁 Ver</button><span class="up-enviado">✓ Enviado</span><button type="button" class="mini up-remover" data-act="up-remover" data-f="' +
+            f.id +
+            '">Remover</button>'
+          : '<span class="arq">Nenhum arquivo</span><button type="button" class="mini" data-act="up-anexar" data-f="' +
+            f.id +
+            '">Anexar</button>' +
+            (f.camera ? '<button type="button" class="mini" data-act="up-fotografar" data-f="' + f.id + '">Fotografar</button>' : '');
+        return (
+          '<div class="' +
+          cls +
+          ' campo-up ' +
+          (v ? 'enviado' : '') +
+          '"' +
+          estilo(f) +
+          '>' +
+          rot(f) +
+          '<div class="up">' +
+          linha +
+          '</div>' +
+          dicaHTML(f) +
+          erroHTML(err) +
+          '</div>'
+        );
+      }
+      default: {
+        if (C.travado(f, d))
+          return (
+            '<div class="campo trav"' +
+            estilo(f) +
+            '>' +
+            rot(f, '', true) +
+            '<div class="inp-trav' +
+            (f.semQuebra ? ' sem-quebra' : '') +
+            '" title="Este dado vem do cadastro básico">' +
+            esc(v || '—') +
+            '</div>' +
+            (f.dica ? dicaHTML(f) : '') +
+            '</div>'
+          );
+        const tipo = f.tipo === 'senha' ? 'password' : f.tipo === 'email' ? 'email' : 'text';
+        const modo = ['cpf', 'cnpj', 'rg', 'creci', 'doc', 'cep', 'tel', 'data', 'num', 'moeda'].includes(f.mask) ? ' inputmode="numeric"' : '';
+        return (
+          '<label class="' +
+          cls +
+          '"' +
+          estilo(f) +
+          '>' +
+          rot(f) +
+          '<input class="' +
+          classeInp(v, err) +
+          '" data-f="' +
+          f.id +
+          '" type="' +
+          tipo +
+          '" value="' +
+          esc(v || '') +
+          '" placeholder="' +
+          esc(C.exemplo(f, d)) +
+          '" autocomplete="off"' +
+          modo +
+          '>' +
+          dicaHTML(f) +
+          erroHTML(err) +
+          '</label>'
+        );
+      }
+    }
+  };
+
+  // Seção do formulário: título em vermelho (PARTE n · …), descrição curta no imperativo e grade de 3 colunas.
+  C.secao = (s, d, erros) => {
+    const campos = s.campos.filter(f => C.visivel(f, d));
+    if (!campos.length) return '';
+    return (
+      '<section class="secao' +
+      (s.sugestao ? ' sug' : '') +
+      '"><div class="sec-t">' +
+      esc(s.titulo) +
+      '</div>' +
+      (s.sub ? '<div class="sec-sub">' + esc(s.sub) + '</div>' : '') +
+      '<div class="campos tres">' +
+      campos.map(f => C.html(f, d, erros)).join('') +
+      '</div></section>'
+    );
+  };
+  // A numeração das partes acompanha apenas as seções visíveis.
+  C.secoesVisiveis = (secoes, d, filtro = f => C.visivel(f, d)) =>
+    secoes
+      .filter(s => s.campos.some(filtro))
+      .map((s, i) => ({ ...s, titulo: /^PARTE \d+ · /.test(s.titulo) ? s.titulo.replace(/^PARTE \d+ · /, 'PARTE ' + (i + 1) + ' · ') : s.titulo }));
+
+  // ---------- validação padrão ----------
+  // extra(f, v, d) → mensagem de erro própria do módulo (ex.: documento já cadastrado).
+  C.validar = (campos, d, extra) => {
+    const e = {};
+    for (const f of campos) {
+      if (!C.visivel(f, d) || f.tipo === 'info' || C.travado(f, d)) continue;
+      if (C.tipos[f.tipo]) {
+        const x = C.tipos[f.tipo].validar ? C.tipos[f.tipo].validar(f, d) : '';
+        if (x) e[f.id] = x;
+        continue;
+      }
+      const v = d[f.id];
+      if (LS.vazio(v)) {
+        if (C.obrig(f))
+          e[f.id] =
+            f.tipo === 'upload'
+              ? 'Anexe o arquivo.'
+              : f.tipo === 'aceite'
+                ? 'Marque para continuar.'
+                : ['chips', 'bool', 'select', 'multi', 'checks'].includes(f.tipo)
+                  ? 'Escolha uma opção.'
+                  : 'Preencha este campo.';
+        continue;
+      }
+      const m = C.mascaraDe(f, d);
+      if (f.tipo === 'email' && !LS.valido.email(v)) e[f.id] = 'E-mail inválido.';
+      else if (m === 'cpf' && !LS.valido.cpf(v)) e[f.id] = 'CPF inválido.';
+      else if (m === 'cnpj' && !LS.valido.cnpj(v)) e[f.id] = 'CNPJ inválido.';
+      else if (m === 'cep' && !LS.valido.cep(v)) e[f.id] = 'CEP incompleto.';
+      else if (m === 'tel' && !LS.valido.tel(v)) e[f.id] = 'Informe um DDD válido e o número completo.';
+      else if (m === 'data' && !LS.valido.data(v)) e[f.id] = 'Data inválida.';
+      else if (f.tipo === 'multi' && f.max && v.length > f.max && !(f.todas && v.length === C.ops(f, d).length)) e[f.id] = 'Escolha no máximo ' + f.max + '.';
+      else if (f.tipo === 'checks' && f.todos && v.length < f.opcoes.length) e[f.id] = 'Marque todas as opções para continuar.';
+      if (!e[f.id] && f.valida) {
+        const x = f.valida(v, d);
+        if (x) e[f.id] = x;
+      } // regra própria do campo (ex.: código de convite)
+      if (!e[f.id] && extra) {
+        const x = extra(f, v, d);
+        if (x) e[f.id] = x;
+      }
+    }
+    return e;
+  };
+
+  // ---------- ligação com a tela ----------
+  // obter() devolve o objeto de dados da etapa aberta; mudou(id, redesenhar) salva e redesenha quando preciso.
+  let obter = () => null,
+    mudou = () => {};
+  C.ligar = (fnObter, fnMudou) => {
+    obter = fnObter;
+    mudou = fnMudou;
+  };
+  const def = id => (C._definicoes || {})[id];
+  C.definir = lista => {
+    C._definicoes = Object.fromEntries(lista.map(f => [f.id, f]));
+  };
+
+  document.addEventListener('input', ev => {
+    const el = ev.target,
+      id = el.dataset && el.dataset.f,
+      d = obter();
+    if (!id || !d || el.type === 'checkbox') return;
+    const f = def(id) || {};
+    const m = C.mascaraDe(f, d);
+    if (m) {
+      const novo = LS.mascara(m, el.value);
+      if (novo !== el.value) el.value = novo;
+    }
+    d[id] = el.value;
+    el.classList.toggle('vazio', !el.value.trim());
+    el.classList.toggle('ok', !!el.value.trim());
+    el.classList.remove('err');
+    const campo = el.closest('.campo');
+    campo?.classList.remove('tem-erro');
+    campo?.querySelector('.erro')?.remove();
+    mudou(id, false);
+  });
+  document.addEventListener('change', ev => {
+    const el = ev.target,
+      id = el.dataset && el.dataset.f,
+      d = obter();
+    if (!id || !d) return;
+    if (el.type === 'checkbox') {
+      if (el.dataset.v) {
+        const s = new Set(d[id] || []);
+        el.checked ? s.add(el.dataset.v) : s.delete(el.dataset.v);
+        d[id] = [...s];
+      } else d[id] = el.checked;
+      mudou(id, true);
+    } else mudou(id, !!(def(id) && def(id).redesenhar));
+  });
+  LS.acao('chip', el => {
+    const d = obter(),
+      f = def(el.dataset.f);
+    if (!d || !f) return;
+    const v = el.dataset.v;
+    if (f.tipo === 'multi') {
+      let s = new Set(d[f.id] || []);
+      if (f.todas && s.size === C.ops(f, d).length) s = new Set([v]);
+      else if (s.has(v)) s.delete(v);
+      else {
+        if (f.exclusivo === v) s = new Set();
+        else if (f.exclusivo) s.delete(f.exclusivo);
+        if (f.max && s.size >= f.max) {
+          LS.toast('Escolha no máximo ' + f.max + '.' + (f.todas ? ' Para todas, use "' + f.todas + '".' : ''));
+          return;
+        }
+        s.add(v);
+      }
+      d[f.id] = [...s];
+    } else d[f.id] = d[f.id] === v && f.req === false ? '' : v;
+    mudou(f.id, true);
+  });
+  LS.acao('chip-todas', el => {
+    const d = obter(),
+      f = def(el.dataset.f);
+    if (!d || !f) return;
+    const ops = C.ops(f, d);
+    d[f.id] = (d[f.id] || []).length === ops.length ? [] : ops.slice();
+    mudou(f.id, true);
+  });
+  LS.acao('dd', el => {
+    aberto = aberto === el.dataset.f ? null : el.dataset.f;
+    mudou(el.dataset.f, true);
+  });
+  LS.acao('dd-op', el => {
+    const d = obter();
+    if (!d) return;
+    d[el.dataset.f] = el.dataset.v;
+    aberto = null;
+    mudou(el.dataset.f, true);
+  });
+  document.addEventListener('click', ev => {
+    if (aberto && !ev.target.closest('.dd')) {
+      aberto = null;
+      mudou(null, true);
+    }
+  });
+
+  // ---------- anexos: pop-up único com prévia, ampliar, cancelar e enviar ----------
+  const TIPOS = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+  C.anexar = ({ nome, fn, camera = false }) => {
+    let arq = null,
+      url = null;
+    const caixa = LS.modal({
+      titulo: 'Anexar documento · ' + nome,
+      largo: true,
+      corpo:
+        '<div class="anexo-corpo"><div class="anexo-drop">' +
+        LS.icones.upload +
+        '<strong>Arraste e solte o arquivo aqui</strong><span>ou escolha um arquivo no seu computador · PDF, JPG ou PNG até 5 MB</span><button type="button" class="btn azul anexo-escolher">Escolher arquivo</button><input class="anexo-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden><input class="anexo-camera" type="file" accept="image/*" capture="environment" hidden></div><div class="anexo-erro" role="alert" hidden></div><div class="anexo-visual" hidden><div class="anexo-nome" aria-live="polite"></div><div class="anexo-preview"></div></div></div>',
+      botoes: [
+        { txt: 'Cancelar', cls: 'verm' },
+        {
+          txt: 'Enviar',
+          cls: 'verde',
+          desligado: true,
+          fn: () => {
+            if (!arq) return false;
+            arquivos[arq.campo] = { nome: arq.file.name, url };
+            return fn(arq.file, caixa);
+          }
+        }
+      ]
+    });
+    const $ = s => caixa.querySelector(s);
+    const enviar = caixa.querySelectorAll('.mpe .btn')[1];
+    const escolher = f => {
+      const erro = $('.anexo-erro');
+      if (!f || !TIPOS.includes(f.type) || f.size > 5 * 1024 * 1024) {
+        erro.hidden = false;
+        erro.textContent = 'Escolha um arquivo PDF, JPG ou PNG de até 5 MB.';
+        return;
+      }
+      erro.hidden = true;
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(f);
+      arq = { file: f, campo: nome };
+      $('.anexo-nome').textContent = f.name;
+      $('.anexo-visual').hidden = false;
+      enviar.disabled = false;
+      $('.anexo-preview').innerHTML =
+        f.type === 'application/pdf' ? '<iframe title="' + esc(f.name) + '" src="' + url + '"></iframe>' : '<img alt="' + esc(f.name) + '" src="' + url + '">';
+      $('.anexo-escolher').textContent = 'Escolher outro arquivo';
+    };
+    $('.anexo-escolher').onclick = () => $('.anexo-input').click();
+    $('.anexo-input').onchange = e => escolher(e.target.files[0]);
+    $('.anexo-camera').onchange = e => escolher(e.target.files[0]);
+    if (camera) setTimeout(() => $('.anexo-camera').click(), 50);
+    const drop = $('.anexo-drop');
+    ['dragenter', 'dragover'].forEach(t =>
+      drop.addEventListener(t, e => {
+        e.preventDefault();
+        drop.classList.add('anexo-arrastando');
+      })
+    );
+    drop.addEventListener('dragleave', () => drop.classList.remove('anexo-arrastando'));
+    drop.addEventListener('drop', e => {
+      e.preventDefault();
+      drop.classList.remove('anexo-arrastando');
+      escolher(e.dataTransfer.files[0]);
+    });
+  };
+  // Documentos fictícios de exemplo (protótipo): cada módulo registra o seu modelo; sem modelo, o kit desenha um genérico.
+  // Peças de desenho dos documentos de exemplo (SVG). Só modelos: sem rosto, nome ou dado real.
+  // Cores: escreva 'cor:<token sem --ls->' (ex.: cor:azul, cor:ilustra-creme); C.desenho.svg troca pelo valor do token.
+  C.desenho = {
+    marca: (y = '50%') =>
+      '<text x="50%" y="' +
+      y +
+      '" text-anchor="middle" font-family="Poppins,Arial" font-size="64" font-weight="800" fill="cor:vermelho" opacity=".13" transform="rotate(-18 480 300)">MODELO · SEM VALOR</text>',
+    silhueta: (x, y, s = 1) =>
+      '<g transform="translate(' +
+      x +
+      ' ' +
+      y +
+      ') scale(' +
+      s +
+      ')"><rect width="120" height="150" rx="8" fill="cor:ilustra-foto"/><circle cx="60" cy="58" r="30" fill="cor:ilustra-silhueta"/><path d="M14 150c4-34 24-52 46-52s42 18 46 52z" fill="cor:ilustra-silhueta"/></g>',
+    linha: (x, y, w, h = 9) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="cor:ilustra-linha"/>',
+    texto: (x, y, t, o = {}) =>
+      '<text x="' +
+      x +
+      '" y="' +
+      y +
+      '" font-family="Poppins,Arial" font-size="' +
+      (o.s || 15) +
+      '" font-weight="' +
+      (o.b ? 700 : 500) +
+      '" fill="' +
+      (o.c || 'cor:texto-forte') +
+      '"' +
+      (o.a ? ' text-anchor="' + o.a + '"' : '') +
+      '>' +
+      t +
+      '</text>',
+    svg: (w, h, corpo) =>
+      'data:image/svg+xml;charset=utf-8,' +
+      encodeURIComponent(LS.resolverCores(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" width="' +
+          w +
+          '" height="' +
+          h +
+          '"><rect width="100%" height="100%" fill="cor:branco"/>' +
+          corpo +
+          '</svg>'
+      ))
+  };
+  // Comprovante de residência de exemplo (conta de energia), usado por vários módulos. o = { ref, venc } destaca datas.
+  C.desenho.contaLuz = (o = {}) => {
+    const { marca: MARCA, linha: L, texto: T, svg: svgDoc } = C.desenho;
+    return svgDoc(
+      720,
+      960,
+      `${T(40, 70, 'CONTA DE ENERGIA ELÉTRICA', { s: 24, b: 1, c: 'cor:azul-escuro' })}${T(40, 98, 'Distribuidora de Energia · NONONONO', { s: 14, c: 'cor:texto-suave' })}<line x1="40" y1="120" x2="680" y2="120" stroke="cor:azul" stroke-width="3"/>
+      ${T(40, 165, 'TITULAR', { s: 12, b: 1, c: 'cor:texto-suave' })}${T(40, 190, 'NONONONO NONONONO NONONONO', { s: 17, b: 1 })}${T(40, 235, 'ENDEREÇO DE INSTALAÇÃO', { s: 12, b: 1, c: 'cor:texto-suave' })}${T(40, 260, 'RUA NONONONO, 000 · NONONONO', { s: 17, b: 1 })}${T(40, 285, 'CIDADE / UF · CEP 00000-000', { s: 17, b: 1 })}
+      <rect x="40" y="320" width="640" height="90" rx="10" fill="cor:ilustra-faixa"/>${T(60, 352, 'MÊS DE REFERÊNCIA', { s: 12, b: 1, c: 'cor:texto-suave' })}${T(60, 384, o.ref || 'MM / AAAA', { s: 20, b: 1, c: o.ref ? 'cor:apoio-vermelho-escuro-2' : 'cor:texto-forte' })}${T(300, 352, 'VENCIMENTO', { s: 12, b: 1, c: 'cor:texto-suave' })}${T(300, 384, o.venc || 'DD / MM / AAAA', { s: 20, b: 1 })}${T(520, 352, 'TOTAL', { s: 12, b: 1, c: 'cor:texto-suave' })}${T(520, 384, 'R$ 000,00', { s: 20, b: 1 })}
+      ${[450, 480, 510, 540, 570, 600, 630].map((y, i) => L(40, y, 640 - (i % 3) * 120)).join('')}<rect x="40" y="700" width="640" height="70" fill="none" stroke="cor:texto-forte"/>${Array.from({ length: 60 }, (_, i) => `<rect x="${50 + i * 10.4}" y="710" width="${i % 3 ? 3 : 6}" height="50" fill="cor:texto-forte"/>`).join('')}${MARCA('55%')}`
+    );
+  };
+  C.exemplos = {}; // chave do campo → () => endereço da imagem
+  C.exemploGenerico = titulo => {
+    const t = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    const linhas = [250, 290, 330, 370, 410, 450, 490]
+      .map((y, i) => '<rect x="70" y="' + y + '" width="' + (580 - (i % 3) * 110) + '" height="12" rx="6" fill="cor:ilustra-linha-clara"/>')
+      .join('');
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="620" viewBox="0 0 720 620"><rect width="720" height="620" fill="cor:fundo-2"/><rect x="24" y="24" width="672" height="572" rx="18" fill="cor:branco" stroke="cor:azul" stroke-width="4"/>' +
+      '<text x="360" y="110" text-anchor="middle" font-family="Poppins,Arial" font-size="28" font-weight="800" fill="cor:azul-escuro">' +
+      t(String(titulo).toUpperCase().slice(0, 40)) +
+      '</text><text x="360" y="150" text-anchor="middle" font-family="Poppins,Arial" font-size="16" fill="cor:texto-suave">Documento de exemplo · dados fictícios</text>' +
+      '<line x1="70" y1="190" x2="650" y2="190" stroke="cor:vermelho" stroke-width="3"/>' +
+      linhas +
+      '<text x="360" y="560" text-anchor="middle" font-family="Poppins,Arial" font-size="22" font-weight="800" fill="cor:vermelho" opacity=".8">SEM VALIDADE · EXEMPLO</text></svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LS.resolverCores(svg));
+  };
+  C.previaArquivo = (titulo, nomeArquivo, chave, exemplo = true, previa = chave) => {
+    const a = arquivos[previa];
+    const prev =
+      a && a.url
+        ? /\.pdf$/i.test(a.nome)
+          ? '<iframe title="' + esc(a.nome) + '" src="' + a.url + '"></iframe>'
+          : '<img alt="' + esc(a.nome) + '" src="' + a.url + '">'
+        : exemplo
+          ? '<img alt="Documento fictício de exemplo: ' + esc(titulo) + '" src="' + (C.exemplos[chave] ? C.exemplos[chave]() : C.exemploGenerico(titulo)) + '">'
+          : '';
+    const nota =
+      (a && a.url) || exemplo ? '' : '<div class="aviso sep-topo">Conteúdo indisponível neste navegador. Solicite o reenvio do documento.</div>';
+    return (
+      '<div class="anexo-visual"><div class="anexo-nome">' + esc(nomeArquivo) + '</div>' + '<div class="anexo-preview">' + prev + '</div>' + nota + '</div>'
+    );
+  };
+  C.verArquivo = (titulo, ...args) => LS.modal({ titulo, largo: true, corpo: C.previaArquivo(titulo, ...args) });
+  C.guardarArquivo = (chave, nome, blob) => {
+    arquivos[chave] = { nome, tipo: blob.type, tamanho: blob.size, url: URL.createObjectURL(blob) };
+  };
+  C.arquivo = chave => arquivos[chave] || null; // { nome, url } do arquivo anexado nesta sessão
+  C.esquecerArquivo = chave => {
+    delete arquivos[chave];
+  };
+  // Conteúdo local por versão de anexo, compartilhado entre as páginas do protótipo na mesma origem.
+  const arquivoLocal = (modo, operacao) =>
+    new Promise((resolve, reject) => {
+      const abrir = indexedDB.open('ls-anexos', 1);
+      abrir.onupgradeneeded = () => abrir.result.createObjectStore('arquivos');
+      abrir.onerror = () => reject(abrir.error);
+      abrir.onsuccess = () => {
+        const db = abrir.result;
+        const tx = db.transaction('arquivos', modo);
+        const pedido = operacao(tx.objectStore('arquivos'));
+        tx.oncomplete = () => {
+          db.close();
+          resolve(pedido.result);
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error);
+        };
+      };
+    });
+  C.persistirArquivo = async (file, { tipos = TIPOS, maxMB = 5, erro = 'Escolha um arquivo PDF, JPG ou PNG de até 5 MB.' } = {}) => {
+    if (!file || !tipos.includes(file.type) || !file.size || file.size > maxMB * 1024 * 1024) throw new Error(erro);
+    const ref = crypto.randomUUID();
+    await arquivoLocal('readwrite', store => store.add(file, ref));
+    return ref;
+  };
+  C.carregarArquivo = async (ref, chave) => {
+    if (!ref || ref === 'exemplo') return false;
+    if (arquivos[chave]?.ref === ref) return true;
+    try {
+      const file = await arquivoLocal('readonly', store => store.get(ref));
+      if (!file) return false;
+      C.guardarArquivo(chave, file.name, file);
+      arquivos[chave].ref = ref;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+  function anexarCampo(el, camera = false) {
+    const f = def(el.dataset.f),
+      d = obter();
+    if (!f || !d) return;
+    const atualizar = file => {
+      arquivos[f.id] = arquivos[f.l];
+      d[f.id] = file.name;
+      mudou(f.id, true);
+    };
+    C.anexar({
+      nome: f.l,
+      camera,
+      fn: (file, caixa) => {
+        if (!f.anexoLocal) return atualizar(file);
+        const botao = caixa.querySelector('.mpe .verde');
+        botao.disabled = true;
+        C.persistirArquivo(file)
+          .then(ref => {
+            if (!caixa.isConnected || obter() !== d) return;
+            (d.anexos ||= {})[f.id] = ref;
+            atualizar(file);
+            LS.fecharModal();
+          })
+          .catch(() => {
+            const erro = caixa.querySelector('.anexo-erro');
+            erro.hidden = false;
+            erro.textContent = 'Não foi possível guardar o arquivo neste navegador. Tente anexar novamente.';
+            botao.disabled = false;
+          });
+        return false;
+      }
+    });
+  }
+  LS.acao('up-anexar', el => anexarCampo(el));
+  LS.acao('up-fotografar', el => anexarCampo(el, true));
+  LS.acao('up-ver', async el => {
+    const f = def(el.dataset.f),
+      d = obter();
+    if (!f || !d) return;
+    const ref = d.anexos?.[f.id];
+    const previa = f.anexoLocal ? ref || 'local-' + f.id : f.id;
+    if (f.anexoLocal) await C.carregarArquivo(ref, previa);
+    if (obter() === d) C.verArquivo(f.l, d[f.id], f.id, !f.anexoLocal || ref === 'exemplo', previa);
+  });
+  LS.acao('up-remover', el => {
+    const d = obter(),
+      k = el.dataset.f;
+    if (!d) return;
+    d[k] = '';
+    if (d.anexos) delete d.anexos[k];
+    delete arquivos[k];
+    mudou(k, true);
+  });
+})();
