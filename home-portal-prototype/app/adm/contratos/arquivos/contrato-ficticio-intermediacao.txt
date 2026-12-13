@@ -1,0 +1,15 @@
+Olá, [nome_cliente]!
+Segue o seu contrato de intermediação imobiliária para assinatura digital.
+
+CONTRATO DE INTERMEDIAÇÃO IMOBILIÁRIA (TEXTO FICTÍCIO · SÓ PARA DEMONSTRAÇÃO)
+
+CONTRATANTE: [nome_cliente], CPF [cpf_cliente].
+INTERMEDIÁRIO: [nome_corretor], [creci_corretor], parceiro da Rede Love Sale.
+IMÓVEL: [endereco_imovel], pelo valor de [valor_imovel].
+
+1. O intermediário vai divulgar o imóvel e acompanhar as visitas e propostas.
+2. A comissão combinada é de [comissao_percentual] sobre o valor da venda.
+3. Exclusividade por [prazo_exclusividade] a contar da assinatura.
+4. Fica eleito o foro de [cidade_foro].
+
+Assinado digitalmente em [data_assinatura].

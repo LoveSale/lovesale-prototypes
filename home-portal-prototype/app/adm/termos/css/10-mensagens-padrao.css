@@ -1,0 +1,98 @@
+/* ===== MENSAGENS PADRÃO · CONTROLE DE TERMOS =====
+   Copiado de lovesale-mensagens-adm-previa (css/8-mensagens-adm.css e css/9-cartao-v4.css) para o botão vermelho e o pop-up
+   ficarem iguais aos do Controle de Mensagens. Só classes do botão (.conteudo-fab) e do pop-up (.mp-*, .v4-depara). */
+/* Botão flutuante "Mensagem padrão": mesmo componente do botão "Mensagens padrão" do protótipo de Advogados (4-pagina-adm.css).
+   Coluna à direita, de cima para baixo: Notas → Testes → Mensagem padrão. Sem o componente Notas nesta prévia, os botões
+   sobem uma posição, como no protótipo (7-testes.css: Testes em 112 px, Mensagem padrão em 188 px). */
+.conteudo-fab{position:fixed;right:22px;top:188px;z-index:45;width:60px;height:72px;border-radius:14px;border:2px solid #E02424;background:#fff;color:#C81E1E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;box-shadow:0 6px 18px rgba(20,48,111,.18);font-family:inherit}
+.conteudo-fab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.conteudo-fab small{font-size:9.5px;font-weight:700;line-height:1.1;text-align:center}
+.conteudo-fab:hover,.conteudo-fab:focus-visible{background:#E02424;color:#fff}
+.conteudo-fab:focus-visible{outline:3px solid var(--amarelo);outline-offset:2px}
+
+/* ===== Rodada: botão vermelho "Mensagens padrão" (MP-01): fundo vermelho, balão e texto brancos ===== */
+.conteudo-fab{background:#E02424;border-color:#E02424;color:#fff}
+.conteudo-fab:hover,.conteudo-fab:focus-visible{background:#C81B1B;border-color:#C81B1B;color:#fff}
+
+/* pop-up "Mensagens padrão" (MP-03): cabeçalho azul, abas, só o conteúdo rola, Fechar sempre visível.
+   Lista à esquerda e cartão à direita, como previa-mensagens-padrao.html */
+.mp-caixa{width:min(1280px,96vw);height:min(860px,92vh);overflow:hidden}
+.mp-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 22px;background:var(--azul);color:#fff}
+.mp-top small{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;color:#F4CF72}.mp-top b{font-size:22px;font-weight:800}
+.mp-x{border:0;background:transparent;color:#fff;font-size:22px;width:40px;height:40px;border-radius:10px;cursor:pointer}.mp-x:hover{background:rgba(255,255,255,.15)}
+.mp-x:focus-visible,.mp-aba:focus-visible,.mp-tab tbody tr:focus-visible{outline:3px solid var(--amarelo);outline-offset:2px}
+.mp-abas{display:flex;flex-wrap:wrap;gap:8px;padding:14px 22px 0}
+.mp-aba{border:0;border-radius:10px;background:#DCE7F9;color:#14306F;font-family:inherit;font-size:14px;font-weight:800;padding:11px 15px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.mp-aba.on{background:var(--azul);color:#fff}.mp-aba span{background:#fff;color:var(--azul);border-radius:20px;font-size:11px;font-weight:900;padding:2px 8px}
+.mp-corpo{flex:1 1 auto;min-height:0}
+.mp-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);gap:18px;align-items:start}
+.mp-wrap{border:1px solid #DFE3EB;border-radius:12px}
+.mp-tab{width:100%;min-width:640px;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.45}
+.mp-tab th{background:var(--azul);color:#fff;text-align:left;font-weight:800;padding:11px 12px;font-size:12px}
+.mp-tab th:nth-child(1){width:86px}.mp-tab th:nth-child(2){width:24%}.mp-tab th:nth-child(3){width:15%}
+.mp-tab td{vertical-align:top;padding:11px 12px;border-bottom:1px solid #E8EBF0;overflow-wrap:anywhere}
+.mp-tab td:first-child{border-left:4px solid transparent}
+.mp-tab tbody tr{cursor:pointer;background:#fff}.mp-tab tbody tr:hover{background:#EEF3FC}
+.mp-tab tbody tr.on{background:#DCE6F8}.mp-tab tbody tr.on td:first-child{border-left-color:#E02424}
+.mp-cod{color:var(--azul);font-size:14px;font-weight:800}
+.mp-tit{display:block;color:var(--texto);font-weight:800;margin-bottom:2px}.mp-txt{display:block;color:#3B4458}
+.mp-var{background:#E4DEF8;color:#6E419E;border-radius:4px;padding:0 4px;font-weight:650;font-size:.94em}
+.mp-lado{position:sticky;top:0;border:1px solid #DDDFE6;border-radius:15px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:10px}
+.mp-lado-t small{display:block;font-size:10px;letter-spacing:.15em;color:#D62B30;font-weight:850}.mp-lado-t b{font-size:20px;color:var(--azul)}
+.mp-lado .pv-card{font-size:.8em}.mp-lado .pv-topo{gap:12px;padding:12px 16px}.mp-lado .pv-topo img{width:140px}
+.mp-lado .pv-ola{font-size:19px}.mp-lado .pv-corpo{font-size:15px;padding:12px 16px 4px}.mp-lado .pv-pe{padding:10px 16px 12px}.mp-lado .pv-cod{font-size:13px}
+.mp-tut{display:flex;flex-direction:column;gap:12px;background:#F2F6FC;border:1px solid #DFE3EB;border-radius:12px;padding:20px;line-height:1.6;max-width:980px}
+.mp-tut section{border-bottom:1px solid #DCE3EF;padding-bottom:12px}.mp-tut section:last-of-type{border-bottom:0}
+.mp-tut h3{margin:0 0 4px;color:var(--azul);font-size:17px}.mp-tut p{margin:0}
+.mp-leitura{flex:1 1 260px;align-self:center;font-size:12px;color:#5B6478}
+@media(max-width:1020px){.mp-grade{grid-template-columns:1fr}.mp-lado{position:static;grid-row:1}}
+
+/* De / Para fora do cartão e tamanho do cartão no pop-up */
+.v4-depara{background:#fff;border-radius:6px;padding:.45em .9em;font-size:12px;font-weight:700;color:#000;line-height:1.6;max-width:100%;box-sizing:border-box;overflow-wrap:break-word}
+.v4-depara b{color:var(--azul);font-weight:800;margin-right:.3em}
+.v4-depara{display:flex;flex-wrap:wrap;gap:.1em 1.1em}
+.v4-dp b{margin-right:.15em}
+.v4-depara .v4-falta{color:#7A4F00;font-weight:600}
+.mp-lado .v4-moldura{padding:14px 10px 12px}
+.mp-lado .v4-card{font-size:13px}
+.mp-lado .v4-depara{font-size:11px}
+
+/* Mensagens padrão: resumo da ação do modelo na lista */
+.mp-acao{display:block;margin-top:4px;font-size:12px;font-weight:700;color:var(--azul)}
+
+/* Mensagens padrão · PDF v5: destaque dos 5 modelos oficiais, exemplos provisórios identificados, PDF completo */
+.mp-tab tr.mp-sec th{position:static;text-align:left;padding:9px 12px;font-size:12px;font-weight:850;letter-spacing:.02em}
+.mp-tab tr.mp-sec small{font-weight:600;margin-left:8px;letter-spacing:0}
+.mp-tab tr.mp-sec-of th{background:#E02424;color:#fff}
+.mp-tab tr.mp-sec-prov th{background:#EEF0F4;color:#5B6478;border-top:10px solid #fff}
+.mp-tab tbody tr.mp-of td{background:#FFF9F0}
+.mp-tab tbody tr.mp-of:hover td{background:#FDF1DE}
+.mp-tab tbody tr.mp-of.on td{background:#DCE6F8}
+.mp-tab tbody tr.mp-prov td{color:#5B6478}
+.mp-tab tbody tr.mp-prov .mp-tit{color:#3B4458}
+.mp-cod-pdf{display:block;font-size:11px;font-weight:800;color:var(--azul);margin-top:3px}
+.mp-prov-tag{display:inline-block;margin-top:4px;font-size:10px;font-weight:800;color:#7A4F00;background:#FFF2CC;border-radius:4px;padding:1px 5px}
+.mp-rotpdf{display:block;color:var(--azul);font-weight:800;font-size:12px}
+.mp-ev-def{display:block;color:#7A818F;font-size:11px;margin-top:2px}
+.mp-lado.of{border-color:#F3B3B3;border-top:4px solid #E02424}
+.mp-lado.prov .mp-lado-t small{color:#7A4F00}
+.mp-lado-t b{display:block;line-height:1.3}
+.mp-lado.of .mp-lado-t b{font-size:15px}
+.mp-ed{border:1px solid #C9D6F0;border-radius:10px;background:#fff}
+.mp-ed summary{cursor:pointer;padding:9px 12px;font-size:12px;font-weight:800;color:var(--azul)}
+.mp-ed summary:focus-visible{outline:3px solid var(--amarelo);outline-offset:2px}
+.mp-ed-txt{border-top:3px solid #E02424;margin:0 12px;padding:10px 0;font-size:12.5px;font-weight:700;color:#000;line-height:1.7}
+.mp-ed-tit{display:block;color:var(--azul);font-size:14px;margin-bottom:6px}
+.mp-ed-dp{margin:0 12px 10px;font-size:11.5px;font-weight:700}.mp-ed-dp b{color:var(--azul)}
+.mp-pdf{display:flex;flex-direction:column;gap:10px;height:100%;min-height:560px}
+.mp-pdf-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:#3B4458}
+.mp-pdf-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.mp-pdf-acoes .btn{text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box}
+.mp-pdf-frame{flex:1 1 auto;width:100%;min-height:520px;border:1px solid #DFE3EB;border-radius:10px;background:#E7EBEC}
+.mp-tab th:nth-child(1){width:108px}
+
+
+/* Termos: textos de apoio do pop-up e lista do tutorial */
+.mp-caixa .ct-mini{margin:0;font-size:12px;line-height:1.5;color:#5B6478}
+.mp-tut ul{margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.mp-tut li b{color:var(--azul)}

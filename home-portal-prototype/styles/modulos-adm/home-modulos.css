@@ -1,0 +1,9 @@
+/* Módulos ADM · itens acrescentados ao menu lateral da Home (components/modulos-adm/home-modulos.js).
+   Mesma peça .nav-link da Home; o SUPORTE leva o texto vermelho e o número de respostas novas (sino). */
+.nav-link.previa-suporte { position: relative; color: var(--ls-vermelho-texto); font-weight: var(--ls-peso-titulo); }
+.previa-sino {
+  margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--ls-raio-pilula); background: var(--ls-vermelho); color: var(--ls-branco);
+  font-size: var(--ls-fonte-legenda); font-weight: var(--ls-peso-titulo);
+}

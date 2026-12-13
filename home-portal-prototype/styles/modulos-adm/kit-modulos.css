@@ -1,0 +1,161 @@
+/* ===== Módulos ADM · Design Kit nos módulos Mensagens, Termos, Contratos e Suporte =====
+   Carregue depois do CSS do módulo. Usa só os tokens do kit (styles/kit/tokens.css) e regras próprias desta prévia:
+   o kit inteiro (kit.css) não é carregado aqui porque os módulos têm classes com os mesmos nomes (.btn, .card, .topo, .faixa…).
+   Botões, campos, modais, avisos e toasts dos módulos já usam os mesmos valores do kit (mesma origem); o que muda aqui:
+   1. Moldura do Dashboard ADM: menu lateral (cópia das regras .db-* de dashboard-adm/estilo-adm.css, só dentro de .previa-moldura).
+   2. Cabeçalho e trilha oficiais da ADM (.db-cab + .db-trilha com a seta de voltar), como no MENU ADM do kit.
+   3. Botão Testes e botão "Mensagens padrão" no canto inferior direito, no tamanho do Botão Testes do Roberto.
+   4. Botões do GRID (.gb 72 × 64) e "Mais..." amarelo com contador e balão, como em Botões do GRID do kit. */
+@import url('/styles/kit/tokens.css');
+
+/* ---------- 1. moldura (menu lateral do Dashboard ADM) ---------- */
+.previa-moldura { display: flex; min-height: 100vh; min-width: 0; }
+.previa-moldura-miolo { flex: 1 1 auto; min-width: 0; }
+.previa-moldura-miolo > #app { min-height: 100vh; }
+.previa-moldura .db-lateral { display: none; }
+body.com-moldura .previa-moldura .db-lateral {
+  flex: 0 0 clamp(300px, 18.5vw, 340px); background: var(--ls-azul-claro-2); height: 100vh; position: sticky; top: 0;
+  overflow-y: auto; scrollbar-gutter: stable; padding: 16px 14px 28px; scrollbar-width: thin;
+  scrollbar-color: var(--ls-azul-borda) transparent; font-family: var(--ls-fonte); box-sizing: border-box;
+}
+@media (max-width: 1100px) { body.com-moldura .previa-moldura .db-lateral { display: none; } }
+@media (min-width: 1101px) { body.com-moldura .previa-moldura .db-lateral { display: block; } }
+.previa-moldura .db-marca { display: flex; justify-content: center; padding: 6px 4px 4px; }
+.previa-moldura .db-marca img { width: 100%; max-width: 173px; height: auto; display: block; }
+.previa-moldura .db-links { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 0 12px; border-bottom: 1px solid var(--ls-azul-borda); }
+.previa-moldura .db-links a { text-align: center; padding: 8px 14px; border: 1px solid var(--ls-azul-borda); border-radius: var(--ls-raio);
+  background: var(--ls-azul-claro-2); color: var(--ls-azul-escuro); font-size: var(--ls-fonte-corpo); font-weight: var(--ls-peso-forte); text-decoration: none; }
+.previa-moldura .db-links a:hover { background: var(--ls-branco); }
+.previa-moldura .db-links .db-site { border-color: var(--ls-vermelho); }
+.previa-moldura .db-grupo { font-size: var(--ls-fonte-grande); font-weight: var(--ls-peso-titulo); letter-spacing: .04em; color: var(--ls-azul); text-transform: uppercase; margin: 16px 6px 6px; }
+.previa-moldura .db-cat > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0; padding: 9px 10px 9px 6px;
+  border-radius: var(--ls-raio); list-style: none; cursor: pointer; user-select: none; }
+.previa-moldura .db-cat > summary::-webkit-details-marker { display: none; }
+.previa-moldura .db-cat > summary::after { content: ""; flex: 0 0 8px; width: 8px; height: 8px; border: solid var(--ls-azul); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; }
+.previa-moldura .db-cat[open] > summary::after { transform: rotate(45deg); }
+.previa-moldura .db-cat > summary:hover, .previa-moldura .db-cat.on > summary { background: var(--ls-azul-borda); }
+.previa-moldura .db-cat.on > summary { box-shadow: inset 3px 0 0 var(--ls-azul); }
+.previa-moldura .db-grupo-nome { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; text-transform: inherit; cursor: pointer; }
+.previa-moldura .db-setor { display: flex; align-items: center; gap: 11px; width: 100%; border: 0; background: transparent; color: var(--ls-texto);
+  font-family: inherit; font-size: var(--ls-fonte-media); font-weight: var(--ls-peso-medio); text-align: left; padding: 8px 10px; border-radius: var(--ls-raio); cursor: pointer; line-height: 1.3; }
+.previa-moldura .db-setor svg { flex: 0 0 18px; width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.previa-moldura .db-setor-logo { flex: 0 0 18px; width: 18px; height: 18px; object-fit: contain; }
+.previa-moldura .db-setor span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.previa-moldura .db-setor:hover { background: var(--ls-azul-borda); }
+.previa-moldura .db-setor.on { background: var(--ls-azul); color: var(--ls-branco); font-weight: var(--ls-peso-forte); box-shadow: var(--ls-sombra-selecao); }
+.previa-moldura .db-setor.on .db-setor-logo { filter: brightness(0) invert(1); }
+.previa-moldura .db-setor:focus-visible, .previa-moldura .db-grupo-nome:focus-visible { outline: 2px solid var(--ls-azul); outline-offset: 2px; }
+/* com o menu ao lado, o logo do cabeçalho do módulo fica só no menu (como no Dashboard ADM) */
+/* aviso "PRÉVIA · dados fictícios" (canto inferior esquerdo) não fica por cima do menu */
+@media (min-width: 1101px) { body.com-moldura .demo-bar { left: calc(clamp(300px, 18.5vw, 340px) + 16px); } }
+
+/* ---------- 2. cabeçalho e trilha oficiais da ADM (MENU ADM do Design Kit: ADM.caminho + .db-cab) ----------
+   Cópia das regras .db-cab, .db-cab-linha, .db-cab-col, .db-cab-dir, .db-gestor e .db-trilha de dashboard-adm/estilo-adm.css.
+   components/modulos-adm/moldura-modulos.js troca o conteúdo de .adm-topo (Mensagens, Termos, Contratos) pela trilha
+   "← Administração Interna ❤ Módulos ADM › Módulo › Tela" e põe o mesmo cabeçalho acima do cartão nas telas da ADM do Suporte. */
+.previa-cab {
+  position: relative; overflow: hidden; display: block;
+  background: linear-gradient(120deg, var(--ls-azul-escuro) 0%, var(--ls-azul) 45%, var(--ls-azul-medio) 100%);
+  color: var(--ls-branco); padding: 26px 34px 24px; border-bottom: 5px solid var(--ls-vermelho); border-radius: 0 0 var(--ls-raio-gg) 0;
+  font-family: var(--ls-fonte); box-shadow: none; margin: 0;
+}
+.previa-cab::after { content: ""; position: absolute; right: -120px; top: -160px; width: 520px; height: 520px; border-radius: var(--ls-raio-circulo);
+  border: 44px solid color-mix(in srgb, var(--ls-branco) 6%, transparent); pointer-events: none; }
+.previa-cab .adm-topo-in { display: none; }
+.previa-cab .db-cab-linha { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; position: relative; z-index: 1; }
+.previa-cab .db-cab-tit { flex: 1 1 auto; min-width: 0; }
+.previa-cab .db-cab-col { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 14px; max-width: 100%; }
+.previa-cab .db-cab-dir { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 18px; }
+.previa-cab .db-gestor { text-align: right; white-space: nowrap; }
+.previa-cab .db-gestor b { display: block; font-size: var(--ls-fonte-compacta); color: var(--ls-branco); }
+.previa-cab .db-gestor time, .previa-cab .db-gestor small { display: block; margin-top: 3px; font-size: var(--ls-fonte-legenda); color: var(--ls-azul-claro-2); }
+.previa-cab .db-trilha { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 8px 0 4px; color: var(--ls-branco);
+  font-size: var(--ls-fonte-pagina); font-weight: var(--ls-peso-titulo); line-height: 1.25; text-transform: none; letter-spacing: 0; }
+.previa-cab .db-trilha button { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.previa-cab .db-trilha button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.previa-cab .db-trilha button:focus-visible { outline: 2px solid var(--ls-amarelo); outline-offset: 2px; border-radius: var(--ls-raio-p); }
+.previa-cab .db-trilha b { font-weight: inherit; }
+.previa-cab .db-trilha .db-voltar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--ls-raio-circulo);
+  background: color-mix(in srgb, var(--ls-branco) 16%, transparent); }
+.previa-cab .db-trilha .db-voltar:hover { background: var(--ls-branco); color: var(--ls-azul); text-decoration: none; }
+.previa-cab .db-voltar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.previa-cab .db-trilha .db-coracao { color: var(--ls-vermelho); font-size: .8em; }
+.previa-cab .db-trilha-sep { font-weight: var(--ls-peso-medio); opacity: .7; }
+@media (max-width: 900px) { .previa-cab .db-cab-linha { flex-wrap: wrap; } .previa-cab .db-cab-col { align-items: flex-start; } .previa-cab .db-gestor { text-align: left; } }
+/* celular: a trilha dos módulos é mais longa que a dos setores; a fonte desce para caber sem rolagem lateral */
+@media (max-width: 700px) { .previa-cab { padding: 16px 16px 14px; } .previa-cab .db-trilha { font-size: var(--ls-fonte-subtitulo); gap: 2px 8px; }
+  .previa-cab .db-trilha .db-voltar { width: 34px; height: 34px; } }
+/* Suporte: o cabeçalho fica acima do cartão das telas do PDF, na largura do conteúdo */
+.previa-cab.previa-cab-suporte { margin: 0 0 18px; }
+/* os botões flutuantes foram para o canto inferior: o conteúdo não precisa mais da margem direita de 96–120 px */
+.adm-pag { padding-right: 28px; padding-bottom: 96px; }
+@media (max-width: 700px) { .adm-pag { padding: 16px 14px 96px; } }
+
+/* ---------- 3. Botão Testes e "Mensagens padrão" (posição e tamanho do Botão Testes do Roberto) ---------- */
+.testes-fab { top: auto; bottom: 22px; right: 28px; width: 48px; height: 51px; padding: 2px; border-radius: var(--ls-raio);
+  border: 2px solid var(--ls-azul); background: var(--ls-amarelo); color: var(--ls-azul-escuro); box-shadow: 0 6px 18px rgba(20,48,111,.18); }
+.testes-fab svg { width: 19px; height: 19px; }
+.testes-fab small { font-size: var(--ls-fonte-micro); }
+.testes-fab:hover, .testes-fab:focus-visible { background: var(--ls-azul); color: var(--ls-branco); }
+.testes-menu { top: auto; bottom: 22px; right: 82px; border-radius: var(--ls-raio-m); }
+.testes-painel { top: auto; bottom: 22px; right: 82px; max-height: calc(100vh - 60px); border-radius: var(--ls-raio-gg); }
+.conteudo-fab { top: auto; bottom: 85px; right: 22px; width: 60px; height: 62px; padding: 2px; border-radius: var(--ls-raio); }
+.conteudo-fab svg { width: 19px; height: 19px; }
+.conteudo-fab small { font-size: 9px; line-height: 1.05; }
+@media (max-width: 620px) {
+  .testes-menu, .testes-painel { right: 16px; bottom: 84px; max-width: calc(100vw - 32px); }
+  .testes-fab { right: 16px; bottom: 16px; }
+  .conteudo-fab { right: 16px; bottom: 76px; }
+}
+/* Suporte: o mesmo botão (amarelo, canto inferior direito); a etiqueta mostra a área (SITE ou ADM) */
+.bt-area { right: 22px; bottom: 22px; }
+.bt-testes { position: relative; flex-direction: column; justify-content: center; gap: 1px; width: 52px; height: 54px; padding: 2px;
+  border: 2px solid var(--ls-azul); border-radius: var(--ls-raio); background: var(--ls-amarelo); color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-micro); font-weight: var(--ls-peso-titulo); line-height: 1.1; text-align: center; box-shadow: 0 6px 18px rgba(20,48,111,.18); }
+.bt-testes.site, .bt-testes.adm { background: var(--ls-amarelo); color: var(--ls-azul-escuro); border-color: var(--ls-azul); }
+.bt-testes .bt-ico { font-size: 17px; line-height: 1; }
+.bt-testes .badge { position: absolute; top: -8px; right: -8px; border: 2px solid var(--ls-branco); font-size: var(--ls-fonte-legenda); }
+.bt-testes:hover, .bt-testes:focus-visible { background: var(--ls-azul); color: var(--ls-branco); }
+.bt-menu-t { border: 1.5px solid var(--ls-azul); border-radius: var(--ls-raio-m); }
+@media (max-width: 620px) { .bt-area { right: 16px; bottom: 16px; } }
+
+/* ---------- 4. Botões do GRID e "Mais..." (Botões do GRID e Popover Mais ações do Design Kit) ----------
+   Cópia das regras .gb, .gb.prim, .gb.feito, .gb.mais, .gb-mais-* e .gb-balao* de styles/kit/componentes/grade.css e de
+   .g-acoes de dashboard-adm/estilo-adm.css. O grade.css inteiro não entra porque tem classes com os mesmos nomes dos
+   módulos (.tabwrap, .cod, .busca…). Botões de 72 × 64 px numa linha só; o que não cabe vai para o "Mais..." amarelo (+N). */
+.g-acoes { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; gap: 4px; min-width: 0; padding-bottom: 3px; }
+.g-tab th.g-th-acoes { text-align: left; padding-right: 12px; }
+.gb { display: inline-flex; flex: 0 0 var(--ls-gb-largura); flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  width: var(--ls-gb-largura); height: var(--ls-gb-tamanho); margin: 0; padding: 5px 4px; border-radius: var(--ls-raio);
+  border: 1px solid var(--ls-azul-borda); background: linear-gradient(180deg, var(--ls-branco) 0%, var(--ls-fundo-2) 100%);
+  box-shadow: 0 3px 0 var(--ls-azul-borda); color: var(--ls-azul-escuro); font-family: var(--ls-fonte); font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-extra); cursor: pointer; vertical-align: middle; white-space: normal; line-height: 1.1; text-align: center;
+  text-transform: none; letter-spacing: 0; text-decoration: none; overflow-wrap: break-word; word-break: normal; box-sizing: border-box;
+  transition: transform .08s ease, box-shadow .08s ease; }
+.gb span { font-size: var(--ls-fonte-subtitulo-p); line-height: 1; }
+.gb.prim { background: linear-gradient(180deg, var(--ls-azul) 0%, var(--ls-azul-botao) 100%); border-color: var(--ls-azul-botao); color: var(--ls-branco);
+  box-shadow: 0 3px 0 var(--ls-azul-escuro); }
+.gb.feito { background: var(--ls-azul-feito); border-color: var(--ls-azul-feito-borda); color: var(--ls-azul-escuro); box-shadow: 0 3px 0 var(--ls-azul-feito-borda); }
+.gb.mais { background: linear-gradient(180deg, var(--ls-amarelo-claro) 0%, var(--ls-amarelo) 62%, var(--ls-amarelo-medio) 100%);
+  border-color: var(--ls-amarelo-medio); color: var(--ls-azul-botao); box-shadow: 0 3px 0 var(--ls-amarelo-medio); gap: 1px; }
+.gb .gb-mais-ico { font-size: var(--ls-fonte-titulo-p); font-weight: var(--ls-peso-titulo); line-height: .9; color: var(--ls-texto-2); }
+.gb .gb-mais-txt { font-size: var(--ls-fonte-legenda); font-weight: var(--ls-peso-extra); line-height: 1.1; white-space: nowrap; color: var(--ls-azul-botao); }
+.gb .gb-mais-n { background: var(--ls-azul-botao); color: var(--ls-branco); border-radius: var(--ls-raio-pilula); padding: 1px 8px;
+  font-size: var(--ls-fonte-micro); line-height: 1.35; font-weight: var(--ls-peso-extra); margin-top: 1px; }
+.gb:hover { transform: translateY(-1px); filter: brightness(.99); }
+.gb:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ls-azul-borda); }
+.gb:focus-visible { outline: 3px solid var(--ls-amarelo); outline-offset: 2px; }
+.gb-balao { position: fixed; z-index: 60; display: flex; flex-direction: column; width: min(92vw, 470px); padding: 12px 14px; box-sizing: border-box;
+  background: var(--ls-branco); border: 2px solid var(--ls-azul); border-radius: var(--ls-raio-m); box-shadow: var(--ls-sombra-menu); font-family: var(--ls-fonte); }
+.gb-balao::before { content: ""; position: absolute; top: -9px; left: var(--seta, 50%); width: 14px; height: 14px; margin-left: -7px;
+  background: var(--ls-branco); border-left: 2px solid var(--ls-azul); border-top: 2px solid var(--ls-azul); transform: rotate(45deg); }
+.gb-balao.acima::before { top: auto; bottom: -9px; border-left: 0; border-top: 0; border-right: 2px solid var(--ls-azul); border-bottom: 2px solid var(--ls-azul); }
+.gb-balao-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gb-balao-cab b { font-size: var(--ls-fonte-compacta); letter-spacing: .04em; text-transform: uppercase; color: var(--ls-azul); }
+.gb-balao-x { border: 0; background: none; color: var(--ls-texto-suave); font-size: var(--ls-fonte-grande); line-height: 1; cursor: pointer; padding: 2px 4px; border-radius: var(--ls-raio-p); }
+.gb-balao-x:hover { background: var(--ls-fundo); color: var(--ls-vermelho); }
+.gb-balao-sub { font-size: var(--ls-fonte-pequena); color: var(--ls-texto-suave); margin: 2px 0 10px; }
+.gb-balao-grade { min-height: 0; overflow-y: auto; padding: 2px 2px 6px; display: grid; grid-template-columns: repeat(auto-fill, var(--ls-gb-largura)); gap: 8px; justify-content: start; }
+.gb-balao-grade .gb { width: var(--ls-gb-largura); max-width: none; margin: 0; }
+/* tela de entrada (PIN) dos módulos: a trilha oficial no lugar do título e do "Voltar ao Menu ADM" */
+.ent-topo.previa-cab .ent-topo-in { display: none; }

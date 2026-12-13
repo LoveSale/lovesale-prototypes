@@ -1,0 +1,118 @@
+/* ===== Módulos ADM · acréscimos ao Dashboard ADM, sem mudar os outros arquivos dele =====
+   Carregado em dashboard-adm/index.html logo depois de app-adm.js, fora do bloco gerado por npm run modulos:adm.
+   1. Grupo "Módulos ADM" no menu lateral: Mensagens ADM Interno, Controle de Termos e Contratos de Assinatura Digital
+      com entradas próprias (abrem app/adm/mensagens/, app/adm/termos/ e app/adm/contratos/), mais Suporte (visão geral)
+      e "Encerrar a sessão (PIN)". Os sete cadastros continuam no setor Pessoas & contratação › Cadastros.
+   2. Suporte v2 nos setores que já existiam (mesmos lugares do menu do Diego, 09/12/2026):
+      Tecnologia › Suporte técnico / Help desk = grid padrão da T.I. e protocolos atrasados;
+      Clientes e negócios › Vendas imóveis = pedidos do líder (provisório); Direção e gestão › Diretoria = sugestões e ouvidoria.
+   3. #/sair (Encerrar a sessão do PIN): o próximo módulo aberto pede o PIN de novo.
+   Depende de LS (kit), LS.moldura, LS.adm, LS.app (app-adm.js) e components/modulos-adm/modulos-adm.js, carregados antes. */
+(() => {
+  'use strict';
+
+  const LS = window.LS;
+  const ADM = LS.adm;
+  const esc = LS.esc;
+  // ---------- 1. grupo Módulos ADM (definido em compartilhado/modulos-adm.js) ----------
+  const { modulos: MODULOS, grupo: GRUPO, porChave } = window.PREVIA_MODULOS_ADM;
+  if (!LS.moldura.catalogo.some(c => c.chave === GRUPO.chave)) LS.moldura.catalogo.unshift(GRUPO);
+
+  // sessão do PIN dos módulos (mesma chave lida por app/adm/*/js/8b-entrada.js e pelo Suporte)
+  const CHAVE_ENTRADA = 'lovesale_previa_adm_entrada_v1';
+  function encerrarPin() {
+    try { const st = JSON.parse(localStorage.getItem(CHAVE_ENTRADA)) || {}; delete st.ate; localStorage.setItem(CHAVE_ENTRADA, JSON.stringify(st)); } catch (e) { /* sem armazenamento */ }
+  }
+  function abrirModulo(m) {
+    if (m.href) location.href = m.href;
+    else if (m.rota === 'sair') {
+      encerrarPin();
+      avisarPin();
+      LS.ir('setor/' + GRUPO.chave);
+    } else LS.ir(m.rota);
+  }
+  // O menu lateral e os quadros usam data-act="adm-setor"; para os módulos, o clique abre a página do módulo.
+  document.addEventListener('click', ev => {
+    const el = ev.target.closest?.('[data-act="adm-setor"]');
+    const m = el && porChave[el.dataset.v];
+    if (!m) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    abrirModulo(m);
+  }, true);
+
+  function avisarPin() {
+    setTimeout(() => LS.toast('Sessão encerrada: o próximo módulo aberto pede a senha master (PIN) de novo.'), 50);
+  }
+
+  // ---------- 2. Suporte v2 nos setores ----------
+  const SUPORTE_NOS_SETORES = {
+    'suporte-tecnico-help-desk': [
+      { tit: 'Protocolos SUP · grid padrão', emoji: '🛠️', href: '/app/suporte/#/adm/ti', linha: 'Suporte v2 · grid 2 · T.I.' },
+      { tit: 'Protocolos atrasados (+48 h)', emoji: '⏰', href: '/app/suporte/#/adm/atrasados', linha: 'Suporte v2 · grid 6 · provisório' }
+    ],
+    'vendas-imoveis': [
+      { tit: 'Suporte · pedidos da minha equipe', emoji: '👥', href: '/app/suporte/#/adm/lider', linha: 'Suporte v2 · grid 1 · líder (provisório)' }
+    ],
+    'diretoria-presidencia': [
+      { tit: 'Sugestões de melhoria', emoji: '💡', href: '/app/suporte/#/adm/sugestoes', linha: 'Suporte v2 · grid 3 · gestor' },
+      { tit: 'Ouvidoria sigilosa', emoji: '🔐', href: '/app/suporte/#/adm/ouvidoria', linha: 'Suporte v2 · grid 4 · só o principal gestor' }
+    ]
+  };
+
+  // ---------- telas próprias da prévia, dentro da moldura do Roberto ----------
+  const raiz = { txt: 'Gestão de administração interna LoveSale', curto: 'Administração Interna', act: 'adm-inicio' };
+  function achar(chave) {
+    const grupo = LS.moldura.catalogo.find(c => c.chave === chave || c.setores.some(s => s.chave === chave));
+    return { grupo, setor: grupo?.setores.find(s => s.chave === chave) };
+  }
+  function tela(id, nome, { grupo, setor, extra, conteudo }) {
+    const trilha = [raiz];
+    if (grupo) trilha.push({ txt: grupo.nome, act: 'adm-setor', v: grupo.chave });
+    if (setor) trilha.push(extra ? { txt: setor.nome, act: 'adm-setor', v: setor.chave } : { txt: setor.nome });
+    if (extra) trilha.push({ txt: extra });
+    const caminho = ADM.caminho(trilha, trilha.at(-2));
+    return [id, nome, LS.moldura.adm({ conta: LS.auth.atual(), caminho, conteudo, grupo, setor })];
+  }
+  const aviso = txt => '<p class="previa-nota" role="note">' + txt + '</p>';
+
+  function telaPrevia(rota) {
+    const chave = rota.startsWith('setor/') ? rota.slice(6) : '';
+    if (chave === GRUPO.chave) {
+      // mesmos quadros do setor, com a descrição de cada módulo no lugar de "Abrir setor"
+      const conteudo = ADM.quadros({ numerar: false, itens: MODULOS.map(m => ({ tit: m.nome, emoji: m.emoji, act: 'adm-setor', v: m.chave, linha: m.linha })) });
+      return tela('modulos-adm', GRUPO.nome, { grupo: GRUPO, conteudo });
+    }
+    const m = porChave[chave];
+    if (m) {
+      const { grupo, setor } = achar(chave);
+      const conteudo = '<section class="card db-setor-vazio"><h2>' + esc(m.nome) + '</h2><p class="mp">' + esc(m.linha) + '.</p>' +
+        '<p><button type="button" class="btn azul" data-act="adm-setor" data-v="' + esc(m.chave) + '">Abrir ' + esc(m.nome) + '</button></p></section>';
+      return tela('modulo-' + chave, m.nome, { grupo, setor, conteudo });
+    }
+    const itens = SUPORTE_NOS_SETORES[chave];
+    if (itens) {
+      const { grupo, setor } = achar(chave);
+      const conteudo = aviso('Módulo Suporte v2 (prévia simulada, dados fictícios): os quadros abrem os grids da ADM do Suporte. ' +
+        'O perfil de quem vê cada grid é escolhido em "Ver como", no topo do Suporte.') + ADM.quadros({ itens });
+      return tela('setor-' + chave, setor.nome, { grupo, setor, conteudo });
+    }
+    return null;
+  }
+
+  const renderOriginal = LS.app.render.bind(LS.app);
+  LS.app.render = function (rota) {
+    if (LS.auth.atual()?.role !== 'SUPERADM') return renderOriginal(rota); // o original leva ao Login
+    const r = telaPrevia(rota);
+    if (!r) return renderOriginal(rota);
+    this._tela = { id: r[0], nome: r[1] };
+    return r[2];
+  };
+
+  // "Encerrar a sessão (PIN)" vindo da moldura de um módulo (#/sair): encerra e mostra o grupo Módulos ADM
+  if (location.hash === '#/sair') {
+    encerrarPin();
+    history.replaceState(null, '', location.pathname + location.search + '#/setor/' + GRUPO.chave);
+    document.addEventListener('DOMContentLoaded', avisarPin);
+  }
+})();

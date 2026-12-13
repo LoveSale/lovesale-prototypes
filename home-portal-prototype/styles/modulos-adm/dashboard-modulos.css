@@ -1,0 +1,5 @@
+/* Módulos ADM · nota amarela das telas acrescentadas ao Dashboard ADM (dashboard-adm/modulos-adm.js). */
+.previa-nota {
+  margin: 18px var(--lado, 24px) 0; padding: 10px 14px; border-radius: var(--ls-raio-m);
+  background: var(--ls-amarelo-claro); color: var(--ls-amarelo-texto); font-size: var(--ls-fonte-compacta);
+}

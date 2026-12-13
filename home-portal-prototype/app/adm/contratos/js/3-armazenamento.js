@@ -1,0 +1,67 @@
+// ===== ARMAZENAMENTO DA PRÉVIA · CONTRATOS: só neste navegador (localStorage) =====
+// No sistema real: tabelas contratos_modelo, contratos_versoes, contratos_destinatarios, contratos_variaveis e
+// contratos_enviados (só inclusão), com validação no back-end. Chave própria: não mistura com Mensagens e Termos.
+const CHAVE_DB = 'lovesale_previa_contratos_dados_v1';
+let DB = carregarDB();
+function carregarDB() {
+  try { const d = JSON.parse(localStorage.getItem(CHAVE_DB)); if (d && d.ctrs && d.enviados) return d; } catch (e) {}
+  return { ctrs: seedContratos(), enviados: seedEnviados(), varsNovas: {} };
+}
+function gravarDB() { try { localStorage.setItem(CHAVE_DB, JSON.stringify(DB)); return true; } catch (e) { toast('Não foi possível gravar neste navegador (armazenamento cheio ou bloqueado).'); return false; } }
+function restaurarDemonstracao() {
+  try { localStorage.removeItem(CHAVE_DB); localStorage.removeItem(CHAVE_TELA); localStorage.removeItem(CHAVE_SENHA); } catch (e) {}
+  DB = carregarDB(); S.view = { t: 'inicio' }; S.rasc = null; S.destaque = ''; S.filtro = filtroVazio(); fecharModal(); gravarDB(); salvarTela(); render(); window.scrollTo(0, 0);
+  toast('Dados de exemplo restaurados. Os testes do Armando não foram apagados.');
+}
+
+const ctrPorCod = (cod) => DB.ctrs[cod] || null;
+const versaoAtual = (c) => c.versoes[c.versoes.length - 1];
+const dadosAtuais = (c) => versaoAtual(c).dados;
+const codigos = () => Object.keys(DB.ctrs).sort((a, b) => b.localeCompare(a));
+// código próprio do módulo: 0001, 0002… sequencial, nunca reaproveitado nem alterado (campo 3)
+const proximoCodigo = () => String(Math.max(0, ...Object.keys(DB.ctrs).map(Number)) + 1).padStart(4, '0');
+
+// variáveis: conhecidas = do sistema + as cadastradas pela ADM nesta prévia
+const RX_VAR = /\[([^\[\]\n]{1,40})\]/g;
+const varsDoTexto = (t) => [...new Set([...String(t || '').matchAll(RX_VAR)].map((x) => x[1].trim()))];
+const varConhecida = (n) => !!(VARIAVEIS_SISTEMA[n] || DB.varsNovas[n]);
+function varPadrao(n) {
+  const v = VARIAVEIS_SISTEMA[n]; if (v) return { origem: v[0], detalhe: v[1], exemplo: v[2], ligacao: v[3] };
+  const nv = DB.varsNovas[n]; return { origem: (nv && nv.origem) || 'Outro', detalhe: '', exemplo: (nv && nv.exemplo) || '', ligacao: 'A LIGAR' };
+}
+const todasVariaveis = () => [...Object.keys(VARIAVEIS_SISTEMA), ...Object.keys(DB.varsNovas)];
+// nome parecido (ex.: [nome corretor] → [nome_corretor]): sugestão da tarefa v3, cadastro 3
+const normalizarVar = (x) => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+function varParecida(n) { const k = normalizarVar(n); if (VARIAVEIS_SISTEMA[k] && k !== n) return k; return todasVariaveis().find((x) => x !== n && (x.replace(/_/g, '') === k.replace(/_/g, ''))) || ''; }
+
+// o que mudou entre duas versões (Histórico)
+const ROTULOS = { modulo: 'Módulo', titulo: 'Título', feito_por: 'Feito por', destinatarios: 'Quem recebe', anexo: 'Contrato anexado', escolhidas: 'Variáveis escolhidas',
+  fora: 'Variáveis fora do sistema', conteudo: 'Conteúdo', canais: 'Enviar por', link: 'Link de assinatura', vars: 'Variáveis (ligação)', obs: 'Observação ao programador' };
+function oQueMudou(a, b) { if (!a) return ['Cadastro inicial']; return Object.keys(ROTULOS).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => ROTULOS[k]); }
+const faltaLigar = (d) => (d.escolhidas || []).some((n) => !d.vars[n] || d.vars[n].ligacao !== 'LIGADA');
+
+// status depois de salvar (passo 7: só fica ATIVO com todas as variáveis LIGADAS; PAUSADO nunca apaga;
+// texto de WhatsApp mudado num contrato ativo volta para EM APROVAÇÃO da Meta)
+function statusDepois(c, dados) {
+  if (!c) return 'RASCUNHO';
+  if (c.status === 'PAUSADO') return 'PAUSADO';
+  if (faltaLigar(dados)) return c.status === 'AGUARDANDO LIGAÇÃO' ? 'AGUARDANDO LIGAÇÃO' : 'RASCUNHO';
+  const antes = dadosAtuais(c);
+  if ((c.status === 'ATIVO' || c.status === 'EM APROVAÇÃO') && dados.canais.includes('whatsapp') && antes.conteudo !== dados.conteudo) return 'EM APROVAÇÃO';
+  return c.status === 'AGUARDANDO LIGAÇÃO' ? 'RASCUNHO' : c.status;
+}
+// grava o contrato novo ou a versão nova (código e data de cadastro nunca mudam)
+function gravarContrato({ cod, dados, motivo, origem }) {
+  const em = agoraTxt(); const c = cod && DB.ctrs[cod];
+  if (!c) {
+    const n = proximoCodigo();
+    DB.ctrs[n] = { cod: n, data_cadastro: hojeTxt(), status: 'RASCUNHO', origem: origem || 'CADASTRADO', versoes: [{ versao: 1, em, por: ADM_NOME, motivo: motivo || (origem === 'IMPORTADO' ? 'Importado (texto feito fora do sistema)' : 'Criação'), dados }], eventos: [] };
+    gravarDB(); return DB.ctrs[n];
+  }
+  const st = statusDepois(c, dados);
+  if (st === 'EM APROVAÇÃO' && c.status === 'ATIVO') c.eventos.push({ em, por: 'sistema', txt: `Texto de WhatsApp mudou: voltou para aprovação da Meta. Enquanto isso segue a versão aprovada v${versaoAtual(c).versao}.` });
+  c.versoes.push({ versao: versaoAtual(c).versao + 1, em, por: ADM_NOME, motivo, dados });
+  if (st !== c.status) c.eventos.push({ em, por: 'sistema', txt: `Status: ${c.status} → ${st}.` });
+  c.status = st; gravarDB(); return c;
+}
+function mudarStatus(cod, st, txt) { const c = ctrPorCod(cod); if (!c) return; c.eventos.push({ em: agoraTxt(), por: ADM_NOME + ' (simulação)', txt: txt || `Status: ${c.status} → ${st}.` }); c.status = st; gravarDB(); }
