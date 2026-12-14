@@ -22,7 +22,7 @@ function entradaHTML() {
   return `<header class="ent-topo"><div class="ent-topo-in">
       <div class="ent-logo"><img src="${LOGO_H}" alt="Love Sale – Rede de Negócios Imobiliários"></div>
       <div><h1>MÓDULO DE CONTRATOS DE ASSINATURA DIGITAL ADM INTERNO</h1><p>Área de trabalho da ADM - acesso restrito</p></div>
-      <a class="volta-menu claro" href="/dashboard-adm/index.html#/setor/modulos-adm" title="Volta ao Menu ADM com os três módulos"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
+      <a class="volta-menu claro" href="${RAIZ_PORTAL}dashboard-adm/index.html#/setor/modulos-adm" title="Volta ao Menu ADM com os três módulos"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
     </div></header>
     <main class="ent-pag">
       <div class="senha-card ent-card" role="region" aria-label="Senha master · PIN">

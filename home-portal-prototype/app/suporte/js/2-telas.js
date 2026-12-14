@@ -5,7 +5,7 @@ let ERROS = {};          // erros da tela atual: { campo: mensagem }
 let MODAL = null;        // { tipo: 'sobre' | 'notas' | 'msg', ... }
 let ENVIANDO = false;    // trava contra clique duplo nos botões de envio
 
-const LOGO = '/public/assets/love-sale-logo.png';
+const LOGO = RAIZ_PORTAL + 'public/assets/love-sale-logo.png';
 const TXT_INFO = 'Os dados já cadastrados aparecem preenchidos e nada se perde se você sair antes de terminar.';
 const TXT_SOBRE = 'MÓDULO SUPORTE · objetivo (seção 2 do PDF v2)\n\n• Dar ao corretor um botão SUPORTE em todas as áreas de serviço do app.\n• Levar cada pedido à pessoa certa: líder, T.I., gestor ou ouvidoria.\n• Resolver rápido as dúvidas do dia a dia com o líder de vendas.\n• Registrar problemas do app com protocolo, print e dados do celular.\n• Responder o suporte técnico em até 48 horas.\n• Receber sugestões de melhoria direto no gestor.\n• Ter um canal de ouvidoria sigiloso sobre más práticas na rede.\n• Avisar o corretor sempre que a resposta chegar.\n\nPRÉVIA: dados fictícios, guardados só neste navegador. Nenhum WhatsApp, e-mail ou integração real.';
 
@@ -18,8 +18,8 @@ function faixa(area) {
   return `<nav class="faixa-prev" aria-label="Navegação da prévia"><div class="faixa-prev-in">
     <span class="rot">Suporte · <b>${site ? 'SITE (corretor)' : 'ADM INTERNA'}</b> · prévia simulada</span>
     ${sel}
-    <a class="bt-menu" href="/index.html">MENU SITE CLIENTES</a>
-    <a class="bt-menu" href="/dashboard-adm/index.html">MENU ADM INTERNA</a>
+    <a class="bt-menu" href="${RAIZ_PORTAL}index.html">MENU SITE CLIENTES</a>
+    <a class="bt-menu" href="${RAIZ_PORTAL}dashboard-adm/index.html">MENU ADM INTERNA</a>
   </div></nav>`;
 }
 function cartao({ tela, titulo, sub, corpo, voltar, p, largo, semDuo }) {

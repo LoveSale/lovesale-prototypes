@@ -7,7 +7,7 @@
 // (some da tela, continua guardado no servidor). Nada aqui apaga, sobrescreve ou migra anotações de outros arquivos.
 'use strict';
 
-const BT_API = '/api/testes-modulos?modulo=suporte';
+const BT_API = RAIZ_PORTAL + 'api/testes-modulos?modulo=suporte';
 const BT_LOCAL = 'lovesale_testes_armando_suporte';
 const BT_LIMITE_ABERTOS = 20, BT_LIMITE_TEXTO = 300, BT_MIN = 3;
 const BT_QUEM = 'Armando (link do Share)';
@@ -123,7 +123,7 @@ function btTodosHTML() {
   vis.forEach((t) => { const k = t.tela_id; if (!grupos.has(k)) grupos.set(k, { tela: t.tela, url: t.pagina_url, area: t.area, itens: [] }); grupos.get(k).itens.push(t); });
   const totalAb = BT.cache.filter((t) => !t.apagado && !t.concluido && t.linha_1.trim()).length;
   return cartao({ titulo: 'TESTES DO ARMANDO · SUPORTE', sub: 'Todos os testes do módulo Suporte · SITE e ADM', largo: true, voltar: BT.volta || '#/t1', semDuo: true, p: 'Testes',
-    corpo: `<div class="barra-grid"><span class="origem">Abertos no total: <b>${totalAb}</b> · Outros testes: <a href="/testes/index.html">Testes do portal</a></span>
+    corpo: `<div class="barra-grid"><span class="origem">Abertos no total: <b>${totalAb}</b> · Outros testes: <a href="${RAIZ_PORTAL}testes/index.html">Testes do portal</a></span>
         <label class="perfil-sel">Área<select data-act="bt-filtro-area">${[['todas', 'SITE e ADM'], ['SITE', 'Testes SITE'], ['ADM', 'Testes ADM']].map(([v, l]) => `<option value="${v}" ${BT.filtroArea === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="perfil-sel">Situação<select data-act="bt-filtro-sit">${[['abertos', 'Abertos'], ['concluidos', 'Concluídos'], ['todos', 'Todos']].map(([v, l]) => `<option value="${v}" ${BT.filtroSit === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <button type="button" class="bt-acao" data-act="bt-copiar">Copiar abertos</button><button type="button" class="bt-acao" data-act="bt-atualizar">Atualizar</button></div>

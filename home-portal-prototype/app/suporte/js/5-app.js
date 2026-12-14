@@ -62,7 +62,7 @@ function toast(t) {
 function cancelar() { // botão 6: volta à área do site de onde o corretor veio
   let de = '#/inicio'; try { de = sessionStorage.getItem('suporte_de') || de; } catch (e) {}
   delete S.rascunhos.t1; salvar();
-  location.href = '/' + de;
+  location.href = RAIZ_PORTAL + de;
 }
 
 // ---- cliques ----

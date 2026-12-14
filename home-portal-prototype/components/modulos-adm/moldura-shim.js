@@ -6,5 +6,7 @@
   'use strict';
   if (window.LS) return;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  window.LS = { esc, raiz: '/', asset: nome => '/public/assets/' + nome, rota: () => '', ir: () => {} };
+  // raiz do portal pelo endereço deste script (como LS.raiz em lib/kit/ls-base.js): vale na raiz do domínio e em /home-portal-prototype/
+  const raiz = new URL('../../', document.currentScript.src).href;
+  window.LS = { esc, raiz, asset: nome => raiz + 'public/assets/' + nome, rota: () => '', ir: () => {} };
 })();

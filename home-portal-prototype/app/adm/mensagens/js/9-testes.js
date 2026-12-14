@@ -7,7 +7,7 @@ const CHAVE_TESTES = 'lovesale_testes_previa_msgadm';
 // Publicado (https, na Vercel): liga sozinho e grava na API /api/testes-modulos (Vercel Blob), como no protótipo de Advogados.
 // Prévia unificada: também no servidor local (servidor-local.mjs, API com armazenamento em memória e dados fictícios).
 const USAR_SERVIDOR_TESTES = location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const TESTES_API = '/api/testes-modulos?modulo=mensagens'; // cada módulo tem o seu arquivo de testes
+const TESTES_API = RAIZ_PORTAL + 'api/testes-modulos?modulo=mensagens'; // cada módulo tem o seu arquivo de testes
 const TESTES_MAX = 20;
 const TESTE_LIMITE = 300; // BT-11: até 300 caracteres. A API aceita os mesmos 300 e recusa acima disso (nada é cortado).
 const avisoLimite = (n) => `O teste tem ${n} caracteres. O limite é ${TESTE_LIMITE}: encurte o texto para salvar.`;

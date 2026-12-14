@@ -6,7 +6,7 @@
    2. Cabeçalho e trilha oficiais da ADM (.db-cab + .db-trilha com a seta de voltar), como no MENU ADM do kit.
    3. Botão Testes e botão "Mensagens padrão" no canto inferior direito, no tamanho do Botão Testes do Roberto.
    4. Botões do GRID (.gb 72 × 64) e "Mais..." amarelo com contador e balão, como em Botões do GRID do kit. */
-@import url('/styles/kit/tokens.css');
+@import url('../kit/tokens.css');
 
 /* ---------- 1. moldura (menu lateral do Dashboard ADM) ---------- */
 .previa-moldura { display: flex; min-height: 100vh; min-width: 0; }

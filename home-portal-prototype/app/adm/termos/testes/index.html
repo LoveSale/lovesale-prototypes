@@ -52,7 +52,7 @@ main{max-width:1100px;margin:0 auto;padding:22px 32px 48px;display:flex;flex-dir
     <div class="resumo" id="resumo"></div>
   </div>
   <div id="lista"><div class="vazio">Carregando…</div></div>
-  <div class="rodape-voltar"><a href="../" id="voltar2">← Voltar ao módulo</a> <a href="/dashboard-adm/index.html#/setor/modulos-adm" class="menu-adm">Menu ADM</a></div>
+  <div class="rodape-voltar"><a href="../" id="voltar2">← Voltar ao módulo</a> <a href="../../../../dashboard-adm/index.html#/setor/modulos-adm" class="menu-adm">Menu ADM</a></div>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -85,14 +85,14 @@ function desenhar() {
   }).join('');
 }
 async function carregar() {
-  try { const r = await fetch('/api/testes-modulos?modulo=termos', { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.status); testes = j.testes || []; desenhar(); }
+  try { const r = await fetch('../../../../api/testes-modulos?modulo=termos', { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.status); testes = j.testes || []; desenhar(); }
   catch (e) { document.getElementById('lista').innerHTML = `<div class="erro">Não foi possível carregar os testes: ${esc(e.message)}</div>`; }
 }
 document.getElementById('lista').addEventListener('change', async (ev) => {
   const el = ev.target; if (!el.dataset.id) return; const t = testes.find((x) => x.id === el.dataset.id); if (!t) return;
   const d = new Date();
   Object.assign(t, el.checked ? { concluido: true, concluido_ts: d.getTime(), concluido_em: d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) } : { concluido: false, concluido_ts: 0, concluido_em: '' }, { ts: Date.now() });
-  try { const r = await fetch('/api/testes-modulos?modulo=termos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(t) }); const j = await r.json(); if (!r.ok) throw new Error(j.erro); Object.assign(t, j.teste || {}); toast(el.checked ? 'Teste concluído.' : 'Teste reaberto.'); }
+  try { const r = await fetch('../../../../api/testes-modulos?modulo=termos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(t) }); const j = await r.json(); if (!r.ok) throw new Error(j.erro); Object.assign(t, j.teste || {}); toast(el.checked ? 'Teste concluído.' : 'Teste reaberto.'); }
   catch (e) { toast('Não foi possível salvar. Tente de novo.'); el.checked = !el.checked; }
   desenhar();
 });

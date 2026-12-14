@@ -1,4 +1,6 @@
 // ===== BASE DA PRÉVIA · CONTROLE DE TERMOS (mesma base de Mensagens ADM: esc, modal, toast, estado da tela) =====
+// Raiz do portal (mesmo valor de LS.raiz): este arquivo fica em app/adm/<modulo>/js/. Funciona na raiz do domínio e em /home-portal-prototype/.
+const RAIZ_PORTAL = new URL('../../../../', document.currentScript.src).href;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LOGO_H = 'assets/logo-horizontal.png';
 const LOGO_V = 'assets/logo-vertical.png';
@@ -36,7 +38,7 @@ function cabecalho(trilha) {
   return `<header class="adm-topo"><div class="adm-topo-in">
     <img src="${LOGO_V}" alt="Love Sale – Rede de Negócios Imobiliários" class="adm-logo">
     <div class="adm-tit"><h1>ADM · CONTROLE DE TERMOS</h1><nav class="adm-trilha" aria-label="Você está em">${trilha}</nav></div>
-    <a class="volta-menu" href="/dashboard-adm/index.html#/setor/modulos-adm" title="Volta ao Menu ADM com os três módulos · o rascunho em andamento fica guardado neste navegador"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
+    <a class="volta-menu" href="${RAIZ_PORTAL}dashboard-adm/index.html#/setor/modulos-adm" title="Volta ao Menu ADM com os três módulos · o rascunho em andamento fica guardado neste navegador"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
     <div class="adm-usu"><span class="av">AR</span><div><b>${esc(ADM_NOME)}</b><small>ADM · sessão com senha master</small></div></div>
   </div></header>`;
 }

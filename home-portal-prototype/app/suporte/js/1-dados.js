@@ -4,6 +4,8 @@
 // Regra 12 (nada se apaga): não existe ação de apagar pedido, resposta, aviso ou histórico.
 'use strict';
 
+// Raiz do portal (mesmo valor de LS.raiz): este arquivo fica em app/suporte/js/. Funciona na raiz do domínio e em /home-portal-prototype/.
+const RAIZ_PORTAL = new URL('../../../', document.currentScript.src).href;
 const CHAVE = 'lovesale_previa_suporte_v1';
 const VERSAO_DADOS = 1;
 const PRAZO_TI_H = 48; // regra 5 · corridas ou úteis? pendência 4 da página 70 (aqui: horas corridas, provisório)

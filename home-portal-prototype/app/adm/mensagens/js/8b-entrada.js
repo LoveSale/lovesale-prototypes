@@ -15,7 +15,7 @@ function entradaBloqueada() { const st = entradaEstado(); return !(st.ate && Dat
 function entradaHTML() {
   const st = entradaEstado(); const bloq = st.bloqueadoAte && Date.now() < st.bloqueadoAte;
   const rest = ENTRADA_TENTATIVAS - (st.erros || 0);
-  return `<header class="ent-topo"><div class="ent-topo-in"><a class="volta-menu claro" href="/dashboard-adm/index.html#/setor/modulos-adm" title="Volta ao Menu ADM com os três módulos · o rascunho em andamento fica guardado neste navegador"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
+  return `<header class="ent-topo"><div class="ent-topo-in"><a class="volta-menu claro" href="${RAIZ_PORTAL}dashboard-adm/index.html#/setor/modulos-adm" title="Volta ao Menu ADM com os três módulos · o rascunho em andamento fica guardado neste navegador"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
       <div class="ent-logo"><img src="${LOGO_H}" alt="Love Sale – Rede de Negócios Imobiliários"></div>
       <div><h1>MÓDULO DE MENSAGENS ADM INTERNO</h1><p>Área de trabalho da ADM - acesso restrito</p></div>
     </div></header>

@@ -36,9 +36,9 @@
     const molde = document.createElement('template');
     molde.innerHTML = LS.moldura.adm({ conta: { nome: 'Armando' }, caminho: '', conteudo: '', grupo, setor });
     const el = molde.content.querySelector('.db-lateral');
-    el.querySelector('.db-marca')?.setAttribute('href', '/dashboard-adm/index.html#/');
-    el.querySelector('.db-site')?.setAttribute('href', '/index.html');
-    el.querySelector('.db-links a:not(.db-site)')?.setAttribute('href', '/app/kit/index.html');
+    el.querySelector('.db-marca')?.setAttribute('href', LS.raiz + 'dashboard-adm/index.html#/');
+    el.querySelector('.db-site')?.setAttribute('href', LS.raiz + 'index.html');
+    el.querySelector('.db-links a:not(.db-site)')?.setAttribute('href', LS.raiz + 'app/kit/index.html');
     return el;
   }
   let lateral = montarLateral();
@@ -74,9 +74,9 @@
     ev.stopPropagation();
     const m = PM.porChave[el.dataset.v];
     if (m?.href) location.href = m.href;
-    else if (m?.rota === 'sair') location.href = '/dashboard-adm/index.html#/sair';
-    else if (m?.rota) location.href = '/dashboard-adm/index.html#/' + m.rota;
-    else location.href = '/dashboard-adm/index.html#/setor/' + el.dataset.v;
+    else if (m?.rota === 'sair') location.href = LS.raiz + 'dashboard-adm/index.html#/sair';
+    else if (m?.rota) location.href = LS.raiz + 'dashboard-adm/index.html#/' + m.rota;
+    else location.href = LS.raiz + 'dashboard-adm/index.html#/setor/' + el.dataset.v;
   });
 
   // ---------- trilha oficial da ADM (MENU ADM do Design Kit: ADM.caminho dentro do cabeçalho .db-cab) ----------
@@ -85,8 +85,8 @@
   // módulo); os que levam à ADM usam data-pv-href. Regras, rascunhos e confirmações do módulo não mudam.
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SETA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
-  const RAIZ = { txt: 'Administração Interna', href: '/dashboard-adm/index.html#/' };
-  const MODULOS = { txt: PM.grupo.nome, href: '/dashboard-adm/index.html#/setor/' + PM.grupo.chave };
+  const RAIZ = { txt: 'Administração Interna', href: LS.raiz + 'dashboard-adm/index.html#/' };
+  const MODULOS = { txt: PM.grupo.nome, href: LS.raiz + 'dashboard-adm/index.html#/setor/' + PM.grupo.chave };
   const dataAttrs = el => [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name + '="' + esc(a.value) + '"').join(' ');
   const alvo = t => (t.href ? 'data-pv-href="' + esc(t.href) + '"' : t.attrs || '');
   function trilhaHTML(itens, voltar) {
@@ -159,8 +159,8 @@
     const g = GRIDS_SUP[gridKey];
     if (lerOrigem(gridKey) === 'hub') return { base: [RAIZ, MODULOS, HUB], volta: HUB };
     const { grupo, setor } = achar(g.setor);
-    const setorItem = { txt: setor?.nome || g.setor, href: '/dashboard-adm/index.html#/setor/' + g.setor };
-    return { base: [RAIZ, { txt: grupo?.nome || '', href: '/dashboard-adm/index.html#/setor/' + (grupo?.chave || '') }, setorItem], volta: setorItem };
+    const setorItem = { txt: setor?.nome || g.setor, href: LS.raiz + 'dashboard-adm/index.html#/setor/' + g.setor };
+    return { base: [RAIZ, { txt: grupo?.nome || '', href: LS.raiz + 'dashboard-adm/index.html#/setor/' + (grupo?.chave || '') }, setorItem], volta: setorItem };
   }
   function cabSuporte() {
     const p = partesHash(location.hash);

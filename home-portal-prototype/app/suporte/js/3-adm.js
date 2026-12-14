@@ -12,7 +12,7 @@ const pinValido = () => { const st = entrada(); return !!(st.ate && Date.now() <
 function pinRenovar() { const st = entrada(); if (st.ate && Date.now() < st.ate) { st.ate = Date.now() + PIN_SESSAO_MIN * 60000; entradaGravar(st); } }
 function telaPin() {
   const st = entrada(); const bloq = st.bloqueadoAte && Date.now() < st.bloqueadoAte;
-  return cartao({ titulo: 'SUPORTE · ÁREA DE TRABALHO ADM', sub: 'Acesso restrito · senha master da ADM', voltar: '/dashboard-adm/index.html#/setor/modulos-adm', semDuo: true,
+  return cartao({ titulo: 'SUPORTE · ÁREA DE TRABALHO ADM', sub: 'Acesso restrito · senha master da ADM', voltar: RAIZ_PORTAL + 'dashboard-adm/index.html#/setor/modulos-adm', semDuo: true,
     corpo: `<div class="restrito-box" style="padding-top:6px"><div class="ico" aria-hidden="true">🔐</div><h2 style="color:var(--azul);margin:4px 0">SENHA MASTER</h2>
       <p>Para responder pedidos de suporte, digite a senha master da ADM.</p></div>
       ${bloq ? `<p class="msg-erro" role="alert">Acesso bloqueado depois de ${PIN_TENTATIVAS} erros. Tente de novo em ${Math.ceil((st.bloqueadoAte - Date.now()) / 60000)} minuto(s). A ADM principal foi avisada (simulação).</p>` : `
@@ -64,7 +64,7 @@ function telaHub() {
     ['grid4', '#/adm/ouvidoria', 'Grid 4 · Ouvidoria sigilosa', 'Só o principal gestor · menu: Direção e gestão › Diretoria / Presidência', ouv ? S.pedidos.filter((p) => p.tipo === 'ouvidoria' && /NOVA|ANÁLISE/.test(p.status)).length : '🔒'],
     ['grid6', '#/adm/atrasados', 'Grid 6 · Protocolos atrasados', 'ADM interna · setor ??? · provisório em Suporte técnico / Help desk', S.pedidos.filter(atrasado).length],
   ];
-  return cartao({ titulo: 'SUPORTE · RESPOSTAS NA ADM', sub: `Suporte · áreas de trabalho · perfil: ${esc(perfil().nome)}`, largo: true, voltar: '/dashboard-adm/index.html#/setor/modulos-adm', p: 'ADM',
+  return cartao({ titulo: 'SUPORTE · RESPOSTAS NA ADM', sub: `Suporte · áreas de trabalho · perfil: ${esc(perfil().nome)}`, largo: true, voltar: RAIZ_PORTAL + 'dashboard-adm/index.html#/setor/modulos-adm', p: 'ADM',
     corpo: `<div class="barra-grid"><span class="origem">Os grids ficam nos setores que já existiam no menu do Diego. Esta página só reúne os atalhos para o teste. Números = pedidos em aberto.</span>${relogioBarra()}</div>
       <div class="hub">${cards.map(([g, href, t, d, n]) => `<div class="hub-card${pode(g) ? '' : ' restrito'}"><h3>${t}</h3><p>${d}</p><span class="num">${n}</span>
         ${pode(g) ? `<a class="bt-acao cheio" href="${href}">Abrir</a>` : '<span class="pill fechado">sem acesso neste perfil</span>'}</div>`).join('')}
