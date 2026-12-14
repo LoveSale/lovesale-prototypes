@@ -1,6 +1,8 @@
 /* Login do portal: tela do Diego (lovesale-prototypes) com o Design Kit.
-   Duas telas pelo endereço: #/ (Entrar) e #/recuperar-senha. "Cadastre-se" abre o menu de cadastros da Home.
-   Entrar aceita usuário e senha (LS.auth.entrar) ou a conta Google (LS.auth.entrarGoogle), pelo botão real do
+   Duas telas pelo endereço: #/ (Entrar) e #/recuperar-senha. "Entrar" tem 2 passos internos (sem mudar o
+   endereço): "email" (só e-mail) e "senha" (mensagem fixa + senha), conforme as perguntas 1 e 2 do documento
+   Sistema de Senhas. "Cadastre-se" abre o menu de cadastros da Home.
+   Entrar aceita e-mail e senha (LS.auth.entrar) ou a conta Google (LS.auth.entrarGoogle), pelo botão real do
    Google Identity Services (script carregado em index.html). Recuperar senha só simula o resultado: nada é enviado. */
 (() => {
   'use strict';
@@ -23,6 +25,8 @@
   const texto = restrito ? 'Entre com uma conta SuperADM para acessar o Dashboard ADM.' : undefined;
   const enderecos = { entrar: '#/', recuperar: '#/recuperar-senha' };
   let enviado = false;
+  let passo = 'email';
+  let emailCapturado = '';
 
   const telaAtual = () => (location.hash.replace(/^#\/?/, '') === 'recuperar-senha' ? 'recuperar' : 'entrar');
 
@@ -60,28 +64,33 @@
   // ---------- telas ----------
   function desenhar() {
     const tela = telaAtual();
-    area.innerHTML = LS.ui.loginPortal({ tela, texto, enviado });
-    if (tela === 'entrar') {
+    area.innerHTML = LS.ui.loginPortal({ tela, passo, email: emailCapturado, texto, enviado });
+    if (tela === 'entrar' && passo === 'email') {
       preencherAcessoDeTeste();
       desenharGoogle();
+    } else if (tela === 'entrar' && passo === 'senha') {
+      preencherSenhaDeTeste();
     }
   }
 
   // Ambiente de teste: o acesso do SuperADM já vem preenchido (LS.auth.demo).
   function preencherAcessoDeTeste() {
-    const usuario = document.getElementById('lp_usuario');
+    const email = document.getElementById('lp_email2');
+    if (!LS.auth.demo || !email) return;
+    email.value = LS.auth.demo.usuario;
+    email.classList.remove('vazio');
+    email.classList.add('ok');
+  }
+
+  function preencherSenhaDeTeste() {
     const senha = document.getElementById('lp_senha');
-    if (!LS.auth.demo || !usuario || !senha) return;
-    usuario.value = LS.auth.demo.usuario;
+    if (!LS.auth.demo || !senha) return;
     senha.value = LS.auth.demo.senha;
-    [usuario, senha].forEach(campo => {
-      campo.classList.remove('vazio');
-      campo.classList.add('ok');
-    });
+    senha.classList.remove('vazio');
+    senha.classList.add('ok');
   }
 
   async function entrar(formulario) {
-    const usuario = formulario.querySelector('#lp_usuario');
     const senha = formulario.querySelector('#lp_senha');
     const botao = formulario.querySelector('button[type="submit"]');
     if (botao.disabled) return;
@@ -89,12 +98,12 @@
     botao.disabled = true;
     formulario.setAttribute('aria-busy', 'true');
     try {
-      if (await LS.auth.entrar(usuario.value, senha.value)) {
+      if (await LS.auth.entrar(emailCapturado, senha.value)) {
         senha.value = '';
         concluirEntrada();
         return;
       }
-      mostrarErro('Usuário ou senha incorretos.');
+      mostrarErro('E-mail ou senha incorretos.');
       senha.closest('.campo').classList.add('tem-erro');
       senha.setAttribute('aria-invalid', 'true');
       senha.focus();
@@ -110,11 +119,18 @@
     const formulario = ev.target.closest('#lp-form');
     if (!formulario) return;
     ev.preventDefault();
-    if (formulario.dataset.tela === 'entrar') {
+    const tipo = formulario.dataset.tela;
+    if (tipo === 'entrar-email') {
+      emailCapturado = formulario.querySelector('#lp_email2').value.trim();
+      passo = 'senha';
+      desenhar();
+      return;
+    }
+    if (tipo === 'entrar-senha') {
       entrar(formulario);
       return;
     }
-    if (formulario.dataset.tela === 'recuperar') {
+    if (tipo === 'recuperar') {
       enviado = true;
       desenhar();
     }
@@ -132,10 +148,22 @@
 
   LS.acao('escolher-cadastro', () => LS.escolherCadastro());
   LS.acao('lp-ir', el => {
+    if (el.dataset.v === 'trocar-email') {
+      passo = 'email';
+      mostrarErro('');
+      desenhar();
+      return;
+    }
     if (el.dataset.v === 'recuperar') enviado = false;
-    location.hash = enderecos[el.dataset.v] || enderecos.entrar;
+    if (el.dataset.v === 'entrar') passo = 'email';
+    const novoHash = enderecos[el.dataset.v] || enderecos.entrar;
+    if (location.hash === novoHash) desenhar();
+    else location.hash = novoHash;
   });
 
-  window.addEventListener('hashchange', desenhar);
+  window.addEventListener('hashchange', () => {
+    if (telaAtual() === 'entrar') passo = 'email';
+    desenhar();
+  });
   desenhar();
 })();

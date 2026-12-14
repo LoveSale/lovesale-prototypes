@@ -261,11 +261,15 @@
     </${tag}></main>`;
   };
 
-  // ---------- login do portal (tela do Diego, 12/12/2026) ----------
-  // tela: 'entrar' | 'recuperar'. texto: frase abaixo de Entrar. mensagem: aviso verde no topo.
-  // enviado: recuperar já enviado.
+  // ---------- login do portal (tela do Diego, 12/12/2026; 2 passos desde 14/12/2026) ----------
+  // tela: 'entrar' | 'recuperar'. passo (só quando tela:'entrar'): 'email' | 'senha'.
+  // texto: frase abaixo de Entrar (passo 'email'). email: e-mail já capturado no passo 1 (mostrado no passo 'senha').
+  // mensagem: aviso verde no topo. enviado: recuperar já enviado.
+  // Passo 1 só pede e-mail (pergunta 1 do Sistema de Senhas): captura o contato antes de pedir senha.
+  // Passo 2 mostra a frase fixa da pergunta 2 e pede a senha. Passkey/2FA/link mágico (pergunta 7) são só
+  // demonstração: usam data-act="passo-bloq" (ação já existente do kit) e não abrem nenhum fluxo real.
   // O botão do Google é desenhado pelo próprio Google dentro de #lp-google (app/login/login.js).
-  UI.loginPortal = ({ tela = 'entrar', texto = 'Acesse sua conta Love Sale.', mensagem = '', enviado = false } = {}) => {
+  UI.loginPortal = ({ tela = 'entrar', passo = 'email', email = '', texto = 'Acesse sua conta Love Sale.', mensagem = '', enviado = false } = {}) => {
     const campo = (rotulo, id, tipo, extra = '') =>
       `<label class="campo"><div class="rot">${esc(rotulo)}</div>
         <input id="${id}" class="inp vazio" type="${tipo}"${extra}>
@@ -275,6 +279,8 @@
     const linkCadastro = '<button type="button" class="link" data-act="escolher-cadastro" aria-haspopup="dialog">' +
       'Ainda não tem uma conta? Cadastre-se</button>';
     const aviso = mensagem ? `<p class="lp-sucesso" role="status">${esc(mensagem)}</p>` : '';
+    const opcaoDemo = (txt, msg) =>
+      `<button type="button" class="btn contorno grande w100" data-act="passo-bloq" data-msg="${esc(msg)}">${esc(txt)}</button>`;
     let miolo = '';
 
     if (tela === 'recuperar') {
@@ -286,24 +292,34 @@
             <button class="btn verm grande w100" type="submit">Enviar instruções</button>
           </form>`) +
         `<div class="lp-links">${link('Voltar para o login', 'entrar')}</div>`;
-    } else {
-      miolo = `<h1>Entrar</h1>
-        <p class="mp">${esc(texto)}</p>
+    } else if (passo === 'senha') {
+      miolo = `<h1>Coloque sua senha e conheça todo o sistema</h1>
+        <p class="mp">${esc(email)}</p>
         ${aviso}
-        <form id="lp-form" class="lp-form" data-tela="entrar">
-          ${campo('Usuário', 'lp_usuario', 'text', ' required autocomplete="username" placeholder="Usuário"')}
+        <form id="lp-form" class="lp-form" data-tela="entrar-senha">
           <label class="campo"><div class="rot">Senha</div>
             <input id="lp_senha" class="inp vazio" type="password" required autocomplete="current-password" aria-describedby="lp_erro">
             <span id="lp_erro" class="erro" role="alert"></span>
           </label>
           <button class="btn verm grande w100" type="submit">Entrar</button>
         </form>
-        <div class="lp-divisor"><span>ou</span></div>
-        <div id="lp-google" class="lp-google"></div>
         <div class="lp-links">
           ${link('Esqueci minha senha', 'recuperar')}
-          ${linkCadastro}
+          ${link('Trocar e-mail', 'trocar-email')}
         </div>`;
+    } else {
+      miolo = `<h1>Entrar</h1>
+        <p class="mp">${esc(texto)}</p>
+        ${aviso}
+        <form id="lp-form" class="lp-form" data-tela="entrar-email">
+          ${campo('E-mail', 'lp_email2', 'email', ' required autocomplete="username" placeholder="' + LS.exemplos.email + '"')}
+          <button class="btn verm grande w100" type="submit">Continuar</button>
+        </form>
+        <div class="lp-divisor"><span>ou</span></div>
+        <div id="lp-google" class="lp-google"></div>
+        ${opcaoDemo('Entrar com uma passkey', 'Passkey é só demonstração: precisa de um servidor de autenticação real (WebAuthn).')}
+        ${opcaoDemo('Receber link mágico por e-mail', 'Link mágico é só demonstração: precisa de um servidor para gerar e enviar o link.')}
+        <div class="lp-links">${linkCadastro}</div>`;
     }
 
     return `<main class="site estreito"><section class="card auth lp-card">
