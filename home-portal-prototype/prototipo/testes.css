@@ -325,8 +325,17 @@ textarea.teste-txt:focus {
   max-width: 1000px;
 }
 
-.pagina-testes select {
+.ts-navegacao {
+  align-items: flex-end;
+}
+
+.ts-navegacao .campo {
+  flex: 0 1 260px;
+}
+
+.ts-controles select {
   width: auto;
+  max-width: 100%;
 }
 
 #ts-lista {
@@ -351,6 +360,20 @@ textarea.teste-txt:focus {
   margin: 12px 0;
 }
 
+.ts-conclusao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ts-conclusao input {
+  margin: 0;
+}
+
+#ts-resumo {
+  margin: 12px 0 0;
+}
+
 .ts-conflito {
   padding: 12px;
   border-radius: var(--ls-raio);
@@ -359,6 +382,15 @@ textarea.teste-txt:focus {
 }
 
 @media (max-width: 620px) {
+  .ts-navegacao {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ts-navegacao .campo {
+    flex: auto;
+  }
+
   .testes-painel, .testes-menu {
     right: 16px;
     bottom: 84px;

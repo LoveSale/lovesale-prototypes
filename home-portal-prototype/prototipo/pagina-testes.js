@@ -62,14 +62,14 @@
       <div class="linha ts-metadados">
         <small>Criado em ${dataHora.format(item.criado)}</small>
         ${link ? `<a class="lk" href="${esc(link)}">Ir para a página</a>` : ''}
-        ${item.apagado ? '' : `<label><input type="checkbox" data-id="${id}"${item.concluido ? ' checked' : ''}> Concluído</label>`}
+        ${item.apagado ? '' : `<label class="ts-conclusao"><input type="checkbox" data-id="${id}"${item.concluido ? ' checked' : ''}> Concluído</label>`}
       </div>
       <div class="linha">
         ${item.apagado
           ? `<button type="button" class="btn contorno" data-act="ts-restaurar" data-id="${id}">Restaurar teste</button>`
           : `${item.concluido ? '' : `<button type="button" class="btn contorno" data-act="ts-editar" data-id="${id}">Editar teste</button>`}
             <button type="button" class="btn contorno" data-act="ts-responder" data-id="${id}">${item.resposta ? 'Editar resposta' : 'Responder'}</button>
-            <button type="button" class="mini" data-act="ts-arquivar" data-id="${id}">Arquivar teste</button>`}
+            <button type="button" class="btn contorno" data-act="ts-arquivar" data-id="${id}">Arquivar teste</button>`}
       </div>
     </article>`;
   }
@@ -128,7 +128,7 @@
     });
   });
   el('ts-atualizar').addEventListener('click', async () => {
-    await LS.sincroniaTestes.sincronizar();
+    await LS.sincroniaTestes.sincronizar({ forcar: true });
     desenhar();
   });
   el('ts-copiar').addEventListener('click', async () => {

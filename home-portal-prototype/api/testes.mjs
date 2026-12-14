@@ -1,5 +1,5 @@
 /* Love Sale · API de sincronização dos testes do gestor em um Blob privado. */
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { BlobNotFoundError, BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import modulos from '../lib/modulos.js';
 import versoes from '../prototipo/versoes-testes.js';
 
@@ -14,9 +14,9 @@ const paginas = {
   adm: 'dashboard-adm/index.html',
   ...Object.fromEntries(modulos.lista.map(({ codigo, caminho }) => [codigo, caminho]))
 };
-const responder = (dados, status = 200) => new Response(dados === null ? null : JSON.stringify(dados), {
+const responder = (dados, status = 200, headers = {}) => new Response(dados === null ? null : JSON.stringify(dados), {
   status,
-  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers }
 });
 const idValido = id => typeof id === 'string' && /^[a-z0-9-]{1,80}$/i.test(id);
 const versaoValida = valor => typeof valor === 'string' && /^\d{13}(-[a-z0-9]{1,32})?$/.test(valor);
@@ -47,18 +47,27 @@ function normalizar(item) {
   };
 }
 
-async function ler() {
-  const blob = await get(arquivo, { access: 'private', useCache: false });
-  return blob
-    ? { itens: await new Response(blob.stream).json(), etag: blob.blob.etag }
-    : { itens: [], etag: '' };
+const lerBlob = ifNoneMatch => get(arquivo, { access: 'private', useCache: false, ifNoneMatch });
+
+async function lerComVersao() {
+  let etag;
+  try {
+    // O ETag de head() é o que a API de escrita aceita em ifMatch.
+    etag = (await head(arquivo)).etag;
+  } catch (erro) {
+    if (erro instanceof BlobNotFoundError) return { itens: [], etag: '' };
+    throw erro;
+  }
+  const blob = await lerBlob();
+  if (!etag || !blob) throw new Error('Arquivo de testes indisponível.');
+  return { itens: await new Response(blob.stream).json(), etag };
 }
 
 // Cada put conta como operação avançada do Blob (limite baixo no plano Hobby): no máximo 2 tentativas por pedido.
 // Se outra aba gravou no meio, o pedido devolve 409 e o navegador tenta de novo mais tarde, com espera crescente.
 async function atualizarBlob(alterar) {
   for (let tentativa = 0; tentativa < 2; tentativa++) {
-    const { itens, etag } = await ler();
+    const { itens, etag } = await lerComVersao();
     const { novos, resposta } = alterar(itens);
     if (!novos) return resposta;
 
@@ -72,7 +81,7 @@ async function atualizarBlob(alterar) {
       return resposta;
     } catch (erro) {
       if (erro instanceof BlobPreconditionFailedError) continue;
-      if (!etag && (await ler()).etag) continue;
+      if (!etag && (await lerComVersao()).etag) continue;
       throw erro;
     }
   }
@@ -115,7 +124,13 @@ export default {
       if (!request.headers.get('content-type')?.startsWith('application/json')) return responder({ erro: 'Formato inválido.' }, 415);
     }
     try {
-      if (request.method === 'GET') return responder({ itens: (await ler()).itens });
+      if (request.method === 'GET') {
+        const blob = await lerBlob(request.headers.get('if-none-match') || undefined);
+        if (!blob) return responder({ itens: [] });
+        const headers = blob.blob.etag ? { ETag: blob.blob.etag } : {};
+        if (blob.statusCode === 304) return responder(null, 304, headers);
+        return responder({ itens: await new Response(blob.stream).json() }, 200, headers);
+      }
       const corpo = await request.json().catch(() => null);
       if (corpo?.edicao) {
         const { id, campo, base, valor } = corpo.edicao;

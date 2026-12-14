@@ -14,21 +14,31 @@ const tick = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
 // atraso: quantas leituras depois de cada gravação ainda devolvem o conteúdo anterior (leitura atrasada).
 const { MockAgent, setGlobalDispatcher, getGlobalDispatcher } = require('undici');
 function blobSimulado({ atraso = 0 } = {}) {
-  const b = { conteudo: null, etag: '', anterior: null, etagAnterior: '', atrasadas: 0, leituras: 0, gravacoes: 0, falhar: false };
+  const b = { conteudo: null, etag: '', anterior: null, etagAnterior: '', atrasadas: 0, leituras: 0,
+    semMudanca: 0, gravacoes: 0, falhar: false };
   const anterior = getGlobalDispatcher();
   const agente = new MockAgent();
   agente.disableNetConnect();
   setGlobalDispatcher(agente);
   const indisponivel = { statusCode: 503, data: JSON.stringify({ error: { code: 'service_unavailable' } }) };
-  agente.get('https://loja.private.blob.vercel-storage.com').intercept({ path: () => true, method: 'GET' }).reply(() => {
+  agente.get('https://loja.private.blob.vercel-storage.com').intercept({ path: () => true, method: 'GET' }).reply(opcoes => {
     if (b.falhar) return indisponivel;
     b.leituras++;
     const atrasada = b.atrasadas > 0;
     if (atrasada) b.atrasadas--;
     const conteudo = atrasada ? b.anterior : b.conteudo;
-    const etag = atrasada ? b.etagAnterior : b.etag;
     if (conteudo === null) return { statusCode: 404, data: 'Not found' };
+    const etag = (atrasada ? b.etagAnterior : b.etag).replace('v', 'cdn');
+    if (new Headers(opcoes.headers).get('if-none-match') === etag) {
+      b.semMudanca++;
+      return { statusCode: 304, data: '', responseOptions: { headers: { etag } } };
+    }
     return { statusCode: 200, data: conteudo, responseOptions: { headers: { 'content-type': 'application/json', etag } } };
+  }).persist();
+  agente.get('https://blob.simulado').intercept({ path: () => true, method: 'GET' }).reply(() => {
+    if (b.falhar) return indisponivel;
+    if (b.conteudo === null) return { statusCode: 404, data: JSON.stringify({ error: { code: 'not_found' } }) };
+    return { statusCode: 200, data: JSON.stringify({ etag: b.etag }) };
   }).persist();
   agente.get('https://blob.simulado').intercept({ path: () => true, method: 'PUT' }).reply(opcoes => {
     if (b.falhar) return indisponivel;
@@ -56,19 +66,20 @@ function pagina(rel, api, prefixoArmazenado = null) {
   const file = path.join(raiz, rel);
   const html = fs.readFileSync(file, 'utf8');
   const vc = new VirtualConsole();
-  const dom = new JSDOM(html, { url: 'http://localhost/' + rel, runScripts: 'outside-only', virtualConsole: vc });
+  const dom = new JSDOM(html, { url: 'http://localhost/' + rel, runScripts: 'outside-only', virtualConsole: vc, pretendToBeVisual: true });
   const w = dom.window;
   const intervalos = [];
+  let atualizarAutomaticamente;
   const setIntervalOriginal = w.setInterval.bind(w);
   w.setInterval = (fn, ms) => {
     intervalos.push(ms);
+    atualizarAutomaticamente = fn;
     return setIntervalOriginal(fn, 3600000);
   };
   w.scrollTo = () => {};
   w.HTMLElement.prototype.scrollIntoView = () => {};
   w.fetch = async (url, opcoes = {}) => {
     const u = new URL(String(url));
-    if (u.pathname.endsWith('/prototipo/sincronia-testes.js')) return new Response(null, { status: 200, headers: { 'X-LoveSale-Testes': '1' } });
     if (u.pathname.endsWith('/api/testes')) {
       const pedido = new Request('http://localhost/api/testes', { method: opcoes.method || 'GET', headers: opcoes.headers, body: opcoes.body });
       return api.fetch(pedido);
@@ -80,7 +91,7 @@ function pagina(rel, api, prefixoArmazenado = null) {
     w.eval(fs.readFileSync(path.resolve(path.dirname(file), src), 'utf8'));
   }
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
-  return { w, intervalos, fechar: () => w.close() };
+  return { w, intervalos, atualizarAutomaticamente, fechar: () => w.close() };
 }
 
 async function prepararApi() {
@@ -106,6 +117,38 @@ test('teste criado no Sobre Nós chega ao servidor e consultas sem mudança não
     assert.equal(blob.gravacoes, gravacoes, '20 consultas sem mudança não geram nenhuma gravação');
     fechar();
   } finally {
+    blob.restaurar();
+  }
+});
+
+test('novos testes e alterações aparecem em outro navegador sem regravar o Blob nas consultas', async () => {
+  const blob = blobSimulado();
+  const api = await prepararApi();
+  const gestor = pagina('app/sobre-nos/index.html', api);
+  const painel = pagina('testes/index.html', api);
+  try {
+    await tick(60);
+    assert.ok(gestor.w.LS.testes.criar(gestor.w.LS.testes.telaAtual(), 'Teste compartilhado'));
+    await tick(700);
+    painel.atualizarAutomaticamente();
+    await tick(60);
+    assert.match(painel.w.document.getElementById('ts-lista').textContent, /Teste compartilhado/);
+
+    const id = gestor.w.LS.testes.listar()[0].id;
+    assert.ok(gestor.w.LS.testes.definirConclusao(id, true));
+    await tick(700);
+    await painel.w.LS.sincroniaTestes.sincronizar();
+    const status = painel.w.document.getElementById('ts-status');
+    status.value = 'concluidos';
+    status.dispatchEvent(new painel.w.Event('change'));
+    assert.match(painel.w.document.getElementById('ts-lista').textContent, /Teste compartilhado/);
+
+    await painel.w.LS.sincroniaTestes.sincronizar();
+    assert.equal(blob.gravacoes, 2);
+    assert.equal(blob.semMudanca, 1);
+  } finally {
+    gestor.fechar();
+    painel.fechar();
     blob.restaurar();
   }
 });
