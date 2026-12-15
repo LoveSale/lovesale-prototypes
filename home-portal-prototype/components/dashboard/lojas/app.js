@@ -220,6 +220,11 @@
 
   // ---------- cabeçalhos e moldura ----------
   const msgsCorretor = () => API.mensagens().filter(m => m.para === 'corretor');
+  // O acesso ao módulo é o card de Captação de imóveis, no Dashboard ADM: o Voltar do topo leva para lá.
+  const VOLTAR_ADM = {
+    voltar: LS.raiz + 'dashboard-adm/index.html#/setor/captacao-de-imoveis',
+    rotuloVoltar: 'Dashboard ADM · Captação de imóveis'
+  };
   function topoCorretor(titulo, trilha, ativa = '') {
     const naoLidas = msgsCorretor().filter(m => !m.lida).length;
     const conta = UI.menuConta({
@@ -232,7 +237,7 @@
         { act: 'ir', extra: 'data-v="adm/1"', icone: 'cadastrados', rotulo: 'Visão da ADM interna (prévia)' }
       ]
     });
-    return UI.topo({ titulo, trilha, conta, voltar: LS.raiz + 'index.html', rotuloVoltar: 'Início' });
+    return UI.topo({ titulo, trilha, conta, ...VOLTAR_ADM });
   }
   const pagina = (cabecalho, miolo) => '<div class="principal cheia">' + cabecalho + miolo + '</div>';
   const colMain = html => '<main class="conteudo"><div class="col-main conteudo-centro">' + html + '</div></main>';
@@ -339,7 +344,7 @@
   }
   function telaInicio() {
     const avisos = msgsCorretor().slice(0, 6);
-    return pagina(topoCorretor('Lojas Comerciais · Captação', 'Início · Lojas comerciais', 'inicio'), colMain(
+    return pagina(topoCorretor('Lojas Comerciais · Captação', 'Captação de imóveis · Lojas comerciais', 'inicio'), colMain(
       '<div class="card hero"><div><div class="kicker">MÓDULO LOJAS COMERCIAIS · CAPTAÇÃO</div><h2>Olá, ' + esc(LS.primeiroNome(D.CORRETOR)) +
       '!</h2><p>Você está como <b>' + esc(D.CORRETOR) + '</b> (corretor captador de demonstração). Capte uma loja térrea (de rua) ou de ' +
       'shopping em 10 cadastros: os cadastros 1, 2 e 3 garantem sua exclusividade e, depois deles, você tem 72 horas para completar 100%.</p>' +
@@ -1264,8 +1269,7 @@
     return UI.topo({
       titulo: 'ADM interna · Lojas Comerciais',
       trilha,
-      voltar: LS.raiz + 'dashboard-adm/index.html#/setor/captacao-de-imoveis',
-      rotuloVoltar: 'Dashboard ADM · Captação de imóveis'
+      ...VOLTAR_ADM
     });
   }
   function telaAdm(n) {

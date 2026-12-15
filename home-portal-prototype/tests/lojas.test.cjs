@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { autenticarAdm } = require('./sessao-fixture.cjs');
 
 const semErros = e => assert.deepEqual(Object.keys(e), [], JSON.stringify(e));
 
@@ -332,17 +333,29 @@ test('botão Testes: aparece em Lojas, registra por tela e a página de testes e
   }
 });
 
-test('Home: "Imóveis disponíveis" abre Lojas Comerciais, e o Voltar leva para a Home', t => {
-  const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
-  const { document } = new JSDOM(html).window;
-  const item = [...document.querySelectorAll('.landing-nav .nav-link')].find(el => el.textContent.trim() === 'Imóveis disponíveis');
-  assert.equal(item.getAttribute('href'), 'app/dashboard/lojas/index.html');
-  assert.ok(fs.existsSync(path.resolve(__dirname, '..', item.getAttribute('href'))));
+test('acesso: card em ADM › Captação de imóveis abre Lojas, o Voltar leva de volta e a Home não tem link', t => {
+  const raiz = path.resolve(__dirname, '..');
+  const home = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8')).window.document;
+  assert.equal(home.querySelector('a[href*="lojas"]'), null);
+
+  const html = fs.readFileSync(path.join(raiz, 'dashboard-adm/index.html'), 'utf8');
+  const dom = new JSDOM(html, { url: 'http://localhost/dashboard-adm/index.html', runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
+  const adm = dom.window;
+  t.after(() => adm.close());
+  autenticarAdm(adm);
+  for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) {
+    adm.eval(fs.readFileSync(path.resolve(raiz, 'dashboard-adm', src), 'utf8'));
+  }
+  adm.history.replaceState(null, '', '#/setor/captacao-de-imoveis');
+  adm.LS.render();
+  const cards = [...adm.document.querySelectorAll('.qcard')];
+  assert.deepEqual(cards.map(c => c.querySelector('.dbq-tit').textContent), ['Lojas Comerciais']);
+  assert.equal(cards[0].dataset.act, 'ir-link');
+  assert.equal(cards[0].dataset.href, adm.LS.raiz + 'app/dashboard/lojas/index.html#/adm/1');
+
   const { abrir, w } = modulo(t);
-  for (const rota of ['', 'mensagens', 'imovel/LJ-0101/inicial', 'imovel/LJ-0101/final']) {
+  for (const rota of ['', 'mensagens', 'imovel/LJ-0101/inicial', 'imovel/LJ-0101/final', 'adm/1']) {
     abrir(rota);
-    const voltar = w.document.querySelector('.topo-voltar');
-    assert.equal(voltar.href, w.LS.raiz + 'index.html', rota);
-    assert.match(voltar.textContent, /Início/);
+    assert.equal(w.document.querySelector('.topo-voltar').href, w.LS.raiz + 'dashboard-adm/index.html#/setor/captacao-de-imoveis', rota);
   }
 });

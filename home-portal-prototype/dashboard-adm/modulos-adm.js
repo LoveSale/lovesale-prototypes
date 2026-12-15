@@ -6,7 +6,8 @@
    2. Suporte v2 nos setores que já existiam (mesmos lugares do menu do Diego, 09/12/2026):
       Tecnologia › Suporte técnico / Help desk = grid padrão da T.I. e protocolos atrasados;
       Clientes e negócios › Vendas imóveis = pedidos do líder (provisório); Direção e gestão › Diretoria = sugestões e ouvidoria.
-   3. #/sair (Encerrar a sessão do PIN): o próximo módulo aberto pede o PIN de novo.
+   3. Lojas Comerciais (captação pelo corretor) em Clientes e negócios › Captação de imóveis.
+   4. #/sair (Encerrar a sessão do PIN): o próximo módulo aberto pede o PIN de novo.
    Depende de LS (kit), LS.moldura, LS.adm, LS.app (app-adm.js) e components/modulos-adm/modulos-adm.js, carregados antes. */
 (() => {
   'use strict';
@@ -60,6 +61,13 @@
     ]
   };
 
+  // ---------- 3. outros módulos nos setores ----------
+  const CARDS_NOS_SETORES = {
+    'captacao-de-imoveis': [
+      { tit: 'Lojas Comerciais', emoji: '🏬', href: LS.raiz + 'app/dashboard/lojas/index.html#/adm/1', linha: 'Captação de lojas' }
+    ]
+  };
+
   // ---------- telas próprias da prévia, dentro da moldura do Roberto ----------
   const raiz = { txt: 'Gestão de administração interna LoveSale', curto: 'Administração Interna', act: 'adm-inicio' };
   function achar(chave) {
@@ -96,6 +104,11 @@
       const conteudo = aviso('Módulo Suporte v2 (prévia simulada, dados fictícios): os quadros abrem os grids da ADM do Suporte. ' +
         'O perfil de quem vê cada grid é escolhido em "Ver como", no topo do Suporte.') + ADM.quadros({ itens });
       return tela('setor-' + chave, setor.nome, { grupo, setor, conteudo });
+    }
+    const cards = CARDS_NOS_SETORES[chave];
+    if (cards) {
+      const { grupo, setor } = achar(chave);
+      return tela('setor-' + chave, setor.nome, { grupo, setor, conteudo: ADM.quadros({ itens: cards }) });
     }
     return null;
   }
