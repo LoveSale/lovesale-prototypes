@@ -105,7 +105,7 @@
     },
   };
 
-  // Definições e validação em lib/validation/visitas.js; só a ligação com a tela fica aqui.
+  // Definições e validação em validacao.js; só a ligação com a tela fica aqui.
   const camposAtuais = () => {
     const a = window.FluxoApp;
     return LS.rota().startsWith("visita/") && a.formStateVisita ? a.formStateVisita : formState;

@@ -28,7 +28,7 @@
 
   P.pedido = function pedido() {
     const a = window.FluxoApp;
-    // Cada campo sai da definição única em lib/validation/visitas.js (mesmo HTML do kit).
+    // Cada campo sai da definição única em validacao.js (mesmo HTML do kit).
     const campo = id => {
       const f = V.CAMPOS_PEDIDO.find(x => x.id === id);
       return f ? C.html(f, a.formState, a.erros) : "";

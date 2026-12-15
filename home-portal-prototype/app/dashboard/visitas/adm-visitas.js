@@ -1,5 +1,5 @@
-/* Compatibilidade: o catálogo da ADM espera dashboard-adm/modulos/<modulo>.js.
-   As telas agora vivem em components/dashboard/visitas/paginas/*.js. */
+/* Compatibilidade: a visão de administrador do módulo (grid P2 e C02).
+   As telas vivem em paginas/*.js, dentro desta mesma pasta autocontida. */
 (() => {
   "use strict";
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});

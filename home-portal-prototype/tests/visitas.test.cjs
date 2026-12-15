@@ -116,12 +116,21 @@ test('V15 do passo 12 exibe as 3 respostas dos corretores', t => {
 test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem inline', t => {
   const { html, abrir, w } = modulo(t);
   assert.doesNotMatch(html, /suporte\.css/, 'não carrega o CSS do módulo Suporte');
+  assert.doesNotMatch(html, /components\/dashboard\/visitas|lib\/api\/visitas|lib\/validation\/visitas|dashboard-adm\/modulos\/visitas/, 'nenhum arquivo do módulo fora da própria pasta');
+  assert.equal((html.match(/<script src="\.\//g) || []).length, 11, '11 scripts do módulo carregados da própria pasta');
   const cadastro = abrir('pedido');
   assert.match(cadastro, /class="ficha"/);
   assert.doesNotMatch(cadastro, /class="duo"/);
-  const dir = path.resolve(DIR, '../../../components/dashboard/visitas');
-  for (const arquivo of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) {
-    const js = fs.readFileSync(path.join(dir, arquivo), 'utf8');
+  const arquivos = [];
+  const caminhar = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
+    const alvo = path.join(dir, e.name);
+    if (e.isDirectory()) caminhar(alvo);
+    else if (e.name.endsWith('.js')) arquivos.push(alvo);
+  });
+  caminhar(DIR);
+  assert.ok(arquivos.length >= 9, 'todo o código do módulo está na própria pasta');
+  for (const arquivo of arquivos) {
+    const js = fs.readFileSync(arquivo, 'utf8');
     assert.doesNotMatch(js, /style=|onclick=/, arquivo);
   }
   // A tela do corretor mostra os 11 botões com a descrição do fluxo v9.
