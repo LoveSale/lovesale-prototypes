@@ -65,6 +65,9 @@
   const CARDS_NOS_SETORES = {
     'captacao-de-imoveis': [
       { tit: 'Lojas Comerciais', emoji: '🏬', href: LS.raiz + 'app/dashboard/lojas/index.html#/adm/1', linha: 'Captação de lojas' }
+    ],
+    'vendas-imoveis': [
+      { tit: 'Visitas · pedidos e confirmações', emoji: '🏠', href: LS.raiz + 'app/dashboard/visitas/index.html', linha: 'Módulo de visita ao imóvel' }
     ]
   };
 

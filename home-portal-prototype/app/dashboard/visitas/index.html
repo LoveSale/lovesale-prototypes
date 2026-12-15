@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Visitas — agendamento e visitações da Rede Love Sale." />
+    <title>Love Sale · Visitas</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="../../../public/assets/icone-aba.png" />
+    <link rel="apple-touch-icon" href="../../../public/assets/icone-aba.png" />
+
+    <!-- Design Kit e padrões do protótipo (caminhos relativos à raiz do home). -->
+    <link rel="stylesheet" href="../../../styles/kit/kit.css" />
+    <link rel="stylesheet" href="../../../styles/home/landing.css" />
+    <link rel="stylesheet" href="../../../dashboard-adm/estilo-adm.css" />
+    <link rel="stylesheet" href="../../../prototipo/testes.css" />
+    <link rel="stylesheet" href="../../../prototipo/prototipo.css" />
+  </head>
+  <body data-testes="visitas">
+    <div id="app"></div>
+    <div id="modal" hidden></div>
+    <div id="toast" role="status" hidden></div>
+
+    <!-- Kit (ordem igual à dos outros módulos do home). -->
+    <script src="../../../lib/modulos.js"></script>
+    <script src="../../../lib/kit/ls-base.js"></script>
+    <script src="../../../lib/kit/ls-campos.js"></script>
+    <script src="../../../lib/kit/ls-cadastro.js"></script>
+    <script src="../../../lib/kit/ls-api.js"></script>
+    <script src="../../../lib/auth/sha256.js"></script>
+    <script src="../../../lib/auth/sessao.js"></script>
+    <script src="../../../dashboard-adm/componentes-adm.js"></script>
+    <script src="../../../prototipo/prototipo.js"></script>
+
+    <!-- Módulo: dados, validação, regras, páginas, router e fio. -->
+    <script src="../../../components/dashboard/visitas/dados.js"></script>
+    <script src="../../../lib/validation/visitas.js"></script>
+    <script src="../../../lib/api/visitas.js"></script>
+    <script src="../../../components/dashboard/visitas/paginas/pedido.js"></script>
+    <script src="../../../components/dashboard/visitas/paginas/corretor.js"></script>
+    <script src="../../../components/dashboard/visitas/paginas/proprietario.js"></script>
+    <script src="../../../components/dashboard/visitas/paginas/mensagens.js"></script>
+    <script src="../../../components/dashboard/visitas/paginas/modais.js"></script>
+    <script src="../../../components/dashboard/visitas/app.js"></script>
+    <script src="../../../dashboard-adm/modulos/visitas.js"></script>
+    <script src="../../../components/dashboard/visitas/fluxo-app.js"></script>
+
+    <!-- Botão de Testes padrão, depois do app. -->
+    <script src="../../../prototipo/versoes-testes.js"></script>
+    <script src="../../../prototipo/dados-testes.js"></script>
+    <script src="../../../prototipo/sincronia-testes.js"></script>
+    <script src="../../../prototipo/edicao-testes.js"></script>
+    <script src="../../../prototipo/botao-testes.js"></script>
+  </body>
+</html>

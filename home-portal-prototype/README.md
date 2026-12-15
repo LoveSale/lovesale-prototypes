@@ -26,7 +26,7 @@ app/
   sobre-nos/                Sobre Nós
   captar-imovel/            Escolha do tipo de imóvel para captar (entrada do cadastro de Lojas Comerciais)
   area-trabalho/            Rotina pessoal, Minhas captações e atalhos para os setores da ADM
-  dashboard/<modulo>/       Página do usuário de cada cadastro
+  dashboard/<modulo>/       Página do usuário de cada cadastro (inclui lojas e visitas)
   kit/                      Design Kit, Termos de aceitação, guia rápido e amostra da Home
 components/
   dashboard/<modulo>/       Telas e dados de cada cadastro (dados.js, app.js e extras)
@@ -50,6 +50,15 @@ scripts/                    Servidor local, gerador de módulos, QA e verificaç
 tests/                      Testes Node (node:test + jsdom)
 ```
 
+## Módulo Visita ao Imóvel
+
+O fluxo de visitas vive dentro deste protótipo, em `app/dashboard/visitas/index.html` (URL pública: `/app/dashboard/visitas/`). O cartão **Visitas do dia** na Área de trabalho e o card **Visitas · pedidos e confirmações** na ADM abrem essa página.
+
+- `components/dashboard/visitas/app.js` — router: escolhe a página conforme o cargo e a rota, sem mudar o endereço ao trocar de perfil.
+- `components/dashboard/visitas/paginas/` — cada tela registra `window.PaginasVisitas.<nome> = function(ctx){ HTML }` (registry global, sem build).
+- `components/dashboard/visitas/fluxo-app.js` — estado, ações (`LS.acao`) e ligação de campos.
+- `lib/api/visitas.js` e `lib/validation/visitas.js` — regras, status 01–11 e campos C01/C07.
+- `dashboard-adm/modulos/visitas.js` — visão de administrador (grid P2 e C02).
 
 ## Arquitetura dos cadastros
 
