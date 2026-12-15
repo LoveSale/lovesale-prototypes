@@ -12,7 +12,8 @@ const paginas = {
   'area-trabalho': 'app/area-trabalho/index.html',
   login: 'app/login/index.html',
   adm: 'dashboard-adm/index.html',
-  ...Object.fromEntries(modulos.lista.map(({ codigo, caminho }) => [codigo, caminho]))
+  ...Object.fromEntries(modulos.lista.map(({ codigo, caminho }) => [codigo, caminho])),
+  lojas: 'app/dashboard/lojas/index.html'
 };
 const responder = (dados, status = 200, headers = {}) => new Response(dados === null ? null : JSON.stringify(dados), {
   status,

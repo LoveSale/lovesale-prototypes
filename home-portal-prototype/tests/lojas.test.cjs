@@ -309,3 +309,33 @@ test('esperando o vendedor: salvar o cadastro 4 volta ao início, sem abrir tela
   assert.equal(w.location.hash, '#/');
   assert.match(doc.getElementById('toast').textContent, /quando o vendedor preencher o link/);
 });
+
+test('botão Testes: aparece em Lojas, registra por tela e a página de testes e a API aceitam o módulo', async t => {
+  const { abrir, w } = modulo(t);
+  const doc = w.document;
+  assert.ok(doc.querySelector('#prototipo-testes .testes-fab'), 'o botão aparece');
+  abrir('imovel/LJ-0101/dividas');
+  const tela = w.LS.testes.telaAtual();
+  assert.equal(tela.area, 'lojas');
+  assert.equal(tela.pagina, 'app/dashboard/lojas/index.html#/imovel/LJ-0101/dividas');
+  assert.ok(w.LS.testes.criar(tela, 'Conferir o total das dívidas'));
+  assert.equal(w.LS.testes.naPagina(tela.pagina).length, 1);
+  assert.ok(w.LS.testes.linkTela(tela.pagina), 'a página de testes volta para a tela');
+  doc.querySelector('[data-act="ts-menu"]').click();
+  assert.match(doc.querySelector('.testes-menu a').href, /testes\/index\.html\?m=lojas/);
+
+  // As áreas do navegador e da API precisam ser as mesmas: área desconhecida é recusada pelo servidor.
+  const fonte = fs.readFileSync(path.resolve(__dirname, '../api/testes.mjs'), 'utf8');
+  for (const [area, { caminho }] of Object.entries(w.LS.testes.telas)) {
+    const noCatalogo = require('../lib/modulos.js').obter(area);
+    assert.ok(noCatalogo?.caminho === caminho || fonte.includes("'" + caminho + "'"), area);
+  }
+});
+
+test('Home: "Imóveis disponíveis" abre Lojas Comerciais', () => {
+  const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+  const { document } = new JSDOM(html).window;
+  const item = [...document.querySelectorAll('.landing-nav .nav-link')].find(el => el.textContent.trim() === 'Imóveis disponíveis');
+  assert.equal(item.getAttribute('href'), 'app/dashboard/lojas/index.html');
+  assert.ok(fs.existsSync(path.resolve(__dirname, '..', item.getAttribute('href'))));
+});

@@ -12,7 +12,9 @@
     'area-trabalho': { nome: 'Área de trabalho', caminho: 'app/area-trabalho/index.html' },
     login: { nome: 'Login', caminho: 'app/login/index.html' },
     adm: { nome: 'Dashboard ADM', caminho: 'dashboard-adm/index.html', rotas: true },
-    ...Object.fromEntries(LS.modulos.lista.map(({ codigo, nome, caminho }) => [codigo, { nome, caminho, rotas: true }]))
+    ...Object.fromEntries(LS.modulos.lista.map(({ codigo, nome, caminho }) => [codigo, { nome, caminho, rotas: true }])),
+    // ferramenta do corretor: fora do catálogo de cadastros (não entra no Cadastre-se nem nos convites)
+    lojas: { nome: 'Lojas Comerciais', caminho: 'app/dashboard/lojas/index.html', rotas: true }
   };
   const limite = 20;
 
