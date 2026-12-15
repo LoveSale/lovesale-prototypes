@@ -61,10 +61,8 @@
     const botoes = FD.BOTOES_CORRETOR.map(b => {
       const act = modais.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
       const bloq = motivo || motivoEtapa(b);
-      // Cartão do padrão: rótulo + resumo curto (texto que aparece sob o botão no PDF).
       return `<div class="card"><button type="button" class="btn ${b.acao === "confirmar" ? "azul" : "contorno"} w100"
-          data-act="${bloq ? "g-bloq" : act}" data-acao="${act}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}">${b.icone} ${esc(b.nome)}</button>
-          <small>${esc(b.resumo)}</small></div>`;
+          data-act="${bloq ? "g-bloq" : act}" data-acao="${act}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}">${b.icone} ${esc(b.nome)}</button></div>`;
     }).join("");
 
     const st = FD.status(r.status);

@@ -114,20 +114,20 @@
       .join("");
 
   // Botões da tela de visitação do corretor (fluxo v9), na ordem do padrão.
-  // `resumo` é o texto curto que aparece sob cada botão na imagem do PDF;
-  // `descricao` é a coluna "AO CLICAR" da tabela (referência do programador).
+  // `descricao` é a coluna "AO CLICAR" da tabela — referência do programador,
+  // não aparece na tela.
   const BOTOES_CORRETOR = [
-    { n: 1, icone: "✅", nome: "CONFIRMAR", acao: "confirmar", resumo: "dia e hora da visita", descricao: "Confirma o dia e a hora da visita." },
-    { n: 2, icone: "🏠", nome: "AUTORIZAR PROPRIETÁRIO", acao: "autorizar", resumo: "envio do pedido ao proprietário", descricao: "Envia o pedido de visita ao proprietário." },
-    { n: 3, icone: "💳", nome: "ANÁLISE DE CRÉDITO", acao: "credito", resumo: "envia o link ao comprador", descricao: "Envia o link da análise rápida de crédito." },
-    { n: 4, icone: "📍", nome: "MAPS AO COMPRADOR", acao: "maps", resumo: "envia a localização", descricao: "Envia a localização do imóvel." },
-    { n: 5, icone: "💬", nome: "QUERO FALAR", acao: "falar", resumo: "WhatsApp do comprador ou do vendedor", descricao: "WhatsApp do comprador ou do vendedor." },
-    { n: 6, icone: "✔️", nome: "CONFIRMADO", acao: "confirmado", resumo: "mensagem de visita confirmada", descricao: "Confirma a visita a todos." },
-    { n: 7, icone: "🚫", nome: "RECUSADO", acao: "recusado", resumo: "cancelar · motivo da recusa", descricao: "Cancela a visita com motivo." },
-    { n: 8, icone: "📋", nome: "CADASTRO COMPLETO", acao: "cadastro", resumo: "abre o cadastro do imóvel", descricao: "Abre o cadastro completo do imóvel." },
-    { n: 9, icone: "🔑", nome: "CHAVES", acao: "chaves", resumo: "abre o módulo chaves do imóvel", descricao: "Abre o módulo chaves do imóvel." },
-    { n: 10, icone: "📝", nome: "RESULTADO CORRETOR", acao: "resultado", resumo: "relatório depois da visita", descricao: "Relatório depois da visita." },
-    { n: 11, icone: "🏘️", nome: "IMÓVEIS SIMILARES", acao: "similares", resumo: "mesmos quartos · cidade · ±20%", descricao: "Busca imóveis com mesmos quartos, cidade e ±20% de preço." }
+    { n: 1, icone: "✅", nome: "CONFIRMAR", acao: "confirmar", descricao: "Confirma o dia e a hora da visita." },
+    { n: 2, icone: "🏠", nome: "AUTORIZAR PROPRIETÁRIO", acao: "autorizar", descricao: "Envia o pedido de visita ao proprietário." },
+    { n: 3, icone: "💳", nome: "ANÁLISE DE CRÉDITO", acao: "credito", descricao: "Envia o link da análise rápida de crédito." },
+    { n: 4, icone: "📍", nome: "MAPS AO COMPRADOR", acao: "maps", descricao: "Envia a localização do imóvel." },
+    { n: 5, icone: "💬", nome: "QUERO FALAR", acao: "falar", descricao: "WhatsApp do comprador ou do vendedor." },
+    { n: 6, icone: "✔️", nome: "CONFIRMADO", acao: "confirmado", descricao: "Confirma a visita a todos." },
+    { n: 7, icone: "🚫", nome: "RECUSADO", acao: "recusado", descricao: "Cancela a visita com motivo." },
+    { n: 8, icone: "📋", nome: "CADASTRO COMPLETO", acao: "cadastro", descricao: "Abre o cadastro completo do imóvel." },
+    { n: 9, icone: "🔑", nome: "CHAVES", acao: "chaves", descricao: "Abre o módulo chaves do imóvel." },
+    { n: 10, icone: "📝", nome: "RESULTADO CORRETOR", acao: "resultado", descricao: "Relatório depois da visita." },
+    { n: 11, icone: "🏘️", nome: "IMÓVEIS SIMILARES", acao: "similares", descricao: "Busca imóveis com mesmos quartos, cidade e ±20% de preço." }
   ];
 
   // Grids do módulo (seção 7 do script).

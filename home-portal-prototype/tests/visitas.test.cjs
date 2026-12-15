@@ -141,8 +141,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   // A tela do corretor mostra os 11 botões com a descrição do fluxo v9.
   const c02 = abrir('visita/V-0005', 'corretor');
   assert.equal((c02.match(/data-acao="fluxo-/g) || []).length, 11);
-  assert.match(c02, /dia e hora da visita/);
-  assert.doesNotMatch(c02, /Confirma o dia e a hora da visita/, 'sem a frase longa da coluna "AO CLICAR"');
+  assert.doesNotMatch(c02, /dia e hora da visita|envia o link ao comprador|AO CLICAR/, 'nenhum texto sob os botões');
   assert.match(c02, /STATUS DA VISITA/);
   assert.equal((c02.match(/class="aviso"/g) || []).length, 1, 'único aviso é o STATUS DA VISITA do PDF');
   assert.match(c02, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PARA COMPRADOR');
