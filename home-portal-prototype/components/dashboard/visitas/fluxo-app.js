@@ -47,14 +47,8 @@
   let ultimaVisitaId = "";
   let visitaAtual = "";
   // Quando verdadeiro, o #app mostra a visão do cargo no mesmo endereço (sem hash).
+  // A regra de voltar à rota ao navegar fica no router (app.js).
   let porPerfil = false;
-
-  // Qualquer navegação por ação volta a usar a rota normal.
-  const irKit = LS.ir;
-  LS.ir = (r, depois) => {
-    porPerfil = false;
-    return irKit(r, depois);
-  };
 
   window.FluxoApp = {
     formState,
@@ -83,7 +77,7 @@
     set visitaAtual(v) {
       visitaAtual = v;
     },
-    mostrarMensagem(codigo, id) {
+    mostrarMensagem(codigo, id, depois) {
       const r = id ? API.achar(id) : null;
       const dados = r
         ? API.dados(r)
@@ -106,7 +100,7 @@
       LS.modal({
         titulo: "✅ " + m.titulo.replace(" (na tela)", ""),
         corpo: '<p class="mp">' + FD.html(FD.MENSAGENS[codigo].texto, dados, acoesV15) + "</p>" + termo,
-        botoes: [{ txt: "OK", cls: "azul" }],
+        botoes: [{ txt: "OK", cls: "azul", fn: depois }],
       });
     },
   };
@@ -135,6 +129,13 @@
   );
 
   // ---------- ações ----------
+  // Regra 1 (script v2 §9): só o corretor captador opera a visita. A tela já
+  // bloqueia os botões para outros perfis; a checagem também vale por ação.
+  const ACOES_CORRETOR = ["confirmar", "autorizar", "credito", "confirmado", "maps",
+    "recusado", "resultado", "similares", "salvarCampos", "enviar-comprador"];
+  const podeOperar = () => perfil === "corretor";
+  const semPermissao = () => LS.toast("Somente o corretor captador opera a visita (Regra 1).");
+
   // CONFIRMAR e AUTORIZAR enviam a V06 ao proprietário: quem opera é o captador,
   // então a tela dele mostra a confirmação do envio, não a mensagem do dono.
   // Notificações da própria ação — nunca a mensagem destinada a outro perfil.
@@ -150,6 +151,7 @@
   };
 
   function executar(nome, id, extra) {
+    if (ACOES_CORRETOR.includes(nome) && !podeOperar()) return semPermissao();
     const fn = API.acoes[nome];
     if (!fn) return LS.toast("Ação não encontrada: " + nome);
     const ret = fn(id, extra);
@@ -250,6 +252,7 @@
 
   ["maps", "recusado", "resultado", "falar", "similares"].forEach((tipo) => {
     LS.acao("fluxo-modal-" + tipo, (el) => {
+      if (!podeOperar()) return semPermissao();
       const cfg = FT.modal(tipo, el.dataset.id || "");
       if (cfg)
         LS.modal({

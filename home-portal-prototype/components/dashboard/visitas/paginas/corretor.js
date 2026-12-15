@@ -61,8 +61,10 @@
     const botoes = FD.BOTOES_CORRETOR.map(b => {
       const act = modais.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
       const bloq = motivo || motivoEtapa(b);
-      return `<button type="button" class="btn ${b.acao === "confirmar" ? "azul" : "contorno"} w100"
-          data-act="${bloq ? "g-bloq" : act}" data-acao="${act}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}">${b.icone} ${esc(b.nome)}</button>`;
+      // Cada botão da esquerda é um cartão: rótulo do padrão + o que ele faz (fluxo v9, pág. 2).
+      return `<div class="card"><button type="button" class="btn ${b.acao === "confirmar" ? "azul" : "contorno"} w100"
+          data-act="${bloq ? "g-bloq" : act}" data-acao="${act}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}">${b.icone} ${esc(b.nome)}</button>
+          <small>${esc(b.descricao)}</small></div>`;
     }).join("");
 
     const st = FD.status(r.status);
@@ -99,7 +101,7 @@
             <div class="form-top"><h2>🏠 VISITAÇÃO · ÁREA DE SERVIÇO DO CORRETOR</h2></div>
             <p class="mp">Cadastro de visitação enviado pelo comprador · operar pelos botões da esquerda</p>
             <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b> · atualiza sozinho a cada passo do fluxo</div>
-            <div class="duo">
+            <div class="ficha">
               <div class="card">
                 <div class="sec-t">PEDIDO DE VISITA</div>
                 <div class="campos">

@@ -1,0 +1,132 @@
+/* Visita ao Imóvel — router (LS.app), telas do fluxo v9/script v2, permissões por tela e padrão do kit. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+const { JSDOM, VirtualConsole } = require('jsdom');
+
+const DIR = path.resolve(__dirname, '../app/dashboard/visitas');
+
+function modulo(t) {
+  const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
+  const dom = new JSDOM(html, {
+    url: 'http://localhost/app/dashboard/visitas/index.html',
+    runScripts: 'outside-only',
+    virtualConsole: new VirtualConsole()
+  });
+  t.after(() => dom.window.close());
+  for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) {
+    dom.window.eval(fs.readFileSync(path.resolve(DIR, src), 'utf8'));
+  }
+  const w = dom.window;
+  const abrir = (rota = '', perfil = 'comprador', porPerfil = false) => {
+    w.FluxoApp.perfil = perfil;
+    w.FluxoApp.porPerfil = porPerfil;
+    w.history.replaceState(null, '', '#/' + rota);
+    w.LS.render();
+    return w.document.getElementById('app').innerHTML;
+  };
+  return { w, html, abrir };
+}
+
+test('app.js segue LS.app: render(rota), tela() e título da página', t => {
+  const { w, abrir } = modulo(t);
+  for (const nome of ['render', 'tela']) assert.equal(typeof w.LS.app[nome], 'function', nome);
+  assert.deepEqual({ ...w.LS.app.modulo }, { codigo: 'visitas', nome: 'Visitas', sigla: 'VIS' });
+
+  const pedido = abrir('pedido');
+  assert.match(pedido, /C01 · Pedido de visita|PET.*PEDIDO|🏠 PEDIDO DE VISITA/);
+  assert.deepEqual(w.LS.app.tela().id, 'pedido');
+  assert.equal(w.document.title, 'Love Sale · C01 · Pedido de visita');
+
+  const visita = abrir('visita/V-0005', 'corretor');
+  assert.match(visita, /ÁREA DE SERVIÇO DO CORRETOR/);
+  assert.deepEqual({ ...w.LS.app.tela() }, { id: 'visita', nome: 'C02 · Tela de visitação do corretor' });
+  assert.equal(w.document.title, 'Love Sale · C02 · Tela de visitação do corretor');
+});
+
+test('tabela de rotas abre as telas do fluxo sem undefined', t => {
+  const { abrir } = modulo(t);
+  const cases = [
+    ['', 'comprador', /PEDIDO DE VISITA/],
+    ['pedido', 'comprador', /PEDIDO DE VISITA/],
+    ['imovel', 'comprador', /Ficha do imóvel|Horários livres/],
+    ['mensagens', 'comprador', /Mensagens padrão/],
+    ['corretor', 'corretor', /GRID P2/],
+    ['visita/V-0005', 'corretor', /ÁREA DE SERVIÇO DO CORRETOR/],
+    ['proprietario/V-0003', 'proprietario', /V06 ·|PEDIDO DE VISITA AO IMÓVEL/],
+    ['detalhes/V-0003', 'proprietario', /Detalhes do pedido/],
+    ['recusa/V-0003', 'proprietario', /Cadastro C05 · Recusa do proprietário/],
+    ['visita/V-9999', 'corretor', /Visita não encontrada/]
+  ];
+  for (const [rota, perfil, esperado] of cases) {
+    const html = abrir(rota, perfil);
+    assert.ok(html.length > 200, rota + ': tela vazia');
+    assert.doesNotMatch(html, /undefined|NaN|\[object Object\]/, rota);
+    assert.match(html, esperado, rota);
+  }
+});
+
+test('permissão é checada por tela (Regra 1 e V06 só para o proprietário)', t => {
+  const { abrir, w } = modulo(t);
+  // Comprador não abre a tela de operação do corretor nem a V06: cai na própria visão (C01).
+  assert.match(abrir('visita/V-0005', 'comprador'), /PEDIDO DE VISITA/);
+  assert.match(abrir('proprietario/V-0003', 'comprador'), /PEDIDO DE VISITA/);
+  assert.deepEqual(w.LS.app.tela().id, 'pedido');
+  // Corretor não abre a V06: cai na C02.
+  assert.match(abrir('proprietario/V-0003', 'corretor'), /ÁREA DE SERVIÇO DO CORRETOR/);
+  // Proprietário não abre a C02: cai na V06.
+  assert.match(abrir('visita/V-0005', 'proprietario'), /PEDIDO DE VISITA AO IMÓVEL/);
+});
+
+test('trocar perfil troca o conteúdo no mesmo endereço; navegar volta à rota', t => {
+  const { w, abrir } = modulo(t);
+  const hash = '#/pedido';
+  w.history.replaceState(null, '', hash);
+  w.FluxoApp.porPerfil = true;
+  w.FluxoApp.perfil = 'corretor';
+  w.LS.render();
+  assert.equal(w.location.hash, hash);
+  assert.match(w.document.getElementById('app').innerHTML, /ÁREA DE SERVIÇO DO CORRETOR/);
+
+  w.FluxoApp.perfil = 'proprietario';
+  w.LS.render();
+  assert.equal(w.location.hash, hash);
+  assert.match(w.document.getElementById('app').innerHTML, /PEDIDO DE VISITA AO IMÓVEL/);
+
+  w.LS.ir('corretor');
+  assert.equal(w.FluxoApp.porPerfil, false);
+  assert.equal(w.location.hash, '#/corretor');
+});
+
+test('V15 do passo 12 exibe as 3 respostas dos corretores', t => {
+  const { w, abrir } = modulo(t);
+  abrir('visita/V-0005', 'corretor');
+  const cfg = w.PaginasVisitas.modal('similares', 'V-0005');
+  const enviar = cfg.botoes.find(b => b.txt.includes('ENVIAR'));
+  enviar.fn();
+  assert.match(w.document.getElementById('modal').innerHTML, /IMÓVEIS SIMILARES/);
+  w.LS.acoes.mbotao(w.document.querySelector('#modal .mpe .btn')); // OK da V13 → V15
+  const v15 = w.document.getElementById('modal').innerHTML;
+  assert.match(v15, /TEMOS COMPRADOR QUALIFICADO/);
+  for (const act of ['fluxo-v15-enviar', 'fluxo-v15-cadastrar', 'fluxo-v15-nao'])
+    assert.match(v15, new RegExp(act));
+});
+
+test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem inline', t => {
+  const { html, abrir, w } = modulo(t);
+  assert.doesNotMatch(html, /suporte\.css/, 'não carrega o CSS do módulo Suporte');
+  const cadastro = abrir('pedido');
+  assert.match(cadastro, /class="ficha"/);
+  assert.doesNotMatch(cadastro, /class="duo"/);
+  const dir = path.resolve(DIR, '../../../components/dashboard/visitas');
+  for (const arquivo of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) {
+    const js = fs.readFileSync(path.join(dir, arquivo), 'utf8');
+    assert.doesNotMatch(js, /style=|onclick=/, arquivo);
+  }
+  // A tela do corretor mostra os 11 botões com a descrição do fluxo v9.
+  const c02 = abrir('visita/V-0005', 'corretor');
+  assert.equal((c02.match(/data-acao="fluxo-/g) || []).length, 11);
+  assert.match(c02, /Confirma o dia e a hora da visita/);
+  assert.match(c02, /STATUS DA VISITA/);
+});

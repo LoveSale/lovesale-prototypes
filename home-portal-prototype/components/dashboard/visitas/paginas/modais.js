@@ -106,7 +106,8 @@
             const ret = API.acoes.similares(id);
             if (ret.erro) { LS.toast(ret.erro); return false; }
             LS.render();
-            a.mostrarMensagem("V13", id);
+            // Fluxo v9, passo 12: V13 vai ao comprador e V15 às áreas de todos os corretores.
+            a.mostrarMensagem("V13", id, () => { a.mostrarMensagem("V15", id); return false; });
             return false;
           } }
         ]

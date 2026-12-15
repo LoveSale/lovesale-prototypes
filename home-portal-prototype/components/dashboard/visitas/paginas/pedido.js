@@ -37,7 +37,7 @@
       <form class="card form" data-forma="pedido">
         <div class="form-top"><h2>🏠 PEDIDO DE VISITA</h2></div>
         <p class="mp">Cadastro padrão · aberto ao clicar em QUERO VISITAR na ficha do imóvel</p>
-        <div class="duo">
+        <div class="ficha">
           <div class="card">
             <div class="sec-t">QUANDO</div>
             <div class="campos">${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}</div>
