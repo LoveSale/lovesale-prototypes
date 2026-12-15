@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Visitas — agendamento e visitações da Rede Love Sale." />
+    <title>Love Sale · Visitas</title>
+
+    <!-- Caminhos explícitos para o kit, no padrão das páginas do starter-modulo. -->
+    <link rel="icon" href="../../../../home-portal-prototype/public/assets/love-sale-logo.png" />
+
+    <!-- Antes do kit: aproveita .bt-testes.adm (azul/marinho + amarelo) sem sobrescrever as classes do kit. -->
+    <link rel="stylesheet" href="../../../../home-portal-prototype/app/suporte/css/suporte.css" />
+    <link rel="stylesheet" href="../../../../home-portal-prototype/styles/kit/kit.css" />
+    <link rel="stylesheet" href="../../../../home-portal-prototype/styles/home/landing.css" />
+    <link rel="stylesheet" href="../../../../home-portal-prototype/dashboard-adm/estilo-adm.css" />
+    <link rel="stylesheet" href="../../../../home-portal-prototype/prototipo/testes.css" />
+    <link rel="stylesheet" href="../../../../home-portal-prototype/prototipo/prototipo.css" />
+  </head>
+  <body data-testes="visitas">
+    <div id="app"></div>
+    <div id="modal" hidden></div>
+    <div id="toast" role="status" hidden></div>
+
+    <!-- Kit (cartilha, guia passo 1). -->
+    <script src="../../../../home-portal-prototype/lib/modulos.js"></script>
+    <script src="../../../../home-portal-prototype/lib/kit/ls-base.js"></script>
+    <script src="../../../../home-portal-prototype/lib/kit/ls-campos.js"></script>
+    <script src="../../../../home-portal-prototype/lib/kit/ls-cadastro.js"></script>
+    <script src="../../../../home-portal-prototype/lib/kit/ls-api.js"></script>
+    <script src="../../../../home-portal-prototype/lib/auth/sha256.js"></script>
+    <script src="../../../../home-portal-prototype/lib/auth/sessao.js"></script>
+    <script src="../../../../home-portal-prototype/dashboard-adm/componentes-adm.js"></script>
+
+    <!-- Módulo: dados, validação, regras (API.acoes), telas do usuário, visão ADM e fio. -->
+    <script src="../../../components/dashboard/visitas/dados.js"></script>
+    <script src="../../../lib/validation/visitas.js"></script>
+    <script src="../../../lib/api/visitas.js"></script>
+    <script src="../../../components/dashboard/visitas/app.js"></script>
+    <script src="../../../dashboard-adm/modulos/visitas.js"></script>
+    <script src="../../../assets/js/fluxo-app.js"></script>
+
+    <!-- Botão de Testes padrão, depois do app. -->
+    <script src="../../../../home-portal-prototype/prototipo/versoes-testes.js"></script>
+    <script src="../../../../home-portal-prototype/prototipo/dados-testes.js"></script>
+    <script src="../../../assets/js/fluxo-testes.js"></script>
+    <script src="../../../../home-portal-prototype/prototipo/sincronia-testes.js"></script>
+    <script src="../../../../home-portal-prototype/prototipo/edicao-testes.js"></script>
+    <script src="../../../../home-portal-prototype/prototipo/botao-testes.js"></script>
+  </body>
+</html>
