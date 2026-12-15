@@ -1,0 +1,332 @@
+/* Love Sale · Módulo de Visita ao Imóvel — fio do protótipo.
+   Só registra LS.app (render/tela), LS.acao (cliques) e LS.campos.ligar (campos).
+   Rotas, render, pop-up, toast, foco e Botão de Testes vêm do kit e da cadeia prototipo/*.js. */
+(() => {
+  "use strict";
+
+  const LS = window.LS;
+  const UI = LS.ui;
+  const C = LS.campos;
+  const API = window.ApiVisitas;
+  const FT = window.PaginasVisitas;
+  const FD = window.FluxoDados;
+  const PERFIS = window.AppVisitas.comum.PERFIS;
+  const V = window.ValidacaoVisitas;
+
+  const formState = {
+    perfil: "Comprador",
+    dia: "",
+    hora: "",
+    pessoas: "",
+    acompanhantes: "",
+    motivo: "Ver para comprar",
+    credito: "Não, estou precisando fazer uma análise de crédito rápida",
+    venderAntes: "Não",
+    maps: "Não",
+    observacao: "",
+    termo2: false,
+    motivoRecusa: "Dia ocupado",
+    textoRecusa: "",
+    cancelamentoMotivo: "",
+    envComprador: "Sim",
+    envLider: "Não",
+    envVendedor: "Não",
+    notaImovel: "",
+    gostou: [],
+    naoGostou: [],
+    interesse: "",
+    preco: "",
+    sugestaoPreco: "",
+    decisor: "Sim",
+    limpeza: "",
+    objeto: "",
+  };
+
+  let erros = {};
+  let perfil = "comprador";
+  let ultimaVisitaId = "";
+  let visitaAtual = "";
+  // Quando verdadeiro, o #app mostra a visão do cargo no mesmo endereço (sem hash).
+  let porPerfil = false;
+
+  // Qualquer navegação por ação volta a usar a rota normal.
+  const irKit = LS.ir;
+  LS.ir = (r, depois) => {
+    porPerfil = false;
+    return irKit(r, depois);
+  };
+
+  window.FluxoApp = {
+    formState,
+    // Estado separado para os campos 1 a 9 da C02: o corretor pode corrigi-los,
+    // mas isso não pode mexer no rascunho do C01 (formState).
+    formStateVisita: null,
+    formStateVisitaId: "",
+    get erros() {
+      return erros;
+    },
+    get perfil() {
+      return perfil;
+    },
+    set perfil(v) {
+      perfil = v;
+    },
+    get porPerfil() {
+      return porPerfil;
+    },
+    set porPerfil(v) {
+      porPerfil = v;
+    },
+    get visitaAtual() {
+      return visitaAtual;
+    },
+    set visitaAtual(v) {
+      visitaAtual = v;
+    },
+    mostrarMensagem(codigo, id) {
+      const r = id ? API.achar(id) : null;
+      const dados = r
+        ? API.dados(r)
+        : {
+            imovel: FD.IMOVEL.codigo, dia: "—", hora: "—", comprador: "—",
+            corretor: FD.IMOVEL.corretor, maps: FD.IMOVEL.maps,
+            lista: FD.similares().join("\n"), cidade: FD.IMOVEL.cidade,
+            bairros: FD.IMOVEL.bairro, valor: "R$ 900.000", tipo: "Apartamento",
+            quartos: FD.IMOVEL.quartos, "dormitórios": FD.IMOVEL.quartos, compra: "financiado",
+          };
+      const m = FD.mensagem(codigo, dados);
+      if (!m) return;
+      const termo = codigo === "V09" ? '<div class="aviso">Termo 4 · ' + LS.esc(FD.TERMOS[3].texto) + "</div>" : "";
+      // Botões 22/23/24 da V15: respostas que alimentam o grid 11-Q.
+      const acoesV15 = codigo === "V15" && id ? {
+        "Sim, tenho imóvel compatível na rede Love · vou enviar": { act: "fluxo-v15-enviar", id },
+        "Sim, tenho imóvel compatível e irei cadastrar urgente na rede": { act: "fluxo-v15-cadastrar", id },
+        "Não tenho esse tipo de imóvel": { act: "fluxo-v15-nao", id },
+      } : {};
+      LS.modal({
+        titulo: "✅ " + m.titulo.replace(" (na tela)", ""),
+        corpo: '<p class="mp">' + FD.html(FD.MENSAGENS[codigo].texto, dados, acoesV15) + "</p>" + termo,
+        botoes: [{ txt: "OK", cls: "azul" }],
+      });
+    },
+  };
+
+  // Definições e validação em lib/validation/visitas.js; só a ligação com a tela fica aqui.
+  const camposAtuais = () => {
+    const a = window.FluxoApp;
+    return LS.rota().startsWith("visita/") && a.formStateVisita ? a.formStateVisita : formState;
+  };
+  C.ligar(
+    camposAtuais,
+    (id, redesenhar) => {
+      if (id === "perfil") {
+        // Na C02 o formulário ativo é o da visita; o seletor de perfil escreve nele.
+        const rotulo = camposAtuais().perfil || formState.perfil;
+        const novo = PERFIS[rotulo] || "comprador";
+        formState.perfil = rotulo;
+        perfil = novo;
+        // Mesmo endereço: o #app recebe a visão do cargo, sem mudar o hash.
+        porPerfil = true;
+        LS.render();
+      } else if (redesenhar) {
+        LS.render();
+      }
+    },
+  );
+
+  // ---------- ações ----------
+  // CONFIRMAR e AUTORIZAR enviam a V06 ao proprietário: quem opera é o captador,
+  // então a tela dele mostra a confirmação do envio, não a mensagem do dono.
+  // Notificações da própria ação — nunca a mensagem destinada a outro perfil.
+  const NOTIFICACAO = {
+    confirmar: { titulo: "PEDIDO DE VISITA ENVIADO AO PROPRIETÁRIO", texto: "Pedido de visita enviado ao proprietário. Aguarde a confirmação do dia e da hora." },
+    autorizar: { titulo: "PEDIDO DE VISITA ENVIADO AO PROPRIETÁRIO", texto: "Pedido de visita reenviado ao proprietário. Aguarde a confirmação do dia e da hora." },
+    sim: { titulo: "RESPOSTA DO PROPRIETÁRIO REGISTRADA", texto: "A resposta foi registrada e a V08 enviada ao corretor captador." },
+    "enviar-comprador": { titulo: "DADOS ENVIADOS AO COMPRADOR", texto: "Os dados da visita foram enviados ao comprador (V01)." },
+  };
+  // Mensagem mostrada na tela ao final de cada ação, conforme o fluxo ( grids 1/2/3/6 ).
+  const MENSAGEM_DA_ACAO = {
+    confirmado: "V09",
+  };
+
+  function executar(nome, id, extra) {
+    const fn = API.acoes[nome];
+    if (!fn) return LS.toast("Ação não encontrada: " + nome);
+    const ret = fn(id, extra);
+    if (ret.erro) return LS.toast(ret.erro);
+    LS.render();
+    if (NOTIFICACAO[nome])
+      LS.modal({
+        titulo: "✅ " + NOTIFICACAO[nome].titulo,
+        corpo: '<p class="mp">' + LS.esc(NOTIFICACAO[nome].texto) + "</p>",
+        botoes: [{ txt: "OK", cls: "azul" }],
+      });
+    else if (nome === "credito") window.FluxoApp.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
+    else if (MENSAGEM_DA_ACAO[nome]) window.FluxoApp.mostrarMensagem(MENSAGEM_DA_ACAO[nome], id);
+    else LS.toast(ret.aviso);
+  }
+
+  // Script v2, passo 1.3: sem login, abre o login padrão e volta ao imóvel.
+  // Usa a API de sessão do portal (LS.auth), carregada por sessao.js no index.html.
+  function abrirLogin() {
+    const demo = LS.auth?.demo || {};
+    LS.modal({
+      titulo: "🔒 Entrar para pedir a visita",
+      corpo: `<p class="mp">Entre com sua conta Love Sale para pedir a visita e voltar ao imóvel.</p>
+        <div class="campos">
+          <label class="campo"><span class="rot">E-mail</span><input id="l_email" class="inp" type="email" value="${LS.esc(demo.usuario || "")}"></label>
+          <label class="campo"><span class="rot">Senha</span><input id="l_senha" class="inp" type="password" value="${LS.esc(demo.senha || "")}"></label>
+        </div>
+        <p class="erro" id="l_erro" role="alert"></p>
+        <button type="button" class="btn verm" data-act="fluxo-login">Entrar</button>`,
+      botoes: [{ txt: "Cancelar", cls: "contorno" }],
+    });
+  }
+
+  LS.acao("fluxo-quero-visitar", (el) => {
+    if (!LS.auth?.atual?.()) return abrirLogin();
+    LS.ir(el.dataset.v);
+  });
+
+  LS.acao("fluxo-login", async () => {
+    const email = document.getElementById("l_email")?.value.trim() || "";
+    const senha = document.getElementById("l_senha")?.value || "";
+    const erro = document.getElementById("l_erro");
+    if (!email || !senha) {
+      if (erro) erro.textContent = "Informe e-mail e senha.";
+      return;
+    }
+    if (!(await LS.auth.entrar(email, senha))) {
+      if (erro) erro.textContent = "E-mail ou senha incorretos.";
+      return;
+    }
+    LS.fecharModal();
+    LS.ir("imovel");
+  });
+
+  LS.acao("fluxo-ir", (el) => LS.ir(el.dataset.v));
+  LS.acao("fluxo-abrir-visita", (el) => {
+    visitaAtual = el.dataset.id;
+    LS.ir("visita/" + el.dataset.id);
+  });
+  LS.acao("fluxo-resposta", (el) => {
+    if (el.dataset.v === "sim") return executar("sim", el.dataset.id);
+    LS.ir("recusa/" + el.dataset.id);
+  });
+  // C04 / botão 15: VER DETALHES abre a página do pedido (só o necessário, LGPD).
+  LS.acao("fluxo-ver-detalhes", (el) => LS.ir("detalhes/" + el.dataset.id));
+
+  // Botões 8 e 9 da tela do corretor (não geram grid).
+  LS.acao("fluxo-cadastro", () => LS.ir("imovel"));
+  LS.acao("fluxo-chaves", () =>
+    LS.modal({
+      titulo: "🔑 Chaves do imóvel · IM-0345",
+      corpo: '<p class="mp">Módulo chaves do imóvel (simulado neste protótipo).</p>',
+      botoes: [{ txt: "Fechar", cls: "contorno" }],
+    }),
+  );
+
+  ["confirmar", "autorizar", "credito", "confirmado"].forEach((nome) => {
+    LS.acao("fluxo-" + nome, (el) => executar(nome, el.dataset.id));
+  });
+
+  // Botões 22/23/24: respostas à V15 que alimentam o grid 11-Q.
+  ["enviar", "cadastrar", "nao"].forEach((tipo) => {
+    LS.acao("fluxo-v15-" + tipo, (el) => {
+      const ret = API.acoes.qualificado(el.dataset.id, tipo);
+      if (ret.erro) return LS.toast(ret.erro);
+      LS.toast(ret.aviso);
+    });
+  });
+
+  // O ENVIA PARA COMPRADOR também grava as correções feitas nos campos 1 a 9 da C02.
+  LS.acao("fluxo-enviar-comprador", (el) => {
+    const a = window.FluxoApp;
+    if (perfil !== "corretor") return LS.toast("Somente o corretor captador opera a visita (Regra 1).");
+    const ret = API.acoes.salvarCampos(el.dataset.id, a.formStateVisita);
+    if (ret.erro) return LS.toast(ret.erro);
+    return executar("enviar-comprador", el.dataset.id);
+  });
+
+  ["maps", "recusado", "resultado", "falar", "similares"].forEach((tipo) => {
+    LS.acao("fluxo-modal-" + tipo, (el) => {
+      const cfg = FT.modal(tipo, el.dataset.id || "");
+      if (cfg)
+        LS.modal({
+          titulo: cfg.titulo,
+          corpo: cfg.corpo,
+          botoes: cfg.botoes,
+          classe: cfg.classe || "",
+        });
+    });
+  });
+
+  LS.acao("fluxo-enviar-pedido", () => {
+    erros = V.validar(formState);
+    if (Object.keys(erros).length) {
+      LS.toast("Confira os campos destacados.");
+      LS.render();
+      return;
+    }
+    const ret = API.acoes.pedido(formState);
+    if (ret.erro) return LS.toast(ret.erro);
+    ultimaVisitaId = ret.id;
+    visitaAtual = ret.id;
+    // Mensagem V01 aparece sobre o cadastro, como no padrão do módulo (não é página separada).
+    const m = FD.mensagem("V01", API.dados(API.achar(ret.id)));
+    LS.modal({
+      titulo: "✅ PEDIDO DE VISITA ENVIADO",
+      corpo: '<p class="mp">' + FD.html(FD.MENSAGENS.V01.texto, API.dados(API.achar(ret.id))) + "</p>",
+      botoes: [{ txt: "OK", cls: "azul" }],
+    });
+  });
+
+  LS.acao("fluxo-enviar-recusa", (el) => {
+    const motivo =
+      `${formState.motivoRecusa} — ${formState.textoRecusa || ""}`.trim();
+    const ret = API.acoes.nao(el.dataset.id, motivo);
+    if (ret.erro) return LS.toast(ret.erro);
+    LS.ir("proprietario/" + el.dataset.id);
+    window.FluxoApp.mostrarMensagem("V07", el.dataset.id);
+  });
+
+  LS.acao("tutorial", () =>
+    UI.tutorial({
+      subtitulo: "Visitas · primeira página do módulo",
+      abas: ["Visitas · fluxo"],
+      ativa: 0,
+      secoes: [
+        {
+          titulo: "Para que serve",
+          itens: [
+            "Pedir a visita de um imóvel pelo botão QUERO VISITAR.",
+            "Levar o pedido ao corretor captador, ao líder e à ADM.",
+            "Registrar o resultado depois da visita.",
+          ],
+        },
+        {
+          titulo: "Vantagens",
+          itens: [
+            "Confirmação em duas pontas, análise de crédito antes da visita e lembrete 2 horas antes.",
+            "Imóveis similares e relatório do corretor para negociar preço.",
+          ],
+        },
+        {
+          titulo: "Regras em resumo",
+          itens: [
+            "Só o corretor captador opera a visita.",
+            "O proprietário só recebe o pedido depois da autorização do captador.",
+            "Cancelamento e recusa exigem motivo.",
+          ],
+        },
+      ],
+    }),
+  );
+
+  document.addEventListener("DOMContentLoaded", () => {
+    LS.render();
+    // O comprador chega do site de imóveis já no C01; se não houver sessão,
+    // abre o login padrão aqui (script v2, passo 1.3).
+    if (perfil === "comprador" && !LS.auth?.atual?.()) abrirLogin();
+  });
+})();
