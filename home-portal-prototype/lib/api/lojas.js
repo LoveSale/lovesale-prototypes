@@ -1,0 +1,508 @@
+/* Lojas Comerciais · regras do módulo e dados fictícios (PROTÓTIPO, tudo no navegador).
+   Uma captação (LJ-0001…) guarda os 10 cadastros em dados[<slug>], no formato plano do kit (d[id]).
+   As telas (components/dashboard/lojas/app.js) só desenham: toda regra fica aqui, em API.acoes e nas funções de leitura.
+   Relógio da prévia: API.agora() = hora real + deslocamento (botões +24 h / +48 h / +72 h da ADM). */
+(() => {
+  'use strict';
+
+  const LS = window.LS;
+  const D = window.LojasDados;
+  const HORA = 3600000;
+  const DIA = 24 * HORA;
+  const SLUGS = D.etapas.map(e => e.slug);
+  const indice = slug => SLUGS.indexOf(slug);
+
+  // ---------- relógio da prévia ----------
+  const base = LS.criarApi({ ns: 'ls-lojas-v1', prefixo: 'LJ', semente: () => semente(agora()) });
+  const st = base.st;
+  const deslocamento = () => +st.ler('relogio', 0) || 0;
+  const agora = () => Date.now() + deslocamento();
+  const iso = (ms = agora()) => new Date(ms).toISOString();
+  const quando = v => (v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }) : '—');
+
+  // ---------- valores ----------
+  const centavos = v => +LS.dig(v) || 0;
+  const moeda = c => (c > 0 ? LS.mascara('moeda', String(c)) : '—');
+  const vazioEtapa = slug =>
+    ({
+      proprietarios: { n: 0, destino: [] },
+      dividas: { n: 0, tipos: [] },
+      fotos: { fotos: [] },
+      anexos: { anexos: {} },
+      certidoes: { pessoais: {}, imovel: {} }
+    })[slug] || {};
+  const dadosVazios = () => Object.fromEntries(SLUGS.map(s => [s, vazioEtapa(s)]));
+
+  // Proprietários e dívidas ficam planos (p1_nome, d2_valor…); estas funções devolvem a lista.
+  const proprietarios = d2 =>
+    Array.from({ length: +d2.n || 0 }, (_, k) => {
+      const p = 'p' + (k + 1) + '_';
+      return {
+        id: 'p' + (k + 1), nome: d2[p + 'nome'] || '', doc: d2[p + 'doc'] || '', cel: d2[p + 'cel'] || '', email: d2[p + 'email'] || '',
+        civil: d2[p + 'civil'] || '', conjNome: d2[p + 'conj_nome'] || '', conjCpf: d2[p + 'conj_cpf'] || ''
+      };
+    });
+  const dividas = d8 =>
+    Array.from({ length: +d8.n || 0 }, (_, k) => {
+      const p = 'd' + (k + 1) + '_';
+      return { tipo: d8[p + 'tipo'] || '', credor: d8[p + 'credor'] || '', valor: d8[p + 'valor'] || '', situacao: d8[p + 'situacao'] || '' };
+    });
+  const exigeConjuge = civil => D.CASADOS.includes(civil);
+  const viaLink = loja => loja.dados.proprietarios.por_link === D.POR_LINK.SIM;
+
+  // ---------- leitura das regras ----------
+  const salva = (loja, slug) => loja.etapasSalvas.includes(slug);
+  const pendenciasObrigatorias = loja => D.OBRIGATORIAS.filter(s => !salva(loja, s));
+  const obrigatoriasCompletas = loja => !pendenciasObrigatorias(loja).length;
+  const completo = loja => SLUGS.every(s => salva(loja, s));
+  const percentual = loja => Math.round((loja.etapasSalvas.length / SLUGS.length) * 100);
+  // Cadastros liberados: os já salvos, todos depois dos obrigatórios e, antes disso, até o primeiro obrigatório pendente.
+  // Com o link do vendedor (cadastro 2 pelo link), o corretor segue até o cadastro 4 enquanto espera.
+  function acessivel(loja, slug) {
+    if (salva(loja, slug) || obrigatoriasCompletas(loja)) return true;
+    const primeira = indice(pendenciasObrigatorias(loja)[0]);
+    const limite = viaLink(loja) && !salva(loja, 'proprietarios') ? Math.max(primeira, indice('chaves')) : primeira;
+    return indice(slug) <= limite;
+  }
+  const prazoFim = loja => (loja.prazoInicio ? new Date(loja.prazoInicio).getTime() + D.PRAZO_HORAS * HORA : null);
+  const horasRestantes = (loja, ms = agora()) => {
+    const fim = prazoFim(loja);
+    return fim === null ? null : Math.max(0, Math.ceil((fim - ms) / HORA));
+  };
+  function situacaoPrazo(loja, ms = agora()) {
+    if (loja.liberadaEm) return 'LIBERADO';
+    if (completo(loja)) return 'COMPLETO';
+    const fim = prazoFim(loja);
+    if (fim === null) return 'SEM_PRAZO';
+    return ms > fim ? 'VENCIDO' : 'NO_PRAZO';
+  }
+  const ROTULO_PRAZO = { SEM_PRAZO: 'Sem prazo', NO_PRAZO: 'No prazo', VENCIDO: 'Vencido', COMPLETO: 'Completo', LIBERADO: 'Liberado' };
+  const precisaAvisoPrazo = (loja, ms = agora()) => situacaoPrazo(loja, ms) === 'NO_PRAZO' && horasRestantes(loja, ms) <= D.HORAS_AVISO;
+  function situacaoRede(loja, ms = agora()) {
+    const ex = loja.exclusividade;
+    if (!ex) return { tipo: 'EM_CADASTRO', txt: 'Em cadastro' };
+    if (ex.tipo === 'REDE') return { tipo: 'NA_REDE', txt: 'Na rede' };
+    const termina = new Date(ex.confirmadoEm).getTime() + ex.dias * DIA;
+    if (ms >= termina) return { tipo: 'NA_REDE', txt: 'Na rede' };
+    return { tipo: 'SO_EQUIPE', txt: 'Só equipe (' + ex.dias + ' dias)', dias: ex.dias, termina };
+  }
+  const finalidade = loja => loja.dados.financeiro.finalidade || '';
+  const espelhoLocacaoAtivo = loja => finalidade(loja) === D.FIN.AMBOS;
+  const rotuloFinalidade = fin => (fin === D.FIN.AMBOS ? 'Venda e locação' : fin === D.FIN.LOCACAO ? 'Locação' : 'Venda');
+  const tipoCurto = loja => ({ [D.RUA]: 'Térrea (rua)', [D.SHOPPING]: 'Shopping' })[loja.dados.inicial.tipo_loja] || '—';
+  function enderecoCompleto(d1) {
+    const rua = d1.rua && d1.numero ? d1.rua + ', ' + d1.numero : d1.rua;
+    return [rua, d1.bairro, d1.cidade_uf].filter(Boolean).join(' · ');
+  }
+  const enderecoCurto = d1 => (d1.rua ? [d1.rua + (d1.numero ? ', ' + d1.numero : ''), d1.bairro].filter(Boolean).join(' · ') : 'Endereço não informado');
+  function duplicada(cep, numero, codigoAtual) {
+    const c = LS.dig(cep);
+    const n = String(numero || '').trim().toLowerCase();
+    if (c.length !== 8 || !n) return null;
+    return base.lista().find(l => l.id !== codigoAtual && !l.liberadaEm && LS.dig(l.dados.inicial.cep) === c &&
+      String(l.dados.inicial.numero || '').trim().toLowerCase() === n) || null;
+  }
+  const totalDividas = d8 => (d8.existe === 'Sim' ? dividas(d8).reduce((s, x) => s + centavos(x.valor), 0) : 0);
+  const dividasPassamEntrada = loja => {
+    const entrada = centavos(loja.dados.financeiro.valor_entrada);
+    return entrada > 0 && totalDividas(loja.dados.dividas) > entrada;
+  };
+  function pessoasCertidoes(d2) {
+    return proprietarios(d2).flatMap((p, i) => {
+      const nome = p.nome.trim() || 'Proprietário ' + (i + 1);
+      const lista = [{ id: p.id, nome, papel: 'Proprietário' }];
+      if (exigeConjuge(p.civil)) lista.push({ id: p.id + '-conjuge', nome: p.conjNome.trim() || 'Cônjuge de ' + nome, papel: 'Cônjuge' });
+      return lista;
+    });
+  }
+  const linkExpirado = (loja, ms = agora()) => !loja.linkVendedor || ms > new Date(loja.linkVendedor.expiraEm).getTime();
+  const precisaReenvio = (c, ms = agora()) => !c.resposta && !c.reenviadaEm && ms - new Date(c.enviadaEm).getTime() >= D.HORAS_REENVIO * HORA;
+  const termoAceito = (loja, n) => loja.aceites.some(a => a.termo === n);
+  const contato = loja => {
+    const d2 = loja.dados.proprietarios;
+    return proprietarios(d2).find(p => p.id === d2.contato) || proprietarios(d2)[0] || null;
+  };
+  function valoresMensagem(loja, ms = agora()) {
+    return {
+      'nome do corretor': loja ? loja.captador : D.CORRETOR,
+      'código do imóvel': loja ? loja.id : '',
+      'endereço completo do imóvel': loja ? enderecoCompleto(loja.dados.inicial) || '—' : '',
+      horas: String(loja ? horasRestantes(loja, ms) ?? D.PRAZO_HORAS : D.PRAZO_HORAS),
+      'venda / locação': loja ? rotuloFinalidade(finalidade(loja)).toLowerCase() : 'venda',
+      'nome do proprietário': loja?.linkVendedor?.vendedorNome || ''
+    };
+  }
+  function espelhoLocacao(loja) {
+    const { inicial, especificacoes: e3, financeiro: e6, fotos } = loja.dados;
+    const campo = (rotulo, valor, slug) => ({ rotulo, valor: valor || '—', faltando: !valor, slug });
+    const m2 = v => (v && Number(String(v).replace(',', '.')) > 0 ? v + ' m²' : '');
+    const campos = [
+      campo('Tipo de loja', inicial.tipo_loja, 'inicial'),
+      campo('Endereço', enderecoCompleto(inicial), 'inicial'),
+      campo('19. Área privativa / útil', m2(e3.area_priv), 'especificacoes'),
+      campo('21. Frente / testada', e3.frente ? e3.frente + ' m' : '', 'especificacoes'),
+      campo('25. Banheiros', e3.banheiros, 'especificacoes'),
+      campo('26. Vagas de garagem', e3.vagas, 'especificacoes')
+    ];
+    if (inicial.tipo_loja === D.SHOPPING) campos.push(campo('42. Condomínio mensal', centavos(e3.condominio) ? e3.condominio : '', 'especificacoes'));
+    campos.push(
+      campo('63. Aluguel pedido / mês', centavos(e6.aluguel) ? e6.aluguel : '', 'financeiro'),
+      campo('64. Garantia aceita', (e6.garantias || []).join(', '), 'financeiro'),
+      campo('Fachada (foto)', (fotos.fotos || []).some(x => x.cat === 'FACHADA') ? 'Anexada' : '', 'fotos'),
+      { rotulo: 'Comissão de locação', valor: 'A definir pelo gestor', faltando: true, slug: '' }
+    );
+    return campos;
+  }
+
+  // ---------- ações (cada uma grava a lista e o histórico) ----------
+  const id = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(36).slice(2));
+  const hist = (loja, por, texto) => {
+    loja.atualizadoEm = iso();
+    loja.historico.push({ em: loja.atualizadoEm, por, texto });
+  };
+  const aviso = (loja, cod, texto) => {
+    loja.notificacoes.push({ id: id(), cod, em: iso(), texto });
+    base.registrarMensagem({ cod: 'COD ' + cod, tag: 'AVISOS', titulo: D.MENSAGENS[cod].titulo, texto, para: 'corretor', reg: loja.id });
+  };
+  const aceitar = (loja, termo, por) => {
+    if (!termoAceito(loja, termo)) loja.aceites.push({ termo, versao: 'v1', aceitoEm: iso(), aceitoPor: por });
+  };
+  const atualizar = (codigo, fn) => base.atualizar(codigo, fn);
+  function novaLoja(codigo, captador, criadoEm) {
+    return {
+      id: codigo, captador, criadoEm, atualizadoEm: criadoEm, dados: dadosVazios(), etapasSalvas: [], prazoInicio: null,
+      exclusividade: null, exclusividadeTravada: false, liberadaEm: null, finalizadoEm: null, linkVendedor: null,
+      confirmacoes: [], pedidos: [], aceites: [], notificacoes: [], historico: []
+    };
+  }
+  function sincronizarConfirmacoes(loja) {
+    const lista = proprietarios(loja.dados.proprietarios);
+    const mantidas = loja.confirmacoes.filter(c => lista.some(p => p.id === c.proprietarioId));
+    mantidas.forEach(c => {
+      c.proprietarioNome = lista.find(p => p.id === c.proprietarioId).nome || c.proprietarioNome;
+    });
+    const novas = lista.filter(p => !mantidas.some(c => c.proprietarioId === p.id)).map(p => ({
+      id: id(), proprietarioId: p.id, proprietarioNome: p.nome, enviadaEm: iso(), reenviadaEm: null, resposta: null, respondidaEm: null
+    }));
+    loja.confirmacoes = [...mantidas, ...novas];
+    return novas.length;
+  }
+
+  const acoes = {
+    criar(captador = D.CORRETOR) {
+      const codigo = base.proximoCodigo();
+      const loja = novaLoja(codigo, captador, iso());
+      hist(loja, captador, 'Captação criada');
+      base.gravarLista([loja, ...base.lista()]);
+      return loja;
+    },
+    // Rascunho: guarda o que já foi digitado sem marcar o cadastro como salvo (sair no meio não perde nada).
+    guardar(codigo, slug, d) {
+      return atualizar(codigo, l => {
+        l.dados[slug] = d;
+        l.atualizadoEm = iso();
+      });
+    },
+    salvar(codigo, slug, d, por) {
+      let novasConfirmacoes = 0;
+      const loja = atualizar(codigo, l => {
+        l.dados[slug] = d;
+        const aguardandoVendedor = slug === 'proprietarios' && d.por_link === D.POR_LINK.SIM;
+        if (!aguardandoVendedor && !l.etapasSalvas.includes(slug)) l.etapasSalvas.push(slug);
+        if (slug === 'proprietarios' && !aguardandoVendedor) novasConfirmacoes = sincronizarConfirmacoes(l);
+        if (slug === 'especificacoes' && !l.prazoInicio) l.prazoInicio = iso();
+        if (slug === 'certidoes' && d.termo4) aceitar(l, 4, por || l.captador);
+        hist(l, por || l.captador, 'Cadastro ' + (indice(slug) + 1) + ' salvo');
+      });
+      return { loja, novasConfirmacoes };
+    },
+    confirmarExclusividade(codigo, escolha) {
+      return atualizar(codigo, l => {
+        if (!obrigatoriasCompletas(l)) return;
+        l.exclusividade = { tipo: escolha.tipo, dias: escolha.tipo === 'REDE' ? 0 : escolha.dias, confirmadoEm: iso() };
+        aceitar(l, 1, l.captador);
+        aceitar(l, 2, l.captador);
+        hist(l, l.captador, escolha.tipo === 'REDE' ? 'Imóvel enviado para toda a rede' : 'Imóvel só com a equipe por ' + escolha.dias + ' dias');
+      });
+    },
+    aceitarTermo(codigo, termo, por) {
+      return atualizar(codigo, l => {
+        aceitar(l, termo, por || l.captador);
+        hist(l, por || l.captador, 'Termo ' + termo + ' aceito');
+      });
+    },
+    finalizar(codigo) {
+      return atualizar(codigo, l => {
+        if (l.finalizadoEm) return;
+        l.finalizadoEm = iso();
+        aviso(l, 13, 'O cadastro do imóvel ' + l.id + ' foi enviado para a Rede Love Sale.');
+        hist(l, l.captador, 'Cadastro do imóvel enviado');
+      });
+    },
+    enviarLink(codigo, vendedorNome) {
+      return atualizar(codigo, l => {
+        const nome = String(vendedorNome).trim();
+        l.linkVendedor = { token: id(), vendedorNome: nome, enviadoEm: iso(), expiraEm: iso(agora() + D.DIAS_LINK * DIA), situacao: 'ENVIADO' };
+        hist(l, l.captador, 'Link dos cadastros 1-2-3 enviado ao vendedor ' + nome);
+      });
+    },
+    concluirLink(codigo) {
+      return atualizar(codigo, l => {
+        if (!l.linkVendedor) return;
+        const nome = l.linkVendedor.vendedorNome || 'Proprietário';
+        l.linkVendedor.situacao = 'PREENCHIDO';
+        aceitar(l, 5, nome);
+        aceitar(l, 7, nome);
+        aviso(l, 11, 'O proprietário ' + nome + ' preencheu os cadastros 1 - 2 - 3 do imóvel ' + l.id + '. Confira e continue o cadastro 4.');
+        hist(l, nome, 'Vendedor concluiu os cadastros 1-2-3 pelo link');
+      });
+    },
+    responderConfirmacao(codigo, confirmacaoId, resposta) {
+      return atualizar(codigo, l => {
+        const c = l.confirmacoes.find(x => x.id === confirmacaoId);
+        if (!c || c.resposta) return;
+        c.resposta = resposta;
+        c.respondidaEm = iso();
+        if (resposta === 'NAO_PROPRIETARIO') l.exclusividadeTravada = true;
+        hist(l, c.proprietarioNome, 'Resposta à COD 15: ' + D.RESPOSTAS_COD15[resposta]);
+      });
+    },
+    reenviarConfirmacao(codigo, confirmacaoId) {
+      return atualizar(codigo, l => {
+        const c = l.confirmacoes.find(x => x.id === confirmacaoId);
+        if (!c || c.resposta) return;
+        c.reenviadaEm = iso();
+        hist(l, D.ADM, 'COD 15 reenviada ao proprietário ' + c.proprietarioNome);
+      });
+    },
+    destravar(codigo) {
+      return atualizar(codigo, l => {
+        if (!l.exclusividadeTravada) return;
+        l.exclusividadeTravada = false;
+        hist(l, D.ADM, 'Exclusividade destravada pela ADM');
+      });
+    },
+    liberar(codigo) {
+      return atualizar(codigo, l => {
+        if (l.liberadaEm) return;
+        l.liberadaEm = iso();
+        hist(l, D.ADM, 'Exclusividade liberada para outro corretor (prazo vencido)');
+      });
+    },
+    enviarParaRede(codigo) {
+      return atualizar(codigo, l => {
+        if (!l.exclusividade) return;
+        l.exclusividade = { ...l.exclusividade, tipo: 'REDE', dias: 0 };
+        hist(l, D.ADM, 'Imóvel enviado para toda a rede antes do fim do prazo da equipe');
+      });
+    },
+    avisarPrazo(codigo) {
+      return atualizar(codigo, l => {
+        aviso(l, 12, 'Faltam ' + (horasRestantes(l) ?? 0) + ' horas para completar 100% do cadastro do imóvel ' + l.id + '.');
+        hist(l, D.ADM, 'COD 12 enviada ao captador');
+      });
+    },
+    pedir(codigo, tipo) {
+      return atualizar(codigo, l => {
+        const termo = D.PEDIDOS[tipo].termo;
+        if (termo) aceitar(l, termo, contato(l)?.nome || 'Proprietário');
+        l.pedidos.push({ id: id(), tipo, pedidoEm: iso(), pedidoPor: l.captador, situacao: 'AGUARDANDO', resultado: '' });
+        hist(l, l.captador, 'Pedido registrado: ' + D.PEDIDOS[tipo].txt);
+      });
+    },
+    concluirPedido(codigo, pedidoId, resultado) {
+      return atualizar(codigo, l => {
+        const p = l.pedidos.find(x => x.id === pedidoId);
+        if (!p || p.situacao === 'CONCLUIDO') return;
+        p.situacao = 'CONCLUIDO';
+        p.resultado = resultado;
+        hist(l, D.ADM, 'Pedido concluído: ' + D.PEDIDOS[p.tipo].txt + ' · ' + resultado);
+      });
+    },
+    registrarListaDocumentos(codigo) {
+      return atualizar(codigo, l => hist(l, l.captador, 'Lista de documentações enviada ao vendedor (COD 10)'));
+    },
+    adiantarRelogio(horas) {
+      st.gravar('relogio', deslocamento() + horas * HORA);
+    },
+    recomecar() {
+      base.reiniciarTudo();
+      ['relogio', 'rascunhos'].forEach(k => st.apagar(k));
+    }
+  };
+
+  // ---------- grades (usuário e ADM) ----------
+  const lista = () => base.lista();
+  const grades = {
+    captacoes: (captador = null, ms = agora()) =>
+      lista()
+        .filter(l => !captador || l.captador === captador)
+        .map(l => ({
+          codigo: l.id, tipo: tipoCurto(l), endereco: enderecoCurto(l.dados.inicial), captador: l.captador,
+          area: l.dados.especificacoes.area_priv ? l.dados.especificacoes.area_priv + ' m²' : '—',
+          pct: percentual(l), status: situacaoRede(l, ms).txt, travada: l.exclusividadeTravada
+        }))
+        .sort((a, b) => b.codigo.localeCompare(a.codigo)),
+    prazo: (ms = agora()) =>
+      lista().filter(l => l.prazoInicio).map(l => ({
+        codigo: l.id, captador: l.captador, inicio: l.prazoInicio, vence: iso(prazoFim(l)), pct: percentual(l), situacao: situacaoPrazo(l, ms)
+      })),
+    soEquipe: (ms = agora()) =>
+      lista().flatMap(l => {
+        const s = situacaoRede(l, ms);
+        return s.tipo === 'SO_EQUIPE' ? [{ codigo: l.id, captador: l.captador, dias: s.dias, termina: iso(s.termina) }] : [];
+      }),
+    naRede: (ms = agora()) =>
+      lista()
+        .filter(l => situacaoRede(l, ms).tipo === 'NA_REDE' && !l.exclusividadeTravada)
+        .map(l => ({
+          codigo: l.id, tipo: tipoCurto(l), bairro: l.dados.inicial.bairro || '—', valor: moeda(centavos(l.dados.financeiro.valor_venda)),
+          status: rotuloFinalidade(finalidade(l)), captador: l.captador
+        })),
+    locacao: () =>
+      lista().filter(espelhoLocacaoAtivo).map(l => ({
+        codigo: l.id, aluguel: moeda(centavos(l.dados.financeiro.aluguel)), faltando: espelhoLocacao(l).filter(c => c.faltando).length
+      })),
+    spc: () =>
+      lista().flatMap(l => l.pedidos.filter(p => p.tipo === 'SPC').flatMap(p =>
+        proprietarios(l.dados.proprietarios).map(pr => ({
+          codigo: l.id, pedidoId: p.id, proprietario: pr.nome || '—', documento: LS.mascarar('doc', pr.doc) || '—', pedidoPor: p.pedidoPor,
+          data: p.pedidoEm, resultado: p.situacao === 'CONCLUIDO' ? p.resultado : 'Aguardando'
+        })))),
+    contratos: () =>
+      lista().flatMap(l => l.pedidos.filter(p => p.tipo === 'CONTRATO').map(p => ({
+        codigo: l.id, pedidoId: p.id, proprietario: contato(l)?.nome || '—', captador: l.captador,
+        situacao: p.situacao === 'CONCLUIDO' ? p.resultado : 'Aguardando assinatura'
+      }))),
+    documentos: () =>
+      lista().filter(l => salva(l, 'proprietarios')).flatMap(l => {
+        const { anexos } = l.dados.anexos;
+        const { pessoais, imovel } = l.dados.certidoes;
+        const linhas = D.DOCUMENTOS_IMOVEL.map(([k, txt]) => ({ codigo: l.id, documento: txt, pessoa: '—', ok: !!anexos[k], slug: 'anexos' }));
+        pessoasCertidoes(l.dados.proprietarios).forEach(p => D.CERTIDOES_PESSOAIS.forEach(([k, txt]) =>
+          linhas.push({ codigo: l.id, documento: txt, pessoa: p.nome, ok: !!pessoais[p.id + ':' + k], slug: 'certidoes' })));
+        D.CERTIDOES_IMOVEL.forEach(([k, txt]) => linhas.push({ codigo: l.id, documento: txt, pessoa: '—', ok: !!imovel[k], slug: 'certidoes' }));
+        return linhas;
+      }),
+    links: (captador = null, ms = agora()) =>
+      lista()
+        .filter(l => l.linkVendedor && (!captador || l.captador === captador))
+        .map(l => ({
+          codigo: l.id, vendedor: l.linkVendedor.vendedorNome || '—', enviado: l.linkVendedor.enviadoEm, token: l.linkVendedor.token,
+          situacao: l.linkVendedor.situacao === 'PREENCHIDO' ? 'Cadastros 1 - 2 - 3 preenchidos' : linkExpirado(l, ms) ? 'Link vencido' : 'Aguardando vendedor'
+        })),
+    anuncios: () =>
+      lista().flatMap(l => l.pedidos.filter(p => D.PEDIDOS[p.tipo].termo === 9).map(p => ({
+        codigo: l.id, pedidoId: p.id, canal: D.PEDIDOS[p.tipo].txt, pedidoPor: p.pedidoPor, data: p.pedidoEm,
+        situacao: p.situacao === 'CONCLUIDO' ? 'Publicado' : 'Aguardando'
+      }))),
+    confirmacoes: (ms = agora()) =>
+      lista()
+        .flatMap(l => l.confirmacoes.map(c => ({
+          codigo: l.id, id: c.id, urgente: c.resposta === 'NAO_PROPRIETARIO', proprietario: c.proprietarioNome || '—',
+          enviado: c.reenviadaEm || c.enviadaEm, resposta: c.resposta ? D.RESPOSTAS_COD15[c.resposta] : 'Sem resposta',
+          respondida: !!c.resposta, reenviar: precisaReenvio(c, ms), captador: l.captador, travada: l.exclusividadeTravada
+        })))
+        .sort((a, b) => Number(b.urgente) - Number(a.urgente))
+  };
+
+  // ---------- dados fictícios de exemplo (CPF de teste com dígitos válidos, e-mails @example.invalid) ----------
+  function dono(i, nome, cpfBase, extra = {}) {
+    const p = 'p' + i + '_';
+    return {
+      [p + 'nome']: nome, [p + 'doc']: LS.cpfTeste(cpfBase), [p + 'cel']: '(13) 90000-000' + i,
+      [p + 'email']: 'proprietario' + cpfBase + '@example.invalid', [p + 'civil']: 'Solteiro(a)', ...extra
+    };
+  }
+  const donos = (nome, cpfBase) => ({ por_link: D.POR_LINK.NAO, qtd: '1', n: 1, ...dono(1, nome, cpfBase), contato: 'p1', destino: [] });
+  function semente(ms) {
+    const h = n => iso(ms - n * HORA);
+    const loja = (codigo, captador, criadoHa) => novaLoja(codigo, captador, h(criadoHa));
+    const conf = (cid, nome, enviadaHa, resposta, respondidaHa) => ({
+      id: cid, proprietarioId: 'p1', proprietarioNome: nome, enviadaEm: h(enviadaHa), reenviadaEm: null, resposta,
+      respondidaEm: resposta ? h(respondidaHa) : null
+    });
+
+    const a = loja('LJ-0101', D.CORRETOR, 200);
+    a.dados.inicial = { tipo_loja: D.RUA, cep: '11060-000', numero: '210', rua: 'Av. Ana Costa', bairro: 'Gonzaga', cidade_uf: 'Santos / SP' };
+    a.dados.proprietarios = { ...donos('João Pereira (fictício)', 101), destino: ['Compra de outro imóvel'] };
+    a.dados.especificacoes = {
+      area_priv: '80,00', area_total: '95,00', frente: '6,00', situacao: 'Vaga', banheiros: '2', vagas: '1', local_rua: 'Esquina', movimento: 'Alto'
+    };
+    a.dados.chaves = { local: 'Corretor captador' };
+    a.dados.financeiro = { finalidade: D.FIN.VENDA, valor_venda: 'R$ 1.200.000,00', valor_entrada: 'R$ 300.000,00' };
+    a.dados.anexos = { anexos: { MATRICULA: { nome: 'matricula-exemplo.pdf', tamanho: 120000, em: h(150) } } };
+    a.dados.certidoes = { pessoais: {}, imovel: {}, termo4: true };
+    a.etapasSalvas = [...SLUGS];
+    a.prazoInicio = h(190);
+    a.exclusividade = { tipo: 'REDE', dias: 0, confirmadoEm: h(188) };
+    a.finalizadoEm = h(150);
+    a.confirmacoes = [conf('seed-c-0101', 'João Pereira (fictício)', 195, 'MATRICULA', 194)];
+    a.pedidos = [['SPC', 140], ['CONTRATO', 139], ['PORTAIS', 138]].map(([tipo, ha], i) => ({
+      id: 'seed-pd-' + (i + 1), tipo, pedidoEm: h(ha), pedidoPor: D.CORRETOR, situacao: 'AGUARDANDO', resultado: ''
+    }));
+    a.aceites = [1, 2, 4].map(termo => ({ termo, versao: 'v1', aceitoEm: h(188), aceitoPor: D.CORRETOR }));
+
+    const b = loja('LJ-0102', D.CORRETOR, 32);
+    b.dados.inicial = {
+      tipo_loja: D.SHOPPING, cep: '11045-907', numero: '214', rua: 'Av. Afonso Pena (Praiamar Shopping)', bairro: 'Aparecida', cidade_uf: 'Santos / SP'
+    };
+    b.dados.proprietarios = donos('Ana Lima (fictícia)', 102);
+    b.dados.especificacoes = {
+      area_priv: '45,00', frente: '5,00', situacao: 'Vaga', shopping: 'Praiamar Shopping', piso: 'Piso L2', luc: '214', condominio: 'R$ 2.500,00'
+    };
+    b.dados.chaves = { local: 'Portaria eletrônica', detalhes: 'Retirar com a administração do shopping.' };
+    b.dados.financeiro = { finalidade: D.FIN.VENDA, valor_venda: 'R$ 650.000,00' };
+    b.etapasSalvas = ['inicial', 'proprietarios', 'especificacoes', 'chaves', 'documentacao', 'financeiro'];
+    b.prazoInicio = h(30);
+    b.exclusividade = { tipo: 'EQUIPE', dias: 10, confirmadoEm: h(29) };
+    b.exclusividadeTravada = true;
+    b.confirmacoes = [conf('seed-c-0102', 'Ana Lima (fictícia)', 31, 'NAO_PROPRIETARIO', 30)];
+
+    const c = loja('LJ-0098', 'Renata Silva', 90);
+    c.dados.inicial = { tipo_loja: D.RUA, cep: '11010-001', numero: '45', rua: 'Rua XV de Novembro', bairro: 'Centro', cidade_uf: 'Santos / SP' };
+    c.dados.proprietarios = donos('Paulo Souza (fictício)', 103);
+    c.dados.especificacoes = { area_priv: '60,00', frente: '4,00', situacao: 'Alugada', aluguel_atual: 'R$ 5.000,00' };
+    c.etapasSalvas = ['inicial', 'proprietarios', 'especificacoes'];
+    c.prazoInicio = h(80);
+    c.confirmacoes = [conf('seed-c-0098', 'Paulo Souza (fictício)', 85, null)];
+
+    const d = loja('LJ-0095', 'Renata Silva', 400);
+    d.dados.inicial = {
+      tipo_loja: D.SHOPPING, cep: '11045-907', numero: '118', rua: 'Av. Afonso Pena (Praiamar Shopping)', bairro: 'Aparecida', cidade_uf: 'Santos / SP'
+    };
+    d.dados.proprietarios = donos('Marcos Alves (fictício)', 104);
+    d.dados.especificacoes = {
+      area_priv: '38,00', frente: '4,50', situacao: 'Vaga', banheiros: '1', shopping: 'Praiamar Shopping', condominio: 'R$ 1.800,00'
+    };
+    d.dados.chaves = { local: 'Portaria eletrônica' };
+    d.dados.financeiro = { finalidade: D.FIN.AMBOS, valor_venda: 'R$ 650.000,00', aluguel: 'R$ 6.500,00', garantias: [] };
+    d.etapasSalvas = [...SLUGS];
+    d.prazoInicio = h(395);
+    d.exclusividade = { tipo: 'REDE', dias: 0, confirmadoEm: h(390) };
+    d.finalizadoEm = h(380);
+
+    const e = loja('LJ-0103', D.CORRETOR, 6);
+    e.dados.inicial = { tipo_loja: D.RUA, cep: '11055-000', numero: '1500', rua: 'Av. Conselheiro Nébias', bairro: 'Boqueirão', cidade_uf: 'Santos / SP' };
+    e.dados.proprietarios = { n: 0, destino: [], por_link: D.POR_LINK.SIM };
+    e.etapasSalvas = ['inicial'];
+    e.linkVendedor = { token: 'seed-link-0103', vendedorNome: 'Marta Santos (fictícia)', enviadoEm: h(5), expiraEm: h(-163), situacao: 'ENVIADO' };
+
+    for (const l of [a, b, c, d, e]) {
+      SLUGS.forEach(s => {
+        l.dados[s] = { ...vazioEtapa(s), ...l.dados[s] };
+      });
+      l.historico.push({ em: l.criadoEm, por: l.captador, texto: 'Captação criada' });
+    }
+    return [e, b, a, c, d];
+  }
+
+  window.ApiLojas = Object.freeze({
+    st, lista, obter: base.obter, mensagens: base.mensagens, marcarLidas: base.marcarLidas,
+    agora, iso, quando, deslocamento, centavos, moeda, dadosVazios, vazioEtapa, proprietarios, dividas, exigeConjuge, viaLink,
+    salva, pendenciasObrigatorias, obrigatoriasCompletas, completo, percentual, acessivel, horasRestantes, situacaoPrazo, ROTULO_PRAZO,
+    precisaAvisoPrazo, situacaoRede, finalidade, espelhoLocacaoAtivo, rotuloFinalidade, tipoCurto, enderecoCompleto, enderecoCurto,
+    duplicada, totalDividas, dividasPassamEntrada, pessoasCertidoes, linkExpirado, precisaReenvio, termoAceito, contato,
+    valoresMensagem, espelhoLocacao, acoes, grades, indice, SLUGS
+  });
+})();

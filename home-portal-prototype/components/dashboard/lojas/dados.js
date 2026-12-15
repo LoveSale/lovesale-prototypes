@@ -1,0 +1,392 @@
+/* Lojas Comerciais · especificação do módulo (MODULO_LOJAS_COMERCIAIS v17): cadastros, opções, mensagens COD e termos.
+   Os campos usam o formato do kit (LS.campos): { id, l, tipo, req, span, se, ph, mask, opcoes, dica }.
+   O valor gravado de cada escolha é o próprio texto da opção (padrão do kit). Os números dos campos seguem o PDF. */
+(() => {
+  'use strict';
+
+  const LS = window.LS;
+  const f = (id, l, tipo = 'texto', extra = {}) => ({ id, l, tipo, ...extra });
+  const op = (id, l, tipo = 'texto', extra = {}) => f(id, l, tipo, { req: false, ...extra });
+  const sec = (titulo, sub, campos) => ({ titulo, sub, campos });
+
+  const CORRETOR = 'Carlos Mendes';
+  const ADM = 'Rede Love ADM';
+  const PRAZO_HORAS = 72;
+  const COMISSAO = 6;
+  const DIAS_LINK = 7;
+  const HORAS_REENVIO = 48;
+  const HORAS_AVISO = 24;
+  const DIAS_EQUIPE = [5, 10, 15, 30, 45];
+  const LIMITE_FOTOS = 15;
+
+  // ---------- opções (o texto é o valor gravado) ----------
+  const RUA = 'Loja térrea (de rua)';
+  const SHOPPING = 'Loja de shopping';
+  const POR_LINK = { SIM: 'Sim · enviar o link agora', NAO: 'Não · eu preencho' };
+  const CASADOS = ['Casado(a)', 'União estável'];
+  const FIN = { VENDA: 'Venda', LOCACAO: 'Locação', AMBOS: 'Venda ou locação, o que acontecer primeiro' };
+  const OPCOES = {
+    tipoLoja: [RUA, SHOPPING],
+    porLink: [POR_LINK.SIM, POR_LINK.NAO],
+    quantidade: ['1', '2', '3', '4 ou mais'],
+    estadoCivil: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'],
+    destino: ['Bolsa', 'Compra de outro imóvel', 'Aplicações financeiras', 'Compra de imóvel de leilão mais barato', 'Comprar apto ou casa para alugar'],
+    itens: ['Vitrine', 'Porta de enrolar', 'Copa / cozinha', 'Ar-condicionado', 'Depósito'],
+    energia: ['Monofásica', 'Bifásica', 'Trifásica', 'Não sei'],
+    situacao: ['Vaga', 'Alugada', 'Uso do proprietário'],
+    localRua: ['Esquina', 'Meio de quadra'],
+    movimento: ['Alto', 'Médio', 'Baixo'],
+    estacionamento: ['Sim', 'Não', 'Zona azul'],
+    localShopping: ['Corredor principal', 'Praça de alimentação', 'Perto de loja âncora', 'Outra'],
+    chaves: ['Proprietário', 'Corretor captador', 'Amigo(a) próximo', 'Box de entrada com senha', 'Portaria eletrônica'],
+    documentacao: ['Escritura registrada', 'Contrato de compra e venda', 'Só posse', 'Inventário concluído', 'Inventário em aberto'],
+    finalidade: [FIN.VENDA, FIN.LOCACAO, FIN.AMBOS],
+    garantias: ['Seguro fiança', 'Fiadores', '3 meses de caução'],
+    existeDivida: ['Não', 'Sim', 'Não sei'],
+    tiposDivida: ['IPTU atrasado', 'Condomínio atrasado', 'Financiamento / hipoteca', 'Penhora judicial', 'Taxas (água, prefeitura)', 'Outra'],
+    situacaoDivida: ['Em dia (parcelando)', 'Atrasada', 'Em cobrança judicial']
+  };
+
+  const CATEGORIAS_FOTO = [
+    { v: 'FACHADA', txt: 'Fachada', ico: '🏢' },
+    { v: 'IMOVEL', txt: 'Fotos do imóvel', ico: '📷' },
+    { v: 'ANUNCIO', txt: 'Anexar anúncio externo', ico: '🌐' },
+    { v: 'PLANILHA', txt: 'Anexar fotos em planilha', ico: '📊' }
+  ];
+  const DOCUMENTOS_IMOVEL = [
+    ['MATRICULA', 'Matrícula', '📄'], ['RG', 'RG', '🪪'], ['CPF', 'CPF', '🪪'], ['ESCRITURA', 'Escritura', '📜'],
+    ['CONTRATO', 'Contrato particular', '📝'], ['IPTU', 'IPTU', '🏛️'], ['CONDOMINIO', 'Condomínio', '🏢']
+  ];
+  const CERTIDOES_PESSOAIS = [
+    ['CIVEL', 'Distribuidor cível (estadual)', '⚖️'], ['FEDERAL', 'Justiça Federal', '🏛️'], ['CNDT', 'Justiça do Trabalho (CNDT)', '👷'],
+    ['PROTESTOS', 'Protestos', '📜'], ['RECEITA', 'Receita Federal / PGFN', '💼'], ['EXECUCOES', 'Execuções fiscais', '🗂️']
+  ];
+  const CERTIDOES_IMOVEL = [
+    ['ONUS', 'Matrícula com negativa de ônus', '📄'], ['IPTU', 'Negativa de débitos de IPTU', '🏛️'],
+    ['CONDOMINIO', 'Quitação de condomínio', '🏢'], ['AGUA_LUZ', 'Débitos de água / luz', '💧']
+  ];
+  const RESPOSTAS_COD15 = {
+    MATRICULA: 'Sim, sou o proprietário do imóvel com matrícula em meu nome.',
+    CONTRATO: 'Sou proprietário com contrato particular em meu nome.',
+    NAO_PROPRIETARIO: 'Não sou proprietário e não estou vendendo esse imóvel.',
+    PENDENCIAS: 'Quero vender, mas tenho ainda algumas pendências.'
+  };
+  const PEDIDOS = {
+    SPC: { txt: 'SPC e Serasa dos proprietários', termo: 8, destino: 'Vai em grid para o correspondente bancário (grid 6).' },
+    CONTRATO: { txt: 'Contrato de exclusividade', termo: 0, destino: 'Abre o setor de contratos (grid 7). A assinatura digital entra com o backend.' },
+    INSTAGRAM: { txt: 'Instagram', termo: 9, destino: 'Destino a definir pelo gestor (???). O pedido fica no grid 10.' },
+    FACEBOOK: { txt: 'Facebook', termo: 9, destino: 'Destino a definir pelo gestor (???). O pedido fica no grid 10.' },
+    GRUPO_ZAP: { txt: 'Grupo de zap', termo: 9, destino: 'Destino a definir pelo gestor (???). O pedido fica no grid 10.' },
+    PORTAIS: { txt: 'ZAP – VivaReal – OLX', termo: 9, destino: 'Destino a definir pelo gestor (??? · Plano Zap). O pedido fica no grid 10.' },
+    CHAVES_NA_MAO: { txt: 'Chaves na Mão', termo: 9, destino: 'Destino a definir pelo gestor (???). O pedido fica no grid 10.' }
+  };
+
+  // ---------- validações próprias dos campos ----------
+  const AREA = /^\d{1,7}(,\d{1,2})?$/;
+  const area = v => (AREA.test(String(v).trim()) ? '' : 'Use o formato 80,00.');
+  const areaPositiva = v => area(v) || (Number(String(v).replace(',', '.')) > 0 ? '' : 'Informe a área privativa.');
+  const inteiro = v => (/^\d{1,3}$/.test(String(v).trim()) ? '' : 'Use só números.');
+  const mesAno = v => (/^(0[1-9]|1[0-2])\/\d{4}$/.test(String(v).trim()) ? '' : 'Informe mês e ano (mm/aaaa).');
+  const processo = v => (LS.dig(v).length === 20 ? '' : 'Nº do processo deve ter 20 dígitos.');
+  // CPF ou CNPJ no mesmo campo: até 11 dígitos é CPF; a partir do 12º vira CNPJ.
+  const cpfOuCnpj = id => d => (LS.dig(d[id]).length > 11 ? 'cnpj' : 'cpf');
+
+  // ---------- cadastros (etapas) ----------
+  // slug, nome curto (barra de progresso), titulo, sub, obrigatoria e as seções. Proprietários e dívidas
+  // têm blocos que se repetem: os campos desses blocos saem das funções abaixo (o app monta conforme a quantidade).
+  const proprietario = i => {
+    const p = 'p' + i + '_';
+    return [
+      f(p + 'nome', '9. Nome completo / razão social', 'texto', { span: 2, ph: 'Como na matrícula' }),
+      f(p + 'doc', '10. CPF / CNPJ', 'texto', { mask: cpfOuCnpj(p + 'doc'), ph: '000.000.000-00' }),
+      f(p + 'cel', '11. Celular (WhatsApp)', 'texto', { mask: 'tel' }),
+      f(p + 'email', '12. E-mail', 'email', { span: 2 }),
+      f(p + 'civil', '13. Estado civil', 'chips', { span: 3, opcoes: OPCOES.estadoCivil }),
+      f(p + 'conj_nome', '14. Nome do cônjuge', 'texto', { span: 2, ph: 'Nome completo', se: d => CASADOS.includes(d[p + 'civil']) }),
+      f(p + 'conj_cpf', '15. CPF do cônjuge', 'texto', { mask: 'cpf', se: d => CASADOS.includes(d[p + 'civil']) })
+    ];
+  };
+  const divida = i => {
+    const p = 'd' + i + '_';
+    return [
+      f(p + 'tipo', 'Tipo da dívida', 'select', { opcoes: OPCOES.tiposDivida }),
+      op(p + 'credor', '68. Credor', 'texto', { ph: 'Ex.: Prefeitura de Santos' }),
+      op(p + 'valor', '69. Valor aproximado', 'texto', { mask: 'moeda' }),
+      op(p + 'situacao', '70. Situação', 'chips', { span: 2, opcoes: OPCOES.situacaoDivida }),
+      op(p + 'processo', '71. Nº do processo (se houver)', 'texto', { ph: '0000000-00.0000.0.00.0000', valida: processo })
+    ];
+  };
+
+  const ehRua = d => d._tipo_loja === RUA;
+  const ehShopping = d => d._tipo_loja === SHOPPING;
+  const temVenda = d => !!d.finalidade && d.finalidade !== FIN.LOCACAO;
+  const temLocacao = d => d.finalidade === FIN.LOCACAO || d.finalidade === FIN.AMBOS;
+
+  const etapas = [
+    {
+      slug: 'inicial', nome: 'Inicial', titulo: 'Cadastro inicial do imóvel', sub: 'Onde fica a loja comercial', obrigatoria: true,
+      secoes: [sec('PARTE 1 · LOCALIZAÇÃO', 'Digite o CEP: rua, bairro e cidade são preenchidos sozinhos.', [
+        f('tipo_loja', '1. Tipo de loja', 'chips', { span: 3, opcoes: OPCOES.tipoLoja }),
+        f('cep', '2. CEP', 'texto', { mask: 'cep', redesenhar: true }),
+        f('numero', '3. Número', 'texto', { ph: 'Nº' }),
+        f('rua', '4. Rua', 'texto', { span: 3, ph: 'Preenchida pelo CEP' }),
+        f('bairro', '5. Bairro', 'texto', { ph: 'Preenchido pelo CEP' }),
+        f('cidade_uf', '6. Cidade / UF', 'texto', { ph: 'Preenchida pelo CEP' }),
+        op('obs', '7. Observações gerais', 'area', { span: 3, linhas: 4 })
+      ])]
+    },
+    {
+      slug: 'proprietarios', nome: 'Proprietários', titulo: 'Cadastro dos proprietários', sub: 'Quem é dono do imóvel', obrigatoria: true,
+      secoes: [] // montado pelo app: link do vendedor, quantidade, blocos de proprietário, contato, destino e observações
+    },
+    {
+      slug: 'especificacoes', nome: 'Especificações', titulo: 'Especificações da loja comercial',
+      sub: 'Loja térrea (de rua) ou loja de shopping', obrigatoria: true,
+      secoes: [
+        sec('PARTE 1 · DADOS DA LOJA', 'Medidas, estrutura e situação atual.', [
+          f('area_priv', '19. Área privativa / útil (m²)', 'texto', { ph: 'Ex.: 80,00', valida: areaPositiva }),
+          op('area_total', '20. Área total (m²)', 'texto', { ph: 'Ex.: 95,00', valida: area }),
+          f('frente', '21. Frente / testada da loja (m)', 'texto', { ph: 'Ex.: 6,00', valida: area }),
+          op('pe_direito', '22. Pé-direito (m)', 'texto', { ph: 'Ex.: 4,50', valida: area }),
+          op('mezanino', '23. Tem mezanino?', 'bool'),
+          f('area_mezanino', '24. Se sim: área do mezanino (m²)', 'texto', { ph: 'Ex.: 30,00', valida: area, se: d => d.mezanino === 'Sim' }),
+          op('banheiros', '25. Banheiros (qtd.)', 'texto', { mask: 'num', ph: 'Ex.: 2', valida: inteiro }),
+          op('vagas', '26. Vagas de garagem próprias', 'texto', { mask: 'num', ph: 'Ex.: 1', valida: inteiro }),
+          op('itens', '27. A loja tem', 'multi', { span: 3, opcoes: OPCOES.itens }),
+          op('energia', '28. Energia', 'chips', { span: 3, opcoes: OPCOES.energia }),
+          f('situacao', '29. Situação atual', 'chips', { span: 3, opcoes: OPCOES.situacao }),
+          f('aluguel_atual', '30. Se alugada: aluguel atual', 'texto', { mask: 'moeda', se: d => d.situacao === 'Alugada' }),
+          op('fim_contrato', '30. Fim do contrato de aluguel', 'texto', { ph: 'mm/aaaa', valida: mesAno, se: d => d.situacao === 'Alugada' }),
+          op('ponto', '31. Tem venda de ponto (luvas)?', 'bool'),
+          f('valor_ponto', '32. Se sim: valor do ponto', 'texto', { mask: 'moeda', se: d => d.ponto === 'Sim' })
+        ]),
+        sec('PARTE 2 · SE FOR LOJA DE RUA', 'Localização e movimento da rua.', [
+          op('local_rua', '33. Localização', 'chips', { span: 3, opcoes: OPCOES.localRua, se: ehRua }),
+          op('movimento', '34. Movimento de pedestres', 'chips', { span: 3, opcoes: OPCOES.movimento, se: ehRua }),
+          op('estacionamento', '35. Estacionamento em frente?', 'chips', { span: 3, opcoes: OPCOES.estacionamento, se: ehRua }),
+          op('acessibilidade', '36. Acessibilidade (rampa / calçada rebaixada)?', 'bool', { span: 3, se: ehRua }),
+          op('ancoras', '37. Comércios fortes perto (âncoras)', 'texto', { span: 3, ph: 'Ex.: supermercado, banco, farmácia', se: ehRua })
+        ]),
+        sec('PARTE 2 · SE FOR LOJA DE SHOPPING', 'Dados do shopping e custos mensais.', [
+          op('shopping', '38. Nome do shopping', 'texto', { ph: 'Ex.: Praiamar Shopping', se: ehShopping }),
+          op('piso', '39. Piso / pavimento', 'texto', { ph: 'Ex.: Piso L2', se: ehShopping }),
+          op('luc', '40. Número da loja (LUC)', 'texto', { ph: 'Ex.: 214', se: ehShopping }),
+          op('local_shopping', '41. Localização no shopping', 'chips', { span: 3, opcoes: OPCOES.localShopping, se: ehShopping }),
+          op('condominio', '42. Condomínio mensal', 'texto', { mask: 'moeda', se: ehShopping }),
+          op('fpp', '43. Fundo de promoção (FPP) mensal', 'texto', { mask: 'moeda', se: ehShopping }),
+          op('res_sperata', '44. Res sperata / luvas do shopping', 'texto', { mask: 'moeda', se: ehShopping }),
+          op('mix', '45. Restrição de ramo / mix do shopping', 'area', { span: 3, linhas: 2, se: ehShopping })
+        ]),
+        sec('PARTE 3 · OBSERVAÇÕES', '', [op('obs', '46. Observações gerais', 'area', { span: 3, linhas: 4 })])
+      ]
+    },
+    {
+      slug: 'chaves', nome: 'Chaves', titulo: 'Local das chaves', sub: 'Onde ficam as chaves do imóvel', obrigatoria: true,
+      secoes: [sec('PARTE 1 · CHAVES E VISITAÇÃO', 'Quem guarda as chaves e como é a visita.', [
+        f('local', '76. Local das chaves', 'chips', { span: 3, opcoes: OPCOES.chaves }),
+        op('detalhes', '77. Mais detalhes sobre chaves e visitação', 'area', { span: 3, linhas: 4 }),
+        op('senha_box', '79. Senha do box (não obrigatório)', 'senha', {
+          ph: '🔒 Campo protegido', dica: 'Só aparece para o corretor com visita marcada · a senha não é obrigatória'
+        })
+      ])]
+    },
+    {
+      slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal do imóvel', obrigatoria: false,
+      secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Responda o que souber; nada aqui é obrigatório.', [
+        op('tipo', '47. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
+        op('detalhes', '48. Detalhes', 'area', { span: 3, linhas: 2 }),
+        op('matricula', '49. Nº da matrícula', 'texto', { ph: 'Ex.: 6.959' }),
+        op('cartorio', '50. Cartório de Registro (CRI)', 'texto', { ph: 'Ex.: 2º CRI de Santos' }),
+        op('iptu', '51. Inscrição do IPTU', 'texto', { ph: 'Nº do carnê' }),
+        op('clausula', '52. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
+        op('obs', '53. Observações da documentação', 'area', { span: 3, linhas: 4, ph: 'Até 5 linhas' })
+      ])]
+    },
+    {
+      slug: 'financeiro', nome: 'Financeiro', titulo: 'Financeiro do imóvel', sub: 'Condições de pagamento aceitas pelo proprietário', obrigatoria: false,
+      secoes: [
+        sec('PARTE 1 · FINALIDADE E VENDA', 'Valores e condições de pagamento.', [
+          op('finalidade', '54. Imóvel para', 'chips', { span: 3, opcoes: OPCOES.finalidade, redesenhar: true }),
+          op('valor_venda', '55. Valor de venda', 'texto', { mask: 'moeda', se: temVenda }),
+          op('valor_entrada', '56. Valor de entrada', 'texto', { mask: 'moeda', se: temVenda }),
+          op('aceita_veiculo', '57. Estuda carro ou moto como parte do pagamento?', 'bool', { span: 3, se: temVenda }),
+          op('valor_veiculo', '58. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_veiculo === 'Sim' }),
+          op('aceita_imovel', '59. Estuda imóvel como parte do pagamento?', 'bool', { span: 3, se: temVenda }),
+          op('valor_imovel', '60. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_imovel === 'Sim' }),
+          f('comissao', '61. Comissão fechada com os proprietários', 'info', {
+            html: '<div class="inp-trav" title="Calculada pelo app">🔒 ' + COMISSAO + '% (fixo)</div>', se: temVenda
+          }),
+          op('bonus', '62. Existe bônus de comissão?', 'area', { span: 3, linhas: 2, se: temVenda })
+        ]),
+        sec('PARTE 2 · LOCAÇÃO', 'Aparece quando o imóvel também é para locação.', [
+          op('aluguel', '63. Aluguel pedido / mês', 'texto', { mask: 'moeda', se: temLocacao }),
+          op('garantias', '64. Garantia aceita', 'multi', { span: 3, opcoes: OPCOES.garantias, se: temLocacao })
+        ]),
+        sec('PARTE 3 · OBSERVAÇÕES', '', [op('obs', '65. Observações gerais', 'area', { span: 3, linhas: 4 })])
+      ]
+    },
+    { slug: 'fotos', nome: 'Fotos', titulo: 'Fotos do imóvel', sub: 'Somente anexar fotos', obrigatoria: false, secoes: [] },
+    { slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre o imóvel', obrigatoria: false, secoes: [] },
+    { slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do imóvel', sub: 'Documentos e observações gerais', obrigatoria: false, secoes: [] },
+    {
+      slug: 'certidoes', nome: 'Certidões', titulo: 'Certidões negativas para venda',
+      sub: 'Certidões pessoais dos proprietários e certidões do imóvel', obrigatoria: false, secoes: []
+    }
+  ];
+  const OBRIGATORIAS = etapas.filter(e => e.obrigatoria).map(e => e.slug);
+
+  // ---------- termos (versão gravada em cada aceite) ----------
+  const TERMOS = {
+    1: { titulo: 'Captação exclusiva na rede', quem: 'Corretor captador',
+      texto: 'Estou ciente e concordo que o imóvel será minha captação exclusiva quando estiver na rede.' },
+    2: { titulo: 'Prazo somente com minha equipe', quem: 'Corretor captador',
+      texto: 'Entendo, pelas regras da Love Sale, que durante o prazo escolhido qualquer outro corretor poderá cadastrar e conseguir a ' +
+        'exclusividade na rede.' },
+    3: { titulo: 'Venda exclusiva', quem: 'Corretor captador',
+      texto: 'Concordo que qualquer corretor da rede vende este imóvel e que meus honorários de serviço serão de 20% do total da venda.' },
+    4: { titulo: 'Declaração do corretor sobre o cadastro', quem: 'Corretor captador',
+      texto: 'Declaro que as informações deste cadastro são verdadeiras e foram passadas ou autorizadas pelo proprietário.' },
+    5: { titulo: 'Entrada do imóvel na rede', quem: 'Proprietário (vendedor)',
+      texto: 'Concordo que meu imóvel seja lançado na Rede Love Sale sob venda exclusiva do corretor [nome do corretor].' },
+    6: { titulo: 'Autorização de venda', quem: 'Proprietário (vendedor)',
+      texto: 'Autorizo a venda do meu imóvel pela Rede Love Sale, com a comissão de 6% e o prazo de [prazo].' },
+    7: { titulo: 'Uso dos meus dados (LGPD)', quem: 'Proprietário (vendedor)',
+      texto: 'Autorizo o uso dos meus dados pessoais e do imóvel somente para a venda ou locação deste imóvel pela Rede Love Sale.' },
+    8: { titulo: 'Consulta SPC e Serasa', quem: 'Proprietário (vendedor)',
+      texto: 'Autorizo a consulta do meu CPF / CNPJ no SPC e na Serasa e o envio do resultado ao correspondente bancário.' },
+    9: { titulo: 'Fotos e anúncios', quem: 'Proprietário (vendedor)',
+      texto: 'Autorizo o uso das fotos e dos dados do imóvel em anúncios da Rede Love Sale (Instagram, Facebook, grupos de zap, ' +
+        'ZAP–VivaReal–OLX e Chaves na Mão).' }
+  };
+
+  // ---------- mensagens padrão (COD 1 a 16) ----------
+  // Marcadores do texto: [campo] preenchido pelo app (negrito), ~~alerta~~ em vermelho e __sublinhado__.
+  const m = (titulo, de, para, linhas, botoes, extra = {}) => ({ titulo, de, para, linhas, botoes, ...extra });
+  const DE_ADM = ADM;
+  const AO_CORRETOR = 'Corretor captador';
+  const DO_CORRETOR = 'Corretor captador – [nome do corretor]';
+  const AO_VENDEDOR = 'Proprietário do imóvel (vendedor)';
+  const MENSAGENS = {
+    1: m('Cadastro para um novo imóvel captado', DE_ADM, AO_CORRETOR, [
+      '1… Faça pelo menos os cadastros 1, 2, 3 e 4 para conseguir exclusividade.',
+      '2… Você pode enviar o cadastro do imóvel para o vendedor preencher, economizando muito tempo.',
+      '3… Você terá 72 horas para completar o cadastro definitivo.',
+      'A rede agradece seu novo imóvel.'
+    ], ['ENTENDI · INICIAR CADASTRO'], { quando: 'Ao entrar no módulo, antes do cadastro 1', assinatura: 'Equipe Love Sale.' }),
+    2: m('Corretor! Salve sua comissão sobre captação!', DE_ADM, AO_CORRETOR, [
+      '1. Faça os cadastros 1 - 2 - 3 do imóvel em 72 horas.',
+      '2. Você garante a exclusividade do imóvel em toda Rede Love Sale.',
+      '3. Qualquer corretor de venda poderá vender seu imóvel.',
+      '4. Assim você garante sua comissão sobre essa captação.'
+    ], ['ENTENDI · CONTINUAR PARA O CADASTRO 3'], { quando: 'Ao terminar o cadastro 2' }),
+    3: m('Seu imóvel está para venda e locação', DE_ADM, AO_CORRETOR, [
+      'Favor rever o cadastro de locação.',
+      '1. Esse imóvel será anunciado na rede com o status de vendas bem como o status de locação.',
+      '2. Se você não deseja isso, favor retornar ao campo 54 e clicar na opção correta.'
+    ], ['REVER CADASTRO DE LOCAÇÃO'], { quando: 'Ao clicar em REVER CADASTRO DE LOCAÇÃO (campo 54 = venda ou locação)' }),
+    4: m('Corretor!', DE_ADM, AO_CORRETOR, [
+      '1. Para garantir sua captação exclusiva não será necessário fazer o cadastro 9 e 10.',
+      '2. Faça isso ao longo do processo de vendas.'
+    ], ['CONTINUAR PARA O CADASTRO 9', 'FAZER DEPOIS · FINALIZAR AGORA'], { quando: 'Antes do cadastro 9' }),
+    5: m('Você pode manter esse imóvel por um período somente com sua equipe', DE_ADM, AO_CORRETOR,
+      ['Quero manter o imóvel somente para minha equipe por:'], ['CONFIRMAR'], { quando: 'Logo depois do cadastro 4' }),
+    6: m('Venda exclusiva – você ganha sempre!', DE_ADM, AO_CORRETOR, [
+      'Para conseguir que seu imóvel obtenha o status de exclusivo na rede:',
+      '1. Precisa fazer os cadastros 1 - 2 - 3 imediatamente e colocar o imóvel na rede.',
+      '2. Terá mais 72 horas para terminar o restante do cadastro obrigatoriamente.',
+      '3. O imóvel precisa estar disponível a todos da rede.',
+      '4. Seu imóvel irá aparecer na área de trabalho de todos os usuários da rede imediatamente.',
+      '5. Com isso, qualquer corretor vende e você ganha seus honorários de serviço no valor de 20% do total da venda.'
+    ], ['ENTENDI'], { quando: 'Botão ⭐ VENDA EXCLUSIVA (MAIS INFORMAÇÕES)' }),
+    7: m('Corretor!', DE_ADM, AO_CORRETOR, [
+      'Sugerimos que você faça o __CADASTRO FINANCEIRO__.',
+      'Com isso os seus anúncios de Instagram, Facebook, Zap e outros serão feitos com máxima automação e rapidez.',
+      'Você também será considerado pela rede um ótimo captador.'
+    ], ['ENTENDI · PREENCHER CADASTRO FINANCEIRO'], { quando: 'Ao entrar no cadastro 6' }),
+    8: m('Corretor!', DE_ADM, AO_CORRETOR, [
+      'Esse cadastro não é obrigatório para fazer anúncios.',
+      'Responda o máximo possível, caso seja necessário à sua venda futura.'
+    ], ['CONTINUAR'], { quando: 'Antes do cadastro 8' }),
+    9: m('Atenção proprietário do imóvel!', DO_CORRETOR, AO_VENDEDOR, [
+      '1. Segue 3 cadastros básicos para seu preenchimento.',
+      '2. Fazendo esses cadastros seu imóvel será automaticamente lançado na Rede Love Sale.',
+      '3. O imóvel está sob venda exclusiva do seu corretor [nome do corretor], que irá ajudá-lo até o momento final da venda.',
+      '4. Seu imóvel estará disponível a centenas de corretores em nossa rede para visitações futuras seguras e controladas.'
+    ], ['INICIAR CADASTRO'], { quando: 'Quando o vendedor abre o link do botão 📲', assinatura: 'Muito obrigado – Corretor exclusivo [nome do corretor]' }),
+    10: m('Lista de documentações do seu imóvel', DO_CORRETOR, AO_VENDEDOR, [
+      'Para agilizar a venda, separe os documentos abaixo:',
+      '1. Documentos do imóvel: matrícula, RG, CPF, escritura, contrato particular, IPTU e condomínio.',
+      '2. Certidões pessoais de cada proprietário e cônjuge: distribuidor cível, Justiça Federal, Justiça do Trabalho (CNDT), ' +
+        'protestos, Receita Federal / PGFN e execuções fiscais.',
+      '3. Certidões do imóvel: matrícula com negativa de ônus, negativa de débitos de IPTU, quitação de condomínio e débitos de água / luz.'
+    ], ['ENTENDI'], { quando: 'Botão 📋 ENVIAR LISTA DE DOCUMENTAÇÕES', assinatura: 'Muito obrigado – Corretor exclusivo [nome do corretor]', sugerida: true }),
+    11: m('O proprietário preenche os cadastros!', DE_ADM, AO_CORRETOR, [
+      'O proprietário [nome do proprietário] preencheu os cadastros 1 - 2 - 3 do imóvel [código do imóvel].',
+      'As respostas já estão no seu cadastro. Confira e continue o cadastro 4.'
+    ], ['ABRIR CADASTRO DO IMÓVEL'], { quando: 'Quando o vendedor termina os cadastros 1 - 2 - 3 pelo link', sugerida: true }),
+    12: m('Corretor! Seu prazo de 72 horas está acabando', DE_ADM, AO_CORRETOR, [
+      'Faltam [horas] horas para completar 100% do cadastro do imóvel [código do imóvel].',
+      '~~Cuidado!~~ Após o prazo, esse imóvel poderá ser cadastrado com exclusividade por qualquer outro corretor da rede.'
+    ], ['COMPLETAR CADASTRO AGORA'], { quando: 'Antes de vencer o prazo de 72 horas com o cadastro incompleto', sugerida: true }),
+    13: m('Cadastro do imóvel enviado!', DE_ADM, AO_CORRETOR, [
+      'O cadastro do imóvel [código do imóvel] foi enviado para a Rede Love Sale.',
+      'Agora você já pode usar os botões de acesso do imóvel: SPC e Serasa, contrato de exclusividade e anúncios.'
+    ], ['VER BOTÕES DE ACESSO DO IMÓVEL'], { quando: 'Ao enviar o cadastro ou FAZER DEPOIS · FINALIZAR AGORA', sugerida: true }),
+    14: m('Informações dos proprietários!', DE_ADM, AO_CORRETOR, [
+      'Vale lembrar que os dados dos vendedores serão mantidos em sigilo pela Rede Love Sale.',
+      'A rede irá enviar uma mensagem ao zap dos vendedores confirmando a autenticidade.',
+      'Sua captação com exclusividade estará protegida em nossa rede.'
+    ], ['ENTENDI · CONTINUAR PARA O CADASTRO 2'], { quando: 'Antes do cadastro 2 (proprietários)', assinatura: 'Att. Equipe Love.' }),
+    15: m('Confirmação de venda de imóvel', DE_ADM, 'Proprietário(s) do imóvel (zap)', [
+      'Para maior segurança, gostaríamos de saber se seu imóvel está sendo captado para nossa rede de negócios Love Sale para ' +
+        '[venda / locação].',
+      'Seu corretor captador será: [nome do corretor].',
+      'Imóvel: [endereço completo do imóvel].'
+    ], ['ENVIAR MINHA RESPOSTA'], { quando: 'Ao salvar o cadastro 2 · vai ao zap de cada proprietário', assinatura: 'Att. Equipe Love Sale.' }),
+    16: m('Seu prazo está correndo!', DE_ADM, AO_CORRETOR, ['Faltam [horas] horas para completar 100% do cadastro deste imóvel.'],
+      ['ENTENDI · CONTINUAR PARA O CADASTRO 5'], { quando: 'Depois de confirmar a COD 5', assinatura: 'Equipe Love Sale.' })
+  };
+  const ORDEM_MENSAGENS = [1, 14, 15, 2, 5, 16, 7, 8, 4, 3, 6, 9, 10, 11, 12, 13];
+
+  // ---------- MAIS INFORMAÇÕES (P12): todos os botões do imóvel em um só lugar ----------
+  const MAIS_INFO = [
+    { titulo: 'Cadastro do imóvel', botoes: [
+      ['link', '📲 Enviar link para vendedor preencher'], ['lista', '📋 Enviar lista de documentações'],
+      ['exclusiva', '⭐ Venda exclusiva'], ['video', '🎥 Cadastrar em vídeo', 'obra']
+    ] },
+    { titulo: 'Análises', botoes: [
+      ['matricula', '📄 Analisar matrícula'], ['m2', '💲 $ M2', 'obra'], ['preco_area', '📍 Preço da área', 'obra'],
+      ['credito', '💳 Análise de crédito do comprador']
+    ] },
+    { titulo: 'Documentos e contratos', botoes: [
+      ['certidoes_rede', '🧾 Pedir certidões para rede', 'obra'], ['SPC', '🔎 SPC e Serasa dos proprietários', 'final'],
+      ['CONTRATO', '🖋 Contrato de exclusividade', 'final']
+    ] },
+    { titulo: 'Anúncios', botoes: [
+      ['INSTAGRAM', '📸 Anúncio Instagram', 'final'], ['FACEBOOK', '👍 Anúncio Facebook', 'final'], ['GRUPO_ZAP', '💬 Meu grupo de zap', 'final'],
+      ['PORTAIS', '🏠 ZAP – VivaReal – OLX', 'final'], ['CHAVES_NA_MAO', '🔑 Chaves na Mão', 'final']
+    ] }
+  ];
+
+  const TUTORIAL = [
+    { titulo: 'Para que serve', itens: [
+      'Captar uma loja térrea (de rua) ou de shopping em 10 cadastros e garantir a exclusividade do corretor captador na rede.'
+    ] },
+    { titulo: 'Regras do módulo em resumo', itens: [
+      'Os cadastros 1, 2, 3 e 4 são obrigatórios (*) e garantem a exclusividade.',
+      'Ao terminar o cadastro 3 começa o prazo de 72 horas para completar 100% do cadastro.',
+      'Depois do cadastro 4, a mensagem COD 5 pergunta se o imóvel fica só com a equipe (5 a 45 dias) ou vai para toda a rede.',
+      'O proprietário pode preencher os cadastros 1 - 2 - 3 pelo link 📲 (COD 9) e confirma a venda pelo zap (COD 15).',
+      'Se um proprietário responder "Não sou proprietário", a exclusividade trava até a ADM verificar.',
+      'Os botões de SPC, contrato e anúncios liberam depois de ENVIAR CADASTRO DO IMÓVEL.'
+    ] },
+    { titulo: 'Prévia', itens: ['Dados fictícios, guardados só neste navegador. Nada é enviado por zap, e-mail ou API.'] }
+  ];
+
+  window.LojasDados = Object.freeze({
+    CORRETOR, ADM, PRAZO_HORAS, COMISSAO, DIAS_LINK, HORAS_REENVIO, HORAS_AVISO, DIAS_EQUIPE, LIMITE_FOTOS,
+    RUA, SHOPPING, POR_LINK, CASADOS, FIN, OPCOES, CATEGORIAS_FOTO, DOCUMENTOS_IMOVEL, CERTIDOES_PESSOAIS, CERTIDOES_IMOVEL,
+    RESPOSTAS_COD15, PEDIDOS, etapas, OBRIGATORIAS, proprietario, divida, TERMOS, MENSAGENS, ORDEM_MENSAGENS, MAIS_INFO, TUTORIAL,
+    temVenda, temLocacao
+  });
+})();

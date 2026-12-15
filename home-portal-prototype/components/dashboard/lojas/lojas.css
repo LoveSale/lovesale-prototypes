@@ -1,0 +1,274 @@
+/* Lojas Comerciais · só os detalhes que o Design Kit ainda não tem. Cores, raios, fontes e sombras: tokens do kit (tokens.css). */
+
+/* Situação do imóvel (código, rede, %, prazo) acima do cadastro */
+.lj-situacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: var(--ls-fonte-compacta);
+}
+.lj-situacao > b {
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-media);
+}
+.lj-prazo.alerta {
+  color: var(--ls-vermelho-texto);
+  font-weight: var(--ls-peso-forte);
+}
+.lj-situacao .aviso,
+.lj-situacao .errbox {
+  flex-basis: 100%;
+}
+
+/* MAIS INFORMAÇÕES: fixo no topo da tela do imóvel, não some ao rolar */
+.lj-mais {
+  position: sticky;
+  top: calc(var(--ls-topo-altura) + 44px);
+  z-index: 4; /* abaixo do topo fixo do kit (z-index 5) */
+  display: flex;
+  justify-content: center;
+}
+.lj-mais .btn {
+  display: grid;
+  gap: 2px;
+  min-width: min(420px, 100%);
+  box-shadow: var(--ls-sombra-flutuante);
+}
+.lj-mais .btn small {
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-medio);
+  text-transform: none;
+  opacity: 0.85;
+}
+
+/* Botões de acesso do imóvel (MAIS INFORMAÇÕES · P12) */
+.lj-grupo + .lj-grupo {
+  margin-top: 18px;
+}
+.lj-grupo h4 {
+  margin: 0 0 10px;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-pequena);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lj-acessos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.lj-acessos .btn {
+  display: grid;
+  gap: 2px;
+  height: auto;
+  min-height: 52px;
+  padding: 10px 12px;
+  text-align: left;
+  justify-content: start;
+}
+.lj-acessos .btn small {
+  font-weight: var(--ls-peso-medio);
+  color: var(--ls-texto-suave);
+}
+.lj-acessos .btn.obra {
+  border-style: dashed;
+}
+
+/* Barra de ferramentas (Tutorial, Nova captação, Visão ADM) */
+.lj-ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* Linha com botões dentro do formulário (adicionar proprietário/dívida, enviar link) */
+.lj-linha-bt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 18px;
+}
+
+/* Fotos (cadastro 7): mesma galeria do kit, com número embaixo e coração LS no canto */
+.lj-foto .pf-thumb {
+  position: relative; /* número e coração ficam sobre a foto, não sobre os botões */
+}
+.lj-foto-num {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 7px;
+  border-radius: var(--ls-raio-pilula);
+  background: var(--ls-branco);
+  color: var(--ls-texto-forte);
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-forte);
+}
+.lj-foto-ls {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  color: var(--ls-branco);
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-extra);
+  text-shadow: 0 0 3px var(--ls-texto-forte);
+}
+.lj-foto-info {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px 8px;
+  font-size: var(--ls-fonte-legenda);
+  overflow-wrap: anywhere;
+}
+.lj-foto-info b {
+  color: var(--ls-azul);
+}
+.lj-foto-info .alerta {
+  color: var(--ls-vermelho-texto);
+}
+.lj-foto-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.lj-foto-acoes button {
+  flex: 1;
+  min-height: 30px;
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio-pp);
+  background: var(--ls-branco);
+  color: var(--ls-texto-forte);
+  font: inherit;
+  cursor: pointer;
+}
+.lj-foto-acoes button:last-child {
+  flex-basis: 100%;
+}
+.lj-foto-acoes button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.lj-planilha {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1/1;
+  background: var(--ls-fundo);
+  font-size: var(--ls-icone-g);
+}
+
+/* Cadastro travado (salvo): só muda com EDITAR */
+fieldset.lj-trava {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+fieldset.lj-trava:disabled {
+  opacity: 0.75;
+}
+
+/* Mensagens padrão (carta do kit): marcadores do texto e escolhas dentro da carta */
+.lj-alerta {
+  color: var(--ls-vermelho);
+  font-weight: var(--ls-peso-extra);
+}
+.lj-carta-extra {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.lj-pilulas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lj-pilula,
+.lj-opcao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--ls-borda-2);
+  border-radius: var(--ls-raio-pilula);
+  background: var(--ls-branco);
+  font-size: var(--ls-fonte-media);
+  font-weight: var(--ls-peso-forte);
+  cursor: pointer;
+}
+.lj-opcao {
+  border-radius: var(--ls-raio);
+  font-weight: var(--ls-peso-medio);
+}
+.lj-pilula:has(input:checked),
+.lj-opcao:has(input:checked) {
+  border-color: var(--ls-azul);
+  background: var(--ls-fundo-2);
+  color: var(--ls-azul);
+}
+.lj-termo {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.5;
+}
+.lj-termo input {
+  margin-top: 4px;
+}
+.lsm-carta-btn.lj-sec {
+  background: var(--ls-branco);
+  color: var(--ls-azul);
+  border: 2px solid var(--ls-azul);
+}
+.lsm-carta-btn:disabled {
+  background: var(--ls-cinza-bloqueado);
+  color: var(--ls-cinza-bloqueado-texto);
+  cursor: not-allowed;
+}
+
+/* Mensagem dentro da página (link do vendedor, zap do proprietário, prévia da ADM) */
+.lj-carta-pagina {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 24px;
+}
+.lj-previas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr));
+  gap: 24px;
+}
+.lj-previa-meta {
+  margin-bottom: 8px;
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-texto-suave);
+}
+
+/* Tabela do espelho de locação: linha que falta em amarelo */
+.esc-tab tr.lj-falta td {
+  background: var(--ls-amarelo-claro);
+}
+
+/* Grade: linha urgente (COD 15 "Não sou proprietário", prazo vencido) */
+.gadv tr.lj-urgente td {
+  background: var(--ls-vermelho-claro);
+}
+
+/* Progresso com 10 cadastros: no celular só as bolinhas (o título "Etapa N de 10" e o nome do cadastro ficam logo abaixo) */
+@media (max-width: 640px) {
+  /* no celular o topo do kit é alto: o botão segue no fluxo da página, logo acima do progresso */
+  .lj-mais {
+    position: static;
+  }
+  .passos-l .passo > span:not(.bola) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
