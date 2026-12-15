@@ -201,6 +201,8 @@ window.ApiLocatarios = (() => {
     },
     // RL-04, RL-07, RL-08 · grava os três aceites e o protocolo somente após validar o básico.
     enviarBasico(d) {
+      const contato = B.erroContato(d);
+      if (contato) return erro(contato);
       if (!basico(d) || usado(LS.dig(d.cpf)))
         return erro('RL-04/RL-07 · Revise o cadastro básico e os aceites.');
       const id = B.proximoCodigo(), r = { id, d: { ...d }, status: S.NOVO, fase: 'basico', criado: LS.hoje(),
@@ -212,6 +214,8 @@ window.ApiLocatarios = (() => {
       return { ok: true, id };
     },
     reenviar(id, d) {
+      const contato = B.erroContato(d, id);
+      if (contato) return erro(contato);
       if (!basico(d) || usado(LS.dig(d.cpf), id))
         return erro('Revise o cadastro básico.');
       return mudar(id, r => r.status === S.FALTA && (r.fase !== 'perfil' || (perfil(d) && mesmosCampos(r, d, [0, 1]))), r => {

@@ -36,14 +36,13 @@
         sec('PARTE 1 · SEUS DADOS', 'Preencha como está no seu documento.', [
           f('nome_completo', 'Nome completo', 'texto', { span: 2 }),
           f('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
-          // CPF/CNPJ em 2 colunas: as duas opções cabem numa linha, mesmo com erro (decisão 20)
-          chips('tipo_pessoa', 'Você vai se cadastrar como', ['Pessoa física (CPF)', 'Pessoa jurídica (CNPJ)'], { span: 2 }),
+          chips('tipo_pessoa', 'Você vai se cadastrar como', ['Pessoa física (CPF)', 'Pessoa jurídica (CNPJ)']),
           f('cpf_cnpj', 'CPF ou CNPJ', 'texto', { mask: 'doc', se: d => !!d.tipo_pessoa }),
           f('rg', 'RG', 'texto', { se: d => !PJ(d) }),
           chips('estado_civil', 'Estado civil', ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'], { span: 3 })
         ]),
         sec('PARTE 2 · ENDEREÇO COMERCIAL', 'Digite o CEP, confira e complete o endereço.', [
-          f('cep', 'CEP', 'texto', { mask: 'cep' }),
+          f('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: { estado: 'uf' } }),
           f('logradouro', 'Rua ou avenida', 'texto', { span: 2 }),
           f('numero', 'Número', 'texto', { ph: '' }),
           f('complemento', 'Complemento', 'texto', { req: false, ph: 'Sala, andar…' }),
@@ -83,7 +82,7 @@
           f('quem_indicou', 'Quem indicou você para a rede?', 'texto', { span: 3, travado: d => !!d.origem_ref })
         ]),
         sec('PARTE 2 · ENDEREÇO DA EMPRESA', 'Informe o CEP e o endereço da empresa.', [
-          f('empresa_cep', 'CEP da empresa', 'texto', { mask: 'cep', se: empresa }),
+          f('empresa_cep', 'CEP da empresa', 'texto', { mask: 'cep', enderecoCep: { prefixo: 'empresa_', estado: 'uf' }, se: empresa }),
           f('empresa_logradouro', 'Rua ou avenida', 'texto', { span: 2, se: empresa }),
           f('empresa_numero', 'Número', 'texto', { se: empresa, ph: '' }),
           f('empresa_complemento', 'Complemento', 'texto', { se: empresa, req: false, ph: 'Sala, andar…' }),
@@ -114,6 +113,7 @@
       nome: 'Banco e Pix',
       titulo: 'Conta bancária e Pix',
       sub: 'Informe seus dados bancários e Pix. Somente você, a ADM autorizada e o financeiro têm acesso.',
+      aviso: 'A Rede Love Sale usará a conta informada para fazer os repasses devidos a você em futuras transações imobiliárias com financiamento bancário. Confira os dados bancários antes de continuar.',
       secoes: [
         sec('PARTE 1 · CONTA BANCÁRIA', 'Informe os dados da conta conforme o banco. A conta precisa estar no seu nome ou no seu CNPJ.', [
           f('banco', 'Banco', 'select', { opcoes: BANCOS_PAGAMENTO }),
@@ -138,9 +138,7 @@
               anexoLocal: true,
               dica: 'Só você, a ADM e o financeiro veem este arquivo.'
             }),
-            bool('emite_nf', 'Você emite nota fiscal?', { req: false }),
-            chips('forma_pagamento', 'Forma de pagamento da indicação', ['Pix', 'Boleto'], { req: false }),
-            f('email_financeiro', 'E-mail financeiro', 'email', { req: false })
+            bool('emite_nf', 'Você emite nota fiscal?', { req: false })
           ]),
           sugestao: true
         }
@@ -155,7 +153,7 @@
         sec('PARTE 1 · MODALIDADES DE CRÉDITO', 'Selecione as modalidades e a faixa de valor dos imóveis.', [
           multi('modalidades', 'Modalidades que atende', ['SBPE', 'MCMV', 'FGTS', 'Pró-Cotista', 'Outra'], { span: 3 }),
           f('outra_modalidade', 'Qual outra modalidade?', 'texto', { span: 3, se: d => (d.modalidades || []).includes('Outra') }),
-          chips('faixa_valor', 'Faixa de valor dos imóveis', ['Até R$ 350 mil', 'R$ 350 mil a R$ 1,5 mi', 'Acima de R$ 1,5 mi'], { span: 3 })
+          chips('faixa_valor', 'Faixa de valor dos imóveis', ['Até R$ 350 mil', 'R$ 350 mil a R$ 1,5 mi', 'Acima de R$ 1,5 mi', 'Qualquer valor'], { span: 3 })
         ]),
         sec('PARTE 2 · OUTROS PRODUTOS', 'Selecione os outros produtos que oferece.', [
           multi('produtos', 'Outros produtos', ['Consórcio', 'Home equity', 'Crédito com garantia', 'Nenhum'], { span: 3, req: false, exclusivo: 'Nenhum' })

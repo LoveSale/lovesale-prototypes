@@ -1,6 +1,6 @@
 /* Fotógrafos · telas e fluxo do protótipo, montados só com peças do kit (LS.ui, LS.campos).
    Usuário: convite → criar conta → etapa 1 Básico → etapas 2 a 7 (abrem depois do básico completo)
-     → etapa 7 Contrato: QUERO ASSINAR (aceite por clique) → etapa 8 Anexo de documentos (só confere os anexos)
+     → etapa 7 Contrato: Concluir (aceite por clique) → etapa 8 Anexo de documentos (só confere os anexos)
      → Resumo com EDITAR → ENVIAR CADASTRO (gera FOT-0000) → cartão de espera
      → (ADM ou líder aprova) LS-0317 → coração LS-0321 → escolha LS-0322 → ATIVO.
    Pedido de correção (LS-0312): a Tela de Correção Focada mostra só o que corrigir, com o botão Reenviar cadastro.
@@ -61,7 +61,7 @@
     return { codigo: r.id, status: r.status, motivo: r.falta, d: R.d, original: r.d, total: N, salvas: R.salvas, docs, etapas };
   };
   const basicoFeito = () => !!meu() || (R.basico && V.completa(0, R.d, usado));
-  const contratoOk = () => K.atual(R.d);
+  const contratoOk = () => K.atual(R.d, !!meu());
   const etapaLiberada = i => i === 0 || (basicoFeito() && (i !== ANEXOS_I || !!meu() || contratoOk()));
   const resumoLiberado = () => !!meu() || (contratoOk() && V.completa(ANEXOS_I, R.d, usado));
 
@@ -90,14 +90,21 @@
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)));
   C.ligar(
     () => R.d,
-    (id, redesenhar) => {
+    (id, redesenhar, preenchidos = []) => {
       if (id === 'tipo_pessoa') R.d.cpf_cnpj = '';
       if (id === 'tipo_chave_pix') R.d.chave_pix = '';
+      if (id === 'tem_estudio' && R.d.tem_estudio !== 'Sim') {
+        delete R.d.estudio_endereco;
+        delete R.d.ponto_referencia;
+        delete R.erros.estudio_endereco;
+        delete R.erros.ponto_referencia;
+      }
       if (id === 'estado_atuacao') {
         const ops = D.cidadesDoEstado(R.d.estado_atuacao);
         R.d.cidades_atuacao = (R.d.cidades_atuacao || []).filter(x => ops.includes(x));
       }
       if (id) delete R.erros[id];
+      for (const campo of preenchidos) delete R.erros[campo];
       sincronizar(R.d);
       salvarR();
       if (redesenhar) LS.render();
@@ -200,7 +207,7 @@
             passos: [
               ['Crie sua conta', 'cadastro básico com seus dados e contato'],
               ['Complete os cadastros', 'endereço, conta, serviços, cidades, preços e contrato'],
-              ['A equipe confere', 'resposta em até 24 horas; aprovado, você recebe indicações']
+              ['A equipe confere', 'resposta em até 48 horas; aprovado, você recebe indicações']
             ],
             entrar: 'Se você já é um fotógrafo parceiro Love Sale,'
           })
@@ -275,6 +282,7 @@
         : C.secoesVisiveis(e.secoes, R.d)
             .map(sc => C.secao(sc, R.d, R.erros))
             .join('');
+    if (e.aviso) corpo = LS.mensagemHTML({ ...e.aviso, inerte: true, botao: false }) + corpo;
     if (i === ANEXOS_I && R.erros.anexos) corpo = '<div class="erro-geral">' + esc(R.erros.anexos) + '</div>' + corpo;
     const topo = topoUsuario(TITULO, 'Início · Cadastro · Etapa ' + (i + 1) + ' de ' + N);
     if (i === CONTRATO_I) {
@@ -290,7 +298,7 @@
             (r
               ? '<button class="btn verm grande" data-act="avancar">Salvar e voltar à correção</button>'
               : '<button class="btn verm grande" data-act="ir-anexos">Continuar para o Anexo de documentos →</button>')
-          : '<button class="btn amarelo grande" data-act="assinar"' + (bloq ? ' disabled' : '') + '>✍️ QUERO ASSINAR O CONTRATO DE SERVIÇOS</button>') +
+          : '<button class="btn verm grande" data-act="assinar"' + (bloq ? ' disabled' : '') + '>Concluir</button>') +
         (r ? '' : '<button class="btn verm-cont grande" data-act="nao-interesse">Não tenho interesse nos trabalhos neste momento</button>') +
         '</div>';
       return pagina(
@@ -470,10 +478,13 @@
     if (R.etapa === ANEXOS_I) return LS.ir('resumo');
     irPara(R.etapa + 1);
   };
-  LS.acao('avancar', () => {
+  LS.acao('avancar', async () => {
     if (!podeAlterar()) return LS.toast('Seus dados cadastrais são só para consulta. Para alterar, fale com o suporte da Love Sale.');
     sincronizar(R.d);
     R.erros = V.etapa(R.etapa, R.d, usado);
+    if (R.etapa === 0) Object.assign(R.erros, LS.sincroniaCadastros?.disponivel()
+      ? await API.verificarContato(R.d, meu()?.id)
+      : API.errosContato(R.d, meu()?.id));
     if (R.etapa === 0 && !R.erros.email && API.emailUsado(R.d.email, meu()?.id)) R.erros.email = 'Este e-mail já tem cadastro na rede.';
     salvarR();
     if (Object.keys(R.erros).length) {
@@ -584,7 +595,7 @@
         '. <button type="button" class="mini" data-act="contrato-ver">Ver contrato aceito</button></p><button class="btn verm grande rs-enviar" data-act="enviar-cadastro">ENVIAR CADASTRO</button></div>';
     else
       fim =
-        '<div class="rs-fim"><p>Cadastro enviado. A equipe Love Sale está analisando e responde em até 24 horas, aqui em Mensagens.</p><button class="btn contorno" data-act="ir" data-v="enviado">← Voltar</button></div>';
+        '<div class="rs-fim"><p>Cadastro enviado. A equipe Love Sale está analisando e responde em até 48 horas, aqui em Mensagens.</p><button class="btn contorno" data-act="ir" data-v="enviado">← Voltar</button></div>';
     const guia = editar ? UI.guiaResumo() : '';
     return pagina(
       topoUsuario(TITULO, 'Início · Cadastro · Resumo', r ? 'acompanhar' : ''),
@@ -635,7 +646,11 @@
       sim: 'Enviar cadastro',
       cls: 'verm',
       fn: () => {
-        const { id } = A.enviarCadastro(R.d);
+        const { id, erro } = A.enviarCadastro(R.d);
+        if (erro) {
+          LS.toast(erro);
+          return false;
+        }
         const s = sessao();
         s.reg = id;
         gravarSessao(s);
@@ -674,15 +689,15 @@
   function telaEspera(r) {
     return pagina(
       topoUsuario('Cadastro enviado', 'Início · Aguardando análise'),
-      UI.espera({
-        nome: LS.primeiroNome(r.d.nome_completo),
-        codigo: r.id,
-        status: r.status === ST.AGUARD ? 'AGUARDANDO APROVAÇÃO' : r.status,
-        statusCor: D.COR[r.status],
-        texto: 'recebemos seu cadastro e o contrato aceito. Nossa equipe Love Sale vai conferir as informações enviadas.',
-        avisoTexto:
-          'Você será notificado assim que a equipe concluir a análise. A resposta é prevista em até 24 horas. Você pode voltar mais tarde usando seu e-mail e senha.'
-      })
+      '<main class="bv">' + LS.mensagemHTML({
+        titulo: 'Parabéns! Cadastro concluído',
+        texto: 'Olá, ' + LS.primeiroNome(r.d.nome_completo) + '! Você concluiu 100% do seu cadastro de fotógrafo.\n\n' +
+          'A equipe de gestão da Love Sale vai analisar as informações e dar um retorno em até 48 horas. Você pode acompanhar a análise pelo app.',
+        destaque: 'Protocolo: ' + r.id,
+        codigo: 'LS-0307',
+        inerte: true,
+        botao: false
+      }) + '</main>'
     );
   }
   function telaRecusado(r) {
@@ -800,6 +815,7 @@
       s2 = document.getElementById('c_senha2').value,
       e = {};
     if (!LS.valido.email(email)) e.c_email = 'Informe um e-mail válido.';
+    else if (await API.verificarEmailCadastro(email)) e.c_email = 'Este e-mail já está cadastrado na Rede Love Sale.';
     if (s1.length < 8) e.c_senha = 'A senha precisa ter pelo menos 8 caracteres.';
     if (s1 !== s2) e.c_senha2 = 'As senhas não são iguais.';
     mem.erroConta = e;
@@ -843,32 +859,6 @@
   LS.acao('ir', el => LS.ir(el.dataset.v));
   LS.acao('tutorial', () => UI.tutorial({ subtitulo: 'Cadastro de fotógrafos parceiros · primeira página do módulo', secoes: D.TUTORIAL }));
 
-  // CEP: o sistema preenche rua, bairro, cidade e estado (se não encontrar, a pessoa digita)
-  let cepBuscado = '';
-  document.addEventListener('input', async ev => {
-    if (!ev.target.dataset || ev.target.dataset.f !== 'cep') return;
-    const dg = LS.dig(ev.target.value);
-    if (dg.length !== 8 || dg === cepBuscado) return;
-    cepBuscado = dg;
-    try {
-      const j = await (await fetch('https://viacep.com.br/ws/' + dg + '/json/')).json();
-      if (!j || j.erro) throw new Error('cep');
-      Object.assign(R.d, {
-        logradouro: j.logradouro || R.d.logradouro || '',
-        bairro: j.bairro || R.d.bairro || '',
-        cidade: j.localidade || R.d.cidade || '',
-        estado: j.uf || R.d.estado || ''
-      });
-      ['logradouro', 'bairro', 'cidade', 'estado'].forEach(k => delete R.erros[k]);
-      salvarR();
-      LS.render();
-      document.querySelector('[data-f="numero"]')?.focus();
-      LS.toast('Endereço preenchido pelo CEP. Confira e informe o número.');
-    } catch (e) {
-      LS.toast('CEP não encontrado. Preencha o endereço abaixo.');
-    }
-  });
-
   // ---------- atalhos de teste ----------
   const EX = {
     nome_completo: 'Fotógrafo de Teste',
@@ -884,6 +874,7 @@
     cidade: 'Santos',
     estado: 'SP',
     tem_estudio: 'Sim',
+    estudio_endereco: 'Rua das Palmeiras, 120, Santos/SP',
     ponto_referencia: 'Próximo à praça',
     banco: 'Banco do Brasil',
     agencia: '0451',
@@ -1010,6 +1001,7 @@
         }
         if (!LS.vazio(d[f.id]) || f.req === false) continue;
         let v = EX[f.id];
+        if (f.id === 'whatsapp') v = API.whatsappTeste();
         if (f.id === 'cpf_cnpj') {
           let k = 0;
           do {

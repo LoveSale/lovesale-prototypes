@@ -339,6 +339,8 @@ window.ApiInvestidores = (() => {
   const acoes = {
     enviarCadastro(d0) {
       const d = semBancarios(JSON.parse(JSON.stringify(d0)));
+      const contato = B.erroContato(d);
+      if (contato) return erro(contato);
       if (
         !LS.valido.email(d.email) ||
         D.etapas.some((_, i) => !V.completa(i, d, usado)) ||

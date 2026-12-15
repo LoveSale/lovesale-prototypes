@@ -40,6 +40,58 @@ test('popula as estações e valida as oito etapas dos perfis avançados', t => 
   assert.equal(lista.filter(r => api.grupoCadastro(r) === 'recusados' && r.motivo).length, 2);
 });
 
+test('o aceite de consulta cadastral é obrigatório e aparece na ficha da ADM', t => {
+  const { api, D, w } = modulo(t, '#/advogados');
+  const termo = D.ACEITE_CONSULTA_CADASTRAL;
+  const modelo = api.obter('ADV-0117').d;
+  const aceitesAnteriores = modelo.aceites.filter(aceite => aceite !== termo);
+  assert.equal(modelo.aceites.length, aceitesAnteriores.length + 1);
+  const d = {
+    ...modelo,
+    cpf: w.LS.cpfTeste(456789001),
+    celular: '(11) 99938-6341',
+    email: 'adv-consulta@example.invalid',
+    oab_numero: '123789',
+    aceites: aceitesAnteriores
+  };
+
+  assert.equal(w.ValidacaoAdvogados.etapa(0, d, () => false).aceites, 'Marque todas as opções para continuar.');
+  assert.ok(api.acoes.enviarBasico(d).erro);
+  assert.ok(api.acoes.enviarBasico({ ...d, aceites: [...aceitesAnteriores, aceitesAnteriores[0]] }).erro);
+
+  const aceites = [...aceitesAnteriores, termo];
+  const id = api.acoes.enviarBasico({ ...d, aceites });
+  assert.match(id, /^ADV-\d+$/);
+  assert.deepEqual(Array.from(api.obter(id).d.aceites), Array.from(aceites));
+  api.acoes.pedirCorrecao(id, 'Confira seus dados.');
+  assert.ok(api.acoes.reenviarBasico(id, d).erro);
+  assert.equal(api.acoes.reenviarBasico(id, { ...d, aceites }).cod, 'LS-0102');
+  assert.deepEqual(Array.from(api.obter(id).d.aceites), Array.from(aceites));
+
+  w.LS.ir('advogados/ficha/' + id);
+  w.LS.render();
+  const campo = [...w.document.querySelectorAll('.fc-campo')].find(el => el.querySelector('small')?.textContent === 'Autorizações');
+  assert.ok(campo);
+  assert.ok(aceites.every(aceite => campo.textContent.includes(aceite)));
+});
+
+test('cadastros anteriores mantêm o fluxo sem registrar um aceite retroativo', t => {
+  const id = 'ADV-0109';
+  const { api, D, w } = modulo(t, '#/advogados/ficha/' + id);
+  const termo = D.ACEITE_CONSULTA_CADASTRAL;
+  api.atualizar(id, r => {
+    r.d.aceites = r.d.aceites.filter(aceite => aceite !== termo);
+  });
+
+  assert.ok(api.perfilCompleto(api.obter(id)));
+  w.LS.render();
+  const campo = [...w.document.querySelectorAll('.fc-campo')].find(el => el.querySelector('small')?.textContent === 'Autorizações');
+  assert.ok(campo);
+  assert.ok(campo.textContent.includes('Política de Privacidade'));
+  assert.ok(!campo.textContent.includes(termo));
+  assert.ok(!api.obter(id).d.aceites.includes(termo));
+});
+
 test('retenção de correções e validações de avanço', async t => {
   const { api, D, w } = modulo(t);
   const { ST } = D;

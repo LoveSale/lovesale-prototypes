@@ -7,10 +7,11 @@ window.LideresDados = (() => {
   'use strict';
   const F = (id, l, tipo = 'texto', extra = {}) => ({ id, l, tipo, ...extra });
   const sec = (titulo, sub, campos) => ({ titulo, sub, campos });
-  const etapa = (slug, nome, titulo, secoes) => ({
+  const etapa = (slug, nome, titulo, secoes, aviso) => ({
     slug,
     nome,
     titulo,
+    aviso,
     secoes: secoes.map((s, i) => ({ ...s, titulo: 'PARTE ' + (i + 1) + ' · ' + s.titulo }))
   });
 
@@ -85,6 +86,9 @@ window.LideresDados = (() => {
   const cidadesDoEstado = uf => CIDADES_UF[uf] || (CAPITAIS[uf] ? [CAPITAIS[uf]] : []);
   const BANCOS = ['Banco do Brasil', 'Caixa Econômica Federal', 'Itaú', 'Bradesco', 'Santander', 'Nubank', 'Inter', 'C6 Bank', 'Sicoob', 'Sicredi'];
   const TEMPOS = ['Menos de 1 ano', '1 a 3 anos', '3 a 5 anos', '5 a 10 anos', 'Mais de 10 anos'];
+  const ANOS_MERCADO = Array.from({ length: 25 }, (_, i) => i === 0 ? '1 ano' : (i + 1) + ' anos');
+  const SUPERVISAO = ['1', '2', '3', '5', '10', '15', '20', '25', '30', '50'];
+  const SUPERVISAO_OUTRA = 'Outra quantidade';
   const TAMANHOS = ['Até 3 pessoas', '4 a 5 pessoas', '6 a 10 pessoas', '11 a 15 pessoas', '16 a 20 pessoas', 'Mais de 20 pessoas'];
   const CAPACIDADES = ['Até 3 corretores', 'Até 5 corretores', 'Até 10 corretores', 'Até 15 corretores', 'Até 20 corretores'];
   const NIVEIS = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
@@ -191,7 +195,7 @@ window.LideresDados = (() => {
         F('creci_juridico_uf', 'UF do CRECI jurídico', 'select', { opcoes: UFS, rotulo: rotuloUF, se: imobiliaria })
       ]),
       sec('ENDEREÇO', 'Digite o CEP: o endereço é preenchido sozinho. Confira e informe o número.', [
-        F('cep', 'CEP', 'texto', { mask: 'cep' }),
+        F('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: {} }),
         F('logradouro', 'Rua / Logradouro', 'texto', { span: 2 }),
         F('numero', 'Número', 'texto', { mask: 'num', ph: '000' }),
         F('complemento', 'Complemento', 'texto', { req: false, ph: 'Apto, bloco, sala' }),
@@ -201,7 +205,8 @@ window.LideresDados = (() => {
       ]),
       sec('ATUAÇÃO', 'Escolha o estado e a cidade onde você faz negócios.', [
         F('uf_atuacao', 'Estado de atuação', 'select', { opcoes: UFS, rotulo: rotuloUF }),
-        F('cidade_atuacao', 'Cidade de atuação', 'select', { span: 2, opcoesDe: d => cidadesDoEstado(d.uf_atuacao) })
+        F('cidade_atuacao', 'Cidade de atuação', 'select', { span: 2, opcoesDe: d => cidadesDoEstado(d.uf_atuacao) }),
+        F('bairros_atuacao', 'Bairros onde você atua', 'texto', { span: 3, req: false, ph: 'Separe os bairros por vírgula' })
       ]),
       // Os mesmos documentos de Corretores: na promoção vêm prontos (etapa reaproveitada).
       sec('DOCUMENTOS', 'Anexe ou fotografe os documentos em PDF, JPG ou PNG de até 5 MB. A ADM confere antes de aprovar.', [
@@ -233,30 +238,41 @@ window.LideresDados = (() => {
         F('ocupacao_atual', 'Ocupação atual', 'texto', { span: 3, ph: 'Ex.: corretor de vendas e locação' })
       ]),
       sec('INFORMAÇÕES COMPLEMENTARES', 'Informe sua disponibilidade e outras redes.', [
-        F('dias_disponiveis', 'Dias disponíveis', 'multi', { opcoes: ['Dias úteis', 'Sábado', 'Domingo'], span: 3 }),
+        F('dias_disponiveis', 'Quais dias você tem disponíveis para atender e visitar imóveis?', 'multi', {
+          opcoes: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
+          opcoesDe: d => ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo', ...(d.dias_disponiveis?.includes('Dias úteis') ? ['Dias úteis'] : [])],
+          span: 3
+        }),
         F('horarios_disponiveis', 'Horários disponíveis', 'multi', { opcoes: ['Manhã', 'Tarde', 'Noite'], span: 3 }),
         F('outra_rede', 'Você faz parte de alguma outra rede de negócios imobiliários?', 'bool', { span: 3 }),
         F('outra_rede_qual', 'Qual rede?', 'area', { span: 3, linhas: 2, se: d => d.outra_rede === 'Sim' })
       ])
     ]),
     etapa('bancarios', 'Bancários', 'Dados bancários', [
-      sec('CONTA PARA PAGAMENTOS', 'Informe a conta que vai receber os pagamentos. Ela precisa estar no seu nome.', [
+      sec('CONTA PARA PAGAMENTOS', 'Se quiser, informe a conta que receberá suas comissões.', [
         F('banco', 'Banco', 'select', { opcoes: BANCOS }),
         F('agencia', 'Agência', 'texto', { mask: 'num', ph: '0000' }),
         F('conta', 'Conta com dígito', 'texto', { ph: '00000-0' }),
         F('tipo_conta', 'Tipo de conta', 'chips', { opcoes: ['Corrente', 'Poupança'] }),
         F('pix', 'Chave PIX', 'texto', { span: 2, ph: 'CPF, e-mail, celular ou chave aleatória' }),
-        F('favorecido', 'Favorecido da conta', 'texto', { travado: true, span: 2, dica: 'Vem do cadastro básico: a conta precisa estar no seu nome.' }),
-        F('doc_favorecido', 'CPF do favorecido', 'texto', { mask: 'cpf', travado: true })
-      ])
-    ]),
+        F('favorecido_terceiro', 'Deseja cadastrar outro favorecido?', 'bool', { span: 3 }),
+        F('favorecido', 'Nome do favorecido', 'texto', { span: 2, se: d => d.favorecido_terceiro === 'Sim' }),
+        F('doc_favorecido', 'CPF do favorecido', 'texto', { mask: 'cpf', se: d => d.favorecido_terceiro === 'Sim' })
+      ].map(campo => campo.id === 'favorecido' || campo.id === 'doc_favorecido' ? campo : { ...campo, req: false }))
+    ], {
+      titulo: 'Dados bancários opcionais',
+      texto: 'Você pode concluir seu cadastro sem informar uma conta bancária. Antes do pagamento da sua primeira comissão, o Financeiro Love Sale solicitará os dados necessários. O acesso aos dados bancários é restrito à gestão financeira.'
+    }),
     etapa('experiencia', 'Experiência', 'Experiência no mercado', [
       sec('TRAJETÓRIA', 'Mostre a sua trajetória no mercado imobiliário.', [
-        F('tempo_mercado', 'Tempo no mercado imobiliário', 'select', { opcoes: TEMPOS }),
+        F('tempo_mercado', 'Tempo no mercado imobiliário', 'select', {
+          opcoes: ANOS_MERCADO,
+          opcoesDe: d => TEMPOS.includes(d.tempo_mercado) ? [...ANOS_MERCADO, d.tempo_mercado] : ANOS_MERCADO
+        }),
         F('ja_liderou', 'Já liderou equipes?', 'bool'),
         F('maior_equipe', 'Maior equipe que já liderou', 'select', { opcoes: TAMANHOS, se: d => d.ja_liderou === 'Sim' }),
-        F('media_vendas_ano', 'Média de vendas no ano', 'texto', { mask: 'num', ph: 'Ex.: 12' }),
-        F('media_locacoes_ano', 'Média de locações no ano', 'texto', { mask: 'num', ph: 'Ex.: 20' })
+        F('media_vendas_ano', 'Média anual de imóveis vendidos', 'texto', { mask: 'num', ph: 'Ex.: 12 imóveis' }),
+        F('media_locacoes_ano', 'Média anual de imóveis alugados', 'texto', { mask: 'num', ph: 'Ex.: 20 imóveis' })
       ]),
       sec('CARTEIRA E REGIÕES', 'Informe a sua carteira atual e as regiões que você domina.', [
         F('qtd_carteira_venda', 'Imóveis para venda em carteira', 'texto', { mask: 'num', ph: 'Ex.: 35' }),
@@ -304,17 +320,46 @@ window.LideresDados = (() => {
         F('notas_emocionais', 'Competências emocionais', 'notas-lid', { span: 3, itens: COMP_EMOCIONAIS }),
         obs('obs_comp_emocionais', 'Gostaria de falar?')
       ])
-    ]),
+    ], {
+      titulo: 'Sobre sua autoavaliação',
+      texto: 'Responda com sinceridade sobre suas competências emocionais. Suas respostas poderão servir de base para uma conversa com a equipe Love Sale durante a entrevista.'
+    }),
     etapa('equipe', 'Equipe', 'Equipe', [
       sec(
         'TAMANHO DA EQUIPE',
-        'Você terá negócios próprios e vai ajudar seus corretores nos fechamentos. Escolha quantos corretores poderiam estar na sua equipe.',
+        'Escolha quantos corretores poderiam integrar sua equipe.',
         [F('capacidade_equipe', 'Quantos corretores na sua equipe?', 'chips', { opcoes: CAPACIDADES, span: 3 })]
       ),
       sec('SUPERVISÃO NA REDE', 'Informe quantos corretores você poderia supervisionar na Rede Love Sale.', [
-        F('capacidade_supervisao', 'Quantos corretores poderiam estar sob sua supervisão em nossa rede?', 'texto', { mask: 'num', span: 3, ph: 'Ex.: 10' })
+        F('capacidade_supervisao_opcao', 'Quantos corretores você poderia supervisionar na Rede Love Sale?', 'chips', {
+          opcoes: [...SUPERVISAO, SUPERVISAO_OUTRA],
+          span: 3,
+          req: false,
+          resumo: false,
+          valida: (v, d) => v !== SUPERVISAO_OUTRA && (!SUPERVISAO.includes(v) || d.capacidade_supervisao !== v)
+            ? 'Confira quantos corretores você poderia supervisionar.' : ''
+        }),
+        F('capacidade_supervisao', 'Quantidade de corretores para supervisionar', 'texto', {
+          mask: 'num',
+          ph: 'Ex.: 12',
+          se: d => !d.capacidade_supervisao_opcao || d.capacidade_supervisao_opcao === SUPERVISAO_OUTRA
+        })
+      ]),
+      sec('LIDERANÇA ATUAL', 'Conte como você atua hoje.', [
+        F('situacao_lideranca', 'Você já lidera corretores na sua imobiliária?', 'chips', {
+          opcoes: ['Sim', 'Não', 'Sou autônomo'],
+          span: 3,
+          req: false
+        }),
+        F('corretores_liderados', 'Quantos corretores você lidera atualmente?', 'texto', {
+          mask: 'num',
+          se: d => d.situacao_lideranca === 'Sim'
+        })
       ])
-    ])
+    ], {
+      titulo: 'Como funciona a liderança na Love Sale',
+      texto: 'Na maior parte do tempo, você liderará a distância, em reuniões agendadas automaticamente pelo sistema. Além das suas próprias vendas, você participará dos fechamentos com a equipe.\n\nConsiderando essa rotina, quantos corretores você conseguiria liderar?'
+    })
   ];
 
   // Termo de aceite (aparece no resumo, antes de concluir). Texto do PDF "Termo de Aceite – Uso das Informações".

@@ -53,6 +53,7 @@ window.ApiFotografos = (() => {
       estado: 'SP',
       comprovante_residencia: 'conta_luz.pdf',
       tem_estudio: n % 2 ? 'Não' : 'Sim',
+      estudio_endereco: n % 2 ? '' : 'Rua das Palmeiras, 120, Santos/SP',
       ponto_referencia: 'Perto da praça central',
       banco: D().BANCOS[n % D().BANCOS.length],
       agencia: String(1000 + n * 37),
@@ -101,7 +102,7 @@ window.ApiFotografos = (() => {
     const r = (n, data, status, d, extra = {}) => {
       d.contrato_em = data + ' 10:00';
       d.contrato_versao = '1.0';
-      d.contrato_texto = window.FotografosContrato.clausulas(d);
+      d.contrato_texto = window.FotografosContrato.clausulas(d, d.contrato_versao);
       const registro = {
         id: 'FOT-' + String(n).padStart(4, '0'),
         status,
@@ -292,6 +293,8 @@ window.ApiFotografos = (() => {
     semSisant: d => enviar('LS-0302', { d }),
     naoInteresse: d => enviar('LS-0304', { d }),
     enviarCadastro(d) {
+      const contato = B.erroContato(d);
+      if (contato) return erro(contato);
       const id = B.proximoCodigo(),
         l = B.lista();
       l.unshift({
@@ -310,6 +313,8 @@ window.ApiFotografos = (() => {
       return { id, m };
     },
     reenviarCorrecao(id, d) {
+      const contato = B.erroContato(d, id);
+      if (contato) return erro(contato);
       const r = B.obter(id);
       if (r?.status !== ST().PEND) return erro('Este cadastro não tem correção pendente.');
       const campos = nomesEtapas(r.blocos || []) || 'cadastro';

@@ -81,6 +81,8 @@
     'Contratos de compra e venda'
   ];
   const TERMO = 'Termo de Adesão, Parceria e Responsabilidade';
+  const ACEITE_CONSULTA_CADASTRAL =
+    'Autorizo a Rede Love Sale a consultar minha inscrição na OAB, meus dados cadastrais e eventuais restrições em meu nome para analisar e validar meu cadastro.';
   const escritorio = d => d.forma_atuacao && d.forma_atuacao !== 'Advogado autônomo';
 
   const etapas = [
@@ -129,7 +131,8 @@
               opcoes: [
                 'Li e aceito a Política de Privacidade (LGPD)',
                 'Aceito receber avisos da Rede Love Sale por WhatsApp e e-mail',
-                'Autorizo a consulta da minha inscrição no Cadastro Nacional dos Advogados (CNA) da OAB'
+                'Autorizo a consulta da minha inscrição no Cadastro Nacional dos Advogados (CNA) da OAB',
+                ACEITE_CONSULTA_CADASTRAL
               ]
             })
           ]
@@ -530,6 +533,7 @@
     ABAS_REC,
     MENSAGENS,
     TUTORIAL,
+    ACEITE_CONSULTA_CADASTRAL,
     TERMO,
     TERMO_HTML,
     CNA_URL,

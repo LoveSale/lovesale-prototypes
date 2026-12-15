@@ -76,10 +76,11 @@
   C.definir(todosCampos);
   C.ligar(
     () => R.d,
-    (id, redesenhar) => {
+    (id, redesenhar, preenchidos = []) => {
       if (id === 'tipo_pessoa') R.d.cpf_cnpj = '';
       if (id === 'tipo_chave_pix') R.d.chave_pix = '';
       if (id) delete R.erros[id];
+      for (const campo of preenchidos) delete R.erros[campo];
       sincronizar(R.d);
       salvarR();
       if (redesenhar) LS.render();
@@ -241,6 +242,7 @@
     const nErros = Object.keys(R.erros).length;
     const ultimo = i === N - 1;
     const avancar = r ? 'Salvar e voltar à correção' : R.voltaResumo ? 'Salvar e voltar ao resumo' : ultimo ? 'Salvar e ver resumo →' : 'Salvar e continuar →';
+    const aviso = e.aviso ? '<div class="aviso">' + esc(e.aviso) + '</div>' : '';
     return pagina(
       topoUsuario('Cadastro de Correspondente Bancário', 'Início · Cadastro · Etapa ' + (i + 1) + ' de ' + N),
       colMain(
@@ -254,7 +256,7 @@
             nErros,
             voltar: i > 0 || !!r,
             avancar,
-            corpo: C.secoesVisiveis(e.secoes, R.d)
+            corpo: aviso + C.secoesVisiveis(e.secoes, R.d)
               .map(sc => C.secao(sc, R.d, R.erros))
               .join('')
           })
@@ -276,9 +278,12 @@
       LS.ir('cadastro/' + D.etapas[R.etapa].slug);
     }
   });
-  LS.acao('avancar', () => {
+  LS.acao('avancar', async () => {
     sincronizar(R.d);
     R.erros = V.etapa(R.etapa, R.d, docUsado);
+    if (R.etapa === 0) Object.assign(R.erros, LS.sincroniaCadastros?.disponivel()
+      ? await API.verificarContato(R.d, meu()?.id)
+      : API.errosContato(R.d, meu()?.id));
     salvarR();
     if (Object.keys(R.erros).length) {
       LS.render();
@@ -393,6 +398,10 @@
       cls: 'verm',
       fn: () => {
         const id = API.acoes.enviarCadastro(R.d);
+        if (id?.erro) {
+          LS.toast(id.erro);
+          return false;
+        }
         const s = sessao();
         s.reg = id;
         gravarSessao(s);
@@ -659,6 +668,7 @@
       s2 = document.getElementById('c_senha2').value;
     const e = {};
     if (!LS.valido.email(email)) e.c_email = 'Informe um e-mail válido.';
+    else if (await API.verificarEmailCadastro(email)) e.c_email = 'Este e-mail já está cadastrado na Rede Love Sale.';
     if (s1.length < 8) e.c_senha = 'A senha precisa ter pelo menos 8 caracteres.';
     if (s1 !== s2) e.c_senha2 = 'As senhas não são iguais.';
     mem.erroConta = e;
@@ -766,6 +776,7 @@
       for (const f of campos) {
         if (!C.visivel(f, d) || f.travado || !LS.vazio(d[f.id]) || (f.req === false && !['certificado'].includes(f.id))) continue;
         let v = preencherExemplos[f.id];
+        if (f.id === 'telefone') v = API.whatsappTeste();
         if (f.id === 'cpf_cnpj') {
           let k = 0;
           do {

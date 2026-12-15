@@ -48,15 +48,17 @@
   };
   const aberto = () => (emDocs() ? RD : R);
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos.map(f => (D.DOCS.includes(f.id) ? { ...f, anexoLocal: true } : f)))));
-  const mudou = (id, redesenhar) => {
+  const mudou = (id, redesenhar, preenchidos = []) => {
     const alvo = aberto();
     if (id) delete alvo.erros[id];
+    for (const campo of preenchidos) delete alvo.erros[campo];
     if (alvo === R) {
       R.d.email = sessao().email || R.d.email;
       // listas dependentes: trocar o estado limpa a cidade; trocar a cidade limpa os bairros
-      if (id === 'estado_desejado' && !D.cidadesDoEstado(R.d.estado_desejado).includes(R.d.cidade_desejada)) R.d.cidade_desejada = '';
+      if (id === 'estado_desejado') R.d.cidade_desejada = '';
       if (['estado_desejado', 'cidade_desejada'].includes(id)) {
-        if ((R.d.bairros_desejados || []).some(b => !D.bairrosDaCidade(R.d.cidade_desejada).includes(b))) R.d.bairros_desejados = [];
+        R.d.bairros_desejados = [];
+        R.d.todos_bairros = false;
         R.d.bairro_add = '';
         redesenhar = true;
       }
@@ -66,36 +68,6 @@
   };
   C.ligar(() => aberto().d, mudou);
   K.ligar(() => aberto().d, mudou);
-
-  // Endereço pelo CEP (mesmo fluxo de Líderes e Locatários); se não achar, a pessoa preenche.
-  let cepBuscado = '';
-  document.addEventListener('input', async ev => {
-    if (ev.target.dataset?.f !== 'cep' || LS.rota() !== 'cadastro/basico') return;
-    const cep = LS.dig(ev.target.value),
-      rascunho = R;
-    if (cep.length !== 8 || cep === cepBuscado) {
-      if (cep.length !== 8) cepBuscado = '';
-      return;
-    }
-    cepBuscado = cep;
-    const campos = { endereco: 'logradouro', bairro: 'bairro', cidade: 'localidade', estado: 'uf' };
-    try {
-      const j = await (await fetch('https://viacep.com.br/ws/' + cep + '/json/')).json();
-      if (!j || j.erro) throw new Error('cep');
-      if (R !== rascunho || LS.dig(R.d.cep) !== cep) return;
-      for (const [k, fonte] of Object.entries(campos))
-        if (j[fonte]) {
-          R.d[k] = j[fonte];
-          delete R.erros[k];
-        }
-      salvar();
-      LS.render();
-      document.querySelector('[data-f="numero"]')?.focus();
-      LS.toast('Endereço preenchido pelo CEP. Confira e informe o número.');
-    } catch (e) {
-      if (R === rascunho && LS.dig(R.d.cep) === cep) LS.toast('CEP não encontrado. Preencha o endereço.');
-    }
-  });
 
   // ---------- peças de tela ----------
   const fasePerfil = r => !!r && (r.status === 'aprovado' || (r.status === 'falta' && r.faltaDe === 'perfil'));
@@ -109,7 +81,14 @@
     const naoLidas = r ? mensagens(r).filter(m => !m.lida).length : 0;
     const itens = [
       { act: 'ir', extra: 'data-v="area"', icone: 'pessoa', rotulo: 'Área de trabalho', on: rota === 'area' },
-      ...(fasePerfil(r) ? [{ act: 'ir', extra: 'data-v="perfil"', icone: 'documento', rotulo: 'Meu Perfil', on: rota === 'perfil' }] : []),
+      ...(fasePerfil(r) ? [{
+        act: 'ir',
+        extra: 'data-v="perfil"',
+        icone: 'documento',
+        rotulo: 'Meu cadastro',
+        aviso: 'Termine seu cadastro para continuar.',
+        on: rota === 'perfil'
+      }] : []),
       { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: rota === 'meus-dados' },
       UI.itemNotificacoes(naoLidas, rota)
     ];
@@ -647,7 +626,7 @@
       s1 = document.getElementById('c_senha').value,
       s2 = document.getElementById('c_senha2').value;
     erroConta = {};
-    if (!LS.valido.email(email) || API.emailUsado(email) || API.usado('email', email)) erroConta.c_email = 'Informe um e-mail válido ainda não cadastrado.';
+    if (!LS.valido.email(email) || await API.verificarEmailCadastro(email)) erroConta.c_email = 'Informe um e-mail válido ainda não cadastrado.';
     if (s1.length < 8) erroConta.c_senha = 'Use pelo menos 8 caracteres.';
     if (s1 !== s2) erroConta.c_senha2 = 'As senhas precisam ser iguais.';
     if (Object.keys(erroConta).length) {
@@ -723,8 +702,11 @@
   LS.acao('cr-termo', () => termo(D.TERMO, R.d.nome_completo));
   LS.acao('cr-termo-rede', () => termo(D.TERMO_REDE, R.d.nome_completo || API.nome(meu())));
   // Cadastro 1: valida o Básico e mostra o resumo.
-  LS.acao('avancar', () => {
+  LS.acao('avancar', async () => {
     R.erros = V.etapa(0, R.d, usadoPorOutro);
+    Object.assign(R.erros, LS.sincroniaCadastros?.disponivel()
+      ? await API.verificarContato(R.d, meu()?.id)
+      : API.errosContato(R.d, meu()?.id));
     salvar();
     if (Object.keys(R.erros).length) {
       LS.render();
@@ -923,6 +905,7 @@
       return LS.render();
     }
     const ex = API.exemplo(5 + API.lista().length);
+    ex.whatsapp = API.whatsappTeste();
     let n = 0;
     do ex.cpf = LS.cpfTeste(642180000 + n++);
     while (API.usado('cpf', LS.dig(ex.cpf), meu()?.id));

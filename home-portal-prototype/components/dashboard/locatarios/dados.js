@@ -116,7 +116,8 @@ window.LocatariosDados = (() => {
         F('estado_civil', 'Estado civil', 'chips', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'], span: 3 })
       ]),
       sec('ENDEREÇO E CONTATO', 'Informe seu endereço atual.', [
-        F('cep', 'CEP', 'texto', { mask: 'cep' }), F('logradouro', 'Rua / Logradouro', 'texto', { span: 2 }),
+        F('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: { numero: 'numero_complemento' } }),
+        F('logradouro', 'Rua / Logradouro', 'texto', { span: 2 }),
         F('bairro', 'Bairro'), F('cidade', 'Cidade'), F('estado', 'UF', 'select', { opcoes: UFS }),
         F('numero_complemento', 'Número e complemento'), F('telefone', 'Telefone (DDD)', 'texto', { mask: 'tel', req: false })
       ]),

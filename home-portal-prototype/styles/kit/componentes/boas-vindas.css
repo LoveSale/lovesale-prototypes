@@ -121,7 +121,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 28px 20px 32px;
+  padding: 28px 20px;
   background: radial-gradient(circle at 50% 0%, var(--ls-azul-claro) 0, var(--ls-fundo) 55%);
 }
 /* Na página do módulo (cabeçalho + Voltar fixos), o cartão ocupa só o espaço que sobra da tela. */
@@ -138,6 +138,33 @@
   padding: 40px 44px 32px;
   text-align: center;
   border-top: 6px solid var(--ls-vermelho);
+}
+/* Nas telas com cartão, os espaços acima e abaixo dividem a altura da janela.
+   Em telas baixas, a primeira linha cresce para manter o cabeçalho e o Voltar visíveis. */
+.principal.cheia:has(> .topo-fixo + .bv) {
+  display: grid;
+  grid-template: minmax(min-content, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 100dvh;
+}
+.principal.cheia:has(> .topo-fixo + .bv) > .topo-fixo {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+.principal.cheia:has(> .topo-fixo + .bv) .topo-voltar-linha {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.principal.cheia > .topo-fixo + .bv {
+  grid-area: 1 / 1 / 4;
+  display: grid;
+  grid-template-rows: subgrid;
+  justify-items: center;
+  padding-block: 0;
+}
+.principal.cheia > .topo-fixo + .bv > :is(.bv-card, .lsm-carta) {
+  grid-row: 2;
+  margin-block: 28px;
 }
 .bv-coracao {
   width: 76px;
@@ -219,7 +246,7 @@
 }
 @media (max-width: 640px) {
   .bv {
-    padding: 28px 12px 90px;
+    padding: 28px 12px;
   }
   .bv .bv-card {
     padding: 30px 20px 24px;
@@ -328,6 +355,25 @@
 }
 .bv .bv-card.espera-cadastro {
   border-top-color: var(--ls-vermelho);
+}
+@media (min-width: 901px) and (max-height: 820px) {
+  .principal.cheia > .topo-fixo + .bv > :is(.bv-card, .lsm-carta) {
+    margin-block: 10px;
+  }
+  .principal.cheia > .topo-fixo + .bv > .bv-card {
+    padding-block: 22px 20px;
+  }
+  .principal.cheia > .topo-fixo + .bv .espera-icone {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 10px;
+  }
+  .principal.cheia > .topo-fixo + .bv .espera-protocolo {
+    margin-block: 12px;
+  }
+  .principal.cheia > .topo-fixo + .bv .espera-aviso {
+    padding: 12px 16px;
+  }
 }
 .espera-icone.alerta {
   background: var(--ls-apoio-amarelo-claro-1);

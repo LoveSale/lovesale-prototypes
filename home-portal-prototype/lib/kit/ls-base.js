@@ -617,7 +617,7 @@
     const direita = pe.direita ? LS.esc(pe.direita) : 'P1 – CÓD <b>' + LS.esc(codigo || '0000') + '</b>';
     const fechar = inerte ? '' : ' data-act="lsm-fechar"';
     return (
-      '<div class="lsmsg lsm-carta" role="dialog" aria-label="' +
+      '<div class="lsmsg lsm-carta" role="' + (inerte ? 'region' : 'dialog') + '" aria-label="' +
       LS.esc(titulo) +
       '"' +
       (estilo ? ' style="' + LS.esc(estilo) + '"' : '') +
@@ -630,11 +630,7 @@
       paragrafosMensagem(corpoTxt) +
       (motivoTxt ? '<div class="lsm-carta-motivo"><b>Motivo:</b> ' + formatarMensagem(motivoTxt) + '</div>' : '') +
       (destaque ? '<div class="lsm-carta-destaque">' + formatarMensagem(destaque) + '</div>' : '') +
-      '<button type="button" class="lsm-carta-btn"' +
-      (inerte ? ' tabindex="-1"' : fechar) +
-      '>👉 ' +
-      LS.esc(botao) +
-      '</button>' +
+      (botao ? '<button type="button" class="lsm-carta-btn"' + (inerte ? ' tabindex="-1"' : fechar) + '>👉 ' + LS.esc(botao) + '</button>' : '') +
       '<div class="lsm-carta-att">Att: Equipe Love Sale</div>' +
       '<img class="lsm-carta-logo" src="' +
       LS.asset('logo-h.png') +

@@ -64,10 +64,11 @@ window.CorretoresCampos = (() => {
     const d = obter();
     if (!d) return;
     const atual = Array.isArray(d.bairros_desejados) ? d.bairros_desejados : [];
-    if (!d.bairro_add) return LS.toast('Escolha o bairro antes de adicionar.');
-    if (atual.includes(d.bairro_add)) return LS.toast('Este bairro já está na lista.');
+    const bairro = String(d.bairro_add || '').trim();
+    if (!bairro) return LS.toast('Informe o bairro antes de adicionar.');
+    if (atual.some(b => b.toLowerCase() === bairro.toLowerCase())) return LS.toast('Este bairro já está na lista.');
     if (atual.length >= MAX) return LS.toast('Escolha no máximo ' + MAX + ' bairros. Remova um para trocar ou marque todos os bairros.');
-    d.bairros_desejados = [...atual, d.bairro_add];
+    d.bairros_desejados = [...atual, bairro];
     d.bairro_add = '';
     mudou('bairros_desejados', true);
   });

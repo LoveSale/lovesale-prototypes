@@ -7,12 +7,13 @@ const { JSDOM } = require('jsdom');
 const { autenticarAdm } = require('./sessao-fixture.cjs');
 
 const dataHora = /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/;
-function modulo(t, rota = '#/correspondentes/pendentes') {
-  const dir = path.resolve(__dirname, '../dashboard-adm');
+function modulo(t, rota = '#/correspondentes/pendentes', pagina = 'dashboard-adm') {
+  const dir = path.resolve(__dirname, '..', pagina);
   const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
   const dom = new JSDOM(html, {
-    url: 'http://localhost/dashboard-adm/index.html' + rota, runScripts: 'outside-only'
+    url: 'http://localhost/' + pagina + '/index.html' + rota, runScripts: 'outside-only'
   });
+  dom.window.scrollTo = () => {};
   autenticarAdm(dom.window);
   t.after(() => dom.window.close());
   for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) {
@@ -20,6 +21,63 @@ function modulo(t, rota = '#/correspondentes/pendentes') {
   }
   return { w: dom.window, api: dom.window.ApiCorrespondentes };
 }
+
+test('cadastro de correspondentes consulta os dois CEPs e salva apenas a resposta atual', async t => {
+  const { w, api } = modulo(t, '#/cadastro/basico', 'app/dashboard/correspondentes');
+  api.st.gravar('sessao', { email: 'cep@example.invalid' });
+  const consultas = new Map();
+  w.fetch = url => new Promise(resolve => consultas.set(url, resolve));
+  const responder = async (cep, dados) => {
+    consultas.get('https://viacep.com.br/ws/' + cep + '/json/')({ ok: true, json: async () => dados });
+    await new Promise(resolve => setImmediate(resolve));
+  };
+  const campo = id => w.document.querySelector('[data-f="' + id + '"]');
+  const digitar = (id, valor) => {
+    const el = campo(id);
+    el.value = valor;
+    el.dispatchEvent(new w.Event('input', { bubbles: true }));
+  };
+  const dados = () => api.st.ler('rascunho').d;
+  w.LS.render();
+
+  digitar('cep', '11060');
+  assert.equal(consultas.size, 0);
+  digitar('cep', '11060001');
+  digitar('cep', '01001000');
+  digitar('logradouro', 'Rua digitada');
+  await responder('01001000', { logradouro: 'Praça da Sé', bairro: 'Sé', localidade: 'São Paulo', uf: 'SP' });
+  await responder('11060001', { logradouro: 'Rua anterior', bairro: 'Gonzaga', localidade: 'Santos', uf: 'SP' });
+  assert.equal(campo('cep').value, '01001-000');
+  assert.equal(campo('logradouro').value, 'Rua digitada');
+  assert.equal(dados().bairro, 'Sé');
+  assert.equal(dados().cidade, 'São Paulo');
+  assert.equal(dados().uf, 'SP');
+
+  w.LS.ir('cadastro/trabalho-atual');
+  w.LS.render();
+  w.document.querySelector('[data-f="forma_atuacao"][data-v="Empresa correspondente"]').click();
+  digitar('empresa_cep', '11060002');
+  await responder('11060002', { erro: true });
+  assert.match(w.document.body.textContent, /CEP não encontrado/);
+  assert.equal(campo('empresa_logradouro').value, '');
+  digitar('empresa_cep', '11060002');
+  await responder('11060002', { logradouro: 'Rua da empresa', bairro: 'Gonzaga', localidade: 'Santos', uf: 'SP' });
+  assert.equal(campo('empresa_logradouro').value, 'Rua da empresa');
+  assert.equal(dados().empresa_uf, 'SP');
+  assert.equal(dados().cidade, 'São Paulo');
+});
+
+test('contatos são verificados entre módulos com e-mail e WhatsApp normalizados', t => {
+  const { w, api } = modulo(t);
+  const d = w.ApiAdvogados.obter('ADV-0117').d;
+  const email = ' ' + d.email.toUpperCase() + ' ';
+  const telefone = '+55 ' + d.celular;
+  assert.ok(api.emailCadastroUsado(email));
+  assert.match(api.errosContato({ email, telefone }).email, /já está cadastrado/);
+  assert.match(api.errosContato({ email, telefone }).telefone, /já está cadastrado/);
+  assert.match(api.acoes.enviarCadastro({ email, telefone }).erro, /já está cadastrado/);
+  assert.equal(Object.keys(w.ApiAdvogados.errosContato(d, 'ADV-0117')).length, 0);
+});
 
 test('abre o grid único com ações fixas e conferência de docs na ficha', t => {
   const { w } = modulo(t, '#/correspondentes');
@@ -192,7 +250,13 @@ test('repõe uma vez o exemplo com certificado quando a ficha original já avan�
   const id = 'COR-0004';
   assert.ok(api.acoes.conferirCertificado(id, { st: 'ok' }).ok);
   const original = api.obter(id);
-  const manual = api.acoes.enviarCadastro({ ...original.d, email: 'ficha.manual@example.invalid', certificado: '', anexos: {} });
+  const manual = api.acoes.enviarCadastro({
+    ...original.d,
+    email: 'ficha.manual@example.invalid',
+    telefone: '(13) 99921-5341',
+    certificado: '',
+    anexos: {}
+  });
   const cadastroManual = api.obter(manual);
   assert.equal(manual, 'COR-0013');
 

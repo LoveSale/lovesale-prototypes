@@ -101,7 +101,7 @@ async function main() {
     w.LS.app.preencher();
     if (slug === 'pessoais') {
       assert.equal(w.document.querySelectorAll('.campo.trav .ast').length, 0);
-      w.fetch = async () => ({ json: async () => ({ logradouro: 'Rua de Teste', bairro: 'Gonzaga', localidade: 'Santos', uf: 'SP' }) });
+      w.fetch = async () => ({ ok: true, json: async () => ({ logradouro: 'Rua de Teste', bairro: 'Gonzaga', localidade: 'Santos', uf: 'SP' }) });
       const cep = w.document.querySelector('[data-f="cep"]'); cep.value = '11060003';
       cep.dispatchEvent(new w.Event('input', { bubbles: true })); await tick();
       assert.equal(w.document.querySelector('[data-f="logradouro"]').value, 'Rua de Teste');

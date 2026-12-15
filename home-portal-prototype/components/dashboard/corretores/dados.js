@@ -183,7 +183,7 @@ window.CorretoresDados = (() => {
       ]),
       // Endereço preservado da v2: a promoção a Líder reaproveita estes dados (ROLES-E-INTEGRACOES §3.1). Dá cidade* e estado*.
       sec('ENDEREÇO', 'Digite o CEP: o endereço é preenchido sozinho. Confira e informe o número.', [
-        F('cep', 'CEP', 'texto', { mask: 'cep' }),
+        F('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: { logradouro: 'endereco' } }),
         F('endereco', 'Endereço (rua ou avenida)', 'texto', { span: 2 }),
         F('numero', 'Número', 'texto', { mask: 'num' }),
         F('complemento', 'Complemento', 'texto', { req: false }),
@@ -198,19 +198,40 @@ window.CorretoresDados = (() => {
         F('creci_pj_uf', 'UF do CRECI jurídico', 'select', { opcoes: UFS, se: temPJ })
       ]),
       sec('ONDE QUERO ATUAR', 'Escolha 1 cidade principal e até 5 bairros, ou marque todos os bairros da cidade.', [
-        F('estado_desejado', 'Estado de atuação', 'select', { opcoes: Object.keys(CIDADES_UF), redesenhar: true }),
-        F('cidade_desejada', 'Cidade de atuação', 'select', { span: 2, opcoesDe: d => cidadesDoEstado(d.estado_desejado) }),
+        F('estado_desejado', 'Estado de atuação', 'select', { opcoes: UFS, redesenhar: true }),
+        F('cidade_desejada', 'Cidade de atuação', 'texto', {
+          span: 2,
+          redesenhar: true,
+          se: d => !!d.estado_desejado && !cidadesDoEstado(d.estado_desejado).length
+        }),
+        F('cidade_desejada', 'Cidade de atuação', 'select', {
+          span: 2,
+          redesenhar: true,
+          opcoesDe: d => cidadesDoEstado(d.estado_desejado),
+          se: d => !!cidadesDoEstado(d.estado_desejado).length
+        }),
         F('bairro_add', 'Bairro', 'select', {
           req: false,
           resumo: false,
           opcoesDe: d => bairrosDaCidade(d.cidade_desejada).filter(b => !(d.bairros_desejados || []).includes(b)),
-          se: d => !!d.cidade_desejada && !d.todos_bairros
+          se: d => !!bairrosDaCidade(d.cidade_desejada).length && !d.todos_bairros
+        }),
+        F('bairro_add', 'Bairro', 'texto', {
+          req: false,
+          resumo: false,
+          se: d => !!d.cidade_desejada && !bairrosDaCidade(d.cidade_desejada).length && !d.todos_bairros
         }),
         F('bairros_desejados', 'Bairros de atuação', 'bairros-cr', { max: 5, se: d => !!d.cidade_desejada })
       ]),
       sec('COMO NOS CONHECEU E AUTORIZAÇÕES', 'Conte como chegou à rede e marque as autorizações obrigatórias.', [
         // Entrada aberta ou por convite (?ref=LID/CRT/ADM): o kit trava "Convite / Indicação da rede" + só o código de quem indicou.
-        ...LS.convite.campos({ id: 'origem', opcoes: ORIGENS, modulo: 'corretores' }),
+        ...LS.convite.campos({ id: 'origem', opcoes: ORIGENS, modulo: 'corretores' }).map(campo =>
+          campo.id === 'indicador_codigo' ? { ...campo, se: d => !!d.indicador_codigo, travado: true } : campo),
+        F('indicador_nome', 'Nome de quem indicou você', 'texto', {
+          span: 2,
+          req: false,
+          se: d => !d.origem_ref && d.origem === LS.convite.ORIGEM
+        }),
         F('aceite_lgpd', 'Li e aceito o termo de uso dos meus dados pela Rede Love Sale (LGPD).', 'aceite', {
           span: 3,
           html: 'Li e aceito o <button type="button" class="link" data-act="cr-termo">termo de uso dos meus dados pela Rede Love Sale</button> (LGPD).'
