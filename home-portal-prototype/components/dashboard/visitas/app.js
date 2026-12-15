@@ -22,11 +22,10 @@
   const RAIZ = LS.raiz;
 
   function topo(titulo, trilha) {
+    // Voltar segue o padrão do kit: rótulo "Voltar" e destino LS.raiz + index.html.
     return UI.topo({
       titulo,
       trilha: trilha || "Rede Love Sale · Visitas",
-      voltar: "#/pedido",
-      rotuloVoltar: "Voltar ao Pedido",
       tutorial: true
     });
   }
