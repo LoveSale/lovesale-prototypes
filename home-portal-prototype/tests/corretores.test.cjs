@@ -123,6 +123,7 @@ async function main() {
   const pjUsado = API.lista().find(r => r.d.creci_pj_numero).d;
   const outroCorretor = {
     ...reg().d, cpf: w.LS.cpfTeste(741902031), email: 'outro.corretor@example.invalid', creci_pf_numero: '873.241',
+    whatsapp: '(13) 99991-7112',
     creci_pj_numero: pjUsado.creci_pj_numero, creci_pj_uf: pjUsado.creci_pj_uf
   };
   assert.match(A.enviarBasico(outroCorretor).erro || '', /Já existe/, 'CRECI PJ já usado na UF é recusado');
@@ -243,6 +244,10 @@ async function main() {
   assert.equal(w.document.querySelectorAll('table.gadv tbody tr').length, 8, 'Hub com 8 cards');
   assert.match(w.document.body.textContent, /PENDENTE/);
   assert.ok(w.document.querySelector('.um-btn'), 'menu da conta liberado depois da aprovação');
+  const itemCadastro = w.document.querySelector('.um-item[data-v="perfil"]');
+  assert.equal(itemCadastro.querySelector('.um-rot').textContent, 'Meu cadastro');
+  assert.equal(itemCadastro.querySelector('.um-dica').textContent, 'Termine seu cadastro para continuar.');
+  assert.ok(itemCadastro.classList.contains('tem'));
   assert.equal(API.pct(reg().d), 0);
   // 8.3 não trava o 8.4: salva com 1 documento só (card Incompleto, sem 100%)
   const iDocs = D.etapas.findIndex(e => e.slug === 'documentos');

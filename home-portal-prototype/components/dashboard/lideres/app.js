@@ -48,16 +48,30 @@
     }
     if (mudou) salvar();
   })();
-  // dados que vêm do cadastro básico (RN-12: favorecido e CPF do favorecido são os do líder)
   const sinc = d => {
     d.email = sessao().email || d.email;
-    d.favorecido = d.nome_completo || '';
-    d.doc_favorecido = d.cpf || '';
+    if (d.favorecido_terceiro !== 'Sim') {
+      d.favorecido = d.nome_completo || '';
+      d.doc_favorecido = d.cpf || '';
+    }
   };
   const dadosAbertos = () => (RV && LS.rota() === 'reavaliacao' ? RV : R.d);
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat([D.aceite]));
-  const mudou = (id, redesenhar) => {
-    if (id) delete (RV && LS.rota() === 'reavaliacao' ? RV.erros : R.erros)[id];
+  const mudou = (id, redesenhar, preenchidos = []) => {
+    const erros = RV && LS.rota() === 'reavaliacao' ? RV.erros : R.erros;
+    if (id) delete erros[id];
+    for (const campo of preenchidos) delete erros[campo];
+    if (id === 'favorecido_terceiro') {
+      R.d.favorecido = '';
+      R.d.doc_favorecido = '';
+      delete erros.favorecido;
+      delete erros.doc_favorecido;
+    }
+    if (id === 'capacidade_supervisao_opcao') {
+      const opcao = R.d.capacidade_supervisao_opcao;
+      if (opcao) R.d.capacidade_supervisao = /^\d+$/.test(opcao) ? opcao : '';
+      delete erros.capacidade_supervisao;
+    }
     if (!(RV && LS.rota() === 'reavaliacao')) {
       sinc(R.d);
       salvar();
@@ -66,36 +80,6 @@
   };
   C.ligar(() => (RV && LS.rota() === 'reavaliacao' ? RV.d : R.d), mudou);
   K.ligar(() => (RV && LS.rota() === 'reavaliacao' ? RV.d : R.d), mudou);
-
-  // Endereço pelo CEP (mesmo fluxo de Fotógrafos e Locatários); se não achar, a pessoa preenche.
-  let cepBuscado = '';
-  document.addEventListener('input', async ev => {
-    if (ev.target.dataset?.f !== 'cep' || LS.rota() !== 'cadastro/basico') return;
-    const cep = LS.dig(ev.target.value),
-      rascunho = R;
-    if (cep.length !== 8 || cep === cepBuscado) {
-      if (cep.length !== 8) cepBuscado = '';
-      return;
-    }
-    cepBuscado = cep;
-    const campos = { logradouro: 'logradouro', bairro: 'bairro', cidade: 'localidade', estado: 'uf' };
-    try {
-      const j = await (await fetch('https://viacep.com.br/ws/' + cep + '/json/')).json();
-      if (!j || j.erro) throw new Error('cep');
-      if (R !== rascunho || LS.dig(R.d.cep) !== cep) return;
-      for (const [k, fonte] of Object.entries(campos))
-        if (j[fonte]) {
-          R.d[k] = j[fonte];
-          delete R.erros[k];
-        }
-      salvar();
-      LS.render();
-      document.querySelector('[data-f="numero"]')?.focus();
-      LS.toast('Endereço preenchido pelo CEP. Confira e informe o número.');
-    } catch (e) {
-      if (R === rascunho && LS.dig(R.d.cep) === cep) LS.toast('CEP não encontrado. Preencha o endereço.');
-    }
-  });
 
   // ---------- peças de tela ----------
   const liberado = r => !!r && ['verificado', 'ativo', 'bloqueado'].includes(r.status);
@@ -399,17 +383,15 @@
         avisoTexto: 'Acompanhe sua equipe, seu nível e suas mensagens na Área do Líder.',
         acoesHTML: '<button class="btn azul grande" data-act="ir" data-v="area">IR PARA A ÁREA DO LÍDER</button>'
       });
-    return UI.espera({
-      nome: LS.primeiroNome(r.d.nome_completo),
+    return '<main class="bv">' + LS.mensagemHTML({
       codigo: r.id,
-      etiqueta: 'CADASTRO CONCLUÍDO',
-      titulo: 'PARABÉNS!',
-      texto: 'todo o cadastro de líder de vendas foi concluído com sucesso.',
-      status: ST.txt,
-      statusCor: ST.cor,
-      avisoTitulo: 'Cadastro em análise',
-      avisoTexto: 'A ADM Love Sale vai conferir os seus documentos e o seu CRECI. Você será avisado aqui assim que a análise terminar.'
-    });
+      titulo: 'Cadastro concluído',
+      texto: 'Olá, ' + LS.primeiroNome(r.d.nome_completo) + '! Recebemos seu cadastro de líder de vendas.\n\n' +
+        'A equipe Love Sale vai conferir seus documentos e o CRECI. Você receberá uma mensagem aqui no app quando a análise terminar.',
+      destaque: ST.txt + ' · Protocolo: ' + r.id,
+      inerte: true,
+      botao: false
+    }) + '</main>';
   }
 
   // Token do convite pessoal (?convite=...), opcional: sem token a entrada é aberta pelo site; token inválido mostra "Convite indisponível".
@@ -625,7 +607,7 @@
               nErros: Object.keys(R.erros).length,
               voltar: emAjuste(r) || R.etapa > 0 && !(emPromocao() && D.etapas.slice(0, R.etapa).every((_, k) => reaproveitada(k))),
               avancar: emAjuste(r) ? 'Salvar e voltar à correção' : R.volta || R.etapa === N - 1 ? 'Salvar e ver resumo' : 'Salvar e continuar →',
-              corpo: C.secoesVisiveis(secoes, R.d)
+              corpo: (e.aviso ? LS.mensagemHTML({ ...e.aviso, inerte: true, botao: false }) : '') + C.secoesVisiveis(secoes, R.d)
                 .map(s => C.secao(s, R.d, R.erros))
                 .join('')
             })
@@ -664,7 +646,7 @@
     erroConta = {};
     const conv = tokenUrl() ? A.conferirConvite(tokenUrl()) : { ok: true, aberto: true };
     if (!conv.ok) return LS.ir('convite');
-    if (!LS.valido.email(email) || API.emailUsado(email) || API.usado('email', email)) erroConta.c_email = 'Informe um e-mail válido ainda não cadastrado.';
+    if (!LS.valido.email(email) || await API.verificarEmailCadastro(email)) erroConta.c_email = 'Informe um e-mail válido ainda não cadastrado.';
     else if (!conv.aberto && email !== conv.convite.email) erroConta.c_email = 'Use o e-mail que recebeu o convite.';
     if (s1.length < 8) erroConta.c_senha = 'Use pelo menos 8 caracteres.';
     if (s1 !== s2) erroConta.c_senha2 = 'As senhas precisam ser iguais.';
@@ -715,9 +697,12 @@
     R.volta = true;
     irEtapa(+el.dataset.i);
   });
-  LS.acao('avancar', () => {
+  LS.acao('avancar', async () => {
     sinc(R.d);
     R.erros = V.etapa(R.etapa, R.d, usadoPorOutro, camposValidacao(R.etapa));
+    if (R.etapa === 0) Object.assign(R.erros, LS.sincroniaCadastros?.disponivel()
+      ? await API.verificarContato(R.d, meu()?.id)
+      : API.errosContato(R.d, meu()?.id));
     salvar();
     if (Object.keys(R.erros).length) {
       LS.render();
@@ -991,6 +976,7 @@
     const alvo = LS.rota() === 'reavaliacao' ? RV : R;
     if (!alvo) return;
     const ex = API.exemplo(5 + API.lista().length);
+    ex.whatsapp = API.whatsappTeste();
     let n = 0;
     do ex.cpf = LS.cpfTeste(612480000 + n++);
     while (API.usado('cpf', LS.dig(ex.cpf), meu()?.id));

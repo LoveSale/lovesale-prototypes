@@ -5,9 +5,9 @@
 (() => {
   'use strict';
   const esc = LS.esc,
-    VERSAO = '1.0';
+    VERSAO = '1.1';
   const v = x => String(x ?? '').trim() || 'Não informado';
-  const clausulas = d => {
+  const clausulas = (d, versao = VERSAO) => {
     const endereco = [d.logradouro, d.numero, d.complemento, d.bairro, [d.cidade, d.estado].filter(Boolean).join('/'), d.cep && 'CEP ' + d.cep]
       .filter(Boolean)
       .join(', ');
@@ -48,6 +48,10 @@
         'Tratar com respeito proprietários, moradores e corretores; não retirar objetos; zelar por chaves e acessos; e manter sigilo sobre o imóvel, os moradores e o negócio.'
       ],
       ['6.6 Obrigações da rede', 'Disponibilizar o app, enviar as indicações compatíveis com o cadastro e repassar as informações do serviço solicitado.'],
+      ...(versao === VERSAO ? [[
+        'Repasse pelas indicações',
+        'O fotógrafo repassa à Rede Love Sale 10% do valor bruto cobrado pelos serviços contratados por indicação da rede, em até 3 dias após receber o pagamento do cliente.'
+      ]] : []),
       [
         '6.7 Responsabilidade',
         'Danos causados pelo fotógrafo a pessoas, imóveis ou bens durante o serviço são de sua responsabilidade exclusiva, inclusive perante a rede.'
@@ -60,36 +64,38 @@
       [
         '6.10 Aceite eletrônico',
         'Este contrato é aceito por clique na tela do app, sem assinatura externa, com registro de usuário, versão ' +
-          VERSAO +
+          versao +
           ', data, hora e IP, válido nos termos da MP 2.200-2/2001 e da Lei 14.063/2020.'
       ],
       ['6.11 Foro', 'Fica eleito o foro da comarca a definir pela Love Sale para resolver qualquer questão deste contrato.']
     ];
   };
-  const html = (cl, paraAceite) =>
+  const html = (cl, paraAceite, versao = VERSAO) =>
     '<div class="contrato-fot-aviso">' +
     (paraAceite ? 'Confira seus dados e leia o contrato antes de confirmar o aceite. ' : '') +
     'Modelo para demonstração: o CNPJ da Love Sale, o prazo de aviso e o foro ainda precisam ser definidos pela rede. O aceite deste protótipo é simulado.</div>' +
     '<article class="contrato-fot-papel"><header><img src="' +
     LS.asset('logo-q.png') +
     '" alt="Love Sale"><h2>Contrato de Prestação de Serviços e Parceria</h2><small>Versão ' +
-    VERSAO +
+    esc(versao) +
     ' · Fotógrafo parceiro</small></header>' +
     cl.map(([t, x]) => '<p><strong>' + esc(t) + '.</strong> ' + esc(x) + '</p>').join('') +
     '</article>';
   // o aceite só vale para o texto atual: se os dados mudarem, o contrato precisa ser aceito de novo
-  const atual = d => !!d.contrato_em && d.contrato_versao === VERSAO && JSON.stringify(d.contrato_texto) === JSON.stringify(clausulas(d));
+  const atual = (d, enviado = false) =>
+    !!d.contrato_em && (d.contrato_versao === VERSAO || (enviado && d.contrato_versao === '1.0')) &&
+    JSON.stringify(d.contrato_texto) === JSON.stringify(clausulas(d, d.contrato_versao));
   // abrir({ d, paraAceite, aoAceitar }) · pop-up único do kit, no tamanho do contrato
   const abrir = ({ d, cl, paraAceite = false, aoAceitar }) =>
     LS.modal({
       titulo: 'Contrato de Prestação de Serviços',
       classe: '',
       largo: true,
-      corpo: html(cl || clausulas(d), paraAceite),
+      corpo: html(cl || clausulas(d), paraAceite, cl ? d.contrato_versao : VERSAO),
       botoes: paraAceite
         ? [
             { txt: 'Cancelar', cls: 'contorno' },
-            { txt: 'Aceitar contrato de serviços', cls: 'verde', fn: aoAceitar }
+            { txt: 'Aceitar e concluir', cls: 'verde', fn: aoAceitar }
           ]
         : [{ txt: 'Fechar', cls: 'contorno' }]
     })?.classList.add('contrato-fot-modal');

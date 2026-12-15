@@ -175,6 +175,7 @@ async function main() {
     const d = {
       ...API.exemplo(1),
       nome_completo: 'Investidor Cenário ' + seq + ' Teste',
+      whatsapp: API.whatsappTeste(),
       cpf: w.LS.cpfTeste(871236000 + seq),
       email: 'cenario' + seq + '@example.invalid',
       email_confirmacao: 'cenario' + seq + '@example.invalid',

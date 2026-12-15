@@ -34,12 +34,78 @@
     history.replaceState(history.state, '', url);
   };
 
+  const normalizarEmail = email => String(email || '').trim().toLowerCase();
+  const campoWhatsapp = codigo => ({ advogados: 'celular', correspondentes: 'telefone' }[codigo] || 'whatsapp');
+  const emailDuplicado = 'Este e-mail já está cadastrado na Rede Love Sale.';
+  const whatsappDuplicado = 'Este WhatsApp já está cadastrado na Rede Love Sale.';
+  const normalizarWhatsapp = whatsapp => {
+    const numero = LS.dig(whatsapp);
+    return [12, 13].includes(numero.length) && numero.startsWith('55') ? numero.slice(2) : numero;
+  };
+
   LS.criarApi = ({ ns, prefixo, semente }) => {
     const st = LS.store(ns);
+    const modulo = LS.modulos?.lista.find(item => item.ns === ns);
+    const campo = campoWhatsapp(modulo?.codigo);
     const lista = () => { let l = st.ler('cadastros', null); if (!l) { l = semente(); st.gravar('cadastros', l); } return l; };
     const gravarLista = l => st.gravar('cadastros', l);
     const obter = id => lista().find(r => r.id === id);
     const atualizar = (id, fn) => { const l = lista(); const r = l.find(x => x.id === id); if (r) { fn(r); gravarLista(l); } return r; };
+    const basesContato = () => LS.modulos.lista.map(modulo => ({
+      modulo,
+      registros: modulo.ns === ns ? lista() : LS.store(modulo.ns).ler('cadastros', [])
+    }));
+    const emailCadastroUsado = email => {
+      const valor = normalizarEmail(email);
+      return !!valor && basesContato().some(({ modulo, registros }) =>
+        Object.hasOwn(LS.store(modulo.ns).ler('contas', {}), valor) ||
+        registros.some(r => normalizarEmail(r.d?.email) === valor)
+      );
+    };
+    const errosContato = (d, id) => {
+      const atual = id ? obter(id)?.d : null;
+      const email = normalizarEmail(d.email);
+      const whatsapp = normalizarWhatsapp(d[campo]);
+      const erros = {};
+      for (const { modulo, registros } of basesContato()) {
+        for (const r of registros) {
+          if (r.id === id || !r.d) continue;
+          if (email && email !== normalizarEmail(atual?.email) && email === normalizarEmail(r.d.email)) {
+            erros.email = emailDuplicado;
+          }
+          if (whatsapp && whatsapp !== normalizarWhatsapp(atual?.[campo]) && whatsapp === normalizarWhatsapp(r.d[campoWhatsapp(modulo.codigo)])) {
+            erros[campo] = whatsappDuplicado;
+          }
+        }
+      }
+      return erros;
+    };
+    const erroContato = (d, id) => Object.values(errosContato(d, id))[0];
+    async function verificarContato(d, id) {
+      const erros = errosContato(d, id);
+      if (Object.keys(erros).length || !modulo || !window.LS.sincroniaCadastros?.disponivel?.()) return erros;
+      try {
+        const resposta = await fetch(new URL('api/cadastros', LS.raiz), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ acao: 'verificar-contato', ns, id, email: d.email, whatsapp: d[campo] }),
+          signal: AbortSignal.timeout(3000)
+        });
+        if (resposta.status !== 200) return erros;
+        const contato = await resposta.json();
+        if (contato.email === true) erros.email = emailDuplicado;
+        if (contato.whatsapp === true) erros[campo] = whatsappDuplicado;
+      } catch {
+        // Quando a sincronia estiver indisponível, o protótipo usa a validação local.
+      }
+      return erros;
+    }
+    const verificarEmailCadastro = async email => emailCadastroUsado(email) || !!(await verificarContato({ email })).email;
+    const whatsappTeste = () => {
+      let numero = 990084000;
+      while (errosContato({ [campo]: '13' + numero })[campo]) numero++;
+      return LS.mascara('tel', '13' + numero);
+    };
     const historico = (r, txt) => { r.hist = r.hist || []; r.hist.push([LS.agora(), txt]); };
     const registrarConsultaFicha = (id, tipo) => {
       const eventos = {
@@ -125,6 +191,7 @@
     const preencher = (texto, v) => String(texto || '').replace(/\{([a-z_]+)\}|\[([a-z_]+)\]/g, (x, a, b) => v[a || b] != null ? v[a || b] : x);
 
     return { st, lista, gravarLista, obter, atualizar, historico, registrarConsultaFicha, proximoCodigo, prepararConta, criarConta, entrar, mensagens,
+      emailCadastroUsado, errosContato, erroContato, verificarContato, verificarEmailCadastro, whatsappTeste,
       registrarMensagem, marcarLidas, preencher, lembrarAdm,
       reiniciarTudo() { ['cadastros', 'mensagens', 'contas', 'sessao', 'rascunho', 'seq'].forEach(k => st.apagar(k)); } };
   };

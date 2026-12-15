@@ -13,7 +13,7 @@ const tick = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
 
 // ---------- Blob simulado: um conteúdo e um etag por caminho ----------
 const { MockAgent, setGlobalDispatcher, getGlobalDispatcher } = require('undici');
-function blobSimulado({ atraso = 0 } = {}) {
+function blobSimulado({ atraso = 0, etagDownloadDistinto = false } = {}) {
   const b = { arquivos: new Map(), leituras: 0, gravacoes: 0, falhar: false };
   const anterior = getGlobalDispatcher();
   const agente = new MockAgent();
@@ -36,7 +36,15 @@ function blobSimulado({ atraso = 0 } = {}) {
     const conteudo = atrasada ? f.anterior : f.conteudo;
     const etag = atrasada ? f.etagAnterior : f.etag;
     if (conteudo === null) return { statusCode: 404, data: 'Not found' };
-    return { statusCode: 200, data: conteudo, responseOptions: { headers: { 'content-type': 'application/json', etag } } };
+    const etagDownload = etagDownloadDistinto ? 'W/"download-' + etag.replaceAll('"', '') + '"' : etag;
+    return { statusCode: 200, data: conteudo, responseOptions: { headers: { 'content-type': 'application/json', etag: etagDownload } } };
+  }).persist();
+  agente.get('https://blob.simulado').intercept({ path: () => true, method: 'GET' }).reply(opcoes => {
+    if (b.falhar) return indisponivel;
+    const pathname = new URL(opcoes.path, 'https://blob.simulado').searchParams.get('url');
+    const f = arquivo(pathname);
+    if (f.conteudo === null) return { statusCode: 404, data: JSON.stringify({ error: { code: 'not_found' } }) };
+    return { statusCode: 200, data: JSON.stringify({ pathname, etag: f.etag }) };
   }).persist();
   agente.get('https://blob.simulado').intercept({ path: () => true, method: 'PUT' }).reply(opcoes => {
     if (b.falhar) return indisponivel;
@@ -162,8 +170,8 @@ function criarAdvogado(w, nome, email, sementeCpf) {
   return id;
 }
 
-test('cadastro de Corretores e Advogados chega à grade da ADM em outro navegador', async () => {
-  const blob = blobSimulado();
+test('cadastros chegam à ADM mesmo com ETags diferentes no download e nos metadados', async () => {
+  const blob = blobSimulado({ etagDownloadDistinto: true });
   try {
     const api = await prepararApi();
     const corretores = pagina('app/dashboard/corretores/index.html', api);
@@ -177,6 +185,12 @@ test('cadastro de Corretores e Advogados chega à grade da ADM em outro navegado
 
     assert.ok(adm.w.ApiCorretores.obter(idCorretor), 'Corretores chegou à ADM');
     assert.ok(adm.w.ApiAdvogados.obter(idAdvogado), 'Advogados chegou à ADM');
+    const contatoAdvogado = advogados.w.ApiAdvogados.obter(idAdvogado).d;
+    assert.equal(await corretores.w.ApiCorretores.verificarEmailCadastro(contatoAdvogado.email), true);
+    assert.match(
+      (await corretores.w.ApiCorretores.verificarContato({ whatsapp: contatoAdvogado.celular })).whatsapp,
+      /já está cadastrado/
+    );
 
     adm.w.location.hash = '#/corretores/pendentes';
     adm.w.LS.render();

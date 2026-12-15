@@ -415,7 +415,7 @@
       s1 = document.getElementById('c_senha').value,
       s2 = document.getElementById('c_senha2').value;
     erroConta = {};
-    if (!LS.valido.email(email) || API.emailUsado(email)) erroConta.c_email = 'Informe um e-mail válido ainda não cadastrado.';
+    if (!LS.valido.email(email) || await API.verificarEmailCadastro(email)) erroConta.c_email = 'Informe um e-mail válido ainda não cadastrado.';
     if (s1.length < 8) erroConta.c_senha = 'Use pelo menos 8 caracteres.';
     if (s1 !== s2) erroConta.c_senha2 = 'As senhas precisam ser iguais.';
     if (Object.keys(erroConta).length) {
@@ -452,9 +452,12 @@
   });
   LS.acao('etapa', el => irEtapa(+el.dataset.i));
   LS.acao('voltar-etapa', () => irEtapa(R.etapa - 1));
-  LS.acao('avancar', () => {
+  LS.acao('avancar', async () => {
     sinc();
     R.erros = V.etapa(R.etapa, R.d, API.usado);
+    if (R.etapa === 0) Object.assign(R.erros, LS.sincroniaCadastros?.disponivel()
+      ? await API.verificarContato(R.d)
+      : API.errosContato(R.d));
     if (R.etapa === 0 && !R.d.aceite_lgpd) R.erros.aceite_lgpd = 'Marque para continuar.';
     salvar();
     if (Object.keys(R.erros).length) {
@@ -536,6 +539,7 @@
     }
     if (meu()) return;
     const ex = API.exemplo(1);
+    ex.whatsapp = API.whatsappTeste();
     ex.nome_completo = API.nomeTeste();
     ex.email_confirmacao = sessao().email;
     let n = 0;

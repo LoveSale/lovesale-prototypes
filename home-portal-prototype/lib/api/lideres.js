@@ -98,6 +98,7 @@ window.ApiLideres = (() => {
       estado: 'SP',
       uf_atuacao: 'SP',
       cidade_atuacao: cidade,
+      bairros_atuacao: bairros[i % bairros.length],
       canais: {
         instagram: { hoje: true },
         facebook: { hoje: true },
@@ -223,7 +224,7 @@ window.ApiLideres = (() => {
           whatsapp: r.d.whatsapp,
           cidade: r.d.cidade_atuacao,
           estado: r.d.uf_atuacao,
-          bairros: String(r.d.regioes_domina || ''),
+          bairros: String(r.d.bairros_atuacao || r.d.regioes_domina || ''),
           especialidades: [...(locacao.length ? ['Locação'] : []), ...(vendas.includes('leiloes') ? ['Leilões de imóveis'] : [])],
           conhecimentos: [...nomesV, ...nomesL.map(n => 'Locação ' + n.toLowerCase())],
           lider: true
@@ -233,7 +234,9 @@ window.ApiLideres = (() => {
   const sugestaoNivel = d => {
     const t = K.media(d, 'notas_tecnicas', D.COMP_TECNICAS),
       e = K.media(d, 'notas_emocionais', D.COMP_EMOCIONAIS);
-    const anos = D.TEMPOS.indexOf(d.tempo_mercado); // 0 a 4
+    const faixaLegada = D.TEMPOS.indexOf(d.tempo_mercado);
+    const anosMercado = Number(LS.dig(d.tempo_mercado));
+    const anos = faixaLegada >= 0 ? faixaLegada : [1, 4, 6, 11].filter(limite => anosMercado >= limite).length;
     const pontos = (t + e) / 2 + (anos >= 3 ? 0.5 : anos <= 1 ? -0.5 : 0);
     const nivel = pontos >= 4.5 ? 'Diamante' : pontos >= 3.8 ? 'Ouro' : pontos >= 3 ? 'Prata' : 'Bronze';
     return { nivel, tecnicas: t, emocionais: e, tempo: d.tempo_mercado || '—' };
@@ -290,6 +293,7 @@ window.ApiLideres = (() => {
   };
   // Na promoção (corretor_origem_id), Básico e Bancários vêm do corretor e não são cobrados de novo (D.REAPROVEITADAS).
   const exigida = (i, promo) => !(promo && D.REAPROVEITADAS.includes(D.etapas[i].slug));
+  const dadosComFavorecido = d => d.favorecido_terceiro === 'Sim' ? d : { ...d, doc_favorecido: d.cpf, favorecido: d.nome_completo };
   const completo = (d, meuId, promo = false) =>
     D.etapas.every((_, i) => !exigida(i, promo) || V.completa(i, d, (c, v) => usado(c, v, meuId))) && !Object.keys(V.aceite(d)).length;
   // Convites de uso único (+ Convidar líder): token aleatório de 128 bits, válido por 7 dias e para 1 conta.
@@ -400,6 +404,7 @@ window.ApiLideres = (() => {
       estado: x.estado,
       uf_atuacao: x.estado_desejado,
       cidade_atuacao: x.cidade_desejada,
+      bairros_atuacao: (x.bairros_desejados || []).join(', '),
       trabalho_atual: imob ? 'Corretor na ' + (x.imobiliaria_nome || 'imobiliária') : 'Corretor autônomo',
       tempo_servico: x.tempo_profissao ? tempoDoCorretor(x.tempo_profissao, x.tempo_unidade) : '',
       ocupacao_atual: 'Corretor de imóveis' + (x.funcao ? ' · ' + x.funcao.toLowerCase() : ''),
@@ -504,6 +509,8 @@ window.ApiLideres = (() => {
   const acoes = {
     // RN-10: só com as 9 etapas completas o cadastro entra no grid (EM ANÁLISE).
     concluir(d) {
+      const contato = B.erroContato(d);
+      if (contato) return erro(contato);
       if (!completo(d)) return erro('Confira as 9 etapas e o termo de aceite.');
       const email = String(d.email || '').toLowerCase();
       if (!emailUsado(email) && convites().some(c => c.email === email && c.status === 'cancelado'))
@@ -513,7 +520,7 @@ window.ApiLideres = (() => {
       const id = B.proximoCodigo();
       const r = {
         id,
-        d: JSON.parse(JSON.stringify({ ...d, doc_favorecido: d.cpf, favorecido: d.nome_completo })),
+        d: JSON.parse(JSON.stringify(dadosComFavorecido(d))),
         status: 'analise',
         nivel: '',
         concluidoEm: Date.now(),
@@ -531,6 +538,10 @@ window.ApiLideres = (() => {
     // Correção depois de AJUSTE PEDIDO: volta para EM ANÁLISE (a ADM confere de novo).
     reenviar(id, d) {
       const r0 = B.obter(id);
+      if (!r0?.corretor_origem_id) {
+        const contato = B.erroContato(d, id);
+        if (contato) return erro(contato);
+      }
       const fixos = r0?.corretor_origem_id ? dadosReaproveitados(r0.d) : {};
       const corrigiveis = camposCorrecaoPromovido(r0);
       if (corrigiveis.length) {
@@ -550,7 +561,7 @@ window.ApiLideres = (() => {
         id,
         r => r.status === 'ajuste',
         r => {
-          r.d = JSON.parse(JSON.stringify({ ...d, doc_favorecido: d.cpf, favorecido: d.nome_completo, ...fixos }));
+          r.d = JSON.parse(JSON.stringify({ ...dadosComFavorecido(d), ...fixos }));
           delete r.creci;
           r.status = 'analise';
           r.concluidoEm = Date.now();

@@ -197,8 +197,9 @@ window.ApiAdvogados = (() => {
     return v.toLocaleDateString('pt-BR');
   };
   const erro = erro => ({ erro });
-  const etapaOk = (i, d, id) => (i !== 0 || LS.valido.email(d.email)) && V().completa(i, d, (tipo, valor) => usado(tipo, valor, id));
-  const perfilCompleto = r => !!r && D().etapas.every((_, i) => etapaOk(i, r.d, r.id));
+  const etapaOk = (i, d, id, basicoEnviado = false) =>
+    (i !== 0 || LS.valido.email(d.email)) && V().completa(i, d, (tipo, valor) => usado(tipo, valor, id), basicoEnviado);
+  const perfilCompleto = r => !!r && D().etapas.every((_, i) => etapaOk(i, r.d, r.id, true));
   const basico = r => r && [ST().NOVO, ST().VERIF, ST().OK].includes(r.status);
   const oabOk = r => !!(r.oab?.sit === 'REGULAR' && r.oab.conf === true);
   const oabIrregular = r => !!r.oab?.sit && r.oab.sit !== 'REGULAR';
@@ -212,6 +213,8 @@ window.ApiAdvogados = (() => {
   }
   const acoes = {
     enviarBasico(d) {
+      const contato = B.erroContato(d);
+      if (contato) return erro(contato);
       if (!etapaOk(0, d)) return erro('Revise os campos do cadastro básico.');
       const l = lista();
       const id = B.proximoCodigo();
@@ -223,6 +226,8 @@ window.ApiAdvogados = (() => {
       return id;
     },
     reenviarBasico(id, d) {
+      const contato = B.erroContato(d, id);
+      if (contato) return erro(contato);
       const r = obter(id);
       if (!basico(r) || !r.falta || !etapaOk(0, d, id)) return erro('Revise os campos do cadastro básico.');
       mudar(id, r.status, 'cadastro básico corrigido e reenviado', x => {
@@ -250,6 +255,7 @@ window.ApiAdvogados = (() => {
         }
         d = corrigido;
       }
+      d = { ...d, aceites: r.d.aceites };
       if (!perfilCompleto({ id, d })) return erro('Conclua as oito etapas do perfil antes de enviar.');
       mudar(id, ST().COMPLETO, reenvio ? 'documentos corrigidos e reenviados' : 'perfil completo enviado (8 etapas)', x => {
         x.d = d;
@@ -290,7 +296,7 @@ window.ApiAdvogados = (() => {
     },
     aprovar(id) {
       const r = obter(id);
-      if (r?.status !== ST().OK || r.falta || !oabOk(r) || !etapaOk(0, r.d, id))
+      if (r?.status !== ST().OK || r.falta || !oabOk(r) || !etapaOk(0, r.d, id, true))
         return erro('É necessário ter cadastro básico válido e OAB regular, conferida e com print.');
       mudar(id, ST().APROV, 'ADM · OAB REGULAR', x => { x.aprovado = true; });
       return enviar('LS-0106', obter(id));

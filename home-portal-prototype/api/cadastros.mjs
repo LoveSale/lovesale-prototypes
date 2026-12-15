@@ -1,7 +1,7 @@
 /* Love Sale · API de sincronização dos cadastros em Blobs privados (protótipo).
    Um arquivo por módulo em homepage-prototype/cadastros/<ns>.json. Sem BLOB_READ_WRITE_TOKEN, responde 204
    e o navegador continua no localStorage. Cada gravação tenta no máximo 2 vezes (ifMatch com etag). */
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { BlobNotFoundError, BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import modulos from '../lib/modulos.js';
 import versoes from '../prototipo/versoes-cadastros.js';
 
@@ -56,9 +56,23 @@ function normalizarArquivo(corpo, ns) {
 
 async function ler(ns) {
   const blob = await get(caminho(ns), { access: 'private', useCache: false });
-  if (!blob) return { listas: normalizarArquivo(null, ns), etag: '' };
+  if (!blob) return { listas: normalizarArquivo(null, ns), existe: false };
   const corpo = await new Response(blob.stream).json();
-  return { listas: normalizarArquivo(corpo, ns), etag: blob.blob.etag };
+  return { listas: normalizarArquivo(corpo, ns), existe: true };
+}
+
+async function lerComVersao(ns) {
+  let etag;
+  try {
+    // A escrita condicional usa o ETag dos metadados, que pode diferir do ETag da resposta de download.
+    etag = (await head(caminho(ns))).etag;
+  } catch (erro) {
+    if (erro instanceof BlobNotFoundError) return { listas: normalizarArquivo(null, ns), etag: '' };
+    throw erro;
+  }
+  const { listas, existe } = await ler(ns);
+  if (!etag || !existe) throw new Error('Arquivo de cadastros indisponível.');
+  return { listas, etag };
 }
 
 function proximoId(id, usados, chave) {
@@ -136,7 +150,7 @@ function mesclarListas(listas, entradas) {
 // Cada gravação no Blob conta como operação avançada no plano Hobby: no máximo 2 tentativas por pedido.
 async function atualizarBlob(ns, alterar) {
   for (let tentativa = 0; tentativa < 2; tentativa++) {
-    const { listas, etag } = await ler(ns);
+    const { listas, etag } = await lerComVersao(ns);
     const { novas, resposta } = alterar(listas);
     if (!novas) return resposta;
     try {
@@ -149,7 +163,7 @@ async function atualizarBlob(ns, alterar) {
       return resposta;
     } catch (erro) {
       if (erro instanceof BlobPreconditionFailedError) continue;
-      if (!etag && (await ler(ns)).etag) continue;
+      if (!etag && (await lerComVersao(ns)).etag) continue;
       throw erro;
     }
   }
@@ -188,6 +202,31 @@ function lerEntradas(corpo) {
   return { ns, entradas, recusados };
 }
 
+async function verificarContato(corpo) {
+  const modulo = modulos.lista.find(item => item.ns === corpo.ns);
+  if (!modulo) return responder({ erro: 'Módulo inválido.' }, 400);
+  const email = normalizarEmail(corpo.email);
+  const whatsapp = normalizarWhatsapp(corpo.whatsapp);
+  const bases = await Promise.all(modulos.lista.map(async item => ({ item, ...(await ler(item.ns)) })));
+  const registros = bases.flatMap(({ item, listas }) => listas.cadastros
+    .filter(r => !r.apagado && r.dados.d)
+    .map(r => ({ item, id: r.id, d: r.dados.d })));
+  const atual = registros.find(r => r.item.ns === modulo.ns && r.id === corpo.id);
+  return responder({
+    email: Boolean(email && email !== normalizarEmail(atual?.d.email) &&
+      registros.some(r => normalizarEmail(r.d.email) === email)),
+    whatsapp: Boolean(whatsapp && whatsapp !== normalizarWhatsapp(contatoWhatsapp(modulo, atual?.d)) &&
+      registros.some(r => normalizarWhatsapp(contatoWhatsapp(r.item, r.d)) === whatsapp))
+  });
+}
+
+const normalizarEmail = valor => typeof valor === 'string' && valor.length <= 254 ? valor.trim().toLowerCase() : '';
+const normalizarWhatsapp = valor => {
+  const numero = typeof valor === 'string' ? valor.replace(/\D/g, '') : '';
+  return [12, 13].includes(numero.length) && numero.startsWith('55') ? numero.slice(2) : numero;
+};
+const contatoWhatsapp = (modulo, d) => d?.[modulo.codigo === 'advogados' ? 'celular' : modulo.codigo === 'correspondentes' ? 'telefone' : 'whatsapp'];
+
 export default {
   async fetch(request) {
     if (!process.env.BLOB_READ_WRITE_TOKEN) return responder(null, 204);
@@ -206,6 +245,7 @@ export default {
         return responder({ dados: await lerTudo() });
       }
       const corpo = await request.json().catch(() => null);
+      if (corpo?.acao === 'verificar-contato') return await verificarContato(corpo);
       const pedido = lerEntradas(corpo);
       if (!pedido) return responder({ erro: 'Envio inválido.' }, 400);
       const { ns, entradas, recusados } = pedido;

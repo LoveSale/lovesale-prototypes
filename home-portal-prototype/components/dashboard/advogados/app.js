@@ -309,11 +309,14 @@
     }
   });
   LS.acao('ver-termo', () => LS.modal({ titulo: D.TERMO, corpo: '<div class="termo">' + D.TERMO_HTML + '</div>' }));
-  LS.acao('avancar', () => {
+  LS.acao('avancar', async () => {
     if (!podeEditar(R.etapa)) return;
     sincronizar(R.d);
     const r = meu();
     R.erros = V.etapa(R.etapa, R.d, usado);
+    if (R.etapa === 0) Object.assign(R.erros, LS.sincroniaCadastros?.disponivel()
+      ? await API.verificarContato(R.d, meu()?.id)
+      : API.errosContato(R.d, meu()?.id));
     salvarR();
     if (Object.keys(R.erros).length) {
       LS.render();
@@ -535,6 +538,7 @@
       s2 = document.getElementById('c_senha2').value,
       e = {};
     if (!LS.valido.email(email)) e.c_email = 'Informe um e-mail válido.';
+    else if (await API.verificarEmailCadastro(email)) e.c_email = 'Este e-mail já está cadastrado na Rede Love Sale.';
     if (s1.length < 8) e.c_senha = 'A senha precisa ter pelo menos 8 caracteres.';
     if (s1 !== s2) e.c_senha2 = 'As senhas não são iguais.';
     mem.erroConta = e;
@@ -640,6 +644,7 @@
       for (const f of V.campos(R.etapa)) {
         if (!C.visivel(f, d) || f.travado || f.tipo === 'info' || !LS.vazio(d[f.id]) || f.req === false) continue;
         let v = EX[f.id];
+        if (f.id === 'celular') v = API.whatsappTeste();
         if (f.id === 'cpf') {
           let k = 0;
           do {

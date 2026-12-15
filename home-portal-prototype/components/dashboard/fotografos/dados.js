@@ -150,7 +150,7 @@
         {
           titulo: 'PARTE 3 · FOTO DE PERFIL',
           sub: 'Anexe sua foto de perfil.',
-          campos: [f('foto_perfil', 'Foto de perfil (JPG ou PNG até 5 MB)', 'upload', { span: 3, camera: true, anexoLocal: true })]
+          campos: [f('foto_perfil', 'Foto de perfil (JPG ou PNG até 5 MB)', 'upload', { span: 3, anexoLocal: true })]
         },
         {
           titulo: 'PARTE 4 · INFORMAÇÕES COMPLEMENTARES',
@@ -193,7 +193,7 @@
           titulo: 'PARTE 1 · ENDEREÇO COMPLETO',
           sub: 'Digite o CEP, confira e complete o endereço.',
           campos: [
-            f('cep', 'CEP', 'texto', { mask: 'cep' }),
+            f('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: {} }),
             f('logradouro', 'Rua ou avenida', 'texto', { span: 2 }),
             f('numero', 'Número', 'texto', { mask: 'num', ph: '000' }),
             f('complemento', 'Complemento', 'texto', { req: false, ph: '' }),
@@ -208,7 +208,8 @@
           campos: [
             f('comprovante_residencia', 'Comprovante de residência', 'upload', { span: 2, camera: true, anexoLocal: true }),
             f('tem_estudio', 'Você tem estúdio próprio?', 'bool'),
-            f('ponto_referencia', 'Ponto de referência', 'texto', { span: 3, ph: '' })
+            f('estudio_endereco', 'Endereço do estúdio', 'texto', { span: 3, req: false, se: d => d.tem_estudio === 'Sim' }),
+            f('ponto_referencia', 'Ponto de referência do estúdio', 'texto', { span: 3, req: false, ph: '', se: d => d.tem_estudio === 'Sim' })
           ]
         }
       ]
@@ -217,7 +218,11 @@
       slug: 'bancarios',
       nome: 'Bancários',
       titulo: 'Conta bancária e Pix',
-      sub: 'Informe seus dados bancários e Pix. Somente você e o financeiro têm acesso.',
+      sub: 'Conta bancária e Pix são opcionais nesta etapa.',
+      aviso: {
+        titulo: 'Dados bancários opcionais',
+        texto: 'Você pode concluir seu cadastro agora e informar a conta bancária e a chave Pix quando a equipe financeira solicitar. Seus dados bancários serão de acesso exclusivo do Financeiro Love Sale.'
+      },
       secoes: [
         {
           titulo: 'PARTE 1 · CONTA BANCÁRIA',
@@ -277,7 +282,7 @@
             })
           ]
         }
-      ]
+      ].map(secao => ({ ...secao, campos: secao.campos.map(campo => ({ ...campo, req: false })) }))
     },
     {
       slug: 'habilidades',
@@ -364,6 +369,10 @@
             f('horarios_disponiveis', 'Horários disponíveis', 'multi', { opcoes: ['Manhã', 'Tarde', 'Fim de tarde (luz natural)'], span: 2 }),
             f('atende_urgencia', 'Atende no mesmo dia (urgência)?', 'bool')
           ]
+        },
+        {
+          titulo: 'PARTE 3 · OBSERVAÇÕES',
+          campos: [f('observacao_atuacao', 'Minha observação', 'area', { span: 3, linhas: 3, req: false })]
         }
       ]
     },
@@ -390,6 +399,10 @@
       nome: 'Contrato',
       titulo: 'Indicações, aceites e contrato',
       sub: 'Confirme as condições para receber indicações da rede.',
+      aviso: {
+        titulo: 'Repasse de 10% pelas indicações',
+        texto: 'Ao aceitar indicações da Rede Love Sale, você se compromete a repassar 10% do valor bruto cobrado pelos serviços contratados por indicação da rede.\n\nO repasse deve ser feito em até 3 dias após você receber o pagamento do cliente.'
+      },
       secoes: [
         {
           titulo: 'PARTE 1 · INDICAÇÕES LOVE SALE',
@@ -406,7 +419,6 @@
             f('aceites_contrato', 'Termos da rede (clique no nome para ler)', 'checks', { todos: true, span: 3, ...checksTermos(TERMOS_CONTRATO) }),
             f('documento_identidade', 'Documento de identificação com foto e CPF · frente e verso', 'upload', {
               span: 3,
-              camera: true,
               anexoLocal: true
             })
           ]
@@ -417,7 +429,7 @@
           campos: [
             f('autoriza_uso_portfolio', 'Autorizo o uso das minhas fotos de imóveis no portfólio da rede', 'bool', { span: 2 }),
             f('canal_pedidos', 'Prefere receber os pedidos por', 'chips', { opcoes: ['App', 'WhatsApp', 'E-mail'] }),
-            f('selfie_documento', 'Selfie segurando o documento', 'upload', { span: 3, camera: true, anexoLocal: true })
+            f('selfie_documento', 'Selfie segurando o documento', 'upload', { span: 3, anexoLocal: true })
           ]
         }
       ]
@@ -531,8 +543,8 @@
       'LS-0307',
       'fotografo',
       'CADASTRO',
-      'Parabéns! Cadastro enviado',
-      'Parabéns, {primeiro}! Recebemos seu cadastro e o contrato aceito em {data} às {hora}. Nossa equipe vai analisar suas informações e você será avisado aqui assim que houver uma resposta.',
+      'Parabéns! Cadastro concluído',
+      'Olá, {primeiro}! Você concluiu 100% do seu cadastro de fotógrafo. Recebemos seus dados e o contrato aceito em {data} às {hora}. A equipe de gestão da Love Sale vai analisar seu cadastro e dar um retorno em até 48 horas.',
       'Protocolo: {cod}',
       'Cód. 7 · Quando o fotógrafo envia o cadastro com o contrato aceito.'
     ),
@@ -542,7 +554,7 @@
       'CADASTRO',
       'Novo fotógrafo aguardando aprovação',
       '{cod} · {nome} · {servicos} · {cidades}/{estado}. Contrato aceito em {data}. Status: AGUARDANDO APROVAÇÃO.',
-      'Protocolo: {cod} · prazo de análise: 24 horas.',
+      'Protocolo: {cod} · prazo de análise: 48 horas.',
       'Cód. 8 · Quando chega um cadastro novo no grid (aviso para a equipe).'
     ),
     M(
@@ -698,7 +710,7 @@
         'O contrato só libera com SIM para indicações e para a taxa de 10%.',
         'Drone exige registro na ANAC (SISANT) e certificado; sem ele, não há indicações de drone.',
         'Até 5 cidades de atendimento (ou todas) e distância máxima declarada.',
-        'A ADM analisa em até 24 h e pode enviar ao líder da região; aprovado, o fotógrafo fica ATIVO.',
+        'A equipe dá um retorno em até 48 horas e pode encaminhar o cadastro ao líder da região.',
         'Conta bancária e Pix: só o fotógrafo e o financeiro da Love Sale veem (LGPD).'
       ]
     }
@@ -719,7 +731,8 @@
       'Taxa da rede, proteção da indicação e multa por desvio.',
       [
         'Você aceita receber indicações de serviços nas cidades que escolheu.',
-        'Sobre cada serviço vindo de uma indicação da rede, você repassa 10% do valor à Rede Love Sale.',
+        'Você repassa à Rede Love Sale 10% do valor bruto cobrado pelos serviços contratados por indicação da rede.',
+        'Faça o repasse em até 3 dias após receber o pagamento do cliente.',
         'Por 12 meses, serviços contratados direto pelo mesmo cliente, corretor ou imóvel indicado contam como indicação.',
         'É proibido combinar pagamento por fora para não pagar a taxa.'
       ]
@@ -737,7 +750,7 @@
       'Prazos, pedidos de correção e possibilidade de recusa.',
       [
         'O cadastro é analisado pela equipe Love Sale e, se preciso, pelo líder da região.',
-        'A resposta sai em até 24 horas e você acompanha tudo pelo app.',
+        'O retorno é dado em até 48 horas e você acompanha tudo pelo app.',
         'A equipe pode pedir correções; o cadastro pode ser recusado, sempre com o motivo.'
       ]
     ],

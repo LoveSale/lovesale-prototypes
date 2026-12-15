@@ -645,6 +645,8 @@ window.ApiCorretores = (() => {
     },
     // Cadastro 1 · Básico (com aceite LGPD e autorização SPC/CRECI): CONVIDADO → NOVO CORRETOR – PENDENTE (CR-02). Nunca aprova sozinho.
     enviarBasico(d, id = '') {
+      const contato = B.erroContato(d, id);
+      if (contato) return erro(contato);
       if (!completa(0, d)) return erro('Confira o cadastro básico.');
       if (!d.aceite_lgpd || !d.autoriza_consulta_cpf_creci) return erro('Marque o aceite LGPD e a autorização de consulta de CPF e CRECI.');
       const atual = id ? B.obter(id) : null;
@@ -695,6 +697,8 @@ window.ApiCorretores = (() => {
     },
     // Correção do Básico (FALTA INFORMAÇÕES vindo dos Grids 1 ou 3): volta para NOVO CORRETOR – PENDENTE e refaz as verificações.
     reenviar(id, d) {
+      const contato = B.erroContato(d, id);
+      if (contato) return erro(contato);
       if (!completa(0, d)) return erro('Confira o cadastro básico.');
       if (!d.aceite_lgpd || !d.autoriza_consulta_cpf_creci) return erro('Marque o aceite LGPD e a autorização de consulta de CPF e CRECI.');
       if (duplicado({ d, id })) return erro('CPF ou CRECI já cadastrado.');

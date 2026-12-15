@@ -149,6 +149,7 @@
 /* Mensagem padrão em carta (11/12/2026): título azul com traço vermelho, CTA, assinatura, logo e rodapé. */
 .lsmsg.lsm-carta {
   width: min(600px, 94vw);
+  max-width: 100%;
   display: block;
   gap: 0;
   padding: 0;

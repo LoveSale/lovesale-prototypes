@@ -275,6 +275,8 @@ window.ApiCorrespondentes = (() => {
   const acoes = {
     // --- correspondente ---
     enviarCadastro(d) {
+      const contato = B.erroContato(d);
+      if (contato) return erroCadastro(contato);
       const id = proximoCodigo(),
         l = lista();
       l.unshift({ id, d: JSON.parse(JSON.stringify(d)), status: 'concluido', cert: '', fin: 'conferir', criado: LS.hoje(), hist: [[LS.agora(), enviado]] });
@@ -284,6 +286,8 @@ window.ApiCorrespondentes = (() => {
       return id;
     },
     reenviarCorrecao(id, d) {
+      const contato = B.erroContato(d, id);
+      if (contato) return erroCadastro(contato);
       const resultado = mudar(
         id,
         r => {
@@ -766,6 +770,11 @@ window.ApiCorrespondentes = (() => {
     atualizar,
     proximoCodigo,
     docUsado,
+    emailCadastroUsado: B.emailCadastroUsado,
+    errosContato: B.errosContato,
+    verificarContato: B.verificarContato,
+    verificarEmailCadastro: B.verificarEmailCadastro,
+    whatsappTeste: B.whatsappTeste,
     registrarConsultaFicha: B.registrarConsultaFicha,
     criarConta,
     entrar,

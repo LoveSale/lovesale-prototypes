@@ -318,6 +318,7 @@
     const conferindo = r.status === ST.COMPLETO && !r.falta && API.perfilCompleto(r) && !A.documentosOk(r);
     const revisados = docs.filter(f => resultadoDoc(r, f)).length;
     const valor = f => {
+      if (f.id === 'aceites') return ADM.valorFicha({ ...f, todos: false }, d);
       if (f.tipo !== 'upload' || !d[f.id]) return ADM.valorFicha(f, d);
       const res = resultadoDoc(r, f);
       const tag =

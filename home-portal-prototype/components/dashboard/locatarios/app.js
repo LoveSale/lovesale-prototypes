@@ -25,7 +25,7 @@
     cidadeBuscaAnterior = R.d.cidade_busca;
   };
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)));
-  C.ligar(() => R.d, (id, redesenhar) => {
+  C.ligar(() => R.d, (id, redesenhar, preenchidos = []) => {
     if (id === 'cidade_busca' && R.d.cidade_busca !== cidadeBuscaAnterior) {
       for (const n of [1, 2, 3]) {
         delete R.d['bairro_' + n];
@@ -33,48 +33,11 @@
       }
     }
     delete R.erros[id];
+    for (const campo of preenchidos) delete R.erros[campo];
     sinc();
     salvar();
     if (redesenhar)
       LS.render();
-  });
-  // Mesmo fluxo de Fotógrafos: consulta de CEP e preenchimento manual se não encontrar.
-  let cepBuscado = '';
-  document.addEventListener('input', async (ev) => {
-    if (ev.target.dataset?.f !== 'cep')
-      return;
-    const cep = LS.dig(ev.target.value), draft = R;
-    if (cep.length !== 8) {
-      cepBuscado = '';
-      return;
-    }
-    if (cep === cepBuscado)
-      return;
-    cepBuscado = cep;
-    const campos = { logradouro: 'logradouro', bairro: 'bairro', cidade: 'localidade', estado: 'uf' };
-    const anteriores = Object.fromEntries(Object.keys(campos).map(k => [k, R.d[k]]));
-    try {
-      const resposta = await fetch('https://viacep.com.br/ws/' + cep + '/json/');
-      const j = await resposta.json();
-      if (!j || j.erro)
-        throw new Error('cep');
-      if (R !== draft || LS.dig(R.d.cep) !== cep)
-        return;
-      for (const [k, fonte] of Object.entries(campos)) {
-        if (R.d[k] === anteriores[k] && j[fonte]) {
-          R.d[k] = j[fonte];
-          delete R.erros[k];
-        }
-      }
-      salvar();
-      LS.render();
-      document.querySelector('[data-f="numero_complemento"]')?.focus();
-      LS.toast('Endereço preenchido pelo CEP. Confira e informe o número.');
-    }
-    catch (e) {
-      if (R === draft && LS.dig(R.d.cep) === cep)
-        LS.toast('CEP não encontrado. Preencha o endereço manualmente.');
-    }
   });
   window.LocatariosCampos.ligar(() => R.d, salvar);
   const mensagens = r => API.mensagens().filter(m => m.para === 'Locatário' && m.reg === r.id);
@@ -250,7 +213,7 @@
     const email = document.getElementById('c_email').value.trim().toLowerCase(), s1 = document.getElementById('c_senha').value, s2 =
       document.getElementById('c_senha2').value;
     erroConta = {};
-    if (!LS.valido.email(email) || API.emailUsado(email))
+    if (!LS.valido.email(email) || await API.verificarEmailCadastro(email))
       erroConta.c_email = 'Informe um e-mail válido ainda não cadastrado.';
     if (s1.length < 8)
       erroConta.c_senha = 'Use pelo menos 8 caracteres.';
@@ -322,12 +285,15 @@
   });
   LS.acao('loc-termo', el => { const t = window.LocatariosTermos[el.dataset.v]; if (t)
     LS.modal({ titulo: t[0] + ' · demonstração', corpo: t[1].map(p => '<p>' + esc(p) + '</p>').join('') }); });
-  LS.acao('avancar', () => {
+  LS.acao('avancar', async () => {
     sinc();
     const r = meu();
     if (!editavel(r))
       return;
     R.erros = V.etapa(R.etapa, R.d, cpf => API.usado(cpf, r?.id));
+    if (R.etapa === 0) Object.assign(R.erros, LS.sincroniaCadastros?.disponivel()
+      ? await API.verificarContato(R.d, r?.id)
+      : API.errosContato(R.d, r?.id));
     salvar();
     if (Object.keys(R.erros).length) {
       LS.render();
@@ -406,6 +372,7 @@
     if (!editavel(meu()))
       return;
     const ex = API.exemplo(1 + API.lista().length);
+    ex.whatsapp = API.whatsappTeste();
     let n = 0;
     do {
       ex.cpf = LS.cpfTeste(478639000 + n++);

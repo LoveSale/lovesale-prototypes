@@ -3,7 +3,7 @@
    - Kitnets, salas livings e studios: preço do imóvel inteiro.
    - Imóvel com dormitórios: preço por CADA dormitório.
    Colunas = serviços marcados na etapa 4 (Fotos, Vídeo, Drone) + Combo opcional quando os três estão marcados.
-   Exemplos de 1 e 3 dormitórios calculados enquanto a pessoa digita. O contrato usa exatamente estes valores. */
+   O contrato usa exatamente estes valores. */
 (() => {
   'use strict';
   const esc = LS.esc;
@@ -30,23 +30,6 @@
     const cols = colunas(d);
     if (!cols.length) return 'Marque os serviços na etapa 4 · Habilidades.';
     return linhas(d).some(l => cols.some(([id]) => id !== 'combo' && centavos(l[id]) <= 0)) ? 'Preencha os preços dos serviços de cada categoria.' : '';
-  };
-  const exemplos = d => {
-    const l = linhas(d)[1],
-      cols = colunas(d);
-    return [1, 3]
-      .map(
-        n =>
-          '<div class="fot-preco-exemplo"><b>Imóvel com ' +
-          n +
-          (n === 1 ? ' dormitório' : ' dormitórios') +
-          '</b><div class="fot-preco-exemplo-valores">' +
-          cols
-            .map(([id, nome]) => '<span>' + esc(nome) + '<strong>' + (centavos(l[id]) > 0 ? esc(moeda(centavos(l[id]) * n)) : '—') + '</strong></span>')
-            .join('') +
-          '</div></div>'
-      )
-      .join('');
   };
   // texto usado no resumo, na ficha e no contrato
   const texto = d => {
@@ -121,9 +104,7 @@
               '</tr>'
           )
           .join('') +
-        '</tbody></table></div><div class="fot-preco-exemplos"><strong>💡 Entenda como será calculado</strong><p>Para imóveis com dormitórios, o preço de cada serviço é multiplicado pelo número de dormitórios. Veja abaixo os exemplos com os valores que você informou.</p><div class="fot-preco-exemplo-grid" data-preco-exemplos>' +
-        exemplos(d) +
-        '</div></div>' +
+        '</tbody></table></div>' +
         (err ? '<div class="erro">' + esc(err) + '</div>' : '') +
         '</div>'
       );
@@ -132,7 +113,7 @@
     validar: (f, d) => erro(d)
   };
 
-  // digitação nos preços: máscara de moeda, salva e atualiza os exemplos sem redesenhar a tela
+  // digitação nos preços: máscara de moeda e salva sem redesenhar a tela
   let obter = () => null,
     salvar = () => {};
   document.addEventListener('input', ev => {
@@ -148,8 +129,6 @@
     el.classList.toggle('ok', !!el.value);
     el.classList.toggle('vazio', !el.value);
     d.precos_categorias = ls;
-    const ex = document.querySelector('[data-preco-exemplos]');
-    if (ex) ex.innerHTML = exemplos(d);
     const c = el.closest('.campo');
     c?.classList.remove('tem-erro');
     c?.querySelector(':scope > .erro')?.remove();

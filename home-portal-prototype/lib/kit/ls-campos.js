@@ -351,7 +351,7 @@
   };
 
   // ---------- ligação com a tela ----------
-  // obter() devolve o objeto de dados da etapa aberta; mudou(id, redesenhar) salva e redesenha quando preciso.
+  // obter() devolve os dados abertos; mudou(id, redesenhar, preenchidos) salva e redesenha quando preciso.
   let obter = () => null,
     mudou = () => {};
   C.ligar = (fnObter, fnMudou) => {
@@ -362,6 +362,62 @@
   C.definir = lista => {
     C._definicoes = Object.fromEntries(lista.map(f => [f.id, f]));
   };
+
+  const consultasCep = new Map();
+  async function consultarCep(el, f, d) {
+    const cep = LS.dig(d[f.id]);
+    if (cep.length !== 8) {
+      consultasCep.delete(f.id);
+      return;
+    }
+
+    const rota = LS.rota();
+    const anterior = consultasCep.get(f.id);
+    if (anterior?.d === d && anterior.cep === cep && anterior.rota === rota) return;
+    const consulta = { d, cep, rota };
+    consultasCep.set(f.id, consulta);
+    const atual = () =>
+      consultasCep.get(f.id) === consulta && obter() === d && LS.rota() === rota && LS.dig(d[f.id]) === cep && C.visivel(f, d);
+    const { prefixo = '', logradouro = 'logradouro', estado = 'estado', numero = 'numero' } = f.enderecoCep;
+    const destinos = { logradouro, bairro: 'bairro', localidade: 'cidade', uf: estado };
+    const campos = Object.entries(destinos).map(([origem, destino]) => {
+      const id = prefixo + destino;
+      return { origem, id, anterior: d[id] };
+    });
+
+    let endereco;
+    try {
+      const resposta = await fetch('https://viacep.com.br/ws/' + cep + '/json/');
+      if (!resposta.ok) throw new Error('Falha na consulta de CEP');
+      endereco = await resposta.json();
+    } catch {
+      if (atual()) LS.toast('Não foi possível consultar o CEP. Preencha o endereço manualmente.');
+      if (consultasCep.get(f.id) === consulta) consultasCep.delete(f.id);
+      return;
+    }
+    if (!atual()) {
+      if (consultasCep.get(f.id) === consulta) consultasCep.delete(f.id);
+      return;
+    }
+    if (endereco?.erro || !endereco?.localidade) {
+      consultasCep.delete(f.id);
+      LS.toast('CEP não encontrado. Preencha o endereço manualmente.');
+      return;
+    }
+
+    const preenchidos = [];
+    for (const campo of campos) {
+      if (d[campo.id] !== campo.anterior || !endereco[campo.origem]) continue;
+      d[campo.id] = endereco[campo.origem];
+      preenchidos.push(campo.id);
+    }
+    if (!preenchidos.length) return;
+    const ativo = document.activeElement;
+    const foco = ativo === el ? prefixo + numero : ativo?.dataset.f;
+    mudou(f.id, true, preenchidos);
+    if (foco) document.querySelector('[data-f="' + foco + '"]')?.focus();
+    LS.toast('Endereço preenchido pelo CEP. Confira e informe o número.');
+  }
 
   document.addEventListener('input', ev => {
     const el = ev.target,
@@ -382,6 +438,7 @@
     campo?.classList.remove('tem-erro');
     campo?.querySelector('.erro')?.remove();
     mudou(id, false);
+    if (f.enderecoCep) void consultarCep(el, f, d);
   });
   document.addEventListener('change', ev => {
     const el = ev.target,
