@@ -34,11 +34,13 @@
   const dadosVazios = () => Object.fromEntries(SLUGS.map(s => [s, vazioEtapa(s)]));
 
   // Proprietários e dívidas ficam planos (p1_nome, d2_valor…); estas funções devolvem a lista.
+  // id = posição no cadastro (p1, p2…); uid = a pessoa, que não muda quando outro proprietário é removido.
   const proprietarios = d2 =>
     Array.from({ length: +d2.n || 0 }, (_, k) => {
       const p = 'p' + (k + 1) + '_';
       return {
-        id: 'p' + (k + 1), nome: d2[p + 'nome'] || '', doc: d2[p + 'doc'] || '', cel: d2[p + 'cel'] || '', email: d2[p + 'email'] || '',
+        id: 'p' + (k + 1), uid: d2[p + 'uid'] || 'p' + (k + 1), nome: d2[p + 'nome'] || '', doc: d2[p + 'doc'] || '',
+        cel: d2[p + 'cel'] || '', email: d2[p + 'email'] || '',
         civil: d2[p + 'civil'] || '', conjNome: d2[p + 'conj_nome'] || '', conjCpf: d2[p + 'conj_cpf'] || ''
       };
     });
@@ -54,6 +56,8 @@
   const salva = (loja, slug) => loja.etapasSalvas.includes(slug);
   const pendenciasObrigatorias = loja => D.OBRIGATORIAS.filter(s => !salva(loja, s));
   const obrigatoriasCompletas = loja => !pendenciasObrigatorias(loja).length;
+  // A COD 5 só vale com os obrigatórios salvos e sem trava (COD 15) nem liberação da ADM (prazo vencido).
+  const podeDefinirExclusividade = loja => obrigatoriasCompletas(loja) && !loja.exclusividade && !loja.exclusividadeTravada && !loja.liberadaEm;
   const completo = loja => SLUGS.every(s => salva(loja, s));
   const percentual = loja => Math.round((loja.etapasSalvas.length / SLUGS.length) * 100);
   // Cadastros liberados: os já salvos, todos depois dos obrigatórios e, antes disso, até o primeiro obrigatório pendente.
@@ -82,6 +86,7 @@
     const ex = loja.exclusividade;
     if (!ex) return { tipo: 'EM_CADASTRO', txt: 'Em cadastro' };
     if (ex.tipo === 'REDE') return { tipo: 'NA_REDE', txt: 'Na rede' };
+    if (loja.liberadaEm) return { tipo: 'LIBERADA', txt: 'Exclusividade liberada' };
     const termina = new Date(ex.confirmadoEm).getTime() + ex.dias * DIA;
     if (ms >= termina) return { tipo: 'NA_REDE', txt: 'Na rede' };
     return { tipo: 'SO_EQUIPE', txt: 'Só equipe (' + ex.dias + ' dias)', dias: ex.dias, termina };
@@ -110,8 +115,8 @@
   function pessoasCertidoes(d2) {
     return proprietarios(d2).flatMap((p, i) => {
       const nome = p.nome.trim() || 'Proprietário ' + (i + 1);
-      const lista = [{ id: p.id, nome, papel: 'Proprietário' }];
-      if (exigeConjuge(p.civil)) lista.push({ id: p.id + '-conjuge', nome: p.conjNome.trim() || 'Cônjuge de ' + nome, papel: 'Cônjuge' });
+      const lista = [{ id: p.uid, nome, papel: 'Proprietário' }];
+      if (exigeConjuge(p.civil)) lista.push({ id: p.uid + '-conjuge', nome: p.conjNome.trim() || 'Cônjuge de ' + nome, papel: 'Cônjuge' });
       return lista;
     });
   }
@@ -162,12 +167,23 @@
   };
   const aviso = (loja, cod, texto) => {
     loja.notificacoes.push({ id: id(), cod, em: iso(), texto });
-    base.registrarMensagem({ cod: 'COD ' + cod, tag: 'AVISOS', titulo: D.MENSAGENS[cod].titulo, texto, para: 'corretor', reg: loja.id });
+    avisosNovos.push({ cod: 'COD ' + cod, tag: 'AVISOS', titulo: D.MENSAGENS[cod].titulo, texto, para: 'corretor', reg: loja.id });
   };
   const aceitar = (loja, termo, por) => {
     if (!termoAceito(loja, termo)) loja.aceites.push({ termo, versao: 'v1', aceitoEm: iso(), aceitoPor: por });
   };
-  const atualizar = (codigo, fn) => base.atualizar(codigo, fn);
+  // Devolve null quando a captação não existe ou o navegador não conseguiu gravar (espaço cheio): nada muda.
+  let avisosNovos = [];
+  function atualizar(codigo, fn) {
+    const todas = base.lista();
+    const loja = todas.find(l => l.id === codigo);
+    if (!loja) return null;
+    avisosNovos = [];
+    fn(loja);
+    if (!base.gravarLista(todas)) return null;
+    avisosNovos.forEach(base.registrarMensagem); // o aviso só sai se a mudança foi gravada
+    return loja;
+  }
   function novaLoja(codigo, captador, criadoEm) {
     return {
       id: codigo, captador, criadoEm, atualizadoEm: criadoEm, dados: dadosVazios(), etapasSalvas: [], prazoInicio: null,
@@ -177,12 +193,15 @@
   }
   function sincronizarConfirmacoes(loja) {
     const lista = proprietarios(loja.dados.proprietarios);
-    const mantidas = loja.confirmacoes.filter(c => lista.some(p => p.id === c.proprietarioId));
+    const dono = c => lista.find(p => p.uid === c.proprietarioId);
+    // "Não sou proprietário" continua no grid 11 mesmo se a pessoa sair do cadastro: só a ADM destrava.
+    const mantidas = loja.confirmacoes.filter(c => dono(c) || c.resposta === 'NAO_PROPRIETARIO');
     mantidas.forEach(c => {
-      c.proprietarioNome = lista.find(p => p.id === c.proprietarioId).nome || c.proprietarioNome;
+      c.proprietarioNome = dono(c)?.nome || c.proprietarioNome;
+      c.removido = !dono(c);
     });
-    const novas = lista.filter(p => !mantidas.some(c => c.proprietarioId === p.id)).map(p => ({
-      id: id(), proprietarioId: p.id, proprietarioNome: p.nome, enviadaEm: iso(), reenviadaEm: null, resposta: null, respondidaEm: null
+    const novas = lista.filter(p => !mantidas.some(c => c.proprietarioId === p.uid)).map(p => ({
+      id: id(), proprietarioId: p.uid, proprietarioNome: p.nome, enviadaEm: iso(), reenviadaEm: null, resposta: null, respondidaEm: null
     }));
     loja.confirmacoes = [...mantidas, ...novas];
     return novas.length;
@@ -193,8 +212,7 @@
       const codigo = base.proximoCodigo();
       const loja = novaLoja(codigo, captador, iso());
       hist(loja, captador, 'Captação criada');
-      base.gravarLista([loja, ...base.lista()]);
-      return loja;
+      return base.gravarLista([loja, ...base.lista()]) ? loja : null;
     },
     // Rascunho: guarda o que já foi digitado sem marcar o cadastro como salvo (sair no meio não perde nada).
     guardar(codigo, slug, d) {
@@ -218,7 +236,7 @@
     },
     confirmarExclusividade(codigo, escolha) {
       return atualizar(codigo, l => {
-        if (!obrigatoriasCompletas(l)) return;
+        if (!podeDefinirExclusividade(l)) return;
         l.exclusividade = { tipo: escolha.tipo, dias: escolha.tipo === 'REDE' ? 0 : escolha.dias, confirmadoEm: iso() };
         aceitar(l, 1, l.captador);
         aceitar(l, 2, l.captador);
@@ -333,6 +351,10 @@
 
   // ---------- grades (usuário e ADM) ----------
   const lista = () => base.lista();
+  const valorAluguel = loja => {
+    const aluguel = centavos(loja.dados.financeiro.aluguel);
+    return aluguel ? moeda(aluguel) + ' / mês' : '—';
+  };
   const grades = {
     captacoes: (captador = null, ms = agora()) =>
       lista()
@@ -356,7 +378,8 @@
       lista()
         .filter(l => situacaoRede(l, ms).tipo === 'NA_REDE' && !l.exclusividadeTravada)
         .map(l => ({
-          codigo: l.id, tipo: tipoCurto(l), bairro: l.dados.inicial.bairro || '—', valor: moeda(centavos(l.dados.financeiro.valor_venda)),
+          codigo: l.id, tipo: tipoCurto(l), bairro: l.dados.inicial.bairro || '—',
+          valor: finalidade(l) === D.FIN.LOCACAO ? valorAluguel(l) : moeda(centavos(l.dados.financeiro.valor_venda)),
           status: rotuloFinalidade(finalidade(l)), captador: l.captador
         })),
     locacao: () =>
@@ -399,7 +422,8 @@
     confirmacoes: (ms = agora()) =>
       lista()
         .flatMap(l => l.confirmacoes.map(c => ({
-          codigo: l.id, id: c.id, urgente: c.resposta === 'NAO_PROPRIETARIO', proprietario: c.proprietarioNome || '—',
+          codigo: l.id, id: c.id, urgente: c.resposta === 'NAO_PROPRIETARIO',
+          proprietario: (c.proprietarioNome || '—') + (c.removido ? ' (removido do cadastro)' : ''),
           enviado: c.reenviadaEm || c.enviadaEm, resposta: c.resposta ? D.RESPOSTAS_COD15[c.resposta] : 'Sem resposta',
           respondida: !!c.resposta, reenviar: precisaReenvio(c, ms), captador: l.captador, travada: l.exclusividadeTravada
         })))
@@ -500,8 +524,8 @@
   window.ApiLojas = Object.freeze({
     st, lista, obter: base.obter, mensagens: base.mensagens, marcarLidas: base.marcarLidas,
     agora, iso, quando, deslocamento, centavos, moeda, dadosVazios, vazioEtapa, proprietarios, dividas, exigeConjuge, viaLink,
-    salva, pendenciasObrigatorias, obrigatoriasCompletas, completo, percentual, acessivel, horasRestantes, situacaoPrazo, ROTULO_PRAZO,
-    precisaAvisoPrazo, situacaoRede, finalidade, espelhoLocacaoAtivo, rotuloFinalidade, tipoCurto, enderecoCompleto, enderecoCurto,
+    salva, pendenciasObrigatorias, obrigatoriasCompletas, podeDefinirExclusividade, completo, percentual, acessivel, horasRestantes,
+    situacaoPrazo, ROTULO_PRAZO, precisaAvisoPrazo, situacaoRede, finalidade, espelhoLocacaoAtivo, rotuloFinalidade, tipoCurto, enderecoCompleto, enderecoCurto,
     duplicada, totalDividas, dividasPassamEntrada, pessoasCertidoes, linkExpirado, precisaReenvio, termoAceito, contato,
     valoresMensagem, espelhoLocacao, acoes, grades, indice, SLUGS
   });

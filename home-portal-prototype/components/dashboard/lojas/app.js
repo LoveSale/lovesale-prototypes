@@ -39,6 +39,8 @@
     delete r[chave];
     st.gravar('rascunhos', r);
   }
+  const SEM_ESPACO = 'Não foi possível salvar neste navegador (espaço cheio). Remova algumas fotos e tente de novo.';
+  const avisar = (gravou, txt) => LS.toast(gravou ? txt : SEM_ESPACO);
   const limpar = d => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith('_')));
 
   function abrirForm(loja, slug, ctx = {}) {
@@ -47,6 +49,7 @@
       const salvo = rascunhos()[chave];
       F = { chave, codigo: loja.id, slug, d: salvo ? clone(salvo) : clone(loja.dados[slug] || API.vazioEtapa(slug)), erros: {}, ctx };
       mem.cep = '';
+      mem.cepBuscado = '';
       if (slug === 'proprietarios') {
         if (ctx.vendedor) F.d.por_link = D.POR_LINK.NAO;
         if (F.d.por_link === D.POR_LINK.NAO && !(+F.d.n)) Object.assign(F.d, { n: 1, qtd: '1', contato: 'p1' });
@@ -65,7 +68,7 @@
   });
 
   // ---------- reações às respostas (blocos que se repetem, CEP) ----------
-  const CAMPOS_DONO = ['nome', 'doc', 'cel', 'email', 'civil', 'conj_nome', 'conj_cpf'];
+  const CAMPOS_DONO = ['uid', 'nome', 'doc', 'cel', 'email', 'civil', 'conj_nome', 'conj_cpf'];
   const CAMPOS_DIVIDA = ['tipo', 'credor', 'valor', 'situacao', 'processo'];
   const ler = (d, letra, campos) =>
     Array.from({ length: +d.n || 0 }, (_, k) => Object.fromEntries(campos.map(c => [c, d[letra + (k + 1) + '_' + c]])));
@@ -76,16 +79,19 @@
     }));
     d.n = lista.length;
   }
+  // Cada proprietário leva a própria identificação (uid): a resposta da COD 15 e as certidões seguem a pessoa, não a posição.
+  const lerDonos = d => ler(d, 'p', CAMPOS_DONO).map((x, k) => ({ ...x, uid: x.uid || 'p' + (k + 1) }));
+  const novoDono = () => ({ uid: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) });
   const qtdDe = n => (n >= 4 ? '4 ou mais' : String(n));
   function ajustarDonos(d) {
-    const lista = ler(d, 'p', CAMPOS_DONO);
+    const lista = lerDonos(d);
     const alvo = d.qtd === '4 ou mais' ? Math.max(4, lista.length) : +d.qtd || 1;
-    while (lista.length < alvo) lista.push({});
+    while (lista.length < alvo) lista.push(novoDono());
     escrever(d, 'p', CAMPOS_DONO, lista.slice(0, alvo));
     if (+String(d.contato || '').slice(1) > d.n || !d.contato) d.contato = 'p1';
   }
   function removerDono(d, i) {
-    const lista = ler(d, 'p', CAMPOS_DONO).filter((_, k) => k !== i - 1);
+    const lista = lerDonos(d).filter((_, k) => k !== i - 1);
     escrever(d, 'p', CAMPOS_DONO, lista);
     d.qtd = qtdDe(d.n);
     const atual = +String(d.contato || '').slice(1);
@@ -109,16 +115,25 @@
     if (F.slug === 'dividas') {
       if (id === 'tipos') sincronizarDividas(d);
       if (/^d\d+_tipo$/.test(id)) d.tipos = [...new Set(ler(d, 'd', CAMPOS_DIVIDA).map(x => x.tipo).filter(Boolean))];
-      return id === 'tipos' || id === 'existe' || /_valor$/.test(id);
+      if (/_valor$/.test(id)) atualizarTotalDividas(); // só o total: redesenhar a tela aqui tiraria o foco a cada tecla
+      return id === 'tipos' || id === 'existe';
     }
     return false;
   }
   function buscarCep() {
     const cep = LS.dig(F.d.cep);
+    if (cep.length !== 8) mem.cepBuscado = '';
     if (cep.length !== 8 || mem.cepBuscado === cep || typeof fetch !== 'function') return;
     mem.cepBuscado = cep;
     mem.cep = 'buscando';
     const alvo = F;
+    // Sai do campo antes de redesenhar: trocar a tela com o campo em edição dispara outro redesenho no meio deste e dá erro.
+    const redesenhar = destino => {
+      const foco = document.activeElement?.dataset?.f;
+      document.activeElement?.blur?.();
+      LS.render();
+      document.querySelector('[data-f="' + (foco === 'cep' || !foco ? destino : foco) + '"]')?.focus();
+    };
     fetch('https://viacep.com.br/ws/' + cep + '/json/')
       .then(r => (r.ok ? r.json() : null))
       .then(j => {
@@ -129,13 +144,13 @@
           mem.cep = 'ok';
           gravarRascunho();
         }
-        LS.render();
-        document.querySelector('[data-f="numero"]')?.focus();
+        redesenhar('numero');
       })
       .catch(() => {
         if (F !== alvo) return;
         mem.cep = 'erro';
-        LS.render();
+        redesenhar('rua');
+        mem.cepBuscado = ''; // falhou: digitar o mesmo CEP de novo consulta outra vez
       });
   }
 
@@ -234,7 +249,7 @@
     if (s === 'VENCIDO') return ['⏰ Prazo de 72 h vencido: outro corretor pode pegar a exclusividade', true];
     return ['⏱ Faltam ' + API.horasRestantes(loja) + ' h para completar 100% do cadastro', API.precisaAvisoPrazo(loja)];
   }
-  const corRede = { EM_CADASTRO: 'azul', SO_EQUIPE: 'amarelo', NA_REDE: 'verde' };
+  const corRede = { EM_CADASTRO: 'azul', SO_EQUIPE: 'amarelo', NA_REDE: 'verde', LIBERADA: 'cinza' };
   function situacao(loja) {
     const rede = API.situacaoRede(loja);
     const [prazo, alerta] = textoPrazo(loja);
@@ -245,7 +260,7 @@
       (alerta ? ' role="alert"' : '') + '>' + esc(prazo) + '</span>' +
       (faltam.length ? '<span>Faltam (obrigatórios *): ' + faltam.map(s => 'cadastro ' + (ETAPA[s].i + 1)).join(', ') + '</span>' : '') +
       (loja.exclusividadeTravada ? UI.selo('EXCLUSIVIDADE TRAVADA', 'vermelho') : '') +
-      (API.obrigatoriasCompletas(loja) && !loja.exclusividade ? '<button type="button" class="link" data-act="lj-cod5">Definir exclusividade (COD ' +
+      (API.podeDefinirExclusividade(loja) ? '<button type="button" class="link" data-act="lj-cod5">Definir exclusividade (COD ' +
         '5)</button>' : '') +
       (loja.exclusividadeTravada
         ? '<div class="errbox" role="alert">Um proprietário respondeu "Não sou proprietário" na confirmação por zap (COD 15). ' +
@@ -424,8 +439,7 @@
     return html;
   }
   LS.acao('lj-add-dono', () => {
-    const lista = ler(F.d, 'p', CAMPOS_DONO);
-    lista.push({});
+    const lista = [...lerDonos(F.d), novoDono()];
     escrever(F.d, 'p', CAMPOS_DONO, lista);
     F.d.qtd = qtdDe(F.d.n);
     gravarRascunho();
@@ -570,14 +584,22 @@
   });
 
   // Cadastro 8 · dívidas
-  function corpoDividas(loja, secoes) {
-    const d = F.d;
-    const total = API.totalDividas(d);
+  function totalDividasHTML(loja) {
+    const total = API.totalDividas(F.d);
     const entrada = API.centavos(loja.dados.financeiro.valor_entrada);
-    let html = '<div class="aviso azulbox" aria-live="polite">Total das dívidas: <b>🔒 ' + (total ? API.moeda(total) : 'R$ 0,00') +
+    return '<div class="aviso azulbox">Total das dívidas: <b>🔒 ' + (total ? API.moeda(total) : 'R$ 0,00') +
       '</b> (soma das dívidas informadas)</div>' +
       (entrada > 0 && total > entrada ? '<div class="aviso" role="status">⚠️ O total das dívidas passa do valor de entrada informado no cadastro 6 (' +
         API.moeda(entrada) + ').</div>' : '');
+  }
+  function atualizarTotalDividas() {
+    const caixa = document.getElementById('lj-total-dividas');
+    const loja = API.obter(F.codigo);
+    if (caixa && loja) caixa.innerHTML = totalDividasHTML(loja);
+  }
+  function corpoDividas(loja, secoes) {
+    const d = F.d;
+    let html = '<div id="lj-total-dividas" class="lj-total" aria-live="polite">' + totalDividasHTML(loja) + '</div>';
     C.secoesVisiveis(secoes, d).forEach(s => {
       html += C.secao(s, d, F.erros);
       const m = /^DÍVIDA (\d+)/.exec(s.titulo);
@@ -756,7 +778,7 @@
     const r = API.acoes.salvar(loja.id, slug, d);
     if (!r.loja) {
       gravarRascunho();
-      LS.toast('Não foi possível salvar neste navegador (espaço cheio). Remova algumas fotos e tente de novo.');
+      LS.toast(SEM_ESPACO);
       return;
     }
     mem.editando = '';
@@ -768,10 +790,14 @@
   function seguir(slug, loja, salvou, novas = 0) {
     const c = loja.id;
     const prox = D.etapas[ETAPA[slug].i + 1]?.slug;
-    const ir = s => LS.ir(rota(c, s));
-    const semExclusividade = API.obrigatoriasCompletas(loja) && !loja.exclusividade; // cadastros 1, 2 e 3 salvos, falta a COD 5
+    const ir = s => {
+      if (API.acessivel(loja, s)) return LS.ir(rota(c, s));
+      // só acontece com o cadastro 2 no link do vendedor: os próximos abrem quando ele terminar
+      LS.ir('', () => LS.toast('Cadastros salvos. Os próximos abrem quando o vendedor preencher o link (você recebe a COD 11).'));
+    };
+    const semExclusividade = API.podeDefinirExclusividade(loja); // cadastros 1, 2 e 3 salvos, falta a COD 5
     if (!salvou) {
-      if (slug === 'certidoes') ir(loja.finalizadoEm ? 'final' : 'certidoes');
+      if (slug === 'certidoes') LS.ir(rota(c, loja.finalizadoEm ? 'final' : 'certidoes'));
       else if (prox) ir(prox);
       return;
     }
@@ -794,10 +820,10 @@
       case 'dividas':
         return carta(4, loja, [
           ['CONTINUAR PARA O CADASTRO 9', () => ir('anexos')],
-          ['FAZER DEPOIS · FINALIZAR AGORA', () => (loja.finalizadoEm ? ir('final') : finalizar(c)), true]
+          ['FAZER DEPOIS · FINALIZAR AGORA', () => (loja.finalizadoEm ? LS.ir(rota(c, 'final')) : finalizar(c)), true]
         ]);
       case 'certidoes':
-        return loja.finalizadoEm ? ir('final') : finalizar(c);
+        return loja.finalizadoEm ? LS.ir(rota(c, 'final')) : finalizar(c);
       default:
         if (prox) ir(prox);
     }
@@ -818,8 +844,9 @@
     carta(5, loja, [['CONFIRMAR', r => {
       const escolha = r.opcao === 'REDE' ? { tipo: 'REDE', dias: 0 } : { tipo: 'EQUIPE', dias: +r.opcao };
       const depois = API.acoes.confirmarExclusividade(loja.id, escolha);
-      if (!depois) return LS.toast('Não foi possível salvar neste navegador.');
+      if (!depois) return LS.toast(SEM_ESPACO);
       LS.render();
+      if (!depois.exclusividade) return LS.toast('A exclusividade deste imóvel está travada ou foi liberada pela ADM.');
       LS.toast('Exclusividade confirmada. Faltam ' + API.horasRestantes(depois) + ' h para completar 100% do cadastro.');
       const destino = proximaTela(depois);
       const etapa = ETAPA[destino.split('/').pop()];
@@ -828,7 +855,7 @@
   }
   LS.acao('lj-cod5', () => {
     const loja = lojaAtual();
-    if (loja) cod5(loja);
+    if (loja && API.podeDefinirExclusividade(loja)) cod5(loja);
   });
   function abrirMaisInfo(codigo) {
     const loja = API.obter(codigo);
@@ -858,15 +885,13 @@
       const aceito = API.termoAceito(loja, 3);
       return carta(6, loja, [['ENTENDI', r => {
         if (!aceito && r.marcados.includes('termo3')) {
-          API.acoes.aceitarTermo(codigo, 3);
-          LS.toast('Termo 3 aceito.');
+          avisar(API.acoes.aceitarTermo(codigo, 3), 'Termo 3 aceito.');
         }
       }]], { extra: aceito ? '<div class="okbox">Termo 3 já aceito para este imóvel ✓</div>' : termoCaixa(3, { obrig: false }) });
     }
     if (acao === 'lista') {
       return carta(10, loja, [['ENTENDI', () => {
-        API.acoes.registrarListaDocumentos(codigo);
-        LS.toast('Simulação: lista de documentações enviada ao vendedor.');
+        avisar(API.acoes.registrarListaDocumentos(codigo), 'Simulação: lista de documentações enviada ao vendedor.');
         LS.render();
       }]]);
     }
@@ -941,8 +966,7 @@
               LS.toast('Marque o termo ' + p.termo + ' para confirmar.');
               return false;
             }
-            API.acoes.pedir(loja.id, tipo);
-            LS.toast('Pedido registrado. Acompanhe na ADM interna.');
+            avisar(API.acoes.pedir(loja.id, tipo), 'Pedido registrado. Acompanhe na ADM interna.');
             LS.render();
           }
         }
@@ -973,6 +997,7 @@
     const e3 = loja.dados.especificacoes;
     const rede = API.situacaoRede(loja);
     const status = rede.txt + (loja.exclusividadeTravada ? ' · exclusividade travada'
+      : loja.liberadaEm ? (rede.tipo === 'LIBERADA' ? ' pela ADM' : ' · exclusividade liberada pela ADM')
       : loja.exclusividade ? ' · exclusividade de ' + loja.captador : ' · sem exclusividade ainda');
     const area = e3.area_priv ? e3.area_priv.replace(/,00?$/, '') + ' m²' + (+e3.vagas > 0 ? ' · ' + e3.vagas + (+e3.vagas === 1 ? ' vaga' :
       ' vagas') : '') : '—';
@@ -985,7 +1010,7 @@
     return cascaImovel(loja, 'Loja ' + loja.id, 'Lojas comerciais · ' + loja.id + ' · Tela final',
       '<div class="card form"><div class="form-top"><div><h2>LOJA ' + esc(loja.id) + '</h2><p>' + esc(sub) +
         '</p></div><span class="pill">P11 · Tela final</span></div>' +
-      '<div class="aviso azulbox">O botão <b>MAIS INFORMAÇÕES</b> fica fixo no topo da tela do imóvel e não some ao rolar.</div>' +
+      '<div class="aviso azulbox">O botão <b>MAIS INFORMAÇÕES</b> fica fixo na tela do imóvel (no celular, embaixo) e não some ao rolar.</div>' +
       '<div class="rs-grade">' + item('Cadastro', API.percentual(loja) + '% · ' + (loja.finalizadoEm ? 'enviado' : 'em andamento')) + item('Status', status) +
       (D.temVenda({ finalidade: fin || D.FIN.VENDA }) ? item('Valor de venda', API.moeda(API.centavos(d6.valor_venda))) : '') +
       (D.temLocacao({ finalidade: fin }) ? item('Aluguel pedido', API.moeda(API.centavos(d6.aluguel))) : '') + item('Área', area) + '</div>' +
@@ -1089,12 +1114,12 @@
     const fase = mem.vendedor[m[1]];
     const { slug, chave } = F;
     apagarRascunho(chave);
-    apagarRascunho(loja.id + ':' + slug);
-    if (!API.acoes.salvar(loja.id, slug, limpar(F.d), loja.linkVendedor.vendedorNome).loja) {
+    if (!API.acoes.salvar(loja.id, slug, limpar(F.d), loja.linkVendedor.vendedorNome).loja ||
+      (fase === VENDEDOR_ETAPAS.length - 1 && !API.acoes.concluirLink(loja.id))) {
       gravarRascunho();
       return LS.toast('Não foi possível salvar neste navegador.');
     }
-    if (fase === VENDEDOR_ETAPAS.length - 1) API.acoes.concluirLink(loja.id);
+    apagarRascunho(loja.id + ':' + slug);
     mem.vendedor[m[1]] = fase === VENDEDOR_ETAPAS.length - 1 ? 'fim' : fase + 1;
     F = null;
     LS.render();
@@ -1113,8 +1138,8 @@
         botao('Voltar à ADM (grid 11)', 'ir', { v: 'adm/11' }) + '</div></div>'));
     }
     mem.pagina = [r => {
-      API.acoes.responderConfirmacao(loja.id, id, r.opcao);
-      LS.toast(r.opcao === 'NAO_PROPRIETARIO' ? 'Resposta registrada. A exclusividade foi travada e o alerta URGENTE apareceu no grid 11 da ADM.'
+      avisar(API.acoes.responderConfirmacao(loja.id, id, r.opcao), r.opcao === 'NAO_PROPRIETARIO'
+        ? 'Resposta registrada. A exclusividade foi travada e o alerta URGENTE apareceu no grid 11 da ADM.'
         : 'Resposta registrada no grid 11 da ADM.');
       LS.render();
     }];
@@ -1277,17 +1302,15 @@
           cartaHTML(cod, valores, { botoes: m.botoes.map((b, i) => [b, null, i > 0]), inerte: true }) + '</div>';
       }).join('') + '</div></div></main>');
   }
-  const confirmar = (titulo, txt, fn) => LS.confirmar({ titulo, texto: esc(txt), sim: 'Confirmar', fn: () => { fn(); LS.render(); } });
+  const confirmar = (titulo, txt, fn) => LS.confirmar({ titulo, texto: esc(txt), sim: 'Confirmar', fn: () => { if (!fn()) LS.toast(SEM_ESPACO); LS.render(); } });
   LS.acao('lj-avisar', el => {
-    API.acoes.avisarPrazo(el.dataset.id);
-    LS.toast('COD 12 enviada ao captador (simulação).');
+    avisar(API.acoes.avisarPrazo(el.dataset.id), 'COD 12 enviada ao captador (simulação).');
     LS.render();
   });
   LS.acao('lj-liberar', el => confirmar('Liberar exclusividade', 'Liberar a exclusividade de ' + el.dataset.id +
     '? Outro corretor poderá cadastrar este imóvel.', () => API.acoes.liberar(el.dataset.id)));
   LS.acao('lj-rede', el => {
-    API.acoes.enviarParaRede(el.dataset.id);
-    LS.toast('Imóvel enviado à rede.');
+    avisar(API.acoes.enviarParaRede(el.dataset.id), 'Imóvel enviado à rede.');
     LS.render();
   });
   LS.acao('lj-captador', el => LS.toast('Conversa com o captador ' + el.dataset.id + ': entra com o backend.'));
@@ -1298,15 +1321,13 @@
   });
   LS.acao('lj-concluir', el => {
     const [codigo, pedido, resultado] = el.dataset.id.split('|');
-    API.acoes.concluirPedido(codigo, pedido, resultado);
-    LS.toast('Registrado: ' + resultado + '.');
+    avisar(API.acoes.concluirPedido(codigo, pedido, resultado), 'Registrado: ' + resultado + '.');
     LS.render();
   });
   LS.acao('lj-responder', el => LS.ir('confirmacao/' + el.dataset.id));
   LS.acao('lj-reenviar', el => {
     const [codigo, id] = el.dataset.id.split('|');
-    API.acoes.reenviarConfirmacao(codigo, id);
-    LS.toast('COD 15 reenviada (simulação).');
+    avisar(API.acoes.reenviarConfirmacao(codigo, id), 'COD 15 reenviada (simulação).');
     LS.render();
   });
   LS.acao('lj-destravar', el => confirmar('Destravar exclusividade', 'Destravar a exclusividade de ' + el.dataset.id +

@@ -157,3 +157,155 @@ test('COD 1 pede os cadastros 1, 2 e 3; salvar o 3 abre a COD 5 e a COD 16 leva 
   assert.equal(api.obter(loja.id).exclusividade.dias, 15);
   assert.ok(!api.salva(api.obter(loja.id), 'chaves'));
 });
+
+// ---------- correções de 15/12/2026 ----------
+const digitar = (w, el, valor) => {
+  el.value = valor;
+  el.dispatchEvent(new w.Event('input', { bubbles: true }));
+};
+const endereco = D => ({ tipo_loja: D.RUA, cep: '11060-001', numero: '999', rua: 'Av. Ana Costa', bairro: 'Gonzaga', cidade_uf: 'Santos / SP' });
+const doisDonos = (D, w) => Object.assign(
+  { por_link: D.POR_LINK.NAO, qtd: '2', n: 2, contato: 'p1', destino: [] },
+  ...['Dono Um', 'Dono Dois'].map((nome, k) => {
+    const p = 'p' + (k + 1) + '_';
+    return { [p + 'nome']: nome, [p + 'doc']: w.LS.cpfTeste(500 + k), [p + 'cel']: '(13) 90000-0101',
+      [p + 'email']: 'dono' + k + '@example.invalid', [p + 'civil']: 'Solteiro(a)' };
+  })
+);
+
+test('valor da dívida: digitar atualiza o total sem trocar o campo (não perde o foco)', t => {
+  const { api, abrir, w } = modulo(t);
+  const doc = w.document;
+  api.acoes.salvar('LJ-0102', 'dividas', { existe: 'Sim', n: 1, tipos: ['Outra'], d1_tipo: 'Outra' });
+  api.acoes.salvar('LJ-0102', 'financeiro', { finalidade: 'Venda', valor_entrada: 'R$ 100,00' });
+  abrir('imovel/LJ-0102/dividas');
+  doc.querySelector('[data-act="lj-editar-etapa"]').click();
+  const campo = doc.querySelector('[data-f="d1_valor"]');
+  campo.focus();
+  for (const tecla of '500000') digitar(w, campo, campo.value + tecla);
+  assert.equal(campo.value, 'R$ 5.000,00');
+  assert.ok(campo.isConnected && doc.activeElement === campo, 'o campo continua na tela e com o foco');
+  assert.match(doc.getElementById('lj-total-dividas').textContent, /R\$ 5\.000,00.*passa do valor de entrada/);
+});
+
+test('navegador sem espaço: avisa, guarda o rascunho e não segue como se tivesse salvo', t => {
+  const { api, abrir, w } = modulo(t);
+  const doc = w.document;
+  abrir('imovel/LJ-0103/inicial');
+  digitar(w, doc.querySelector('[data-f="numero"]'), '777');
+  const original = w.Storage.prototype.setItem;
+  w.Storage.prototype.setItem = function (k, v) {
+    if (k.endsWith(':cadastros')) throw new w.DOMException('cheio', 'QuotaExceededError');
+    return original.call(this, k, v);
+  };
+  doc.querySelector('[data-act="lj-salvar"]').click();
+  assert.match(doc.getElementById('toast').textContent, /Não foi possível salvar/);
+  assert.ok(doc.getElementById('modal').hidden, 'sem a mensagem COD 14');
+  assert.equal(api.st.ler('rascunhos', {})['LJ-0103:inicial'].numero, '777');
+  assert.equal(api.acoes.criar(), null);
+  assert.equal(api.acoes.finalizar('LJ-0102'), null);
+  assert.ok(!api.mensagens().some(m => m.cod === 'COD 13'), 'sem aviso do que não foi gravado');
+});
+
+test('remover um proprietário não passa a resposta da COD 15 nem as certidões para o outro', t => {
+  const { api, abrir, D, w } = modulo(t);
+  const doc = w.document;
+  const { id } = api.acoes.criar();
+  api.acoes.salvar(id, 'inicial', endereco(D));
+  api.acoes.salvar(id, 'proprietarios', doisDonos(D, w));
+  const arquivo = nome => ({ nome, tamanho: 1, em: api.iso() });
+  api.acoes.salvar(id, 'certidoes', { pessoais: { 'p1:CIVEL': arquivo('um.pdf'), 'p2:CNDT': arquivo('dois.pdf') }, imovel: {}, termo4: true });
+  api.acoes.responderConfirmacao(id, api.obter(id).confirmacoes[0].id, 'NAO_PROPRIETARIO');
+  abrir('imovel/' + id + '/proprietarios');
+  doc.querySelector('[data-act="lj-rem-dono"][data-v="1"]').click();
+  doc.querySelector('[data-act="lj-salvar"]').click();
+
+  const conf = [...api.grades.confirmacoes()].filter(c => c.codigo === id);
+  assert.deepEqual(conf.map(c => [c.proprietario, c.respondida]), [['Dono Um (removido do cadastro)', true], ['Dono Dois', false]]);
+  const certidoes = [...api.grades.documentos()].filter(l => l.codigo === id && l.ok && l.pessoa !== '—');
+  assert.deepEqual(certidoes.map(l => [l.pessoa, l.documento]), [['Dono Dois', 'Justiça do Trabalho (CNDT)']]);
+  assert.match(abrir('adm/11'), new RegExp('data-act="lj-destravar"[^>]*' + id), 'a ADM ainda consegue destravar');
+});
+
+test('proprietário novo recebe identificação própria, sem herdar a do que saiu', t => {
+  const { api, abrir, D, w } = modulo(t);
+  const doc = w.document;
+  const { id } = api.acoes.criar();
+  api.acoes.salvar(id, 'inicial', endereco(D));
+  api.acoes.salvar(id, 'proprietarios', doisDonos(D, w));
+  abrir('imovel/' + id + '/proprietarios');
+  doc.querySelector('[data-act="lj-rem-dono"][data-v="1"]').click();
+  doc.querySelector('[data-act="lj-add-dono"]').click();
+  const d = api.st.ler('rascunhos', {})[id + ':proprietarios'];
+  const uids = api.proprietarios(d).map(p => p.uid);
+  assert.equal(uids[0], 'p2');
+  assert.ok(!['p1', 'p2'].includes(uids[1]), uids.join());
+});
+
+test('CEP: consulta de novo em outra loja e depois de uma falha, sem falso erro', async t => {
+  const { api, abrir, w } = modulo(t);
+  const doc = w.document;
+  let consultas = 0;
+  let falhar = false;
+  w.fetch = async () => {
+    consultas++;
+    if (falhar) throw new Error('sem rede');
+    return { ok: true, json: async () => ({ logradouro: 'Av. Ana Costa', bairro: 'Gonzaga', localidade: 'Santos', uf: 'SP' }) };
+  };
+  const buscar = async () => {
+    digitar(w, doc.querySelector('[data-f="cep"]'), '11060-00');
+    digitar(w, doc.querySelector('[data-f="cep"]'), '11060-001');
+    await new Promise(r => setTimeout(r, 20));
+  };
+  for (let i = 1; i <= 2; i++) {
+    abrir('imovel/' + api.acoes.criar().id + '/inicial');
+    await buscar();
+    assert.equal(doc.querySelector('[data-f="rua"]').value, 'Av. Ana Costa', 'loja ' + i);
+    assert.equal(consultas, i);
+  }
+  abrir('imovel/' + api.acoes.criar().id + '/inicial');
+  falhar = true;
+  await buscar();
+  assert.match(doc.getElementById('app').textContent, /Não foi possível consultar o CEP/);
+  falhar = false;
+  await buscar();
+  assert.match(doc.getElementById('app').textContent, /Endereço encontrado/);
+});
+
+test('exclusividade travada ou liberada: não dá para confirmar a COD 5 e a tela final não mostra exclusividade', t => {
+  const { api, abrir } = modulo(t);
+  const status = id => /<small>Status<\/small><b>([^<]*)/.exec(abrir('imovel/' + id + '/final'))[1];
+  assert.match(abrir('imovel/LJ-0098/inicial'), /data-act="lj-cod5"/);
+  api.acoes.responderConfirmacao('LJ-0098', api.obter('LJ-0098').confirmacoes[0].id, 'NAO_PROPRIETARIO');
+  assert.doesNotMatch(abrir('imovel/LJ-0098/inicial'), /data-act="lj-cod5"/);
+  assert.equal(api.acoes.confirmarExclusividade('LJ-0098', { tipo: 'REDE', dias: 0 }).exclusividade, null);
+  api.acoes.destravar('LJ-0098');
+  assert.match(abrir('imovel/LJ-0098/inicial'), /data-act="lj-cod5"/);
+
+  api.acoes.destravar('LJ-0102');
+  assert.match(status('LJ-0102'), /exclusividade de Carlos Mendes/);
+  api.acoes.adiantarRelogio(73);
+  api.acoes.liberar('LJ-0102');
+  assert.equal(status('LJ-0102'), 'Exclusividade liberada pela ADM');
+  assert.ok(!api.grades.soEquipe().some(l => l.codigo === 'LJ-0102'));
+});
+
+test('grid 4 mostra o aluguel quando o imóvel é só para locação', t => {
+  const { api, D } = modulo(t);
+  api.acoes.salvar('LJ-0101', 'financeiro', { finalidade: D.FIN.LOCACAO, aluguel: 'R$ 5.000,00' });
+  assert.equal(api.grades.naRede().find(l => l.codigo === 'LJ-0101').valor, 'R$ 5.000,00 / mês');
+});
+
+test('esperando o vendedor: salvar o cadastro 4 volta ao início, sem abrir tela bloqueada', async t => {
+  const { abrir, w } = modulo(t);
+  const doc = w.document;
+  w.scrollTo = () => {};
+  for (const slug of ['especificacoes', 'chaves']) {
+    abrir('imovel/LJ-0103/' + slug);
+    w.LS.app.preencher();
+    doc.querySelector('[data-act="lj-salvar"]').click();
+    await new Promise(r => setTimeout(r, 20));
+  }
+  assert.equal(w.location.hash, '#/');
+  assert.match(doc.getElementById('toast').textContent, /quando o vendedor preencher o link/);
+});
