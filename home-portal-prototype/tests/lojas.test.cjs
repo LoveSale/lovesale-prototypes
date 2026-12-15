@@ -332,10 +332,17 @@ test('botão Testes: aparece em Lojas, registra por tela e a página de testes e
   }
 });
 
-test('Home: "Imóveis disponíveis" abre Lojas Comerciais', () => {
+test('Home: "Imóveis disponíveis" abre Lojas Comerciais, e o Voltar leva para a Home', t => {
   const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
   const { document } = new JSDOM(html).window;
   const item = [...document.querySelectorAll('.landing-nav .nav-link')].find(el => el.textContent.trim() === 'Imóveis disponíveis');
   assert.equal(item.getAttribute('href'), 'app/dashboard/lojas/index.html');
   assert.ok(fs.existsSync(path.resolve(__dirname, '..', item.getAttribute('href'))));
+  const { abrir, w } = modulo(t);
+  for (const rota of ['', 'mensagens', 'imovel/LJ-0101/inicial', 'imovel/LJ-0101/final']) {
+    abrir(rota);
+    const voltar = w.document.querySelector('.topo-voltar');
+    assert.equal(voltar.href, w.LS.raiz + 'index.html', rota);
+    assert.match(voltar.textContent, /Início/);
+  }
 });
