@@ -7,29 +7,26 @@
 
   const LS = window.LS;
   const UI = LS.ui;
-  const C = LS.campos;
   const API = window.ApiVisitas;
   const esc = LS.esc;
 
-  // Rótulo → chave do perfil (Record, usado no <select> do kit).
-  const PERFIS = {
-    "Comprador": "comprador",
-    "Corretor captador": "corretor",
-    "Líder de vendas": "lider",
-    "Proprietário": "proprietario",
-    "ADM Love Sale": "adm"
-  };
   const OPERADORES = ["corretor", "lider", "adm"];
+  const TODOS = ["comprador", "corretor", "lider", "proprietario", "adm"];
   const RAIZ = LS.raiz;
 
-  // Toda navegação por endereço volta a usar a rota: a "visão por perfil" só vale
-  // enquanto o gestor está trocando de cargo no mesmo endereço.
-  const irKit = LS.ir;
-  LS.ir = (r, depois) => {
-    const A = window.FluxoApp;
-    if (A) A.porPerfil = false;
-    return irKit(r, depois);
-  };
+  // Sem seletor de cargo: o acesso vem do caminho usado para entrar no módulo.
+  // MENU SITE CLIENTES → usuário do site; MENU ADM INTERNA → ADM. O link da V06
+  // abre como proprietário pelo próprio endereço. ?perfil= serve para testar o
+  // corretor/líder sem nenhum controle visível na tela (script v2, B1).
+  function perfilInicial() {
+    if (/^(proprietario|detalhes|recusa)\//.test(LS.rota())) return "proprietario";
+    const q = new URLSearchParams(location.search);
+    const explicito = String(q.get("perfil") || "").toLowerCase();
+    if (TODOS.includes(explicito)) return explicito;
+    const via = String(q.get("via") || "").toLowerCase();
+    if (via === "adm" || /dashboard-adm\/index\.html/.test(document.referrer || "")) return "adm";
+    return "comprador";
+  }
 
   function topo(titulo, trilha) {
     // Voltar segue o padrão do kit: rótulo "Voltar" e destino LS.raiz + index.html.
@@ -37,15 +34,14 @@
   }
 
   function barra() {
-    const a = window.FluxoApp;
+    // Os dois primeiros botões são os caminhos de entrada do script v2: ao voltar
+    // ao módulo por um deles, perfilInicial() usa a origem para definir o acesso.
     return `<div class="card"><div class="form-top"><h2>Módulo de Visita ao Imóvel ${UI.selo("v2 · fluxo v9", "azul")}</h2>
       <div class="linha">
         <a class="btn contorno" href="${esc(RAIZ)}index.html">☰ MENU SITE CLIENTES</a>
         <a class="btn contorno" href="${esc(RAIZ)}dashboard-adm/index.html">🔒 MENU ADM INTERNA</a>
         <a class="btn contorno" href="${esc(RAIZ)}app/kit/index.html">📘 DESIGN KIT</a>
-      </div></div>
-      <div class="linha">${C.html({ id: "perfil", l: "Ver como perfil", tipo: "select", opcoes: Object.keys(PERFIS) }, a.formState)}
-      <span class="aviso">Protótipo: ações simulam o envio de WhatsApp/e-mail e gravam tudo no navegador.</span></div></div>`;
+      </div></div></div>`;
   }
 
   // QUERO VISITAR exige login (script v2, passo 1.3); a checagem fica em fluxo-app.js.
@@ -102,15 +98,14 @@
 
   const AppVisitas = {
     modulo: { codigo: "visitas", nome: "Visitas", sigla: "VIS" },
-    comum: { PERFIS, OPERADORES, topo, barra, queroVisitar },
+    comum: { OPERADORES, perfilInicial, topo, barra, queroVisitar },
     _tela: null,
 
     render(rota) {
       const P = window.PaginasVisitas || {};
       const A = window.FluxoApp || {};
       const perfil = A.perfil || "comprador";
-      // A visão por perfil tem prioridade: trocar o cargo não muda o endereço.
-      const linha = A.porPerfil ? null : TELAS.find(t => t.casar(rota));
+      const linha = TELAS.find(t => t.casar(rota));
       const permitido = linha && (linha.perfis === "*" || linha.perfis.includes(perfil));
       const tela = permitido
         ? { id: linha.id, nome: linha.nome, html: linha.html(P, rota) }

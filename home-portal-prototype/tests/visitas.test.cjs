@@ -7,10 +7,10 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 
 const DIR = path.resolve(__dirname, '../app/dashboard/visitas');
 
-function modulo(t) {
+function modulo(t, sufixo = '') {
   const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
   const dom = new JSDOM(html, {
-    url: 'http://localhost/app/dashboard/visitas/index.html',
+    url: 'http://localhost/app/dashboard/visitas/index.html' + sufixo,
     runScripts: 'outside-only',
     virtualConsole: new VirtualConsole()
   });
@@ -19,9 +19,8 @@ function modulo(t) {
     dom.window.eval(fs.readFileSync(path.resolve(DIR, src), 'utf8'));
   }
   const w = dom.window;
-  const abrir = (rota = '', perfil = 'comprador', porPerfil = false) => {
-    w.FluxoApp.perfil = perfil;
-    w.FluxoApp.porPerfil = porPerfil;
+  const abrir = (rota = '', perfil) => {
+    if (perfil) w.FluxoApp.perfil = perfil;
     w.history.replaceState(null, '', '#/' + rota);
     w.LS.render();
     return w.document.getElementById('app').innerHTML;
@@ -35,6 +34,7 @@ test('app.js segue LS.app: render(rota), tela() e título da página', t => {
   assert.deepEqual({ ...w.LS.app.modulo }, { codigo: 'visitas', nome: 'Visitas', sigla: 'VIS' });
 
   const pedido = abrir('pedido');
+  assert.doesNotMatch(pedido, /Ver como perfil/, 'sem seletor de cargo na tela');
   assert.match(pedido, /C01 · Pedido de visita|PET.*PEDIDO|🏠 PEDIDO DE VISITA/);
   assert.deepEqual(w.LS.app.tela().id, 'pedido');
   assert.equal(w.document.title, 'Love Sale · C01 · Pedido de visita');
@@ -79,24 +79,26 @@ test('permissão é checada por tela (Regra 1 e V06 só para o proprietário)', 
   assert.match(abrir('visita/V-0005', 'proprietario'), /PEDIDO DE VISITA AO IMÓVEL/);
 });
 
-test('trocar perfil troca o conteúdo no mesmo endereço; navegar volta à rota', t => {
-  const { w, abrir } = modulo(t);
-  const hash = '#/pedido';
-  w.history.replaceState(null, '', hash);
-  w.FluxoApp.porPerfil = true;
-  w.FluxoApp.perfil = 'corretor';
-  w.LS.render();
-  assert.equal(w.location.hash, hash);
-  assert.match(w.document.getElementById('app').innerHTML, /ÁREA DE SERVIÇO DO CORRETOR/);
+test('sem seletor: o cargo vem do site, da ADM, do link V06 ou de ?perfil=', t => {
+  // Entrada pelo MENU SITE CLIENTES: usuário do site.
+  const site = modulo(t);
+  assert.equal(site.w.FluxoApp.perfil, 'comprador');
+  assert.doesNotMatch(site.html, /Ver como perfil|data-f="perfil"/);
 
-  w.FluxoApp.perfil = 'proprietario';
-  w.LS.render();
-  assert.equal(w.location.hash, hash);
-  assert.match(w.document.getElementById('app').innerHTML, /PEDIDO DE VISITA AO IMÓVEL/);
+  // Entrada pelo MENU ADM INTERNA: ADM.
+  const adm = modulo(t, '?via=adm');
+  assert.equal(adm.w.FluxoApp.perfil, 'adm');
 
-  w.LS.ir('corretor');
-  assert.equal(w.FluxoApp.porPerfil, false);
-  assert.equal(w.location.hash, '#/corretor');
+  // Link da V06: o endereço do proprietário já define o cargo.
+  const dono = modulo(t, '#/proprietario/V-0003');
+  assert.equal(dono.w.FluxoApp.perfil, 'proprietario');
+  dono.w.LS.render();
+  assert.match(dono.w.document.getElementById('app').innerHTML, /PEDIDO DE VISITA AO IMÓVEL/);
+
+  // Corretor para testes, sem nenhum controle na tela.
+  const corretor = modulo(t, '?perfil=corretor');
+  assert.equal(corretor.w.FluxoApp.perfil, 'corretor');
+  assert.match(corretor.abrir('visita/V-0005'), /ÁREA DE SERVIÇO DO CORRETOR/);
 });
 
 test('V15 do passo 12 exibe as 3 respostas dos corretores', t => {

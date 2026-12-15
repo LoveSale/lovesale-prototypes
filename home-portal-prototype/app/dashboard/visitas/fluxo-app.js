@@ -10,7 +10,6 @@
   const API = window.ApiVisitas;
   const FT = window.PaginasVisitas;
   const FD = window.FluxoDados;
-  const PERFIS = window.AppVisitas.comum.PERFIS;
   const V = window.ValidacaoVisitas;
 
   const formState = {
@@ -43,12 +42,10 @@
   };
 
   let erros = {};
-  let perfil = "comprador";
+  // O cargo vem do caminho de entrada (site/ADM/V06), não de um seletor na tela.
+  let perfil = window.AppVisitas.comum.perfilInicial();
   let ultimaVisitaId = "";
   let visitaAtual = "";
-  // Quando verdadeiro, o #app mostra a visão do cargo no mesmo endereço (sem hash).
-  // A regra de voltar à rota ao navegar fica no router (app.js).
-  let porPerfil = false;
 
   window.FluxoApp = {
     formState,
@@ -64,12 +61,6 @@
     },
     set perfil(v) {
       perfil = v;
-    },
-    get porPerfil() {
-      return porPerfil;
-    },
-    set porPerfil(v) {
-      porPerfil = v;
     },
     get visitaAtual() {
       return visitaAtual;
@@ -110,23 +101,9 @@
     const a = window.FluxoApp;
     return LS.rota().startsWith("visita/") && a.formStateVisita ? a.formStateVisita : formState;
   };
-  C.ligar(
-    camposAtuais,
-    (id, redesenhar) => {
-      if (id === "perfil") {
-        // Na C02 o formulário ativo é o da visita; o seletor de perfil escreve nele.
-        const rotulo = camposAtuais().perfil || formState.perfil;
-        const novo = PERFIS[rotulo] || "comprador";
-        formState.perfil = rotulo;
-        perfil = novo;
-        // Mesmo endereço: o #app recebe a visão do cargo, sem mudar o hash.
-        porPerfil = true;
-        LS.render();
-      } else if (redesenhar) {
-        LS.render();
-      }
-    },
-  );
+  C.ligar(camposAtuais, (id, redesenhar) => {
+    if (redesenhar) LS.render();
+  });
 
   // ---------- ações ----------
   // Regra 1 (script v2 §9): só o corretor captador opera a visita. A tela já
