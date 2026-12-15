@@ -1,0 +1,133 @@
+/* Páginas do corretor: grid P2 e C02 (tela de visitação). Só HTML. */
+(() => {
+  "use strict";
+
+  const LS = window.LS;
+  const UI = LS.ui;
+  const ADM = LS.adm;
+  const C = LS.campos;
+  const FD = window.FluxoDados;
+  const API = window.ApiVisitas;
+  const esc = LS.esc;
+  const P = (window.PaginasVisitas = window.PaginasVisitas || {});
+  const comum = () => window.AppVisitas.comum;
+
+  P.grid = function grid() {
+    const a = window.FluxoApp;
+    const linhas = API.lista().map(r => {
+      const pode = a.perfil === "corretor";
+      const motivo = pode ? "" : "Somente o corretor captador opera a visita (Regra 1).";
+      const acoes = [
+        ADM.gbGrade({ ico: "📂", txt: "Abrir", act: "fluxo-abrir-visita", id: r.id, prim: true }),
+        ADM.gbGrade({ ico: "✅", txt: "Confirmar", act: "fluxo-confirmar", id: r.id, motivo, feito: r.status >= 2 }),
+        ADM.gbGrade({ ico: "🏠", txt: "Autorizar", act: "fluxo-autorizar", id: r.id, motivo, feito: r.status >= 4 }),
+        ADM.gbGrade({ ico: "💳", txt: "Análise", act: "fluxo-credito", id: r.id, motivo, feito: !!r.analiseCredito }),
+        ADM.gbGrade({ ico: "📍", txt: "Maps", act: "fluxo-modal-maps", id: r.id, motivo, feito: !!r.maps }),
+        ADM.gbGrade({ ico: "💬", txt: "Quero falar", act: "fluxo-modal-falar", id: r.id, motivo })
+      ].join("");
+      return `<tr>${ADM.codNome({ cod: r.id, nome: r.comprador, detalhe: r.imovel })}
+        ${UI.cel(r.dia)}${UI.cel(r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
+        <td class="acoes">${acoes}</td></tr>`;
+    });
+    return comum().topo("ADM · Grid P2 · Pedidos de visita") + comum().barra() + `<main class="conteudo">${ADM.grade({
+      titulo: "GRID P2 · Pedidos de visita",
+      desc: `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. O proprietário só recebe o pedido após a autorização do captador.`,
+      gpadT: "PEDIDOS DE VISITA · " + FD.GRIDS.P2.para,
+      colunas: ["Visita", "Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Ações"],
+      linhas
+    })}</main>`;
+  };
+
+  P.telaCorretor = function telaCorretor(id) {
+    const r = API.achar(id);
+    if (!r) return comum().topo("Visita não encontrada") + comum().barra() + '<main class="conteudo"><div class="card"><p>Visita não encontrada.</p></div></main>';
+    const a = window.FluxoApp;
+    const V = window.ValidacaoVisitas;
+    const pode = a.perfil === "corretor";
+    const motivo = pode ? "" : "Somente o corretor captador opera a visita (Regra 1).";
+    const modais = ["maps", "falar", "recusado", "resultado", "similares"];
+
+    const motivoEtapa = (b) => {
+      const s = r.status;
+      if (b.acao === "confirmar" && s >= 2) return "Dia e hora já confirmados (status 02).";
+      if (b.acao === "autorizar" && s >= 4) return "Proprietário já autorizado (status 04).";
+      if (b.acao === "credito" && r.analiseCredito) return "Link de análise rápida já enviado.";
+      if (b.acao === "maps" && r.maps) return "Localização já enviada.";
+      if (b.acao === "confirmado" && s >= 8) return "Visita já confirmada (status 08).";
+      if (b.acao === "recusado" && s >= 9) return "Visita já cancelada (status 09).";
+      if (b.acao === "resultado" && ![8, 10].includes(s)) return "O relatório é liberado depois da visita.";
+      return "";
+    };
+    const botoes = FD.BOTOES_CORRETOR.map(b => {
+      const act = modais.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
+      const bloq = motivo || motivoEtapa(b);
+      return `<button type="button" class="btn ${b.acao === "confirmar" ? "azul" : "contorno"} w100"
+          data-act="${bloq ? "g-bloq" : act}" data-acao="${act}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}">${b.icone} ${esc(b.nome)}</button>`;
+    }).join("");
+
+    const st = FD.status(r.status);
+    if (a.formStateVisitaId !== r.id) {
+      a.formStateVisita = {
+        perfil: a.formState.perfil,
+        dia: r.dia, hora: r.hora, pessoas: String(r.pessoas), acompanhantes: r.acompanhantes || "",
+        motivo: r.motivo, credito: r.credito, venderAntes: r.venderAntes || "Não",
+        maps: r.maps ? "Sim" : "Não", observacao: r.observacao || ""
+      };
+      a.formStateVisitaId = r.id;
+    }
+    const campo = key => {
+      const f = V.CAMPOS_PEDIDO.find(x => x.id === key);
+      return f ? C.html(f, a.formStateVisita, a.erros) : "";
+    };
+    const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
+    const recusa = r.recusaMotivo ? `<div class="card"><div class="sec-t">RECUSA DO PROPRIETÁRIO · GRID 2-N</div>
+        <p class="mp">${esc(r.recusaMotivo)}</p>
+        <button type="button" class="btn verm-cont" data-act="fluxo-modal-recusado" data-id="${esc(r.id)}">🚫 RECUSADO · CANCELAR COM MOTIVO</button></div>` : "";
+    const relatorio = r.relatorio ? `<div class="card"><div class="sec-t">RESULTADO CORRETOR · C07</div><div class="campos">
+        ${[["Nota do imóvel", r.relatorio.nota], ["Interesse", r.relatorio.interesse], ["Preço", r.relatorio.preco], ["Decisor presente", r.relatorio.decisor], ["Limpeza", r.relatorio.limpeza]]
+          .map(([l, v]) => `<div class="campo"><span class="rot">${esc(l)}</span><span>${esc(v ?? "—")}</span></div>`).join("")}
+      </div></div>` : "";
+
+    return comum().topo("C02 · Tela de visitação do corretor") + comum().barra() + `<main class="conteudo">
+      <div class="fc-comparacao">
+        <div class="card">
+          <div class="sec-t">VISITAÇÃO · CORRETOR</div>
+          ${botoes}
+        </div>
+        <div>
+          <div class="card">
+            <div class="form-top"><h2>🏠 VISITAÇÃO · ÁREA DE SERVIÇO DO CORRETOR</h2></div>
+            <p class="mp">Cadastro de visitação enviado pelo comprador · operar pelos botões da esquerda</p>
+            <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b> · atualiza sozinho a cada passo do fluxo</div>
+            <div class="duo">
+              <div class="card">
+                <div class="sec-t">PEDIDO DE VISITA</div>
+                <div class="campos">
+                  <div class="campo"><span class="rot">Visita</span><span class="cod">${esc(r.id)}</span></div>
+                  <div class="campo"><span class="rot">Nome do comprador</span><span>${esc(r.comprador)}</span></div>
+                  <div class="campo"><span class="rot">Código do imóvel</span><span class="cod">${esc(r.imovel)}</span></div>
+                  ${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}
+                </div>
+                <div class="sec-t">MOTIVO DA VISITAÇÃO</div>
+                ${campo("motivo")}
+              </div>
+              <div class="card">
+                <div class="sec-t">CRÉDITO</div>
+                ${campo("credito")}${campo("venderAntes")}
+                <div class="sec-t">Localização</div>
+                ${campo("maps")}
+                <div class="sec-t">OBSERVAÇÃO</div>
+                ${campo("observacao")}
+              </div>
+            </div>
+            <div class="rodape">
+              <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}">📨 ENVIAR PARA COMPRADOR</button>
+            </div>
+          </div>
+          ${recusa}${relatorio}
+          <div class="card"><div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul></div>
+        </div>
+      </div>
+    </main>`;
+  };
+})();

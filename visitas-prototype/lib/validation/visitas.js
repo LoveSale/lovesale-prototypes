@@ -28,7 +28,7 @@
     { id: "interesse", l: "26. Interesse agora", tipo: "chips", opcoes: ["fazer proposta", "visitar de novo", "ver outros parecidos", "não tenho interesse nesse imóvel"], req: true },
     { id: "preco", l: "27. O preço está", tipo: "chips", opcoes: ["abaixo do mercado", "justo para o mercado", "acima do mercado"], req: true },
     { id: "sugestaoPreco", l: "28. Sugestão do corretor para o preço", tipo: "area", linhas: 2 },
-    { id: "decisor", l: "29. A pessoa que decide esteve na visita?", tipo: "bool" },
+    { id: "decisor", l: "29. A pessoa que decide esteve na visita?", tipo: "bool", req: true },
     { id: "limpeza", l: "30. Limpeza e boa aparência", tipo: "chips", opcoes: NOTAS, req: true },
     { id: "objeto", l: "31. Objeto quebrado para comunicar", tipo: "area", linhas: 2 }
   ];
