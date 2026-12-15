@@ -1,7 +1,7 @@
 /* Lojas Comerciais · telas, montadas só com peças do Design Kit (LS.ui, LS.campos, cartas de mensagem e grade padrão).
    Quem usa: o corretor captador (capta lojas em 10 cadastros), o vendedor (link dos cadastros 1-2-3), o proprietário
    (confirmação COD 15 pelo zap) e a ADM interna (11 grades). As regras ficam em lib/api/lojas.js.
-   Rotas: #/ · #/imovel/<LJ-0000>/<cadastro|final|locacao> · #/vendedor/<token> · #/confirmacao/<id> · #/mensagens
+   Rotas: #/ (Minhas captações) · #/nova · #/imovel/<LJ-0000>/<cadastro|final|locacao> · #/vendedor/<token> · #/confirmacao/<id> · #/mensagens
           #/adm/<1 a 11> · #/adm/mensagens */
 (() => {
   'use strict';
@@ -220,8 +220,10 @@
 
   // ---------- cabeçalhos e moldura ----------
   const msgsCorretor = () => API.mensagens().filter(m => m.para === 'corretor');
-  // Cada visão volta para o próprio acesso: corretor → Área de trabalho; ADM → setor Captação de imóveis.
-  function topoCorretor(titulo, trilha, ativa = '') {
+  // Cada visão volta para o próprio acesso: nova captação → Captar Imóvel; corretor → Área de trabalho; ADM → setor Captação de imóveis.
+  const CAPTAR = LS.raiz + 'app/captar-imovel/index.html';
+  const VOLTAR_AREA = { voltar: LS.raiz + 'app/area-trabalho/index.html', rotuloVoltar: 'Área de trabalho' };
+  function topoCorretor(titulo, trilha, ativa = '', volta = VOLTAR_AREA) {
     const naoLidas = msgsCorretor().filter(m => !m.lida).length;
     const conta = UI.menuConta({
       nome: D.CORRETOR,
@@ -233,7 +235,7 @@
         { act: 'ir', extra: 'data-v="adm/1"', icone: 'cadastrados', rotulo: 'Visão da ADM interna (prévia)' }
       ]
     });
-    return UI.topo({ titulo, trilha, conta, voltar: LS.raiz + 'app/area-trabalho/index.html', rotuloVoltar: 'Área de trabalho' });
+    return UI.topo({ titulo, trilha, conta, ...volta });
   }
   const pagina = (cabecalho, miolo) => '<div class="principal cheia">' + cabecalho + miolo + '</div>';
   const colMain = html => '<main class="conteudo"><div class="col-main conteudo-centro">' + html + '</div></main>';
@@ -340,7 +342,7 @@
   }
   function telaInicio() {
     const avisos = msgsCorretor().slice(0, 6);
-    return pagina(topoCorretor('Lojas Comerciais · Captação', 'Área de trabalho · Lojas comerciais', 'inicio'), colMain(
+    return pagina(topoCorretor('Minhas captações', 'Área de trabalho · Lojas comerciais', 'inicio'), colMain(
       '<div class="card hero"><div><div class="kicker">MÓDULO LOJAS COMERCIAIS · CAPTAÇÃO</div><h2>Olá, ' + esc(LS.primeiroNome(D.CORRETOR)) +
       '!</h2><p>Você está como <b>' + esc(D.CORRETOR) + '</b> (corretor captador de demonstração). Capte uma loja térrea (de rua) ou de ' +
       'shopping em 10 cadastros: os cadastros 1, 2 e 3 garantem sua exclusividade e, depois deles, você tem 72 horas para completar 100%.</p>' +
@@ -355,14 +357,19 @@
       '<p class="dica">Cadastros do módulo: ' + D.etapas.map((e, i) => (i + 1) + '. ' + esc(e.titulo) + (e.obrigatoria ? ' *' : '')).join(' · ') + '</p>'
     ));
   }
-  LS.acao('lj-nova', () => carta(1, null, [
-    ['ENTENDI · INICIAR CADASTRO', () => {
-      const loja = API.acoes.criar();
-      if (!loja) return LS.toast('Não foi possível criar a captação neste navegador.');
-      LS.ir(rota(loja.id, 'inicial'));
-    }],
-    ['Agora não', () => {}, true]
-  ]));
+  function iniciarCaptacao() {
+    const loja = API.acoes.criar();
+    if (!loja) return LS.toast('Não foi possível criar a captação neste navegador.');
+    LS.ir(rota(loja.id, 'inicial'));
+  }
+  LS.acao('lj-nova', () => carta(1, null, [['ENTENDI · INICIAR CADASTRO', iniciarCaptacao], ['Agora não', () => {}, true]]));
+  // Entrada pela Home › Captar Imóvel › Lojas comerciais: a COD 1 abre na página e a captação só é criada no "Entendi".
+  function telaNova() {
+    const botoes = [['ENTENDI · INICIAR CADASTRO', iniciarCaptacao], ['Agora não', () => { location.href = CAPTAR; }, true]];
+    mem.pagina = botoes.map(b => b[1]);
+    return pagina(topoCorretor('Nova captação', 'Captar Imóvel · Lojas comerciais', '', { voltar: CAPTAR, rotuloVoltar: 'Captar Imóvel' }),
+      colMain('<div class="lj-carta-pagina">' + cartaHTML(1, API.valoresMensagem(null), { botoes, act: 'lj-carta-pagina' }) + '</div>'));
+  }
   LS.acao('lj-abrir', el => {
     const loja = API.obter(el.dataset.id);
     if (loja) LS.ir(proximaTela(loja));
@@ -1381,7 +1388,8 @@
       const n = Math.min(11, Math.max(1, +p[1] || 1));
       return ['adm-' + n, 'ADM · Grid ' + n, telaAdm(n)];
     }
-    return ['inicio', 'Lojas Comerciais', telaInicio()];
+    if (p[0] === 'nova') return ['nova', 'Nova captação', telaNova()];
+    return ['inicio', 'Minhas captações', telaInicio()];
   }
 
   // ---------- dados fictícios para "Preencher essa parte" ----------

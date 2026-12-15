@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- Captar Imóvel (menu lateral da Home): escolha do tipo de imóvel. Só Lojas comerciais já tem cadastro. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1A3A8F" />
+    <title>Captar Imóvel · Love Sale</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="../../public/assets/icone-aba.png" />
+    <link rel="apple-touch-icon" href="../../public/assets/icone-aba.png" />
+    <link rel="stylesheet" href="../../styles/kit/kit.css" />
+    <link rel="stylesheet" href="../../styles/home/captar-imovel.css" />
+    <link rel="stylesheet" href="../../prototipo/testes.css" />
+    <script src="../../lib/modulos.js" defer></script>
+    <script src="../../lib/kit/ls-base.js" defer></script>
+    <script src="../../lib/kit/ls-cadastro.js" defer></script>
+    <script src="../../components/site/topo-publico.js" defer></script>
+    <script src="../../components/home/area-trabalho.js" defer></script>
+    <script src="../../prototipo/versoes-testes.js" defer></script>
+    <script src="../../prototipo/dados-testes.js" defer></script>
+    <script src="../../prototipo/sincronia-testes.js" defer></script>
+    <script src="../../prototipo/edicao-testes.js" defer></script>
+    <script src="../../prototipo/botao-testes.js" defer></script>
+  </head>
+  <body data-testes="captar-imovel">
+    <div
+      data-topo-publico
+      data-titulo="Captar Imóvel"
+      data-trilha="Rede Love Sale · Captação de imóveis"
+      data-voltar="../../index.html"
+      data-rotulo-voltar="Início"
+    ></div>
+
+    <main class="site captar-conteudo">
+      <section class="card captar-cartao" aria-labelledby="captar-titulo">
+        <p class="kicker">CAPTAÇÃO DE IMÓVEIS</p>
+        <h1 id="captar-titulo">Que tipo de imóvel você quer captar?</h1>
+        <p class="captar-dica">Escolha o tipo para iniciar o cadastro.</p>
+        <ul class="captar-tipos">
+          <li>
+            <button class="captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de casas">
+              <span class="captar-bola" aria-hidden="true">🏡</span>
+              <strong>Casas</strong>
+              <small>Em breve</small>
+            </button>
+          </li>
+          <li>
+            <button class="captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de apartamentos">
+              <span class="captar-bola" aria-hidden="true">🏢</span>
+              <strong>Apartamentos</strong>
+              <small>Em breve</small>
+            </button>
+          </li>
+          <li>
+            <a class="captar-tipo" href="../dashboard/lojas/index.html#/nova">
+              <span class="captar-bola" aria-hidden="true">🏬</span>
+              <strong>Lojas comerciais</strong>
+              <small>Iniciar cadastro</small>
+            </a>
+          </li>
+          <li>
+            <button class="captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de galpões">
+              <span class="captar-bola" aria-hidden="true">🏭</span>
+              <strong>Galpões</strong>
+              <small>Em breve</small>
+            </button>
+          </li>
+          <li>
+            <button class="captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de salas comerciais">
+              <span class="captar-bola" aria-hidden="true">💼</span>
+              <strong>Salas comerciais</strong>
+              <small>Em breve</small>
+            </button>
+          </li>
+          <li>
+            <button class="captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de terrenos">
+              <span class="captar-bola" aria-hidden="true">🌳</span>
+              <strong>Terrenos</strong>
+              <small>Em breve</small>
+            </button>
+          </li>
+          <li>
+            <button class="captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de sítios e chácaras">
+              <span class="captar-bola" aria-hidden="true">🚜</span>
+              <strong>Sítios e chácaras</strong>
+              <small>Em breve</small>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </main>
+    <div id="modal" hidden></div>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

@@ -37,7 +37,7 @@ test('todas as telas abrem sem "undefined" e usam as peças do Design Kit', t =>
   const { api, abrir, D } = modulo(t);
   const loja = api.obter('LJ-0101');
   const rotas = [
-    '', 'mensagens', 'adm/mensagens',
+    '', 'nova', 'mensagens', 'adm/mensagens',
     ...Array.from({ length: 11 }, (_, i) => 'adm/' + (i + 1)),
     ...D.etapas.map(e => 'imovel/LJ-0101/' + e.slug),
     'imovel/LJ-0101/final', 'imovel/LJ-0095/locacao', 'imovel/LJ-0095/final', 'imovel/LJ-9999/inicial',
@@ -333,10 +333,17 @@ test('botão Testes: aparece em Lojas, registra por tela e a página de testes e
   }
 });
 
-test('acesso: cards na ADM e na Área de trabalho abrem Lojas, cada visão volta para o seu e a Home não tem link', t => {
+test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mostra Minhas captações e a ADM abre as grades', t => {
   const raiz = path.resolve(__dirname, '..');
   const home = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8')).window.document;
-  assert.equal(home.querySelector('a[href*="lojas"]'), null);
+  const menu = [...home.querySelectorAll('.landing-nav .nav-link')].map(a => [a.textContent.trim(), a.getAttribute('href')]);
+  assert.ok(!menu.some(([nome]) => nome === 'Vender'));
+  assert.equal(new Map(menu).get('Captar Imóvel'), 'app/captar-imovel/index.html');
+  const captar = new JSDOM(fs.readFileSync(path.join(raiz, 'app/captar-imovel/index.html'), 'utf8'), { url: 'http://localhost/app/captar-imovel/index.html' });
+  const tipos = [...captar.window.document.querySelectorAll('.captar-tipo')];
+  assert.deepEqual(tipos.filter(x => x.href).map(x => [x.querySelector('strong').textContent, x.href]),
+    [['Lojas comerciais', 'http://localhost/app/dashboard/lojas/index.html#/nova']]);
+  assert.ok(tipos.filter(x => !x.href).every(x => x.dataset.act === 'area-em-breve' && /Em breve/.test(x.textContent)));
 
   const html = fs.readFileSync(path.join(raiz, 'dashboard-adm/index.html'), 'utf8');
   const dom = new JSDOM(html, { url: 'http://localhost/dashboard-adm/index.html', runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
@@ -356,8 +363,9 @@ test('acesso: cards na ADM e na Área de trabalho abrem Lojas, cada visão volta
   const area = new JSDOM(fs.readFileSync(path.join(raiz, 'app/area-trabalho/index.html'), 'utf8'), { url: 'http://localhost/app/area-trabalho/index.html' });
   const card = area.window.document.querySelector('[aria-labelledby="area-captacao"] .area-card');
   assert.equal(card.href, 'http://localhost/app/dashboard/lojas/index.html', 'abre na visão do corretor');
+  assert.match(card.textContent, /Minhas captações/);
 
-  const { abrir, w } = modulo(t);
+  const { abrir, api, w } = modulo(t);
   const voltar = rota => {
     abrir(rota);
     return w.document.querySelector('.topo-voltar').href;
@@ -368,4 +376,11 @@ test('acesso: cards na ADM e na Área de trabalho abrem Lojas, cada visão volta
   for (const rota of ['adm/1', 'adm/mensagens']) {
     assert.equal(voltar(rota), w.LS.raiz + 'dashboard-adm/index.html#/setor/captacao-de-imoveis', rota);
   }
+
+  const total = api.lista().length;
+  assert.equal(voltar('nova'), w.LS.raiz + 'app/captar-imovel/index.html');
+  assert.equal(api.lista().length, total, 'abrir a tela não cria captação');
+  w.document.querySelector('#app [data-act="lj-carta-pagina"][data-i="0"]').click();
+  assert.equal(api.lista().length, total + 1);
+  assert.equal(w.location.hash, '#/imovel/' + api.lista()[0].id + '/inicial');
 });

@@ -9,6 +9,7 @@
     home: { nome: 'Home', caminho: 'index.html' },
     'sobre-nos': { nome: 'Sobre Nós', caminho: 'app/sobre-nos/index.html' },
     'termos-aceitacao': { nome: 'Termos de aceitação', caminho: 'app/kit/termos-aceitacao.html' },
+    'captar-imovel': { nome: 'Captar Imóvel', caminho: 'app/captar-imovel/index.html' },
     'area-trabalho': { nome: 'Área de trabalho', caminho: 'app/area-trabalho/index.html' },
     login: { nome: 'Login', caminho: 'app/login/index.html' },
     adm: { nome: 'Dashboard ADM', caminho: 'dashboard-adm/index.html', rotas: true },

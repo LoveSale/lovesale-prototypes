@@ -24,7 +24,8 @@ index.html                  Home (ponto de entrada)
 app/
   login/                    Login do portal
   sobre-nos/                Sobre Nós
-  area-trabalho/            Rotina pessoal e atalhos para os setores da ADM
+  captar-imovel/            Escolha do tipo de imóvel para captar (entrada do cadastro de Lojas Comerciais)
+  area-trabalho/            Rotina pessoal, Minhas captações e atalhos para os setores da ADM
   dashboard/<modulo>/       Página do usuário de cada cadastro
   kit/                      Design Kit, Termos de aceitação, guia rápido e amostra da Home
 components/
