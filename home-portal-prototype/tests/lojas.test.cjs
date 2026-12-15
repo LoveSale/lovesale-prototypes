@@ -333,7 +333,7 @@ test('botão Testes: aparece em Lojas, registra por tela e a página de testes e
   }
 });
 
-test('acesso: card em ADM › Captação de imóveis abre Lojas, o Voltar leva de volta e a Home não tem link', t => {
+test('acesso: cards na ADM e na Área de trabalho abrem Lojas, cada visão volta para o seu e a Home não tem link', t => {
   const raiz = path.resolve(__dirname, '..');
   const home = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8')).window.document;
   assert.equal(home.querySelector('a[href*="lojas"]'), null);
@@ -353,9 +353,19 @@ test('acesso: card em ADM › Captação de imóveis abre Lojas, o Voltar leva d
   assert.equal(cards[0].dataset.act, 'ir-link');
   assert.equal(cards[0].dataset.href, adm.LS.raiz + 'app/dashboard/lojas/index.html#/adm/1');
 
+  const area = new JSDOM(fs.readFileSync(path.join(raiz, 'app/area-trabalho/index.html'), 'utf8'), { url: 'http://localhost/app/area-trabalho/index.html' });
+  const card = area.window.document.querySelector('[aria-labelledby="area-captacao"] .area-card');
+  assert.equal(card.href, 'http://localhost/app/dashboard/lojas/index.html', 'abre na visão do corretor');
+
   const { abrir, w } = modulo(t);
-  for (const rota of ['', 'mensagens', 'imovel/LJ-0101/inicial', 'imovel/LJ-0101/final', 'adm/1']) {
+  const voltar = rota => {
     abrir(rota);
-    assert.equal(w.document.querySelector('.topo-voltar').href, w.LS.raiz + 'dashboard-adm/index.html#/setor/captacao-de-imoveis', rota);
+    return w.document.querySelector('.topo-voltar').href;
+  };
+  for (const rota of ['', 'mensagens', 'imovel/LJ-0101/inicial', 'imovel/LJ-0101/final']) {
+    assert.equal(voltar(rota), w.LS.raiz + 'app/area-trabalho/index.html', rota);
+  }
+  for (const rota of ['adm/1', 'adm/mensagens']) {
+    assert.equal(voltar(rota), w.LS.raiz + 'dashboard-adm/index.html#/setor/captacao-de-imoveis', rota);
   }
 });
