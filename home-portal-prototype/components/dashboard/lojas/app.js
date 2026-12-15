@@ -327,7 +327,7 @@
     return pagina(topoCorretor('Lojas Comerciais · Captação', 'Área de trabalho · Lojas comerciais', 'inicio'), colMain(
       '<div class="card hero"><div><div class="kicker">MÓDULO LOJAS COMERCIAIS · CAPTAÇÃO</div><h2>Olá, ' + esc(LS.primeiroNome(D.CORRETOR)) +
       '!</h2><p>Você está como <b>' + esc(D.CORRETOR) + '</b> (corretor captador de demonstração). Capte uma loja térrea (de rua) ou de ' +
-      'shopping em 10 cadastros: os cadastros 1, 2, 3 e 4 garantem sua exclusividade e, depois deles, você tem 72 horas para completar 100%.</p>' +
+      'shopping em 10 cadastros: os cadastros 1, 2 e 3 garantem sua exclusividade e, depois deles, você tem 72 horas para completar 100%.</p>' +
       '<div class="lj-ferramentas">' + botao('➕ CADASTRAR NOVA LOJA CAPTADA', 'lj-nova', { cls: 'verm grande' }) +
       botao('Visão da ADM interna (prévia)', 'ir', { v: 'adm/1' }) + '</div></div></div>' +
       (avisos.length
@@ -762,12 +762,14 @@
     mem.editando = '';
     mem.fotoProblemas = [];
     F = null;
+    LS.render(); // se a mensagem for fechada no ✕, a tela atrás já mostra o cadastro salvo
     seguir(slug, r.loja, true, r.novasConfirmacoes);
   });
   function seguir(slug, loja, salvou, novas = 0) {
     const c = loja.id;
     const prox = D.etapas[ETAPA[slug].i + 1]?.slug;
     const ir = s => LS.ir(rota(c, s));
+    const semExclusividade = API.obrigatoriasCompletas(loja) && !loja.exclusividade; // cadastros 1, 2 e 3 salvos, falta a COD 5
     if (!salvou) {
       if (slug === 'certidoes') ir(loja.finalizadoEm ? 'final' : 'certidoes');
       else if (prox) ir(prox);
@@ -778,10 +780,13 @@
         return carta(14, loja, [['ENTENDI · CONTINUAR PARA O CADASTRO 2', () => ir('proprietarios')]]);
       case 'proprietarios':
         if (novas) LS.toast('Simulação: mensagem COD 15 enviada ao zap de ' + novas + ' proprietário(s). Responda pela ADM (grid 11).');
-        return carta(2, loja, [['ENTENDI · CONTINUAR PARA O CADASTRO 3', () => ir('especificacoes')]]);
+        // com o link do vendedor, o cadastro 3 pode já estar salvo: nesse caso falta só a exclusividade
+        return carta(2, loja, [semExclusividade
+          ? ['ENTENDI · DEFINIR EXCLUSIVIDADE', () => cod5(loja)]
+          : ['ENTENDI · CONTINUAR PARA O CADASTRO 3', () => ir('especificacoes')]]);
+      case 'especificacoes':
       case 'chaves':
-        if (API.obrigatoriasCompletas(loja) && !loja.exclusividade) return cod5(loja);
-        return ir('documentacao');
+        return semExclusividade ? cod5(loja) : ir(prox);
       case 'documentacao':
         return carta(7, loja, [['ENTENDI · PREENCHER CADASTRO FINANCEIRO', () => ir('financeiro')]]);
       case 'fotos':
@@ -816,7 +821,9 @@
       if (!depois) return LS.toast('Não foi possível salvar neste navegador.');
       LS.render();
       LS.toast('Exclusividade confirmada. Faltam ' + API.horasRestantes(depois) + ' h para completar 100% do cadastro.');
-      carta(16, depois, [['ENTENDI · CONTINUAR PARA O CADASTRO 5', () => LS.ir(rota(loja.id, 'documentacao'))]]);
+      const destino = proximaTela(depois);
+      const etapa = ETAPA[destino.split('/').pop()];
+      carta(16, depois, [['ENTENDI · ' + (etapa ? 'CONTINUAR PARA O CADASTRO ' + (etapa.i + 1) : 'VER TELA FINAL'), () => LS.ir(destino)]]);
     }, false, true]], { extra });
   }
   LS.acao('lj-cod5', () => {

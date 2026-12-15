@@ -80,8 +80,8 @@ test('captação nova: cadastros obrigatórios em ordem, prazo de 72 h e exclusi
   assert.equal(api.situacaoPrazo(api.obter(loja.id)), 'NO_PRAZO');
   assert.equal(api.horasRestantes(api.obter(loja.id)), 72);
 
-  api.acoes.salvar(loja.id, 'chaves', { local: 'Corretor captador' });
-  assert.ok(api.obrigatoriasCompletas(api.obter(loja.id)));
+  assert.deepEqual([...D.OBRIGATORIAS], ['inicial', 'proprietarios', 'especificacoes'], 'exclusividade pede só os cadastros 1, 2 e 3');
+  assert.ok(api.obrigatoriasCompletas(api.obter(loja.id)), 'sem precisar do cadastro 4');
   const ex = api.acoes.confirmarExclusividade(loja.id, { tipo: 'EQUIPE', dias: 15 });
   assert.equal(api.situacaoRede(ex).tipo, 'SO_EQUIPE');
   assert.ok(api.termoAceito(ex, 1) && api.termoAceito(ex, 2), 'termos 1 e 2 aceitos na COD 5');
@@ -131,4 +131,29 @@ test('o rascunho guarda o que foi digitado e "Reiniciar" descarta só o rascunho
   w.LS.app.reiniciar();
   assert.ok(!('LJ-0101:inicial' in api.st.ler('rascunhos', {})));
   assert.ok(api.obter('LJ-0101').etapasSalvas.includes('inicial'), 'o cadastro salvo continua');
+});
+
+test('COD 1 pede os cadastros 1, 2 e 3; salvar o 3 abre a COD 5 e a COD 16 leva ao cadastro 4', t => {
+  const { api, abrir, D, w } = modulo(t);
+  assert.match(D.MENSAGENS[1].linhas[0], /cadastros 1, 2 e 3 para conseguir exclusividade/);
+  const doc = w.document;
+  const clicar = sel => doc.querySelector(sel).click();
+  const cod = () => doc.querySelector('#modal:not([hidden]) .lsm-cod b')?.textContent;
+  const loja = api.acoes.criar();
+  for (const [slug, esperado] of [['inicial', '0014'], ['proprietarios', '0002'], ['especificacoes', '0005']]) {
+    abrir('imovel/' + loja.id + '/' + slug);
+    w.LS.app.preencher();
+    clicar('[data-act="lj-salvar"]');
+    assert.equal(cod(), esperado, 'mensagem depois de ' + slug);
+    if (slug !== 'especificacoes') w.LS.fecharModal();
+  }
+  const confirmar = doc.querySelector('#modal .lsm-carta-btn');
+  assert.ok(confirmar.disabled, 'CONFIRMAR espera a escolha e os dois termos');
+  for (const sel of ['input[value="15"]', 'input[name="termo1"]', 'input[name="termo2"]']) clicar('#modal ' + sel);
+  assert.ok(!confirmar.disabled);
+  confirmar.click();
+  assert.equal(cod(), '0016');
+  assert.match(doc.querySelector('#modal .lsm-carta-btn').textContent, /CADASTRO 4/);
+  assert.equal(api.obter(loja.id).exclusividade.dias, 15);
+  assert.ok(!api.salva(api.obter(loja.id), 'chaves'));
 });

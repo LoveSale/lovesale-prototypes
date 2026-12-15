@@ -181,9 +181,9 @@
       ]
     },
     {
-      slug: 'chaves', nome: 'Chaves', titulo: 'Local das chaves', sub: 'Onde ficam as chaves do imóvel', obrigatoria: true,
+      slug: 'chaves', nome: 'Chaves', titulo: 'Local das chaves', sub: 'Onde ficam as chaves do imóvel', obrigatoria: false,
       secoes: [sec('PARTE 1 · CHAVES E VISITAÇÃO', 'Quem guarda as chaves e como é a visita.', [
-        f('local', '76. Local das chaves', 'chips', { span: 3, opcoes: OPCOES.chaves }),
+        op('local', '76. Local das chaves', 'chips', { span: 3, opcoes: OPCOES.chaves }),
         op('detalhes', '77. Mais detalhes sobre chaves e visitação', 'area', { span: 3, linhas: 4 }),
         op('senha_box', '79. Senha do box (não obrigatório)', 'senha', {
           ph: '🔒 Campo protegido', dica: 'Só aparece para o corretor com visita marcada · a senha não é obrigatória'
@@ -268,7 +268,7 @@
   const AO_VENDEDOR = 'Proprietário do imóvel (vendedor)';
   const MENSAGENS = {
     1: m('Cadastro para um novo imóvel captado', DE_ADM, AO_CORRETOR, [
-      '1… Faça pelo menos os cadastros 1, 2, 3 e 4 para conseguir exclusividade.',
+      '1… Faça pelo menos os cadastros 1, 2 e 3 para conseguir exclusividade.',
       '2… Você pode enviar o cadastro do imóvel para o vendedor preencher, economizando muito tempo.',
       '3… Você terá 72 horas para completar o cadastro definitivo.',
       'A rede agradece seu novo imóvel.'
@@ -289,7 +289,7 @@
       '2. Faça isso ao longo do processo de vendas.'
     ], ['CONTINUAR PARA O CADASTRO 9', 'FAZER DEPOIS · FINALIZAR AGORA'], { quando: 'Antes do cadastro 9' }),
     5: m('Você pode manter esse imóvel por um período somente com sua equipe', DE_ADM, AO_CORRETOR,
-      ['Quero manter o imóvel somente para minha equipe por:'], ['CONFIRMAR'], { quando: 'Logo depois do cadastro 4' }),
+      ['Quero manter o imóvel somente para minha equipe por:'], ['CONFIRMAR'], { quando: 'Logo depois do cadastro 3' }),
     6: m('Venda exclusiva – você ganha sempre!', DE_ADM, AO_CORRETOR, [
       'Para conseguir que seu imóvel obtenha o status de exclusivo na rede:',
       '1. Precisa fazer os cadastros 1 - 2 - 3 imediatamente e colocar o imóvel na rede.',
@@ -344,7 +344,7 @@
       'Imóvel: [endereço completo do imóvel].'
     ], ['ENVIAR MINHA RESPOSTA'], { quando: 'Ao salvar o cadastro 2 · vai ao zap de cada proprietário', assinatura: 'Att. Equipe Love Sale.' }),
     16: m('Seu prazo está correndo!', DE_ADM, AO_CORRETOR, ['Faltam [horas] horas para completar 100% do cadastro deste imóvel.'],
-      ['ENTENDI · CONTINUAR PARA O CADASTRO 5'], { quando: 'Depois de confirmar a COD 5', assinatura: 'Equipe Love Sale.' })
+      ['ENTENDI · CONTINUAR PARA O CADASTRO 4'], { quando: 'Depois de confirmar a COD 5', assinatura: 'Equipe Love Sale.' })
   };
   const ORDEM_MENSAGENS = [1, 14, 15, 2, 5, 16, 7, 8, 4, 3, 6, 9, 10, 11, 12, 13];
 
@@ -373,9 +373,9 @@
       'Captar uma loja térrea (de rua) ou de shopping em 10 cadastros e garantir a exclusividade do corretor captador na rede.'
     ] },
     { titulo: 'Regras do módulo em resumo', itens: [
-      'Os cadastros 1, 2, 3 e 4 são obrigatórios (*) e garantem a exclusividade.',
+      'Os cadastros 1, 2 e 3 são obrigatórios (*) e garantem a exclusividade.',
       'Ao terminar o cadastro 3 começa o prazo de 72 horas para completar 100% do cadastro.',
-      'Depois do cadastro 4, a mensagem COD 5 pergunta se o imóvel fica só com a equipe (5 a 45 dias) ou vai para toda a rede.',
+      'Depois do cadastro 3, a mensagem COD 5 pergunta se o imóvel fica só com a equipe (5 a 45 dias) ou vai para toda a rede.',
       'O proprietário pode preencher os cadastros 1 - 2 - 3 pelo link 📲 (COD 9) e confirma a venda pelo zap (COD 15).',
       'Se um proprietário responder "Não sou proprietário", a exclusividade trava até a ADM verificar.',
       'Os botões de SPC, contrato e anúncios liberam depois de ENVIAR CADASTRO DO IMÓVEL.'
