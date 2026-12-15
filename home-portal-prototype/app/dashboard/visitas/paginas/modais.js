@@ -99,7 +99,7 @@
     if (tipo === "similares") {
       return {
         titulo: "🏘️ IMÓVEIS SIMILARES · GRID 11",
-        corpo: `<p class="mp">${FD.html(FD.MENSAGENS.V13.texto, dados)}</p><div class="aviso">Mesmos quartos, mesma cidade e preço até 20% acima ou abaixo.</div>`,
+        corpo: `<p class="mp">${FD.html(FD.MENSAGENS.V13.texto, dados)}</p>`,
         botoes: [
           { txt: "Cancelar", cls: "contorno" },
           { txt: "📨 ENVIAR AO COMPRADOR + V15", cls: "azul", fn: () => {

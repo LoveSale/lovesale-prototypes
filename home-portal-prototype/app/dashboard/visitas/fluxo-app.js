@@ -81,7 +81,6 @@
           };
       const m = FD.mensagem(codigo, dados);
       if (!m) return;
-      const termo = codigo === "V09" ? '<div class="aviso">Termo 4 · ' + LS.esc(FD.TERMOS[3].texto) + "</div>" : "";
       // Botões 22/23/24 da V15: respostas que alimentam o grid 11-Q.
       const acoesV15 = codigo === "V15" && id ? {
         "Sim, tenho imóvel compatível na rede Love · vou enviar": { act: "fluxo-v15-enviar", id },
@@ -90,7 +89,7 @@
       } : {};
       LS.modal({
         titulo: "✅ " + m.titulo.replace(" (na tela)", ""),
-        corpo: '<p class="mp">' + FD.html(FD.MENSAGENS[codigo].texto, dados, acoesV15) + "</p>" + termo,
+        corpo: '<p class="mp">' + FD.html(FD.MENSAGENS[codigo].texto, dados, acoesV15) + "</p>",
         botoes: [{ txt: "OK", cls: "azul", fn: depois }],
       });
     },

@@ -90,7 +90,7 @@
           .map(([l, v]) => `<div class="campo"><span class="rot">${esc(l)}</span><span>${esc(v ?? "—")}</span></div>`).join("")}
       </div></div>` : "";
 
-    return comum().topo("C02 · Tela de visitação do corretor") + comum().barra() + `<main class="conteudo">
+    return comum().topo("C02 · Tela de visitação do corretor", undefined, true) + comum().barra() + `<main class="conteudo">
       <div class="fc-comparacao">
         <div class="card">
           <div class="sec-t">VISITAÇÃO · CORRETOR</div>
@@ -123,6 +123,7 @@
               </div>
             </div>
             <div class="rodape">
+              <a class="btn contorno" href="${esc(LS.raiz)}index.html">◀ VOLTAR</a>
               <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}">📨 ENVIAR PARA COMPRADOR</button>
             </div>
           </div>

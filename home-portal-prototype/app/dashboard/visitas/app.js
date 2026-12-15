@@ -28,9 +28,16 @@
     return "comprador";
   }
 
-  function topo(titulo, trilha) {
-    // Voltar segue o padrão do kit: rótulo "Voltar" e destino LS.raiz + index.html.
-    return UI.topo({ titulo, trilha: trilha || "Rede Love Sale · Visitas", tutorial: true });
+  // `semVoltar` esconde o "Voltar" do cabeçalho nos cadastros que já têm o botão
+  // na parte de baixo (C01/C02), como mostra o PDF. Quando aparece, segue o padrão
+  // do kit: rótulo "Voltar" e destino LS.raiz + index.html.
+  function topo(titulo, trilha, semVoltar) {
+    return UI.topo({
+      titulo,
+      trilha: trilha || "Rede Love Sale · Visitas",
+      tutorial: true,
+      voltar: semVoltar ? "" : undefined
+    });
   }
 
   function barra() {

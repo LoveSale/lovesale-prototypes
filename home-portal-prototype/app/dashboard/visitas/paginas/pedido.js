@@ -15,10 +15,10 @@
 
   P.fichaImovel = function fichaImovel() {
     const im = FD.IMOVEL;
-    return comum().topo("Ficha do imóvel · " + im.codigo) + comum().barra() + `<main class="conteudo"><div class="card">
+    return comum().topo("Ficha do imóvel · " + im.codigo, undefined, true) + comum().barra() + `<main class="conteudo"><div class="card">
       <div class="form-top"><h2>${esc(im.titulo)}</h2>${UI.selo(im.bairro + " · " + im.cidade, "azul")}</div>
       <p class="mp">${esc(im.endereco)} · ${im.quartos} quartos · R$ ${im.preco.toLocaleString("pt-BR")}</p>
-      <div class="aviso">Horários livres nesse dia: ${im.horarios.map(h => UI.selo(h, "cinza")).join(" ")}</div>
+      <p class="mp">Horários livres nesse dia: ${im.horarios.map(h => UI.selo(h, "cinza")).join(" ")}</p>
       <div class="rodape">
         <button type="button" class="btn contorno" data-act="fluxo-ir" data-v="pedido">◀ VOLTAR</button>
         ${comum().queroVisitar("pedido")}
@@ -33,7 +33,7 @@
       const f = V.CAMPOS_PEDIDO.find(x => x.id === id);
       return f ? C.html(f, a.formState, a.erros) : "";
     };
-    return comum().topo("Pedido de visita") + comum().barra() + `<main class="conteudo">
+    return comum().topo("Pedido de visita", undefined, true) + comum().barra() + `<main class="conteudo">
       <form class="card form" data-forma="pedido">
         <div class="form-top"><h2>🏠 PEDIDO DE VISITA</h2></div>
         <p class="mp">Cadastro padrão · aberto ao clicar em QUERO VISITAR na ficha do imóvel</p>
@@ -55,6 +55,7 @@
           </div>
         </div>
         <div class="rodape">
+          <a class="btn contorno" href="${esc(LS.raiz)}index.html">◀ VOLTAR</a>
           <button type="button" class="btn azul" data-act="fluxo-enviar-pedido">📨 ENVIAR PEDIDO</button>
         </div>
       </form></main>`;

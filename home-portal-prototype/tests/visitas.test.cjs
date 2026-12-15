@@ -123,6 +123,9 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   const cadastro = abrir('pedido');
   assert.match(cadastro, /class="ficha"/);
   assert.doesNotMatch(cadastro, /class="duo"/);
+  assert.match(cadastro, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PEDIDO');
+  assert.doesNotMatch(cadastro, /topo-voltar/, 'sem Voltar junto ao cabeçalho');
+  assert.doesNotMatch(cadastro, /class="aviso"/, 'sem faixa de aviso fora do padrão');
   const arquivos = [];
   const caminhar = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
     const alvo = path.join(dir, e.name);
@@ -141,4 +144,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.match(c02, /dia e hora da visita/);
   assert.doesNotMatch(c02, /Confirma o dia e a hora da visita/, 'sem a frase longa da coluna "AO CLICAR"');
   assert.match(c02, /STATUS DA VISITA/);
+  assert.equal((c02.match(/class="aviso"/g) || []).length, 1, 'único aviso é o STATUS DA VISITA do PDF');
+  assert.match(c02, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PARA COMPRADOR');
+  assert.doesNotMatch(c02, /topo-voltar/, 'sem Voltar junto ao cabeçalho');
 });

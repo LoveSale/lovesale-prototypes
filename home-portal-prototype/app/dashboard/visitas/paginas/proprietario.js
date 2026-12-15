@@ -18,7 +18,6 @@
     return comum().topo("V06 · Pedido de visita ao imóvel") + comum().barra() + `<main class="conteudo"><div class="card">
       <div class="form-top"><h2>✉ ${esc(m.codigo)} · ${esc(m.titulo)}</h2>${UI.selo(m.para, "azul")}</div>
       <p class="mp">${FD.html(FD.MENSAGENS.V06.texto, API.dados(r), { "VER DETALHES": { act: "fluxo-ver-detalhes", id: r.id } }, ["SIM", "NÃO"])}</p>
-      <div class="aviso">Termo 3 · ${esc(FD.TERMOS[2].texto)}</div>
       <div class="rodape">
         <button type="button" class="btn contorno" data-act="fluxo-ver-detalhes" data-id="${esc(r.id)}">VER DETALHES</button>
         <button type="button" class="btn verde" data-act="fluxo-resposta" data-id="${esc(r.id)}" data-v="sim">SIM</button>
@@ -29,14 +28,13 @@
   P.detalhes = function detalhes(id) {
     const r = API.achar(id);
     if (!r) return comum().topo("Pedido não encontrado") + comum().barra() + '<main class="conteudo"><div class="card"><p>Pedido não encontrado.</p></div></main>';
-    return comum().topo("Detalhes do pedido · " + r.id) + comum().barra() + `<main class="conteudo"><div class="card">
+    return comum().topo("Detalhes do pedido · " + r.id, undefined, true) + comum().barra() + `<main class="conteudo"><div class="card">
       <div class="form-top"><h2>🔎 Detalhes do pedido · ${esc(r.id)}</h2>${UI.selo("Somente o necessário · LGPD", "azul")}</div>
       <div class="campos">
         ${[["Comprador", r.comprador], ["Imóvel", r.imovel], ["Dia", r.dia], ["Hora", r.hora],
            ["Pessoas", r.pessoas], ["Acompanhantes", r.acompanhantes || "—"], ["Motivo", r.motivo]]
           .map(([l, v]) => `<div class="campo"><span class="rot">${esc(l)}</span><span>${esc(v ?? "—")}</span></div>`).join("")}
       </div>
-      <div class="aviso">O proprietário vê só o necessário para confirmar a visita.</div>
       <div class="rodape">
         <button type="button" class="btn contorno" data-act="fluxo-ir" data-v="proprietario/${esc(r.id)}">◀ VOLTAR AO PEDIDO</button>
         <button type="button" class="btn verde" data-act="fluxo-resposta" data-id="${esc(r.id)}" data-v="sim">SIM</button>
@@ -49,9 +47,9 @@
     const r = API.achar(id);
     if (!r) return comum().topo("Visita não encontrada") + comum().barra() + '<main class="conteudo"><div class="card"><p>Visita não encontrada.</p></div></main>';
     const a = window.FluxoApp;
-    return comum().topo("C05 · Recusa do proprietário") + comum().barra() + `<main class="conteudo">
+    return comum().topo("C05 · Recusa do proprietário", undefined, true) + comum().barra() + `<main class="conteudo">
       <form class="card form" data-forma="recusa"><div class="form-top"><h2>Cadastro C05 · Recusa do proprietário</h2>${UI.selo(r.id, "azul")}</div>
-        <div class="aviso">${esc(FD.MENSAGENS.V07.texto.split("\n")[0])}</div>
+        <p class="mp">${esc(FD.MENSAGENS.V07.texto.split("\n")[0])}</p>
         ${C.html({ id: "motivoRecusa", l: "Motivo (clique em uma opção)", tipo: "chips", opcoes: ["Dia ocupado", "Imóvel em reforma", "Proprietário ausente", "Outro motivo"], req: true }, a.formState)}
         ${C.html({ id: "textoRecusa", l: "19. Favor explicar a recusa (3 linhas)", tipo: "area", linhas: 3, req: true }, a.formState)}
         <div class="rodape">
