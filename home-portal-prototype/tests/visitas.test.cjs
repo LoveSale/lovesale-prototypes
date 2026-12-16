@@ -34,6 +34,15 @@ test('app.js segue LS.app: render(rota), tela() e título da página', t => {
   for (const nome of ['render', 'tela']) assert.equal(typeof w.LS.app[nome], 'function', nome);
   assert.deepEqual({ ...w.LS.app.modulo }, { codigo: 'visitas', nome: 'Visitas', sigla: 'VIS' });
 
+  // A raiz (sem subcaminho e sem ID) sempre abre o C01, qualquer que seja o perfil.
+  for (const perfil of ['comprador', 'corretor', 'lider', 'proprietario', 'adm']) {
+    const html = abrir('', perfil);
+    assert.equal(w.LS.app.tela().id, 'pedido', 'raiz com perfil ' + perfil);
+    assert.match(html, /PEDIDO DE VISITA/, 'raiz com perfil ' + perfil + ' mostra o forms');
+    assert.doesNotMatch(html, /Detalhes do pedido/, 'raiz não mostra detalhes de pedido sem ID');
+  }
+  w.FluxoApp.perfil = 'comprador';
+
   const pedido = abrir('pedido');
   assert.doesNotMatch(pedido, /Ver como perfil/, 'sem seletor de cargo na tela');
   assert.match(pedido, /C01 · Pedido de visita|PET.*PEDIDO|🏠 PEDIDO DE VISITA/);
