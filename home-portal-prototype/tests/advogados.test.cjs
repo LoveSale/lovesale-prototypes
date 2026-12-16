@@ -410,3 +410,35 @@ test('reabrir exige motivo e recusa CPF ou OAB duplicados', t => {
   assert.ok(api.obter('ADV-0102').hist.at(-1)[1].includes(w.LS.quemAdm() + ' · cadastro reaberto'), 'quem reabriu');
   assert.match(api.obter('ADV-0102').hist.at(-1)[1], /Regularizou/);
 });
+
+test('aprovar básico com OAB duplicada mostra o motivo e trava o botão', async t => {
+  const { api, w } = modulo(t, '#/advogados');
+  const A = api.acoes;
+  const id = 'ADV-0114';
+  const outro = api.obter('ADV-0113');
+  api.atualizar(id, r => { r.d.oab_numero = outro.d.oab_numero; });
+  const motivo = A.bloqueioAprovar(api.obter(id));
+  assert.match(motivo, /OAB já está cadastrada.*ADV-0113/);
+  assert.equal(A.aprovar(id).erro, motivo);
+  w.LS.render();
+  assert.match(w.document.body.innerHTML, /OAB já está cadastrada na rede/, 'o motivo aparece no botão travado');
+});
+
+test('destrava o ADV-0123 do gestor com OAB de teste repetida e gera OAB aleatória', async t => {
+  const { api, w } = modulo(t, '#/advogados');
+  const A = api.acoes;
+  const base = api.obter('ADV-0114');
+  const copia = (id, nome, cpf) => ({ ...JSON.parse(JSON.stringify(base)), id, demonstracao: false,
+    d: { ...JSON.parse(JSON.stringify(base.d)), nome, cpf: w.LS.cpfTeste(cpf), oab_numero: '900000',
+      email: id + '@example.invalid', celular: '(11) 9' + id.slice(4) + '-0000' } });
+  api.gravarLista([...api.lista(), copia('ADV-0122', 'Outro Teste', 987650000), copia('ADV-0123', 'armando ferrari', 987650000)]);
+  const r = api.obter('ADV-0123');
+  assert.notEqual(r.d.oab_numero, '900000');
+  assert.notEqual(r.d.cpf, w.LS.cpfTeste(987650000));
+  assert.equal(api.obter('ADV-0122').d.oab_numero, '900000', 'o outro cadastro não muda');
+  assert.equal(A.bloqueioAprovar(r), '');
+  assert.equal(A.aprovar('ADV-0123').cod, 'LS-0106');
+  const oab = api.oabTeste();
+  assert.match(oab, /^\d{6}$/);
+  assert.ok(!api.usado('oab', oab));
+});
