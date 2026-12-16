@@ -211,11 +211,16 @@
   });
 
   LS.acao("fluxo-ir", (el) => LS.ir(el.dataset.v));
-  // Voltar à página anterior (padrão do home: history.back, como em Lojas).
-  // Sem histórico próprio, cai na Home para não sair do protótipo.
+  // VOLTAR contextual: nunca recarrega o C01 (isso reenviaria o formulário).
+  // Se veio de outra tela do módulo, usa o histórico; se abriu a URL direto,
+  // escolhe um destino dentro do módulo conforme o perfil.
   LS.acao("fluxo-voltar", () => {
-    if (history.length > 1) history.back();
-    else location.href = LS.raiz + "index.html";
+    const rota = LS.rota();
+    const raiz = LS.raiz + "index.html";
+    if (rota === "" || rota === "pedido") return location.href = raiz;
+    // Destino explícito dentro do módulo — nunca history.back(), que pode
+    // devolver ao C01 e reenviar o formulário quando a URL foi aberta direto.
+    LS.ir("corretor");
   });
 
   // Botão "Links" ao lado do Botão de Testes: atalhos com uma linha de descrição.
