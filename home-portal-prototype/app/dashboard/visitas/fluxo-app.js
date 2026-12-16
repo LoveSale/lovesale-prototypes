@@ -27,9 +27,7 @@
     motivoRecusa: "Dia ocupado",
     textoRecusa: "",
     cancelamentoMotivo: "",
-    envComprador: "Sim",
-    envLider: "Não",
-    envVendedor: "Não",
+    envPara: [],
     notaImovel: "",
     gostou: [],
     naoGostou: [],
@@ -98,7 +96,9 @@
   // Definições e validação em validacao.js; só a ligação com a tela fica aqui.
   const camposAtuais = () => {
     const a = window.FluxoApp;
-    return LS.rota().startsWith("visita/") && a.formStateVisita ? a.formStateVisita : formState;
+    // Com um modal aberto, os campos editados são os dele (formState), não os da C02.
+    const modalAberto = !document.getElementById("modal")?.hidden;
+    return LS.rota().startsWith("visita/") && a.formStateVisita && !modalAberto ? a.formStateVisita : formState;
   };
   C.ligar(camposAtuais, (id, redesenhar) => {
     if (redesenhar) LS.render();
@@ -188,6 +188,18 @@
   LS.acao("fluxo-voltar", () => {
     if (history.length > 1) history.back();
     else location.href = LS.raiz + "index.html";
+  });
+
+  // Botão "Links" ao lado do Botão de Testes: atalhos com uma linha de descrição.
+  LS.acao("visitas-links", () => {
+    const itens = FD.LINKS.map(l =>
+      `<li><a href="${LS.esc(LS.raiz + l.caminho)}" target="_blank" rel="noopener noreferrer">${LS.esc(l.nome)}</a> — ${LS.esc(l.desc)}</li>`
+    ).join("");
+    LS.modal({
+      titulo: "🔗 Links de teste",
+      corpo: '<p class="mp">Atalhos para as telas do módulo. Cada link abre em outra aba.</p><ul class="hist">' + itens + "</ul>",
+      botoes: [{ txt: "Fechar", cls: "contorno" }]
+    });
   });
   LS.acao("fluxo-abrir-visita", (el) => {
     visitaAtual = el.dataset.id;

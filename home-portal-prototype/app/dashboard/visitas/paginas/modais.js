@@ -22,16 +22,11 @@
       return {
         titulo: "C03 · MAPS AO COMPRADOR",
         corpo: `<p class="mp">${FD.html(FD.MENSAGENS.V03.texto, dados)}</p>` +
-          C.html({ id: "envComprador", l: "Enviar para", tipo: "bool" }, a.formState) +
-          C.html({ id: "envLider", l: "Líder", tipo: "bool" }, a.formState) +
-          C.html({ id: "envVendedor", l: "Vendedor", tipo: "bool" }, a.formState),
+          C.html({ id: "envPara", l: "Enviar para", tipo: "multi", opcoes: ["Comprador", "Líder", "Vendedor"], req: false }, a.formState),
         botoes: [
           { txt: "Cancelar", cls: "contorno" },
           { txt: "📨 ENVIAR", cls: "azul", fn: () => {
-            const dest = [];
-            if (a.formState.envComprador === "Sim") dest.push("Comprador");
-            if (a.formState.envLider === "Sim") dest.push("Líder");
-            if (a.formState.envVendedor === "Sim") dest.push("Vendedor");
+            const dest = (a.formState.envPara || []).slice();
             const ret = API.acoes.maps(id || "", dest);
             if (ret.erro) { LS.toast(ret.erro); return false; }
             LS.render();

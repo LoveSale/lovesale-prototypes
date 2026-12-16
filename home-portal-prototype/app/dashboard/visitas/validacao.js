@@ -34,6 +34,7 @@
   ];
 
   const EXTRAS = [
+    { id: "envPara", l: "Enviar para", tipo: "multi", opcoes: ["Comprador", "Líder", "Vendedor"], req: false },
     { id: "motivoRecusa", l: "Motivo", tipo: "chips", opcoes: ["Dia ocupado", "Imóvel em reforma", "Proprietário ausente", "Outro motivo"] },
     { id: "textoRecusa", l: "Recusa", tipo: "area" },
     { id: "cancelamentoMotivo", l: "Cancelamento", tipo: "area" }

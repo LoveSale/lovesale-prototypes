@@ -1,0 +1,5 @@
+/* O kit não tem classe para um segundo botão ao lado do Botão de Testes.
+   Aparência vem de .pt-fab + .testes-fab; aqui só o deslocamento lateral. */
+.visitas-links-fab {
+  right: 78px;
+}

@@ -55,6 +55,14 @@
   const queroVisitar = (destino) =>
     `<button type="button" class="btn azul grande" data-act="fluxo-quero-visitar" data-v="${esc(destino)}">🏠 QUERO VISITAR</button>`;
 
+  // Botão fixo ao lado do Botão de Testes do kit: abre o modal com os atalhos de teste.
+  // Usa .pt-fab (kit) e só ajusta a posição em links.css, dentro deste módulo.
+  const fabLinks = () =>
+    `<button type="button" class="pt-fab testes-fab visitas-links-fab" data-act="visitas-links" title="Links de teste" aria-label="Abrir links de teste">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.01"></path></svg>
+      <small>Links</small>
+    </button>`;
+
   // Tabela das telas: uma linha por endereço. `perfis` é a permissão da tela;
   // `html(P, rota)` só devolve a página registrada em paginas/*.js.
   const TELAS = [
@@ -118,7 +126,7 @@
         ? { id: linha.id, nome: linha.nome, html: linha.html(P, rota) }
         : visaoDoPerfil(P, perfil);
       this._tela = { id: tela.id, nome: tela.nome };
-      return '<div class="principal">' + tela.html + "</div>";
+      return '<div class="principal">' + tela.html + "</div>" + fabLinks();
     },
 
     // O kit usa tela().nome no título da página e no Botão de Testes (LS.testes.telaAtual).

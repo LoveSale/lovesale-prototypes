@@ -120,6 +120,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.doesNotMatch(html, /suporte\.css/, 'não carrega o CSS do módulo Suporte');
   assert.doesNotMatch(html, /components\/dashboard\/visitas|lib\/api\/visitas|lib\/validation\/visitas|dashboard-adm\/modulos\/visitas/, 'nenhum arquivo do módulo fora da própria pasta');
   assert.equal((html.match(/<script src="\.\//g) || []).length, 11, '11 scripts do módulo carregados da própria pasta');
+  assert.match(html, /links\.css/, 'CSS local só para posicionar o botão ao lado do Testes');
   const cadastro = abrir('pedido');
   assert.match(cadastro, /class="ficha"/);
   assert.doesNotMatch(cadastro, /class="duo"/);
@@ -148,4 +149,30 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.match(c02, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PARA COMPRADOR');
   assert.doesNotMatch(c02, /topo-voltar/, 'sem Voltar junto ao cabeçalho');
   assert.doesNotMatch(c02, /<div class="card"><button/, 'botões sem cartão vazio por baixo');
+  assert.match(cadastro, /data-act="visitas-links"/, 'botão Links em todas as páginas');
+  assert.match(cadastro, /pt-fab testes-fab visitas-links-fab/, 'aparência do botão vem do kit');
+  assert.equal((c02.match(/data-act="visitas-links"/g) || []).length, 1);
+});
+
+test('botão Links abre modal com atalhos e descrição curta', t => {
+  const { w, abrir } = modulo(t);
+  abrir('pedido');
+  assert.equal(w.FluxoDados.LINKS.length, 8);
+  w.LS.acoes['visitas-links']();
+  const corpo = w.document.getElementById('modal').innerHTML;
+  assert.match(corpo, /Links de teste/);
+  assert.match(corpo, /target="_blank"/);
+  assert.match(corpo, /pedido de visita é feito/, 'cada link tem o que é');
+});
+
+test('Maps: destinatários mudam no modal da C02 e o envio usa essa escolha', t => {
+  const { w, abrir } = modulo(t);
+  abrir('visita/V-0005', 'corretor');
+  const cfg = w.PaginasVisitas.modal('maps', 'V-0005');
+  w.LS.modal(cfg);
+  const html = w.document.getElementById('modal').innerHTML;
+  assert.match(html, /data-f="envPara"/);
+  assert.doesNotMatch(html, /data-f="envComprador"|data-f="envLider"/, 'sem Sim/Não por destinatário');
+  w.document.querySelector('[data-act="chip"][data-f="envPara"][data-v="Líder"]').click();
+  assert.deepEqual([...w.FluxoApp.formState.envPara], ['Líder']);
 });
