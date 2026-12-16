@@ -661,6 +661,26 @@
   border-bottom: 0;
   border-top-color: var(--ls-texto);
 }
+/* Páginas com balões nos botões (ls-baloes.js): azul e branco, e só depois de o mouse parar um instante. */
+.com-baloes #ls-dica {
+  max-width: 280px;
+  background: var(--ls-branco);
+  color: var(--ls-azul-escuro);
+  border: 2px solid var(--ls-azul);
+  animation: ls-dica-surgir 0.12s 0.3s both;
+}
+.com-baloes #ls-dica::after {
+  bottom: -9px;
+  border-top-color: var(--ls-azul);
+}
+.com-baloes #ls-dica.abaixo::after {
+  bottom: auto;
+  top: -9px;
+  border-bottom-color: var(--ls-azul);
+}
+@keyframes ls-dica-surgir {
+  from { opacity: 0; }
+}
 #ls-dica.abaixo::after {
   bottom: auto;
   top: -6px;

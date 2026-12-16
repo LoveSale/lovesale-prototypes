@@ -12,6 +12,7 @@
     "verify": "node scripts/checks/verify-gate.mjs",
     "verify:release": "node scripts/checks/verify-gate.mjs --release",
     "verify:all": "node scripts/checks/verify-gate.mjs --all",
+    "baloes:travar": "node scripts/travar-baloes.mjs",
     "audit:cross": "node scripts/cross-audit.mjs"
   },
   "devDependencies": {

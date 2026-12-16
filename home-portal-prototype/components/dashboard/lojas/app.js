@@ -1,5 +1,5 @@
 /* Lojas Comerciais · telas, montadas só com peças do Design Kit (LS.ui, LS.campos, cartas de mensagem e grade padrão).
-   Quem usa: o corretor captador (capta lojas em 10 cadastros), o vendedor (link dos cadastros 1-2-3), o proprietário
+   Quem usa: o corretor captador (capta lojas em 11 cadastros), o vendedor (link dos cadastros 1-2-3), o proprietário
    (confirmação COD 15 pelo zap) e a ADM interna (11 grades). As regras ficam em lib/api/lojas.js.
    Rotas: #/ (Minhas captações) · #/nova · #/imovel/<LJ-0000>/<cadastro|final|locacao> · #/vendedor/<token> · #/confirmacao/<id> · #/mensagens
           #/adm/<1 a 11> · #/adm/mensagens */
@@ -68,7 +68,7 @@
   });
 
   // ---------- reações às respostas (blocos que se repetem, CEP) ----------
-  const CAMPOS_DONO = ['uid', 'nome', 'doc', 'cel', 'email', 'civil', 'conj_nome', 'conj_cpf'];
+  const CAMPOS_DONO = ['uid', 'nome', 'doc', 'cel', 'email', 'civil'];
   const CAMPOS_DIVIDA = ['tipo', 'credor', 'valor', 'situacao'];
   const ler = (d, letra, campos) =>
     Array.from({ length: +d.n || 0 }, (_, k) => Object.fromEntries(campos.map(c => [c, d[letra + (k + 1) + '_' + c]])));
@@ -112,6 +112,7 @@
       if (comissao) comissao.textContent = V.textoComissao(d);
     }
     if (F.slug === 'proprietarios') {
+      if (id === 'por_link' && d.por_link === D.POR_LINK.SIM) copiarLink(F.codigo);
       if (id === 'por_link' && d.por_link === D.POR_LINK.NAO && !(+d.n)) Object.assign(d, { n: 1, qtd: '1', contato: 'p1' });
       if (id === 'qtd') ajustarDonos(d);
       return id === 'por_link' || id === 'qtd';
@@ -158,14 +159,15 @@
       });
   }
 
-  // Campos 21 e 22: ao sair do campo, "3" vira "3 metros".
+  // Cadastro 3: ao sair do campo, "3" vira "3 metros" e "80" vira "80 m²".
+  const MEDIDAS = { frente: D.metros, pe_direito: D.metros, area_priv: D.metrosQuadrados, area_mezanino: D.metrosQuadrados };
   document.addEventListener('change', ev => {
     const id = ev.target.dataset?.f;
-    if (!F || F.slug !== 'especificacoes' || !['frente', 'pe_direito'].includes(id)) return;
-    F.d[id] = ev.target.value = D.metros(ev.target.value);
+    if (F?.slug !== 'especificacoes' || !Object.hasOwn(MEDIDAS, id)) return;
+    F.d[id] = ev.target.value = MEDIDAS[id](ev.target.value);
     gravarRascunho();
   });
-  // Antes do campo 62 (bônus), a COD 17 explica a comissão de 6%: uma vez a cada abertura do cadastro 6.
+  // Antes do campo 62 (bônus), a COD 17 explica a comissão de 6%: uma vez a cada abertura do cadastro financeiro.
   document.addEventListener('focusin', ev => {
     if (ev.target.dataset?.f !== 'bonus' || F?.slug !== 'financeiro' || F.viuComissao) return;
     const alvo = F;
@@ -268,8 +270,9 @@
 
   // ---------- cabeçalhos e moldura ----------
   const msgsCorretor = () => API.mensagens().filter(m => m.para === 'corretor');
-  // Cada visão volta para o próprio acesso: nova captação → Captar Imóvel; corretor → Área de trabalho; ADM → setor Captação de imóveis.
+  // Cada visão volta para o próprio acesso: nova captação → Captar Imóvel; corretor → Área de trabalho; ADM → Clientes e negócios.
   const CAPTAR = LS.raiz + 'app/captar-imovel/index.html';
+  const TOPO_ADM = { voltar: LS.raiz + 'dashboard-adm/index.html#/setor/clientes-e-negocios', rotuloVoltar: 'Dashboard ADM · Clientes e negócios' };
   const VOLTAR_AREA = { voltar: LS.raiz + 'app/area-trabalho/index.html', rotuloVoltar: 'Área de trabalho' };
   function topoCorretor(titulo, trilha, ativa = '', volta = VOLTAR_AREA) {
     const naoLidas = msgsCorretor().filter(m => !m.lida).length;
@@ -320,26 +323,28 @@
       '</div>'
     );
   }
-  const barraMaisInfo = loja =>
-    '<div class="lj-mais"><button type="button" class="btn azul grande" data-act="lj-mais" data-id="' + esc(loja.id) +
-    '" aria-haspopup="dialog"><span>➕ MAIS INFORMAÇÕES</span><small>todos os botões do imóvel em um só lugar</small></button></div>';
-  function cascaImovel(loja, titulo, trilha, miolo) {
-    return pagina(topoCorretor(titulo, trilha), colMain(situacao(loja) + barraMaisInfo(loja) + miolo));
+  function cascaImovel(loja, titulo, trilha, miolo, { comSituacao = true } = {}) {
+    return pagina(topoCorretor(titulo, trilha), colMain((comSituacao ? situacao(loja) : '') + miolo));
   }
 
   // ---------- início do módulo (corretor) ----------
   function proximaTela(loja) {
-    const pendente = API.pendenciasObrigatorias(loja)[0] || D.etapas.find(e => !API.salva(loja, e.slug))?.slug;
+    const pendente = API.pendenciasObrigatorias(loja)[0] || (!loja.finalizadoEm && D.etapas.find(e => !API.salva(loja, e.slug))?.slug);
     return rota(loja.id, pendente || 'final');
   }
+  // Primeiro cadastro ainda sem resposta; com tudo preenchido, o 1.
+  const formulario = loja => rota(loja.id, D.etapas.find(e => !e.construcao && !API.preenchida(loja, e.slug))?.slug || 'inicial');
   const cel = UI.cel;
   const gb = UI.gbGrade;
-  function grade({ id, titulo, origem, destino, colunas, linhas, vazio = 'Nada por aqui ainda.' }) {
+  // Sem origem, a grade mostra só o título (sem a linha Origem · Destino e sem a faixa GRID PADRÃO).
+  function grade({ id, titulo, origem = '', destino = '', colunas, linhas, vazio = 'Nada por aqui ainda.' }) {
     return (
-      '<section class="card"><h3>' + esc(titulo) + '</h3><p class="mp">Origem: ' + esc(origem) + ' · Destino: ' + esc(destino) + '</p>' +
+      '<section class="card"><h3>' + esc(titulo) + '</h3>' +
+      (origem ? '<p class="mp">Origem: ' + esc(origem) + ' · Destino: ' + esc(destino) + '</p>' : '') +
       '<label class="g-busca"><span>🔎</span><input data-lj-busca="' + id + '" placeholder="Buscar por código, nome ou situação" ' +
       'aria-label="Buscar em ' + esc(titulo) + '"></label>' +
-      '<div class="gpad"><div class="gpad-t">GRID PADRÃO LOVE SALE · ' + esc(titulo) + '</div><div class="tabwrap"><table class="gadv" data-lj-grade="' +
+      '<div class="gpad">' + (origem ? '<div class="gpad-t">GRID PADRÃO LOVE SALE · ' + esc(titulo) + '</div>' : '') +
+      '<div class="tabwrap"><table class="gadv" data-lj-grade="' +
       id + '"><thead><tr>' + colunas.map((c, i) => '<th' + (i === colunas.length - 1 ? ' class="acoes"' : '') + '>' + esc(c) + '</th>').join('') +
       '</tr></thead><tbody>' +
       (linhas.length ? linhas.join('') : '<tr><td colspan="' + colunas.length + '"><div class="tc-vazio"><b>' + esc(vazio) + '</b></div></td></tr>') +
@@ -356,24 +361,30 @@
       tr.hidden = !!q && !tr.textContent.toLowerCase().includes(q);
     });
   });
+  const SO_DEPOIS_DE_ENVIAR = 'Libera depois de ENVIAR CADASTRO DO IMÓVEL.';
   const abrirBt = codigo => gb({ ico: '📂', txt: 'Abrir', act: 'lj-abrir', id: codigo, prim: true });
   const selo = (txt, cor) => UI.selo(txt, cor);
 
+  // Os mesmos botões da janela de ações, com texto curto: a grade mostra os que couberem e o "Ações" abre todos.
+  const ACOES_IMOVEL = D.MAIS_INFO.flatMap(g => g.botoes).map(([valor, txt, curto, tipo]) => ({ valor, ico: txt.split(' ')[0], txt: curto, tipo }));
+  const acoesImovel = l => [
+    abrirBt(l.codigo),
+    gb({ ico: '✏️', txt: 'Editar', act: 'lj-editar', id: l.codigo }),
+    ...ACOES_IMOVEL.map(({ tipo, ...b }) => gb({ ...b, act: 'lj-mi', id: l.codigo, motivo: tipo === 'final' && !l.enviado ? SO_DEPOIS_DE_ENVIAR : '' })),
+    gb({ ico: '➕', txt: 'Ações', act: 'lj-mais', id: l.codigo, resto: true })
+  ];
+  // Mesma grade para o corretor (só as dele) e para a ADM (todas).
   function gradeCaptacoes(captador) {
     const linhas = API.grades.captacoes(captador).map(l => linha([
-      cel(esc(l.codigo), esc(l.tipo)), cel(esc(l.endereco)), cel(esc(l.area)), cel(l.pct + '%'),
-      ...(captador ? [] : [cel(esc(l.captador))]),
+      cel(esc(l.codigo)), cel(esc(l.tipo)), cel(esc(l.cidade)), cel(esc(l.bairro)), cel(esc(l.endereco)), cel(esc(l.proprietario)),
       '<td>' + (l.travada ? selo('TRAVADA', 'vermelho') : selo(l.status, l.status === 'Na rede' ? 'verde' : l.status === 'Em cadastro' ? 'azul' :
-        'amarelo')) + '</td>'
-    ], [
-      abrirBt(l.codigo),
-      ...(captador ? [gb({ ico: '✏️', txt: 'Editar', act: 'lj-editar', id: l.codigo }), gb({ ico: '➕', txt: 'Botões', act: 'lj-botoes', id: l.codigo })] : [])
-    ], l.travada));
+        'amarelo')) + (l.querComprar ? '<span class="lj-oportunidade">🏠 Quer comprar outro imóvel</span>' : '') + '</td>',
+      cel(l.pct + '%'), cel(esc(l.lider)), cel(esc(l.captador))
+    ], acoesImovel(l), l.travada));
     return grade({
-      id: captador ? 'minhas' : 'g1', titulo: captador ? 'GRID 1 · MINHAS CAPTAÇÕES – LOJAS COMERCIAIS' : 'GRID 1 · CAPTAÇÕES – LOJAS COMERCIAIS',
-      origem: 'Cadastro 1 (cada loja cadastrada pelo corretor)', destino: 'Área de trabalho do corretor captador · Rede Love ADM',
-      colunas: ['Cód. · tipo', 'Endereço', 'Área', 'Cadastro', ...(captador ? [] : ['Captador']), 'Status', 'Ações'],
-      linhas, vazio: 'Você ainda não captou nenhuma loja.'
+      id: captador ? 'minhas' : 'g1', titulo: captador ? 'Minhas captações' : 'Captações',
+      colunas: ['Cód.', 'Tipo', 'Cidade', 'Bairro', 'Endereço', 'Proprietário', 'Status', 'Cadastro', 'Líder', 'Corretor', 'Ações'],
+      linhas, vazio: captador ? 'Você ainda não captou nenhum imóvel.' : 'Nenhuma captação ainda.'
     });
   }
   function gradeLinks(captador) {
@@ -388,29 +399,13 @@
       vazio: 'Nenhum link enviado ainda.'
     });
   }
-  function telaInicio() {
-    const avisos = msgsCorretor().slice(0, 6);
-    return pagina(topoCorretor('Minhas captações', 'Área de trabalho · Lojas comerciais', 'inicio'), colMain(
-      '<div class="card hero"><div><div class="kicker">MÓDULO LOJAS COMERCIAIS · CAPTAÇÃO</div><h2>Olá, ' + esc(LS.primeiroNome(D.CORRETOR)) +
-      '!</h2><p>Você está como <b>' + esc(D.CORRETOR) + '</b> (corretor captador de demonstração). Capte uma loja térrea (de rua) ou de ' +
-      'shopping em 10 cadastros: os cadastros 1, 2 e 3 garantem sua exclusividade e, depois deles, você tem 72 horas para completar 100%.</p>' +
-      '<div class="lj-ferramentas">' + botao('➕ CADASTRAR NOVA LOJA CAPTADA', 'lj-nova', { cls: 'verm grande' }) +
-      botao('Visão da ADM interna (prévia)', 'ir', { v: 'adm/1' }) + '</div></div></div>' +
-      (avisos.length
-        ? '<section class="card"><h3>Avisos na sua área de trabalho</h3><ul class="hist">' +
-          avisos.map(a => '<li><b>' + esc(a.cod) + '</b> · ' + esc(a.quando) + ' · ' + esc(a.texto) + ' ' +
-            botao('Abrir ' + esc(a.reg), 'lj-abrir', { cls: 'link', id: a.reg }) + '</li>').join('') + '</ul></section>'
-        : '') +
-      gradeCaptacoes(D.CORRETOR) + gradeLinks(D.CORRETOR) +
-      '<p class="dica">Cadastros do módulo: ' + D.etapas.map((e, i) => (i + 1) + '. ' + esc(e.titulo) + (e.obrigatoria ? ' *' : '')).join(' · ') + '</p>'
-    ));
-  }
+  const telaInicio = () => pagina(topoCorretor('Minhas captações', 'Área de trabalho · Captação de imóveis', 'inicio'),
+    '<main class="conteudo lj-captacoes"><div class="col-main">' + gradeCaptacoes(D.CORRETOR) + '</div></main>');
   function iniciarCaptacao() {
     const loja = API.acoes.criar();
     if (!loja) return LS.toast('Não foi possível criar a captação neste navegador.');
     LS.ir(rota(loja.id, 'inicial'));
   }
-  LS.acao('lj-nova', () => carta(1, null, [['ENTENDI · INICIAR CADASTRO', iniciarCaptacao], ['Agora não', () => {}, true]]));
   // Entrada pela Home › Captar Imóvel › Lojas comerciais: a COD 1 abre na página e a captação só é criada no "Entendi".
   function telaNova() {
     const botoes = [['ENTENDI · INICIAR CADASTRO', iniciarCaptacao], ['Agora não', () => { location.href = CAPTAR; }, true]];
@@ -420,36 +415,30 @@
   }
   LS.acao('lj-abrir', el => {
     const loja = API.obter(el.dataset.id);
-    if (loja) LS.ir(proximaTela(loja));
+    if (loja) LS.ir(formulario(loja));
   });
   LS.acao('lj-editar', el => LS.ir(rota(el.dataset.id, 'inicial')));
-  LS.acao('lj-botoes', el => LS.ir(rota(el.dataset.id, 'final'), () => abrirMaisInfo(el.dataset.id)));
   LS.acao('lj-vendedor', el => LS.ir('vendedor/' + el.dataset.id));
 
   // ---------- cadastro (etapa) do corretor ----------
-  const travado = (loja, slug) => ETAPA[slug].i >= ETAPA.chaves.i && API.salva(loja, slug) && mem.editando !== F.chave && !temRascunho(F.chave);
+  const travado = (loja, slug) => !ETAPA[slug].obrigatoria && API.preenchida(loja, slug) && mem.editando !== F.chave && !temRascunho(F.chave);
   const estados = (loja, atual) =>
     D.etapas.map((e, i) => ({
       nome: e.nome + (e.obrigatoria ? ' *' : ''),
-      estado: i === atual ? 'atual' : API.salva(loja, e.slug) ? 'ok' : API.acessivel(loja, e.slug) ? '' : 'bloq',
+      contar: !e.construcao,
+      estado: i === atual ? 'atual' : API.preenchida(loja, e.slug) ? 'ok' : API.acessivel(loja, e.slug) ? '' : 'bloq',
       msg: 'Termine os cadastros obrigatórios (*) anteriores para abrir este.'
     }));
   function rotuloContinuar(loja, slug) {
     if (slug === 'certidoes') return loja.finalizadoEm ? 'VER TELA FINAL' : 'ENVIAR CADASTRO DO IMÓVEL';
     return 'CONTINUAR PARA O CADASTRO ' + (ETAPA[slug].i + 2);
   }
-  function faixas(obrigatoria, editar) {
-    return (
-      '<div class="aviso azulbox">Os dados já cadastrados aparecem preenchidos e nada se perde se você sair antes de terminar.' +
-      (obrigatoria ? ' Preencha os campos com *.' : '') + '</div>' +
-      (editar ? '<div class="aviso azulbox">Este cadastro já foi salvo. Para mudar, pressione EDITAR. ' +
-        botao('✏️ EDITAR', 'lj-editar-etapa', { cls: 'azul mini' }) + '</div>' : '')
-    );
-  }
+  const faixaEditar = () => '<div class="aviso azulbox">Este cadastro já foi salvo. Para mudar, pressione EDITAR. ' +
+    botao('✏️ EDITAR', 'lj-editar-etapa', { cls: 'azul mini' }) + '</div>';
   function secoesHTML(lista) {
     return C.secoesVisiveis(lista, F.d).map(s => C.secao(s, F.d, F.erros)).join('');
   }
-  function corpoEtapa(loja, slug, bloqueado) {
+  function corpoEtapa(loja, slug) {
     const d = F.d;
     const secoes = V.secoes(slug, d, F.ctx);
     if (slug === 'inicial') {
@@ -459,7 +448,7 @@
         geral: 'Este CEP é geral da cidade e não traz a rua. Preencha rua e bairro manualmente.',
         erro: 'Não foi possível consultar o CEP agora. Preencha o endereço manualmente.'
       }[mem.cep];
-      const dup = API.duplicada(d.cep, d.numero, loja.id);
+      const dup = API.duplicada(d.cep, d.numero, loja.id, d.complemento);
       const end = API.enderecoCompleto(d);
       // o resultado da busca aparece logo abaixo do campo 2
       const comAviso = secoes.map(s => ({ ...s, campos: s.campos.map(f => (f.id === 'cep' && msgCep ? { ...f, dica: msgCep } : f)) }));
@@ -469,14 +458,14 @@
         (end && d.rua ? '<p class="dica">📍 Confira o pino do imóvel: <a href="https://www.google.com/maps/search/?api=1&amp;query=' +
           encodeURIComponent(end) + '" target="_blank" rel="noopener noreferrer">ver ' + esc(end) + ' no mapa</a></p>' : '');
     }
-    if (slug === 'proprietarios') return corpoProprietarios(loja, secoes, bloqueado);
-    if (slug === 'fotos') return corpoFotos(bloqueado);
+    if (slug === 'proprietarios') return corpoProprietarios(loja, secoes);
+    if (slug === 'fotos') return corpoFotos();
     if (slug === 'dividas') return corpoDividas(loja, secoes);
     if (slug === 'anexos') return corpoAnexos(secoes);
     if (slug === 'certidoes') return corpoCertidoes(loja, secoes);
     return secoesHTML(secoes);
   }
-  function corpoProprietarios(loja, secoes, bloqueado) {
+  function corpoProprietarios(loja, secoes) {
     const d = F.d;
     let html = '';
     C.secoesVisiveis(secoes, d).forEach(s => {
@@ -487,26 +476,17 @@
       if (m && +m[1] === +d.n) html += '<div class="lj-linha-bt">' + botao('➕ ADICIONAR OUTRO PROPRIETÁRIO', 'lj-add-dono', { cls: 'azul' }) + '</div>';
       if (/QUEM PREENCHE/.test(s.titulo) && d.por_link === D.POR_LINK.SIM) {
         const link = loja.linkVendedor;
-        html += '<div class="aviso azulbox">O vendedor recebe o link dos cadastros 1 - 2 - 3 e o que ele preencher volta para este cadastro. ' +
-          'Você pode seguir para o cadastro 3 enquanto isso. ' +
-          (link ? 'Link já enviado para <b>' + esc(link.vendedorNome) + '</b>.' : bloqueado ? '' : botao('📲 Enviar o link agora', 'lj-link', { cls:
-            'azul mini', id: loja.id })) +
-          '</div>';
+        html += '<div class="aviso azulbox">Link com o nome de <b>' + esc(loja.captador) + '</b>. Cole no WhatsApp do proprietário: o que ele ' +
+          'preencher nos cadastros 1 - 2 - 3 volta para cá. Você pode seguir para o cadastro 3 enquanto isso.' +
+          (link ? campoLink(link) : '') + '<div class="lj-linha-bt">' + botao('📋 Copiar link', 'lj-link-copiar', { cls: 'azul mini', id: loja.id }) +
+          (link ? botao('Abrir como vendedor (simulação)', 'lj-vendedor', { cls: 'contorno mini', id: link.token }) : '') + '</div></div>';
       }
     });
     return html;
   }
-  // Cada proprietário novo começa pelo estado civil: casado(a) e união estável já abrem os campos do cônjuge. Sem limite de pessoas.
-  LS.acao('lj-add-dono', () => LS.modal({
-    titulo: 'Adicionar proprietário',
-    corpo: '<p class="mp">Qual é o estado civil do proprietário ' + ((+F.d.n || 0) + 1) + '?</p><div class="chips">' +
-      D.OPCOES.estadoCivil.map(o => '<button type="button" class="chip" data-act="lj-add-dono-civil" data-v="' + esc(o) + '">' + esc(o) + '</button>').join('') + '</div>',
-    botoes: [{ txt: 'Cancelar', cls: 'contorno' }]
-  }));
-  LS.acao('lj-add-dono-civil', el => {
-    const civil = el.dataset.v;
-    LS.fecharModal();
-    escrever(F.d, 'p', CAMPOS_DONO, [...lerDonos(F.d), { ...novoDono(), civil }]);
+  // Sem limite de pessoas: cada proprietário novo ganha um bloco na própria página.
+  LS.acao('lj-add-dono', () => {
+    escrever(F.d, 'p', CAMPOS_DONO, [...lerDonos(F.d), novoDono()]);
     F.d.qtd = qtdDe(F.d.n);
     gravarRascunho();
     LS.render();
@@ -519,39 +499,38 @@
     LS.render();
   });
 
-  // Cadastro 7 · fotos (fachada sempre a 1ª; número embaixo e coração LS no canto)
+  // Fotos (fachadas sempre primeiro; número embaixo e coração LS no canto)
+  const categoriaFoto = v => D.CATEGORIAS_FOTO.find(c => c.v === v) || D.CATEGORIAS_FOTO.find(c => c.v === 'IMOVEL'); // ANUNCIO saiu em 16/12/2026
   const ordenarFotos = fotos => [...fotos.filter(f => f.cat === 'FACHADA'), ...fotos.filter(f => f.cat !== 'FACHADA')];
-  function corpoFotos(bloqueado) {
+  function corpoFotos() {
     const fotos = F.d.fotos || [];
     const comAlerta = fotos.filter(f => (f.alertas || []).length).length;
     let n = 0;
     const item = (f, i) => {
       const imagem = f.cat !== 'PLANILHA';
       if (imagem) n++;
-      const cat = D.CATEGORIAS_FOTO.find(c => c.v === f.cat);
+      const cat = categoriaFoto(f.cat);
+      const parada = vizinha => !vizinha || (vizinha.cat === 'FACHADA') !== (f.cat === 'FACHADA');
       return '<div class="pf-galeria-item lj-foto">' +
         (imagem ? '<div class="pf-thumb"><img src="' + esc(f.url) + '" alt="Foto ' + n + ': ' + esc(f.nome) + '"><span class="lj-foto-num">' + n +
           '</span><span class="lj-foto-ls" aria-hidden="true">♡LS</span></div>' : '<div class="lj-planilha" aria-hidden="true">📊</div>') +
         '<div class="lj-foto-info"><b>' + esc(cat.txt) + '</b><span>' + esc(f.nome) + '</span>' +
         (f.alertas || []).map(a => '<span class="alerta">⚠️ ' + esc(a) + '</span>').join('') +
         '<div class="lj-foto-acoes"><button type="button" data-act="lj-foto-mover" data-v="-1" data-id="' + f.id + '" aria-label="Mover para trás"' +
-        (i === 0 || f.cat === 'FACHADA' ? ' disabled' : '') + '>↑</button><button type="button" data-act="lj-foto-mover" data-v="1" data-id="' + f.id +
-        '" aria-label="Mover para frente"' + (i === fotos.length - 1 || f.cat === 'FACHADA' ? ' disabled' : '') + '>↓</button>' +
+        (parada(fotos[i - 1]) ? ' disabled' : '') + '>↑</button><button type="button" data-act="lj-foto-mover" data-v="1" data-id="' + f.id +
+        '" aria-label="Mover para frente"' + (parada(fotos[i + 1]) ? ' disabled' : '') + '>↓</button>' +
         '<button type="button" data-act="lj-foto-remover" data-id="' + f.id + '">Remover</button></div></div></div>';
     };
-    return '<section class="secao"><div class="sec-t">PARTE 1 · BOTÕES</div><div class="sec-sub">Envie várias de uma vez; a fachada fica sempre como ' +
-      '1ª foto; use ↑ ↓ para ordenar.</div><div class="lj-linha-bt">' +
-      D.CATEGORIAS_FOTO.map(c => botao(c.ico + ' ' + esc(c.txt.toUpperCase()), 'lj-foto-cat', { v: c.v }) +
-        '<input type="file" hidden data-lj-foto="' + c.v + '"' + (c.v === 'FACHADA' ? '' : ' multiple') + ' accept="' +
+    const quantas = c => fotos.filter(f => categoriaFoto(f.cat) === c).length;
+    return '<section class="secao"><div class="sec-t">PARTE 1 · BOTÕES</div><div class="lj-linha-bt">' +
+      D.CATEGORIAS_FOTO.map(c => botao(c.ico + ' ' + esc(c.txt.toUpperCase()) + ' · ' + quantas(c) + ' de ' + c.max, 'lj-foto-cat', { v: c.v }) +
+        '<input type="file" hidden multiple data-lj-foto="' + c.v + '" accept="' +
         (c.v === 'PLANILHA' ? '.xlsx,.xls,.csv,.pdf' : '.jpg,.jpeg,.png,.webp') + '">').join('') + '</div>' +
-      '<p class="dica">ⓘ O app coloca em cada foto: número pequeno na parte de baixo + coração vazado com LS no canto inferior direito. ' +
-      'Nesta prévia o limite é de ' + D.LIMITE_FOTOS + ' arquivos por imóvel.</p>' +
       (mem.fotoProblemas?.length ? '<div class="errbox" role="alert">' + mem.fotoProblemas.map(esc).join('<br>') + '</div>' : '') +
       (fotos.length && !fotos.some(f => f.cat === 'FACHADA') ? '<div class="aviso">Falta a foto da fachada, que sempre é a primeira dos anúncios.</div>' : '') +
       (comAlerta ? '<div class="aviso" role="status">⚠️ ' + comAlerta + ' foto(s) podem estar escuras ou tremidas. Confira antes de salvar.</div>' : '') +
       (fotos.length ? '<div class="pf-box"><div class="pf-galeria">' + fotos.map(item).join('') + '</div></div>' :
-        '<p class="dica">Nenhuma foto anexada ainda.</p>') +
-      (bloqueado ? '' : '') + '</section>';
+        '<p class="dica">Nenhuma foto anexada ainda.</p>') + '</section>';
   }
   LS.acao('lj-foto-cat', el => document.querySelector('input[data-lj-foto="' + el.dataset.v + '"]')?.click());
   LS.acao('lj-foto-remover', el => {
@@ -569,6 +548,7 @@
     gravarRascunho();
     LS.render();
   });
+  const LADO_FOTO = 600; // 20 fotos + 3 fachadas precisam caber no armazenamento do navegador
   async function processarFoto(file) {
     const url = URL.createObjectURL(file);
     try {
@@ -578,7 +558,7 @@
         i.onerror = erro;
         i.src = url;
       });
-      const escala = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight));
+      const escala = Math.min(1, LADO_FOTO / Math.max(img.naturalWidth, img.naturalHeight));
       const w = Math.max(1, Math.round(img.naturalWidth * escala));
       const h = Math.max(1, Math.round(img.naturalHeight * escala));
       const cv = document.createElement('canvas');
@@ -608,7 +588,7 @@
       const alertas = [];
       if (soma / cinza.length < 55) alertas.push('Foto escura');
       if (t && s2 / t - (s / t) ** 2 < 60) alertas.push('Foto pode estar tremida');
-      return { url: cv.toDataURL('image/jpeg', 0.7), alertas };
+      return { url: cv.toDataURL('image/jpeg', 0.6), alertas };
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -620,7 +600,8 @@
     ev.target.value = '';
     const atual = F;
     const fotos = atual.d.fotos || [];
-    const espaco = cat === 'FACHADA' ? 1 : Math.max(0, D.LIMITE_FOTOS - fotos.length);
+    const { txt, max } = categoriaFoto(cat);
+    const espaco = Math.max(0, max - fotos.filter(f => categoriaFoto(f.cat).v === cat).length);
     const novas = [];
     const problemas = [];
     for (const file of arquivos.slice(0, espaco)) {
@@ -641,22 +622,22 @@
         problemas.push(nome + ': não foi possível ler a imagem.');
       }
     }
-    if (arquivos.length > espaco && cat !== 'FACHADA') problemas.push('Nesta prévia o limite é de ' + D.LIMITE_FOTOS + ' arquivos por imóvel.');
+    if (arquivos.length > espaco) problemas.push(txt + ': no máximo ' + max + '. Remova uma para trocar.');
     if (F !== atual) return;
-    const base = cat === 'FACHADA' && novas.length ? fotos.filter(f => f.cat !== 'FACHADA') : fotos;
-    F.d.fotos = ordenarFotos([...base, ...novas]).slice(0, D.LIMITE_FOTOS);
+    F.d.fotos = ordenarFotos([...fotos, ...novas]);
     mem.fotoProblemas = problemas;
     gravarRascunho();
     LS.render();
   });
 
-  // Cadastro 8 · dívidas
+  // Dívidas
   function totalDividasHTML(loja) {
     const total = API.totalDividas(F.d);
     const entrada = API.centavos(loja.dados.financeiro.valor_entrada);
     return '<div class="aviso azulbox">72. Total das dívidas: <b>🔒 ' + (total ? API.moeda(total) : 'R$ 0,00') +
       '</b> (soma das dívidas informadas)</div>' +
-      (entrada > 0 && total > entrada ? '<div class="aviso" role="status">⚠️ O total das dívidas passa do valor de entrada informado no cadastro 6 (' +
+      (entrada > 0 && total > entrada ? '<div class="aviso" role="status">⚠️ O total das dívidas passa do valor de entrada informado no cadastro ' +
+        D.cad('financeiro') + ' (' +
         API.moeda(entrada) + ').</div>' : '');
   }
   function atualizarTotalDividas() {
@@ -700,45 +681,77 @@
     LS.render();
   });
 
-  // Cadastros 9 e 10 · documentos (botão verde = anexado). Prévia: só o nome, o tamanho e a data ficam salvos.
-  function listaDocs(grupo, itens, mapa, prefixo = '') {
+  // Anexos e certidões · documentos (botão verde = anexado). Prévia: só o nome, o tamanho e a data ficam salvos.
+  // lote: arquivos enviados juntos para a seção; os itens sem arquivo próprio deixam de ficar pendentes.
+  function listaDocs(grupo, itens, mapa, { prefixo = '', lote = false } = {}) {
     return '<div class="fot-doc-lista">' + itens.map(([k, txt, ico]) => {
       const chave = prefixo + k;
       const a = mapa[chave];
       return '<div class="fot-doc-item"><div><b>' + ico + ' ' + esc(txt) + '</b><small>' +
-        (a ? esc(a.nome) + ' · ' + Math.max(1, Math.round(a.tamanho / 1024)) + ' KB · incluído em ' + esc(API.quando(a.em)) : 'Nenhum arquivo') +
-        '</small></div><div class="fot-doc-acoes"><span class="fot-doc-status' + (a ? '' : ' pendente') + '">' + (a ? '✓ Anexado' : 'Pendente') + '</span>' +
+        (a ? esc(a.nome) + ' · ' + Math.max(1, Math.round(a.tamanho / 1024)) + ' KB · incluído em ' + esc(API.quando(a.em)) :
+          lote ? 'Nos arquivos enviados juntos' : 'Nenhum arquivo') +
+        '</small></div><div class="fot-doc-acoes">' +
+        '<span class="fot-doc-status' + (a || lote ? '' : ' pendente') + '">' + (a ? '✓ Anexado' : lote ? '✓ Junto' : 'Pendente') + '</span>' +
         (a ? botao('Remover', 'lj-anexo-remover', { cls: 'contorno mini', id: grupo + '|' + chave })
           : botao('📎 Anexar', 'lj-anexar', { cls: 'azul mini', id: grupo + '|' + chave + '|' + txt })) + '</div></div>';
     }).join('') + '</div>';
   }
   function corpoAnexos(secoes) {
     const mapa = F.d.anexos || {};
-    const faltam = D.DOCUMENTOS_IMOVEL.filter(([k]) => !mapa[k]);
+    const parte = (titulo, itens) => {
+      const faltam = itens.filter(([k]) => !mapa[k]);
+      return '<section class="secao"><div class="sec-t">' + titulo + '</div><div class="sec-sub" role="status">' +
+        (faltam.length ? 'Faltam ' + faltam.length + ' de ' + itens.length + ': ' + faltam.map(x => x[1]).join(', ') + '.'
+          : 'Todos os documentos foram anexados ✓') + '</div>' + listaDocs('anexos', itens, mapa) + '</section>';
+    };
     return '<div class="aviso azulbox">Favor anexar o máximo de documentações em sua posse; isso irá facilitar seu trabalho na proposta e no ' +
-      'fechamento.</div>' +
-      '<section class="secao"><div class="sec-t">PARTE 1 · BOTÕES DE DOCUMENTOS</div><div class="sec-sub" role="status">' +
-      (faltam.length ? 'Faltam ' + faltam.length + ' de ' + D.DOCUMENTOS_IMOVEL.length + ': ' + faltam.map(x => x[1]).join(', ') + '.'
-        : 'Todos os documentos foram anexados ✓') + '</div>' + listaDocs('anexos', D.DOCUMENTOS_IMOVEL, mapa) +
-      '<p class="dica">Prévia: o arquivo não sai do seu computador; só o nome, o tamanho e a data ficam salvos. Na versão real o envio é por ' +
-      'armazenamento seguro, com registro de quem abriu cada documento.</p></section>' + secoesHTML(secoes);
+      'fechamento.</div>' + parte('PARTE 1 · DOCUMENTOS DO PROPRIETÁRIO', D.DOCUMENTOS_PROPRIETARIO) +
+      parte('PARTE 2 · DOCUMENTOS DO IMÓVEL', D.DOCUMENTOS_IMOVEL) + secoesHTML(secoes);
   }
+  // Botão no início de cada seção de certidões: um ou mais arquivos que valem pela seção inteira.
+  function loteHTML(grupo, dono) {
+    const lote = F.d.lotes?.[grupo] || [];
+    return '<div class="lj-linha-bt">' + botao('📎 Anexar todas as certidões ' + dono + ' em um só local', 'lj-lote', { cls: 'azul', v: grupo }) +
+      '<input type="file" hidden multiple data-lj-lote="' + grupo + '" accept=".pdf,.jpg,.jpeg,.png,.webp"></div>' +
+      (lote.length ? '<div class="fot-doc-lista">' + lote.map((a, i) => '<div class="fot-doc-item"><div><b>📁 ' + esc(a.nome) + '</b><small>' +
+        Math.max(1, Math.round(a.tamanho / 1024)) + ' KB · incluído em ' + esc(API.quando(a.em)) + '</small></div><div class="fot-doc-acoes">' +
+        botao('Remover', 'lj-lote-remover', { cls: 'contorno mini', id: grupo + '|' + i }) + '</div></div>').join('') + '</div>' : '');
+  }
+  LS.acao('lj-lote', el => document.querySelector('input[data-lj-lote="' + el.dataset.v + '"]')?.click());
+  LS.acao('lj-lote-remover', el => {
+    const [grupo, i] = el.dataset.id.split('|');
+    F.d.lotes = { ...F.d.lotes, [grupo]: F.d.lotes[grupo].filter((_, k) => k !== +i) };
+    gravarRascunho();
+    LS.render();
+  });
+  document.addEventListener('change', ev => {
+    const grupo = ev.target.dataset?.ljLote;
+    if (!grupo || !F) return;
+    const arquivos = [...ev.target.files];
+    const bons = arquivos.filter(a => /^(application\/pdf|image\/(jpeg|png|webp))$/.test(a.type) && a.size <= 5 * 1024 * 1024);
+    const novos = bons.map(a => ({ nome: a.name, tamanho: a.size, em: API.iso() }));
+    F.d.lotes = { ...F.d.lotes, [grupo]: [...(F.d.lotes?.[grupo] || []), ...novos] };
+    gravarRascunho();
+    LS.render();
+    if (bons.length < arquivos.length) LS.toast((arquivos.length - bons.length) + ' arquivo(s) recusado(s): use PDF, JPG ou PNG de até 5 MB.');
+  });
   function corpoCertidoes(loja, secoes) {
     const d = F.d;
     const pessoas = API.pessoasCertidoes(loja.dados.proprietarios);
     const total = pessoas.length * D.CERTIDOES_PESSOAIS.length;
     const feitas = pessoas.reduce((s, p) => s + D.CERTIDOES_PESSOAIS.filter(([k]) => d.pessoais?.[p.id + ':' + k]).length, 0);
     const imovel = D.CERTIDOES_IMOVEL.filter(([k]) => d.imovel?.[k]).length;
-    return '<div class="aviso azulbox">Anexe as certidões dentro do prazo de validade; elas são pedidas pelo comprador, pelo banco e pelo cartório ' +
-      'na escritura.</div>' +
-      '<section class="secao"><div class="sec-t">PARTE 1 · CERTIDÕES PESSOAIS DOS PROPRIETÁRIOS</div><div class="sec-sub" role="status">' +
-      (total ? 'Faltam ' + (total - feitas) + ' de ' + total + ' certidões pessoais (cada proprietário e cônjuge).'
+    const junto = grupo => !!d.lotes?.[grupo]?.length;
+    const situacaoDe = (grupo, anexadas, todas, sufixo) => (junto(grupo) ? 'Certidões enviadas juntas: ' + d.lotes[grupo].length + ' arquivo(s) ✓'
+      : anexadas === todas ? 'Todas as certidões foram anexadas ✓' : 'Faltam ' + (todas - anexadas) + ' de ' + todas + sufixo);
+    return '<section class="secao"><div class="sec-t">PARTE 1 · CERTIDÕES PESSOAIS DOS PROPRIETÁRIOS</div>' + loteHTML('pessoais', 'dos proprietários') +
+      '<div class="sec-sub" role="status">' + (total ? situacaoDe('pessoais', feitas, total, ' certidões pessoais.')
         : 'Cadastre os proprietários no cadastro 2 para ver as certidões pessoais.') + '</div>' +
       pessoas.map(p => '<h4 class="kicker">' + esc(p.papel) + ': ' + esc(p.nome) + '</h4>' +
-        listaDocs('pessoais', D.CERTIDOES_PESSOAIS, d.pessoais || {}, p.id + ':')).join('') + '</section>' +
-      '<section class="secao"><div class="sec-t">PARTE 2 · CERTIDÕES DO IMÓVEL</div><div class="sec-sub" role="status">' +
-      (imovel === D.CERTIDOES_IMOVEL.length ? 'Todas as certidões do imóvel foram anexadas ✓' : 'Faltam ' + (D.CERTIDOES_IMOVEL.length - imovel) +
-        ' de ' + D.CERTIDOES_IMOVEL.length + '.') + '</div>' + listaDocs('imovel', D.CERTIDOES_IMOVEL, d.imovel || {}) + '</section>' +
+        listaDocs('pessoais', D.CERTIDOES_PESSOAIS, d.pessoais || {}, { prefixo: p.id + ':', lote: junto('pessoais') })).join('') + '</section>' +
+      '<section class="secao"><div class="sec-t">PARTE 2 · CERTIDÕES DO IMÓVEL</div>' + loteHTML('imovel', 'do imóvel') +
+      '<div class="sec-sub" role="status">' + situacaoDe('imovel', imovel, D.CERTIDOES_IMOVEL.length, '.') + '</div>' +
+      listaDocs('imovel', D.CERTIDOES_IMOVEL, d.imovel || {}, { lote: junto('imovel') }) + '</section>' +
       secoesHTML(secoes);
   }
   LS.acao('lj-anexar', el => {
@@ -768,18 +781,18 @@
     const trilha = 'Lojas comerciais · ' + loja.id + ' · Cadastro ' + (e.i + 1) + ' de ' + N;
     if (!API.acessivel(loja, slug)) {
       F = null;
-      return cascaImovel(loja, e.titulo, trilha, UI.progresso({ etapas: estados(loja, e.i), atual: e.i, pct: API.percentual(loja) }) +
+      return cascaImovel(loja, e.titulo, trilha, UI.progresso({ etapas: estados(loja, e.i), atual: e.i, pct: API.percentual(loja), legenda: false }) +
         '<div class="card"><div class="aviso">Termine os cadastros obrigatórios anteriores para abrir este.</div><div class="lj-linha-bt">' +
         botao('Voltar ao cadastro 1', 'ir', { cls: 'azul', v: rota(loja.id, 'inicial') }) + '</div></div>');
     }
     abrirForm(loja, slug);
     const bloq = travado(loja, slug);
-    const corpo = corpoEtapa(loja, slug, bloq);
+    const corpo = corpoEtapa(loja, slug);
     const locacao = slug === 'certidoes' && API.espelhoLocacaoAtivo(loja)
       ? '<div class="lj-linha-bt">' + botao('🔁 REVER CADASTRO DE LOCAÇÃO', 'lj-rever-locacao', { cls: 'azul', id: loja.id }) + '</div>' : '';
     return cascaImovel(loja, e.titulo, trilha,
-      UI.progresso({ etapas: estados(loja, e.i), atual: e.i, pct: API.percentual(loja), legendaBloqueio: 'termine os obrigatórios (*) antes' }) +
-      faixas(e.obrigatoria, bloq) +
+      UI.progresso({ etapas: estados(loja, e.i), atual: e.i, pct: API.percentual(loja), legenda: false }) +
+      (bloq ? faixaEditar() : '') +
       UI.formEtapa({
         n: e.i + 1,
         total: N,
@@ -790,7 +803,7 @@
         avancar: (bloq ? '' : 'SALVAR · ') + rotuloContinuar(loja, slug) + ' →',
         actAvancar: bloq ? 'lj-seguir' : 'lj-salvar',
         corpo: (bloq ? '<fieldset class="lj-trava" disabled>' + corpo + '</fieldset>' : corpo) + locacao
-      }));
+      }), { comSituacao: slug !== 'inicial' || API.situacaoPrazo(loja) !== 'SEM_PRAZO' || loja.exclusividadeTravada });
   }
   const lojaAtual = () => {
     const m = /^imovel\/([^/]+)/.exec(LS.rota());
@@ -837,7 +850,7 @@
   LS.acao('lj-salvar', () => {
     const loja = lojaAtual();
     if (!loja || !F) return;
-    F.erros = V.etapa(F.slug, F.d, F.ctx, { duplicada: (cep, n) => API.duplicada(cep, n, loja.id) });
+    F.erros = V.etapa(F.slug, F.d, F.ctx, { duplicada: (cep, n, compl) => API.duplicada(cep, n, loja.id, compl) });
     if (Object.keys(F.erros).length) {
       LS.render();
       rolarErro();
@@ -882,6 +895,7 @@
           ? ['ENTENDI · DEFINIR EXCLUSIVIDADE', () => cod5(loja)]
           : ['ENTENDI · CONTINUAR PARA O CADASTRO 3', () => ir('especificacoes')]]);
       case 'especificacoes':
+      case 'anuncios':
       case 'chaves':
         return semExclusividade ? cod5(loja) : ir(prox);
       case 'documentacao':
@@ -890,7 +904,7 @@
         return carta(8, loja, [['CONTINUAR', () => ir('dividas')]]);
       case 'dividas':
         return carta(4, loja, [
-          ['CONTINUAR PARA O CADASTRO 9', () => ir('anexos')],
+          ['CONTINUAR PARA O CADASTRO ' + D.cad('anexos'), () => ir('anexos')],
           ['FAZER DEPOIS · FINALIZAR AGORA', () => (loja.finalizadoEm ? LS.ir(rota(c, 'final')) : finalizar(c)), true]
         ]);
       case 'certidoes':
@@ -905,7 +919,7 @@
     LS.ir(rota(codigo, 'final'), () => carta(13, loja, [['VER BOTÕES DE ACESSO DO IMÓVEL', () => abrirMaisInfo(codigo)]]));
   }
 
-  // ---------- COD 5, COD 6 e os pop-ups do MAIS INFORMAÇÕES ----------
+  // ---------- COD 5, COD 6 e os pop-ups das ações do imóvel ----------
   function cod5(loja) {
     const extra = '<div class="lj-pilulas" role="radiogroup" aria-label="Prazo só com a minha equipe">' +
       D.DIAS_EQUIPE.map(n => '<label class="lj-pilula"><input type="radio" name="lj_cod5" value="' + n + '"> ' + n + ' dias</label>').join('') + '</div>' +
@@ -933,14 +947,14 @@
     if (!loja) return;
     const liberado = !!loja.finalizadoEm;
     const corpo = D.MAIS_INFO.map(g => '<section class="lj-grupo"><h4>' + esc(g.titulo) + '</h4><div class="lj-acessos">' +
-      g.botoes.map(([v, txt, tipo]) => {
+      g.botoes.map(([v, txt, , tipo]) => {
         const trava = tipo === 'final' && !liberado;
         return '<button type="button" class="btn contorno' + (tipo === 'obra' ? ' obra' : '') + '" data-act="lj-mi" data-v="' + v + '" data-id="' +
           esc(codigo) + '"' + (trava ? ' disabled' : '') + '><span>' + esc(txt.toUpperCase()) + '</span>' +
           (tipo === 'obra' ? '<small>em construção</small>' : '') + (trava ? '<small>🔒 após enviar o cadastro</small>' : '') + '</button>';
       }).join('') + '</div></section>').join('') +
       (liberado ? '' : '<p class="dica">🔒 = libera depois de ENVIAR CADASTRO DO IMÓVEL ou FAZER DEPOIS · FINALIZAR AGORA</p>');
-    LS.modal({ titulo: 'MAIS INFORMAÇÕES · ' + codigo + ' · P12', corpo, largo: true, botoes: [{ txt: '✖ Fechar', cls: 'contorno' }] });
+    LS.modal({ titulo: 'MAIS INFORMAÇÕES · ' + codigo + ' · P12', corpo, classe: 'lj-modal-acoes', botoes: [{ txt: '✖ Fechar', cls: 'contorno' }] });
   }
   LS.acao('lj-mais', el => abrirMaisInfo(el.dataset.id));
   LS.acao('lj-mi', el => {
@@ -968,51 +982,51 @@
     }
     if (D.PEDIDOS[acao]) modalPedido(loja, acao);
   });
-  function modalLink(codigo) {
+  const urlLink = link => location.href.split('#')[0] + '#/vendedor/' + link.token;
+  const campoLink = link => '<label class="campo lj-link"><div class="rot">Link do vendedor · vale até ' + esc(API.quando(link.expiraEm)) +
+    '</div><input class="inp ok" readonly value="' + esc(urlLink(link)) + '"></label>';
+  // Devolve a captação com um link que ainda vale; cria outro se não houver ou se venceu.
+  function comLink(codigo) {
     const loja = API.obter(codigo);
+    const link = loja?.linkVendedor;
+    if (link && (link.situacao === 'PREENCHIDO' || !API.linkExpirado(loja))) return loja;
+    const nova = API.acoes.enviarLink(codigo);
+    if (!nova) LS.toast(SEM_ESPACO);
+    return nova;
+  }
+  function copiarLink(codigo) {
+    const loja = comLink(codigo);
+    if (loja) copiar(urlLink(loja.linkVendedor), 'Link copiado com o nome de ' + loja.captador + '.');
+  }
+  LS.acao('lj-link-copiar', el => {
+    copiarLink(el.dataset.id);
+    LS.render();
+  });
+  function modalLink(codigo) {
+    const loja = comLink(codigo);
+    if (!loja) return;
     const link = loja.linkVendedor;
-    const nome = link?.vendedorNome || API.contato(loja)?.nome || '';
-    const url = link ? location.href.split('#')[0] + '#/vendedor/' + link.token : '';
-    const enviar = {
-      txt: link ? 'Reenviar link (novo prazo de 7 dias)' : 'Enviar link ao vendedor',
-      cls: 'verm',
-      fn: caixa => {
-        const n = caixa.querySelector('#lj-link-nome').value.trim();
-        if (n.length < 3) {
-          LS.toast('Informe o nome do vendedor (3 letras ou mais).');
-          return false;
-        }
-        if (!API.acoes.enviarLink(codigo, n)) return LS.toast('Não foi possível salvar neste navegador.');
-        LS.toast('Simulação: link enviado ao vendedor por zap.');
-        LS.render();
-        setTimeout(() => modalLink(codigo));
-      }
-    };
+    const preenchido = link.situacao === 'PREENCHIDO';
     LS.modal({
       titulo: '📲 Link para o vendedor preencher',
-      corpo: '<p class="mp">O vendedor recebe um link dos cadastros 1 - 2 - 3. Ao abrir, vê a mensagem COD 9 e aceita os termos 5 e 7. ' +
-        'O que ele preencher volta para este cadastro e você recebe a mensagem COD 11.</p>' +
-        (link ? '<div class="' + (link.situacao === 'PREENCHIDO' ? 'okbox' : 'aviso azulbox') + '">' +
-          (link.situacao === 'PREENCHIDO' ? esc(link.vendedorNome) + ' já preencheu os cadastros 1 - 2 - 3.'
-            : 'Link enviado para ' + esc(link.vendedorNome) + '. Vale por 7 dias (até ' + esc(API.quando(link.expiraEm)) + ').') + '</div>' +
-          '<label class="campo"><div class="rot">Link (simulação: na versão real vai por WhatsApp)</div><input class="inp ok" id="lj-link-url" ' +
-            'readonly value="' +
-          esc(url) + '"></label>' : '') +
-        (!link || link.situacao === 'ENVIADO' ? '<label class="campo"><div class="rot">Nome do vendedor</div><input class="inp" id="lj-link-nome" ' +
-          'maxlength="150" autocomplete="off" value="' + esc(nome) + '"></label>' : ''),
+      corpo: '<p class="mp">Link dos cadastros 1 - 2 - 3 com o nome de <b>' + esc(loja.captador) + '</b>. O que o vendedor preencher volta para este ' +
+        'cadastro e você recebe a mensagem COD 11.</p>' +
+        (preenchido ? '<div class="okbox">O vendedor já preencheu os cadastros 1 - 2 - 3.</div>' : '') + campoLink(link),
       botoes: [
-        ...(link ? [
-          { txt: 'Copiar link', cls: 'contorno', fn: () => { copiar(url); return false; } },
-          { txt: 'Abrir como vendedor (simulação)', cls: 'azul', fn: () => LS.ir('vendedor/' + link.token) }
-        ] : []),
-        ...(!link || link.situacao === 'ENVIADO' ? [enviar] : []),
+        { txt: 'Copiar link', cls: 'azul', fn: () => { copiarLink(codigo); return false; } },
+        { txt: 'Abrir como vendedor (simulação)', cls: 'contorno', fn: () => LS.ir('vendedor/' + link.token) },
+        ...(preenchido ? [] : [{
+          txt: 'Gerar novo link (7 dias)', cls: 'contorno', fn: () => {
+            if (!API.acoes.enviarLink(codigo)) return LS.toast(SEM_ESPACO);
+            setTimeout(() => modalLink(codigo));
+          }
+        }]),
         { txt: 'Fechar', cls: 'contorno' }
       ]
     });
   }
-  LS.acao('lj-link', el => modalLink(el.dataset.id));
-  function copiar(txt) {
-    const ok = () => LS.toast('Link copiado.');
+  function copiar(txt, aviso) {
+    const ok = () => LS.toast(aviso);
     const falha = () => LS.toast('Não foi possível copiar. Selecione o link e copie manualmente.');
     try {
       navigator.clipboard.writeText(txt).then(ok, falha);
@@ -1051,13 +1065,13 @@
     const donos = API.proprietarios(loja.dados.proprietarios);
     LS.modal({
       titulo: '📄 Analisar matrícula (somente leitura)',
-      corpo: !m ? '<div class="aviso">Anexe a matrícula no cadastro 9 para a IA analisar.</div>'
+      corpo: !m ? '<div class="aviso">Anexe a matrícula no cadastro ' + D.cad('anexos') + ' para a IA analisar.</div>'
         : '<div class="aviso">RESULTADO SIMULADO: na versão com backend a IA lê o arquivo "' + esc(m.nome) + '" e responde estes 5 pontos.</div>' +
           '<div class="rs-grade">' + item('M² de construção (matrícula)', '???') + item('Cadastro de prefeitura', d5.iptu || '???') +
           item('Últimos proprietários', donos.length ? donos.map(p => p.nome + ' (' + (LS.mascarar('doc', p.doc) || '—') + ')').join('; ') : '???') +
           item('Cláusulas proibitivas de venda', d5.clausula || 'Nenhuma encontrada (exemplo)') +
           item('Financiamento em aberto', d8.existe === 'Sim' && (d8.tipos || []).includes('Financiamento / hipoteca')
-            ? 'Consta financiamento / hipoteca (cadastro 8)' : 'Não encontrado (exemplo)') + '</div>'
+            ? 'Consta financiamento / hipoteca (cadastro ' + D.cad('dividas') + ')' : 'Não encontrado (exemplo)') + '</div>'
     });
   }
 
@@ -1076,24 +1090,22 @@
     const status = rede.txt + (loja.exclusividadeTravada ? ' · exclusividade travada'
       : loja.liberadaEm ? (rede.tipo === 'LIBERADA' ? ' pela ADM' : ' · exclusividade liberada pela ADM')
       : loja.exclusividade ? ' · exclusividade de ' + loja.captador : ' · sem exclusividade ainda');
-    const area = e3.area_priv ? e3.area_priv.replace(/,00?$/, '') + ' m²' + textoVagas(e3.vagas) : '—';
+    const area = e3.area_priv ? D.metrosQuadrados(e3.area_priv) + textoVagas(e3.vagas) : '—';
     const item = (rot, val) => '<div class="rs-l"><small>' + esc(rot) + '</small><b>' + esc(val) + '</b></div>';
-    const pendente = D.etapas.find(e => !API.salva(loja, e.slug))?.slug || 'inicial';
-    const sub = [loja.dados.inicial.tipo_loja, API.enderecoCompleto(loja.dados.inicial)].filter(Boolean).join(' · ') || 'Em cadastro';
+        const sub = [loja.dados.inicial.tipo_loja, API.enderecoCompleto(loja.dados.inicial)].filter(Boolean).join(' · ') || 'Em cadastro';
     const pedidos = loja.pedidos.length
       ? '<h4 class="kicker">PEDIDOS DESTE IMÓVEL</h4><ul class="hist">' + loja.pedidos.map(p => '<li><b>' + esc(D.PEDIDOS[p.tipo].txt) + '</b> · ' +
         esc(API.quando(p.pedidoEm)) + ' · ' + esc(p.situacao === 'CONCLUIDO' ? p.resultado : 'Aguardando') + '</li>').join('') + '</ul>' : '';
     return cascaImovel(loja, 'Loja ' + loja.id, 'Lojas comerciais · ' + loja.id + ' · Tela final',
       '<div class="card form"><div class="form-top"><div><h2>LOJA ' + esc(loja.id) + '</h2><p>' + esc(sub) +
         '</p></div><span class="pill">P11 · Tela final</span></div>' +
-      '<div class="aviso azulbox">O botão <b>MAIS INFORMAÇÕES</b> fica fixo na tela do imóvel (no celular, embaixo) e não some ao rolar.</div>' +
       '<div class="rs-grade">' + item('Cadastro', API.percentual(loja) + '% · ' + (loja.finalizadoEm ? 'enviado' : 'em andamento')) + item('Status', status) +
       (D.temVenda({ finalidade: fin || D.FIN.VENDA }) ? item('Valor de venda', API.moeda(API.centavos(d6.valor_venda))) : '') +
       (D.temLocacao({ finalidade: fin }) ? item('Aluguel pedido', API.moeda(API.centavos(d6.aluguel))) : '') + item('Área', area) + '</div>' +
       '<div class="rodape"><button type="button" class="link" data-act="lj-sobre">SOBRE O MÓDULO · NOTAS E CORREÇÃO</button><div class="linha">' +
       botao('← Voltar', 'ir', { v: '' }) +
       (API.espelhoLocacaoAtivo(loja) ? botao('🔁 REVER CADASTRO DE LOCAÇÃO', 'lj-rever-locacao', { cls: 'azul', id: loja.id }) : '') +
-      botao(API.completo(loja) ? 'REVER CADASTRO' : 'CONTINUAR CADASTRO', 'ir', { cls: 'verm', v: rota(loja.id, pendente) }) + '</div></div></div>' +
+      botao(API.completo(loja) ? 'REVER CADASTRO' : 'CONTINUAR CADASTRO', 'ir', { cls: 'verm', v: formulario(loja) }) + '</div></div></div>' +
       '<section class="card">' + pedidos + '<h4 class="kicker">HISTÓRICO</h4><ul class="hist">' +
       loja.historico.slice(-8).reverse().map(h => '<li><b>' + esc(API.quando(h.em)) + '</b> · ' + esc(h.por) + ': ' + esc(h.texto) + '</li>').join('') +
       '</ul></section>');
@@ -1108,8 +1120,9 @@
   function telaLocacao(loja) {
     if (!API.espelhoLocacaoAtivo(loja)) {
       return cascaImovel(loja, 'Cadastro de locação', 'Lojas comerciais · ' + loja.id + ' · Locação', '<div class="card"><div class="aviso">' +
-        'Este imóvel não está como "Venda ou locação" (campo 54). O cadastro de locação só é criado quando essa opção é escolhida no cadastro 6.' +
-        '</div><div class="lj-linha-bt">' + botao('Abrir cadastro 6', 'ir', { cls: 'azul', v: rota(loja.id, 'financeiro') }) + '</div></div>');
+        'Este imóvel não está como "Venda ou locação" (campo 54). O cadastro de locação só é criado quando essa opção é escolhida no cadastro ' +
+        D.cad('financeiro') + '.' +
+        '</div><div class="lj-linha-bt">' + botao('Abrir cadastro ' + D.cad('financeiro'), 'ir', { cls: 'azul', v: rota(loja.id, 'financeiro') }) + '</div></div>');
     }
     const campos = API.espelhoLocacao(loja);
     const faltando = campos.filter(c => c.faltando).length;
@@ -1158,14 +1171,15 @@
     }
     const slug = VENDEDOR_ETAPAS[fase];
     const e = ETAPA[slug];
-    abrirForm(loja, slug, { vendedor: true, token, nome: loja.linkVendedor.vendedorNome });
+    abrirForm(loja, slug, { vendedor: true, token });
     const ultimo = fase === VENDEDOR_ETAPAS.length - 1;
-    return pagina(UI.topo({ titulo: 'Cadastro do seu imóvel', trilha: 'Modo vendedor · ' + loja.linkVendedor.vendedorNome, voltar: '', tutorial: false }),
+    return pagina(UI.topo({ titulo: 'Cadastro do seu imóvel', trilha: 'Link do corretor ' + loja.captador, voltar: '', tutorial: false }),
       colMain(UI.progresso({
         etapas: VENDEDOR_ETAPAS.map((s, i) => ({ nome: ETAPA[s].nome, estado: i === fase ? 'atual' : i < fase ? 'ok' : '' })),
         atual: fase,
-        pct: Math.round((fase / 3) * 100)
-      }) + faixas(true, false) + UI.formEtapa({
+        pct: Math.round((fase / 3) * 100),
+        legenda: false
+      }) + UI.formEtapa({
         n: fase + 1,
         total: 3,
         titulo: e.titulo,
@@ -1174,14 +1188,14 @@
         voltar: fase > 0,
         avancar: ultimo ? 'ENVIAR MEUS CADASTROS AO CORRETOR →' : 'SALVAR · CONTINUAR PARA O CADASTRO ' + (fase + 2) + ' →',
         actAvancar: 'lj-vend-salvar',
-        corpo: corpoEtapa(loja, slug, false)
+        corpo: corpoEtapa(loja, slug)
       })));
   }
   LS.acao('lj-vend-salvar', () => {
     const m = /^vendedor\/(.+)$/.exec(LS.rota());
     const loja = m && API.lista().find(l => l.linkVendedor?.token === m[1]);
     if (!loja || !F) return;
-    F.erros = V.etapa(F.slug, F.d, F.ctx, { duplicada: (cep, n) => API.duplicada(cep, n, loja.id) });
+    F.erros = V.etapa(F.slug, F.d, F.ctx, { duplicada: (cep, n, compl) => API.duplicada(cep, n, loja.id, compl) });
     if (Object.keys(F.erros).length) {
       LS.render();
       rolarErro();
@@ -1190,7 +1204,7 @@
     const fase = mem.vendedor[m[1]];
     const { slug, chave } = F;
     apagarRascunho(chave);
-    if (!API.acoes.salvar(loja.id, slug, limpar(F.d), loja.linkVendedor.vendedorNome).loja ||
+    if (!API.acoes.salvar(loja.id, slug, limpar(F.d), API.nomeVendedor(loja) || 'Proprietário').loja ||
       (fase === VENDEDOR_ETAPAS.length - 1 && !API.acoes.concluirLink(loja.id))) {
       gravarRascunho();
       return LS.toast('Não foi possível salvar neste navegador.');
@@ -1234,7 +1248,7 @@
       categorias: ['AVISOS'],
       ativa: mem.msgCat,
       itens,
-      vazioTexto: 'Os avisos do módulo (COD 11, 12 e 13) aparecem aqui.'
+      vazioTexto: 'Os avisos do módulo (COD 11, 12 e 13 e as oportunidades de negócio) aparecem aqui.'
     }) + '</main>');
   }
   LS.acao('msg-cat', el => {
@@ -1276,7 +1290,8 @@
             [abrirBt(l.codigo), gb({ ico: '💬', txt: 'Captador', act: 'lj-captador', id: l.captador })])) });
       case 5:
         return grade({ id: 'g5', titulo: 'GRID 5 · LOCAÇÃO – LOJAS (VENDA OU LOCAÇÃO)',
-          origem: 'Cadastro 6 · campo 54 = "Venda ou locação, o que acontecer primeiro"', destino: 'Setor de locação · área de trabalho do corretor captador',
+          origem: 'Cadastro ' + D.cad('financeiro') + ' · campo 54 = "Venda ou locação, o que acontecer primeiro"',
+          destino: 'Setor de locação · área de trabalho do corretor captador',
           colunas: ['Cód.', 'Aluguel pedido', 'Campos faltando', 'Status', 'Ações'],
           linhas: G.locacao().map(l => linha([cel(esc(l.codigo)), cel(esc(l.aluguel)), cel(l.faltando + ' pendente(s)'), cel('Venda e locação')],
             [abrirBt(l.codigo), gb({ ico: '🔁', txt: 'Rever', act: 'lj-g-locacao', id: l.codigo })])) });
@@ -1298,7 +1313,8 @@
               motivo: l.situacao === 'Aguardando assinatura' ? '' : 'Assinatura já registrada.' })
           ])) });
       case 8:
-        return grade({ id: 'g8', titulo: 'GRID 8 · DOCUMENTOS E CERTIDÕES', origem: 'Cadastros 9 e 10 (botão verde = anexado)',
+        return grade({ id: 'g8', titulo: 'GRID 8 · DOCUMENTOS E CERTIDÕES',
+          origem: 'Cadastros ' + D.cad('anexos') + ' e ' + D.cad('certidoes') + ' (botão verde = anexado)',
           destino: 'Área de trabalho do corretor captador · ???', colunas: ['Cód.', 'Documento', 'Proprietário', 'Situação', 'Ações'],
           linhas: G.documentos().map(l => linha([cel(esc(l.codigo)), cel(esc(l.documento)), cel(esc(l.pessoa)),
             '<td>' + selo(l.ok ? 'Anexado' : 'Pendente', l.ok ? 'verde' : 'amarelo') + '</td>'],
@@ -1338,20 +1354,23 @@
   }
   function topoAdm(trilha) {
     return UI.topo({
-      titulo: 'ADM interna · Lojas Comerciais',
+      titulo: 'ADM interna · Captação de imóveis',
       trilha,
-      voltar: LS.raiz + 'dashboard-adm/index.html#/setor/captacao-de-imoveis',
-      rotuloVoltar: 'Dashboard ADM · Captação de imóveis'
+      ...TOPO_ADM
     });
   }
   function telaAdm(n) {
     const urgentes = API.grades.confirmacoes().filter(l => l.urgente && l.travada).length;
+    const compradores = API.grades.captacoes().filter(l => l.querComprar);
     const horas = Math.round(API.deslocamento() / 3600000);
-    return pagina(topoAdm('Rede Love ADM · Captação de imóveis · Lojas comerciais'), '<main class="conteudo"><div class="col-main">' +
+    return pagina(topoAdm('Rede Love ADM · Clientes e negócios · Captação de imóveis'), '<main class="conteudo lj-captacoes"><div class="col-main">' +
       '<div class="aviso azulbox">Prévia da ADM interna do módulo (dados fictícios, guardados só neste navegador). Na versão real, só a ADM ' +
       'logada vê estas grades.</div>' +
       (urgentes ? '<div class="errbox" role="alert">' + selo('URGENTE', 'vermelho') + ' ' + urgentes + ' captação(ões) com resposta "Não sou ' +
         'proprietário" e exclusividade travada. Veja o grid 11.</div>' : '') +
+      (compradores.length ? '<div class="aviso azulbox" role="status">🏠 <b>Nova oportunidade de negócio:</b> o proprietário quer comprar outro imóvel com ' +
+        'o dinheiro da venda. ' + compradores.map(l => esc(l.codigo) + ' (' + esc(l.proprietario) + ', corretor ' + esc(l.captador) + ')').join(' · ') +
+        '.</div>' : '') +
       '<div class="lj-ferramentas">' + botao('✉️ Mensagens padrão (COD 1 a 17)', 'ir', { v: 'adm/mensagens' }) +
       botao('Visão do corretor', 'ir', { v: '' }) + '</div>' +
       '<div class="abas" role="tablist" aria-label="Grades do módulo">' + ABAS.map((txt, i) => '<button type="button" role="tab" aria-selected="' +
@@ -1469,14 +1488,15 @@
       inicial: { tipo_loja: D.RUA, cep: '11060-001', numero: n, rua: 'Av. Ana Costa', bairro: 'Gonzaga', cidade_uf: 'Santos / SP' },
       proprietarios: {
         por_link: D.POR_LINK.NAO, qtd: '1', n: 1, p1_nome: 'Roberto Faria (fictício)', p1_doc: LS.cpfTeste(+n * 7), p1_cel: '(13) 90000-0101',
-        p1_email: 'roberto.faria@example.invalid', p1_civil: 'Solteiro(a)', contato: 'p1', destino: ['Compra de outro imóvel']
+        p1_email: 'roberto.faria@example.invalid', p1_civil: 'Solteiro(a)', contato: 'p1', destino: [D.COMPRA_OUTRO]
       },
       especificacoes: {
-        area_priv: '72,00', frente: '5,50 metros', situacao: 'Vaga', banheiros: '1', vagas: '1', energia: 'Trifásica',
+        termo10: true, termo11: true, area_priv: '72 m²', frente: '5,50 metros', situacao: 'Vaga', banheiros: '1', vagas: '1', energia: 'Trifásica',
         itens: ['Vitrine', 'Porta de enrolar'],
         ...(shopping ? { shopping: 'Praiamar Shopping', piso: 'Piso L1', luc: n, condominio: 'R$ 2.100,00' }
           : { local_rua: 'Esquina', movimento: 'Alto', estacionamento: 'Zona azul', ancoras: 'Supermercado e banco na mesma quadra' })
       },
+      anuncios: { canais: [...D.OPCOES.anuncios] },
       chaves: { local: 'Corretor captador', detalhes: 'Visitas de segunda a sábado, das 9h às 18h.' },
       documentacao: { tipo: 'Escritura registrada', matricula: '12.345', cartorio: '1º CRI de Santos', iptu: '00.000.000.000' },
       financeiro: { finalidade: D.FIN.VENDA, valor_venda: 'R$ 850.000,00', valor_entrada: 'R$ 200.000,00', aceita_veiculo: 'Não', aceita_imovel: 'Não' },

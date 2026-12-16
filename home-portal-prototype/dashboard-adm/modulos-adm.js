@@ -6,7 +6,7 @@
    2. Suporte v2 nos setores que já existiam (mesmos lugares do menu do Diego, 09/12/2026):
       Tecnologia › Suporte técnico / Help desk = grid padrão da T.I. e protocolos atrasados;
       Clientes e negócios › Vendas imóveis = pedidos do líder (provisório); Direção e gestão › Diretoria = sugestões e ouvidoria.
-   3. Lojas Comerciais (captação pelo corretor) em Clientes e negócios › Captação de imóveis.
+   3. Clientes e negócios › Captação de imóveis abre direto o grid das captações (app/dashboard/lojas), sem escolher o tipo.
       Visitas de Imóveis em Clientes e negócios › Visitas de Imóveis (botão no menu e no quadro do setor).
    4. #/sair (Encerrar a sessão do PIN): o próximo módulo aberto pede o PIN de novo.
    Depende de LS (kit), LS.moldura, LS.adm, LS.app (app-adm.js) e components/modulos-adm/modulos-adm.js, carregados antes. */
@@ -33,10 +33,12 @@
       LS.ir('setor/' + GRUPO.chave);
     } else LS.ir(m.rota);
   }
+  // Setores que abrem direto a página do módulo, sem tela de quadros no meio.
+  const ABRE_DIRETO = { 'captacao-de-imoveis': LS.raiz + 'app/dashboard/lojas/index.html#/adm/1' };
   // O menu lateral e os quadros usam data-act="adm-setor"; para os módulos, o clique abre a página do módulo.
   document.addEventListener('click', ev => {
     const el = ev.target.closest?.('[data-act="adm-setor"]');
-    const m = el && porChave[el.dataset.v];
+    const m = el && (porChave[el.dataset.v] || (ABRE_DIRETO[el.dataset.v] && { href: ABRE_DIRETO[el.dataset.v] }));
     if (!m) return;
     ev.preventDefault();
     ev.stopImmediatePropagation();
@@ -64,9 +66,6 @@
 
   // ---------- 3. outros módulos nos setores ----------
   const CARDS_NOS_SETORES = {
-    'captacao-de-imoveis': [
-      { tit: 'Lojas Comerciais', emoji: '🏬', href: LS.raiz + 'app/dashboard/lojas/index.html#/adm/1', linha: 'Captação de lojas' }
-    ],
     'vendas-imoveis': [
       { tit: 'Visitas · pedidos e confirmações', emoji: '🏠', href: LS.raiz + 'app/dashboard/visitas/index.html', linha: 'Módulo de visita ao imóvel' }
     ],
@@ -113,6 +112,12 @@
       const conteudo = aviso('Módulo Suporte v2 (prévia simulada, dados fictícios): os quadros abrem os grids da ADM do Suporte. ' +
         'O perfil de quem vê cada grid é escolhido em "Ver como", no topo do Suporte.') + ADM.quadros({ itens });
       return tela('setor-' + chave, setor.nome, { grupo, setor, conteudo });
+    }
+    // endereço antigo salvo nos favoritos: troca pela página do módulo, sem deixar esta no histórico
+    if (ABRE_DIRETO[chave]) {
+      const { grupo, setor } = achar(chave);
+      location.replace(ABRE_DIRETO[chave]);
+      return tela('setor-' + chave, setor.nome, { grupo, setor, conteudo: aviso('Abrindo as captações…') });
     }
     const cards = CARDS_NOS_SETORES[chave];
     if (cards) {

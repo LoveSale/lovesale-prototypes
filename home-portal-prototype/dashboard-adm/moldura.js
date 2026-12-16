@@ -9,6 +9,14 @@
   const SETORES = [
     { grupo: 'Clientes e negócios', emoji: '🏡' },
     {
+      nome: 'Captação de imóveis',
+      icone: svg(
+        '<path d="M3 10.5 12 3l9 7.5"></path>',
+        '<path d="M5 9.5V21h9"></path>',
+        '<path d="M18 14v7M14.5 17.5h7"></path>'
+      )
+    },
+    {
       nome: 'Propostas',
       icone: svg(
         '<path d="M14 3H6v18h12V7z"></path>',
@@ -56,14 +64,6 @@
         '<rect x="2.5" y="6" width="19" height="12" rx="2"></rect>',
         '<circle cx="12" cy="12" r="2.5"></circle>',
         '<path d="M6 9.5v5M18 9.5v5"></path>'
-      )
-    },
-    {
-      nome: 'Captação de imóveis',
-      icone: svg(
-        '<path d="M3 10.5 12 3l9 7.5"></path>',
-        '<path d="M5 9.5V21h9"></path>',
-        '<path d="M18 14v7M14.5 17.5h7"></path>'
       )
     },
     {

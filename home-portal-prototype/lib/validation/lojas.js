@@ -48,8 +48,8 @@ window.ValidacaoLojas = (() => {
       const v = d[f.id] || '';
       const err = erros[f.id];
       if (!v && !d._link_aberto) {
-        return '<div class="campo lj-anuncio" style="grid-column: span 3"><button type="button" class="btn azul grande" data-act="lj-anuncio" title="' +
-          DICA_ANUNCIO + '">🔗 ANEXAR LINK DE ANÚNCIO EXTERNO</button></div>';
+        return '<div class="campo lj-anuncio" style="grid-column: span 3"><button type="button" class="btn azul grande" data-act="lj-anuncio">' +
+          '🔗 ANEXAR LINK DE ANÚNCIO EXTERNO</button></div>';
       }
       return '<div class="campo lj-anuncio' + (err ? ' tem-erro' : '') + '" style="grid-column: span 3"><label class="rot" for="lj-link-anuncio">' + esc(f.l) +
         '</label><div class="lj-anuncio-linha"><input id="lj-link-anuncio" class="inp ' + (err ? 'err' : v ? 'ok' : 'vazio') + '" data-f="' + f.id +
@@ -79,8 +79,8 @@ window.ValidacaoLojas = (() => {
     if (slug === 'proprietarios') {
       const lista = [];
       if (!ctx.vendedor) {
-        lista.push(sec('PARTE 1 · QUEM PREENCHE', 'Se Sim: o app envia o link (botão 📲) e o corretor não digita os dados duas vezes.', [
-          { id: 'por_link', l: '78. O proprietário vai preencher pelo link?', tipo: 'chips', span: 3, opcoes: dd.OPCOES.porLink }
+        lista.push(sec('PARTE 1 · QUEM PREENCHE', 'Se Sim: copie o link com o seu nome e mande para o proprietário. Você não digita os dados duas vezes.', [
+          { id: 'por_link', l: '78. O proprietário vai preencher pelo link?', tipo: 'chips', span: 3, opcoes: dd.OPCOES.porLink, rotulo: dd.rotuloPorLink }
         ]));
       }
       if (d.por_link === dd.POR_LINK.NAO) {
@@ -111,7 +111,7 @@ window.ValidacaoLojas = (() => {
     }
     if (slug === 'certidoes') {
       return [
-        sec('OBSERVAÇÕES E DECLARAÇÃO', 'A declaração (termo 4) é obrigatória para enviar o cadastro do imóvel.', [
+        sec('OBSERVAÇÕES E DECLARAÇÃO', '', [
           { id: 'obs', l: '75. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false },
           { id: 'termo4', l: 'Termo 4', tipo: 'aceite', span: 3, html: '<b>Termo 4 · </b>' + esc(dd.TERMOS[4].texto) }
         ])
@@ -125,11 +125,11 @@ window.ValidacaoLojas = (() => {
   const campos = (slug, d, ctx) => secoes(slug, d, ctx).flatMap(s => s.campos);
 
   // ---------- validação de um cadastro ----------
-  // outros: { duplicada(cep, numero) → captação com o mesmo endereço ou null }
+  // outros: { duplicada(cep, numero, complemento) → captação com o mesmo endereço ou null }
   function etapa(slug, d, ctx = {}, outros = {}) {
     const e = C.validar(campos(slug, d, ctx), d);
     if (slug === 'inicial' && outros.duplicada) {
-      const dup = outros.duplicada(d.cep, d.numero);
+      const dup = outros.duplicada(d.cep, d.numero, d.complemento);
       if (dup) e.numero = 'Imóvel já cadastrado na rede: ' + dup.id + ' (captador ' + dup.captador + ') tem o mesmo CEP e número.';
     }
     if (slug === 'proprietarios') {

@@ -89,3 +89,8 @@
     width: 124px;
   }
 }
+
+/* O emoji fica para fora do botão: o balão sobe para não cobrir o desenho. */
+body[data-testes="captar-imovel"] #ls-dica:not(.abaixo) {
+  margin-top: -40px;
+}

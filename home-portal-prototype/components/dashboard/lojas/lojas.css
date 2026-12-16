@@ -55,27 +55,6 @@
   flex-basis: 100%;
 }
 
-/* MAIS INFORMAÇÕES: fixo na tela do imóvel (no topo; no celular, embaixo), não some ao rolar */
-.lj-mais {
-  position: sticky;
-  top: calc(var(--ls-topo-altura) + 44px);
-  z-index: 4; /* abaixo do topo fixo do kit (z-index 5) */
-  display: flex;
-  justify-content: center;
-}
-.lj-mais .btn {
-  display: grid;
-  gap: 2px;
-  min-width: min(420px, 100%);
-  box-shadow: var(--ls-sombra-flutuante);
-}
-.lj-mais .btn small {
-  font-size: var(--ls-fonte-legenda);
-  font-weight: var(--ls-peso-medio);
-  text-transform: none;
-  opacity: 0.85;
-}
-
 /* Botões de acesso do imóvel (MAIS INFORMAÇÕES · P12) */
 .lj-grupo + .lj-grupo {
   margin-top: 18px;
@@ -125,7 +104,12 @@
   margin: 4px 0 18px;
 }
 
-/* Fotos (cadastro 7): mesma galeria do kit, com número embaixo e coração LS no canto */
+/* Link do vendedor: campo só para ler e copiar */
+.lj-link {
+  margin: 10px 0;
+}
+
+/* Fotos: mesma galeria do kit, com número embaixo e coração LS no canto */
 .lj-foto .pf-thumb {
   position: relative; /* número e coração ficam sobre a foto, não sobre os botões */
 }
@@ -287,7 +271,7 @@ fieldset.lj-trava:disabled {
   background: var(--ls-amarelo-claro);
 }
 
-/* Cadastro 8: total das dívidas e aviso da entrada (atualizados enquanto o valor é digitado) */
+/* Total das dívidas e aviso da entrada (atualizados enquanto o valor é digitado) */
 .lj-total {
   display: grid;
   gap: 12px;
@@ -306,22 +290,59 @@ fieldset.lj-trava:disabled {
   min-width: 0;
 }
 
-/* Progresso com 10 cadastros: no celular só as bolinhas (o título "Etapa N de 10" e o nome do cadastro ficam logo abaixo) */
+/* Progresso: nomes das etapas maiores que no kit. Cada etapa ocupa só a largura do próprio nome, para caberem as 11. */
+@media (min-width: 1000px) {
+  .passos-card .passos-l {
+    display: flex;
+    justify-content: space-between;
+  }
+  .passos-l .passo {
+    font-size: var(--ls-fonte-compacta);
+    white-space: nowrap;
+  }
+}
+
+/* Grade das captações (11 colunas): usa a largura toda da página */
+.conteudo.lj-captacoes {
+  max-width: none;
+}
+.lj-captacoes .gadv {
+  --ls-acoes-max: 42vw;
+}
+.lj-captacoes .gadv :is(th, td) {
+  padding-inline: 8px;
+}
+.lj-captacoes .gadv td:first-child {
+  white-space: nowrap;
+}
+.lj-captacoes .g-acoes {
+  display: flex;
+}
+.lj-captacoes .g-acoes .gb {
+  margin: 2px;
+}
+.lj-oportunidade {
+  display: block;
+  margin-top: 6px;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-forte);
+}
+
+/* MAIS INFORMAÇÕES: cada grupo em uma linha só */
+#modal.lj-modal-acoes .mcaixa {
+  width: min(1240px, 96vw);
+}
+@media (min-width: 900px) {
+  .lj-modal-acoes .lj-acessos {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+  }
+}
+
+/* Progresso com 11 cadastros: no celular só as bolinhas (o título "Etapa N de 11" e o nome do cadastro ficam logo abaixo) */
 @media (max-width: 640px) {
-  /* no celular o topo fixo do kit já ocupa muito da tela: o botão fica preso embaixo */
-  .lj-mais {
-    position: fixed;
-    inset: auto 0 0;
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-    background: var(--ls-branco);
-    border-top: 1px solid var(--ls-borda);
-  }
-  .lj-mais .btn {
-    width: 100%;
-  }
-  .principal:has(.lj-mais) {
-    padding-bottom: 88px;
-  }
   /* mensagens: categorias em cima e mensagens embaixo; nas prévias da ADM a carta cabe na coluna */
   .tl {
     flex-direction: column;
@@ -334,12 +355,13 @@ fieldset.lj-trava:disabled {
   .lj-previas .lsm-carta {
     width: 100%;
   }
-  /* os botões flutuantes do protótipo (Testes, Preencher, Descartar) sobem para não cobrir o MAIS INFORMAÇÕES */
-  body:has(.lj-mais) :is(.testes-fab, .testes-menu, .testes-painel) {
-    bottom: calc(79px + env(safe-area-inset-bottom));
+  .passos-l {
+    gap: 2px;
   }
-  body:has(.lj-mais) .pt-pilha {
-    bottom: calc(142px + env(safe-area-inset-bottom));
+  .passos-l .passo .bola {
+    width: 22px;
+    height: 22px;
+    font-size: var(--ls-fonte-legenda);
   }
   .passos-l .passo > span:not(.bola) {
     position: absolute;

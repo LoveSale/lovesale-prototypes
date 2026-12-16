@@ -21,7 +21,9 @@
     '<svg class="ls-icone-zap" viewBox="0 0 24 24" aria-hidden="true">' +
     '<circle cx="12" cy="12" r="12"/><path d="M6.5 17.5l.8-2.6A6 6 0 1 1 9.1 17l-2.6.5z"/>' +
     '<path class="ls-zap-telefone" d="M9.6 8.8c-.6.3-.9 1-.5 1.9.7 1.8 2.2 3.3 4.1 4 .8.3 1.5 0 1.8-.6l.2-.6-1.7-.9-.7.8a6 6 0 0 1-2.2-2.2l.6-.7-.8-1.7z"/></svg>';
-  UI.gb = ({ ico, txt, act, id = '', prim = false, motivo = '', destaque = '', aviso = false, feito = false }) => {
+  // valor = data-v do botão. resto = fica sempre na linha e abre as ações que não couberem (no lugar do "Mais..." do kit).
+  UI.gb = ({ ico, txt, act, id = '', prim = false, motivo = '', destaque = '', aviso = false, feito = false, valor = '', resto = false }) => {
+    const extras = (valor ? ' data-v="' + esc(valor) + '"' : '') + (resto ? ' data-resto' : '');
     const icone = txt === 'Zap' ? UI.iconeZap : ico;
     const base = 'gb' + (prim ? ' prim' : '') + (feito ? ' feito' : '');
     const conteudo = '<span aria-hidden="true">' + icone + '</span>' + esc(txt);
@@ -37,13 +39,13 @@
         esc(id) +
         '" data-motivo="' +
         esc(motivo) +
-        '" aria-disabled="true">' +
+        '" aria-disabled="true"' + extras + '>' +
         conteudo +
         '</button>'
       );
     const classes = base + (destaque ? ' proxima' : '');
     const dica = destaque ? ' data-dica="' + esc(destaque) + '" aria-description="' + esc(destaque) + '"' : '';
-    return '<button class="' + classes + '" data-act="' + act + '" data-id="' + esc(id) + '"' + dica + '>' + conteudo + '</button>';
+    return '<button class="' + classes + '" data-act="' + act + '" data-id="' + esc(id) + '"' + extras + dica + '>' + conteudo + '</button>';
   };
   // Grade única da ADM (decisão de 09/12/2026, válida para todos os módulos): sem pulso e sem cinza.
   // - feito: true → ação já concluída, em azul médio (.gb.feito, tokens --ls-azul-feito*).
@@ -352,10 +354,11 @@
   LS.escolherCadastro = () => LS.modal({ titulo: 'Escolha seu cadastro', corpo: UI.cadastrosHome() });
 
   // ---------- progresso do cadastro ----------
-  // etapas: [{ nome, estado: 'ok' | 'atual' | '' | 'bloq', msg }]; o total exibido é sempre o número de etapas (decisão 23).
-  UI.progresso = ({ etapas, atual, pct, legendaBloqueio = '', legendaAtual = 'preenchendo agora' }) => {
+  // etapas: [{ nome, estado: 'ok' | 'atual' | '' | 'bloq', msg, contar }]; contar: false fica fora do "faltam".
+  // legenda: false esconde a legenda. O total exibido é sempre o número de etapas (decisão 23).
+  UI.progresso = ({ etapas, atual, pct, legendaBloqueio = '', legendaAtual = 'preenchendo agora', legenda = true }) => {
     const n = etapas.length,
-      faltam = etapas.filter((e, i) => e.estado !== 'ok' && i !== atual).length;
+      faltam = etapas.filter((e, i) => e.estado !== 'ok' && e.contar !== false && i !== atual).length;
     const passo = (e, i) =>
       e.estado === 'bloq'
         ? '<button class="passo bloq" data-act="passo-bloq" data-msg="' +
@@ -388,10 +391,10 @@
       ', minmax(0,1fr))">' +
       etapas.map(passo).join('') +
       '</div>' +
-      '<div class="passos-leg" aria-label="Legenda do progresso"><span class="l-ok">✓ preenchido</span><span class="l-atual">' +
+      (!legenda ? '' : '<div class="passos-leg" aria-label="Legenda do progresso"><span class="l-ok">✓ preenchido</span><span class="l-atual">' +
       esc(legendaAtual) + '</span><span class="l-vazio">ainda não preenchido</span>' +
       (legendaBloqueio ? '<span class="l-bloq">🔒 ' + esc(legendaBloqueio) + '</span>' : '') +
-      '</div></div>'
+      '</div>') + '</div>'
     );
   };
 

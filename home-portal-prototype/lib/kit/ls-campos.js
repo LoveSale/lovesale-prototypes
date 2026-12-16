@@ -154,7 +154,7 @@
                 '" data-v="' +
                 esc(o) +
                 '">' +
-                esc(o) +
+                esc(f.rotulo ? f.rotulo(o) : o) +
                 '</button>'
             )
             .join('') +

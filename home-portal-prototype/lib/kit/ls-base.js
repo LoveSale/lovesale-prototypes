@@ -392,9 +392,10 @@
     '</span></button>';
   function agruparAcoes(raiz) {
     raiz.querySelectorAll('.g-acoes').forEach(linha => {
-      const botoes = [...linha.querySelectorAll('button.gb')];
+      const resto = linha.querySelector('button.gb[data-resto]'); // botão do módulo que abre as ações que não couberem
+      const botoes = [...linha.querySelectorAll('button.gb:not([data-resto])')];
       if (!botoes.length) return;
-      const vao = parseFloat(getComputedStyle(linha).columnGap) || 0;
+      let vao = parseFloat(getComputedStyle(linha).columnGap) || 0;
       // Espaço real da célula: se a tabela já passou da largura do painel, o "+" absorve a diferença.
       let disponivel = linha.clientWidth;
       const celula = linha.closest('td');
@@ -403,6 +404,11 @@
       if (celula && tabela && painel) {
         const outrasColunas = tabela.getBoundingClientRect().width - celula.getBoundingClientRect().width;
         disponivel = Math.max(120, painel.clientWidth - 28 - outrasColunas - 12);
+      }
+      if (resto) {
+        const { marginLeft, marginRight } = getComputedStyle(resto);
+        vao += (parseFloat(marginLeft) || 0) + (parseFloat(marginRight) || 0);
+        disponivel -= resto.getBoundingClientRect().width + vao;
       }
       let soma = 0;
       let cabem = 0;
@@ -413,6 +419,10 @@
         cabem++;
       }
       if (cabem >= botoes.length) return;
+      if (resto) {
+        botoes.slice(Math.max(2, cabem)).forEach(botao => botao.remove());
+        return;
+      }
       // Reserva o espaço do "Mais..." antes de decidir quantos ficam.
       const molde = document.createElement('div');
       molde.innerHTML = botaoMais(botoes.length - cabem, -1);
@@ -425,8 +435,8 @@
         cabem--;
         soma -= botoes[cabem].getBoundingClientRect().width + vao;
       }
-      const resto = botoes.slice(cabem);
-      if (!resto.length) return;
+      const sobra = botoes.slice(cabem);
+      if (!sobra.length) return;
       const tr = linha.closest('tr');
       const celulas = tr ? [...tr.querySelectorAll('td')] : [];
       const nome =
@@ -438,12 +448,12 @@
       // O índice é lido ANTES do push: o "Mais..." desta linha aponta para as ações desta linha.
       const indice = acoesOcultas.length;
       acoesOcultas.push({
-        html: resto.map(botao => botao.outerHTML),
+        html: sobra.map(botao => botao.outerHTML),
         nome,
         cod: botoes.find(botao => botao.dataset.id)?.dataset.id || ''
       });
-      resto.forEach(botao => botao.remove());
-      linha.insertAdjacentHTML('beforeend', botaoMais(resto.length, indice));
+      sobra.forEach(botao => botao.remove());
+      linha.insertAdjacentHTML('beforeend', botaoMais(sobra.length, indice));
     });
   }
 

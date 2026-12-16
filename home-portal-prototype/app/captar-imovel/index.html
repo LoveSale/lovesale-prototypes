@@ -14,12 +14,15 @@
     <script src="../../lib/modulos.js" defer></script>
     <script src="../../lib/kit/ls-base.js" defer></script>
     <script src="../../lib/kit/ls-cadastro.js" defer></script>
+    <script src="../../lib/baloes-textos.js" defer></script>
+    <script src="../../lib/kit/ls-baloes.js" defer></script>
     <script src="../../components/site/topo-publico.js" defer></script>
     <script src="../../components/home/area-trabalho.js" defer></script>
     <script src="../../prototipo/versoes-testes.js" defer></script>
     <script src="../../prototipo/dados-testes.js" defer></script>
     <script src="../../prototipo/sincronia-testes.js" defer></script>
     <script src="../../prototipo/edicao-testes.js" defer></script>
+    <script src="../../prototipo/edicao-baloes.js" defer></script>
     <script src="../../prototipo/botao-testes.js" defer></script>
   </head>
   <body data-testes="captar-imovel">
@@ -38,49 +41,49 @@
         <p class="captar-dica">Escolha o tipo para iniciar o cadastro.</p>
         <ul class="captar-tipos">
           <li>
-            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de casas">
+            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de casas" data-balao="casas">
               <span class="captar-emoji" aria-hidden="true">🏡</span>
               <strong>Casas</strong>
               <small>Em breve</small>
             </button>
           </li>
           <li>
-            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de apartamentos">
+            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de apartamentos" data-balao="apartamentos">
               <span class="captar-emoji" aria-hidden="true">🏢</span>
               <strong>Apartamentos</strong>
               <small>Em breve</small>
             </button>
           </li>
           <li>
-            <a class="qcard captar-tipo" href="../dashboard/lojas/index.html#/nova">
+            <a class="qcard captar-tipo" href="../dashboard/lojas/index.html#/nova" data-balao="lojas-comerciais">
               <span class="captar-emoji" aria-hidden="true">🏬</span>
               <strong>Lojas comerciais</strong>
               <small>Iniciar cadastro</small>
             </a>
           </li>
           <li>
-            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de galpões">
+            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de galpões" data-balao="galpoes">
               <span class="captar-emoji" aria-hidden="true">🏭</span>
               <strong>Galpões</strong>
               <small>Em breve</small>
             </button>
           </li>
           <li>
-            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de salas comerciais">
+            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de salas comerciais" data-balao="salas-comerciais">
               <span class="captar-emoji" aria-hidden="true">💼</span>
               <strong>Salas comerciais</strong>
               <small>Em breve</small>
             </button>
           </li>
           <li>
-            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de terrenos">
+            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de terrenos" data-balao="terrenos">
               <span class="captar-emoji" aria-hidden="true">🌳</span>
               <strong>Terrenos</strong>
               <small>Em breve</small>
             </button>
           </li>
           <li>
-            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de sítios e chácaras">
+            <button class="qcard captar-tipo em-breve" type="button" data-act="area-em-breve" data-item="Captação de sítios e chácaras" data-balao="sitios-e-chacaras">
               <span class="captar-emoji" aria-hidden="true">🚜</span>
               <strong>Sítios e chácaras</strong>
               <small>Em breve</small>

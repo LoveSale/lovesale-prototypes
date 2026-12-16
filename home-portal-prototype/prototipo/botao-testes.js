@@ -56,6 +56,8 @@
       ${menuAberto ? `<div class="testes-menu" aria-label="Opções de testes">
         <button type="button" data-act="ts-painel">☑ Testes desta página <span>${abertos.length} aberto(s)</span></button>
         <button type="button" data-act="ts-criar">＋ Criar teste <span>${limite ? 'Limite de 20 atingido' : 'Nesta página'}</span></button>
+        ${LS.edicaoBaloes ? `<button type="button" data-act="bl-modo">💬 ${LS.edicaoBaloes.ativo() ? 'Parar de editar balões' : 'Editar balões'}
+          <span>Textos que explicam os botões</span></button>` : ''}
         <a href="${esc(paginaGeral.href)}">☰ Ver página de testes <span>${esc(dados.telas[modulo].nome)}</span></a>
       </div>` : ''}
       ${painelAberto ? `<aside class="testes-painel" role="dialog" aria-label="Testes desta página">

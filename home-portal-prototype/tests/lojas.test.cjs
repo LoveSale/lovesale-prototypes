@@ -248,7 +248,6 @@ test('proprietário novo recebe identificação própria, sem herdar a do que sa
   abrir('imovel/' + id + '/proprietarios');
   doc.querySelector('[data-act="lj-rem-dono"][data-v="1"]').click();
   doc.querySelector('[data-act="lj-add-dono"]').click();
-  doc.querySelector('[data-act="lj-add-dono-civil"]').click();
   const d = api.st.ler('rascunhos', {})[id + ':proprietarios'];
   const uids = api.proprietarios(d).map(p => p.uid);
   assert.equal(uids[0], 'p2');
@@ -345,7 +344,7 @@ test('botão Testes: aparece em Lojas, registra por tela e a página de testes e
   }
 });
 
-test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mostra Minhas captações e a ADM abre as grades', t => {
+test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mostra Minhas captações e a ADM abre direto as captações', t => {
   const raiz = path.resolve(__dirname, '..');
   const home = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8')).window.document;
   const menu = [...home.querySelectorAll('.landing-nav .nav-link')].map(a => [a.textContent.trim(), a.getAttribute('href')]);
@@ -365,14 +364,15 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
   for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) {
     adm.eval(fs.readFileSync(path.resolve(raiz, 'dashboard-adm', src), 'utf8'));
   }
-  adm.history.replaceState(null, '', '#/setor/captacao-de-imoveis');
+  adm.history.replaceState(null, '', '#/setor/clientes-e-negocios');
   adm.LS.render();
   const cards = [...adm.document.querySelectorAll('.qcard')];
-  assert.deepEqual(cards.map(c => c.querySelector('.dbq-tit').textContent), ['Lojas Comerciais']);
-  assert.equal(cards[0].dataset.act, 'ir-link');
-  assert.equal(cards[0].dataset.href, adm.LS.raiz + 'app/dashboard/lojas/index.html#/adm/1');
+  assert.equal(cards[0].querySelector('.dbq-tit').textContent, 'Captação de imóveis', 'é o primeiro item do grupo');
+  cards[0].click();
+  assert.equal(adm.location.hash, '#/setor/clientes-e-negocios', 'não passa pela tela de tipos: sai direto para o módulo');
 
   const area = new JSDOM(fs.readFileSync(path.join(raiz, 'app/area-trabalho/index.html'), 'utf8'), { url: 'http://localhost/app/area-trabalho/index.html' });
+  assert.equal(area.window.document.querySelector('.area-secao').getAttribute('aria-labelledby'), 'area-captacao', 'captação é a primeira seção');
   const card = area.window.document.querySelector('[aria-labelledby="area-captacao"] .area-card');
   assert.equal(card.href, 'http://localhost/app/dashboard/lojas/index.html', 'abre na visão do corretor');
   assert.match(card.textContent, /Minhas captações/);
@@ -386,7 +386,7 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
     assert.equal(voltar(rota), w.LS.raiz + 'app/area-trabalho/index.html', rota);
   }
   for (const rota of ['adm/1', 'adm/mensagens']) {
-    assert.equal(voltar(rota), w.LS.raiz + 'dashboard-adm/index.html#/setor/captacao-de-imoveis', rota);
+    assert.equal(voltar(rota), w.LS.raiz + 'dashboard-adm/index.html#/setor/clientes-e-negocios', rota);
   }
 
   const total = api.lista().length;
@@ -398,20 +398,20 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
 });
 
 // ---------- testes do gestor de 15/12/2026 ----------
-test('proprietários: cada novo começa pelo estado civil e não há limite de pessoas', t => {
+test('proprietários: cada novo entra na própria página, sem limite de pessoas e sem dados do cônjuge', t => {
   const { api, abrir, D, w } = modulo(t);
   const doc = w.document;
   const { id } = api.acoes.criar();
   api.acoes.salvar(id, 'inicial', endereco(D));
   api.acoes.salvar(id, 'proprietarios', doisDonos(D, w));
   abrir('imovel/' + id + '/proprietarios');
-  const adicionar = civil => {
-    doc.querySelector('[data-act="lj-add-dono"]').click();
-    doc.querySelector('[data-act="lj-add-dono-civil"][data-v="' + civil + '"]').click();
-  };
-  adicionar('Casado(a)');
-  assert.ok(doc.querySelector('[data-f="p3_conj_nome"]'), 'casado(a) já abre o cônjuge');
-  for (let i = 0; i < 12; i++) adicionar('Solteiro(a)');
+  const adicionar = () => doc.querySelector('[data-act="lj-add-dono"]').click();
+  adicionar();
+  assert.ok(doc.getElementById('modal').hidden, 'sem modal de estado civil');
+  assert.equal(doc.activeElement.dataset.f, 'p3_nome');
+  doc.querySelector('[data-f="p3_civil"][data-v="Casado(a)"]').click();
+  assert.ok(!doc.querySelector('[data-f^="p3_conj"]'), 'casado(a) não pede dados do cônjuge');
+  for (let i = 0; i < 12; i++) adicionar();
   assert.equal(api.proprietarios(api.st.ler('rascunhos', {})[id + ':proprietarios']).length, 15);
 });
 
@@ -429,7 +429,7 @@ test('cadastro 3: medidas em metros, vagas livres e sem o campo de área total',
   assert.equal(api.st.ler('rascunhos', {})['LJ-0101:especificacoes'].frente, '3 metros');
   assert.ok(!doc.querySelector('[data-f="area_total"]'));
   assert.ok(doc.querySelector('[data-f="estacionamento_obs"]'));
-  const d = { _tipo_loja: D.RUA, area_priv: '80,00', frente: '3 metros', situacao: 'Vaga', vagas: '2 cobertas e 1 descoberta' };
+  const d = { termo10: true, termo11: true, _tipo_loja: D.RUA, area_priv: '80,00', frente: '3 metros', situacao: 'Vaga', vagas: '2 cobertas e 1 descoberta' };
   semErros(V.etapa('especificacoes', d));
   assert.ok(V.etapa('especificacoes', { ...d, frente: 'abc' }).frente);
   api.acoes.salvar('LJ-0101', 'especificacoes', d);
@@ -442,7 +442,7 @@ test('cadastro 1: link do anúncio externo abre só endereço http(s)', t => {
   assert.equal(V.urlAnuncio('www.olx.com.br/loja'), 'https://www.olx.com.br/loja');
   for (const ruim of ['', 'loja', 'javascript:alert(1)', 'data:text/html,x', 'ftp://site.com.br']) assert.equal(V.urlAnuncio(ruim), '', ruim);
   abrir('imovel/LJ-0101/inicial');
-  assert.match(doc.querySelector('[data-act="lj-anuncio"]').title, /facilitar sua captação/);
+  assert.match(w.LS.baloes.texto('lj-anuncio'), /facilitar sua captação/);
   doc.querySelector('[data-act="lj-anuncio"]').click();
   digitar(w, doc.querySelector('[data-f="link_anuncio"]'), 'javascript:alert(1)');
   const abertos = [];
@@ -483,4 +483,216 @@ test('cadastro 8: sem nº do processo e com a soma depois das dívidas; senha do
 test('os cadastros não mostram mais a faixa "Cadastro obrigatório"', t => {
   const { abrir, D } = modulo(t);
   for (const e of D.etapas) assert.doesNotMatch(abrir('imovel/LJ-0101/' + e.slug), /Cadastro <b>(não )?obrigatório/, e.slug);
+  for (const r of [...D.etapas.map(e => e.slug), 'final']) assert.doesNotMatch(abrir('imovel/LJ-0101/' + r), /MAIS INFORMAÇÕES|data-act="lj-mais"/, r);
+});
+
+// ---------- ajustes da reunião de 16/12/2026 ----------
+test('cadastro 3: área vira m², data com dia, ponto com forma de pagamento e as duas declarações', t => {
+  const { api, abrir, D, V, w } = modulo(t);
+  const doc = w.document;
+  for (const [entrada, saida] of [['80', '80 m²'], ['80,5', '80,50 m²'], ['80,00', '80 m²'], ['80 m²', '80 m²'], ['80m2', '80 m²'], ['abc', 'abc'], ['', '']]) {
+    assert.equal(D.metrosQuadrados(entrada), saida);
+  }
+  abrir('imovel/LJ-0102/especificacoes');
+  const area = doc.querySelector('[data-f="area_priv"]');
+  assert.match(area.closest('.campo').textContent, /Área construída térreo \(m²\)/);
+  digitar(w, area, '80');
+  area.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.equal(area.value, '80 m²');
+  const d = { _tipo_loja: D.RUA, area_priv: '80 m²', frente: '3 metros', situacao: 'Alugada', ponto: 'Sim', valor_ponto: 'R$ 10.000,00' };
+  const campos = V.campos('especificacoes', d);
+  const rotulo = id => campos.find(f => f.id === id).l;
+  assert.equal(rotulo('situacao'), '29. Situação atual da loja');
+  assert.ok(campos.some(f => f.l === '30. Aluguel atual mensal'));
+  assert.equal(rotulo('valor_ponto'), '32. Valor do ponto');
+  assert.equal(rotulo('ponto_pagamento'), 'Descreva a forma de pagamento do ponto');
+  assert.equal(rotulo('estacionamento_obs'), 'Detalhes do estacionamento (clientes)');
+  assert.equal(campos.find(f => /Fim do contrato/.test(f.l)).mask, 'data');
+  const erros = V.etapa('especificacoes', d);
+  assert.ok(erros.termo10 && erros.termo11, 'sem marcar as declarações não salva');
+  assert.ok(V.etapa('especificacoes', { ...d, area_priv: '0' }).area_priv);
+  api.acoes.salvar('LJ-0102', 'especificacoes', { ...d, termo10: true, termo11: true });
+  assert.ok(api.termoAceito(api.obter('LJ-0102'), 10) && api.termoAceito(api.obter('LJ-0102'), 11), 'o aceite fica registrado');
+});
+
+test('complemento: lojas diferentes do mesmo número não são duplicadas', t => {
+  const { api, V, D } = modulo(t);
+  const { id } = api.acoes.criar();
+  const { cep, numero } = api.obter('LJ-0101').dados.inicial;
+  assert.equal(api.duplicada(cep, numero, id, 'Loja 2').id, 'LJ-0101', 'a outra não tem complemento: pode ser a mesma');
+  api.acoes.salvar('LJ-0101', 'inicial', { ...api.obter('LJ-0101').dados.inicial, complemento: 'Loja 1' });
+  assert.equal(api.duplicada(cep, numero, id, 'Loja 2'), null);
+  assert.equal(api.duplicada(cep, numero, id, ' loja  1 ').id, 'LJ-0101');
+  assert.match(api.enderecoCompleto(api.obter('LJ-0101').dados.inicial), /, Loja 1/);
+  assert.ok(V.campos('inicial', { tipo_loja: D.RUA }).some(f => f.id === 'complemento' && f.req === false));
+});
+
+test('cadastro 2: "Sim. Copiar link" gera e copia o link com o nome do corretor, e reaproveita o mesmo', async t => {
+  const { api, abrir, D, w } = modulo(t);
+  const copiados = [];
+  Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async v => copiados.push(v) } });
+  const { id } = api.acoes.criar();
+  api.acoes.salvar(id, 'inicial', endereco(D));
+  abrir('imovel/' + id + '/proprietarios');
+  const botao = () => w.document.querySelector('.chip[data-f="por_link"]');
+  assert.equal(botao().textContent, 'Sim. Copiar link');
+  botao().click();
+  await new Promise(r => setTimeout(r));
+  assert.match(copiados[0], /#\/vendedor\/carlos-mendes-/);
+  assert.match(w.document.getElementById('app').textContent, /Link com o nome de Carlos Mendes/);
+  w.document.querySelector('[data-act="lj-link-copiar"]').click();
+  await new Promise(r => setTimeout(r));
+  assert.equal(copiados[1], copiados[0]);
+  assert.match(abrir(copiados[0].split('#/')[1]), /Preencher|cadastro/i);
+});
+
+test('opcionais: continuar sem preencher deixa a bolinha clara; Meus Anúncios não entra na conta', t => {
+  const { api, abrir, D, w } = modulo(t);
+  const doc = w.document;
+  assert.equal(D.etapas[D.cad('chaves') - 2].slug, 'anuncios', 'vem antes das chaves');
+  const { id } = api.acoes.criar();
+  api.acoes.salvar(id, 'inicial', endereco(D));
+  api.acoes.salvar(id, 'proprietarios', doisDonos(D, w));
+  api.acoes.salvar(id, 'especificacoes', { area_priv: '80 m²', frente: '3 metros', situacao: 'Vaga', termo10: true, termo11: true });
+  const pct = api.percentual(api.obter(id));
+  const bolinha = slug => doc.querySelector('.passo[data-i="' + (D.cad(slug) - 1) + '"]').classList.contains('ok');
+  for (const slug of ['anuncios', 'chaves', 'documentacao']) api.acoes.salvar(id, slug, { obs: '' });
+  abrir('imovel/' + id + '/fotos');
+  assert.ok(bolinha('inicial') && !bolinha('anuncios') && !bolinha('chaves') && !bolinha('documentacao'));
+  assert.equal(api.percentual(api.obter(id)), pct);
+  api.acoes.salvar(id, 'anuncios', { canais: [...D.OPCOES.anuncios] });
+  assert.equal(api.percentual(api.obter(id)), pct);
+  api.acoes.salvar(id, 'chaves', { local: 'Proprietário' });
+  abrir('imovel/' + id + '/fotos');
+  assert.ok(bolinha('anuncios') && bolinha('chaves'));
+  assert.ok(api.percentual(api.obter(id)) > pct);
+  assert.ok(!doc.querySelector('.passos-leg'), 'sem a legenda do progresso');
+  assert.equal(api.percentual(api.obter('LJ-0101')), 100);
+});
+
+test('compra de outro imóvel: marca a captação e avisa o corretor e a ADM uma vez', t => {
+  const { api, abrir, D, w } = modulo(t);
+  const { id } = api.acoes.criar();
+  api.acoes.salvar(id, 'inicial', endereco(D));
+  const avisos = () => api.mensagens().filter(m => m.cod === 'OPORTUNIDADE' && m.reg === id);
+  api.acoes.salvar(id, 'proprietarios', { ...doisDonos(D, w), destino: ['Bolsa'] });
+  assert.equal(avisos().length, 0);
+  for (let i = 0; i < 2; i++) api.acoes.salvar(id, 'proprietarios', { ...doisDonos(D, w), destino: [D.COMPRA_OUTRO] });
+  assert.equal(avisos().map(m => m.para).join(), 'corretor');
+  const linha = html => [...new w.DOMParser().parseFromString(html, 'text/html').querySelectorAll('tbody tr')].find(tr => tr.textContent.includes(id));
+  assert.match(linha(abrir('')).textContent, /Quer comprar outro imóvel/);
+  assert.match(linha(abrir('adm/1')).textContent, /Quer comprar outro imóvel/);
+  assert.match(w.document.querySelector('[role="status"]').textContent, new RegExp('Nova oportunidade.*' + id));
+});
+
+test('grade das captações: mesmas colunas no corretor e na ADM, Abrir leva ao formulário e Ações fica sempre na linha', t => {
+  const { abrir, w } = modulo(t);
+  const doc = w.document;
+  const colunas = ['Cód.', 'Tipo', 'Cidade', 'Bairro', 'Endereço', 'Proprietário', 'Status', 'Cadastro', 'Líder', 'Corretor', 'Ações'];
+  for (const [rota, titulo] of [['', 'Minhas captações'], ['adm/1', 'Captações']]) {
+    const html = abrir(rota);
+    assert.deepEqual([...doc.querySelectorAll('.gadv th')].map(th => th.textContent), colunas);
+    assert.equal(doc.querySelector('.card h3').textContent, titulo);
+    assert.doesNotMatch(html, /Origem: Cadastro 1|GRID PADRÃO/);
+    const acoes = doc.querySelector('.g-acoes');
+    assert.match(acoes.firstElementChild.textContent, /Abrir/);
+    assert.match(acoes.lastElementChild.textContent, /Ações/);
+  }
+  abrir('');
+  assert.equal(doc.querySelectorAll('main .card').length, 1, 'só a grade');
+  doc.querySelector('[data-act="lj-mais"]').click();
+  assert.equal(doc.querySelectorAll('#modal.lj-modal-acoes .lj-grupo').length, 4);
+  for (const [codigo, slug] of [['LJ-0101', 'inicial'], ['LJ-0095', 'inicial']]) {
+    abrir('adm/1');
+    doc.querySelector('[data-act="lj-abrir"][data-id="' + codigo + '"]').click();
+    assert.equal(w.location.hash, '#/imovel/' + codigo + '/' + slug, 'nunca cai na tela final');
+  }
+});
+
+test('fotos: até 3 da fachada e 20 do imóvel; foto antiga de anúncio externo continua aparecendo', async t => {
+  const { api, abrir, D, w } = modulo(t);
+  const doc = w.document;
+  assert.deepEqual([...D.CATEGORIAS_FOTO].map(c => [c.v, c.max]), [['FACHADA', 3], ['IMOVEL', 20], ['PLANILHA', 3]]);
+  const foto = (id, cat) => ({ id, cat, nome: id + '.jpg', url: 'data:image/png;base64,AA==', alertas: [] });
+  api.acoes.salvar('LJ-0102', 'fotos', { fotos: [foto('a', 'FACHADA'), foto('b', 'FACHADA'), foto('c', 'FACHADA'), foto('d', 'ANUNCIO')] });
+  const html = abrir('imovel/LJ-0102/fotos');
+  assert.match(html, /FACHADA · 3 de 3/);
+  assert.match(html, /FOTOS DO IMÓVEL · 1 de 20/);
+  assert.doesNotMatch(html, /ANÚNCIO EXTERNO|Envie várias|O app coloca/i);
+  doc.querySelector('[data-act="lj-editar-etapa"]').click();
+  const entrada = doc.querySelector('input[data-lj-foto="FACHADA"]');
+  Object.defineProperty(entrada, 'files', { value: [new w.File(['x'], 'quarta.jpg', { type: 'image/jpeg' })] });
+  entrada.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await new Promise(r => setTimeout(r, 30));
+  assert.match(doc.getElementById('app').textContent, /Fachada: no máximo 3/);
+});
+
+test('documentos do proprietário vêm antes dos do imóvel, e as certidões podem ser enviadas juntas', t => {
+  const { api, abrir, w } = modulo(t);
+  const doc = w.document;
+  const anexos = abrir('imovel/LJ-0102/anexos');
+  const titulos = [...doc.querySelectorAll('.sec-t')].map(x => x.textContent);
+  assert.deepEqual(titulos.slice(0, 2), ['PARTE 1 · DOCUMENTOS DO PROPRIETÁRIO', 'PARTE 2 · DOCUMENTOS DO IMÓVEL']);
+  assert.doesNotMatch(anexos, /Prévia: o arquivo não sai/);
+  assert.doesNotMatch(abrir('imovel/LJ-0102/certidoes'), /prazo de validade; elas|é obrigatória para enviar/);
+  assert.match(doc.querySelector('[data-act="lj-lote"][data-v="pessoais"]').textContent, /todas as certidões dos proprietários em um só local/);
+  const entrada = doc.querySelector('input[data-lj-lote="imovel"]');
+  Object.defineProperty(entrada, 'files', { value: [new w.File(['x'], 'todas.pdf', { type: 'application/pdf' }), new w.File(['x'], 'v.exe', { type: '' })] });
+  entrada.dispatchEvent(new w.Event('change', { bubbles: true }));
+  const d = api.st.ler('rascunhos', {})['LJ-0102:certidoes'];
+  assert.equal([...d.lotes.imovel].map(a => a.nome).join(), 'todas.pdf');
+  assert.match(doc.getElementById('app').textContent, /Certidões enviadas juntas: 1 arquivo/);
+  api.acoes.salvar('LJ-0102', 'certidoes', { ...d, termo4: true });
+  const doImovel = [...api.grades.documentos()].filter(l => l.codigo === 'LJ-0102' && l.slug === 'certidoes' && l.pessoa === '—');
+  assert.ok(doImovel.length && doImovel.every(l => l.ok), 'a ADM vê as certidões do imóvel como recebidas');
+  doc.querySelector('[data-act="lj-lote-remover"]').click();
+  assert.equal(api.st.ler('rascunhos', {})['LJ-0102:certidoes'].lotes.imovel.length, 0);
+});
+
+test('Enter vai ao próximo campo, não marca opções, não quebra texto longo e termina no botão principal', t => {
+  const { abrir, w } = modulo(t);
+  const doc = w.document;
+  const enter = () => {
+    const ev = new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    doc.activeElement.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  };
+  const foco = () => doc.activeElement.dataset.f;
+  abrir('imovel/LJ-0098/inicial');
+  doc.querySelector('[data-f="cep"]').focus();
+  for (const id of ['numero', 'complemento', 'rua']) {
+    assert.ok(enter());
+    assert.equal(foco(), id);
+  }
+  abrir('imovel/LJ-0102/especificacoes');
+  doc.querySelector('[data-f="area_priv"]').focus();
+  digitar(w, doc.activeElement, '80');
+  const vistos = [];
+  for (let i = 0; i < 40 && doc.activeElement.tagName !== 'TEXTAREA'; i++) {
+    enter();
+    vistos.push(foco());
+  }
+  assert.ok(vistos.includes('mezanino') && vistos.includes('situacao'), vistos.join());
+  assert.equal(new Set(vistos).size, vistos.length, 'cada pergunta recebe o foco uma vez');
+  assert.ok(!enter(), 'texto longo continua quebrando linha');
+  doc.querySelector('[data-f="termo11"]').focus();
+  enter();
+  assert.equal(doc.activeElement.dataset.act, 'lj-salvar');
+
+  // lista pelo teclado: o foco entra na lista aberta, as setas andam e a escolha devolve o foco ao campo
+  abrir('imovel/LJ-0102/dividas');
+  doc.querySelector('[data-f="existe"][data-v="Sim"]').click();
+  doc.querySelector('[data-act="lj-add-divida"]')?.click();
+  doc.querySelector('.dd-btn').focus();
+  const lista = foco();
+  doc.activeElement.dispatchEvent(new w.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+  doc.activeElement.click(); // o navegador aciona o botão com a barra de espaço
+  const primeira = doc.activeElement;
+  assert.equal(primeira.dataset.act, 'dd-op');
+  primeira.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+  assert.equal(doc.activeElement.dataset.act, 'dd-op');
+  assert.notEqual(doc.activeElement.dataset.v, primeira.dataset.v);
+  doc.activeElement.click();
+  assert.ok(doc.activeElement.matches('.dd-btn.ok'));
+  assert.equal(foco(), lista);
 });
