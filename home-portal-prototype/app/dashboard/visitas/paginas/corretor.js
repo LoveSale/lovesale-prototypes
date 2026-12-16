@@ -131,8 +131,9 @@
             </div>
             ${pode ? `<div class="rodape tut-bts">
               <button type="button" class="btn contorno" data-act="fluxo-voltar">◀ VOLTAR</button>
-              <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}">📨 ENVIAR PARA COMPRADOR</button>
-            </div>` : ""}
+              <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}" title="Envia ao comprador os dados já conferidos na C02; não confirma a visita — use CONFIRMAR à esquerda.">📨 ENVIAR PARA COMPRADOR</button>
+            </div>
+            <p class="mp">Para confirmar a visita e avisar o proprietário, use o botão ✅ CONFIRMAR à esquerda. "Enviar para comprador" apenas reenvia os dados do cadastro.</p>` : ""}
           </div>
           ${recusa}${relatorio}
           <div class="card"><div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul></div>
