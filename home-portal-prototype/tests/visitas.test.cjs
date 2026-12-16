@@ -30,6 +30,7 @@ function modulo(t, sufixo = '') {
 
 test('app.js segue LS.app: render(rota), tela() e título da página', t => {
   const { w, abrir } = modulo(t);
+  assert.equal(w.PaginasVisitas.fichaImovel, undefined, 'sem ficha do imóvel neste módulo');
   for (const nome of ['render', 'tela']) assert.equal(typeof w.LS.app[nome], 'function', nome);
   assert.deepEqual({ ...w.LS.app.modulo }, { codigo: 'visitas', nome: 'Visitas', sigla: 'VIS' });
 
@@ -50,7 +51,6 @@ test('tabela de rotas abre as telas do fluxo sem undefined', t => {
   const cases = [
     ['', 'comprador', /PEDIDO DE VISITA/],
     ['pedido', 'comprador', /PEDIDO DE VISITA/],
-    ['imovel', 'comprador', /Ficha do imóvel|Horários livres/],
     ['mensagens', 'comprador', /Mensagens padrão/],
     ['corretor', 'corretor', /GRID P2/],
     ['visita/V-0005', 'corretor', /ÁREA DE SERVIÇO DO CORRETOR/],
@@ -157,7 +157,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
 test('botão Links abre modal com atalhos e descrição curta', t => {
   const { w, abrir } = modulo(t);
   abrir('pedido');
-  assert.equal(w.FluxoDados.LINKS.length, 8);
+  assert.equal(w.FluxoDados.LINKS.length, 7);
   w.LS.acoes['visitas-links']();
   const corpo = w.document.getElementById('modal').innerHTML;
   assert.match(corpo, /Links de teste/);

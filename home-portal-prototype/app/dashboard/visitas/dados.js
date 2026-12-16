@@ -159,7 +159,6 @@
   // Caminhos relativos à raiz do portal; a tela monta a URL com LS.raiz.
   const LINKS = [
     { nome: "Módulo · C01", caminho: "app/dashboard/visitas/index.html", desc: "Entrada do usuário: onde o pedido de visita é feito." },
-    { nome: "Ficha do imóvel", caminho: "app/dashboard/visitas/index.html#/imovel", desc: "Imóvel de exemplo com o botão QUERO VISITAR." },
     { nome: "Grid P2", caminho: "app/dashboard/visitas/index.html?perfil=corretor#/corretor", desc: "Todos os pedidos de visita para operar." },
     { nome: "C02 · tela do corretor", caminho: "app/dashboard/visitas/index.html?perfil=corretor#/visita/V-0004", desc: "Confirma, autoriza, envia crédito/Maps e relatório." },
     { nome: "Entrada ADM", caminho: "app/dashboard/visitas/index.html?via=adm#/visita/V-0004", desc: "Visão da ADM: acompanha, não opera (Regra 1)." },

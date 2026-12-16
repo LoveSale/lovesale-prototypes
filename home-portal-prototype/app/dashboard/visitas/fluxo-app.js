@@ -179,7 +179,7 @@
       return;
     }
     LS.fecharModal();
-    LS.ir("imovel");
+    LS.ir("pedido");
   });
 
   LS.acao("fluxo-ir", (el) => LS.ir(el.dataset.v));
@@ -213,7 +213,8 @@
   LS.acao("fluxo-ver-detalhes", (el) => LS.ir("detalhes/" + el.dataset.id));
 
   // Botões 8 e 9 da tela do corretor (não geram grid).
-  LS.acao("fluxo-cadastro", () => LS.ir("imovel"));
+  // O cadastro completo da ficha do imóvel é do módulo do imóvel, não deste.
+  LS.acao("fluxo-cadastro", () => LS.toast("O cadastro completo do imóvel fica no módulo do imóvel."));
   LS.acao("fluxo-chaves", () =>
     LS.modal({
       titulo: "🔑 Chaves do imóvel · IM-0345",

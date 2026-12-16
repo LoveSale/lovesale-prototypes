@@ -51,10 +51,6 @@
       </div></div></div>`;
   }
 
-  // QUERO VISITAR exige login (script v2, passo 1.3); a checagem fica em fluxo-app.js.
-  const queroVisitar = (destino) =>
-    `<button type="button" class="btn azul grande" data-act="fluxo-quero-visitar" data-v="${esc(destino)}">🏠 QUERO VISITAR</button>`;
-
   // Botão fixo ao lado do Botão de Testes do kit: abre o modal com os atalhos de teste.
   // Usa .pt-fab (kit) e só ajusta a posição em links.css, dentro deste módulo.
   const fabLinks = () =>
@@ -68,7 +64,6 @@
   const TELAS = [
     { casar: r => r === "", id: "pedido", nome: "C01 · Pedido de visita", perfis: ["comprador"], html: P => P.pedido() },
     { casar: r => r === "pedido", id: "pedido", nome: "C01 · Pedido de visita", perfis: "*", html: P => P.pedido() },
-    { casar: r => r === "imovel", id: "imovel", nome: "Ficha do imóvel", perfis: "*", html: P => P.fichaImovel() },
     { casar: r => r === "corretor", id: "grid-p2", nome: "Grid P2 · Pedidos de visita", perfis: OPERADORES, html: P => P.grid() },
     { casar: r => r === "mensagens", id: "mensagens", nome: "Mensagens V01 a V15", perfis: "*", html: P => P.mensagens() },
     {
@@ -113,7 +108,7 @@
 
   const AppVisitas = {
     modulo: { codigo: "visitas", nome: "Visitas", sigla: "VIS" },
-    comum: { OPERADORES, perfilInicial, topo, barra, queroVisitar },
+    comum: { OPERADORES, perfilInicial, topo, barra },
     _tela: null,
 
     render(rota) {
