@@ -77,9 +77,16 @@
       };
       a.formStateVisitaId = r.id;
     }
+    // Regra 1: corretor edita; líder e ADM veem os mesmos dados em só leitura.
+    // O kit só aplica `travado` em texto/select; area/chips/bool/multi precisam
+    // ser desenhados como leitura (mesmas classes .campo/.rot/.inp-trav do kit).
     const campo = key => {
       const f = V.CAMPOS_PEDIDO.find(x => x.id === key);
-      return f ? C.html(f, a.formStateVisita, a.erros) : "";
+      if (!f) return "";
+      if (pode) return C.html(f, a.formStateVisita, a.erros);
+      const valor = a.formStateVisita?.[f.id];
+      const texto = Array.isArray(valor) ? valor.join(", ") : (valor || "—");
+      return `<div class="campo"><span class="rot">${esc(f.l)}</span><div class="inp-trav">${esc(texto)}</div></div>`;
     };
     const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
     const recusa = r.recusaMotivo ? `<div class="card"><div class="sec-t">RECUSA DO PROPRIETÁRIO · GRID 2-N</div>
@@ -124,7 +131,8 @@
             </div>
             <div class="rodape tut-bts">
               <button type="button" class="btn contorno" data-act="fluxo-voltar">◀ VOLTAR</button>
-              <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}">📨 ENVIAR PARA COMPRADOR</button>
+              <button type="button" class="btn azul" data-act="${pode ? "fluxo-enviar-comprador" : "g-bloq"}"
+                data-acao="fluxo-enviar-comprador" data-id="${esc(r.id)}" data-motivo="${esc(motivo)}">📨 ENVIAR PARA COMPRADOR</button>
             </div>
           </div>
           ${recusa}${relatorio}

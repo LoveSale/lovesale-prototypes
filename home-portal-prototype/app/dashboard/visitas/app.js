@@ -63,7 +63,8 @@
   // `html(P, rota)` só devolve a página registrada em paginas/*.js.
   const TELAS = [
     { casar: r => r === "", id: "pedido", nome: "C01 · Pedido de visita", perfis: ["comprador"], html: P => P.pedido() },
-    { casar: r => r === "pedido", id: "pedido", nome: "C01 · Pedido de visita", perfis: "*", html: P => P.pedido() },
+    // Quem pode pedir é usuário da rede (comprador, corretor, líder); a ADM só acompanha.
+    { casar: r => r === "pedido", id: "pedido", nome: "C01 · Pedido de visita", perfis: ["comprador", "corretor", "lider"], html: P => P.pedido() },
     { casar: r => r === "corretor", id: "grid-p2", nome: "Grid P2 · Pedidos de visita", perfis: OPERADORES, html: P => P.grid() },
     { casar: r => r === "mensagens", id: "mensagens", nome: "Mensagens V01 a V15", perfis: "*", html: P => P.mensagens() },
     {

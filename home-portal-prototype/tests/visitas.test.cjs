@@ -155,7 +155,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   }
   // A tela do corretor mostra os 11 botões com a descrição do fluxo v9.
   const c02 = abrir('visita/V-0005', 'corretor');
-  assert.equal((c02.match(/data-acao="fluxo-/g) || []).length, 11);
+  assert.equal((c02.match(/data-acao="fluxo-/g) || []).length, 12, '11 botões de operação + ENVIAR PARA COMPRADOR');
   assert.doesNotMatch(c02, /dia e hora da visita|envia o link ao comprador|AO CLICAR/, 'nenhum texto sob os botões');
   assert.match(c02, /STATUS DA VISITA/);
   assert.equal((c02.match(/class="aviso"/g) || []).length, 1, 'único aviso é o STATUS DA VISITA do PDF');
@@ -198,6 +198,17 @@ test('Maps: destinatários mudam no modal da C02 e o envio usa essa escolha', t 
   chip.click();
   assert.deepEqual([...w.FluxoApp.formState.envPara], ['Líder']);
   assert.ok(chip.classList.contains('on'), 'chip aparece marcada após o clique');
+});
+
+test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
+  const { abrir } = modulo(t);
+  for (const perfil of ['adm', 'lider']) {
+    const html = abrir('visita/V-0005', perfil);
+    assert.match(html, /inp-trav/, perfil + ': campos em só leitura');
+    assert.doesNotMatch(html, /class="inp"/, perfil + ': nenhum campo editável');
+    assert.ok(html.includes('data-act="g-bloq" data-acao="fluxo-enviar-comprador"'), perfil + ': envio bloqueado');
+  }
+  assert.doesNotMatch(abrir('pedido', 'adm'), /data-forma="pedido"/, 'ADM não abre o C01');
 });
 
 test('repositório: criar, salvar e restaurar pedidos no localStorage', t => {
