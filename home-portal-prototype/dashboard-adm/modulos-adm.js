@@ -70,9 +70,10 @@
     'vendas-imoveis': [
       { tit: 'Visitas · pedidos e confirmações', emoji: '🏠', href: LS.raiz + 'app/dashboard/visitas/index.html', linha: 'Módulo de visita ao imóvel' }
     ],
-    'visitas-de-imoveis': [
-      { tit: 'Visitas de Imóveis', emoji: '🏠', href: LS.raiz + 'app/dashboard/visitas/index.html', linha: 'Pedidos, confirmações e visitações do módulo' }
-    ]
+    // Mesma lista do botão "Links" do módulo (FluxoDados.LINKS), reaproveitada no setor da ADM.
+    'visitas-de-imoveis': (window.FluxoDados?.LINKS || [
+      { nome: 'Visitas de Imóveis', caminho: 'app/dashboard/visitas/index.html', desc: 'Pedidos, confirmações e visitações do módulo' }
+    ]).map(l => ({ tit: l.nome, emoji: '🏠', href: LS.raiz + l.caminho, linha: l.desc }))
   };
 
   // ---------- telas próprias da prévia, dentro da moldura do Roberto ----------
