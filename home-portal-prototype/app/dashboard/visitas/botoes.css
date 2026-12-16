@@ -22,8 +22,15 @@
 }
 
 .visitas-acao small {
-  color: var(--ls-texto-suave);
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-pequena);
+  line-height: 1.25;
   font-weight: var(--ls-peso-medio);
+}
+
+/* No botão principal (azul), o texto cinza some: usar branco. */
+.visitas-acao.azul small {
+  color: var(--ls-branco);
 }
 
 /* Quem não opera (ADM/líder) vê só o status: sem coluna de botões. */
