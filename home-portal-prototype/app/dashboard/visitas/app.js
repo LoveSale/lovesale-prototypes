@@ -19,7 +19,9 @@
   // abre como proprietário pelo próprio endereço. ?perfil= serve para testar o
   // corretor/líder sem nenhum controle visível na tela (script v2, B1).
   function perfilInicial() {
-    if (/^(proprietario|detalhes|recusa)\//.test(LS.rota())) return "proprietario";
+    // Detalhes são leitura para todos os perfis que acompanham: não trocar o
+    // acesso só porque a rota começa com "detalhes/".
+    if (/^(proprietario|recusa)\//.test(LS.rota())) return "proprietario";
     const q = new URLSearchParams(location.search);
     const explicito = String(q.get("perfil") || "").toLowerCase();
     if (TODOS.includes(explicito)) return explicito;
@@ -80,9 +82,10 @@
       html: (P, r) => P.proprietario(r.slice(13))
     },
     {
-      // O comprador também vê o resumo depois de ENVIAR PEDIDO (V01).
+        // Detalhes são só leitura (LGPD): qualquer perfil pode abrir o resumo de
+      // um pedido pelo ID, sem precisar trocar de perfil para "proprietário".
       casar: r => r.startsWith("detalhes/"), id: "detalhes",
-      nome: "C04 · Detalhes do pedido", perfis: ["proprietario", "comprador"],
+      nome: "C04 · Detalhes do pedido", perfis: TODOS,
       html: (P, r) => P.detalhes(r.slice(9))
     },
     { casar: r => r.startsWith("recusa/"), id: "recusa", nome: "C05 · Recusa do proprietário", perfis: ["proprietario"], html: (P, r) => P.recusa(r.slice(7)) }

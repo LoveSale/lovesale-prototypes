@@ -44,7 +44,11 @@
 
   P.detalhes = function detalhes(id) {
     const r = API.achar(id);
-    if (!r) return comum().topo("Pedido não encontrado") + comum().barra() + '<main class="conteudo"><div class="card"><p>Pedido não encontrado.</p></div></main>';
+    if (!r) return comum().topo("Detalhes do pedido · " + esc(id)) + comum().barra() + `<main class="conteudo"><div class="card">
+      <div class="form-top"><h2>🔎 Detalhes do pedido · ${esc(id)}</h2>${UI.selo("Somente o necessário · LGPD", "azul")}</div>
+      <p class="mp">Este pedido não está salvo neste navegador. Os pedidos de exemplo ficam no Grid P2.</p>
+      <div class="rodape tut-bts"><button type="button" class="btn contorno" data-act="fluxo-ir" data-v="corretor">◀ VER GRID P2</button></div>
+    </div></main>`;
     return comum().topo("Detalhes do pedido · " + r.id, undefined, true) + comum().barra() + `<main class="conteudo"><div class="card">
       <div class="form-top"><h2>🔎 Detalhes do pedido · ${esc(r.id)}</h2>${UI.selo("Somente o necessário · LGPD", "azul")}</div>
       <div class="campos">
