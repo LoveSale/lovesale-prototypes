@@ -152,4 +152,14 @@
     if (ev.persisted) desenhar();
   });
   desenhar();
+
+  // Aviso de retorno do módulo de visitas: sinal gravado no sessionStorage pelo
+  // VOLTAR do comprador/proprietário (em produção voltaria ao anúncio).
+  function avisoVisitas() {
+    if (sessionStorage.getItem('ls-visitas-aviso-voltar') !== '1') return;
+    sessionStorage.removeItem('ls-visitas-aviso-voltar');
+    LS.toast('Em produção, o botão VOLTAR levaria de volta à página do anúncio do imóvel.');
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avisoVisitas);
+  else avisoVisitas();
 })();

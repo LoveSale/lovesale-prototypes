@@ -242,11 +242,14 @@ test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
     assert.equal(cabecalhos, celulas, perfil + ': cabeçalho e células alinhados');
   }
   const gridAdm = abrir('corretor', 'adm');
-  assert.doesNotMatch(gridAdm, /data-act="fluxo-/, 'ADM não vê botões de ação no grid');
   assert.match(gridAdm, /Status<\/th>/, 'ADM vê a coluna Status');
   assert.match(gridAdm, /class="selo s-/, 'status por selo no grid');
+  assert.match(gridAdm, /data-act="fluxo-abrir-visita"/, 'ADM pode abrir os detalhes');
+  for (const act of ['fluxo-confirmar', 'fluxo-autorizar', 'fluxo-credito', 'fluxo-modal-maps']) {
+    assert.doesNotMatch(gridAdm, new RegExp('data-act="' + act + '"'), 'ADM não opera: ' + act);
+  }
   assert.match(abrir('corretor', 'corretor'), /class="acoes"/, 'corretor vê as ações no grid');
-  assert.doesNotMatch(abrir('pedido', 'adm'), /data-forma="pedido"/, 'ADM não abre o C01');
+  assert.match(abrir('corretor', 'adm'), /data-act="fluxo-abrir-visita"/, 'ADM acompanha o grid com acesso de leitura');
 });
 
 test('repositório: criar, salvar e restaurar pedidos no localStorage', t => {

@@ -69,8 +69,7 @@
     { casar: r => r === "", id: "pedido", nome: "C01 · Pedido de visita", perfis: TODOS, html: P => P.pedido() },
     // Quem pode pedir é usuário da rede (comprador, corretor, líder); a ADM só acompanha.
     { casar: r => r === "pedido", id: "pedido", nome: "C01 · Pedido de visita", perfis: ["comprador", "corretor", "lider"], html: P => P.pedido() },
-    // O grid é leitura para quem acompanha; só as ações dependem do perfil.
-    { casar: r => r === "corretor", id: "grid-p2", nome: "Grid P2 · Pedidos de visita", perfis: TODOS, html: P => P.grid() },
+    { casar: r => r === "corretor", id: "grid-p2", nome: "Grid P2 · Pedidos de visita", perfis: OPERADORES, html: P => P.grid() },
     { casar: r => r === "mensagens", id: "mensagens", nome: "Mensagens V01 a V15", perfis: "*", html: P => P.mensagens() },
     {
       casar: r => r.startsWith("visita/"), id: "visita",

@@ -16,19 +16,20 @@
     const a = window.FluxoApp;
     const pode = a.perfil === "corretor";
     const linhas = API.lista().map(r => {
-      // Se não pode operar, não vê: a coluna Ações não é desenhada.
-      const acoes = pode ? [
-        ADM.gbGrade({ ico: "📂", txt: "Abrir", act: "fluxo-abrir-visita", id: r.id, prim: true }),
+      // Todos acompanham e podem abrir os detalhes; só o corretor opera.
+      const acoes = [ADM.gbGrade({ ico: "📂", txt: "Abrir", act: "fluxo-abrir-visita", id: r.id, prim: true })];
+      if (pode) acoes.push(
         ADM.gbGrade({ ico: "✅", txt: "Confirmar", act: "fluxo-confirmar", id: r.id, feito: r.status >= 2 }),
         ADM.gbGrade({ ico: "🏠", txt: "Autorizar", act: "fluxo-autorizar", id: r.id, feito: r.status >= 4 }),
         ADM.gbGrade({ ico: "💳", txt: "Análise", act: "fluxo-credito", id: r.id, feito: !!r.analiseCredito }),
         ADM.gbGrade({ ico: "📍", txt: "Maps", act: "fluxo-modal-maps", id: r.id, feito: !!r.maps }),
         ADM.gbGrade({ ico: "💬", txt: "Quero falar", act: "fluxo-modal-falar", id: r.id })
-      ].join("") : "";
+      );
       const st = FD.status(r.status);
       return `<tr>${ADM.codNome({ cod: r.id, nome: r.comprador, detalhe: r.imovel })}
         ${UI.cel(r.dia)}${UI.cel(r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
-        ${pode ? `<td class="acoes">${acoes}</td>` : `<td>${UI.selo(st.nome, st.cor.replace(/^s-/, ""))}</td>`}</tr>`;
+        <td>${UI.selo(st.nome, st.cor.replace(/^s-/, ""))}</td>
+        <td class="acoes">${acoes.join("")}</td></tr>`;
     });
     return comum().topo("ADM · Grid P2 · Pedidos de visita") + comum().barra() + `<main class="conteudo">${ADM.grade({
       titulo: "GRID P2 · Pedidos de visita",
@@ -36,7 +37,7 @@
       gpadT: "PEDIDOS DE VISITA · " + FD.GRIDS.P2.para,
       // A primeira célula já traz nome/ID do pedido, sob "Nome comprador".
       // Número de colunas do cabeçalho = número de células da linha.
-      colunas: ["Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito"].concat(pode ? ["Ações"] : ["Status"]),
+      colunas: ["Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Status", "Ações"],
       linhas
     })}</main>`;
   };

@@ -211,16 +211,19 @@
   });
 
   LS.acao("fluxo-ir", (el) => LS.ir(el.dataset.v));
-  // VOLTAR contextual: nunca recarrega o C01 (isso reenviaria o formulário).
-  // Se veio de outra tela do módulo, usa o histórico; se abriu a URL direto,
-  // escolhe um destino dentro do módulo conforme o perfil.
+  // VOLTAR por perfil: o Grid P2 é área interna do corretor — comprador e
+  // proprietário voltam à Home, com o aviso de que em produção voltariam ao
+  // anúncio do imóvel. Nunca history.back() (reenviaria o C01).
   LS.acao("fluxo-voltar", () => {
     const rota = LS.rota();
     const raiz = LS.raiz + "index.html";
     if (rota === "" || rota === "pedido") return location.href = raiz;
-    // Destino explícito dentro do módulo — nunca history.back(), que pode
-    // devolver ao C01 e reenviar o formulário quando a URL foi aberta direto.
-    LS.ir("corretor");
+    if (["corretor", "lider", "adm"].includes(perfil)) return LS.ir("corretor");
+    // Aviso na própria tela (a Home não carrega os scripts deste módulo) e
+    // sinal para a Home mostrar o mesmo texto ao abrir.
+    LS.toast("Em produção, este botão voltaria à página do anúncio do imóvel.");
+    sessionStorage.setItem("ls-visitas-aviso-voltar", "1");
+    setTimeout(() => { location.href = raiz; }, 1200);
   });
 
   // Botão "Links" ao lado do Botão de Testes: atalhos com uma linha de descrição.
