@@ -7,7 +7,7 @@
 
 .pt-fab {
   position: fixed;
-  right: 22px;
+  right: 8px;
   bottom: 22px;
   z-index: 45;
   box-sizing: border-box;
@@ -62,7 +62,7 @@
 
 .testes-menu {
   position: fixed;
-  right: 82px;
+  right: 64px;
   bottom: 22px;
   z-index: 47;
   width: 270px;
@@ -395,5 +395,47 @@ textarea.teste-txt:focus {
     right: 16px;
     bottom: 84px;
     max-width: calc(100vw - 32px);
+  }
+}
+
+/* Fora do celular, a lista e o editor de testes ficam encostados na direita: a tela testada continua visível e clicável. */
+@media (min-width: 621px) {
+  .testes-painel,
+  #modal.modal-teste .mcaixa {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: 380px;
+    max-width: 100vw;
+    max-height: none;
+    margin: 0;
+    border-radius: var(--ls-raio-gg) 0 0 var(--ls-raio-gg);
+  }
+  #modal.modal-teste .mcaixa {
+    box-shadow: var(--ls-sombra-menu);
+  }
+  #modal.modal-teste,
+  #modal.modal-teste .mfundo {
+    background: none;
+    pointer-events: none;
+  }
+  #modal.modal-teste .mcaixa {
+    pointer-events: auto;
+  }
+  .testes-painel .ts-item {
+    flex-wrap: wrap;
+  }
+  .testes-painel .ts-txt {
+    flex-basis: calc(100% - 44px);
+  }
+  .testes-painel .ts-acoes-item {
+    flex: 1 1 100%;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* Com espaço, a página encolhe para o lado e nada fica atrás do painel. */
+@media (min-width: 1100px) {
+  body:has(.testes-painel),
+  body:has(#modal.modal-teste) {
+    padding-right: 380px;
   }
 }

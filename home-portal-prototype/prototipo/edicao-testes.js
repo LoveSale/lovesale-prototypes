@@ -38,6 +38,7 @@
 
     const dialogo = LS.modal({
       titulo,
+      classe: 'modal-teste', // encostado à direita, para não cobrir a tela que está sendo testada
       corpo: `<label class="campo"><span class="rot">${rotulo}</span>
         <textarea id="ts-descricao" class="inp teste-txt" rows="4" maxlength="2000" aria-describedby="ts-erro"></textarea>
         <span class="erro" id="ts-erro" role="alert"></span>

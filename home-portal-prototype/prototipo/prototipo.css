@@ -1,7 +1,7 @@
 /* Ferramentas flutuantes dos cadastros, acima do botão Testes. */
 .pt-pilha {
   position: fixed;
-  right: 22px;
+  right: 8px;
   bottom: 85px;
   z-index: 45;
   display: flex;
