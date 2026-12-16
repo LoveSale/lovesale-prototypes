@@ -1,0 +1,33 @@
+/* Cartões de ação da C02: ícone + título + descrição DENTRO do .btn do kit.
+   Mesma solução de .lj-acessos .btn (Lojas) e .fx-passo (fluxo de cadastros),
+   usando apenas tokens do kit. */
+.fc-comparacao.visitas-colunas {
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+
+.visitas-acao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  height: auto;
+  min-height: 56px;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.visitas-acao span {
+  font-weight: var(--ls-peso-forte);
+}
+
+.visitas-acao small {
+  color: var(--ls-texto-suave);
+  font-weight: var(--ls-peso-medio);
+}
+
+@media (max-width: 640px) {
+  .fc-comparacao.visitas-colunas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

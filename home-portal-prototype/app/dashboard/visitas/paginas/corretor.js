@@ -58,13 +58,13 @@
       if (b.acao === "resultado" && ![8, 10].includes(s)) return "O relatório é liberado depois da visita.";
       return "";
     };
-    // Botões diretos (sem .card: o padding do cartão deixava espaço vazio embaixo).
-    // .campos dá o espaçamento vertical padrão do kit entre eles.
+    // Cartão de ação no padrão de Lojas/fluxo-cadastros: ícone + título +
+    // descrição curta DENTRO do .btn do kit. .campos dá o espaçamento vertical.
     const botoes = '<div class="campos">' + FD.BOTOES_CORRETOR.map(b => {
       const act = modais.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
       const bloq = motivo || motivoEtapa(b);
-      return `<button type="button" class="btn ${b.acao === "confirmar" ? "azul" : "contorno"} w100"
-          data-act="${bloq ? "g-bloq" : act}" data-acao="${act}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}">${b.icone} ${esc(b.nome)}</button>`;
+      return `<button type="button" class="btn visitas-acao w100 ${b.acao === "confirmar" ? "azul" : "contorno"}"
+          data-act="${bloq ? "g-bloq" : act}" data-acao="${act}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}"><span>${b.icone} ${esc(b.nome)}</span><small>${esc(b.resumo)}</small></button>`;
     }).join("") + "</div>";
 
     const st = FD.status(r.status);
@@ -98,8 +98,8 @@
       </div></div>` : "";
 
     return comum().topo("C02 · Tela de visitação do corretor", undefined, true) + comum().barra() + `<main class="conteudo">
-      <div class="fc-comparacao">
-        <div class="card">
+      <div class="fc-comparacao visitas-colunas">
+        <div class="card visitas-acoes">
           <div class="sec-t">VISITAÇÃO · CORRETOR</div>
           ${botoes}
         </div>
