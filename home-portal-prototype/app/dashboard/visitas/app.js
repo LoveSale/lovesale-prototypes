@@ -102,10 +102,16 @@
         html: id ? P.proprietario(id) : vazio
       };
     }
-    const id = A.visitaAtual || API.lista()[0]?.id;
-    return id
-      ? { id: "visita", nome: "C02 · Tela de visitação do corretor", html: P.telaCorretor(id) }
-      : { id: "grid-p2", nome: "Grid P2 · Pedidos de visita", html: P.grid() };
+    // O corretor captador opera: continua entrando na C02 do pedido corrente.
+    if (perfil === "corretor") {
+      const id = A.visitaAtual || API.lista()[0]?.id;
+      return id
+        ? { id: "visita", nome: "C02 · Tela de visitação do corretor", html: P.telaCorretor(id) }
+        : { id: "grid-p2", nome: "Grid P2 · Pedidos de visita", html: P.grid() };
+    }
+    // ADM/líder não operam (Regra 1): a visão inicial é o Grid P2, com status
+    // e sem botões de ação — nunca uma C02 específica (parece detalhes do pedido).
+    return { id: "grid-p2", nome: "Grid P2 · Pedidos de visita", html: P.grid() };
   }
 
   const AppVisitas = {
