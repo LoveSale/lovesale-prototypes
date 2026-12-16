@@ -1,10 +1,10 @@
-/* Compatibilidade: a visão de administrador do módulo (grid P2 e C02).
-   As telas vivem em paginas/*.js, dentro desta mesma pasta autocontida. */
+/* Compatibilidade: aliases usados pelo dashboard ADM (modulos-adm.js).
+   As telas vivem em paginas/*.js, dentro desta pasta autocontida. */
 (() => {
   "use strict";
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
   window.AdminVisitas = {
-    grid: (...args) => P.grid(...args),
-    telaCorretor: (...args) => P.telaCorretor(...args),
+    grid: (...args) => P.pedidos(...args),
+    telaCorretor: (...args) => P.visita(...args)
   };
 })();

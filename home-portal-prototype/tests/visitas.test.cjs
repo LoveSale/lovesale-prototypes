@@ -44,7 +44,8 @@ test('app.js segue LS.app: render(rota), tela() e título da página', t => {
   w.FluxoApp.perfil = 'comprador';
 
   const pedido = abrir('pedido');
-  assert.doesNotMatch(pedido, /Ver como perfil/, 'sem seletor de cargo na tela');
+  assert.match(pedido, /Ver como:/, 'seletor de cargo no topo');
+  assert.match(pedido, /id="visitas-cargo"/, 'select do cargo');
   assert.match(pedido, /C01 · Pedido de visita|PET.*PEDIDO|🏠 PEDIDO DE VISITA/);
   assert.deepEqual(w.LS.app.tela().id, 'pedido');
   assert.equal(w.document.title, 'Love Sale · C01 · Pedido de visita');
@@ -63,9 +64,9 @@ test('app.js segue LS.app: render(rota), tela() e título da página', t => {
   });
 
   const visita = abrir('visita/V-0005', 'corretor');
-  assert.match(visita, /ÁREA DE SERVIÇO DO CORRETOR/);
-  assert.deepEqual({ ...w.LS.app.tela() }, { id: 'visita', nome: 'C02 · Tela de visitação do corretor' });
-  assert.equal(w.document.title, 'Love Sale · C02 · Tela de visitação do corretor');
+  assert.match(visita, /ÁREA DE SERVIÇO/);
+  assert.deepEqual({ ...w.LS.app.tela() }, { id: 'visita', nome: 'C02 · Tela de visitação · V-0005' });
+  assert.equal(w.document.title, 'Love Sale · C02 · Tela de visitação · V-0005');
 });
 
 test('tabela de rotas abre as telas do fluxo sem undefined', t => {
@@ -74,9 +75,11 @@ test('tabela de rotas abre as telas do fluxo sem undefined', t => {
     ['', 'comprador', /PEDIDO DE VISITA/],
     ['pedido', 'comprador', /PEDIDO DE VISITA/],
     ['mensagens', 'comprador', /Mensagens padrão/],
+    ['pedidos', 'corretor', /GRID P2/],
     ['corretor', 'corretor', /GRID P2/],
-    ['visita/V-0005', 'corretor', /ÁREA DE SERVIÇO DO CORRETOR/],
-    ['proprietario/V-0003', 'proprietario', /V06 ·|PEDIDO DE VISITA AO IMÓVEL/],
+    ['visita/V-0005', 'corretor', /ÁREA DE SERVIÇO/],
+    ['visita/V-0003', 'proprietario', /RESPOSTA DO PROPRIETÁRIO/],
+    ['proprietario/V-0003', 'proprietario', /RESPOSTA DO PROPRIETÁRIO/],
     ['detalhes/V-0003', 'proprietario', /Detalhes do pedido/],
     ['recusa/V-0003', 'proprietario', /Cadastro C05 · Recusa do proprietário/],
     ['visita/V-9999', 'corretor', /Visita não encontrada/]
@@ -89,45 +92,52 @@ test('tabela de rotas abre as telas do fluxo sem undefined', t => {
   }
 });
 
-test('permissão é checada por tela (Regra 1 e V06 só para o proprietário)', t => {
+test('cada cargo vê a mesma C02 com ações conforme o cargo', t => {
   const { abrir, w } = modulo(t);
-  // Comprador não abre a tela de operação do corretor nem a V06: cai na própria visão (C01).
-  assert.match(abrir('visita/V-0005', 'comprador'), /PEDIDO DE VISITA/);
-  assert.match(abrir('proprietario/V-0003', 'comprador'), /PEDIDO DE VISITA/);
-  assert.deepEqual(w.LS.app.tela().id, 'pedido');
-  // Corretor não abre a V06: cai na C02.
-  assert.match(abrir('proprietario/V-0003', 'corretor'), /ÁREA DE SERVIÇO DO CORRETOR/);
-  // Proprietário não abre a C02: cai na V06.
-  assert.match(abrir('visita/V-0005', 'proprietario'), /PEDIDO DE VISITA AO IMÓVEL/);
+  // A rota /visita existe para todos, mas só o corretor opera.
+  const corretor = abrir('visita/V-0003', 'corretor');
+  assert.match(corretor, /data-acao="fluxo-confirmar"|data-acao="fluxo-autorizar"/);
+  const dono = abrir('visita/V-0003', 'proprietario');
+  assert.match(dono, /RESPOSTA DO PROPRIETÁRIO/);
+  assert.match(dono, /data-act="fluxo-resposta"/);
+  assert.doesNotMatch(dono, /data-acao="fluxo-autorizar"/, 'dono nunca vê AUTORIZAR');
+  const adm = abrir('visita/V-0003', 'adm');
+  assert.match(adm, /STATUS DA VISITA/);
+  assert.doesNotMatch(adm, /data-act="fluxo-resposta"|data-acao="fluxo-confirmar"/, 'ADM só lê');
+  assert.equal(w.LS.app.tela().id, 'visita');
 });
 
-test('sem seletor: o cargo vem do site, da ADM, do link V06 ou de ?perfil=', t => {
-  // Entrada pelo MENU SITE CLIENTES: usuário do site.
+test('cargo inicial vem da entrada, e o seletor altera sem sobrescrever a URL', t => {
   const site = modulo(t);
   assert.equal(site.w.FluxoApp.perfil, 'comprador');
-  assert.doesNotMatch(site.html, /Ver como perfil|data-f="perfil"/);
+  assert.match(site.abrir('pedido'), /Ver como:/);
 
-  // Entrada pelo MENU ADM INTERNA: ADM.
   const adm = modulo(t, '?via=adm');
   assert.equal(adm.w.FluxoApp.perfil, 'adm');
 
-  // Link da V06: o endereço do proprietário já define o cargo.
   const dono = modulo(t, '#/proprietario/V-0003');
   assert.equal(dono.w.FluxoApp.perfil, 'proprietario');
   dono.w.LS.render();
-  assert.match(dono.w.document.getElementById('app').innerHTML, /PEDIDO DE VISITA AO IMÓVEL/);
+  assert.match(dono.w.document.getElementById('app').innerHTML, /RESPOSTA DO PROPRIETÁRIO/);
 
-  // Corretor para testes, sem nenhum controle na tela.
   const corretor = modulo(t, '?perfil=corretor');
   assert.equal(corretor.w.FluxoApp.perfil, 'corretor');
-  assert.match(corretor.abrir('visita/V-0005'), /ÁREA DE SERVIÇO DO CORRETOR/);
+  assert.match(corretor.abrir('visita/V-0005'), /ÁREA DE SERVIÇO/);
+
+  // Trocar pelo seletor muda o cargo e persiste, sem mexer na URL.
+  const sel = corretor.w.document.getElementById('visitas-cargo');
+  sel.value = 'proprietario';
+  corretor.w.LS.acoes['visitas-perfil'](sel);
+  assert.equal(corretor.w.FluxoApp.perfil, 'proprietario');
+  assert.equal(corretor.w.location.hash, '#/visita/V-0005');
+  assert.equal(corretor.w.localStorage.getItem('ls-visitas-v1:perfil-teste'), 'proprietario');
 });
 
-test('proprietário: SIM muda o conteúdo e deixa só o link VER DETALHES', t => {
+test('proprietário: SIM muda o conteúdo da C02 e tira SIM/NÃO', t => {
   const { w, abrir } = modulo(t);
-  const antes = abrir('proprietario/V-0003', 'proprietario');
-  assert.equal((antes.match(/VER DETALHES/g) || []).length, 1, 'um único VER DETALHES (o link)');
+  const antes = abrir('visita/V-0003', 'proprietario');
   assert.match(antes, /data-act="fluxo-resposta"/);
+  assert.doesNotMatch(antes, /data-acao="fluxo-autorizar"/);
   assert.equal(w.ApiVisitas.acoes.sim('V-0003').erro, undefined);
   w.LS.render();
   const depois = w.document.getElementById('app').innerHTML;
@@ -153,7 +163,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   const { html, abrir, w } = modulo(t);
   assert.doesNotMatch(html, /suporte\.css/, 'não carrega o CSS do módulo Suporte');
   assert.doesNotMatch(html, /components\/dashboard\/visitas|lib\/api\/visitas|lib\/validation\/visitas|dashboard-adm\/modulos\/visitas/, 'nenhum arquivo do módulo fora da própria pasta');
-  assert.equal((html.match(/<script src="\.\//g) || []).length, 12, '12 scripts do módulo carregados da própria pasta');
+  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 18, 'CSS e scripts do módulo carregados da própria pasta');
   assert.match(html, /links\.css/, 'CSS local só para posicionar o botão ao lado do Testes');
   const cadastro = abrir('pedido');
   assert.match(cadastro, /class="ficha"/);
@@ -161,7 +171,6 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.match(cadastro, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PEDIDO');
   assert.match(cadastro, /data-act="fluxo-voltar"/, 'Voltar usa a página anterior');
   assert.match(cadastro, /rodape tut-bts/, 'botões centralizados com classe do kit');
-  assert.doesNotMatch(cadastro, /topo-voltar/, 'sem Voltar junto ao cabeçalho');
   assert.doesNotMatch(cadastro, /class="aviso"/, 'sem faixa de aviso fora do padrão');
   const arquivos = [];
   const caminhar = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
@@ -185,7 +194,6 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.match(c02, /STATUS DA VISITA/);
   assert.equal((c02.match(/class="aviso"/g) || []).length, 1, 'único aviso é o STATUS DA VISITA do PDF');
   assert.match(c02, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PARA COMPRADOR');
-  assert.doesNotMatch(c02, /topo-voltar/, 'sem Voltar junto ao cabeçalho');
   assert.doesNotMatch(c02, /<div class="card"><button/, 'botões sem cartão vazio por baixo');
   assert.match(cadastro, /data-act="visitas-links"/, 'botão Links em todas as páginas');
   assert.match(cadastro, /pt-fab testes-fab visitas-links-fab/, 'aparência do botão vem do kit');
@@ -280,6 +288,6 @@ test('após autorizar, o captador pode abrir a V06 como proprietário', t => {
   botao.click();
   w.LS.render();
   assert.equal(w.FluxoApp.perfil, 'proprietario');
-  assert.equal(w.location.hash, '#/proprietario/V-0003');
-  assert.match(w.document.getElementById('app').innerHTML, /PEDIDO DE VISITA AO IMÓVEL/);
+  assert.equal(w.location.hash, '#/visita/V-0003');
+  assert.match(w.document.getElementById('app').innerHTML, /RESPOSTA DO PROPRIETÁRIO/);
 });

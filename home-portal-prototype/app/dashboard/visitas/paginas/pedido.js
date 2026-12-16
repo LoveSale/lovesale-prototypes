@@ -1,24 +1,18 @@
-/* Página C01 (pedido de visita) — só HTML.
-   Registrada como window.PaginasVisitas.<nome>; o router fica em app.js.
-   A ficha do imóvel não é deste módulo: fica com o dev responsável pelo imóvel. */
+/* C01 · Pedido de visita. Só HTML dos campos; estado em FluxoApp.formState. */
 (() => {
   "use strict";
-
   const LS = window.LS;
   const C = LS.campos;
   const V = window.ValidacaoVisitas;
-  const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
-  const comum = () => window.AppVisitas.comum;
 
   P.pedido = function pedido() {
     const a = window.FluxoApp;
-    // Cada campo sai da definição única em validacao.js (mesmo HTML do kit).
     const campo = id => {
       const f = V.CAMPOS_PEDIDO.find(x => x.id === id);
       return f ? C.html(f, a.formState, a.erros) : "";
     };
-    return comum().topo("Pedido de visita", undefined, true) + comum().barra() + `<main class="conteudo">
+    return window.AppVisitas.comum.topo("C01 · Pedido de visita", true) + window.AppVisitas.comum.barra() + `<main class="conteudo">
       <form class="card form" data-forma="pedido">
         <div class="form-top"><h2>🏠 PEDIDO DE VISITA</h2></div>
         <p class="mp">Cadastro padrão de pedido de visita</p>

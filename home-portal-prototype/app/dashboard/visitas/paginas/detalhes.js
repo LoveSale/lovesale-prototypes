@@ -1,0 +1,49 @@
+/* C04 · Detalhes do pedido (leitura LGPD). O dono responde SIM/NÃO aqui. */
+(() => {
+  "use strict";
+  const LS = window.LS;
+  const UI = LS.ui;
+  const FD = window.FluxoDados;
+  const esc = LS.esc;
+  const P = (window.PaginasVisitas = window.PaginasVisitas || {});
+
+  // O dono só responde depois que o corretor operou: V06 automático no CONFIRMAR.
+  const podeResponder = r =>
+    window.FluxoApp.perfil === "proprietario" && [2, 3, 4].includes(r.status);
+
+  const botoesResposta = id =>
+    `<button type="button" class="btn verde" data-act="fluxo-resposta" data-id="${esc(id)}" data-v="sim">SIM</button>
+     <button type="button" class="btn verm-cont" data-act="fluxo-ir" data-v="recusa/${esc(id)}">NÃO</button>`;
+
+  const resultado = r => {
+    if (r.status === 6)
+      return `<div class="card"><div class="sec-t">RECUSA REGISTRADA · GRID 2-N</div><p class="mp">${esc(r.recusaMotivo || "Recusa do proprietário.")}</p></div>`;
+    if (r.status >= 5)
+      return `<div class="card"><div class="form-top"><h2>✅ VISITA APROVADA PELO PROPRIETÁRIO</h2>${UI.selo("Status 05 · V08 enviada ao corretor", "verde")}</div>
+        <p class="mp">Dia: <strong>${esc(r.dia)}</strong> · Hora: <strong>${esc(r.hora)}</strong></p>
+        <p class="mp">O corretor captador deve apertar CONFIRMADO na área de serviço.</p></div>`;
+    return "";
+  };
+
+  P.detalhes = function detalhes(id) {
+    const comum = window.AppVisitas.comum;
+    const r = window.ApiVisitas.achar(id);
+    if (!r) return comum.topo("Detalhes do pedido · " + esc(id), true) + comum.barra() + `<main class="conteudo"><div class="card">
+      <div class="form-top"><h2>🔎 Detalhes do pedido · ${esc(id)}</h2>${UI.selo("Somente o necessário · LGPD", "azul")}</div>
+      <p class="mp">Este pedido não está salvo neste navegador. Os pedidos de exemplo ficam no Grid P2.</p>
+      <div class="rodape tut-bts"><button type="button" class="btn contorno" data-act="fluxo-ir" data-v="pedidos">◀ VER GRID P2</button></div>
+    </div></main>`;
+    return comum.topo("Detalhes do pedido · " + r.id, true) + comum.barra() + `<main class="conteudo"><div class="card">
+      <div class="form-top"><h2>🔎 Detalhes do pedido · ${esc(r.id)}</h2>${UI.selo("Somente o necessário · LGPD", "azul")}</div>
+      <div class="campos">
+        ${[["Comprador", r.comprador], ["Imóvel", r.imovel], ["Dia", r.dia], ["Hora", r.hora],
+           ["Pessoas", r.pessoas], ["Acompanhantes", r.acompanhantes || "—"], ["Motivo", r.motivo]]
+          .map(([l, v]) => `<div class="campo"><span class="rot">${esc(l)}</span><span>${esc(v ?? "—")}</span></div>`).join("")}
+      </div>
+      <div class="rodape tut-bts">
+        <button type="button" class="btn contorno" data-act="fluxo-voltar">◀ VOLTAR</button>
+        ${podeResponder(r) ? botoesResposta(r.id) : ""}
+      </div>
+    </div>${resultado(r)}</main>`;
+  };
+})();

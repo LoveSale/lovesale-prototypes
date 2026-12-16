@@ -1,0 +1,119 @@
+/* C02 · Tela de visitação (#/visita/V-XXXX).
+   Corretor opera; proprietário responde SIM/NÃO; líder e ADM só acompanham.
+   Nunca mostrar AUTORIZAR ao proprietário — ele responde, não autoriza o envio. */
+(() => {
+  "use strict";
+  const LS = window.LS;
+  const C = LS.campos;
+  const UI = LS.ui;
+  const FD = window.FluxoDados;
+  const esc = LS.esc;
+  const P = (window.PaginasVisitas = window.PaginasVisitas || {});
+
+  const BOTOES_CORRETOR = FD.BOTOES_CORRETOR.filter(b => b.acao !== "autorizar" || true);
+  const MODAIS = ["maps", "falar", "recusado", "resultado", "similares"];
+
+  function motivoEtapa(b, r) {
+    const s = r.status;
+    if (b.acao === "confirmar" && s >= 2) return "Dia e hora já confirmados (status 02).";
+    if (b.acao === "autorizar" && s < 2) return "Confirme o dia e a hora antes de autorizar.";
+    if (b.acao === "autorizar" && s >= 4) return "Proprietário já autorizado (status 04).";
+    if (b.acao === "credito" && r.analiseCredito) return "Link de análise rápida já enviado.";
+    if (b.acao === "maps" && r.maps) return "Localização já enviada.";
+    if (b.acao === "confirmado" && (s < 5 || !r.aprovadoProprietario)) return "Aguarde a resposta SIM do proprietário.";
+    if (b.acao === "confirmado" && s >= 8) return "Visita já confirmada (status 08).";
+    if (b.acao === "recusado" && s >= 9) return "Visita já cancelada (status 09).";
+    if (b.acao === "resultado" && ![8, 10].includes(s)) return "O relatório é liberado depois da visita.";
+    return "";
+  }
+
+  const cartoes = (r, perfil) => {
+    const a = window.FluxoApp;
+    if (perfil === "corretor") {
+      const html = FD.BOTOES_CORRETOR.map(b => {
+        const act = MODAIS.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
+        const bloq = motivoEtapa(b, r);
+        return `<button type="button" class="btn visitas-acao w100 ${b.acao === "confirmar" ? "azul" : "contorno"}"
+          data-act="${bloq ? "g-bloq" : act}" data-acao="${act}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}"><span>${b.icone} ${esc(b.nome)}</span><small>${esc(b.resumo)}</small></button>`;
+      }).join("");
+      return `<div class="card visitas-acoes"><div class="sec-t">VISITAÇÃO · CORRETOR</div><div class="campos">${html}</div></div>`;
+    }
+    if (perfil === "proprietario") {
+      const pode = [2, 3, 4].includes(r.status);
+      return `<div class="card visitas-acoes"><div class="sec-t">RESPOSTA DO PROPRIETÁRIO</div>
+        <p class="mp">O corretor confirmou o dia e a hora. Você aprova este horário?</p>
+        ${pode ? `<div class="rodape tut-bts">
+          <button type="button" class="btn verde" data-act="fluxo-resposta" data-id="${esc(r.id)}" data-v="sim">✅ SIM</button>
+          <button type="button" class="btn verm-cont" data-act="fluxo-ir" data-v="recusa/${esc(r.id)}">🚫 NÃO</button>
+        </div>` : '<p class="mp">Aguardando o corretor confirmar a visita.</p>'}
+      </div>`;
+    }
+    return "";
+  };
+
+  P.visita = function visita(id) {
+    const comum = window.AppVisitas.comum;
+    const a = window.FluxoApp;
+    const r = window.ApiVisitas.achar(id);
+    if (!r) return comum.topo("Visita não encontrada", true) + comum.barra() + '<main class="conteudo"><div class="card"><p>Visita não encontrada.</p></div></main>';
+    const perfil = a.perfil;
+    const podeEditar = perfil === "corretor";
+    const st = FD.status(r.status);
+
+    if (a.formStateVisitaId !== r.id) {
+      a.formStateVisita = {
+        perfil: "Comprador", dia: r.dia, hora: r.hora, pessoas: String(r.pessoas),
+        acompanhantes: r.acompanhantes || "", motivo: r.motivo, credito: r.credito,
+        venderAntes: r.venderAntes || "Não", maps: r.maps ? "Sim" : "Não", observacao: r.observacao || ""
+      };
+      a.formStateVisitaId = r.id;
+    }
+    const campo = key => {
+      const f = window.ValidacaoVisitas.CAMPOS_PEDIDO.find(x => x.id === key);
+      if (!f) return "";
+      if (podeEditar) return C.html(f, a.formStateVisita, a.erros);
+      const v = a.formStateVisita?.[f.id];
+      return `<div class="campo"><span class="rot">${esc(f.l)}</span><div class="inp-trav">${esc(Array.isArray(v) ? v.join(", ") : (v || "—"))}</div></div>`;
+    };
+    const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
+
+    return comum.topo("C02 · Tela de visitação · " + r.id, true) + comum.barra() + `<main class="conteudo">
+      <div class="fc-comparacao visitas-colunas${podeEditar ? "" : " somente-leitura"}">
+        ${cartoes(r, perfil)}
+        <div>
+          <div class="card">
+            <div class="form-top"><h2>🏠 VISITAÇÃO · ÁREA DE SERVIÇO</h2></div>
+            <p class="mp">${podeEditar ? "Cadastro enviado pelo comprador · operar pelos botões da esquerda." : "Acompanhamento da visita. Somente o corretor captador opera."}</p>
+            <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b> · atualiza sozinho a cada passo do fluxo</div>
+            <div class="ficha">
+              <div class="card">
+                <div class="sec-t">PEDIDO DE VISITA</div>
+                <div class="campos">
+                  <div class="campo"><span class="rot">Visita</span><span class="cod">${esc(r.id)}</span></div>
+                  <div class="campo"><span class="rot">Nome do comprador</span><span>${esc(r.comprador)}</span></div>
+                  <div class="campo"><span class="rot">Código do imóvel</span><span class="cod">${esc(r.imovel)}</span></div>
+                  ${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}
+                </div>
+                <div class="sec-t">MOTIVO DA VISITAÇÃO</div>${campo("motivo")}
+              </div>
+              <div class="card">
+                <div class="sec-t">CRÉDITO</div>${campo("credito")}${campo("venderAntes")}
+                <div class="sec-t">Localização</div>${campo("maps")}
+                <div class="sec-t">OBSERVAÇÃO</div>${campo("observacao")}
+              </div>
+            </div>
+            ${podeEditar ? `<div class="rodape tut-bts">
+              <button type="button" class="btn contorno" data-act="fluxo-voltar">◀ VOLTAR</button>
+              <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}">📨 ENVIAR PARA COMPRADOR</button>
+            </div>` : ""}
+          </div>
+          ${r.recusaMotivo ? `<div class="card"><div class="sec-t">RECUSA DO PROPRIETÁRIO · GRID 2-N</div><p class="mp">${esc(r.recusaMotivo)}</p></div>` : ""}
+          ${r.status >= 5 ? `<div class="card"><div class="form-top"><h2>✅ VISITA APROVADA PELO PROPRIETÁRIO</h2></div>
+            <p class="mp">Dia: <strong>${esc(r.dia)}</strong> · Hora: <strong>${esc(r.hora)}</strong></p>
+            <p class="mp">O corretor captador deve apertar CONFIRMADO na área de serviço.</p></div>` : ""}
+          <div class="card"><div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul></div>
+        </div>
+      </div>
+    </main>`;
+  };
+})();

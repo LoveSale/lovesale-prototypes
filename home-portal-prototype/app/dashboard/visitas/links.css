@@ -3,3 +3,23 @@
 .visitas-links-fab {
   right: 78px;
 }
+
+/* Seletor de cargo no topo (componente que o kit não tem). */
+.visitas-perfil {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+  font-size: 12px;
+  color: var(--ls-texto-2);
+}
+.visitas-perfil label { font-weight: var(--ls-peso-medio); }
+.visitas-perfil select {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid var(--ls-borda);
+  border-radius: 8px;
+  background: var(--ls-branco);
+  color: var(--ls-texto);
+  cursor: pointer;
+}
