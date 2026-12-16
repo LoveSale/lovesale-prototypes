@@ -23,8 +23,14 @@
 
   P.pedidos = function pedidos() {
     const comum = window.AppVisitas.comum;
-    const pode = window.FluxoApp.perfil === "corretor";
-    const linhas = window.RepoPedidos.listar().map(r => {
+    const perfil = window.FluxoApp.perfil;
+    const pode = perfil === "corretor";
+    // Comprador vê só os pedidos que ele fez; os demais acompanham todos.
+    const comprador = window.LS.auth?.atual?.()?.nome || "Visitante Love Sale";
+    const pedidos = perfil === "comprador"
+      ? window.RepoPedidos.listar().filter(r => r.comprador === comprador)
+      : window.RepoPedidos.listar();
+    const linhas = pedidos.map(r => {
       const st = FD.status(r.status);
       return `<tr>${ADM.codNome({ cod: r.id, nome: r.comprador, detalhe: r.imovel })}
         ${UI.cel(r.dia)}${UI.cel(r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
@@ -32,9 +38,11 @@
         <td class="acoes">${acoesDe(r, pode)}</td></tr>`;
     });
     return comum.topo("Grid P2 · Pedidos de visita") + comum.barra() + `<main class="conteudo">${ADM.grade({
-      titulo: "GRID P2 · Pedidos de visita",
-      desc: `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. O proprietário só recebe o pedido após a confirmação do captador.`,
-      gpadT: "PEDIDOS DE VISITA · " + FD.GRIDS.P2.para,
+      titulo: perfil === "comprador" ? "MEUS PEDIDOS DE VISITA" : "GRID P2 · Pedidos de visita",
+      desc: perfil === "comprador"
+        ? "Seus pedidos de visita. Abra para ver os detalhes e acompanhe o status."
+        : `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. O proprietário só recebe o pedido após a confirmação do captador.`,
+      gpadT: perfil === "comprador" ? "MEUS PEDIDOS · " + comprador : "PEDIDOS DE VISITA · " + FD.GRIDS.P2.para,
       colunas: ["Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Status", "Ações"],
       linhas
     })}</main>`;

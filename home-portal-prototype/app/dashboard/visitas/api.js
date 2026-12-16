@@ -70,10 +70,9 @@
         hoje.setHours(0, 0, 0, 0);
         if (escolhida < hoje) return { erro: "Escolha uma data a partir de hoje." };
       }
-      // Script v2 §22: bloquear pedido igual em aberto.
+      // Cada envio do C01 cria um pedido novo (status 01). Pedidos anteriores
+      // do mesmo comprador não impedem nem são reaproveitados.
       const comprador = LS.auth?.atual?.()?.nome || "Visitante Love Sale";
-      if (B.lista().some(x => x.imovel === FD.IMOVEL.codigo && x.comprador === comprador && [1, 2, 3, 4, 5, 7, 8].includes(x.status)))
-        return { erro: "Você já pediu visita a este imóvel. Aguarde a confirmação ou fale com o corretor pelo QUERO FALAR." };
       const r = {
         id: B.proximoCodigo(), imovel: FD.IMOVEL.codigo,
         comprador, dia: d.dia, hora: d.hora, pessoas: Number(d.pessoas),

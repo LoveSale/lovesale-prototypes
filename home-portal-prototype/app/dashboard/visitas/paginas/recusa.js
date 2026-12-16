@@ -10,9 +10,9 @@
   P.recusa = function recusa(id) {
     const comum = window.AppVisitas.comum;
     const r = window.ApiVisitas.achar(id);
-    if (!r) return comum.topo("Visita não encontrada", true) + comum.barra() + '<main class="conteudo"><div class="card"><p>Visita não encontrada.</p></div></main>';
+    if (!r) return comum.topo("Visita não encontrada") + comum.barra() + '<main class="conteudo"><div class="card"><p>Visita não encontrada.</p></div></main>';
     const a = window.FluxoApp;
-    return comum.topo("C05 · Recusa do proprietário", true) + comum.barra() + `<main class="conteudo">
+    return comum.topo("C05 · Recusa do proprietário") + comum.barra() + `<main class="conteudo">
       <form class="card form" data-forma="recusa"><div class="form-top"><h2>Cadastro C05 · Recusa do proprietário</h2>${LS.ui.selo(r.id, "azul")}</div>
         <p class="mp">${esc(FD.MENSAGENS.V07.texto.split("\n")[0])}</p>
         ${C.html({ id: "motivoRecusa", l: "Motivo (clique em uma opção)", tipo: "chips", opcoes: ["Dia ocupado", "Imóvel em reforma", "Proprietário ausente", "Outro motivo"], req: true }, a.formState)}

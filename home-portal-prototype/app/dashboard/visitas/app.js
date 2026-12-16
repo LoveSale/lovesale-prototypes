@@ -13,13 +13,15 @@
   const TODOS = PERFIL.TODOS;
   const RAIZ = LS.raiz;
 
-  const topo = (titulo, semVoltar) => {
+  const topo = (titulo, voltar) => {
     const perfil = (window.FluxoApp && window.FluxoApp.perfil) || PERFIL.atual();
     return UI.topo({
       titulo,
       trilha: "Rede Love Sale · Visitas",
       tutorial: true,
-      voltar: semVoltar ? "" : undefined,
+      // Padrão do kit: link Voltar junto ao cabeçalho. Cada página pode dar
+      // seu destino; sem destino, volta ao grid do módulo.
+      voltar: voltar === false ? "" : (voltar || "#/pedidos"),
       nav: PERFIL.seletor(perfil)
     });
   };

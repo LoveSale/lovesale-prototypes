@@ -172,11 +172,9 @@
       return;
     }
     A.erros = {};
-    const comprador = LS.auth?.atual?.()?.nome || "Visitante Love Sale";
-    const aberto = window.RepoPedidos.listar().find(x =>
-      x.imovel === FD.IMOVEL.codigo && x.comprador === comprador &&
-      [1, 2, 3, 4, 5, 7, 8].includes(x.status));
-    const ret = aberto ? { ok: true, id: aberto.id } : window.RepoPedidos.criar(A.formState);
+    // ENVIAR PEDIDO sempre cria um pedido NOVO (status 01), nunca reaproveita
+    // um antigo: cada envio é um pedido distante com seu próprio código.
+    const ret = window.RepoPedidos.criar(A.formState);
     if (ret.erro) return LS.toast(ret.erro);
     A.visitaAtual = ret.id;
     const dados = API.dados(API.achar(ret.id));
