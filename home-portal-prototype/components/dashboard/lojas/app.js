@@ -69,7 +69,7 @@
 
   // ---------- reações às respostas (blocos que se repetem, CEP) ----------
   const CAMPOS_DONO = ['uid', 'nome', 'doc', 'cel', 'email', 'civil', 'conj_nome', 'conj_cpf'];
-  const CAMPOS_DIVIDA = ['tipo', 'credor', 'valor', 'situacao', 'processo'];
+  const CAMPOS_DIVIDA = ['tipo', 'credor', 'valor', 'situacao'];
   const ler = (d, letra, campos) =>
     Array.from({ length: +d.n || 0 }, (_, k) => Object.fromEntries(campos.map(c => [c, d[letra + (k + 1) + '_' + c]])));
   function escrever(d, letra, campos, lista) {
@@ -107,6 +107,10 @@
     if (!id || !F) return false;
     const d = F.d;
     if (F.slug === 'inicial' && id === 'cep') buscarCep();
+    if (F.slug === 'financeiro' && id === 'valor_venda') {
+      const comissao = document.getElementById('lj-comissao'); // só o valor: redesenhar aqui tiraria o foco a cada tecla
+      if (comissao) comissao.textContent = V.textoComissao(d);
+    }
     if (F.slug === 'proprietarios') {
       if (id === 'por_link' && d.por_link === D.POR_LINK.NAO && !(+d.n)) Object.assign(d, { n: 1, qtd: '1', contato: 'p1' });
       if (id === 'qtd') ajustarDonos(d);
@@ -141,10 +145,10 @@
         if (!j || j.erro) mem.cep = 'nao';
         else {
           Object.assign(F.d, { rua: j.logradouro || F.d.rua || '', bairro: j.bairro || F.d.bairro || '', cidade_uf: j.localidade + ' / ' + j.uf });
-          mem.cep = 'ok';
+          mem.cep = j.logradouro ? 'ok' : 'geral';
           gravarRascunho();
         }
-        redesenhar('numero');
+        redesenhar(mem.cep === 'geral' ? 'rua' : 'numero');
       })
       .catch(() => {
         if (F !== alvo) return;
@@ -154,6 +158,42 @@
       });
   }
 
+  // Campos 21 e 22: ao sair do campo, "3" vira "3 metros".
+  document.addEventListener('change', ev => {
+    const id = ev.target.dataset?.f;
+    if (!F || F.slug !== 'especificacoes' || !['frente', 'pe_direito'].includes(id)) return;
+    F.d[id] = ev.target.value = D.metros(ev.target.value);
+    gravarRascunho();
+  });
+  // Antes do campo 62 (bônus), a COD 17 explica a comissão de 6%: uma vez a cada abertura do cadastro 6.
+  document.addEventListener('focusin', ev => {
+    if (ev.target.dataset?.f !== 'bonus' || F?.slug !== 'financeiro' || F.viuComissao) return;
+    const alvo = F;
+    ev.target.blur();
+    carta(17, API.obter(F.codigo), [['CONTINUAR', () => {
+      alvo.viuComissao = true;
+      document.querySelector('[data-f="bonus"]')?.focus();
+    }]], { fechar: false });
+  });
+  // Cadastro 1: link do anúncio externo
+  LS.acao('lj-anuncio', () => {
+    F.d._link_aberto = true;
+    LS.render();
+    document.getElementById('lj-link-anuncio')?.focus();
+  });
+  LS.acao('lj-anuncio-ver', () => {
+    const url = V.urlAnuncio(F.d.link_anuncio);
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    else LS.toast('Cole um link válido para abrir, ex.: https://site.com.br/anuncio.');
+  });
+  LS.acao('lj-anuncio-tirar', () => {
+    delete F.d.link_anuncio;
+    delete F.d._link_aberto;
+    delete F.erros.link_anuncio;
+    gravarRascunho();
+    LS.render();
+  });
+
   // ---------- textos e cartas (mensagem padrão do kit) ----------
   // [campo] preenchido pelo app (negrito), ~~alerta~~ em vermelho e __sublinhado__.
   const texto = (t, v = {}) =>
@@ -161,12 +201,12 @@
       .replace(/\[([^\]]+)\]/g, (x, k) => (v[k] ? '<b>' + esc(v[k]) + '</b>' : x))
       .replace(/~~(.+?)~~/g, '<span class="lj-alerta">$1</span>')
       .replace(/__(.+?)__/g, '<u>$1</u>');
-  // botoes: [[texto, fn(respostas), secundario, travado até as escolhas obrigatórias]]
+  // botoes: [[texto, fn(respostas), secundario, exige as escolhas obrigatórias (o clique diz o que falta)]]
   function cartaHTML(cod, valores, { botoes = [], extra = '', fechar = false, inerte = false, act = 'lj-carta' } = {}) {
     const m = D.MENSAGENS[cod];
     const botao = (b, i) =>
       '<button type="button" class="lsm-carta-btn' + (b[2] ? ' lj-sec' : '') + '"' +
-      (inerte ? ' tabindex="-1"' : ' data-act="' + act + '" data-i="' + i + '"') + (b[3] ? ' data-trava disabled' : '') + '>👉 ' + esc(b[0]) + '</button>';
+      (inerte ? ' tabindex="-1"' : ' data-act="' + act + '" data-i="' + i + '"') + (b[3] ? ' data-trava' : '') + '>👉 ' + esc(b[0]) + '</button>';
     return (
       '<div class="lsmsg lsm-carta" role="' + (inerte ? 'figure' : 'dialog') + '" aria-label="' + esc(m.titulo) + '">' +
       (fechar ? '<button type="button" class="lsm-x" data-act="mfechar" aria-label="Fechar">✕</button>' : '') +
@@ -195,25 +235,33 @@
     marcados: [...(caixa?.querySelectorAll('input[type=checkbox]:checked') || [])].map(i => i.name)
   });
   LS.acao('lj-carta', el => {
+    if (faltaNaCarta(el)) return;
     const fn = mem.carta[+el.dataset.i];
     const r = respostas(el.closest('.lsm-carta'));
     LS.fecharModal();
     if (fn) fn(r);
   });
   LS.acao('lj-carta-pagina', el => {
+    if (faltaNaCarta(el)) return;
     const fn = mem.pagina[+el.dataset.i];
     if (fn) fn(respostas(el.closest('.lsm-carta')));
   });
-  // Botão travado da carta: libera quando há uma opção escolhida (se houver opções) e todos os termos obrigatórios marcados.
-  document.addEventListener('change', ev => {
-    const caixa = ev.target.closest?.('.lsm-carta');
-    if (!caixa) return;
+  // Botão com data-trava: só segue com uma opção escolhida (se houver opções) e todos os termos obrigatórios marcados.
+  // Fica sempre ativo e, no clique, mostra o que falta: desligado, parecia que a mensagem não tinha botão de continuar.
+  function faltaNaCarta(bt) {
+    if (!('trava' in bt.dataset)) return false;
+    const caixa = bt.closest('.lsm-carta');
     const radios = [...caixa.querySelectorAll('input[type=radio]')];
-    const ok = (!radios.length || radios.some(r => r.checked)) && [...caixa.querySelectorAll('input[data-obrig]')].every(c => c.checked);
-    caixa.querySelectorAll('.lsm-carta-btn[data-trava]').forEach(b => {
-      b.disabled = !ok;
-    });
-  });
+    const termos = [...caixa.querySelectorAll('input[data-obrig]')].filter(c => !c.checked);
+    const semOpcao = radios.length > 0 && !radios.some(r => r.checked);
+    caixa.querySelector('.lj-carta-falta')?.remove();
+    if (!semOpcao && !termos.length) return false;
+    const falta = [semOpcao && 'escolha uma opção', termos.length && (termos.length > 1 ? 'marque os ' + termos.length + ' termos' : 'marque o termo que falta')];
+    bt.insertAdjacentHTML('beforebegin', '<div class="errbox lj-carta-falta" role="alert">Para continuar, ' + falta.filter(Boolean).join(' e ') + '.</div>');
+    (semOpcao ? radios[0] : termos[0]).focus();
+    return true;
+  }
+  document.addEventListener('change', ev => ev.target.closest?.('.lsm-carta')?.querySelector('.lj-carta-falta')?.remove());
   const termoCaixa = (n, { numero = true, obrig = true, valores = {} } = {}) =>
     '<label class="lj-termo"><input type="checkbox" name="termo' + n + '"' + (obrig ? ' data-obrig' : '') + '><span>' +
     (numero ? '<b>Termo ' + n + ' · </b>' : '') + texto(D.TERMOS[n].texto, valores) + '</span></label>';
@@ -391,12 +439,11 @@
     return 'CONTINUAR PARA O CADASTRO ' + (ETAPA[slug].i + 2);
   }
   function faixas(obrigatoria, editar) {
-    const bt = editar ? ' ' + botao('✏️ EDITAR', 'lj-editar-etapa', { cls: 'azul mini' }) : '';
     return (
-      '<div class="aviso azulbox">Os dados já cadastrados aparecem preenchidos e nada se perde se você sair antes de terminar.</div>' +
-      (obrigatoria
-        ? '<div class="aviso">Cadastro <b>obrigatório</b> · campos com * precisam ser preenchidos.' + bt + '</div>'
-        : '<div class="aviso">Cadastro <b>não obrigatório</b>. O que for respondido fica salvo; para mudar, pressione EDITAR.' + bt + '</div>')
+      '<div class="aviso azulbox">Os dados já cadastrados aparecem preenchidos e nada se perde se você sair antes de terminar.' +
+      (obrigatoria ? ' Preencha os campos com *.' : '') + '</div>' +
+      (editar ? '<div class="aviso azulbox">Este cadastro já foi salvo. Para mudar, pressione EDITAR. ' +
+        botao('✏️ EDITAR', 'lj-editar-etapa', { cls: 'azul mini' }) + '</div>' : '')
     );
   }
   function secoesHTML(lista) {
@@ -409,11 +456,14 @@
       const msgCep = {
         '': '', buscando: 'Buscando o endereço…',
         ok: 'Endereço encontrado. Confira abaixo.', nao: 'CEP não encontrado. Preencha o endereço manualmente.',
+        geral: 'Este CEP é geral da cidade e não traz a rua. Preencha rua e bairro manualmente.',
         erro: 'Não foi possível consultar o CEP agora. Preencha o endereço manualmente.'
       }[mem.cep];
       const dup = API.duplicada(d.cep, d.numero, loja.id);
       const end = API.enderecoCompleto(d);
-      return (msgCep ? '<p class="dica" role="status">' + esc(msgCep) + '</p>' : '') + secoesHTML(secoes) +
+      // o resultado da busca aparece logo abaixo do campo 2
+      const comAviso = secoes.map(s => ({ ...s, campos: s.campos.map(f => (f.id === 'cep' && msgCep ? { ...f, dica: msgCep } : f)) }));
+      return secoesHTML(comAviso) +
         (dup ? '<div class="errbox" role="alert">Imóvel já cadastrado na rede: <b>' + esc(dup.id) + '</b> (captador ' + esc(dup.captador) +
           ') tem o mesmo CEP e número. Não é possível continuar com este endereço — fale com a Rede Love ADM se achar que é um engano.</div>' : '') +
         (end && d.rua ? '<p class="dica">📍 Confira o pino do imóvel: <a href="https://www.google.com/maps/search/?api=1&amp;query=' +
@@ -446,12 +496,21 @@
     });
     return html;
   }
-  LS.acao('lj-add-dono', () => {
-    const lista = [...lerDonos(F.d), novoDono()];
-    escrever(F.d, 'p', CAMPOS_DONO, lista);
+  // Cada proprietário novo começa pelo estado civil: casado(a) e união estável já abrem os campos do cônjuge. Sem limite de pessoas.
+  LS.acao('lj-add-dono', () => LS.modal({
+    titulo: 'Adicionar proprietário',
+    corpo: '<p class="mp">Qual é o estado civil do proprietário ' + ((+F.d.n || 0) + 1) + '?</p><div class="chips">' +
+      D.OPCOES.estadoCivil.map(o => '<button type="button" class="chip" data-act="lj-add-dono-civil" data-v="' + esc(o) + '">' + esc(o) + '</button>').join('') + '</div>',
+    botoes: [{ txt: 'Cancelar', cls: 'contorno' }]
+  }));
+  LS.acao('lj-add-dono-civil', el => {
+    const civil = el.dataset.v;
+    LS.fecharModal();
+    escrever(F.d, 'p', CAMPOS_DONO, [...lerDonos(F.d), { ...novoDono(), civil }]);
     F.d.qtd = qtdDe(F.d.n);
     gravarRascunho();
     LS.render();
+    document.querySelector('[data-f="p' + F.d.n + '_nome"]')?.focus();
   });
   LS.acao('lj-rem-dono', el => {
     removerDono(F.d, +el.dataset.v);
@@ -595,7 +654,7 @@
   function totalDividasHTML(loja) {
     const total = API.totalDividas(F.d);
     const entrada = API.centavos(loja.dados.financeiro.valor_entrada);
-    return '<div class="aviso azulbox">Total das dívidas: <b>🔒 ' + (total ? API.moeda(total) : 'R$ 0,00') +
+    return '<div class="aviso azulbox">72. Total das dívidas: <b>🔒 ' + (total ? API.moeda(total) : 'R$ 0,00') +
       '</b> (soma das dívidas informadas)</div>' +
       (entrada > 0 && total > entrada ? '<div class="aviso" role="status">⚠️ O total das dívidas passa do valor de entrada informado no cadastro 6 (' +
         API.moeda(entrada) + ').</div>' : '');
@@ -607,8 +666,12 @@
   }
   function corpoDividas(loja, secoes) {
     const d = F.d;
-    let html = '<div id="lj-total-dividas" class="lj-total" aria-live="polite">' + totalDividasHTML(loja) + '</div>';
+    let html = '';
     C.secoesVisiveis(secoes, d).forEach(s => {
+      // a soma fica logo depois da última dívida
+      if (/OBSERVAÇÕES/.test(s.titulo) && d.existe === 'Sim' && +d.n) {
+        html += '<div id="lj-total-dividas" class="lj-total" aria-live="polite">' + totalDividasHTML(loja) + '</div>';
+      }
       html += C.secao(s, d, F.erros);
       const m = /^DÍVIDA (\d+)/.exec(s.titulo);
       if (m) html += '<div class="lj-linha-bt">' + botao('Remover dívida ' + m[1], 'lj-rem-divida', { cls: 'contorno mini', v: m[1] }) +
@@ -849,7 +912,7 @@
       '<label class="lj-opcao"><input type="radio" name="lj_cod5" value="REDE"> Quero enviar agora mesmo para toda rede poder vender.</label>' +
       termoCaixa(1, { numero: false }) + termoCaixa(2, { numero: false }) +
       '<p class="dica">Escolha uma opção e marque os dois termos para confirmar.</p>';
-    carta(5, loja, [['CONFIRMAR', r => {
+    carta(5, loja, [['CONFIRMAR E CONTINUAR', r => {
       const escolha = r.opcao === 'REDE' ? { tipo: 'REDE', dias: 0 } : { tipo: 'EQUIPE', dias: +r.opcao };
       const depois = API.acoes.confirmarExclusividade(loja.id, escolha);
       if (!depois) return LS.toast(SEM_ESPACO);
@@ -999,6 +1062,12 @@
   }
 
   // ---------- tela final (P11) e espelho de locação ----------
+  // O campo 26 é livre: só número vira "2 vagas"; texto aparece como foi escrito.
+  function textoVagas(v) {
+    const t = String(v || '').trim();
+    if (!t || +t === 0) return '';
+    return ' · ' + (/^\d+$/.test(t) ? +t + (+t === 1 ? ' vaga' : ' vagas') : 'vagas: ' + t);
+  }
   function telaFinal(loja) {
     const fin = API.finalidade(loja);
     const d6 = loja.dados.financeiro;
@@ -1007,8 +1076,7 @@
     const status = rede.txt + (loja.exclusividadeTravada ? ' · exclusividade travada'
       : loja.liberadaEm ? (rede.tipo === 'LIBERADA' ? ' pela ADM' : ' · exclusividade liberada pela ADM')
       : loja.exclusividade ? ' · exclusividade de ' + loja.captador : ' · sem exclusividade ainda');
-    const area = e3.area_priv ? e3.area_priv.replace(/,00?$/, '') + ' m²' + (+e3.vagas > 0 ? ' · ' + e3.vagas + (+e3.vagas === 1 ? ' vaga' :
-      ' vagas') : '') : '—';
+    const area = e3.area_priv ? e3.area_priv.replace(/,00?$/, '') + ' m²' + textoVagas(e3.vagas) : '—';
     const item = (rot, val) => '<div class="rs-l"><small>' + esc(rot) + '</small><b>' + esc(val) + '</b></div>';
     const pendente = D.etapas.find(e => !API.salva(loja, e.slug))?.slug || 'inicial';
     const sub = [loja.dados.inicial.tipo_loja, API.enderecoCompleto(loja.dados.inicial)].filter(Boolean).join(' · ') || 'Em cadastro';
@@ -1048,7 +1116,7 @@
     return cascaImovel(loja, 'Cadastro de locação', 'Lojas comerciais · ' + loja.id + ' · espelho do cadastro de venda',
       '<div class="card form"><div class="form-top"><div><h2>CADASTRO DE LOCAÇÃO</h2><p>' + esc(loja.id) + ' · espelho do cadastro de venda</p></div>' +
       '<span class="pill">Locação</span></div><div class="aviso">Cadastro de locação criado pelo app com o que já foi informado na venda. ' + faltando +
-      ' campo(s) em amarelo ainda faltam. O imóvel é anunciado na rede com status de venda e de locação. (Prévia: o setor de locação completo entra ' +
+      ' campo(s) destacado(s) ainda faltam. O imóvel é anunciado na rede com status de venda e de locação. (Prévia: o setor de locação completo entra ' +
       'numa próxima etapa.)</div><div class="esc-wrap"><table class="esc-tab"><thead><tr><th>Campo</th><th>Valor</th><th>Onde ' +
         'completar</th></tr></thead><tbody>' +
       campos.map(c => '<tr' + (c.faltando ? ' class="lj-falta"' : '') + '><td><b>' + esc(c.rotulo) + '</b></td><td>' + esc(c.valor) + '</td><td>' +
@@ -1210,7 +1278,7 @@
         return grade({ id: 'g5', titulo: 'GRID 5 · LOCAÇÃO – LOJAS (VENDA OU LOCAÇÃO)',
           origem: 'Cadastro 6 · campo 54 = "Venda ou locação, o que acontecer primeiro"', destino: 'Setor de locação · área de trabalho do corretor captador',
           colunas: ['Cód.', 'Aluguel pedido', 'Campos faltando', 'Status', 'Ações'],
-          linhas: G.locacao().map(l => linha([cel(esc(l.codigo)), cel(esc(l.aluguel)), cel(l.faltando + ' em amarelo'), cel('Venda e locação')],
+          linhas: G.locacao().map(l => linha([cel(esc(l.codigo)), cel(esc(l.aluguel)), cel(l.faltando + ' pendente(s)'), cel('Venda e locação')],
             [abrirBt(l.codigo), gb({ ico: '🔁', txt: 'Rever', act: 'lj-g-locacao', id: l.codigo })])) });
       case 6:
         return grade({ id: 'g6', titulo: 'GRID 6 · SPC E SERASA DOS PROPRIETÁRIOS', origem: 'Tela final · botão SPC E SERASA DOS PROPRIETÁRIOS',
@@ -1284,7 +1352,7 @@
       'logada vê estas grades.</div>' +
       (urgentes ? '<div class="errbox" role="alert">' + selo('URGENTE', 'vermelho') + ' ' + urgentes + ' captação(ões) com resposta "Não sou ' +
         'proprietário" e exclusividade travada. Veja o grid 11.</div>' : '') +
-      '<div class="lj-ferramentas">' + botao('✉️ Mensagens padrão (COD 1 a 16)', 'ir', { v: 'adm/mensagens' }) +
+      '<div class="lj-ferramentas">' + botao('✉️ Mensagens padrão (COD 1 a 17)', 'ir', { v: 'adm/mensagens' }) +
       botao('Visão do corretor', 'ir', { v: '' }) + '</div>' +
       '<div class="abas" role="tablist" aria-label="Grades do módulo">' + ABAS.map((txt, i) => '<button type="button" role="tab" aria-selected="' +
         (n === i + 1) + '" class="' + (n === i + 1 ? 'on' : '') + '" data-act="ir" data-v="adm/' + (i + 1) + '">' + (i + 1) + ' · ' + esc(txt) +
@@ -1300,7 +1368,7 @@
       'Av. Ana Costa, 210 · Gonzaga · Santos / SP',
       horas: '72', 'venda / locação': 'venda', 'nome do proprietário': 'Marta Santos (fictícia)' };
     return pagina(topoAdm('Rede Love ADM · Lojas comerciais · Mensagens padrão'), '<main class="conteudo"><div class="col-main">' +
-      '<div class="aviso azulbox">Prévia das 16 mensagens padrão do módulo, na ordem em que aparecem. Os campos entre colchetes são preenchidos pelo app. ' +
+      '<div class="aviso azulbox">Prévia das 17 mensagens padrão do módulo, na ordem em que aparecem. Os campos entre colchetes são preenchidos pelo app. ' +
       'As marcadas como sugeridas foram propostas pela equipe e aguardam o gestor.</div><div class="lj-ferramentas">' +
       botao('← Voltar às grades', 'ir', { v: 'adm/1' }) + '</div><div class="lj-previas">' +
       D.ORDEM_MENSAGENS.map(cod => {
@@ -1404,7 +1472,7 @@
         p1_email: 'roberto.faria@example.invalid', p1_civil: 'Solteiro(a)', contato: 'p1', destino: ['Compra de outro imóvel']
       },
       especificacoes: {
-        area_priv: '72,00', area_total: '80,00', frente: '5,50', situacao: 'Vaga', banheiros: '1', vagas: '1', energia: 'Trifásica',
+        area_priv: '72,00', frente: '5,50 metros', situacao: 'Vaga', banheiros: '1', vagas: '1', energia: 'Trifásica',
         itens: ['Vitrine', 'Porta de enrolar'],
         ...(shopping ? { shopping: 'Praiamar Shopping', piso: 'Piso L1', luc: n, condominio: 'R$ 2.100,00' }
           : { local_rua: 'Esquina', movimento: 'Alto', estacionamento: 'Zona azul', ancoras: 'Supermercado e banco na mesma quadra' })

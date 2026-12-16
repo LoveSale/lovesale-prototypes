@@ -31,6 +31,47 @@ window.ValidacaoLojas = (() => {
     validar: (f, d) => (donos(d).some(p => p.id === d[f.id]) ? '' : 'Escolha qual proprietário será o contato para venda.')
   };
 
+  // ---------- tipo próprio: link do anúncio externo (botão em destaque que vira campo + abrir) ----------
+  const DICA_ANUNCIO = 'Coloque seu anúncio externo aqui para facilitar sua captação (se houver)';
+  // Só http(s): o endereço é aberto em outra aba. Sem "https://" na frente, o app completa.
+  function urlAnuncio(v) {
+    const t = String(v || '').trim();
+    try {
+      const u = new URL(/^[a-z][a-z\d+.-]*:/i.test(t) ? t : 'https://' + t);
+      return /^https?:$/.test(u.protocol) && /\.[a-z\d-]{2,}$/i.test(u.hostname) ? u.href : '';
+    } catch (e) {
+      return '';
+    }
+  }
+  C.tipos['lj-link'] = {
+    html(f, d, erros) {
+      const v = d[f.id] || '';
+      const err = erros[f.id];
+      if (!v && !d._link_aberto) {
+        return '<div class="campo lj-anuncio" style="grid-column: span 3"><button type="button" class="btn azul grande" data-act="lj-anuncio" title="' +
+          DICA_ANUNCIO + '">🔗 ANEXAR LINK DE ANÚNCIO EXTERNO</button></div>';
+      }
+      return '<div class="campo lj-anuncio' + (err ? ' tem-erro' : '') + '" style="grid-column: span 3"><label class="rot" for="lj-link-anuncio">' + esc(f.l) +
+        '</label><div class="lj-anuncio-linha"><input id="lj-link-anuncio" class="inp ' + (err ? 'err' : v ? 'ok' : 'vazio') + '" data-f="' + f.id +
+        '" type="url" inputmode="url" autocomplete="off" placeholder="Cole aqui o link: https://…" title="' + DICA_ANUNCIO + '" value="' + esc(v) + '">' +
+        '<button type="button" class="btn azul" data-act="lj-anuncio-ver">ABRIR ↗</button>' +
+        '<button type="button" class="btn contorno" data-act="lj-anuncio-tirar">Remover</button></div>' + (err ? '<div class="erro">' + esc(err) + '</div>' : '') + '</div>';
+    },
+    valor: (f, v) => esc(v || '—'),
+    validar: (f, d) => (!String(d[f.id] || '').trim() || urlAnuncio(d[f.id]) ? '' : 'Link inválido. Use um endereço como https://site.com.br/anuncio.')
+  };
+
+  // ---------- tipo próprio: comissão fixa, com o valor calculado sobre o campo 55 ----------
+  function textoComissao(d) {
+    const centavos = Math.round(((+LS.dig(d.valor_venda) || 0) * D().COMISSAO) / 100);
+    return '🔒 ' + D().COMISSAO + '% (fixo)' + (centavos ? ' = ' + LS.mascara('moeda', String(centavos)) : '');
+  }
+  C.tipos['lj-comissao'] = {
+    html: (f, d) => '<div class="campo"><div class="rot">' + esc(f.l) + '</div><div class="inp-trav" id="lj-comissao" aria-live="polite" ' +
+      'title="Calculada pelo app sobre o valor de venda (campo 55)">' + esc(textoComissao(d)) + '</div></div>',
+    valor: (f, v, d) => esc(textoComissao(d))
+  };
+
   // ---------- seções de cada cadastro ----------
   // d: dados do cadastro aberto. ctx: { vendedor, total } (modo vendedor esconde a pergunta do link).
   function secoes(slug, d, ctx = {}) {
@@ -43,7 +84,7 @@ window.ValidacaoLojas = (() => {
         ]));
       }
       if (d.por_link === dd.POR_LINK.NAO) {
-        lista.push(sec('PARTE 2 · PROPRIETÁRIOS', 'Informe quantos são; cada um ganha o seu bloco.', [
+        lista.push(sec('PARTE 2 · PROPRIETÁRIOS', 'Informe quantos são; cada um ganha o seu bloco. Não há limite: use ADICIONAR OUTRO PROPRIETÁRIO.', [
           { id: 'qtd', l: '8. Quantos proprietários?', tipo: 'chips', span: 3, opcoes: dd.OPCOES.quantidade }
         ]));
         for (let i = 1; i <= (+d.n || 0); i++) lista.push(sec('PROPRIETÁRIO ' + i, '', dd.proprietario(i)));
@@ -78,7 +119,8 @@ window.ValidacaoLojas = (() => {
     }
     if (slug === 'fotos') return [];
     if (slug === 'anexos') return [sec('OBSERVAÇÕES', '', [{ id: 'obs', l: '74. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false }])];
-    return dd.etapas.find(e => e.slug === slug).secoes;
+    const fixas = dd.etapas.find(e => e.slug === slug).secoes;
+    return ctx.vendedor ? fixas.filter(s => !s.campos.some(f => f.id === 'link_anuncio')) : fixas; // o link é ferramenta do corretor
   }
   const campos = (slug, d, ctx) => secoes(slug, d, ctx).flatMap(s => s.campos);
 
@@ -96,7 +138,7 @@ window.ValidacaoLojas = (() => {
         const vistos = new Set();
         for (let i = 1; i <= (+d.n || 0); i++) {
           const doc = LS.dig(d['p' + i + '_doc']);
-          if (doc && vistos.has(doc) && !e['p' + i + '_doc']) e['p' + i + '_doc'] = 'Há proprietários com o mesmo CPF/CNPJ.';
+          if (!D().DADOS_LIVRES && doc && vistos.has(doc) && !e['p' + i + '_doc']) e['p' + i + '_doc'] = 'Há proprietários com o mesmo CPF/CNPJ.';
           vistos.add(doc);
         }
       }
@@ -104,5 +146,5 @@ window.ValidacaoLojas = (() => {
     return e;
   }
 
-  return Object.freeze({ secoes, campos, etapa, donos, nomeDono });
+  return Object.freeze({ secoes, campos, etapa, donos, nomeDono, urlAnuncio, textoComissao });
 })();

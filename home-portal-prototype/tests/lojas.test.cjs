@@ -52,7 +52,7 @@ test('todas as telas abrem sem "undefined" e usam as peças do Design Kit', t =>
   assert.match(abrir(''), /class="gadv"/, 'grade padrão do kit');
   assert.match(abrir('imovel/LJ-0101/inicial'), /class="card form"/, 'formulário do kit');
   assert.match(abrir('adm/mensagens'), /lsm-carta/, 'carta de mensagem do kit');
-  assert.equal((abrir('adm/mensagens').match(/class="lsmsg lsm-carta"/g) || []).length, 16, 'as 16 mensagens padrão');
+  assert.equal((abrir('adm/mensagens').match(/class="lsmsg lsm-carta"/g) || []).length, 17, 'as 17 mensagens padrão');
 });
 
 test('captação nova: cadastros obrigatórios em ordem, prazo de 72 h e exclusividade', t => {
@@ -70,7 +70,9 @@ test('captação nova: cadastros obrigatórios em ordem, prazo de 72 h e exclusi
 
   const d2 = { por_link: D.POR_LINK.NAO, qtd: '1', n: 1, p1_nome: 'Roberto Faria', p1_doc: '111.111.111-11', p1_cel: '(13) 90000-0101',
     p1_email: 'roberto@example.invalid', p1_civil: 'Solteiro(a)', contato: 'p1', destino: [] };
-  assert.ok(V.etapa('proprietarios', d2).p1_doc, 'CPF inválido é recusado');
+  assert.ok(D.DADOS_LIVRES, 'fase de teste: CPF e e-mail livres (pedido do gestor)');
+  semErros(V.etapa('proprietarios', { ...d2, p1_email: 'qualquer coisa' }));
+  semErros(V.etapa('proprietarios', { ...d2, p1_doc: '', p1_email: '' }));
   d2.p1_doc = w.LS.cpfTeste(123456);
   semErros(V.etapa('proprietarios', d2));
   const r2 = api.acoes.salvar(loja.id, 'proprietarios', d2);
@@ -111,7 +113,14 @@ test('link do vendedor: 7 dias, cadastros 1-2-3 e aviso COD 11 ao corretor', t =
   const loja = api.obter('LJ-0103');
   const tela = abrir('vendedor/' + loja.linkVendedor.token);
   assert.match(tela, /Termo 5/);
-  assert.match(tela, /data-trava="" disabled/, 'só inicia depois de aceitar os termos 5 e 7');
+  const iniciar = () => w.document.querySelector('#app .lsm-carta-btn[data-trava]').click();
+  iniciar();
+  assert.match(w.document.querySelector('.lj-carta-falta').textContent, /marque os 2 termos/, 'só inicia depois de aceitar os termos 5 e 7');
+  for (const n of [5, 7]) w.document.querySelector('#app input[name="termo' + n + '"]').click();
+  w.scrollTo = () => {};
+  iniciar();
+  assert.match(w.document.getElementById('app').innerHTML, /data-act="lj-vend-salvar"/);
+  assert.ok(!w.document.querySelector('.lj-anuncio'), 'o link do anúncio externo é só do corretor');
   api.acoes.concluirLink(loja.id);
   const depois = api.obter(loja.id);
   assert.equal(depois.linkVendedor.situacao, 'PREENCHIDO');
@@ -149,9 +158,11 @@ test('COD 1 pede os cadastros 1, 2 e 3; salvar o 3 abre a COD 5 e a COD 16 leva 
     if (slug !== 'especificacoes') w.LS.fecharModal();
   }
   const confirmar = doc.querySelector('#modal .lsm-carta-btn');
-  assert.ok(confirmar.disabled, 'CONFIRMAR espera a escolha e os dois termos');
+  confirmar.click();
+  assert.equal(cod(), '0005', 'sem a escolha e os dois termos, continua na mensagem');
+  assert.match(doc.querySelector('.lj-carta-falta').textContent, /escolha uma opção e marque os 2 termos/);
   for (const sel of ['input[value="15"]', 'input[name="termo1"]', 'input[name="termo2"]']) clicar('#modal ' + sel);
-  assert.ok(!confirmar.disabled);
+  assert.equal(doc.querySelector('.lj-carta-falta'), null, 'o aviso some ao responder');
   confirmar.click();
   assert.equal(cod(), '0016');
   assert.match(doc.querySelector('#modal .lsm-carta-btn').textContent, /CADASTRO 4/);
@@ -237,6 +248,7 @@ test('proprietário novo recebe identificação própria, sem herdar a do que sa
   abrir('imovel/' + id + '/proprietarios');
   doc.querySelector('[data-act="lj-rem-dono"][data-v="1"]').click();
   doc.querySelector('[data-act="lj-add-dono"]').click();
+  doc.querySelector('[data-act="lj-add-dono-civil"]').click();
   const d = api.st.ler('rascunhos', {})[id + ':proprietarios'];
   const uids = api.proprietarios(d).map(p => p.uid);
   assert.equal(uids[0], 'p2');
@@ -383,4 +395,92 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
   w.document.querySelector('#app [data-act="lj-carta-pagina"][data-i="0"]').click();
   assert.equal(api.lista().length, total + 1);
   assert.equal(w.location.hash, '#/imovel/' + api.lista()[0].id + '/inicial');
+});
+
+// ---------- testes do gestor de 15/12/2026 ----------
+test('proprietários: cada novo começa pelo estado civil e não há limite de pessoas', t => {
+  const { api, abrir, D, w } = modulo(t);
+  const doc = w.document;
+  const { id } = api.acoes.criar();
+  api.acoes.salvar(id, 'inicial', endereco(D));
+  api.acoes.salvar(id, 'proprietarios', doisDonos(D, w));
+  abrir('imovel/' + id + '/proprietarios');
+  const adicionar = civil => {
+    doc.querySelector('[data-act="lj-add-dono"]').click();
+    doc.querySelector('[data-act="lj-add-dono-civil"][data-v="' + civil + '"]').click();
+  };
+  adicionar('Casado(a)');
+  assert.ok(doc.querySelector('[data-f="p3_conj_nome"]'), 'casado(a) já abre o cônjuge');
+  for (let i = 0; i < 12; i++) adicionar('Solteiro(a)');
+  assert.equal(api.proprietarios(api.st.ler('rascunhos', {})[id + ':proprietarios']).length, 15);
+});
+
+test('cadastro 3: medidas em metros, vagas livres e sem o campo de área total', t => {
+  const { api, abrir, D, V, w } = modulo(t);
+  const doc = w.document;
+  for (const [entrada, saida] of [['3', '3 metros'], ['1', '1 metro'], ['4,5', '4,50 metros'], ['6,00', '6 metros'], ['3 metros', '3 metros'], ['abc', 'abc'], ['', '']]) {
+    assert.equal(D.metros(entrada), saida);
+  }
+  abrir('imovel/LJ-0101/especificacoes');
+  const frente = doc.querySelector('[data-f="frente"]');
+  digitar(w, frente, '3');
+  frente.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.equal(frente.value, '3 metros');
+  assert.equal(api.st.ler('rascunhos', {})['LJ-0101:especificacoes'].frente, '3 metros');
+  assert.ok(!doc.querySelector('[data-f="area_total"]'));
+  assert.ok(doc.querySelector('[data-f="estacionamento_obs"]'));
+  const d = { _tipo_loja: D.RUA, area_priv: '80,00', frente: '3 metros', situacao: 'Vaga', vagas: '2 cobertas e 1 descoberta' };
+  semErros(V.etapa('especificacoes', d));
+  assert.ok(V.etapa('especificacoes', { ...d, frente: 'abc' }).frente);
+  api.acoes.salvar('LJ-0101', 'especificacoes', d);
+  assert.match(abrir('imovel/LJ-0101/final'), /80 m² · vagas: 2 cobertas e 1 descoberta/);
+});
+
+test('cadastro 1: link do anúncio externo abre só endereço http(s)', t => {
+  const { abrir, V, w } = modulo(t);
+  const doc = w.document;
+  assert.equal(V.urlAnuncio('www.olx.com.br/loja'), 'https://www.olx.com.br/loja');
+  for (const ruim of ['', 'loja', 'javascript:alert(1)', 'data:text/html,x', 'ftp://site.com.br']) assert.equal(V.urlAnuncio(ruim), '', ruim);
+  abrir('imovel/LJ-0101/inicial');
+  assert.match(doc.querySelector('[data-act="lj-anuncio"]').title, /facilitar sua captação/);
+  doc.querySelector('[data-act="lj-anuncio"]').click();
+  digitar(w, doc.querySelector('[data-f="link_anuncio"]'), 'javascript:alert(1)');
+  const abertos = [];
+  w.open = (...a) => abertos.push(a[0]);
+  doc.querySelector('[data-act="lj-anuncio-ver"]').click();
+  assert.deepEqual(abertos, []);
+  doc.querySelector('[data-act="lj-salvar"]').click();
+  assert.match(doc.querySelector('.lj-anuncio .erro').textContent, /Link inválido/);
+});
+
+test('cadastro 6: 6% calculado ao digitar e COD 17 antes do campo 62', t => {
+  const { api, abrir, w } = modulo(t);
+  const doc = w.document;
+  api.acoes.salvar('LJ-0102', 'financeiro', { finalidade: 'Venda' });
+  abrir('imovel/LJ-0102/financeiro');
+  doc.querySelector('[data-act="lj-editar-etapa"]').click();
+  assert.equal(doc.getElementById('lj-comissao').textContent, '🔒 6% (fixo)');
+  digitar(w, doc.querySelector('[data-f="valor_venda"]'), '15000000');
+  assert.equal(doc.getElementById('lj-comissao').textContent, '🔒 6% (fixo) = R$ 9.000,00');
+  const bonus = doc.querySelector('[data-f="bonus"]');
+  bonus.focus();
+  assert.equal(doc.querySelector('#modal .lsm-cod b').textContent, '0017');
+  doc.querySelector('#modal .lsm-carta-btn').click();
+  assert.ok(doc.getElementById('modal').hidden, 'a mensagem não volta na sequência');
+  assert.equal(doc.activeElement, bonus);
+});
+
+test('cadastro 8: sem nº do processo e com a soma depois das dívidas; senha do box visível ao digitar', t => {
+  const { api, abrir } = modulo(t);
+  api.acoes.salvar('LJ-0102', 'dividas', { existe: 'Sim', n: 2, tipos: ['Outra'], d1_tipo: 'Outra', d1_valor: 'R$ 10,00', d2_tipo: 'Outra', d2_valor: 'R$ 5,50' });
+  const html = abrir('imovel/LJ-0102/dividas');
+  assert.doesNotMatch(html, /71\. |_processo/);
+  assert.ok(html.indexOf('72. Total das dívidas') > html.indexOf('d2_valor'));
+  assert.match(html, /R\$ 15,50/);
+  assert.match(abrir('imovel/LJ-0102/chaves'), /data-f="senha_box" type="text"/);
+});
+
+test('os cadastros não mostram mais a faixa "Cadastro obrigatório"', t => {
+  const { abrir, D } = modulo(t);
+  for (const e of D.etapas) assert.doesNotMatch(abrir('imovel/LJ-0101/' + e.slug), /Cadastro <b>(não )?obrigatório/, e.slug);
 });

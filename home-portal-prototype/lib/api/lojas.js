@@ -144,8 +144,8 @@
     const campos = [
       campo('Tipo de loja', inicial.tipo_loja, 'inicial'),
       campo('Endereço', enderecoCompleto(inicial), 'inicial'),
-      campo('19. Área privativa / útil', m2(e3.area_priv), 'especificacoes'),
-      campo('21. Frente / testada', e3.frente ? e3.frente + ' m' : '', 'especificacoes'),
+      campo('19. Área construída loja', m2(e3.area_priv), 'especificacoes'),
+      campo('21. Frente / testada', e3.frente ? D.metros(e3.frente) : '', 'especificacoes'),
       campo('25. Banheiros', e3.banheiros, 'especificacoes'),
       campo('26. Vagas de garagem', e3.vagas, 'especificacoes')
     ];
@@ -451,7 +451,7 @@
     a.dados.inicial = { tipo_loja: D.RUA, cep: '11060-000', numero: '210', rua: 'Av. Ana Costa', bairro: 'Gonzaga', cidade_uf: 'Santos / SP' };
     a.dados.proprietarios = { ...donos('João Pereira (fictício)', 101), destino: ['Compra de outro imóvel'] };
     a.dados.especificacoes = {
-      area_priv: '80,00', area_total: '95,00', frente: '6,00', situacao: 'Vaga', banheiros: '2', vagas: '1', local_rua: 'Esquina', movimento: 'Alto'
+      area_priv: '80,00', frente: '6 metros', situacao: 'Vaga', banheiros: '2', vagas: '1', local_rua: 'Esquina', movimento: 'Alto'
     };
     a.dados.chaves = { local: 'Corretor captador' };
     a.dados.financeiro = { finalidade: D.FIN.VENDA, valor_venda: 'R$ 1.200.000,00', valor_entrada: 'R$ 300.000,00' };
@@ -473,7 +473,7 @@
     };
     b.dados.proprietarios = donos('Ana Lima (fictícia)', 102);
     b.dados.especificacoes = {
-      area_priv: '45,00', frente: '5,00', situacao: 'Vaga', shopping: 'Praiamar Shopping', piso: 'Piso L2', luc: '214', condominio: 'R$ 2.500,00'
+      area_priv: '45,00', frente: '5 metros', situacao: 'Vaga', shopping: 'Praiamar Shopping', piso: 'Piso L2', luc: '214', condominio: 'R$ 2.500,00'
     };
     b.dados.chaves = { local: 'Portaria eletrônica', detalhes: 'Retirar com a administração do shopping.' };
     b.dados.financeiro = { finalidade: D.FIN.VENDA, valor_venda: 'R$ 650.000,00' };
@@ -486,7 +486,7 @@
     const c = loja('LJ-0098', 'Renata Silva', 90);
     c.dados.inicial = { tipo_loja: D.RUA, cep: '11010-001', numero: '45', rua: 'Rua XV de Novembro', bairro: 'Centro', cidade_uf: 'Santos / SP' };
     c.dados.proprietarios = donos('Paulo Souza (fictício)', 103);
-    c.dados.especificacoes = { area_priv: '60,00', frente: '4,00', situacao: 'Alugada', aluguel_atual: 'R$ 5.000,00' };
+    c.dados.especificacoes = { area_priv: '60,00', frente: '4 metros', situacao: 'Alugada', aluguel_atual: 'R$ 5.000,00' };
     c.etapasSalvas = ['inicial', 'proprietarios', 'especificacoes'];
     c.prazoInicio = h(80);
     c.confirmacoes = [conf('seed-c-0098', 'Paulo Souza (fictício)', 85, null)];
@@ -497,7 +497,7 @@
     };
     d.dados.proprietarios = donos('Marcos Alves (fictício)', 104);
     d.dados.especificacoes = {
-      area_priv: '38,00', frente: '4,50', situacao: 'Vaga', banheiros: '1', shopping: 'Praiamar Shopping', condominio: 'R$ 1.800,00'
+      area_priv: '38,00', frente: '4,50 metros', situacao: 'Vaga', banheiros: '1', shopping: 'Praiamar Shopping', condominio: 'R$ 1.800,00'
     };
     d.dados.chaves = { local: 'Portaria eletrônica' };
     d.dados.financeiro = { finalidade: D.FIN.AMBOS, valor_venda: 'R$ 650.000,00', aluguel: 'R$ 6.500,00', garantias: [] };
