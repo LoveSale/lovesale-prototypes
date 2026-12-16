@@ -34,6 +34,14 @@
       )
     },
     {
+      nome: 'Visitas de Imóveis',
+      icone: svg(
+        '<path d="M3 10.5 12 3l9 7.5"></path>',
+        '<path d="M5 9.5V21h14V9.5"></path>',
+        '<path d="M10 21v-6h4v6"></path>'
+      )
+    },
+    {
       nome: 'Locação',
       icone: svg(
         '<circle cx="7.5" cy="15.5" r="4"></circle>',
@@ -403,7 +411,7 @@
     .replace(/&/g, ' e ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   // Ícones 3D dos cards de setor (emoji do sistema; o mesmo desenho do mockup do gestor).
   const EMOJI_SETOR = {
-    'Vendas imóveis': '🏡', 'Locação': '🔑', 'Financeiro': '💰', 'Captação de imóveis': '🏠',
+    'Vendas imóveis': '🏡', 'Visitas de Imóveis': '🏠', 'Locação': '🔑', 'Financeiro': '💰', 'Captação de imóveis': '🏠',
     'Crédito imobiliário': '🏦', 'Documentação e cartório': '📄', 'Avaliação de imóveis': '📐',
     'Atendimento / SAC': '🎧', 'Pós-venda': '💙', 'Prestadores de serviços': '🤝',
     'Propostas': '📝', 'Escrituras e Registros': '📑', 'Imóveis de Leilão': '🔨',

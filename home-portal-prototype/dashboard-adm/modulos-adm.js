@@ -7,6 +7,7 @@
       Tecnologia › Suporte técnico / Help desk = grid padrão da T.I. e protocolos atrasados;
       Clientes e negócios › Vendas imóveis = pedidos do líder (provisório); Direção e gestão › Diretoria = sugestões e ouvidoria.
    3. Lojas Comerciais (captação pelo corretor) em Clientes e negócios › Captação de imóveis.
+      Visitas de Imóveis em Clientes e negócios › Visitas de Imóveis (botão no menu e no quadro do setor).
    4. #/sair (Encerrar a sessão do PIN): o próximo módulo aberto pede o PIN de novo.
    Depende de LS (kit), LS.moldura, LS.adm, LS.app (app-adm.js) e components/modulos-adm/modulos-adm.js, carregados antes. */
 (() => {
@@ -68,6 +69,9 @@
     ],
     'vendas-imoveis': [
       { tit: 'Visitas · pedidos e confirmações', emoji: '🏠', href: LS.raiz + 'app/dashboard/visitas/index.html', linha: 'Módulo de visita ao imóvel' }
+    ],
+    'visitas-de-imoveis': [
+      { tit: 'Visitas de Imóveis', emoji: '🏠', href: LS.raiz + 'app/dashboard/visitas/index.html', linha: 'Pedidos, confirmações e visitações do módulo' }
     ]
   };
 
