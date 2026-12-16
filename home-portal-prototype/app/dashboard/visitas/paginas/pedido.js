@@ -39,7 +39,7 @@
             ${campo("observacao")}
           </div>
         </div>
-        <div class="rodape">
+        <div class="rodape tut-bts">
           <button type="button" class="btn contorno" data-act="fluxo-voltar">◀ VOLTAR</button>
           <button type="button" class="btn azul" data-act="fluxo-enviar-pedido">📨 ENVIAR PEDIDO</button>
         </div>

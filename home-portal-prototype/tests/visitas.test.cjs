@@ -101,6 +101,18 @@ test('sem seletor: o cargo vem do site, da ADM, do link V06 ou de ?perfil=', t =
   assert.match(corretor.abrir('visita/V-0005'), /ÁREA DE SERVIÇO DO CORRETOR/);
 });
 
+test('proprietário: SIM muda o conteúdo e deixa só o link VER DETALHES', t => {
+  const { w, abrir } = modulo(t);
+  const antes = abrir('proprietario/V-0003', 'proprietario');
+  assert.equal((antes.match(/VER DETALHES/g) || []).length, 1, 'um único VER DETALHES (o link)');
+  assert.match(antes, /data-act="fluxo-resposta"/);
+  assert.equal(w.ApiVisitas.acoes.sim('V-0003').erro, undefined);
+  w.LS.render();
+  const depois = w.document.getElementById('app').innerHTML;
+  assert.match(depois, /VISITA APROVADA PELO PROPRIETÁRIO/, 'tela muda após o SIM');
+  assert.doesNotMatch(depois, /data-act="fluxo-resposta"/, 'sem SIM/NÃO depois da resposta');
+});
+
 test('V15 do passo 12 exibe as 3 respostas dos corretores', t => {
   const { w, abrir } = modulo(t);
   abrir('visita/V-0005', 'corretor');
@@ -126,6 +138,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.doesNotMatch(cadastro, /class="duo"/);
   assert.match(cadastro, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PEDIDO');
   assert.match(cadastro, /data-act="fluxo-voltar"/, 'Voltar usa a página anterior');
+  assert.match(cadastro, /rodape tut-bts/, 'botões centralizados com classe do kit');
   assert.doesNotMatch(cadastro, /topo-voltar/, 'sem Voltar junto ao cabeçalho');
   assert.doesNotMatch(cadastro, /class="aviso"/, 'sem faixa de aviso fora do padrão');
   const arquivos = [];
