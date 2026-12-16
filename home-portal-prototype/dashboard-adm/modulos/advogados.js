@@ -134,12 +134,8 @@
         '✅',
         'Aprovar básico',
         'aprovar',
-        st === ST.OK && !r.falta && A.oabOk(r),
-        r.falta
-          ? 'Aguarde o reenvio do cadastro corrigido.'
-          : st !== ST.OK
-            ? 'A aprovação do básico só fica disponível depois da consulta da OAB.'
-            : 'A aprovação exige OAB regular e nome e foto conferidos.',
+        !A.bloqueioAprovar(r),
+        A.bloqueioAprovar(r),
         feito.aprovar
       ),
       item(
@@ -544,6 +540,8 @@
       proximo = 'Libere o perfil no Diretório Jurídico.';
     } else if (r.status === ST.OK && !A.oabOk(r)) {
       proximo = 'Complete a consulta e confirme os dados da inscrição no CNA.';
+    } else if (r.status === ST.OK && A.bloqueioAprovar(r)) {
+      proximo = A.bloqueioAprovar(r);
     }
     const detalhe = irregular ? r.oab : r;
     const motivo = irregular ? 'Situação no CNA: ' + r.oab.sit : motivoStatus(r);
