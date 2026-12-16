@@ -86,6 +86,23 @@
   font-size: var(--ls-fonte-pequena);
   color: var(--ls-apoio-laranja-escuro-4);
 }
+.aviso-cadastro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.aviso-cadastro[hidden] {
+  display: none;
+}
+.aviso-cadastro p {
+  margin: 4px 0 0;
+}
+.aviso-cadastro .x {
+  flex: none;
+  background: transparent;
+  color: inherit;
+}
 .azulbox {
   background: var(--ls-fundo-2);
   border-color: var(--ls-azul-feito);

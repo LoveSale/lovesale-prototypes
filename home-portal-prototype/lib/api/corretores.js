@@ -1,7 +1,7 @@
 /* Corretores · dados do PROTÓTIPO e regras do módulo v5 (docs/modulos/corretores.md + docs/ROLES-E-INTEGRACOES.md).
    Fluxo: CONVIDADO (conta) → Básico → NOVO CORRETOR – PENDENTE → EM VERIFICAÇÃO (SPC pela fila de Correspondentes + CRECI, em paralelo)
    → VERIFICADO → ADM aprova o básico → ADM escolhe 1 das 3 opções de liderança, em outra estação (SUBALTERNO_LIDER com aceite do líder em 48 h, SUBALTERNO_REDE
-   ou SEM_LIDER) → APROVADO – PERFIL INCOMPLETO → 8.1 a 8.8 → PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO → ADM confere os documentos e
+   ou SEM_LIDER) → APROVADO – PERFIL INCOMPLETO → etapas 2 a 9 → PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO → ADM confere os documentos e
    aprova o início dos trabalhos → ATIVO. Também: FALTA INFORMAÇÕES, RECUSADO (reabrível) e INATIVO (preservado da v2).
    Toda mudança de status passa por `acoes` e fica no histórico. Nenhum cadastro é apagado.
    Integração: Líderes (window.ApiLideres · vagas RN-19 e ATIVO COM EQUIPE RN-20), Correspondentes (fila SPC-0000),
@@ -90,7 +90,7 @@ window.ApiCorretores = (() => {
       aceite_lgpd: true,
       autoriza_consulta_cpf_creci: true,
       aceite_contato: true,
-      // 8.1 · Dados profissionais
+      // Etapa 2 · Dados profissionais
       tipo_trabalho: imob ? D.IMOBILIARIA : D.TIPOS_TRABALHO[0],
       imobiliaria_nome: imob ? 'Litoral Prime Imóveis' : '',
       imobiliaria_cnpj: imob ? '11.222.333/0001-81' : '',
@@ -100,7 +100,7 @@ window.ApiCorretores = (() => {
       funcao: n % 4 ? 'Faço captações e vendas' : 'Somente captador de imóveis',
       tem_lider_atual: 'Não',
       veiculo: n % 5 ? 'Automóvel' : 'Moto',
-      // 8.2 · Bancários
+      // Etapa 3 · Bancários
       banco: D.BANCOS[n % D.BANCOS.length],
       agencia: String(1200 + ((n * 43) % 8000)),
       conta: 41000 + ((n * 977) % 50000) + '-' + (n % 9),
@@ -109,12 +109,12 @@ window.ApiCorretores = (() => {
       titular_tipo: 'CPF',
       cpf_cnpj_titular: cpf,
       pix: 'corretor' + n + '@example.invalid',
-      // 8.3 · Documentos
+      // Etapa 4 · Documentos
       doc_cpf_cnh: 'cnh_corretor_' + n + '.pdf',
       doc_creci_pf: 'creci_pf_corretor_' + n + '.jpg',
       doc_creci_pj: pj ? 'creci_pj_corretor_' + n + '.pdf' : '',
       doc_comprovante_residencia: 'comprovante_residencia_' + n + '.pdf',
-      // 8.4 · Formação
+      // Etapa 5 · Formação
       segundo_grau: 'Sim',
       escola_nome: 'E.E. Canadá',
       faculdade_situacao: n % 2 ? 'Completa' : 'Não cursou',
@@ -124,20 +124,20 @@ window.ApiCorretores = (() => {
       cursos_imobiliarios: n % 4 ? ['TTI'] : ['TTI', 'CNAI'],
       outros_cursos: '',
       idiomas: n % 4 ? ['Português'] : ['Português', 'Inglês'],
-      // 8.5 · Conhecimentos e especialidades
+      // Etapa 6 · Conhecimentos e especialidades
       conhecimentos: ['Compra e venda residencial', 'Locações residenciais', 'Repasse de financiamento', ...(leilao ? ['Leilões extrajudiciais de bancos'] : [])],
       especialidades,
       especialidade_filtro: [],
-      // 8.6 · Competências
+      // Etapa 7 · Competências
       competencias: ['Captação de novos imóveis', 'Negociação e fechamento', 'Atendimento/Pós-venda'],
-      // 8.7 · Carteira
+      // Etapa 8 · Carteira
       carteira_resid_venda: String(4 + (n % 9)),
       carteira_resid_locacao: String(2 + (n % 7)),
       carteira_comerciais: String(n % 4),
       carteira_galpoes: '0',
       carteira_terrenos: String(n % 3),
       carteira_observacoes: '',
-      // 8.8 · Disponibilidade e aceite final
+      // Etapa 9 · Disponibilidade e aceite final
       dias_semana: '6',
       trabalha_sabado: 'Sim',
       trabalha_domingo_feriado: n % 2 ? 'Não' : 'Sim',
@@ -215,7 +215,7 @@ window.ApiCorretores = (() => {
       data_aprovacao: LS.hoje(),
       salvos: ['profissional', 'bancarios']
     });
-    r20.hist.push([LS.agora(), 'Líder LID-0001 · aceitou na equipe · APROVADO – PERFIL INCOMPLETO'], [LS.agora(), 'Corretor · 8.1 e 8.2 salvos (25%)']);
+    r20.hist.push([LS.agora(), 'Líder LID-0001 · aceitou na equipe · APROVADO – PERFIL INCOMPLETO'], [LS.agora(), 'Corretor · Profissional e Bancários salvos (25%)']);
     l.push(r20);
     const motivo21 = 'O número do CRECI físico não confere com o seu nome na consulta. Confira o número e a UF.';
     const r21 = registro(21, 'falta', { ...parecerExemplo(), d: basico(exemplo(21)), motivo: motivo21,
@@ -1026,7 +1026,7 @@ window.ApiCorretores = (() => {
         motivo
       );
     },
-    // Meu Perfil · salvar 8.1 a 8.8 (um por vez). 8.3 salva mesmo sem todos os anexos (não trava o 8.4). 8.2 → CR-17.
+    // Salvar as etapas do perfil. Documentos pode ser salva parcialmente. Bancários dispara a CR-17.
     salvarEtapa(id, i, d) {
       if (!(i >= 1 && i < D.etapas.length)) return erro('Etapa inválida.');
       if (Object.keys(V.etapa(i, d)).length) return erro('Confira os campos desta etapa.');
@@ -1053,12 +1053,12 @@ window.ApiCorretores = (() => {
       if (ret.ok && slug === 'bancarios') mensagem('CR-17', ret.r, {}, String(ret.r.hist.length));
       return ret;
     },
-    // FINALIZAR PERFIL: 100% (8.1 a 8.8 + todos os documentos) + aceite_termos_rede → PERFIL COMPLETO (CR-26 e CR-14 · Grid 7).
+    // FINALIZAR PERFIL: 100% (etapas 2 a 9 + todos os documentos) + aceite_termos_rede → PERFIL COMPLETO (CR-26 e CR-14 · Grid 7).
     concluirPerfil(id) {
       const r0 = B.obter(id);
       if (!r0) return erro('Cadastro não encontrado.');
-      if (pct(r0.d) < 100) return erro('Complete os cadastros 8.1 a 8.8 (com todos os documentos) antes de finalizar.');
-      if (!r0.d.aceite_termos_rede) return erro('Aceite os termos da rede no 8.8.');
+      if (pct(r0.d) < 100) return erro('Complete todas as etapas e anexe os documentos antes de finalizar.');
+      if (!r0.d.aceite_termos_rede) return erro('Aceite os termos da rede na etapa de Disponibilidade.');
       const ret = mudar(
         id,
         fasePerfil,

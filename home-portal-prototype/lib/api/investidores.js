@@ -13,7 +13,8 @@ window.ApiInvestidores = (() => {
     FILA = () => window.ApiCorrespondentes?.consultas || null;
 
   // ---------- responsáveis elegíveis: Corretores ATIVOS + Líderes VERIFICADOS/ATIVOS (Líder também é CORRETOR) ----------
-  const nomeCidade = c => String(c || '').split(/\s+[–-]\s+|\//)[0].trim();
+  const nomeCidade = c => String(c || '').split(/\s+[–-]\s+|\//)[0].trim()
+    .normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const especialista = c => c.especialidades.some(e => e === 'Leilões de imóveis' || e === 'Investimento') ||
     c.conhecimentos.some(k => /leil/i.test(k));
   const candidatos = () => [
@@ -29,8 +30,13 @@ window.ApiInvestidores = (() => {
     ...(LI() ? LI().comoCorretor().map(l => ({ ...l, tipo: 'LID', cidade: l.cidade + (l.estado ? ' – ' + l.estado : '') })) : [])
   ].map(c => ({ ...c, leilao: especialista(c), cidades: [nomeCidade(c.cidade)] }));
   // Cidades da busca: compra (Etapa 3) + investimento (Etapa 2).
-  const cidadesDe = r => [...(r?.d.cidades_compra || []), ...(r?.d.cidades_investimento || [])].map(nomeCidade);
-  const atende = (c, r) => c.cidades.some(x => cidadesDe(r).includes(x));
+  const cidadesDe = r => {
+    const d = r?.d || {};
+    const investimento = d.cidades_investimento || [];
+    const outras = investimento.includes('Outras') ? String(d.cidades_outra || '').split(/[,;\n]+/) : [];
+    return [...D.cidadesCompra(d), ...investimento, ...outras].map(nomeCidade).filter(Boolean);
+  };
+  const atende = (c, r) => D.compraEmQualquerCidade(r?.d || {}) || c.cidades.some(x => cidadesDe(r).includes(x));
   // Compatível = cidade + especialidade/conhecimento em Investimento/Leilões. Ordem: compatível › mesma cidade › especialista.
   const responsaveisPara = r => candidatos().sort((a, b) =>
     (atende(b, r) && b.leilao) - (atende(a, r) && a.leilao) || atende(b, r) - atende(a, r) || b.leilao - a.leilao);
@@ -81,7 +87,6 @@ window.ApiInvestidores = (() => {
     cidades_compra: [D.cidades[0]],
     finalidades: ['Moradia'],
     imovel_outro_corretor: '',
-    leilao_bancos: n === 1 ? 'Sim' : 'Não',
     formas_compra: [D.formas[n === 1 ? 2 : 0]],
     credito_aprovado: n === 1 ? 'Não' : '',
     valor_dinheiro: 'R$ 200.000',
@@ -117,7 +122,7 @@ window.ApiInvestidores = (() => {
       { status: 'aguardando', horas: 72, indicador_codigo: 'LID-0002', formas_compra: [D.PARCEIROS], parceria_entendida: true },
       { status: 'compra', horas: 120, imovel_outro_corretor: 'Casa em Santos · ficha de visita fictícia' },
       { status: 'inativo', horas: 96, indicador_codigo: 'CRT-0002' },
-      { status: 'novo', horas: 28, indicador_codigo: 'LID-0001', leilao_bancos: 'Sim' }
+      { status: 'novo', horas: 28, indicador_codigo: 'LID-0001' }
     ];
     const especialistaDemo = corretores()[0];
     return cenarios.map(({ status, horas, ...perfil }, i) => {
@@ -242,7 +247,14 @@ window.ApiInvestidores = (() => {
     let rsMudou = false;
     for (const k of Object.keys(rs)) {
       const R = rs[k];
-      if (!R || !R.d || R.v === 3) continue;
+      if (!R?.d) continue;
+      // Rascunhos nos quais "Todas" também marcou as opções especiais.
+      const investimento = R.d.cidades_investimento;
+      if (Array.isArray(investimento) && investimento.length > D.cidades.length && D.cidades.every(c => investimento.includes(c))) {
+        R.d.cidades_investimento = D.cidades.slice();
+        rsMudou = true;
+      }
+      if (R.v === 3) continue;
       migrarDados(R.d);
       R.v = 3;
       R.etapa = 0; // a ordem das etapas mudou: o app volta para a primeira etapa incompleta
@@ -262,7 +274,7 @@ window.ApiInvestidores = (() => {
     nome_investidor: r.d.nome_completo,
     cod_investidor: r.id,
     tipo_imovel: (r.d.tipos_imovel || []).join(', '),
-    cidades_compra: (r.d.cidades_compra || []).join(', '),
+    cidades_compra: D.regioesCompra(r.d).join(', '),
     finalidade: (r.d.finalidades || []).join(', '),
     forma_compra: (r.d.formas_compra || []).join(', '),
     valor_dinheiro: r.d.valor_dinheiro,
@@ -315,11 +327,15 @@ window.ApiInvestidores = (() => {
   const estacaoAdm = (r, agora = Date.now()) => atrasado(r, agora) ? D.FILTRO_ATRASADOS.v : r.status;
   // Abre a pré-análise na fila do Correspondente (só com o consentimento · ROLES §5.1). Devolve o código ou ''.
   function abrirPreAnalise(r, banco = '') {
-    if (!FILA() || !r.d.autorizou_consulta) return '';
-    const q = FILA().solicitar({ tipo: 'CREDITO', modulo: 'investidores', ref_id: r.id, nome: r.d.nome_completo, cpf: r.d.cpf,
-      cidade: (r.d.cidades_compra || [])[0] || '', consentimento: true, banco });
+    const fila = FILA();
+    if (!fila || !D.precisaAnaliseCredito(r.d) || r.d.autorizou_consulta !== true) return '';
+    const existente = fila.daOrigem('investidores', r.id);
+    if (existente?.tipo === 'CREDITO' && !['aprovado', 'negado', 'respondida', 'cancelada'].includes(existente.status)) return existente.id;
+    const q = fila.solicitar({ tipo: 'CREDITO', modulo: 'investidores', ref_id: r.id, nome: r.d.nome_completo, cpf: r.d.cpf,
+      cidade: D.cidadesCompra(r.d)[0] || '', consentimento: true, banco });
     return q.ok ? q.id : '';
   }
+  const podeSolicitarAnalise = r => !!r && ativo(r) && r.fin?.status === 'simulacao' && !r.fin.consultaId && D.precisaAnaliseCredito(r.d);
   // Resposta da fila (aprovado/negado) → resultado do financiamento do investidor, sem exigir a simulação antes.
   function receberCredito(q) {
     const aprovado = q.status === 'aprovado';
@@ -339,6 +355,10 @@ window.ApiInvestidores = (() => {
   const acoes = {
     enviarCadastro(d0) {
       const d = semBancarios(JSON.parse(JSON.stringify(d0)));
+      const semCredito = D.precisaAnaliseCredito(d);
+      d.autorizou_consulta = semCredito && d.autorizou_consulta === true;
+      d.autoriza_oportunidades = d.autoriza_oportunidades === true;
+      if (D.compraEmQualquerCidade(d)) delete d.cidades_compra_outras;
       const contato = B.erroContato(d);
       if (contato) return erro(contato);
       if (
@@ -353,7 +373,6 @@ window.ApiInvestidores = (() => {
         return erro('Confira os campos, o aceite e a duplicidade do cadastro.');
       const id = B.proximoCodigo(),
         rota = rotear(d),
-        semCredito = (d.formas_compra || []).includes(D.FINANCIADO) && d.credito_aprovado === 'Não',
         captar = d.vender_antes === 'Sim' || d.imovel_para_venda === 'Sim';
       const r = {
         id,
@@ -392,6 +411,40 @@ window.ApiInvestidores = (() => {
       if (salvo.fin) [10, 11].forEach(n => mensagem(n, salvo));
       if (salvo.cap) [14, 15].forEach(n => mensagem(n, salvo));
       return { ok: true, id };
+    },
+    preferenciaOportunidades(id, autoriza) {
+      return mudar(
+        id,
+        r => r.d.autoriza_oportunidades !== autoriza && typeof autoriza === 'boolean',
+        r => {
+          r.d.autoriza_oportunidades = autoriza;
+          r.aceite = { ...r.aceite, oportunidades: autoriza, oportunidades_em: LS.agora() };
+        },
+        autoriza ? 'Investidor autorizou o recebimento de oportunidades.' : 'Investidor desativou o recebimento de oportunidades.'
+      );
+    },
+    solicitarAnaliseCredito(id) {
+      const r = B.obter(id);
+      if (!podeSolicitarAnalise(r)) {
+        return erro('A análise de crédito não está disponível neste momento.');
+      }
+      const ret = r.d.autorizou_consulta === true ? { ok: true, r } : mudar(
+        id,
+        () => true,
+        x => {
+          x.d.autorizou_consulta = true;
+          x.aceite = { ...x.aceite, consulta: true, consulta_em: LS.agora() };
+        },
+        'Investidor autorizou o envio de nome e CPF ao correspondente.'
+      );
+      const consultaId = abrirPreAnalise(ret.r);
+      if (!consultaId) return erro('A autorização foi registrada. Tente solicitar a análise novamente.');
+      return mudar(
+        id,
+        x => !x.fin.consultaId,
+        x => { x.fin.consultaId = consultaId; },
+        'Fila de consultas · pré-análise ' + consultaId + ' aberta a pedido do investidor.'
+      );
     },
     // ADM/Armando: permanece com a Rede (codigo = 'ADM') ou realoca para um Corretor ATIVO ou Líder VERIFICADO/ATIVO.
     atribuir(id, codigo) {
@@ -456,7 +509,8 @@ window.ApiInvestidores = (() => {
       return acao(
         id,
         r => ['atendimento', 'aguardando'].includes(r.status) &&
-          (r.d.cidades_compra || []).includes(imovel.cidade) && (r.d.tipos_imovel || []).includes(imovel.tipo) &&
+          (D.compraEmQualquerCidade(r.d) || D.cidadesCompra(r.d).includes(imovel.cidade)) &&
+          (r.d.tipos_imovel || []).includes(imovel.tipo) &&
           r.d.finalidades.includes(imovel.finalidade),
         r => {
           r.oportunidades = r.oportunidades || [];
@@ -634,6 +688,7 @@ window.ApiInvestidores = (() => {
     captadorDe,
     consultaDe,
     consultaAberta,
+    podeSolicitarAnalise,
     atrasado,
     estacaoAdm,
     sincronizarExemplos,

@@ -21,6 +21,21 @@ window.InvestidoresDados = (() => {
     'Cubatão – SP',
     'São Sebastião – SP'
   ];
+  const QUALQUER_INVESTIMENTO = 'Qualquer cidade aonde leilão seja lucrativo.';
+  const QUALQUER_COMPRA = 'Qualquer cidade';
+  const listarCidades = texto => String(texto || '').split(/[,;\n]+/).map(cidade => cidade.trim()).filter(Boolean);
+  const cidadesSugeridas = d => {
+    const selecao = d.cidades_investimento || [];
+    const outras = selecao.includes('Outras') ? listarCidades(d.cidades_outra) : [];
+    return [...new Set([...selecao.filter(cidade => cidades.includes(cidade)), ...outras])];
+  };
+  const opcoesCompra = d => [...new Set([QUALQUER_COMPRA, ...cidades, ...cidadesSugeridas(d),
+    ...(Array.isArray(d.cidades_compra) ? d.cidades_compra.filter(cidade => typeof cidade === 'string' && cidade.trim()) : [])
+  ])];
+  const compraEmQualquerCidade = d => (d.cidades_compra || []).includes(QUALQUER_COMPRA);
+  const cidadesCompra = d => compraEmQualquerCidade(d) ? [] :
+    [...new Set([...(d.cidades_compra || []), ...listarCidades(d.cidades_compra_outras)])];
+  const regioesCompra = d => compraEmQualquerCidade(d) ? [QUALQUER_COMPRA] : cidadesCompra(d);
   // amostra do protótipo; no sistema real vem da tabela de bancos
   const BANCOS = ['Banco do Brasil', 'Caixa Econômica Federal', 'Itaú', 'Bradesco', 'Santander', 'Nubank', 'Inter', 'C6 Bank', 'Sicoob', 'Sicredi'];
   const formas = [
@@ -34,6 +49,7 @@ window.InvestidoresDados = (() => {
   // 5 Dados bancários OPCIONAL por último (Cód. 2 pergunta se quer preencher agora ou pular).
   const PARCEIROS = formas[3],
     FINANCIADO = formas[2];
+  const precisaAnaliseCredito = d => (d.formas_compra || []).includes(FINANCIADO) && d.credito_aprovado === 'Não';
   const EXPERIENCIAS = ['Já comprei imóvel para investir', 'Será o meu 1º investimento'];
   // Regra da Caixa: FGTS só para Moradia. Aviso sem apagar o valor escolhido (Alerta 2 do doc do módulo).
   const semMoradia = d => !(d.finalidades || []).some(f => f === 'Moradia' || f === 'Morar e depois colocar à venda');
@@ -63,23 +79,41 @@ window.InvestidoresDados = (() => {
         F('ocupacao_atual', 'Ocupação atual?')
       ]),
       sec('ONDE QUER INVESTIR', 'Escolha de 1 a 3 cidades ou marque todas.', [
-        F('cidades_investimento', 'Em quais cidades quer investir?', 'multi', { opcoes: cidades, max: 3, todas: 'Todas', span: 3 })
+        F('cidades_investimento', 'Em quais cidades quer investir?', 'multi', {
+          opcoes: [QUALQUER_INVESTIMENTO, ...cidades, 'Outras'],
+          max: 3,
+          todas: 'Todas',
+          opcoesTodas: cidades,
+          span: 3
+        }),
+        F('cidades_outra', 'Quais outras cidades?', 'texto', {
+          span: 3,
+          dica: 'Separe os nomes por vírgulas.',
+          se: d => (d.cidades_investimento || []).includes('Outras')
+        })
       ])
     ]),
     etapa('busca', 'Busca de imóvel', [
-      sec('PERFIL DE BUSCA', 'Selecione os tipos de imóvel e as cidades da compra.', [
+      sec('PERFIL DE BUSCA', '', [
         F('tipos_imovel', 'Qual o tipo de imóvel busca comprar?', 'multi', { opcoes: ['Casa', 'Apartamento', 'Terreno', 'Comercial', 'Outro'], span: 3 }),
         F('tipo_outro', 'Qual outro tipo?', 'texto', { se: d => (d.tipos_imovel || []).includes('Outro') }),
         // Vem preenchido com as cidades da Etapa 2 (Alerta 1: campo duplicado no PDF); pode ajustar.
-        F('cidades_compra', 'Cidades onde quer comprar (até 3 ou todas)', 'multi', {
-          opcoes: cidades,
-          max: 3,
-          todas: 'Todas',
+        F('cidades_compra', 'Onde quer comprar?', 'multi', {
+          req: false,
+          opcoesDe: opcoesCompra,
+          todas: 'Todas da lista',
+          opcoesTodas: cidades,
+          exclusivo: QUALQUER_COMPRA,
+          span: 3
+        }),
+        F('cidades_compra_outras', 'Adicionar outras cidades de compra', 'texto', {
+          req: false,
           span: 3,
-          dica: 'Já vem com as cidades da etapa Atividade. Ajuste se quiser.'
+          dica: 'Se quiser, escreva a cidade e a UF, como Recife – PE. Separe as cidades por vírgulas.',
+          se: d => !compraEmQualquerCidade(d)
         })
       ]),
-      sec('FINALIDADE', 'Informe a finalidade da compra.', [
+      sec('FINALIDADE', '', [
         F('finalidades', 'Qual finalidade da compra?', 'multi', {
           opcoes: ['Moradia', 'Morar e depois colocar à venda', 'Airbnb', 'Comprar, pintar e revender com lucro', 'Aluguel permanente'],
           span: 3
@@ -89,16 +123,15 @@ window.InvestidoresDados = (() => {
           span: 3,
           linhas: 5,
           ph: 'Opcional. Conte qual imóvel, onde e o valor.'
-        }),
-        F('leilao_bancos', 'Tem interesse em imóveis de leilão de bancos?', 'bool', { span: 2 })
+        })
       ])
     ]),
     etapa('financeiro', 'Financeiro', [
-      sec('FORMA DE COMPRA', 'Marque todas as formas que você considera.', [
+      sec('FORMA DE COMPRA', '', [
         F('formas_compra', 'Como pretende comprar?', 'multi', { opcoes: formas, span: 3 }),
-        F('credito_aprovado', 'Já tem crédito aprovado no banco?', 'bool', { span: 2, se: d => (d.formas_compra || []).includes(FINANCIADO) }),
-        F('valor_dinheiro', 'Valor em dinheiro disponível', 'select', { opcoes: faixas(50, 1000, 50).concat('Acima de R$ 1.000.000') }),
-        F('valor_fgts', 'Valor de FGTS disponível', 'select', { opcoes: ['Não disponho de FGTS', ...faixas(10, 300, 10)], req: false }),
+        F('credito_aprovado', 'Já tem crédito aprovado no banco?', 'bool', { span: 3, se: d => (d.formas_compra || []).includes(FINANCIADO) }),
+        F('valor_dinheiro', 'Valor em dinheiro disponível', 'select', { opcoes: faixas(50, 1000, 10).concat('Acima de R$ 1.000.000') }),
+        F('valor_fgts', 'Valor de FGTS disponível', 'select', { opcoes: ['Não disponho de FGTS', ...faixas(5, 300, 5)], req: false }),
         F('aviso_fgts', '', 'info', {
           span: 3,
           texto: 'Regra da Caixa: o FGTS só pode ser usado na compra para moradia. Para Airbnb, revenda ou aluguel, o FGTS não entra na compra.',
@@ -106,11 +139,14 @@ window.InvestidoresDados = (() => {
           se: d => !!d.valor_fgts && d.valor_fgts !== 'Não disponho de FGTS' && semMoradia(d)
         })
       ]),
-      sec('EXPERIÊNCIA E IMÓVEIS', 'Responda para direcionarmos o atendimento.', [
+      sec('EXPERIÊNCIA E IMÓVEIS', '', [
         F('experiencia', 'Experiência com investimento em imóveis', 'chips', { opcoes: EXPERIENCIAS, span: 3 }),
         F('imovel_para_venda', 'Tem algum imóvel para colocar à venda?', 'bool', { span: 2 }),
         F('vender_antes', 'Precisa vender algum imóvel antes da compra?', 'bool', { span: 2 }),
-        F('info_leiloes', 'Quer receber mais informações sobre leilões (até 50% abaixo do mercado)?', 'bool', { span: 3 })
+        F('info_leiloes', 'Tem interesse em novidades sobre imóveis de leilão?', 'bool', {
+          span: 3,
+          dica: 'As oportunidades podem ter descontos de até 50% sobre o valor de mercado.'
+        })
       ])
     ]),
     etapa('bancarios', 'Bancários', [
@@ -139,8 +175,11 @@ window.InvestidoresDados = (() => {
       span: 3,
       html: 'Li e concordo <button type="button" class="link" data-act="ler-termo">com o tratamento dos meus dados pessoais pela Rede Love Sale.</button>'
     }),
-    // Só libera o envio ao correspondente quando credito_aprovado = Não (fila de pré-análise CRD-0000). Nunca pré-marcado.
-    F('autorizou_consulta', 'Autorizo o envio do meu nome e CPF ao correspondente bancário para análise de crédito.', 'aceite', { req: false, span: 3 }),
+    F('autorizou_consulta', 'Autorizo o envio do meu nome e CPF ao correspondente bancário para análise de crédito.', 'aceite', {
+      req: false,
+      span: 3,
+      se: precisaAnaliseCredito
+    }),
     F('autoriza_oportunidades', 'Autorizo receber oportunidades de imóveis pelo WhatsApp e e-mail.', 'aceite', { req: false, span: 3 })
   ];
   const status = (txt, cor) => ({ txt, cor });
@@ -323,7 +362,6 @@ window.InvestidoresDados = (() => {
   const FILTRO_ATRASADOS = { v: 'atrasado', txt: 'Passou de 24h', guia: 'Realoque o responsável.', ico: '⏰', adm: true };
   const INTERESSES = {
     leiloes: { txt: 'Mais informações de leilões', se: d => d.info_leiloes === 'Sim' },
-    bancos: { txt: 'Leilão de bancos', se: d => d.leilao_bancos === 'Sim' },
     outro_corretor: { txt: 'Já viu imóvel com outro corretor', se: d => !!String(d.imovel_outro_corretor || '').trim() },
     parceiros: { txt: 'Compra com até 3 parceiros', se: d => (d.formas_compra || []).includes(PARCEIROS) }
   };
@@ -341,6 +379,7 @@ window.InvestidoresDados = (() => {
   ];
   return {
     BANCOS, etapas, aceites, cidades, formas, PARCEIROS, FINANCIADO, EXPERIENCIAS, OPCIONAL, REDE, INTERESSES,
+    QUALQUER_COMPRA, cidadesSugeridas, opcoesCompra, compraEmQualquerCidade, cidadesCompra, regioesCompra, precisaAnaliseCredito,
     ESTACOES_PENDENTES, ESTACOES_CADASTRADOS, tipoResponsavel, FILTRO_ATRASADOS, STATUS, STATUS_ADM, FIN, CAP, MENSAGENS, TUTORIAL
   };
 })();

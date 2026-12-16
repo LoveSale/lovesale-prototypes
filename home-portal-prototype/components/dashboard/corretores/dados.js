@@ -1,5 +1,5 @@
 /* Corretores · especificação do cadastro v5 (docs/modulos/corretores.md · MODULO_CORRETORES_v5 + funcionalidades preservadas).
-   9 cadastros: 1 Básico (com aceite LGPD e autorização SPC/CRECI) + Hub "Meu Perfil" com 8.1 a 8.8.
+   9 etapas: cadastro básico (com aceite LGPD e autorização SPC/CRECI) e 8 etapas para completar o perfil.
    Só descreve o módulo: etapas, campos, listas fechadas, 10 status oficiais (+ INATIVO preservado), mensagens CR-01 a CR-26,
    coração do fundador, termos e tutorial. O desenho vem do kit; as regras ficam em lib/api/corretores.js. */
 window.CorretoresDados = (() => {
@@ -79,7 +79,7 @@ window.CorretoresDados = (() => {
   };
   const cidadesDoEstado = uf => CIDADES_UF[uf] || [];
   const bairrosDaCidade = c => BAIRROS_CIDADE[c] || [];
-  // Bancos com código COMPE (8.2).
+  // Bancos com código COMPE (etapa de Bancários).
   const BANCOS = [
     '001 · Banco do Brasil',
     '104 · Caixa Econômica Federal',
@@ -157,7 +157,7 @@ window.CorretoresDados = (() => {
       'Posso pedir a correção ou a exclusão dos meus dados pelo suporte da Love Sale.'
     ]
   };
-  // Termo da rede (aceite final do 8.8). Contratos digitais da Seção 13 do PDF ficam para o módulo de termos (pendência 4 do doc).
+  // Termo da rede (aceite da última etapa). Contratos digitais da Seção 13 do PDF ficam para o módulo de termos (pendência 4 do doc).
   const TERMO_REDE = {
     versao: 'v1 · 05/12/2026',
     titulo: 'Termos de participação · Rede Love Sale',
@@ -246,7 +246,7 @@ window.CorretoresDados = (() => {
         F('aceite_contato', 'Aceito receber contato da Love Sale pelo WhatsApp e por e-mail.', 'aceite', { span: 3, req: false })
       ])
     ]),
-    etapa('profissional', '8.1 Profissional', 'Dados profissionais', 'Conte como você atua hoje.', [
+    etapa('profissional', 'Profissional', 'Dados profissionais', 'Conte como você atua hoje.', [
       sec('COMO VOCÊ TRABALHA', 'Escolha a opção que descreve o seu trabalho hoje.', [
         F('tipo_trabalho', 'Tipo de trabalho', 'chips', { opcoes: TIPOS_TRABALHO, span: 3 }),
         F('imobiliaria_nome', 'Nome da imobiliária', 'texto', { span: 2, se: d => d.tipo_trabalho === IMOBILIARIA }),
@@ -265,7 +265,7 @@ window.CorretoresDados = (() => {
     ]),
     etapa(
       'bancarios',
-      '8.2 Bancários',
+      'Bancários',
       'Dados bancários para comissões',
       'A conta que vai receber as suas comissões. Os dados ficam protegidos e mascarados.',
       [
@@ -287,7 +287,7 @@ window.CorretoresDados = (() => {
     ),
     etapa(
       'documentos',
-      '8.3 Documentos',
+      'Documentos',
       'Documentos anexos',
       'PDF, JPG ou PNG até 5 MB. Pode avançar sem todos, mas o perfil só chega a 100% com todos anexados.',
       [
@@ -302,7 +302,7 @@ window.CorretoresDados = (() => {
     ),
     etapa(
       'formacao',
-      '8.4 Formação',
+      'Formação',
       'Formação',
       'Sua formação, cursos e idiomas.',
       [
@@ -326,7 +326,7 @@ window.CorretoresDados = (() => {
     ),
     etapa(
       'conhecimentos',
-      '8.5 Conhecimentos',
+      'Conhecimentos',
       'Conhecimentos e especialidades',
       'O que você conhece e as suas especialidades (até 3).',
       [
@@ -343,7 +343,7 @@ window.CorretoresDados = (() => {
     ),
     etapa(
       'competencias',
-      '8.6 Competências',
+      'Competências',
       'Competências técnicas',
       'Marque o que você faz bem.',
       [
@@ -356,7 +356,7 @@ window.CorretoresDados = (() => {
     ),
     etapa(
       'carteira',
-      '8.7 Carteira',
+      'Carteira',
       'Carteira atual de imóveis',
       'Quantos imóveis você tem captados hoje (números inteiros, 0 se não tiver).',
       [
@@ -378,7 +378,7 @@ window.CorretoresDados = (() => {
     ),
     etapa(
       'disponibilidade',
-      '8.8 Disponibilidade',
+      'Disponibilidade',
       'Comunicação, disponibilidade e aceite final',
       'Quando e como você atende. O aceite dos termos libera o FINALIZAR PERFIL.',
       [
@@ -400,7 +400,7 @@ window.CorretoresDados = (() => {
       { aviso: 'CR-25' }
     )
   ];
-  const PERFIL = etapas.slice(1).map(e => e.slug); // 8.1 a 8.8
+  const PERFIL = etapas.slice(1).map(e => e.slug); // etapas 2 a 9
   const DOCS = ['doc_cpf_cnh', 'doc_creci_pf', 'doc_creci_pj', 'doc_comprovante_residencia'];
   const EXEMPLOS_ADM = {
     doc_cpf_cnh: 'rg_cpf.png',
@@ -544,7 +544,7 @@ window.CorretoresDados = (() => {
       9,
       'Corretor',
       'Você foi aprovado!',
-      ['Parabéns, [nome_corretor]! O seu cadastro foi aprovado.', 'Liderança: [lider].', 'Agora complete o seu perfil em Meu Perfil.'],
+      ['Parabéns, [nome_corretor]! O seu cadastro foi aprovado.', 'Liderança: [lider].', 'Abra Meu cadastro para completar as etapas restantes.'],
       'CADASTRO',
       'Líder aceitou, ou ADM escolheu Rede Love Sale / sem líder: APROVADO – PERFIL INCOMPLETO'
     ),
@@ -572,7 +572,7 @@ window.CorretoresDados = (() => {
       12,
       'Corretor',
       'Continue o seu cadastro agora',
-      ['[nome_corretor], o seu perfil está [percentual]% completo.', 'Complete os cadastros 8.1 a 8.8 para começar a trabalhar na rede.'],
+      ['[nome_corretor], o seu perfil está [percentual]% completo.', 'Complete as etapas restantes para começar a trabalhar na rede.'],
       'CADASTRO',
       'Logo depois da aprovação'
     ),
@@ -614,7 +614,7 @@ window.CorretoresDados = (() => {
       'Seus dados bancários estão protegidos',
       ['[nome_corretor], os seus dados bancários foram salvos.', 'Eles ficam mascarados e protegidos pela LGPD. Só são usados para as suas comissões.'],
       'CADASTRO',
-      'Ao salvar o 8.2'
+      'Ao salvar Bancários'
     ),
     M(
       18,
@@ -630,7 +630,7 @@ window.CorretoresDados = (() => {
       'Antes dos dados bancários',
       'Agora vamos pedir a conta que vai receber as suas comissões. Os dados ficam mascarados e protegidos.',
       'AVISOS',
-      'Antes do 8.2',
+      'Antes de Bancários',
       { tela: true }
     ),
     M(
@@ -639,10 +639,10 @@ window.CorretoresDados = (() => {
       'Antes dos documentos',
       'Separe CPF ou CNH, a carteira do CRECI e um comprovante de residência de menos de 3 meses (PDF, JPG ou PNG até 5 MB).',
       'AVISOS',
-      'Antes do 8.3',
+      'Antes de Documentos',
       { tela: true }
     ),
-    M(21, 'Corretor', 'Antes da formação', 'Conte a sua formação, os cursos imobiliários e os idiomas que você fala.', 'AVISOS', 'Antes do 8.4', {
+    M(21, 'Corretor', 'Antes da formação', 'Conte a sua formação, os cursos imobiliários e os idiomas que você fala.', 'AVISOS', 'Antes de Formação', {
       tela: true
     }),
     M(
@@ -651,18 +651,18 @@ window.CorretoresDados = (() => {
       'Antes dos conhecimentos',
       'Marque o que você conhece e escolha até 3 especialidades: elas direcionam os clientes da rede para você.',
       'AVISOS',
-      'Antes do 8.5',
+      'Antes de Conhecimentos',
       { tela: true }
     ),
-    M(23, 'Corretor', 'Antes das competências', 'Marque as competências técnicas que você domina.', 'AVISOS', 'Antes do 8.6', { tela: true }),
-    M(24, 'Corretor', 'Antes da carteira', 'Informe quantos imóveis você tem captados hoje, por tipo.', 'AVISOS', 'Antes do 8.7', { tela: true }),
+    M(23, 'Corretor', 'Antes das competências', 'Marque as competências técnicas que você domina.', 'AVISOS', 'Antes de Competências', { tela: true }),
+    M(24, 'Corretor', 'Antes da carteira', 'Informe quantos imóveis você tem captados hoje, por tipo.', 'AVISOS', 'Antes de Carteira', { tela: true }),
     M(
       25,
       'Corretor',
       'Antes da disponibilidade',
       'Último passo: sua disponibilidade, como fala com os clientes e o aceite dos termos da rede.',
       'AVISOS',
-      'Antes do 8.8',
+      'Antes de Disponibilidade',
       { tela: true }
     ),
     M(
@@ -686,7 +686,7 @@ window.CorretoresDados = (() => {
     ].join('\n'),
     codigo: 'Esp. · Coração do fundador'
   };
-  const ESCOLHA = ['Quero continuar e completar *Meu Perfil* agora', 'Voltar para o menu e completar *depois*'];
+  const ESCOLHA = ['Quero continuar meu cadastro agora', 'Voltar para o menu e completar *depois*'];
 
   const TUTORIAL = [
     {
@@ -709,7 +709,7 @@ window.CorretoresDados = (() => {
       itens: [
         'O Básico já pede o aceite LGPD e a autorização de consulta de CPF e CRECI.',
         'SPC (pelo correspondente) e CRECI são verificados em paralelo; a aprovação é sempre da ADM.',
-        'Depois da aprovação, o corretor completa os cadastros 8.1 a 8.8; a ADM confere os documentos e libera o ATIVO.',
+        'Depois da aprovação, o corretor completa as etapas restantes; a ADM confere os documentos e libera o ATIVO.',
         'CPF, dados bancários e documentos só para a ADM, mascarados e com registro de quem abriu.'
       ]
     }

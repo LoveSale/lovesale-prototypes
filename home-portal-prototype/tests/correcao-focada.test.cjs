@@ -205,6 +205,7 @@ test('fotógrafos · ajuste de dados que muda o contrato pede o novo aceite', as
   assert.deepEqual(p.etapas(), [1, 6]);
   assert.ok(p.reenviar().disabled);
   await p.clicar('cf-etapa', '[data-i="6"]');
+  await p.clicar('continuar-aviso-etapa');
   await p.clicar('assinar');
   await p.clicar('mbotao', '[data-i="1"]');
   assert.ok(p.$('.cf-banner'));

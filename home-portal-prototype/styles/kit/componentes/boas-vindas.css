@@ -129,6 +129,14 @@
   flex: 1 1 auto;
   min-height: 0;
 }
+.bv.mensagem-cadastro {
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--ls-branco);
+}
+#app:has(> .mensagem-cadastro) ~ :is(#prototipo, #prototipo-testes) {
+  display: none;
+}
 .bv .bv-card {
   width: 100%;
   max-width: 640px;

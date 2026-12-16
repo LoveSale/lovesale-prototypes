@@ -97,6 +97,7 @@
 
   // ---------- cabeçalho do usuário ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'Correspondente' && r && m.reg === r.id);
+  const analiseCadastro = 'A ADM está verificando seu cadastro e certificado. Após a aprovação, você poderá aceitar o contrato e começar a receber pedidos de trabalho.';
   const topoUsuario = (titulo, trilha, opts = {}) => {
     const r = meu();
     const liberado = r && ['verificado', 'ativo'].includes(r.status);
@@ -117,7 +118,8 @@
             papel: 'Correspondente bancário · ' + r.id,
             naoLidas: nl,
             rota: opts.ativo,
-            acompanhamento: 'acompanhamento'
+            acompanhamento: 'acompanhamento',
+            area: r.status === 'concluido'
           })
         : '';
     const nav = liberado ? UI.navUsuario([{ act: 'ir', extra: ' data-v="area"', txt: 'Área de trabalho', on: opts.ativo === 'area' }]) : '';
@@ -219,10 +221,12 @@
       if (rota === 'resumo') return ['resumo', 'Resumo do cadastro', tela(UI.correcaoResumo({ codigo: r.id, blocos: blocosResumo(false) }))];
       return ['correcao', 'Corrigir cadastro', tela(UI.correcaoFocada(cfg))];
     }
-    if (r.status === 'concluido')
+    if (r.status === 'concluido') {
+      if (!rota || rota === 'area') return ['area', 'Área de trabalho', telaArea()];
       return rota === 'acompanhamento'
         ? ['acompanhamento', 'Acompanhamento do cadastro', telaAcompanhamento()]
         : ['enviado', 'Cadastro enviado', telaEnviado()];
+    }
     // Verificado ou ativo: acesso ao contrato e à área de trabalho.
     if (rota === 'meus-dados') return ['meus-dados', 'Meus dados', telaMeusDados()];
     if (rota === 'contrato' || (r.status === 'verificado' && !rota)) return ['contrato', 'Contrato de prestação de serviços', telaContrato()];
@@ -242,7 +246,8 @@
     const nErros = Object.keys(R.erros).length;
     const ultimo = i === N - 1;
     const avancar = r ? 'Salvar e voltar à correção' : R.voltaResumo ? 'Salvar e voltar ao resumo' : ultimo ? 'Salvar e ver resumo →' : 'Salvar e continuar →';
-    const aviso = e.aviso ? '<div class="aviso">' + esc(e.aviso) + '</div>' : '';
+    const aviso = e.aviso && UI.avisoEtapaCadastro({ titulo: e.titulo, texto: e.aviso }, sessao().email, e.slug);
+    if (aviso) return aviso;
     return pagina(
       topoUsuario('Cadastro de Correspondente Bancário', 'Início · Cadastro · Etapa ' + (i + 1) + ' de ' + N),
       colMain(
@@ -256,7 +261,7 @@
             nErros,
             voltar: i > 0 || !!r,
             avancar,
-            corpo: aviso + C.secoesVisiveis(e.secoes, R.d)
+            corpo: C.secoesVisiveis(e.secoes, R.d)
               .map(sc => C.secao(sc, R.d, R.erros))
               .join('')
           })
@@ -407,7 +412,8 @@
         gravarSessao(s);
         R = { d: {}, etapa: 0, erros: {}, voltaResumo: false };
         salvarR();
-        LS.ir('enviado');
+        const registro = meu();
+        UI.abrirAreaCadastro({ nome: registro.d.nome_completo, codigo: id, avisoTexto: analiseCadastro });
       }
     });
   });
@@ -433,7 +439,7 @@
         }
         R = { d: {}, etapa: 0, erros: {}, voltaResumo: false };
         salvarR();
-        LS.ir('enviado');
+        LS.ir('area');
       }
     });
   });
@@ -598,6 +604,16 @@
 
   function telaArea() {
     const r = meu();
+    const topo = topoUsuario('Área de trabalho · Correspondente', 'Início · Área de trabalho', { ativo: 'area' });
+    if (r.status === 'concluido') {
+      return pagina(topo, UI.areaTrabalho({
+        usuario: r.d.nome_completo,
+        cargo: 'Correspondente bancário',
+        cadastro: 'acompanhamento',
+        aviso: UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro }),
+        conteudo: UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor)
+      }));
+    }
     const card =
       r.status === 'ativo'
         ? '<div class="card hero"><div><div class="kicker">ÁREA DE TRABALHO</div><h2>Olá, ' +
@@ -607,10 +623,13 @@
           '. Seu perfil aparece para os corretores da rede com nome, bancos, modalidades, cidades e serviços.</p></div><ol class="passos"><li>Pedidos de trabalho chegam pelos corretores da rede.</li><li>Atenda o comprador e conduza o financiamento.</li><li>Informe o valor pago pelo banco no sistema.</li></ol></div>' +
           '<div class="card"><h3>Pedidos de trabalho</h3><p class="mp">Nenhum pedido ainda. Os pedidos chegam pelo módulo dos corretores (integração com outro módulo, fora deste protótipo).</p></div>'
         : '<div class="card hero"><div><div class="kicker">ÁREA DE TRABALHO</div><h2>Cadastro verificado!</h2><p>Falta aceitar o contrato de prestação de serviços. Só depois do aceite seu perfil aparece para os corretores.</p></div><div><button class="btn verde grande" data-act="ir" data-v="contrato">Ler e aceitar o contrato</button></div></div>';
-    return pagina(
-      topoUsuario('Área de trabalho · Correspondente', 'Início · Área de trabalho', { ativo: 'area' }),
-      colMain(card + '<div class="card"><h3>Meus cadastros</h3>' + gridMeus(r) + '</div>')
-    );
+    return pagina(topo, UI.areaTrabalho({
+      usuario: r.d.nome_completo,
+      cargo: 'Correspondente bancário',
+      cadastro: 'meus-dados',
+      rotulo: 'Meus dados',
+      conteudo: card + '<div class="card"><h3>Meus cadastros</h3>' + gridMeus(r) + '</div>'
+    }));
   }
   function telaMeusDados() {
     const r = meu();
@@ -698,7 +717,7 @@
     mem.erroLogin = '';
     const reg = API.lista().find(x => x.d.email.toLowerCase() === email.toLowerCase());
     gravarSessao({ email, reg: reg ? reg.id : undefined });
-    LS.ir('');
+    LS.ir(reg?.status === 'concluido' ? 'area' : '');
   });
   LS.acao('sair', () => {
     gravarSessao({});
@@ -861,6 +880,6 @@
       if (s.reg) LS.toast('Cadastro reiniciado. O cadastro ' + s.reg + ' continua na visão de administrador.');
     }
   };
-  UI.atualizarEspera({ st, meu, mensagens: msgsUsuario });
+  UI.atualizarEspera({ st, meu, mensagens: msgsUsuario, naArea: true });
   document.addEventListener('DOMContentLoaded', LS.render);
 })();

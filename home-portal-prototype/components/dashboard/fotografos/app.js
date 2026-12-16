@@ -126,6 +126,7 @@
   // ---------- cabeçalho do usuário ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'fotografo' && r && m.reg === r.id);
   const ativo = r => r && [ST.ATIVO, ST.INATIVO].includes(r.status);
+  const analiseCadastro = 'A ADM está verificando seu cadastro. Após a aprovação, você poderá receber indicações de serviços da Rede Love Sale.';
   const topoUsuario = (titulo, trilha, onde = '') => {
     const r = meu(),
       lib = ativo(r);
@@ -142,7 +143,8 @@
             nome: r.d.nome_completo,
             papel: 'Fotógrafo parceiro · ' + r.id,
             naoLidas: nl,
-            rota: onde
+            rota: onde,
+            area: D.EM_ANALISE.includes(r.status)
           })
         : '';
     return UI.topo({
@@ -222,6 +224,7 @@
     }
     if (r && D.EM_ANALISE.includes(r.status)) {
       if (['resumo', 'acompanhar'].includes(rota)) return ['resumo', 'Resumo do cadastro (enviado)', telaResumo()];
+      if (!rota || rota === 'area') return ['area', 'Área de trabalho', telaArea(r)];
       return ['enviado', 'Cadastro enviado', telaEspera(r)];
     }
     // correção pedida (PENDENTE DE INFORMAÇÕES): Tela de Correção Focada
@@ -282,7 +285,8 @@
         : C.secoesVisiveis(e.secoes, R.d)
             .map(sc => C.secao(sc, R.d, R.erros))
             .join('');
-    if (e.aviso) corpo = LS.mensagemHTML({ ...e.aviso, inerte: true, botao: false }) + corpo;
+    const apresentacao = UI.avisoEtapaCadastro(e.aviso, sessao().email, e.slug);
+    if (apresentacao) return apresentacao;
     if (i === ANEXOS_I && R.erros.anexos) corpo = '<div class="erro-geral">' + esc(R.erros.anexos) + '</div>' + corpo;
     const topo = topoUsuario(TITULO, 'Início · Cadastro · Etapa ' + (i + 1) + ' de ' + N);
     if (i === CONTRATO_I) {
@@ -456,7 +460,7 @@
   });
 
   // avançar: valida a etapa; básico libera as demais; drone sem SISANT avisa (LS-0302); a etapa 8 leva ao resumo
-  const mostrarMsg = (m, depois) => m && LS.mensagem({ titulo: m.titulo, texto: m.texto, destaque: m.destaque, codigo: m.cod, depois });
+  const mostrarMsg = (m, depois) => m && UI.mensagemCadastro({ titulo: m.titulo, texto: m.texto, destaque: m.destaque, codigo: m.cod, depois });
   const irPara = i => {
     R.etapa = i;
     salvarR();
@@ -657,7 +661,12 @@
         API.marcarLidas(m => m.cod === 'LS-0307' && m.reg === id);
         R = novoR();
         salvarR();
-        LS.ir('enviado');
+        const registro = meu();
+        UI.abrirAreaCadastro({
+          nome: registro.d.nome_completo,
+          codigo: id,
+          avisoTexto: 'A equipe Love Sale retornará em até 48 horas. ' + analiseCadastro
+        });
       }
     });
   });
@@ -681,24 +690,21 @@
         }
         R = novoR();
         salvarR();
-        LS.ir('enviado', () => LS.toast('Cadastro reenviado ✓ A equipe Love Sale vai analisar de novo.'));
+        LS.ir('area', () => LS.toast('Cadastro reenviado ✓ A equipe Love Sale vai analisar de novo.'));
       }
     });
   });
 
   function telaEspera(r) {
-    return pagina(
-      topoUsuario('Cadastro enviado', 'Início · Aguardando análise'),
-      '<main class="bv">' + LS.mensagemHTML({
+    return UI.paginaMensagemCadastro({
         titulo: 'Parabéns! Cadastro concluído',
         texto: 'Olá, ' + LS.primeiroNome(r.d.nome_completo) + '! Você concluiu 100% do seu cadastro de fotógrafo.\n\n' +
           'A equipe de gestão da Love Sale vai analisar as informações e dar um retorno em até 48 horas. Você pode acompanhar a análise pelo app.',
         destaque: 'Protocolo: ' + r.id,
         codigo: 'LS-0307',
-        inerte: true,
-        botao: false
-      }) + '</main>'
-    );
+        botao: false,
+        acoesHTML: '<button class="lsm-carta-btn" data-act="ir" data-v="area">Continuar</button>'
+      });
   }
   function telaRecusado(r) {
     return pagina(
@@ -720,12 +726,21 @@
   }
   LS.acao('recomecar', () => LS.app.reiniciar());
   function telaArea(r) {
+    const aviso = D.EM_ANALISE.includes(r.status)
+      ? UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro })
+      : '';
     return pagina(
       topoUsuario('Área de trabalho', 'Início · Área de trabalho', 'area'),
-      UI.areaMinima({ usuario: r.d.nome_completo || r.d.email, cargo: 'Fotógrafo parceiro' })
+      UI.areaTrabalho({
+        usuario: r.d.nome_completo || r.d.email,
+        cargo: 'Fotógrafo parceiro',
+        aviso,
+        cadastro: aviso ? 'acompanhar' : 'meus-dados',
+        rotulo: aviso ? 'Acompanhar cadastro' : 'Meus dados',
+        conteudo: UI.statusbox(r.status, D.COR[r.status])
+      })
     );
   }
-  LS.acao('voltar-area', () => LS.ir('meus-dados'));
   function telaMeusDados(r) {
     return pagina(
       topoUsuario('Meus dados', 'Início · Meus dados', 'meus-dados'),
@@ -848,7 +863,7 @@
     R = novoR();
     R.d.email = email;
     salvarR();
-    LS.ir('', respostaPendente);
+    LS.ir(reg && D.EM_ANALISE.includes(reg.status) ? 'area' : '', respostaPendente);
   });
   LS.acao('sair', () => {
     gravarSessao({});
@@ -1069,7 +1084,7 @@
       if (s.reg) LS.toast('Cadastro reiniciado. O cadastro ' + s.reg + ' continua na visão de administrador.');
     }
   };
-  UI.atualizarEspera({ st, meu, mensagens: msgsUsuario, depois: respostaPendente });
+  UI.atualizarEspera({ st, meu, mensagens: msgsUsuario, depois: respostaPendente, naArea: true });
   document.addEventListener('DOMContentLoaded', () => {
     LS.render();
     setTimeout(respostaPendente, 300);

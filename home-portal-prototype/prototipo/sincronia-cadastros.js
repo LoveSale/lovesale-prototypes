@@ -492,7 +492,7 @@
     if (ativo && ativo.matches?.('input, textarea, select, [contenteditable="true"]')) return false;
     if (pagina === 'adm') return true;
     const rota = LS.rota();
-    return rota === 'acompanhar' || rota === 'mensagens' || rota.startsWith('mensagens/');
+    return rota === 'area' || rota === 'acompanhar' || rota === 'mensagens' || rota.startsWith('mensagens/');
   }
 
   function redesenhar() {

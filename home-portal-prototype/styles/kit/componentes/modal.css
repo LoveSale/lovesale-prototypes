@@ -237,6 +237,10 @@
   outline: 3px solid var(--ls-amarelo);
   outline-offset: 2px;
 }
+.lsm-carta-link {
+  margin: 12px 0 0;
+  text-align: center;
+}
 .lsm-carta-att {
   margin: 18px 0 0;
   font-size: var(--ls-fonte-media);

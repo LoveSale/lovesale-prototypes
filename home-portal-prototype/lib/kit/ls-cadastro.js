@@ -147,12 +147,13 @@
     num,
     on: rota === 'mensagens'
   });
-  UI.menuAcompanhamento = ({ nome, papel, naoLidas, rota, acompanhamento = 'acompanhar' }) =>
+  UI.menuAcompanhamento = ({ nome, papel, naoLidas, rota, acompanhamento = 'acompanhar', area = false }) =>
     UI.menuConta({
       nome,
       papel,
       avisos: naoLidas,
       itens: [
+        ...(area ? [{ act: 'ir', extra: 'data-v="area"', icone: 'pessoa', rotulo: 'Área de trabalho', on: rota === 'area' }] : []),
         { act: 'ir', extra: 'data-v="' + acompanhamento + '"', icone: 'ficha', rotulo: 'Acompanhar cadastro', on: rota === acompanhamento },
         UI.itemNotificacoes(naoLidas, rota)
       ]
@@ -352,7 +353,7 @@
 
   // ---------- progresso do cadastro ----------
   // etapas: [{ nome, estado: 'ok' | 'atual' | '' | 'bloq', msg }]; o total exibido é sempre o número de etapas (decisão 23).
-  UI.progresso = ({ etapas, atual, pct, legendaBloqueio = '' }) => {
+  UI.progresso = ({ etapas, atual, pct, legendaBloqueio = '', legendaAtual = 'preenchendo agora' }) => {
     const n = etapas.length,
       faltam = etapas.filter((e, i) => e.estado !== 'ok' && i !== atual).length;
     const passo = (e, i) =>
@@ -387,7 +388,8 @@
       ', minmax(0,1fr))">' +
       etapas.map(passo).join('') +
       '</div>' +
-      '<div class="passos-leg" aria-label="Legenda do progresso"><span class="l-ok">✓ preenchido</span><span class="l-atual">preenchendo agora</span><span class="l-vazio">ainda não preenchido</span>' +
+      '<div class="passos-leg" aria-label="Legenda do progresso"><span class="l-ok">✓ preenchido</span><span class="l-atual">' +
+      esc(legendaAtual) + '</span><span class="l-vazio">ainda não preenchido</span>' +
       (legendaBloqueio ? '<span class="l-bloq">🔒 ' + esc(legendaBloqueio) + '</span>' : '') +
       '</div></div>'
     );
@@ -644,7 +646,8 @@
     avisoTitulo = 'Acompanhe sua aprovação',
     avisoTexto = 'Você será notificado assim que a equipe concluir a análise. Você pode voltar mais tarde usando seu e-mail e senha.',
     acoesHTML = '',
-    alerta = false
+    alerta = false,
+    sair = true
   }) =>
     '<main class="bv"><section class="bv-card espera-cadastro" aria-labelledby="espera-titulo"><div class="espera-icone' +
     (alerta ? ' alerta' : '') +
@@ -676,14 +679,89 @@
     esc(avisoTexto) +
     '</div></div>' +
     (acoesHTML ? '<div class="espera-acoes">' + acoesHTML + '</div>' : '') +
-    '<p class="espera-sair"><button class="link" data-act="sair">Sair da conta</button></p></section></main>';
+    (sair ? '<p class="espera-sair"><button class="link" data-act="sair">Sair da conta</button></p>' : '') +
+    '</section></main>';
 
-  // Atualiza somente a tela de espera e somente se o cadastro da sessão ou seu contador mudou.
-  UI.atualizarEspera = ({ st, meu, mensagens, depois }) => {
+  let avisoCadastroDispensado = false;
+  window.addEventListener('hashchange', () => {
+    avisoCadastroDispensado = false;
+  }, true);
+  LS.acao('dispensar-aviso-cadastro', el => {
+    avisoCadastroDispensado = true;
+    el.closest('.aviso-cadastro').hidden = true;
+  });
+  UI.cadastroEmAnalise = ({ codigo, texto, titulo = 'Cadastro em verificação' }) =>
+    '<div class="aviso aviso-cadastro" role="status"' +
+    (avisoCadastroDispensado ? ' hidden' : '') +
+    '><div><strong>' + esc(titulo) + '</strong><p>Protocolo <b>' + esc(codigo) + '</b>. ' + esc(texto) + '</p></div>' +
+    '<button type="button" class="x" data-act="dispensar-aviso-cadastro" aria-label="Fechar aviso">✕</button></div>';
+
+  let mensagemCadastro;
+  UI.paginaMensagemCadastro = ({ conteudo, ...opcoes }) =>
+    '<main class="bv mensagem-cadastro">' + (conteudo || LS.mensagemHTML({ ...opcoes, tela: true })) + '</main>';
+  UI.telaMensagemCadastro = () => {
+    if (mensagemCadastro?.rota !== LS.rota()) mensagemCadastro = null;
+    return mensagemCadastro && UI.paginaMensagemCadastro(mensagemCadastro);
+  };
+  UI.mensagemCadastro = ({ botao = 'Continuar', ...opcoes }) => {
+    LS.fecharModal();
+    mensagemCadastro = { ...opcoes, botao, rota: LS.rota() };
+    LS.render();
+    window.scrollTo(0, 0);
+    document.querySelector('.mensagem-cadastro button')?.focus({ preventScroll: true });
+  };
+  UI.continuarMensagemCadastro = acao => {
+    if (!mensagemCadastro) return false;
+    const depois = acao || mensagemCadastro.depois;
+    mensagemCadastro = null;
+    if (depois) depois();
+    else LS.render();
+    return true;
+  };
+
+  UI.confirmacaoCadastro = ({ titulo, nome, texto, codigo, etiqueta, avisoTitulo, avisoTexto }) =>
+    UI.mensagemCadastro({
+      titulo,
+      texto: nome + ', ' + texto + '\n\n' + avisoTitulo + '. ' + avisoTexto,
+      destaque: etiqueta + ' · Protocolo ' + codigo,
+      codigo,
+      botao: 'Continuar para a área de trabalho'
+    });
+
+  const avisosEtapaLidos = new Set();
+  LS.acao('continuar-aviso-etapa', el => {
+    avisosEtapaLidos.add(el.dataset.v);
+    LS.render();
+  });
+  UI.avisoEtapaCadastro = (aviso, conta, etapa) => {
+    if (!aviso) return '';
+    const chave = conta + '/' + etapa;
+    if (avisosEtapaLidos.has(chave)) return '';
+    return UI.paginaMensagemCadastro({
+      ...aviso,
+      botao: false,
+      acoesHTML: '<button class="lsm-carta-btn" data-act="continuar-aviso-etapa" data-v="' + esc(chave) + '">Continuar</button>'
+    });
+  };
+
+  UI.abrirAreaCadastro = ({ nome, codigo, basico = false, avisoTexto }) =>
+    LS.ir('area', () => UI.confirmacaoCadastro({
+      nome: LS.primeiroNome(nome),
+      codigo,
+      etiqueta: basico ? 'CADASTRO BÁSICO ENVIADO' : 'CADASTRO ENVIADO',
+      titulo: basico ? 'Cadastro básico recebido!' : 'Parabéns! Cadastro concluído',
+      texto: basico ? 'recebemos o seu cadastro básico na Rede Love Sale.' : 'recebemos o seu cadastro completo na Rede Love Sale.',
+      avisoTitulo: 'Próximos passos',
+      avisoTexto
+    }));
+
+  // Atualiza o acompanhamento somente se o cadastro da sessão ou seu contador mudou.
+  UI.atualizarEspera = ({ st, meu, mensagens, depois, naArea = false }) => {
     let anterior;
     let agendado;
     const estado = () => {
-      if (!document.querySelector('#app .espera-cadastro')) return;
+      const seletor = naArea ? '#app .espera-cadastro, #app .area-trabalho-pessoal' : '#app .espera-cadastro';
+      if (!document.querySelector(seletor)) return;
       const r = meu();
       if (!r) return;
       const naoLidas = mensagens(r).filter(m => !m.lida).length;
@@ -813,19 +891,8 @@
     '>Continuar →</button><div class="cor-cod">Código da mensagem: <b>' +
     esc(codigo) +
     '</b></div></div></div>';
-  UI.coracao = opts => {
-    const m = document.getElementById('modal');
-    m.className = 'modal-coracao';
-    m.innerHTML = '<div class="mfundo"></div>' + UI.coracaoHTML(opts);
-    m.hidden = false;
-    UI._depoisCoracao = opts.depois;
-  };
-  LS.acao('cor-continuar', () => {
-    const d = UI._depoisCoracao;
-    UI._depoisCoracao = null;
-    LS.fecharModal();
-    if (d) d();
-  });
+  UI.coracao = opts => UI.mensagemCadastro({ conteudo: UI.coracaoHTML(opts), depois: opts.depois });
+  LS.acao('cor-continuar', () => UI.continuarMensagemCadastro());
   // escolha logo depois do coração: cada opção é um botão grande
   UI.escolhaHTML = ({ opcoes, codigo, inerte = false }) =>
     '<div class="lsmsg escolha"><img src="' +
@@ -846,27 +913,26 @@
     '</b></div><div class="lsm-rede">' +
     I.coracao +
     ' Rede de Negócios Imobiliários</div><div class="lsm-bar"></div></div>';
-  UI.escolha = opts => {
-    const m = document.getElementById('modal');
-    m.className = 'modal-coracao';
-    m.innerHTML = '<div class="mfundo"></div>' + UI.escolhaHTML(opts);
-    m.hidden = false;
-    UI._escolha = opts.fn;
-  };
+  UI.escolha = opts => UI.mensagemCadastro({ conteudo: UI.escolhaHTML(opts), escolher: opts.fn });
   LS.acao('esc-op', el => {
-    const f = UI._escolha;
-    UI._escolha = null;
-    LS.fecharModal();
-    if (f) f(+el.dataset.i);
+    const escolher = mensagemCadastro?.escolher;
+    if (escolher) UI.continuarMensagemCadastro(() => escolher(+el.dataset.i));
   });
 
-  // ---------- área de trabalho mínima (a real é de outra equipe): Usuário | Cargo ----------
-  UI.areaMinima = ({ usuario, cargo }) =>
-    '<main class="area-min"><button class="voltar-seta" data-act="voltar-area" aria-label="Voltar">← Voltar</button><div class="area-linha"><span><small>USUÁRIO</small><b>' +
-    esc(usuario) +
-    '</b></span><i aria-hidden="true">|</i><span><small>TIPO DE CADASTRO (CARGO)</small><b>' +
-    esc(cargo) +
-    '</b></span></div></main>';
+  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro' }) => {
+    const atalhos = [[cadastro, rotulo, '📋'], ['mensagens', 'Minhas mensagens', '💬']];
+    const cards = atalhos.map(([rota, titulo, emoji]) =>
+      '<button type="button" class="qcard area-card" data-act="ir" data-v="' + esc(rota) + '">' +
+      '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong></button>'
+    ).join('');
+    return '<main class="site area-conteudo area-trabalho-pessoal">' +
+      '<section class="area-hero" aria-labelledby="area-titulo"><p class="kicker">' + esc(cargo) + '</p>' +
+      '<h1 id="area-titulo">Área de trabalho</h1><p>Olá, ' + esc(usuario) + '.</p></section>' +
+      aviso +
+      '<section class="area-secao" aria-labelledby="area-rotina"><h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>' +
+      '<div class="area-grade rotina">' + cards + '</div></section>' +
+      conteudo + '</main>';
+  };
 
   // ---------- links de convite (?ref=CODIGO) de quem pode convidar (ROLES-E-INTEGRACOES §3.3) ----------
   // Mostra só os módulos que o código pode convidar. O link leva apenas o código, nunca o nome de quem convida.

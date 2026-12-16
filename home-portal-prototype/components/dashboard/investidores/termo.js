@@ -3,7 +3,7 @@
    O aceite fica gravado com a versão abaixo. Usa o componente de documento do kit (.contrato-fot-papel). */
 window.InvestidoresTermo = (() => {
   'use strict';
-  const versao = 'LGPD-investidor-prototipo-v3';
+  const versao = 'LGPD-investidor-prototipo-v4';
   const SECOES = [
     [
       '1. Dados coletados',
@@ -18,8 +18,9 @@ window.InvestidoresTermo = (() => {
       '2. Para que os dados serão usados',
       [
         'Atender o investidor e apresentar imóveis compatíveis com o seu perfil.',
-        'Contato pelo WhatsApp, e-mail e telefone sobre oportunidades e andamento do atendimento.',
-        'Simulação e análise de financiamento, quando escolher compra financiada.',
+        'Contato pelo WhatsApp, e-mail e telefone sobre o andamento do atendimento.',
+        'Envio de oportunidades pelo WhatsApp e e-mail quando o investidor autorizar. Essa preferência pode ser alterada na área de trabalho.',
+        'Simulação de financiamento quando houver interesse em compra financiada. O envio ao correspondente para análise de crédito depende de autorização específica.',
         'Captação e venda do imóvel, quando precisar vender antes de comprar.',
         'Elaboração de propostas, contratos e documentos da compra.'
       ]

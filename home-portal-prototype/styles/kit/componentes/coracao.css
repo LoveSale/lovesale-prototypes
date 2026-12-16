@@ -87,15 +87,8 @@
   font-size: var(--ls-fonte-pequena);
   color: var(--ls-branco);
 }
-#modal.modal-coracao {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-#modal.modal-coracao > .cor-box,
-#modal.modal-coracao > .lsmsg {
-  position: relative;
-  z-index: 2;
+.mensagem-cadastro .cor-cod {
+  color: var(--ls-texto);
 }
 .esc-ops {
   width: 100%;

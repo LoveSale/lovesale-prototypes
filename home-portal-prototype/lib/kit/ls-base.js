@@ -507,10 +507,11 @@
     if (!app) return;
     const el = document.getElementById('app');
     fecharBalao();
-    el.innerHTML = app.render(LS.rota());
+    const mensagem = LS.ui?.telaMensagemCadastro?.();
+    el.innerHTML = mensagem || app.render(LS.rota());
     acoesOcultas.length = 0;
     agruparAcoes(el);
-    document.title = 'Love Sale · ' + (app.tela?.().nome || 'Cadastros');
+    document.title = 'Love Sale · ' + (mensagem ? 'Mensagem de cadastro' : app.tela?.().nome || 'Cadastros');
     window.dispatchEvent(new CustomEvent('ls:render', { detail: app.tela?.() }));
   };
   window.addEventListener('hashchange', () => {
@@ -537,9 +538,9 @@
       (largo ? ' mc-largo' : '') +
       '" role="dialog" aria-modal="true" aria-label="' +
       LS.esc(titulo) +
-      '"><div class="mhead"><h3>' +
-      LS.esc(titulo) +
-      '</h3><button class="x" data-act="mfechar" aria-label="Fechar">✕</button></div><div class="mcorpo">' +
+      '">' +
+      '<div class="mhead"><h3>' + LS.esc(titulo) + '</h3><button class="x" data-act="mfechar" aria-label="Fechar">✕</button></div>' +
+      '<div class="mcorpo">' +
       corpo +
       '</div><div class="mpe">' +
       botoes
@@ -609,7 +610,7 @@
     const nome = mod?.nome ? mod.nome.toUpperCase() : 'LOVE SALE';
     return { esquerda: 'M' + numero + ' – MÓDULO ' + nome };
   };
-  LS.mensagemHTML = ({ titulo, texto, destaque = '', codigo = '', botao = 'Ok, entendi', rodape, inerte = false, estilo = '' }) => {
+  LS.mensagemHTML = ({ titulo, texto, destaque = '', codigo = '', botao = 'Ok, entendi', acoesHTML = '', rodape, inerte = false, tela = false, estilo = '' }) => {
     const partes = String(texto || '').split(/\s*Motivo:\s*/i);
     const corpoTxt = partes[0].trim();
     const motivoTxt = partes.slice(1).join(' Motivo: ').trim();
@@ -617,12 +618,12 @@
     const direita = pe.direita ? LS.esc(pe.direita) : 'P1 – CÓD <b>' + LS.esc(codigo || '0000') + '</b>';
     const fechar = inerte ? '' : ' data-act="lsm-fechar"';
     return (
-      '<div class="lsmsg lsm-carta" role="' + (inerte ? 'region' : 'dialog') + '" aria-label="' +
+      '<div class="lsmsg lsm-carta" role="' + (inerte || tela ? 'region' : 'dialog') + '" aria-label="' +
       LS.esc(titulo) +
       '"' +
       (estilo ? ' style="' + LS.esc(estilo) + '"' : '') +
       '>' +
-      (inerte ? '' : '<button type="button" class="lsm-x" data-act="lsm-fechar" aria-label="Fechar">✕</button>') +
+      (inerte || tela ? '' : '<button type="button" class="lsm-x" data-act="lsm-fechar" aria-label="Fechar">✕</button>') +
       '<div class="lsm-carta-conteudo">' +
       '<div class="lsm-carta-tit">' +
       formatarMensagem(titulo) +
@@ -631,6 +632,7 @@
       (motivoTxt ? '<div class="lsm-carta-motivo"><b>Motivo:</b> ' + formatarMensagem(motivoTxt) + '</div>' : '') +
       (destaque ? '<div class="lsm-carta-destaque">' + formatarMensagem(destaque) + '</div>' : '') +
       (botao ? '<button type="button" class="lsm-carta-btn"' + (inerte ? ' tabindex="-1"' : fechar) + '>👉 ' + LS.esc(botao) + '</button>' : '') +
+      acoesHTML +
       '<div class="lsm-carta-att">Att: Equipe Love Sale</div>' +
       '<img class="lsm-carta-logo" src="' +
       LS.asset('logo-h.png') +
@@ -642,14 +644,16 @@
       '</span></div></div>'
     );
   };
-  LS.mensagem = ({ titulo, texto, destaque = '', codigo = '', botao = 'Ok, entendi', rodape, depois }) => {
+  LS.mensagem = ({ titulo, texto, destaque = '', codigo = '', botao = 'Ok, entendi', acoesHTML, rodape, depois }) => {
     const m = document.getElementById('modal');
     m.className = '';
-    m.innerHTML = '<div class="mfundo"></div>' + LS.mensagemHTML({ titulo, texto, destaque, codigo, botao, rodape });
+    m.innerHTML = '<div class="mfundo"></div>' + LS.mensagemHTML({ titulo, texto, destaque, codigo, botao, acoesHTML, rodape });
     m.hidden = false;
     LS._depoisMensagem = depois;
+    if (acoesHTML) m.querySelector('.lsm-carta-conteudo button')?.focus();
   };
   LS.acao('lsm-fechar', () => {
+    if (LS.ui?.continuarMensagemCadastro?.()) return;
     const d = LS._depoisMensagem;
     LS._depoisMensagem = null;
     LS.fecharModal();

@@ -74,11 +74,15 @@ async function main() {
   }
   click(w, 'mbotao');
   await tick();
-  assert.match(w.location.hash, /acompanhar/);
+  assert.equal(w.location.hash, '#/area');
   const id = API.st.ler('sessao', {}).reg;
   assert.ok(id);
   const reg = () => API.obter(id);
   assert.equal(reg().status, S.NOVO);
+  click(w, 'lsm-fechar');
+  assert.ok(w.document.querySelector('.area-trabalho-pessoal .area-hero'));
+  assert.ok(w.document.querySelector('main [data-v="acompanhar"]'));
+  assert.equal(w.document.querySelector('[data-act="loc-retomar"]'), null);
   assert.equal(A.aprovarBasico(id).ok, false);
   assert.equal(A.liberar(id).ok, false);
   assert.equal(A.enviarVerificacao(id, 'Sérgio Almeida').ok, true);
@@ -121,14 +125,18 @@ async function main() {
   click(w, 'mbotao');
   await tick();
   assert.equal(reg().status, S.COMPLETO);
+  assert.equal(w.location.hash, '#/area');
+  assert.ok(w.document.querySelector('#app > .mensagem-cadastro .lsm-carta'));
+  click(w, 'lsm-fechar');
+  assert.match(w.document.querySelector('.aviso-cadastro').textContent, /escolher um imóvel para locação/);
   assert.equal(A.atribuir(id, 'CRT-0001', 'A').ok, false);
   assert.equal(A.liberar(id).ok, false);
   assert.equal(A.conferirGarantia(id).ok, true);
   assert.equal(A.liberar(id).ok, true);
   assert.equal(reg().status, S.LOC);
   w.LS.render();
-  assert.match(w.document.querySelector('.espera-cadastro').textContent, /CADASTRO APROVADO PARA LOCAÇÃO/);
-  assert.doesNotMatch(w.document.querySelector('.espera-cadastro').textContent, /Nossa equipe vai conferir|CADASTRO ENVIADO COM SUCESSO/);
+  assert.match(w.document.querySelector('.statusbox').textContent, /CADASTRO APROVADO PARA LOCAÇÃO/);
+  assert.equal(w.document.querySelector('.aviso-cadastro'), null);
   assert.ok(reg().venc > Date.now());
   assert.equal(A.proposta(id, 'IMV-0350').ok, false);
   assert.equal(A.aceitar(id).ok, true);

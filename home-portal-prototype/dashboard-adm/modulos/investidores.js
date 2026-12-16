@@ -1,6 +1,6 @@
 /* Investidores de Leilão · ADM provisória (v3). Grades: Investidores (responsável e realocação), Meus investidores
    (visão restrita do responsável: Corretor, Líder ou Rede Love Sale), Financiamentos (pré-análise na fila do Correspondente)
-   e Captação (captador = responsável, realocável). Filtros de interesse = Grids 5, 6 e 8 + leilão de bancos.
+   e Captação (captador = responsável, realocável). Filtros de interesse = Grids 5, 6 e 8.
    Pendentes: a ADM define o responsável em até 24 h. Cadastrados: acompanhamento do trabalho do responsável.
    Toda mudança chama ApiInvestidores.acoes. */
 (() => {
@@ -194,7 +194,7 @@
       n = LS.dig(t);
     return (
       !t ||
-      [r.id, r.d.nome_completo, r.responsavel?.id, r.responsavel?.nome, ...(r.d.cidades_compra || [])].some(v => String(v || '').toLowerCase().includes(t)) ||
+      [r.id, r.d.nome_completo, r.responsavel?.id, r.responsavel?.nome, ...D.regioesCompra(r.d)].some(v => String(v || '').toLowerCase().includes(t)) ||
       (n && LS.dig(r.d.cpf).includes(n))
     );
   };
@@ -210,7 +210,7 @@
       : API.atrasado(r)
         ? ['Passou de 24 h', 'Cód. 20 enviado à ADM']
         : ['Iniciar em ' + Math.max(1, Math.ceil((r.atribuidoEm + 24 * API.HORA - Date.now()) / API.HORA)) + ' h', 'Prazo de 24 h'];
-  // Filtros de interesse (Grid 5 leilões, Grid 6 outro corretor, Grid 8 parceiros, leilão de bancos) + responsável simulado.
+  // Filtros de interesse (Grid 5 leilões, Grid 6 outro corretor, Grid 8 parceiros) + responsável simulado.
   const filtros = tipo => {
     if (!['investidores', 'responsavel'].includes(tipo)) return '';
     const e = E(),
@@ -249,21 +249,21 @@
         UI.cel('<span class="nm">' + esc(d.nome_completo) + '</span>', esc(resumoLista(d.cidades_investimento)));
       if (tipo === 'investidores')
         campos +=
-          cel(resumoLista(d.tipos_imovel), resumoLista(d.cidades_compra)) +
+          cel(resumoLista(d.tipos_imovel), resumoLista(D.regioesCompra(d))) +
           cel(resumoLista(d.finalidades), formasCurtas(d)) +
           // Nos cadastrados importa o andamento; a origem do roteamento continua na ficha.
           UI.cel(esc(r.responsavel?.nome || '—'), esc(tipoResp(r.responsavel) + ' · ') +
             (cadastrados ? esc(qtdOfertas(r)) : origemHtml(r.origem_roteamento)));
       else if (tipo === 'responsavel')
         campos +=
-          cel(resumoLista(d.tipos_imovel), resumoLista(d.cidades_compra)) +
+          cel(resumoLista(d.tipos_imovel), resumoLista(D.regioesCompra(d))) +
           cel(resumoLista(interessesTxt(d)), formasCurtas(d)) +
           cel(...prazo(r));
       else if (tipo === 'financiamentos') {
         const q = API.consultaDe(r);
         campos +=
           cel(d.valor_dinheiro, d.valor_fgts || 'FGTS não informado') +
-          cel(resumoLista(d.tipos_imovel), resumoLista(d.cidades_compra)) +
+          cel(resumoLista(d.tipos_imovel), resumoLista(D.regioesCompra(d))) +
           cel(q ? q.id : d.autorizou_consulta ? 'Sem pedido na fila' : 'Sem autorização', q ? q.status.toUpperCase() : 'Pré-análise');
       } else
         campos +=
@@ -335,7 +335,7 @@
       const d = r.d;
       const campos = UI.cel('<span class="cod">' + esc(r.id) + '</span>') +
         UI.cel('<span class="nm">' + esc(d.nome_completo) + '</span>', esc(resumoLista(d.cidades_investimento))) +
-        cel(resumoLista(d.tipos_imovel), resumoLista(d.cidades_compra)) +
+        cel(resumoLista(d.tipos_imovel), resumoLista(D.regioesCompra(d))) +
         cel(resumoLista(d.finalidades), formasCurtas(d)) +
         UI.cel(esc(r.responsavel?.nome || '—'), esc(tipoResp(r.responsavel) + ' · ') +
           (r.status === 'novo'
@@ -434,7 +434,7 @@
     return ADM.ficha({
       nome: d.nome_completo,
       linha: r.id + (restrita ? '' : ' · ' + ADM.identificacaoFicha('cpf', d.cpf)) +
-        ' · ' + resumoLista(d.cidades_compra) + ' · responsável ' + resp.nome,
+        ' · ' + resumoLista(D.regioesCompra(d)) + ' · responsável ' + resp.nome,
       selo: restrita ? selo(D.STATUS, r.status) : seloClicavel(r),
       acoes: (restrita ? acoes(r, 'responsavel', true) : acoesInvestidor(r, true)) + extras(),
       consulta: restrita ? null : { api: API, id: r.id, documentos: false },
@@ -752,7 +752,7 @@
       [
         ['codigo', 'Código do imóvel'],
         ['tipo', 'Tipo', r.d.tipos_imovel],
-        ['cidade', 'Cidade', r.d.cidades_compra],
+        ['cidade', 'Cidade', D.compraEmQualquerCidade(r.d) ? null : D.cidadesCompra(r.d)],
         ['finalidade', 'Finalidade', r.d.finalidades],
         ['valor', 'Valor do imóvel', null, true, { mask: 'moeda' }]
       ],

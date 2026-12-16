@@ -430,6 +430,7 @@ async function main() {
   const visitadas = [];
   for (let i = 0; i < 12 && !/resumo/.test(p.location.hash); i++) {
     visitadas.push(p.location.hash.split('/').pop());
+    p.document.querySelector('[data-act="continuar-aviso-etapa"]')?.click();
     p.LS.app.preencher();
     click(p, 'avancar');
     await tick();
@@ -440,6 +441,10 @@ async function main() {
   click(p, 'lid-concluir');
   click(p, 'mbotao');
   await tick();
+  assert.equal(p.location.hash, '#/area');
+  assert.ok(p.document.querySelector('#app > .mensagem-cadastro .lsm-carta'));
+  click(p, 'lsm-fechar');
+  assert.match(p.document.querySelector('.aviso-cadastro').textContent, /funcionalidades da Área do Líder/);
   const lider = p.ApiLideres.obter(promo.id);
   assert.equal(lider.status, 'analise');
   assert.equal(lider.d.cpf, p.ApiCorretores.obter('CRT-0005').d.cpf, 'dados do corretor preservados');

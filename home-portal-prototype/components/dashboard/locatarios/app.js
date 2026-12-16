@@ -43,6 +43,9 @@
   const mensagens = r => API.mensagens().filter(m => m.para === 'Locatário' && m.reg === r.id);
   const status = r => UI.statusbox(r.status, D.cor(r.status), r.status === S.FALTA ? r.motivo : '');
   const liberado = r => !!r && [S.APROV, S.COMPLETO, S.LOC, S.VENC].includes(r.status);
+  const emAnalise = r => !!r && [S.NOVO, S.VERIF, S.OK, S.AGU].includes(r.status);
+  const analiseBasico = 'A ADM está verificando seu cadastro. Após a aprovação e a indicação do corretor, você poderá completar seu perfil.';
+  const analisePerfil = 'A ADM está conferindo seu perfil e sua garantia. Após a aprovação, você poderá escolher um imóvel para locação.';
   const fase = r => r && (liberado(r) || r.fase === 'perfil') ? 'perfil' : 'basico';
   const editavel = r => !r || r.status === S.APROV || r.status === S.FALTA;
   const emCorrecao = r => r?.status === S.FALTA;
@@ -85,7 +88,7 @@
           { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: rota === 'meus-dados' },
           UI.itemNotificacoes(naoLidas, rota)]
       }) : r ? UI.menuAcompanhamento({
-      nome: r.d.nome_completo, papel: 'Locatário · ' + r.id, naoLidas: naoLidas, rota: rota
+      nome: r.d.nome_completo, papel: 'Locatário · ' + r.id, naoLidas, rota, area: emAnalise(r)
     }) : '' });
   };
   const pagina = (titulo, miolo, rota = '') => {
@@ -174,10 +177,24 @@
     }
     if (r && rota === 'meus-dados' && liberado(r))
       return pagina('Meus dados', main(status(r) + '<div class="card form">' + resumo(r.d, false, r) + '</div>'), rota);
-    if (r && rota === 'area' && liberado(r))
-      return pagina('Minha área', main(status(r) +
-        (r.status === S.APROV ? '<button class="btn azul" data-act="loc-retomar">Completar meu cadastro</button>' : '') +
-        UI.areaMinima({ usuario: r.d.nome_completo, cargo: 'Locatário' })), rota);
+    if ((rota === 'area' && liberado(r)) || ((!rota || rota === 'area') && emAnalise(r))) {
+      let aviso = '';
+      if (r.status === S.AGU) {
+        aviso = UI.cadastroEmAnalise({
+          codigo: r.id,
+          titulo: 'Aguardando indicação do corretor',
+          texto: 'Seu cadastro básico foi aprovado. Assim que a ADM indicar seu corretor, você poderá completar o perfil.'
+        });
+      } else if (emAnalise(r) || r.status === S.COMPLETO) {
+        aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: r.status === S.COMPLETO ? analisePerfil : analiseBasico });
+      }
+      return pagina('Minha área', UI.areaTrabalho({
+        usuario: r.d.nome_completo,
+        cargo: 'Locatário',
+        aviso,
+        conteudo: status(r) + (r.status === S.APROV ? '<button class="btn azul" data-act="loc-retomar">Completar meu cadastro</button>' : '')
+      }), 'area');
+    }
     if (emCorrecao(r)) {
       const cfg = correcao(r);
       if (rota === 'resumo')
@@ -240,7 +257,7 @@
     salvar();
     LS.ir('cadastro/locatario', () => {
       const m = window.LocatariosMensagens.find(x => x.id === 'LS-0201');
-      LS.mensagem({ titulo: m.titulo, texto: m.texto, destaque: m.destaque, codigo: m.id });
+      UI.mensagemCadastro({ titulo: m.titulo, texto: m.texto, destaque: m.destaque, codigo: m.id });
     });
   });
   LS.acao('login', async () => {
@@ -255,7 +272,8 @@
     R = rascunhos()[email] || novo();
     if (r && !R.d.nome_completo)
       R.d = { ...r.d };
-    LS.ir(r ? 'acompanhar' : 'cadastro/' + D.etapas[R.etapa].slug);
+    const rota = r ? 'acompanhar' : 'cadastro/' + D.etapas[R.etapa].slug;
+    LS.ir(emAnalise(r) || r?.status === S.COMPLETO ? 'area' : rota);
   });
   LS.acao('sair', () => { salvar(); st.gravar('sessao', {}); R = novo(); LS.ir('convite'); });
   LS.acao('loc-rascunho', el => {
@@ -315,7 +333,8 @@
           if (!tratar(ret))
             return false;
           st.gravar('sessao', { email: sessao().email, reg: ret.id });
-          LS.ir('acompanhar');
+          const registro = meu();
+          UI.abrirAreaCadastro({ nome: registro.d.nome_completo, codigo: registro.id, basico: true, avisoTexto: analiseBasico });
         } });
     if (R.etapa === 5 || R.volta) {
       R.volta = false;
@@ -332,7 +351,7 @@
         return false;
       if (!tratar(A.concluirPerfil(r.id, R.d)))
         return false;
-      LS.ir('acompanhar');
+      UI.abrirAreaCadastro({ nome: r.d.nome_completo, codigo: r.id, avisoTexto: analisePerfil });
     } }));
   // Tela de Correção Focada: abre a etapa pedida e reenvia.
   LS.acao('cf-etapa', el => irEtapa(+el.dataset.i));
@@ -346,7 +365,7 @@
           return false;
         delete R.correcao;
         salvar();
-        LS.ir('acompanhar');
+        LS.ir('area');
       } });
   });
   const boasVindas = r => {
@@ -391,6 +410,6 @@
     podeReiniciar: () => !!sessao().email || LS.rota() === 'criar-conta',
     podePreencher: () => LS.rota() === 'criar-conta' || (!!sessao().email && editavel(meu()) && LS.rota().startsWith('cadastro/')),
     preencher, reiniciar() { salvar(); st.gravar('sessao', {}); R = novo(); LS.ir('convite'); } };
-  UI.atualizarEspera({ st, meu, mensagens });
+  UI.atualizarEspera({ st, meu, mensagens, naArea: true });
   document.addEventListener('DOMContentLoaded', () => { A.verificarPrazos(); LS.render(); });
 })();

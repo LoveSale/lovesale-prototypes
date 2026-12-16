@@ -23,6 +23,50 @@ function modulo(t, rota = '') {
   return { api: w.ApiAdvogados, D: w.AdvogadosDados, w };
 }
 
+test('envia o advogado para a área de trabalho após entregar o cadastro básico', async t => {
+  const { api, D, w } = modulo(t);
+  w.scrollTo = () => {};
+  w.HTMLElement.prototype.scrollIntoView = () => {};
+  const telaPronta = () => new Promise(resolve => w.setTimeout(resolve, 20));
+  const clicar = (acao, extra = '') => {
+    const botao = w.document.querySelector('[data-act="' + acao + '"]' + extra);
+    assert.ok(botao, acao);
+    botao.click();
+  };
+
+  w.LS.ir('criar-conta');
+  await telaPronta();
+  await w.LS.app.preencher();
+  clicar('aceitar-convite');
+  await telaPronta();
+  clicar('lsm-fechar');
+  await w.LS.app.preencher();
+  clicar('avancar');
+  await telaPronta();
+  clicar('mbotao');
+  await telaPronta();
+
+  assert.equal(w.location.hash, '#/area');
+  const registro = api.obter(api.st.ler('sessao', {}).reg);
+  assert.equal(registro.status, D.ST.NOVO);
+  assert.ok(w.document.querySelector('#app > .mensagem-cadastro .lsm-carta'));
+  assert.equal(w.document.querySelector('.area-trabalho-pessoal'), null);
+  assert.equal(w.document.getElementById('modal').hidden, true);
+  clicar('lsm-fechar');
+  assert.ok(w.document.querySelector('.area-trabalho-pessoal .area-hero'));
+  assert.match(w.document.querySelector('.aviso-cadastro').textContent, new RegExp(registro.id));
+  clicar('dispensar-aviso-cadastro');
+  assert.equal(w.document.querySelector('.aviso-cadastro').hidden, true);
+  w.LS.render();
+  assert.equal(w.document.querySelector('.aviso-cadastro').hidden, true, 'redesenhar não reabre o aviso');
+  clicar('ir', '[data-v="acompanhar"]');
+  await telaPronta();
+  assert.ok(w.document.querySelector('.espera-cadastro'));
+  w.LS.ir('area');
+  await telaPronta();
+  assert.equal(w.document.querySelector('.aviso-cadastro').hidden, false, 'voltar à área reabre o aviso em análise');
+});
+
 test('popula as estações e valida as oito etapas dos perfis avançados', t => {
   const { api, D } = modulo(t);
   const { ST } = D;

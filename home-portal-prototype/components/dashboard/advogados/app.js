@@ -13,6 +13,8 @@
     esc = LS.esc,
     st = API.st,
     ST = D.ST;
+  const analiseBasico = 'A ADM está verificando seus dados e sua inscrição na OAB. Após a aprovação, você poderá completar seu perfil.';
+  const analisePerfil = 'A ADM está conferindo seu perfil e seus documentos. Após a aprovação, serão liberadas as funcionalidades do Diretório Jurídico.';
   const A = API.acoes;
   const MOD = LS.modulos.obter('advogados');
   const N = D.etapas.length,
@@ -112,7 +114,8 @@
             nome: r.d.nome,
             papel: 'Advogado parceiro · ' + r.id,
             naoLidas: nl,
-            rota: ativo
+            rota: ativo,
+            area: !r.aprovado && !r.falta && r.status !== ST.REC
           })
         : '';
     return UI.topo({
@@ -175,7 +178,10 @@
     }
     if (r && rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens(r)];
     if (r && r.status === ST.REC) return ['recusado', 'Cadastro recusado', telaRecusado(r)];
-    if (r && !r.aprovado && !r.falta) return ['enviado', 'Cadastro enviado', telaEspera(r, false)];
+    if (r && !r.aprovado && !r.falta) {
+      if (!rota || rota === 'area') return ['area', 'Área de trabalho', telaArea(r)];
+      return ['enviado', 'Cadastro enviado', telaEspera(r, false)];
+    }
     if (r?.status === ST.COMPLETO && !r.falta) {
       if (rota === 'meus-dados') return ['meus-dados', 'Meus dados', telaMeusDados(r)];
       if (rota === 'area') return ['area', 'Área de trabalho', telaArea(r)];
@@ -359,8 +365,7 @@
           LS.toast(m.erro);
           return false;
         }
-        LS.ir('perfil-enviado', () => mostrarMsg(m));
-        return false;
+        UI.abrirAreaCadastro({ nome: r.d.nome, codigo: r.id, avisoTexto: analisePerfil });
       }
     });
   }
@@ -389,7 +394,8 @@
           R.reg = resultado;
           salvarR();
         }
-        LS.ir('enviado');
+        const registro = meu();
+        UI.abrirAreaCadastro({ nome: registro.d.nome, codigo: registro.id, basico: true, avisoTexto: analiseBasico });
       }
     });
   }
@@ -439,17 +445,29 @@
   }
   LS.acao('recomecar', () => LS.app.reiniciar());
   function telaArea(r) {
+    let aviso = '';
+    if (!r.aprovado) {
+      aviso = UI.cadastroEmAnalise({
+        codigo: r.id,
+        texto: analiseBasico
+      });
+    } else if (r.status === ST.COMPLETO && !r.falta) {
+      aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: analisePerfil });
+    } else if (r.status === ST.APROV && !r.falta) {
+      aviso = '<div class="card form"><button class="btn azul" data-act="ir" data-v="cadastro/profissional">Completar meu cadastro</button></div>';
+    }
     return pagina(
       topoUsuario('Área de trabalho', 'Início · Área de trabalho', 'area'),
-      UI.areaMinima({ usuario: r.d.nome || r.d.email, cargo: 'Advogado parceiro' })
+      UI.areaTrabalho({
+        usuario: r.d.nome || r.d.email,
+        cargo: 'Advogado parceiro',
+        aviso,
+        cadastro: !r.aprovado || r.status === ST.COMPLETO ? 'acompanhar' : 'meus-dados',
+        rotulo: !r.aprovado || r.status === ST.COMPLETO ? 'Acompanhar cadastro' : 'Meus dados',
+        conteudo: UI.statusbox(r.status, D.COR[r.status])
+      })
     );
   }
-  LS.acao('voltar-area', () => {
-    const r = meu();
-    if (corrigirDocs(r)) return LS.ir('correcao');
-    if (r?.status === ST.APROV) return LS.ir('cadastro/profissional');
-    LS.ir(r?.status === ST.COMPLETO ? 'perfil-enviado' : 'meus-dados');
-  });
   function telaMeusDados(r) {
     return pagina(
       topoUsuario('Meus dados', 'Início · Meus dados', 'meus-dados'),
@@ -495,7 +513,7 @@
     LS.render();
   });
   LS.acao('voltar', () => LS.ir(''));
-  const mostrarMsg = (m, depois) => m && LS.mensagem({ titulo: m.titulo, texto: m.texto, destaque: m.destaque, codigo: m.cod, depois });
+  const mostrarMsg = (m, depois) => m && UI.mensagemCadastro({ titulo: m.titulo, texto: m.texto, destaque: m.destaque, codigo: m.cod, depois });
 
   // boas-vindas depois da aprovação: LS-0106 → coração LS-0113 → escolha LS-0114 (uma vez só)
   function boasVindas() {
@@ -577,7 +595,8 @@
     gravarSessao({ email, reg: reg?.id });
     R = novoR();
     salvarR();
-    LS.ir('', boasVindas);
+    const emAnalise = reg && !reg.falta && reg.status !== ST.REC && (!reg.aprovado || reg.status === ST.COMPLETO);
+    LS.ir(emAnalise ? 'area' : '', boasVindas);
   });
   LS.acao('sair', () => {
     gravarSessao({});
@@ -716,7 +735,7 @@
       if (s.reg) LS.toast('Cadastro reiniciado. O cadastro ' + s.reg + ' continua na visão de administrador.');
     }
   };
-  UI.atualizarEspera({ st, meu, mensagens: msgsUsuario, depois: boasVindas });
+  UI.atualizarEspera({ st, meu, mensagens: msgsUsuario, depois: boasVindas, naArea: true });
   document.addEventListener('DOMContentLoaded', () => {
     LS.render();
     boasVindas();

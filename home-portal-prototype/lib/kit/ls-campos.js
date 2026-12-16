@@ -16,6 +16,12 @@
   C.visivel = (f, d) => !f.se || f.se(d);
   // opções que dependem de outra resposta (ex.: cidades do estado escolhido): opcoesDe: d => [...]
   C.ops = (f, d) => (f.tipo === 'bool' ? ['Sim', 'Não'] : f.opcoesDe ? f.opcoesDe(d || {}) : f.opcoes || []);
+  const opcoesTodas = (f, d) => f.opcoesTodas || C.ops(f, d);
+  const todasSelecionadas = (f, d, selecionadas) => {
+    if (!f.todas) return false;
+    const opcoes = opcoesTodas(f, d);
+    return selecionadas.length === opcoes.length && opcoes.every(opcao => selecionadas.includes(opcao));
+  };
   // campo travado: true, ou uma função d => bool (ex.: favorecido igual ao cadastro básico até a pessoa pedir para editar)
   C.travado = (f, d) => (typeof f.travado === 'function' ? !!f.travado(d || {}) : !!f.travado);
   // Tipos próprios de um módulo (ex.: tabela de preços dos Fotógrafos). O módulo registra:
@@ -125,7 +131,7 @@
         const ops = C.ops(f, d);
         const sel = f.tipo === 'multi' ? v || [] : [v];
         const cont = f.tipo === 'multi' && f.max ? ' <span class="cont">' + sel.length + ' de ' + f.max + '</span>' : '';
-        const todasOn = f.todas && sel.length === ops.length;
+        const todasOn = todasSelecionadas(f, d, sel);
         const todasBt = f.todas
           ? '<button type="button" class="chip todas ' + (todasOn ? 'on' : '') + '" data-act="chip-todas" data-f="' + f.id + '">' + esc(f.todas) + '</button>'
           : '';
@@ -142,7 +148,7 @@
             .map(
               o =>
                 '<button type="button" class="chip ' +
-                (sel.includes(o) && !(f.todas && sel.length === ops.length) ? 'on' : '') +
+                (sel.includes(o) && !todasOn ? 'on' : '') +
                 '" data-act="chip" data-f="' +
                 f.id +
                 '" data-v="' +
@@ -336,7 +342,7 @@
       else if (m === 'cep' && !LS.valido.cep(v)) e[f.id] = 'CEP incompleto.';
       else if (m === 'tel' && !LS.valido.tel(v)) e[f.id] = 'Informe um DDD válido e o número completo.';
       else if (m === 'data' && !LS.valido.data(v)) e[f.id] = 'Data inválida.';
-      else if (f.tipo === 'multi' && f.max && v.length > f.max && !(f.todas && v.length === C.ops(f, d).length)) e[f.id] = 'Escolha no máximo ' + f.max + '.';
+      else if (f.tipo === 'multi' && f.max && v.length > f.max && !todasSelecionadas(f, d, v)) e[f.id] = 'Escolha no máximo ' + f.max + '.';
       else if (f.tipo === 'checks' && f.todos && v.length < f.opcoes.length) e[f.id] = 'Marque todas as opções para continuar.';
       if (!e[f.id] && f.valida) {
         const x = f.valida(v, d);
@@ -461,7 +467,7 @@
     const v = el.dataset.v;
     if (f.tipo === 'multi') {
       let s = new Set(d[f.id] || []);
-      if (f.todas && s.size === C.ops(f, d).length) s = new Set([v]);
+      if (todasSelecionadas(f, d, [...s])) s = new Set([v]);
       else if (s.has(v)) s.delete(v);
       else {
         if (f.exclusivo === v) s = new Set();
@@ -480,8 +486,8 @@
     const d = obter(),
       f = def(el.dataset.f);
     if (!d || !f) return;
-    const ops = C.ops(f, d);
-    d[f.id] = (d[f.id] || []).length === ops.length ? [] : ops.slice();
+    const selecionadas = d[f.id] || [];
+    d[f.id] = todasSelecionadas(f, d, selecionadas) ? [] : opcoesTodas(f, d).slice();
     mudou(f.id, true);
   });
   LS.acao('dd', el => {

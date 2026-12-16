@@ -83,6 +83,7 @@
 
   // ---------- peças de tela ----------
   const liberado = r => !!r && ['verificado', 'ativo', 'bloqueado'].includes(r.status);
+  const analiseCadastro = 'A ADM está verificando seu cadastro. Após a aprovação, serão liberadas as funcionalidades da Área do Líder.';
   const emAjuste = r => r?.status === 'ajuste';
   const editavel = r => !r || ['ajuste', 'promocao'].includes(r.status);
   // Promoção: Básico e Bancários vêm do cadastro do corretor (não são preenchidos de novo).
@@ -120,7 +121,7 @@
             ]
           })
         : r && r.status !== 'promocao'
-          ? UI.menuAcompanhamento({ nome: r.d.nome_completo, papel: 'Líder de Vendas · ' + r.id, naoLidas, rota })
+          ? UI.menuAcompanhamento({ nome: r.d.nome_completo, papel: 'Líder de Vendas · ' + r.id, naoLidas, rota, area: r.status === 'analise' })
           : ''
     });
   };
@@ -383,15 +384,15 @@
         avisoTexto: 'Acompanhe sua equipe, seu nível e suas mensagens na Área do Líder.',
         acoesHTML: '<button class="btn azul grande" data-act="ir" data-v="area">IR PARA A ÁREA DO LÍDER</button>'
       });
-    return '<main class="bv">' + LS.mensagemHTML({
+    return UI.paginaMensagemCadastro({
       codigo: r.id,
       titulo: 'Cadastro concluído',
       texto: 'Olá, ' + LS.primeiroNome(r.d.nome_completo) + '! Recebemos seu cadastro de líder de vendas.\n\n' +
         'A equipe Love Sale vai conferir seus documentos e o CRECI. Você receberá uma mensagem aqui no app quando a análise terminar.',
       destaque: ST.txt + ' · Protocolo: ' + r.id,
-      inerte: true,
-      botao: false
-    }) + '</main>';
+      botao: false,
+      acoesHTML: '<button class="lsm-carta-btn" data-act="ir" data-v="area">Continuar</button>'
+    });
   }
 
   // Token do convite pessoal (?convite=...), opcional: sem token a entrada é aberta pelo site; token inválido mostra "Convite indisponível".
@@ -524,15 +525,19 @@
       if (!st.ler('viu-aprovacao-' + r.id, false)) {
         st.gravar('viu-aprovacao-' + r.id, true);
         const m = API.mensagens().find(x => x.reg === r.id && x.cod === 'Cód. 6');
-        if (m) setTimeout(() => LS.mensagem({ titulo: m.titulo, texto: m.texto, codigo: m.cod }), 60);
+        if (m) setTimeout(() => UI.mensagemCadastro({ titulo: m.titulo, texto: m.texto, codigo: m.cod }), 60);
       }
       return [
         'area',
         'Área do Líder',
         pagina(
           'Área do Líder',
-          main(
-            statusbox(r) +
+          UI.areaTrabalho({
+            usuario: r.d.nome_completo,
+            cargo: 'Líder de vendas',
+            cadastro: 'meus-dados',
+            rotulo: 'Meus dados',
+            conteudo: statusbox(r) +
               selos(r) +
               minhaLinha(r) +
               reavaliacaoCard(r) +
@@ -541,12 +546,16 @@
               (['verificado', 'ativo'].includes(r.status) ? muralCard(r) : '') +
               // Líder (CORRETOR + LIDER) convida Corretores, Locatários e Investidores (?ref=LID-0000).
               (['verificado', 'ativo'].includes(r.status) ? UI.linksConvite(r.id) : '') +
-              (['verificado', 'ativo'].includes(r.status) ? window.VitrineCorrespondentes() : '') +
-              UI.areaMinima({ usuario: r.d.nome_completo, cargo: 'Líder de vendas' })
-          ),
+              (['verificado', 'ativo'].includes(r.status) ? window.VitrineCorrespondentes() : '')
+          }),
           'area'
         )
       ];
+    }
+    if (r?.status === 'analise' && (!rota || rota === 'area')) {
+      const aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro });
+      const conteudo = UI.areaTrabalho({ usuario: r.d.nome_completo, cargo: 'Líder de vendas', aviso, conteudo: statusbox(r) });
+      return ['area', 'Área do Líder', pagina('Área do Líder', conteudo, 'area')];
     }
     if (r && !editavel(r)) return ['acompanhar', 'Acompanhar cadastro', pagina('Acompanhar cadastro', espera(r), 'acompanhar')];
     if (emAjuste(r)) {
@@ -586,6 +595,8 @@
     salvar();
     const e = D.etapas[R.etapa];
     const ajusteBasico = corrigindoBasico(R.etapa);
+    const apresentacao = UI.avisoEtapaCadastro(e.aviso, sessao().email, e.slug);
+    if (apresentacao) return ['aviso-' + e.slug, e.titulo, apresentacao];
     const titulo = ajusteBasico ? 'Corrigir cadastro' : e.titulo;
     const secoes = ajusteBasico ? [{ titulo: 'PARTE 1 · CORREÇÃO', campos: camposValidacao(R.etapa) }] : e.secoes;
     return [
@@ -607,7 +618,7 @@
               nErros: Object.keys(R.erros).length,
               voltar: emAjuste(r) || R.etapa > 0 && !(emPromocao() && D.etapas.slice(0, R.etapa).every((_, k) => reaproveitada(k))),
               avancar: emAjuste(r) ? 'Salvar e voltar à correção' : R.volta || R.etapa === N - 1 ? 'Salvar e ver resumo' : 'Salvar e continuar →',
-              corpo: (e.aviso ? LS.mensagemHTML({ ...e.aviso, inerte: true, botao: false }) : '') + C.secoesVisiveis(secoes, R.d)
+              corpo: C.secoesVisiveis(secoes, R.d)
                 .map(s => C.secao(s, R.d, R.erros))
                 .join('')
             })
@@ -637,7 +648,6 @@
   LS.acao('bv-criar', () => LS.ir('criar-conta'));
   LS.acao('entrar', () => LS.ir('entrar'));
   LS.acao('ir', el => LS.ir(el.dataset.v));
-  LS.acao('voltar-area', () => LS.ir('acompanhar'));
   LS.acao('lid-meus-dados', () => LS.ir('meus-dados'));
   LS.acao('aceitar-convite', async () => {
     const email = document.getElementById('c_email').value.trim().toLowerCase(),
@@ -682,7 +692,7 @@
       salvar();
       return LS.ir('cadastro/' + D.etapas[primeiro()].slug);
     }
-    LS.ir(reg ? (liberado(reg) ? 'area' : 'acompanhar') : 'cadastro/' + D.etapas[R.etapa].slug);
+    LS.ir(reg ? (liberado(reg) || reg.status === 'analise' ? 'area' : 'acompanhar') : 'cadastro/' + D.etapas[R.etapa].slug);
   });
   LS.acao('sair', () => {
     salvar();
@@ -762,7 +772,8 @@
         st.gravar('sessao', { email: sessao().email, reg: r ? r.id : ret.id });
         R = novo();
         salvar();
-        LS.ir('acompanhar');
+        const registro = meu();
+        UI.abrirAreaCadastro({ nome: registro.d.nome_completo, codigo: registro.id, avisoTexto: analiseCadastro });
       }
     });
   });
@@ -780,7 +791,7 @@
         if (!tratar(A.reenviar(r.id, R.d))) return false;
         R = novo();
         salvar();
-        LS.ir('acompanhar');
+        LS.ir('area');
       }
     });
   });
@@ -1028,6 +1039,6 @@
       LS.ir('convite');
     }
   };
-  UI.atualizarEspera({ st, meu, mensagens });
+  UI.atualizarEspera({ st, meu, mensagens, naArea: true });
   document.addEventListener('DOMContentLoaded', LS.render);
 })();

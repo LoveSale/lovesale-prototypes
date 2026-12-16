@@ -42,9 +42,10 @@ const clicar = (w, act, extra = '') => {
   assert.ok(el, act + extra);
   el.click();
 };
-const modalBotao = (w, txt) => {
-  const b = [...w.document.querySelectorAll('#modal [data-act="mbotao"]')].find(x => x.textContent.includes(txt));
-  assert.ok(b, 'botão do modal: ' + txt);
+const mensagemBotao = (w, txt) => {
+  const b = [...w.document.querySelectorAll('#app > .mensagem-cadastro button')]
+    .find(x => x.textContent.includes(txt));
+  assert.ok(b, 'botão da mensagem: ' + txt);
   b.click();
 };
 async function main() {
@@ -90,40 +91,87 @@ async function main() {
   await tick();
   assert.match(w.location.hash, /atividade/);
   assert.ok(w.document.querySelector('[data-f="cidades_investimento"]'));
+  assert.ok(w.document.querySelector('[data-f="cidades_investimento"][data-v="Qualquer cidade aonde leilão seja lucrativo."]'));
+  assert.ok(w.document.querySelector('[data-f="cidades_investimento"][data-v="Outras"]'));
+  assert.equal(w.document.querySelector('[data-f="cidades_outra"]'), null, 'campo de outras cidades aparece só ao marcar Outras');
   w.LS.app.preencher();
   const rascunho = () => Object.values(API.st.ler('rascunhos', {})).find(x => x.d.indicador_codigo === 'CRT-0001');
+  clicar(w, 'chip-todas', '[data-f="cidades_investimento"]');
+  igual(rascunho().d.cidades_investimento, D.cidades, 'Todas seleciona apenas as cidades');
+  assert.equal(w.document.querySelector('[data-f="cidades_outra"]'), null);
+  clicar(w, 'chip', '[data-f="cidades_investimento"][data-v="Outras"]');
+  assert.ok(V.etapa(1, rascunho().d).cidades_outra, 'Outras exige o nome das cidades');
+  clicar(w, 'chip', '[data-f="cidades_investimento"][data-v="Outras"]');
+  clicar(w, 'chip', '[data-f="cidades_investimento"][data-v="' + D.cidades[0] + '"]');
   // Etapa 2: escolhe 2 cidades; a Etapa 3 vem pré-preenchida com elas.
   clicar(w, 'chip', '[data-f="cidades_investimento"][data-v="' + D.cidades[2] + '"]');
   igual(rascunho().d.cidades_investimento, [D.cidades[0], D.cidades[2]]);
+  clicar(w, 'chip', '[data-f="cidades_investimento"][data-v="Outras"]');
+  const outras = w.document.querySelector('[data-f="cidades_outra"]');
+  outras.value = 'Recife – PE';
+  outras.dispatchEvent(new w.Event('input', { bubbles: true }));
   clicar(w, 'avancar');
   await tick();
   assert.match(w.location.hash, /busca/);
-  igual(rascunho().d.cidades_compra, [D.cidades[0], D.cidades[2]], 'cidades_compra pré-preenchida pela Etapa 2');
-  assert.ok(w.document.querySelector('[data-f="leilao_bancos"]'));
+  igual(rascunho().d.cidades_compra, [D.cidades[0], D.cidades[2], 'Recife – PE'], 'a busca inclui as cidades digitadas em Outras');
+  assert.equal(w.document.querySelector('[data-f="leilao_bancos"]'), null, 'campo de leilão de bancos saiu da Busca');
+  assert.equal(w.document.body.textContent.includes('Selecione os tipos de imóvel e as cidades da compra.'), false);
+  assert.equal(w.document.body.textContent.includes('Informe a finalidade da compra.'), false);
+  assert.equal(w.document.body.textContent.includes('Já vem com as cidades da etapa Atividade. Ajuste se quiser.'), false);
+  assert.equal(w.document.body.textContent.includes('Preencha os campos para continuar.'), false);
   w.LS.app.preencher();
   clicar(w, 'avancar');
   await tick();
   assert.match(w.location.hash, /financeiro/);
   w.LS.app.preencher();
+  assert.equal(w.document.body.textContent.includes('Marque todas as formas que você considera.'), false);
+  assert.equal(w.document.body.textContent.includes('Responda para direcionarmos o atendimento.'), false);
+  assert.match(w.document.body.textContent, /Tem interesse em novidades sobre imóveis de leilão\?/);
+  assert.match(w.document.body.textContent, /descontos de até 50% sobre o valor de mercado/);
+  assert.ok(V.campos(3).find(f => f.id === 'valor_fgts').opcoes.includes('R$ 5.000'));
+  assert.ok(V.campos(3).find(f => f.id === 'valor_fgts').opcoes.includes('R$ 15.000'));
+  assert.ok(V.campos(3).find(f => f.id === 'valor_dinheiro').opcoes.includes('R$ 60.000'));
+  // Campo de dinheiro com a largura padrão (igual ao FGTS) e crédito aprovado na linha toda:
+  // assim o dinheiro não é jogado para a direita quando todas as formas de compra são marcadas.
+  assert.equal(w.document.querySelector('[data-f="valor_dinheiro"]').closest('.campo').style.gridColumn, 'span 1');
+  assert.equal(w.document.querySelector('[data-f="valor_fgts"]').closest('.campo').style.gridColumn, 'span 1');
+  assert.equal(w.document.querySelector('[data-f="credito_aprovado"]').closest('.campo').style.gridColumn, 'span 3');
   // Financiado abre credito_aprovado
   assert.ok(w.document.querySelector('[data-f="credito_aprovado"]'));
   // Cód. 3: marcar "até 3 parceiros" abre a explicação; "Voltar" desmarca
   clicar(w, 'chip', '[data-f="formas_compra"][data-v="' + D.PARCEIROS + '"]');
-  assert.match(w.document.querySelector('#modal').textContent, /Cód\. 3/);
-  modalBotao(w, 'Voltar e escolher outra forma');
+  const cartaParceria = w.document.querySelector('.mensagem-cadastro .lsm-carta');
+  assert.match(cartaParceria.textContent, /CÓD 3/);
+  const voltarParceria = cartaParceria.querySelector('[data-act="inv-sem-parceria"]');
+  assert.ok(voltarParceria.classList.contains('link') && voltarParceria.closest('.lsm-carta-link'), 'voltar é texto de link centralizado');
+  mensagemBotao(w, 'Voltar e escolher outra forma');
   assert.equal(rascunho().d.formas_compra.includes(D.PARCEIROS), false);
   clicar(w, 'chip', '[data-f="formas_compra"][data-v="' + D.PARCEIROS + '"]');
-  modalBotao(w, 'Entendi como funciona a parceria');
+  mensagemBotao(w, 'Continuar');
   assert.equal(rascunho().d.parceria_entendida, true);
+  // Aviso de captação ao informar imóvel para venda (mensagem padrão Love Sale).
+  clicar(w, 'chip', '[data-f="imovel_para_venda"][data-v="Sim"]');
+  const cartaVenda = w.document.querySelector('.mensagem-cadastro .lsm-carta');
+  assert.ok(cartaVenda);
+  assert.match(cartaVenda.textContent, /Após o envio do cadastro, o corretor responsável pela captação entrará em contato/);
+  assert.equal(cartaVenda.querySelectorAll('.lsm-carta-att').length, 1);
+  mensagemBotao(w, 'Continuar');
+  clicar(w, 'chip', '[data-f="imovel_para_venda"][data-v="Não"]');
   // Aviso da regra da Caixa: FGTS com finalidade sem Moradia (sem apagar o valor)
   const dFgts = { ...rascunho().d, finalidades: ['Airbnb'], valor_fgts: 'R$ 50.000' };
   assert.ok(w.LS.campos.visivel(V.campos(3).find(f => f.id === 'aviso_fgts'), dFgts));
   assert.equal(w.LS.campos.visivel(V.campos(3).find(f => f.id === 'aviso_fgts'), { ...dFgts, finalidades: ['Moradia'] }), false);
   clicar(w, 'avancar');
   await tick();
-  // Cód. 2 antes da etapa opcional: ENTENDI · FINALIZAR CADASTRO pula os bancários
-  assert.match(w.document.querySelector('#modal').textContent, /Cód\. 2/);
-  modalBotao(w, 'ENTENDI · FINALIZAR CADASTRO');
+  // Cód. 2 antes da etapa opcional: a ação de continuar pula os dados bancários.
+  const cartaBancaria = w.document.querySelector('.mensagem-cadastro .lsm-carta');
+  assert.ok(cartaBancaria);
+  assert.match(cartaBancaria.textContent, /CÓD 2/);
+  const botaoPreencher = cartaBancaria.querySelector('[data-act="inv-bancarios"][data-v="preencher"]');
+  assert.ok(botaoPreencher.classList.contains('lsm-carta-btn'), 'botão azul padrão da mensagem Love Sale');
+  const pularBancarios = cartaBancaria.querySelector('[data-act="inv-bancarios"][data-v="pular"]');
+  assert.ok(pularBancarios.classList.contains('link') && pularBancarios.closest('.lsm-carta-link'), 'pular é texto de link abaixo do botão');
+  mensagemBotao(w, 'Continuar sem preencher');
   await tick();
   assert.match(w.location.hash, /resumo/);
   assert.equal(rascunho().d.bancarios_opcao, 'pular');
@@ -131,8 +179,10 @@ async function main() {
   assert.equal(w.document.querySelectorAll('[data-act="ler-termo"]').length, 1);
   assert.ok(w.document.querySelector('.rs-guia-fim img').src.includes('coracao-3d-clean-fofo.gif'));
   w.LS.app.preencher();
-  // autorização de consulta de crédito: nunca pré-marcada; o investidor marca
+  // Os aceites opcionais começam desmarcados, inclusive após o preenchimento de demonstração.
+  assert.equal(w.document.querySelector('[data-f="aceite_lgpd"]').checked, true);
   assert.equal(w.document.querySelector('[data-f="autorizou_consulta"]').checked, false);
+  assert.equal(w.document.querySelector('[data-f="autoriza_oportunidades"]').checked, false);
   w.document.querySelector('[data-f="autorizou_consulta"]').click();
   const ids = API.lista().map(r => r.id);
   clicar(w, 'enviar-cadastro');
@@ -140,13 +190,19 @@ async function main() {
   await tick();
 
   // ---------- 4. 100% + Cód. 4 + Cód. 5 · roteado para o Corretor do convite ----------
-  assert.match(w.document.body.textContent, /PARABÉNS ❤️/);
-  assert.match(w.document.body.textContent, /100% CONCLUÍDO/);
-  assert.match(w.document.body.textContent, /Cód\. 5/);
-  assert.deepEqual([...w.document.querySelectorAll('.espera-cadastro button')].map(b => b.dataset.act), ['sair']);
+  assert.equal(w.location.hash, '#/area');
+  assert.equal(w.document.querySelector('.area-trabalho-pessoal'), null);
+  const confirmacao = w.document.querySelector('.mensagem-cadastro .lsm-carta');
+  assert.match(confirmacao.textContent, /PARABÉNS ❤️/);
+  assert.match(confirmacao.textContent, /100% CONCLUÍDO/);
+  assert.match(confirmacao.textContent, /Cód\. 5/);
+  assert.equal(confirmacao.querySelector('[data-act="sair"]'), null);
+  mensagemBotao(w, 'Continuar para a área de trabalho');
+  assert.ok(w.document.querySelector('.area-trabalho-pessoal .area-hero'));
+  assert.equal(w.document.getElementById('modal').hidden, true);
   assert.ok(w.document.querySelector('.um-menu [data-v="acompanhar"]'));
   assert.ok(w.document.querySelector('.um-menu [data-v="mensagens"] .um-num'));
-  assert.equal(w.document.querySelector('.um-menu [data-v="area"]'), null);
+  assert.ok(w.document.querySelector('.um-menu [data-v="area"]'));
   const r = API.lista().find(x => !ids.includes(x.id));
   assert.ok(r);
   assert.equal(r.responsavel.id, 'CRT-0001', 'indicado por Corretor → fila do Corretor');
@@ -241,7 +297,7 @@ async function main() {
   assert.equal(API.acoes.verificarPrazos().length, API.acoes.verificarPrazos().length, 'sem duplicar alerta');
   assert.equal(API.mensagens().filter(m => m.reg === viaLider.id && m.cod === 'Cód. 20').length, 1);
 
-  // ---------- 6. Crédito: Não + autorização → fila CRD; sem autorização não envia; Sim não abre ----------
+  // ---------- 6. Crédito: com autorização abre a fila. Sem autorização, a análise pode ser solicitada depois. ----------
   const comCred = novoInv({ formas_compra: [D.FINANCIADO], credito_aprovado: 'Não', autorizou_consulta: true });
   const crd = Q.obter(comCred.fin.consultaId);
   assert.equal(crd.tipo, 'CREDITO');
@@ -252,11 +308,27 @@ async function main() {
   assert.equal(API.obter(comCred.id).fin.status, 'aprovado', 'resposta do correspondente devolvida ao investidor');
   assert.equal(API.obter(comCred.id).fin.valor_aprovado, 'R$ 300.000,00');
   assert.ok(msgsDe(comCred.id).includes('Cód. 12'));
-  const semAut = novoInv({ formas_compra: [D.FINANCIADO], credito_aprovado: 'Não', autorizou_consulta: false });
-  assert.ok(semAut.fin && !semAut.fin.consultaId, 'sem autorização, nada vai ao correspondente');
-  assert.equal(API.acoes.banco(semAut.id, 'Banco').ok, false);
+  const pendCredito = novoInv({
+    formas_compra: [D.FINANCIADO],
+    credito_aprovado: 'Não',
+    autorizou_consulta: false,
+    autoriza_oportunidades: false
+  });
+  assert.equal(Q.daOrigem('investidores', pendCredito.id), null, 'nenhum envio antes do opt-in');
+  assert.ok(API.acoes.solicitarAnaliseCredito(pendCredito.id).ok);
+  assert.ok(Q.obter(API.obter(pendCredito.id).fin.consultaId));
+  assert.equal(API.acoes.solicitarAnaliseCredito(pendCredito.id).ok, false, 'pedido único');
+  assert.ok(API.acoes.preferenciaOportunidades(pendCredito.id, true).ok);
+  assert.equal(API.obter(pendCredito.id).d.autoriza_oportunidades, true);
+  assert.ok(API.acoes.preferenciaOportunidades(pendCredito.id, false).ok);
   assert.equal(novoInv({ formas_compra: [D.FINANCIADO], credito_aprovado: 'Sim' }).fin, null, 'crédito aprovado não abre pré-análise');
   assert.equal(API.acoes.banco(comCred.id, 'Banco').ok, false, 'sem pedido duplicado');
+  const semLocal = novoInv({ cidades_compra: [D.QUALQUER_COMPRA], formas_compra: [D.formas[0]], autorizou_consulta: true, autoriza_oportunidades: false });
+  assert.equal(semLocal.d.autorizou_consulta, false, 'compra à vista descarta consentimento de crédito antigo');
+  assert.equal(Q.daOrigem('investidores', semLocal.id), null);
+  assert.ok(API.acoes.iniciarAtendimento(semLocal.id).ok);
+  assert.ok(API.acoes.oportunidade(semLocal.id, { ...imovel('IMV-RECIFE'), cidade: 'Recife – PE' }).ok);
+  assert.equal(msgsDe(semLocal.id).includes('Cód. 16'), false, 'sem alerta de oportunidades por padrão');
 
   // ---------- 7. Captação: imóvel para venda → captador = responsável; ADM pode alocar captador ----------
   const capInv = novoInv({ imovel_para_venda: 'Sim', indicador_codigo: 'LID-0001' });
@@ -269,15 +341,20 @@ async function main() {
   assert.equal(API.captadorDe(API.obter(capInv.id)).id, 'LID-0001');
   assert.equal(API.acoes.agendar(capInv.id, { tipo: 'Casa', endereco: 'Rua fictícia', data: '10/12/2026' }).ok, true);
   assert.equal(API.acoes.captar(capInv.id, 'IMO-001').ok, true);
-  // interesses (Grids 5, 6 e 8 + leilão de bancos)
-  const inter = novoInv({ info_leiloes: 'Sim', leilao_bancos: 'Sim', imovel_outro_corretor: 'Apto no Gonzaga', formas_compra: [D.PARCEIROS],
+  // interesses (Grids 5, 6 e 8)
+  const inter = novoInv({ info_leiloes: 'Sim', imovel_outro_corretor: 'Apto no Gonzaga', formas_compra: [D.PARCEIROS],
     parceria_entendida: true });
-  igual(API.interesses(inter.d).sort(), ['bancos', 'leiloes', 'outro_corretor', 'parceiros']);
+  igual(API.interesses(inter.d).sort(), ['leiloes', 'outro_corretor', 'parceiros']);
   assert.ok(V.etapa(3, { ...inter.d, parceria_entendida: false }).formas_compra, 'parceria exige o Cód. 3');
 
   // ---------- 8. Validações ----------
   assert.ok(V.etapa(1, { ...r.d, cidades_investimento: D.cidades.slice(0, 4) }).cidades_investimento);
-  assert.equal(V.etapa(1, { ...r.d, cidades_investimento: [...D.cidades] }).cidades_investimento, undefined, 'Todas');
+  const opcoesCidades = V.campos(1).find(f => f.id === 'cidades_investimento').opcoes;
+  assert.equal(V.etapa(1, { ...r.d, cidades_investimento: [...D.cidades] }).cidades_investimento, undefined, 'Todas antes e depois das opções especiais');
+  assert.equal(V.etapa(1, { ...r.d,
+    cidades_investimento: [D.cidades[0], 'Qualquer cidade aonde leilão seja lucrativo.', 'Outras'],
+    cidades_outra: 'Recife' }).cidades_investimento, undefined, 'opções especiais da Etapa 2');
+  assert.equal(V.campos(2).some(f => f.id === 'leilao_bancos'), false, 'campo removido da Busca');
   assert.ok(V.etapa(2, { ...r.d, cidades_compra: [] }).cidades_compra);
   assert.ok(V.etapa(0, { ...r.d, data_nascimento: '01/01/2015' }).data_nascimento, 'menor de 18');
   igual(V.etapa(D.OPCIONAL, { bancarios_opcao: 'pular' }), {}, 'bancários pulados não validam');
@@ -286,7 +363,8 @@ async function main() {
   // ---------- 9. Acompanhamento / Minha área / Meus dados ----------
   w.LS.ir('area');
   await tick();
-  assert.ok(w.document.querySelector('.espera-cadastro'), 'a URL da área respeita o status Novo');
+  assert.ok(w.document.querySelector('.area-trabalho-pessoal'), 'a área abre já com o status Novo');
+  assert.equal(w.document.getElementById('modal').hidden, true, 'a confirmação não se repete');
   w.LS.ir('acompanhar');
   await tick();
   assert.match(w.document.body.textContent, /100% preenchido/);
@@ -315,10 +393,10 @@ async function main() {
     clicar(w, 'avancar');
     await tick();
   }
-  modalBotao(w, 'QUERO PREENCHER AGORA');
+  assert.match(w.document.querySelector('.mensagem-cadastro').textContent, /informar seus dados bancários depois, quando for necessário/);
+  mensagemBotao(w, 'Quero preencher agora');
   await tick();
   assert.match(w.location.hash, /bancarios/);
-  assert.match(w.document.body.textContent, /informar seus dados bancários depois, quando for necessário/);
   assert.match(w.document.body.textContent, /Proteção dos seus dados bancários \(LGPD\)/);
   assert.doesNotMatch(w.document.body.textContent, /salvos e mascarados/);
   clicar(w, 'avancar');
@@ -332,6 +410,7 @@ async function main() {
   clicar(w, 'enviar-cadastro');
   clicar(w, 'mbotao');
   await tick();
+  mensagemBotao(w, 'Continuar para a área de trabalho');
   const comBanco = API.lista().find(x => !ids2.includes(x.id));
   assert.ok(comBanco.d.conta && comBanco.d.pix);
   assert.equal(comBanco.d.cpf_cnpj_favorecido, comBanco.d.cpf);
@@ -492,12 +571,16 @@ async function main() {
   const mig = pagina('app/dashboard/investidores/index.html', {
     antes: m => {
       m.localStorage.setItem('ls-investidores-v1:cadastros', JSON.stringify([legado]));
-      m.localStorage.setItem('ls-investidores-v1:rascunhos', JSON.stringify({ 'x@example.invalid': { d: { tipos: ['Casa'], cidades: [] }, etapa: 3 } }));
+      m.localStorage.setItem('ls-investidores-v1:rascunhos', JSON.stringify({
+        'x@example.invalid': { d: { tipos: ['Casa'], cidades: [] }, etapa: 3 },
+        'todas@example.invalid': { d: { cidades_investimento: [...opcoesCidades] }, etapa: 2, v: 3 }
+      }));
     }
   });
   await tick();
   const M = mig.window.ApiInvestidores,
     lg = M.obter('INV-0090');
+  igual(M.st.ler('rascunhos', {})['todas@example.invalid'].d.cidades_investimento, D.cidades);
   if (lg) {
     igual(lg.d.tipos_imovel, ['Casa']);
     igual(lg.d.cidades_compra, ['Santos – SP']);

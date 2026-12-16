@@ -3,6 +3,10 @@
   gap: 30px;
 }
 
+.area-trabalho-pessoal {
+  width: 100%;
+}
+
 .area-hero {
   padding: clamp(28px, 4vw, 56px);
   border-radius: var(--ls-raio-g);
