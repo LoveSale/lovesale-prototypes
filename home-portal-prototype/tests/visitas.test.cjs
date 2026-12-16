@@ -201,12 +201,14 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.equal((c02.match(/data-act="visitas-links"/g) || []).length, 1);
 });
 
-test('ADM: setor Visitas de Imóveis reaproveita a mesma lista de links', t => {
+test('ADM: setor Visitas de Imóveis mostra só o módulo e os testes', t => {
   const adm = path.resolve(DIR, '../../../dashboard-adm');
-  const htmladm = fs.readFileSync(path.join(adm, 'index.html'), 'utf8');
-  assert.match(htmladm, /app\/dashboard\/visitas\/dados\.js/, 'ADM carrega a fonte dos links');
   const js = fs.readFileSync(path.join(adm, 'modulos-adm.js'), 'utf8');
-  assert.match(js, /FluxoDados\?\.LINKS/, 'setor usa FluxoDados.LINKS, sem duplicar a lista');
+  const setor = js.match(/'visitas-de-imoveis': \[([\s\S]*?)\n    \]/)?.[1] || '';
+  assert.match(setor, /app\/dashboard\/visitas\/index\.html/, 'link do módulo');
+  assert.match(setor, /testes\/index\.html\?m=visitas/, 'link dos testes');
+  assert.equal((setor.match(/href:/g) || []).length, 2, 'somente dois links no setor');
+  assert.doesNotMatch(setor, /#\/corretor|#\/visita|#\/detalhes|#\/proprietario/, 'sem atalhos internos no setor');
 });
 
 test('botão Links abre modal com atalhos e descrição curta', t => {
