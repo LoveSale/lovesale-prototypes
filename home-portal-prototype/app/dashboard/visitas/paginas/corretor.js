@@ -14,26 +14,27 @@
 
   P.grid = function grid() {
     const a = window.FluxoApp;
+    const pode = a.perfil === "corretor";
     const linhas = API.lista().map(r => {
-      const pode = a.perfil === "corretor";
-      const motivo = pode ? "" : "Somente o corretor captador opera a visita (Regra 1).";
-      const acoes = [
+      // Se não pode operar, não vê: a coluna Ações não é desenhada.
+      const acoes = pode ? [
         ADM.gbGrade({ ico: "📂", txt: "Abrir", act: "fluxo-abrir-visita", id: r.id, prim: true }),
-        ADM.gbGrade({ ico: "✅", txt: "Confirmar", act: "fluxo-confirmar", id: r.id, motivo, feito: r.status >= 2 }),
-        ADM.gbGrade({ ico: "🏠", txt: "Autorizar", act: "fluxo-autorizar", id: r.id, motivo, feito: r.status >= 4 }),
-        ADM.gbGrade({ ico: "💳", txt: "Análise", act: "fluxo-credito", id: r.id, motivo, feito: !!r.analiseCredito }),
-        ADM.gbGrade({ ico: "📍", txt: "Maps", act: "fluxo-modal-maps", id: r.id, motivo, feito: !!r.maps }),
-        ADM.gbGrade({ ico: "💬", txt: "Quero falar", act: "fluxo-modal-falar", id: r.id, motivo })
-      ].join("");
+        ADM.gbGrade({ ico: "✅", txt: "Confirmar", act: "fluxo-confirmar", id: r.id, feito: r.status >= 2 }),
+        ADM.gbGrade({ ico: "🏠", txt: "Autorizar", act: "fluxo-autorizar", id: r.id, feito: r.status >= 4 }),
+        ADM.gbGrade({ ico: "💳", txt: "Análise", act: "fluxo-credito", id: r.id, feito: !!r.analiseCredito }),
+        ADM.gbGrade({ ico: "📍", txt: "Maps", act: "fluxo-modal-maps", id: r.id, feito: !!r.maps }),
+        ADM.gbGrade({ ico: "💬", txt: "Quero falar", act: "fluxo-modal-falar", id: r.id })
+      ].join("") : "";
+      const st = FD.status(r.status);
       return `<tr>${ADM.codNome({ cod: r.id, nome: r.comprador, detalhe: r.imovel })}
         ${UI.cel(r.dia)}${UI.cel(r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
-        <td class="acoes">${acoes}</td></tr>`;
+        ${pode ? `<td class="acoes">${acoes}</td>` : `<td>${UI.selo(st.nome, st.cor.replace(/^s-/, ""))}</td>`}</tr>`;
     });
     return comum().topo("ADM · Grid P2 · Pedidos de visita") + comum().barra() + `<main class="conteudo">${ADM.grade({
       titulo: "GRID P2 · Pedidos de visita",
       desc: `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. O proprietário só recebe o pedido após a autorização do captador.`,
       gpadT: "PEDIDOS DE VISITA · " + FD.GRIDS.P2.para,
-      colunas: ["Visita", "Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Ações"],
+      colunas: ["Visita", "Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito"].concat(pode ? ["Ações"] : ["Status"]),
       linhas
     })}</main>`;
   };
@@ -98,15 +99,12 @@
       </div></div>` : "";
 
     return comum().topo("C02 · Tela de visitação do corretor", undefined, true) + comum().barra() + `<main class="conteudo">
-      <div class="fc-comparacao visitas-colunas">
-        <div class="card visitas-acoes">
-          <div class="sec-t">VISITAÇÃO · CORRETOR</div>
-          ${botoes}
-        </div>
+      <div class="fc-comparacao visitas-colunas${pode ? "" : " somente-leitura"}">
+        ${pode ? `<div class="card visitas-acoes"><div class="sec-t">VISITAÇÃO · CORRETOR</div>${botoes}</div>` : ""}
         <div>
           <div class="card">
             <div class="form-top"><h2>🏠 VISITAÇÃO · ÁREA DE SERVIÇO DO CORRETOR</h2></div>
-            <p class="mp">Cadastro de visitação enviado pelo comprador · operar pelos botões da esquerda</p>
+            <p class="mp">${pode ? "Cadastro de visitação enviado pelo comprador · operar pelos botões da esquerda" : "Somente o corretor captador opera esta visita. Acompanhe o status e os dados abaixo."}</p>
             <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b> · atualiza sozinho a cada passo do fluxo</div>
             <div class="ficha">
               <div class="card">
@@ -129,11 +127,10 @@
                 ${campo("observacao")}
               </div>
             </div>
-            <div class="rodape tut-bts">
+            ${pode ? `<div class="rodape tut-bts">
               <button type="button" class="btn contorno" data-act="fluxo-voltar">◀ VOLTAR</button>
-              <button type="button" class="btn azul" data-act="${pode ? "fluxo-enviar-comprador" : "g-bloq"}"
-                data-acao="fluxo-enviar-comprador" data-id="${esc(r.id)}" data-motivo="${esc(motivo)}">📨 ENVIAR PARA COMPRADOR</button>
-            </div>
+              <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}">📨 ENVIAR PARA COMPRADOR</button>
+            </div>` : ""}
           </div>
           ${recusa}${relatorio}
           <div class="card"><div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul></div>

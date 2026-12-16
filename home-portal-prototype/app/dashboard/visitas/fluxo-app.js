@@ -142,6 +142,8 @@
 
   function executar(nome, id, extra) {
     if (ACOES_CORRETOR.includes(nome) && !podeOperar()) return semPermissao();
+    if ((nome === "sim" || nome === "nao") && perfil !== "proprietario")
+      return LS.toast("Somente o proprietário responde ao pedido de visita.");
     const fn = API.acoes[nome];
     if (!fn) return LS.toast("Ação não encontrada: " + nome);
     const ret = fn(id, extra);

@@ -26,6 +26,11 @@
   font-weight: var(--ls-peso-medio);
 }
 
+/* Quem não opera (ADM/líder) vê só o status: sem coluna de botões. */
+.fc-comparacao.visitas-colunas.somente-leitura {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @media (max-width: 640px) {
   .fc-comparacao.visitas-colunas {
     grid-template-columns: minmax(0, 1fr);

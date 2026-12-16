@@ -155,7 +155,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   }
   // A tela do corretor mostra os 11 botões com a descrição do fluxo v9.
   const c02 = abrir('visita/V-0005', 'corretor');
-  assert.equal((c02.match(/data-acao="fluxo-/g) || []).length, 12, '11 botões de operação + ENVIAR PARA COMPRADOR');
+  assert.equal((c02.match(/data-acao="fluxo-/g) || []).length, 11, '11 botões de operação');
   assert.match(c02, /class="fc-comparacao visitas-colunas"/, 'coluna esquerda mais curta');
   assert.match(c02, /<button[^>]*class="btn visitas-acao[^"]*"[^>]*><span>[^<]+<\/span><small>[^<]+<\/small><\/button>/, 'descrição dentro do botão');
   assert.match(c02, /dia e hora da visita/, 'resumo curto do PDF');
@@ -209,8 +209,15 @@ test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
     const html = abrir('visita/V-0005', perfil);
     assert.match(html, /inp-trav/, perfil + ': campos em só leitura');
     assert.doesNotMatch(html, /class="inp"/, perfil + ': nenhum campo editável');
-    assert.ok(html.includes('data-act="g-bloq" data-acao="fluxo-enviar-comprador"'), perfil + ': envio bloqueado');
+    assert.doesNotMatch(html, /data-act="g-bloq"|data-act="fluxo-(confirmar|autorizar|credito|modal-|enviar-comprador)/, perfil + ': nenhum botão de ação');
+    assert.match(html, /STATUS DA VISITA/, perfil + ': vê só o status');
+    assert.match(html, /somente-leitura/, perfil + ': coluna de ações removida');
   }
+  const gridAdm = abrir('corretor', 'adm');
+  assert.doesNotMatch(gridAdm, /data-act="fluxo-/, 'ADM não vê botões de ação no grid');
+  assert.match(gridAdm, /Status<\/th>/, 'ADM vê a coluna Status');
+  assert.match(gridAdm, /class="selo s-/, 'status por selo no grid');
+  assert.match(abrir('corretor', 'corretor'), /class="acoes"/, 'corretor vê as ações no grid');
   assert.doesNotMatch(abrir('pedido', 'adm'), /data-forma="pedido"/, 'ADM não abre o C01');
 });
 

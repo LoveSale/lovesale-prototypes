@@ -23,7 +23,8 @@
     return "";
   }
 
-  const podeResponder = r => [2, 3, 4].includes(r.status);
+  // Só o proprietário vê SIM/NÃO — e só enquanto o pedido aguarda a resposta.
+  const podeResponder = r => window.FluxoApp.perfil === "proprietario" && [2, 3, 4].includes(r.status);
 
   const botoesResposta = id =>
     `<button type="button" class="btn verde" data-act="fluxo-resposta" data-id="${esc(id)}" data-v="sim">SIM</button>
