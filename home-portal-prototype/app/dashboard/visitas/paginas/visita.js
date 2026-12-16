@@ -30,7 +30,7 @@
   const cartoes = (r, perfil) => {
     const a = window.FluxoApp;
     if (perfil === "corretor") {
-      const html = FD.BOTOES_CORRETOR.map(b => {
+      const html = FD.BOTOES_CORRETOR.filter(b => b.acao !== "falar").map(b => {
         const act = MODAIS.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
         const bloq = motivoEtapa(b, r);
         return `<button type="button" class="btn visitas-acao w100 ${b.acao === "confirmar" ? "azul" : "contorno"}"
@@ -110,7 +110,11 @@
           ${r.recusaMotivo ? `<div class="card"><div class="sec-t">RECUSA DO PROPRIETÁRIO · GRID 2-N</div><p class="mp">${esc(r.recusaMotivo)}</p></div>` : ""}
           ${r.status >= 5 && r.aprovadoProprietario ? `<div class="card"><div class="form-top"><h2>✅ VISITA APROVADA PELO PROPRIETÁRIO</h2></div>
             <p class="mp">Dia: <strong>${esc(r.dia)}</strong> · Hora: <strong>${esc(r.hora)}</strong></p>
-            <p class="mp">O corretor captador deve apertar CONFIRMADO na área de serviço.</p></div>` : ""}
+            <p class="mp">${perfil === "corretor"
+              ? "A visita foi aprovada: use CONFIRMADO na área de serviço para fechar o agendamento."
+              : perfil === "proprietario"
+                ? "Sua aprovação foi registrada e enviada ao corretor captador."
+                : "Sua visita foi aprovada pelo proprietário. Aguarde a confirmação final do corretor."}</p></div>` : ""}
           <div class="card"><div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul></div>
         </div>
       </div>

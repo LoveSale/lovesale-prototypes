@@ -85,10 +85,15 @@
       };
     }
     if (tipo === "falar") {
+      const falar = nome => () => LS.toast("WhatsApp simulado com " + nome + " aberto.");
       return {
         titulo: "💬 QUERO FALAR",
-        corpo: `<p class="mp">WhatsApp de ${esc(dados.comprador)} ou do vendedor ${esc(FD.IMOVEL.proprietario)} (simulado).</p>`,
-        botoes: [{ txt: "Fechar", cls: "contorno" }, { txt: "Abrir WhatsApp", cls: "verde", fn: () => LS.toast("WhatsApp simulado aberto.") }]
+        corpo: `<p class="mp">Escolha com quem falar sobre a visita ${esc(id)}:</p>`,
+        botoes: [
+          { txt: "Fechar", cls: "contorno" },
+          { txt: "Falar com o corretor", cls: "verde", fn: falar(FD.IMOVEL.corretor) },
+          { txt: "Falar com o vendedor", cls: "contorno", fn: falar(FD.IMOVEL.proprietario) }
+        ]
       };
     }
     if (tipo === "similares") {

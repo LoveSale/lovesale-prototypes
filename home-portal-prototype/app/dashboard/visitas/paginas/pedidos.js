@@ -9,14 +9,17 @@
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
 
-  const acoesDe = (r, pode) => {
+  const acoesDe = (r, pode, comprador) => {
+    // O comprador tem dois botões próprios; HTML direto evita o agrupamento
+    // automático do kit, que esconderia QUERO FALAR dentro do "+".
+    if (comprador) return `<button type="button" class="gb prim" data-act="fluxo-abrir-visita" data-id="${esc(r.id)}">📂 Abrir</button>
+      <button type="button" class="gb" data-act="fluxo-modal-falar" data-id="${esc(r.id)}">💬 Falar</button>`;
     const botoes = [ADM.gbGrade({ ico: "📂", txt: "Abrir", act: "fluxo-abrir-visita", id: r.id, prim: true })];
     if (pode) botoes.push(
       ADM.gbGrade({ ico: "✅", txt: "Confirmar", act: "fluxo-confirmar", id: r.id, feito: r.status >= 2 }),
       ADM.gbGrade({ ico: "🏠", txt: "Autorizar", act: "fluxo-autorizar", id: r.id, feito: r.status >= 4 }),
       ADM.gbGrade({ ico: "💳", txt: "Análise", act: "fluxo-credito", id: r.id, feito: !!r.analiseCredito }),
-      ADM.gbGrade({ ico: "📍", txt: "Maps", act: "fluxo-modal-maps", id: r.id, feito: !!r.maps }),
-      ADM.gbGrade({ ico: "💬", txt: "Quero falar", act: "fluxo-modal-falar", id: r.id })
+      ADM.gbGrade({ ico: "📍", txt: "Maps", act: "fluxo-modal-maps", id: r.id, feito: !!r.maps })
     );
     return botoes.join("");
   };
@@ -35,9 +38,9 @@
       return `<tr>${ADM.codNome({ cod: r.id, nome: r.comprador, detalhe: r.imovel })}
         ${UI.cel(r.dia)}${UI.cel(r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
         <td>${UI.selo(st.nome, st.cor.replace(/^s-/, ""))}</td>
-        <td class="acoes">${acoesDe(r, pode)}</td></tr>`;
+        <td class="acoes">${acoesDe(r, pode, perfil === "comprador")}</td></tr>`;
     });
-    return comum.topo("Grid P2 · Pedidos de visita") + comum.barra() + `<main class="conteudo">${ADM.grade({
+    return comum.topo("Grid P2 · Pedidos de visita") + comum.barra() + `<main class="conteudo visitas-grid${perfil === "comprador" ? " visitas-grid-comprador" : ""}">${ADM.grade({
       titulo: perfil === "comprador" ? "MEUS PEDIDOS DE VISITA" : "GRID P2 · Pedidos de visita",
       desc: perfil === "comprador"
         ? "Seus pedidos de visita. Abra para ver os detalhes e acompanhe o status."
@@ -45,6 +48,9 @@
       gpadT: perfil === "comprador" ? "MEUS PEDIDOS · " + comprador : "PEDIDOS DE VISITA · " + FD.GRIDS.P2.para,
       colunas: ["Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Status", "Ações"],
       linhas
-    })}</main>`;
+    })}${perfil === "comprador" ? `<div class="card"><div class="sec-t">PRECISANDO CONVERSAR?</div>
+      <p class="mp">Fale com o corretor captador ou com o vendedor sobre sua visita.</p>
+      <div class="rodape tut-bts"><button type="button" class="btn contorno" data-act="fluxo-modal-falar" data-id="${esc(pedidos[0]?.id || "")}">💬 QUERO FALAR</button></div>
+    </div>` : ""}</main>`;
   };
 })();

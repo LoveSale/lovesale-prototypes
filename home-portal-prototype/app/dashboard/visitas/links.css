@@ -23,3 +23,8 @@
   color: var(--ls-texto);
   cursor: pointer;
 }
+
+/* No grid do comprador, Abrir + QUERO FALAR precisam caber sem virar "+". */
+.visitas-grid-comprador .gadv td.acoes,
+.visitas-grid-comprador .gadv th.acoes { min-width: 230px; }
+.visitas-grid-comprador .gadv td.acoes .g-acoes { column-gap: 6px; }

@@ -186,7 +186,8 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   }
   // A tela do corretor mostra os 11 botões com a descrição do fluxo v9.
   const c02 = abrir('visita/V-0005', 'corretor');
-  assert.equal((c02.match(/data-acao="fluxo-/g) || []).length, 11, '11 botões de operação');
+  assert.equal((c02.match(/data-acao="fluxo-/g) || []).length, 10, 'corretor opera 10 botões (sem QUERO FALAR, que é do comprador)');
+  assert.doesNotMatch(c02, /QUERO FALAR/, 'captador não abre WhatsApp com ele mesmo');
   assert.match(c02, /class="fc-comparacao visitas-colunas"/, 'coluna esquerda mais curta');
   assert.match(c02, /<button[^>]*class="btn visitas-acao[^"]*"[^>]*><span>[^<]+<\/span><small>[^<]+<\/small><\/button>/, 'descrição dentro do botão');
   assert.match(c02, /dia e hora da visita/, 'resumo curto do PDF');
@@ -258,6 +259,21 @@ test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
   }
   assert.match(abrir('corretor', 'corretor'), /class="acoes"/, 'corretor vê as ações no grid');
   assert.match(abrir('corretor', 'adm'), /data-act="fluxo-abrir-visita"/, 'ADM acompanha o grid com acesso de leitura');
+});
+
+test('repositório expira após 2 horas e recarrega o SEED na mesma rotina', t => {
+  const { w } = modulo(t);
+  const R = w.RepoPedidos;
+  const k = R.CHAVE_ACESSO;
+  // Marca antiga: deve apagar e gravar SEED + marca nova juntos.
+  w.localStorage.setItem(k, String(Date.now() - R.VALIDADE_MS - 1000));
+  assert.equal(R.expirarSeAntigo(), true);
+  assert.equal(R.listar().length, w.FluxoDados.SEED.length, 'SEED recarregado');
+  assert.ok(Date.now() - Number(w.localStorage.getItem(k)) < 5000, 'marca nova gravada');
+  // Marca recente: não apaga nada.
+  const id = R.listar()[0].id;
+  assert.equal(R.expirarSeAntigo(), false);
+  assert.ok(R.listar().some(r => r.id === id), 'pedidos preservados');
 });
 
 test('repositório: criar, salvar e restaurar pedidos no localStorage', t => {

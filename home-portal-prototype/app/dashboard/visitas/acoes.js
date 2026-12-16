@@ -157,7 +157,10 @@
 
   ["maps", "recusado", "resultado", "falar", "similares"].forEach(tipo => {
     LS.acao("fluxo-modal-" + tipo, el => {
-      if (!podeOperar()) return semPermissao();
+      // QUERO FALAR é ação do comprador, não do captador (evita WhatsApp consigo).
+      if (tipo === "falar") {
+        if (A.perfil !== "comprador") return LS.toast("Somente o comprador usa QUERO FALAR.");
+      } else if (!podeOperar()) return semPermissao();
       const cfg = FT.modal(tipo, el.dataset.id || "");
       if (cfg) LS.modal({ titulo: cfg.titulo, corpo: cfg.corpo, botoes: cfg.botoes, classe: cfg.classe || "" });
     });

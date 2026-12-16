@@ -1,20 +1,22 @@
 /* Love Sale · Visita ao Imóvel — repositório de pedidos sobre localStorage.
-   Encapsula criar/salvar/listar/achar/restaurar e mantém abas diferentes
-   sincronizadas (quando uma aba grava, as outras redesenham a tela).
-   Usa o mesmo armazenamento de ApiVisitas (LS.criarApi), não cria outro. */
+   Encapsula criar/salvar/listar/achar/restaurar, mantém abas sincronizadas e
+   controla a expiração do storage (2 h) junto com a recarga do SEED. */
 (() => {
   "use strict";
 
   const LS = window.LS;
   const API = window.ApiVisitas;
+  const FD = window.FluxoDados;
   const NS = "ls-visitas-v1:";
   const CHAVE = NS + "cadastros";
+  const CHAVE_ACESSO = NS + "acesso-em";
+  const VALIDADE_MS = 2 * 60 * 60 * 1000;
 
   const listar = () => API.lista();
   const achar = id => API.achar(id);
   const mensagens = () => API.mensagens();
 
-  // Criação passa pela regra de negócio (validação, duplicado, status 01, V02).
+  // Criação passa pela regra de negócio (data futura, status 01, V02).
   const criar = dados => API.acoes.pedido(dados);
 
   // Atualização genérica: quem muda é o chamador; o histórico é gravado por api.js.
@@ -25,20 +27,46 @@
     return lista;
   };
 
+  // Apaga todas as chaves do módulo, inclusive a marca de acesso.
+  function reiniciar() {
+    Object.keys(localStorage)
+      .filter(k => k.startsWith(NS))
+      .forEach(k => localStorage.removeItem(k));
+  }
+
+  // Grava o SEED e a marca de acesso na MESMA rotina — nunca fica sem dados.
+  function recarregarSeed() {
+    localStorage.setItem(CHAVE, JSON.stringify(FD.SEED));
+    localStorage.setItem(CHAVE_ACESSO, String(Date.now()));
+    return listar();
+  }
+
+  // Expiração: sem marca válida, apaga e recarrega o SEED juntos.
+  function expirarSeAntigo() {
+    const marca = Number(localStorage.getItem(CHAVE_ACESSO));
+    if (Number.isFinite(marca) && marca > 0 && Date.now() - marca < VALIDADE_MS) return false;
+    reiniciar();
+    recarregarSeed();
+    return true;
+  }
+
   // Volta aos pedidos de exemplo (útil para testar o fluxo do começo).
   const restaurar = () => {
-    Object.keys(localStorage).filter(k => k.startsWith(NS)).forEach(k => localStorage.removeItem(k));
-    LS.render();
-    return listar();
+    reiniciar();
+    return recarregarSeed();
   };
 
-  // Abas com perfis diferentes (site/ADM/proprietário) veem as mudanças em tempo real.
+  // Abas com perfis diferentes (site/ADM/proprietário) veem mudanças em tempo real.
   window.addEventListener("storage", ev => {
     if (!ev.key || !ev.key.startsWith(NS)) return;
     LS.render();
   });
 
   window.RepoPedidos = {
-    NS, CHAVE, listar, achar, criar, salvar, salvarLista, mensagens, restaurar
+    NS, CHAVE, CHAVE_ACESSO, VALIDADE_MS,
+    listar, achar, criar, salvar, salvarLista, mensagens,
+    reiniciar, recarregarSeed, expirarSeAntigo, restaurar
   };
+
+  expirarSeAntigo();
 })();
