@@ -12,16 +12,18 @@
   const FD = window.FluxoDados;
   const V = window.ValidacaoVisitas;
 
+  // C01 começa em branco: dia/hora, motivo, crédito e "vender antes" são
+  // escolhas do comprador. Os textos de exemplo vivem só no SEED e nas mensagens.
   const formState = {
     perfil: "Comprador",
     dia: "",
     hora: "",
     pessoas: "",
     acompanhantes: "",
-    motivo: "Ver para comprar",
-    credito: "Não, estou precisando fazer uma análise de crédito rápida",
-    venderAntes: "Não",
-    maps: "Não",
+    motivo: "",
+    credito: "",
+    venderAntes: "",
+    maps: "",
     observacao: "",
     termo2: false,
     motivoRecusa: "Dia ocupado",

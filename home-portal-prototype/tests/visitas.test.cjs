@@ -40,6 +40,19 @@ test('app.js segue LS.app: render(rota), tela() e título da página', t => {
   assert.deepEqual(w.LS.app.tela().id, 'pedido');
   assert.equal(w.document.title, 'Love Sale · C01 · Pedido de visita');
 
+  // C01 é formulário em branco: as escolhas de motivo/crédito não vêm pré-marcadas.
+  for (const id of ['dia', 'hora', 'pessoas', 'motivo', 'credito', 'venderAntes']) {
+    assert.ok(w.LS.vazio(w.FluxoApp.formState[id]), id + ' começa vazio');
+  }
+  assert.deepEqual({ ...w.ValidacaoVisitas.validar(w.FluxoApp.formState) }, {
+    dia: 'Preencha este campo.',
+    hora: 'Escolha uma opção.',
+    pessoas: 'Preencha este campo.',
+    motivo: 'Escolha uma opção.',
+    credito: 'Escolha uma opção.',
+    venderAntes: 'Escolha uma opção.',
+  });
+
   const visita = abrir('visita/V-0005', 'corretor');
   assert.match(visita, /ÁREA DE SERVIÇO DO CORRETOR/);
   assert.deepEqual({ ...w.LS.app.tela() }, { id: 'visita', nome: 'C02 · Tela de visitação do corretor' });
