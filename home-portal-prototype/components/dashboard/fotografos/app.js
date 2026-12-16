@@ -644,30 +644,22 @@
       LS.toast('Os dados mudaram. Confira e aceite o contrato de novo antes de enviar.');
       return;
     }
-    LS.confirmar({
-      titulo: 'Enviar cadastro',
-      texto: 'Enviar o cadastro e o contrato aceito para a análise da equipe Love Sale? Depois do envio, você só altera o que a equipe pedir.',
-      sim: 'Enviar cadastro',
-      cls: 'verm',
-      fn: () => {
-        const { id, erro } = A.enviarCadastro(R.d);
-        if (erro) {
-          LS.toast(erro);
-          return false;
-        }
-        const s = sessao();
-        s.reg = id;
-        gravarSessao(s);
-        API.marcarLidas(m => m.cod === 'LS-0307' && m.reg === id);
-        R = novoR();
-        salvarR();
-        const registro = meu();
-        UI.abrirAreaCadastro({
-          nome: registro.d.nome_completo,
-          codigo: id,
-          avisoTexto: 'A equipe Love Sale retornará em até 48 horas. ' + analiseCadastro
-        });
-      }
+    const { id, erro } = A.enviarCadastro(R.d);
+    if (erro) {
+      LS.toast(erro);
+      return;
+    }
+    const s = sessao();
+    s.reg = id;
+    gravarSessao(s);
+    API.marcarLidas(m => m.cod === 'LS-0307' && m.reg === id);
+    R = novoR();
+    salvarR();
+    const registro = meu();
+    UI.abrirAreaCadastro({
+      nome: registro.d.nome_completo,
+      codigo: id,
+      avisoTexto: 'A equipe Love Sale retornará em até 48 horas. ' + analiseCadastro
     });
   });
   LS.acao('cf-etapa', el => {

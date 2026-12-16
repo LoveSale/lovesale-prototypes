@@ -87,6 +87,8 @@
 .rot {
   font-size: var(--ls-fonte-compacta);
   font-weight: var(--ls-peso-medio);
+  /* O asterisco obrigatório fica sempre na mesma linha do rótulo, sem sobrar sozinho embaixo. */
+  letter-spacing: -0.015em;
 }
 .ast {
   color: var(--ls-vermelho-texto);

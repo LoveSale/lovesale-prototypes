@@ -64,6 +64,13 @@
       dependeDe: ['correspondentes'],
       integraCom: ['lideres'],
       conviteDaRede: true
+    },
+    {
+      codigo: 'administradoras',
+      nome: 'Administradoras de Imóveis',
+      sigla: 'ADMI',
+      ns: 'ls-administradoras-v1',
+      scripts: ['campos', 'documentos-exemplo']
     }
   ].map(item => Object.freeze({
     ...item,

@@ -1665,6 +1665,7 @@
     .cor-cadastros,
     .fot-cadastros,
     .crt-cadastros,
+    .admi-cadastros,
     .lid-cadastros,
     .inv-grid,
     .loc-grid,
@@ -1678,6 +1679,7 @@
     .cor-cadastros,
     .fot-cadastros,
     .crt-cadastros,
+    .admi-cadastros,
     .lid-cadastros,
     .inv-grid,
     .loc-grid
@@ -1790,6 +1792,22 @@
 .crt-cadastros .gadv th:nth-child(6) {
   width: 16.2%;
 }
+/* 1 Administradora · 2 CRECI e responsável · 3 Atuação · 4 Perfil e registros · 5 Status · 6 Ações */
+.admi-cadastros .gadv th:nth-child(1) {
+  width: 26%;
+}
+.admi-cadastros .gadv th:nth-child(2) {
+  width: 21%;
+}
+.admi-cadastros .gadv th:nth-child(3) {
+  width: 18%;
+}
+.admi-cadastros .gadv th:nth-child(4) {
+  width: 18%;
+}
+.admi-cadastros .gadv th:nth-child(5) {
+  width: 17%;
+}
 /* 1 Líder · 2 CRECI · 3 Especialidades · 4 Equipe · 5 Nível · 6 Status · 7 Ações */
 .lid-cadastros .gadv th:nth-child(1) {
   width: 29%;
@@ -1815,6 +1833,7 @@
     .cor-cadastros,
     .fot-cadastros,
     .crt-cadastros,
+    .admi-cadastros,
     .lid-cadastros,
     .inv-grid,
     .loc-grid,
@@ -1954,6 +1973,7 @@
       .cor-cadastros,
       .fot-cadastros,
       .crt-cadastros,
+      .admi-cadastros,
       .lid-cadastros,
       .inv-grid
     )
@@ -1984,6 +2004,7 @@
     .cor-cadastros,
     .fot-cadastros,
     .crt-cadastros,
+    .admi-cadastros,
     .lid-cadastros,
     .inv-grid,
     .loc-grid,
@@ -2024,6 +2045,7 @@
       .cor-cadastros,
       .fot-cadastros,
       .crt-cadastros,
+      .admi-cadastros,
       .lid-cadastros,
       .inv-grid,
       .loc-grid,

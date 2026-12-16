@@ -380,7 +380,7 @@ window.CorretoresDados = (() => {
       'disponibilidade',
       'Disponibilidade',
       'Comunicação, disponibilidade e aceite final',
-      'Quando e como você atende. O aceite dos termos libera o FINALIZAR PERFIL.',
+      'Quando e como você atende. O aceite dos termos libera o ENVIAR CADASTRO.',
       [
         sec('DISPONIBILIDADE', 'Diga quantos dias por semana você trabalha.', [
           F('dias_semana', 'Dias de trabalho por semana', 'chips', { opcoes: ['1', '2', '3', '4', '5', '6', '7'], span: 3 }),
@@ -671,7 +671,7 @@ window.CorretoresDados = (() => {
       'Parabéns! Perfil 100% completo',
       ['[nome_corretor], o seu perfil está 100% completo.', 'O gestor analisa os seus documentos em até 24 horas e libera o início dos trabalhos.'],
       'CADASTRO',
-      'FINALIZAR PERFIL'
+      'ENVIAR CADASTRO'
     )
   ];
 

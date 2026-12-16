@@ -110,7 +110,6 @@ async function main() {
   await tick();
   assert.match(w.location.hash, /resumo-basico/);
   click(w, 'cr-enviar-basico');
-  click(w, 'mbotao');
   await tick();
   assert.equal(w.location.hash, '#/area');
   assert.equal(reg().status, 'pendente');
@@ -300,7 +299,6 @@ async function main() {
   assert.ok(reg().d.aceite_termos_rede, '8.8 com aceite dos termos da rede');
   assert.match(reg().hist.map(h => h[1]).join(' '), /Bancários salvo/);
   click(w, 'cr-finalizar');
-  click(w, 'mbotao');
   await tick();
   assert.equal(reg().status, 'completo');
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-26'));

@@ -1427,8 +1427,8 @@
               '<div class="vt-linha">' + UI.navUsuario([{ act: 'vt-exemplo', txt: 'Meu cadastro', on: true }, { act: 'vt-exemplo', txt: 'Mensagens' }]) +
                 UI.menuAcompanhamento({ nome: 'Pessoa de Exemplo', papel: 'Parceiro · EXE-0001', naoLidas: 2, rota: 'acompanhar' }) + '</div>' +
             '</div>' +
-            '<div class="vt-peca"><small>Área de trabalho mínima · LS.ui.areaMinima (a área real é de outra equipe)</small>' +
-              semMain(UI.areaMinima({ usuario: 'Pessoa de Exemplo', cargo: 'Corretor' })) +
+            '<div class="vt-peca"><small>Área de trabalho · LS.ui.areaTrabalho (a área real é de outra equipe)</small>' +
+              semMain(UI.areaTrabalho({ usuario: 'Pessoa de Exemplo', cargo: 'Corretor' })) +
             '</div>' +
             '<div class="vt-peca"><small>Links de convite (?ref=CÓDIGO) · LS.ui.linksConvite · só os módulos que o código pode convidar</small>' +
               UI.linksConvite('LID-0001') +
@@ -1487,7 +1487,7 @@
             '</div>' +
           '</div>',
           "LS.ui.topo({ titulo, trilha, voltar, tutorial })  ·  LS.ui.coracao({ titulo, texto, codigo, depois })  ·  LS.ui.escolha({ opcoes, codigo, fn })  ·  LS.ui.navUsuario(itens)  ·  " +
-          "LS.ui.menuAcompanhamento({ nome, papel, naoLidas, rota })  ·  LS.ui.areaMinima({ usuario, cargo })  ·  LS.ui.linksConvite(codigo)"),
+          "LS.ui.menuAcompanhamento({ nome, papel, naoLidas, rota })  ·  LS.ui.areaTrabalho({ usuario, cargo })  ·  LS.ui.linksConvite(codigo)"),
 
         sec('media-kit', 'Media Kit · imagens, logos, ícones e animações da marca (public/assets/)',
           'Todo arquivo de mídia do portal fica em public/assets/. Use pelo caminho ou por LS.asset(\'arquivo\'), que já resolve o ../ certo. ' +
