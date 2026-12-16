@@ -104,6 +104,20 @@
     if (redesenhar) LS.render();
   });
 
+  // O kit grava o valor, mas o modal é HTML estático: espelhar a seleção nas
+  // chips (Comprador/Líder/Vendedor, gostou/não gostou etc.) após cada clique.
+  document.addEventListener("click", ev => {
+    if (!ev.target.closest?.('#modal [data-act="chip"], #modal [data-act="chip-todas"]')) return;
+    document.querySelectorAll("#modal .chips").forEach(grupo => {
+      const chips = [...grupo.querySelectorAll(".chip[data-f]")];
+      const id = chips[0]?.dataset.f;
+      if (!id) return;
+      const valor = formState[id];
+      const on = Array.isArray(valor) ? valor : [valor];
+      chips.forEach(b => b.classList.toggle("on", on.includes(b.dataset.v)));
+    });
+  });
+
   // ---------- ações ----------
   // Regra 1 (script v2 §9): só o corretor captador opera a visita. A tela já
   // bloqueia os botões para outros perfis; a checagem também vale por ação.
@@ -133,12 +147,22 @@
     const ret = fn(id, extra);
     if (ret.erro) return LS.toast(ret.erro);
     LS.render();
-    if (NOTIFICACAO[nome])
+    if (NOTIFICACAO[nome]) {
+      // A V06 é destinada ao proprietário. No protótipo não há WhatsApp de verdade:
+      // este botão abre a tela dele para responder SIM/NÃO.
+      const verV06 = (nome === "confirmar" || nome === "autorizar") && id
+        ? { txt: "Ver como proprietário", cls: "contorno", fn: () => {
+            perfil = "proprietario";
+            LS.ir("proprietario/" + id);
+          } }
+        : null;
       LS.modal({
         titulo: "✅ " + NOTIFICACAO[nome].titulo,
-        corpo: '<p class="mp">' + LS.esc(NOTIFICACAO[nome].texto) + "</p>",
-        botoes: [{ txt: "OK", cls: "azul" }],
+        corpo: '<p class="mp">' + LS.esc(NOTIFICACAO[nome].texto) + "</p>" +
+          (verV06 ? '<p class="mp">Simulação: no sistema real a V06 chega por WhatsApp. Aqui, abra a tela do proprietário para responder.</p>' : ""),
+        botoes: verV06 ? [{ txt: "OK", cls: "azul" }, verV06] : [{ txt: "OK", cls: "azul" }],
       });
+    }
     else if (nome === "credito") window.FluxoApp.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
     else if (MENSAGEM_DA_ACAO[nome]) window.FluxoApp.mostrarMensagem(MENSAGEM_DA_ACAO[nome], id);
     else LS.toast(ret.aviso);
@@ -266,7 +290,8 @@
       LS.render();
       return;
     }
-    const ret = API.acoes.pedido(formState);
+    // Criação passa pelo repositório (regra de negócio + gravação no localStorage).
+    const ret = window.RepoPedidos.criar(formState);
     if (ret.erro) return LS.toast(ret.erro);
     ultimaVisitaId = ret.id;
     visitaAtual = ret.id;

@@ -131,7 +131,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   const { html, abrir, w } = modulo(t);
   assert.doesNotMatch(html, /suporte\.css/, 'não carrega o CSS do módulo Suporte');
   assert.doesNotMatch(html, /components\/dashboard\/visitas|lib\/api\/visitas|lib\/validation\/visitas|dashboard-adm\/modulos\/visitas/, 'nenhum arquivo do módulo fora da própria pasta');
-  assert.equal((html.match(/<script src="\.\//g) || []).length, 11, '11 scripts do módulo carregados da própria pasta');
+  assert.equal((html.match(/<script src="\.\//g) || []).length, 12, '12 scripts do módulo carregados da própria pasta');
   assert.match(html, /links\.css/, 'CSS local só para posicionar o botão ao lado do Testes');
   const cadastro = abrir('pedido');
   assert.match(cadastro, /class="ficha"/);
@@ -186,6 +186,40 @@ test('Maps: destinatários mudam no modal da C02 e o envio usa essa escolha', t 
   const html = w.document.getElementById('modal').innerHTML;
   assert.match(html, /data-f="envPara"/);
   assert.doesNotMatch(html, /data-f="envComprador"|data-f="envLider"/, 'sem Sim/Não por destinatário');
-  w.document.querySelector('[data-act="chip"][data-f="envPara"][data-v="Líder"]').click();
+  const chip = w.document.querySelector('[data-act="chip"][data-f="envPara"][data-v="Líder"]');
+  chip.click();
   assert.deepEqual([...w.FluxoApp.formState.envPara], ['Líder']);
+  assert.ok(chip.classList.contains('on'), 'chip aparece marcada após o clique');
+});
+
+test('repositório: criar, salvar e restaurar pedidos no localStorage', t => {
+  const { w } = modulo(t);
+  const R = w.RepoPedidos;
+  const antes = R.listar().length;
+  const dados = { dia: '30/12/2026', hora: '10:00', pessoas: '2', motivo: 'Ver para comprar', credito: 'Estou comprando à vista', venderAntes: 'Não' };
+  const criado = R.criar(dados);
+  assert.equal(criado.erro, undefined);
+  assert.equal(R.listar().length, antes + 1);
+  const id = criado.id;
+  assert.equal(R.achar(id).status, 1);
+  assert.ok(w.localStorage.getItem(R.CHAVE), 'pedidos gravados no localStorage');
+  R.salvar(id, r => { r.status = 2; });
+  assert.equal(R.achar(id).status, 2);
+  const novos = R.restaurar();
+  assert.equal(novos.length, antes, 'restaurar volta aos exemplos');
+  assert.equal(R.achar(id), undefined);
+});
+
+test('após autorizar, o captador pode abrir a V06 como proprietário', t => {
+  const { w, abrir } = modulo(t);
+  abrir('visita/V-0003', 'corretor');
+  w.LS.acoes['fluxo-autorizar']({ dataset: { id: 'V-0003' } });
+  const modal = w.document.getElementById('modal').innerHTML;
+  assert.match(modal, /Ver como proprietário/);
+  const botao = [...w.document.querySelectorAll('#modal .mpe button')].find(b => b.textContent.includes('Ver como proprietário'));
+  botao.click();
+  w.LS.render();
+  assert.equal(w.FluxoApp.perfil, 'proprietario');
+  assert.equal(w.location.hash, '#/proprietario/V-0003');
+  assert.match(w.document.getElementById('app').innerHTML, /PEDIDO DE VISITA AO IMÓVEL/);
 });
