@@ -183,6 +183,12 @@
   });
 
   LS.acao("fluxo-ir", (el) => LS.ir(el.dataset.v));
+  // Voltar à página anterior (padrão do home: history.back, como em Lojas).
+  // Sem histórico próprio, cai na Home para não sair do protótipo.
+  LS.acao("fluxo-voltar", () => {
+    if (history.length > 1) history.back();
+    else location.href = LS.raiz + "index.html";
+  });
   LS.acao("fluxo-abrir-visita", (el) => {
     visitaAtual = el.dataset.id;
     LS.ir("visita/" + el.dataset.id);

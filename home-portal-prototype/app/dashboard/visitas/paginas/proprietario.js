@@ -53,7 +53,7 @@
         ${C.html({ id: "motivoRecusa", l: "Motivo (clique em uma opção)", tipo: "chips", opcoes: ["Dia ocupado", "Imóvel em reforma", "Proprietário ausente", "Outro motivo"], req: true }, a.formState)}
         ${C.html({ id: "textoRecusa", l: "19. Favor explicar a recusa (3 linhas)", tipo: "area", linhas: 3, req: true }, a.formState)}
         <div class="rodape">
-          <button type="button" class="btn contorno" data-act="fluxo-ir" data-v="proprietario/${esc(r.id)}">◀ VOLTAR</button>
+          <button type="button" class="btn contorno" data-act="fluxo-voltar">◀ VOLTAR</button>
           <button type="button" class="btn verm" data-act="fluxo-enviar-recusa" data-id="${esc(r.id)}">📨 ENVIAR RECUSA</button>
         </div></form></main>`;
   };

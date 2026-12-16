@@ -20,7 +20,7 @@
       <p class="mp">${esc(im.endereco)} · ${im.quartos} quartos · R$ ${im.preco.toLocaleString("pt-BR")}</p>
       <p class="mp">Horários livres nesse dia: ${im.horarios.map(h => UI.selo(h, "cinza")).join(" ")}</p>
       <div class="rodape">
-        <button type="button" class="btn contorno" data-act="fluxo-ir" data-v="pedido">◀ VOLTAR</button>
+        <button type="button" class="btn contorno" data-act="fluxo-voltar">◀ VOLTAR</button>
         ${comum().queroVisitar("pedido")}
         <button type="button" class="btn contorno" data-act="fluxo-modal" data-v="maps">📍 Ver localização</button>
       </div></div></main>`;
@@ -55,7 +55,7 @@
           </div>
         </div>
         <div class="rodape">
-          <a class="btn contorno" href="${esc(LS.raiz)}index.html">◀ VOLTAR</a>
+          <button type="button" class="btn contorno" data-act="fluxo-voltar">◀ VOLTAR</button>
           <button type="button" class="btn azul" data-act="fluxo-enviar-pedido">📨 ENVIAR PEDIDO</button>
         </div>
       </form></main>`;

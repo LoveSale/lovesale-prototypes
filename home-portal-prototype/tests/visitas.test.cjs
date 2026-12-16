@@ -124,6 +124,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.match(cadastro, /class="ficha"/);
   assert.doesNotMatch(cadastro, /class="duo"/);
   assert.match(cadastro, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PEDIDO');
+  assert.match(cadastro, /data-act="fluxo-voltar"/, 'Voltar usa a página anterior');
   assert.doesNotMatch(cadastro, /topo-voltar/, 'sem Voltar junto ao cabeçalho');
   assert.doesNotMatch(cadastro, /class="aviso"/, 'sem faixa de aviso fora do padrão');
   const arquivos = [];
@@ -146,4 +147,5 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.equal((c02.match(/class="aviso"/g) || []).length, 1, 'único aviso é o STATUS DA VISITA do PDF');
   assert.match(c02, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PARA COMPRADOR');
   assert.doesNotMatch(c02, /topo-voltar/, 'sem Voltar junto ao cabeçalho');
+  assert.doesNotMatch(c02, /<div class="card"><button/, 'botões sem cartão vazio por baixo');
 });

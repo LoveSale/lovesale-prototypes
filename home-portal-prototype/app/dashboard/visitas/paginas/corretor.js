@@ -58,12 +58,14 @@
       if (b.acao === "resultado" && ![8, 10].includes(s)) return "O relatório é liberado depois da visita.";
       return "";
     };
-    const botoes = FD.BOTOES_CORRETOR.map(b => {
+    // Botões diretos (sem .card: o padding do cartão deixava espaço vazio embaixo).
+    // .campos dá o espaçamento vertical padrão do kit entre eles.
+    const botoes = '<div class="campos">' + FD.BOTOES_CORRETOR.map(b => {
       const act = modais.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
       const bloq = motivo || motivoEtapa(b);
-      return `<div class="card"><button type="button" class="btn ${b.acao === "confirmar" ? "azul" : "contorno"} w100"
-          data-act="${bloq ? "g-bloq" : act}" data-acao="${act}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}">${b.icone} ${esc(b.nome)}</button></div>`;
-    }).join("");
+      return `<button type="button" class="btn ${b.acao === "confirmar" ? "azul" : "contorno"} w100"
+          data-act="${bloq ? "g-bloq" : act}" data-acao="${act}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}">${b.icone} ${esc(b.nome)}</button>`;
+    }).join("") + "</div>";
 
     const st = FD.status(r.status);
     if (a.formStateVisitaId !== r.id) {
@@ -121,7 +123,7 @@
               </div>
             </div>
             <div class="rodape">
-              <a class="btn contorno" href="${esc(LS.raiz)}index.html">◀ VOLTAR</a>
+              <button type="button" class="btn contorno" data-act="fluxo-voltar">◀ VOLTAR</button>
               <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}">📨 ENVIAR PARA COMPRADOR</button>
             </div>
           </div>
