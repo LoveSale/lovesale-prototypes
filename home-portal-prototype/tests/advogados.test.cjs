@@ -43,8 +43,6 @@ test('envia o advogado para a área de trabalho após entregar o cadastro básic
   await w.LS.app.preencher();
   clicar('avancar');
   await telaPronta();
-  clicar('mbotao');
-  await telaPronta();
 
   assert.equal(w.location.hash, '#/area');
   const registro = api.obter(api.st.ler('sessao', {}).reg);

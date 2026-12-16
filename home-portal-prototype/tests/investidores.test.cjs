@@ -186,7 +186,6 @@ async function main() {
   w.document.querySelector('[data-f="autorizou_consulta"]').click();
   const ids = API.lista().map(r => r.id);
   clicar(w, 'enviar-cadastro');
-  clicar(w, 'mbotao');
   await tick();
 
   // ---------- 4. 100% + Cód. 4 + Cód. 5 · roteado para o Corretor do convite ----------
@@ -408,7 +407,6 @@ async function main() {
   w.LS.app.preencher();
   const ids2 = API.lista().map(x => x.id);
   clicar(w, 'enviar-cadastro');
-  clicar(w, 'mbotao');
   await tick();
   mensagemBotao(w, 'Continuar para a área de trabalho');
   const comBanco = API.lista().find(x => !ids2.includes(x.id));

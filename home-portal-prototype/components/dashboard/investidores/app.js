@@ -352,8 +352,8 @@
               '<div class="card form"><h2>Confira seus dados</h2><p>Revise os cadastros e confirme as autorizações.</p>' +
               resumo(R.d, true) +
               aceites(D.aceites) +
-              '<div class="rodape"><span class="salvo">Rascunho salvo automaticamente</span><button class="btn verm grande rs-enviar" data-act="enviar-cadastro">ACEITAR E FINALIZAR CADASTRO</button></div>' +
-              UI.guiaResumo({ botao: 'ACEITAR E FINALIZAR CADASTRO' }) +
+              '<div class="rodape"><span class="salvo">Rascunho salvo automaticamente</span><button class="btn verm grande rs-enviar" data-act="enviar-cadastro">ENVIAR CADASTRO</button></div>' +
+              UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
               '</div>'
           )
         )
@@ -520,22 +520,15 @@
       LS.render();
       return;
     }
-    LS.confirmar({
-      titulo: 'Finalizar cadastro',
-      texto: 'Confirme o envio do cadastro fictício. Depois do envio, os dados ficam somente para consulta.',
-      sim: 'Finalizar cadastro',
-      fn: () => {
-        const ret = API.acoes.enviarCadastro(R.d);
-        if (!ret.ok) {
-          LS.toast(ret.erro);
-          return false;
-        }
-        st.gravar('sessao', { email: sessao().email, reg: ret.id });
-        R = novo();
-        salvar();
-        LS.ir('area', () => mostrarConclusao(meu()));
-      }
-    });
+    const ret = API.acoes.enviarCadastro(R.d);
+    if (!ret.ok) {
+      LS.toast(ret.erro);
+      return;
+    }
+    st.gravar('sessao', { email: sessao().email, reg: ret.id });
+    R = novo();
+    salvar();
+    LS.ir('area', () => mostrarConclusao(meu()));
   });
   LS.acao('msg-cat', el => {
     categoria = el.dataset.v;

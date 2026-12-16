@@ -566,7 +566,7 @@
     }
     sinc(R.d);
     if (rota === 'resumo' && D.etapas.every((_, i) => completa(i))) {
-      const botao = r && r.status === 'promocao' ? 'ACEITAR E ENVIAR PARA ANÁLISE' : 'ACEITAR E CONCLUIR CADASTRO';
+      const botao = 'ENVIAR CADASTRO';
       return [
         'resumo',
         'Resumo do cadastro',
@@ -759,23 +759,13 @@
       return;
     }
     const r = meu(); // com registro aqui é sempre a promoção; o ajuste reenvia em cf-reenviar
-    LS.confirmar({
-      titulo: r ? 'Enviar para análise' : 'Concluir cadastro',
-      texto: r
-        ? 'As etapas de líder vão para a análise da ADM Love Sale. Depois da verificação você acumula CORRETOR + LÍDER.'
-        : 'Ao concluir, o seu cadastro vai para a análise da ADM Love Sale e fica somente para consulta.',
-      sim: r ? 'Enviar para análise' : 'Concluir cadastro',
-      cls: 'azul',
-      fn: () => {
-        const ret = r ? A.concluirPromocao(r.id, R.d) : A.concluir(R.d);
-        if (!tratar(ret)) return false;
-        st.gravar('sessao', { email: sessao().email, reg: r ? r.id : ret.id });
-        R = novo();
-        salvar();
-        const registro = meu();
-        UI.abrirAreaCadastro({ nome: registro.d.nome_completo, codigo: registro.id, avisoTexto: analiseCadastro });
-      }
-    });
+    const ret = r ? A.concluirPromocao(r.id, R.d) : A.concluir(R.d);
+    if (!tratar(ret)) return;
+    st.gravar('sessao', { email: sessao().email, reg: r ? r.id : ret.id });
+    R = novo();
+    salvar();
+    const registro = meu();
+    UI.abrirAreaCadastro({ nome: registro.d.nome_completo, codigo: registro.id, avisoTexto: analiseCadastro });
   });
   // Tela de Correção Focada: abre a etapa pedida e reenvia para a análise.
   LS.acao('cf-etapa', el => irEtapa(+el.dataset.i));

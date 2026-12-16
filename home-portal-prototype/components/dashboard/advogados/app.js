@@ -265,7 +265,7 @@
         .join('');
     }
     const ultimo = i === DOCS_I;
-    const avancar = !aprovado(r) ? (r ? 'Salvar e voltar à correção' : 'Enviar cadastro básico') : ultimo ? 'Concluir perfil' : 'Salvar e continuar →';
+    const avancar = !aprovado(r) ? (r ? 'Salvar e voltar à correção' : 'ENVIAR CADASTRO') : ultimo ? 'ENVIAR CADASTRO' : 'Salvar e continuar →';
     const form = rodape
       ? '<div class="card form"><div class="form-top"><div><h2>' +
         (i + 1) +
@@ -354,19 +354,25 @@
     concluirPerfil(r, 'Concluir perfil');
   });
   function concluirPerfil(r, acao) {
+    const executar = () => {
+      const m = API.acoes.concluirPerfil(r.id, R.d);
+      if (m?.erro) {
+        LS.toast(m.erro);
+        return false;
+      }
+      UI.abrirAreaCadastro({ nome: r.d.nome, codigo: r.id, avisoTexto: analisePerfil });
+      return true;
+    };
+    if (!emCorrecao(r)) {
+      executar();
+      return;
+    }
     LS.confirmar({
       titulo: acao,
       texto: 'Enviar os documentos para a conferência da equipe Love Sale?',
       sim: acao,
       cls: 'verm',
-      fn: () => {
-        const m = API.acoes.concluirPerfil(r.id, R.d);
-        if (m?.erro) {
-          LS.toast(m.erro);
-          return false;
-        }
-        UI.abrirAreaCadastro({ nome: r.d.nome, codigo: r.id, avisoTexto: analisePerfil });
-      }
+      fn: executar
     });
   }
   LS.acao('cf-etapa', () => LS.ir('cadastro/basico'));
@@ -378,25 +384,31 @@
   });
   function enviarBasico() {
     const r = meu();
+    const executar = () => {
+      const resultado = r ? API.acoes.reenviarBasico(r.id, R.d) : API.acoes.enviarBasico(R.d);
+      if (resultado?.erro) {
+        LS.toast(resultado.erro);
+        return false;
+      }
+      if (!r) {
+        gravarSessao({ ...sessao(), reg: resultado });
+        R.reg = resultado;
+        salvarR();
+      }
+      const registro = meu();
+      UI.abrirAreaCadastro({ nome: registro.d.nome, codigo: registro.id, basico: true, avisoTexto: analiseBasico });
+      return true;
+    };
+    if (!r) {
+      executar();
+      return;
+    }
     LS.confirmar({
-      titulo: r ? 'Reenviar cadastro' : 'Enviar cadastro básico',
+      titulo: 'Reenviar cadastro',
       texto: 'Enviar o cadastro básico para a equipe Love Sale conferir sua OAB no CNA? A resposta chega em até 24 horas.',
       sim: 'Enviar',
       cls: 'verm',
-      fn: () => {
-        const resultado = r ? API.acoes.reenviarBasico(r.id, R.d) : API.acoes.enviarBasico(R.d);
-        if (resultado?.erro) {
-          LS.toast(resultado.erro);
-          return false;
-        }
-        if (!r) {
-          gravarSessao({ ...sessao(), reg: resultado });
-          R.reg = resultado;
-          salvarR();
-        }
-        const registro = meu();
-        UI.abrirAreaCadastro({ nome: registro.d.nome, codigo: registro.id, basico: true, avisoTexto: analiseBasico });
-      }
+      fn: executar
     });
   }
 

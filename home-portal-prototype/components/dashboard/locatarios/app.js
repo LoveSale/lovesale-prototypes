@@ -216,7 +216,7 @@
     const e = D.etapas[R.etapa];
     return pagina('Cadastro de locatário', main(progresso(R.etapa, r) + (r ? status(r) : lembrete()) + UI.formEtapa({ n: R.etapa + 1, total: N,
       titulo: e.titulo, sub: 'Preencha os campos para continuar.', nErros: Object.keys(R.erros).length, voltar: emCorrecao(r) || R.etapa > min,
-      avancar: emCorrecao(r) ? 'Salvar e voltar à correção' : R.etapa === 2 && max === 2 ? 'Enviar cadastro básico' : R.etapa === 5 || R.volta ? 'Salvar e ver resumo' : 'Salvar e continuar →',
+      avancar: emCorrecao(r) ? 'Salvar e voltar à correção' : R.etapa === 2 && max === 2 ? 'ENVIAR CADASTRO' : R.etapa === 5 || R.volta ? 'Salvar e ver resumo' : 'Salvar e continuar →',
       corpo: C.secoesVisiveis(e.secoes, R.d).map(s => C.secao(s, R.d, R.erros)).join('') })));
   }
   const tratar = ret => { if (!ret.ok) {
@@ -326,16 +326,15 @@
       salvar();
       return LS.ir('correcao');
     }
-    if (R.etapa === 2 && fase(r) === 'basico')
-      return LS.confirmar({ titulo: 'Enviar cadastro básico', texto: 'Após o envio, aguarde a verificação do cadastro pela equipe Love Sale.', sim:
-        'Enviar cadastro', fn: () => {
-          const ret = A.enviarBasico(R.d);
-          if (!tratar(ret))
-            return false;
-          st.gravar('sessao', { email: sessao().email, reg: ret.id });
-          const registro = meu();
-          UI.abrirAreaCadastro({ nome: registro.d.nome_completo, codigo: registro.id, basico: true, avisoTexto: analiseBasico });
-        } });
+    if (R.etapa === 2 && fase(r) === 'basico') {
+      const ret = A.enviarBasico(R.d);
+      if (!tratar(ret))
+        return;
+      st.gravar('sessao', { email: sessao().email, reg: ret.id });
+      const registro = meu();
+      UI.abrirAreaCadastro({ nome: registro.d.nome_completo, codigo: registro.id, basico: true, avisoTexto: analiseBasico });
+      return;
+    }
     if (R.etapa === 5 || R.volta) {
       R.volta = false;
       salvar();
@@ -344,15 +343,14 @@
     else
       irEtapa(R.etapa + 1);
   });
-  LS.acao('loc-enviar-perfil', () => LS.confirmar({ titulo: 'Enviar cadastro', texto: 'Confirme o envio do perfil completo para a conferência da garantia.',
-    sim: 'Enviar cadastro', fn: () => {
-      const r = meu();
-      if (!r)
-        return false;
-      if (!tratar(A.concluirPerfil(r.id, R.d)))
-        return false;
-      UI.abrirAreaCadastro({ nome: r.d.nome_completo, codigo: r.id, avisoTexto: analisePerfil });
-    } }));
+  LS.acao('loc-enviar-perfil', () => {
+    const r = meu();
+    if (!r)
+      return;
+    if (!tratar(A.concluirPerfil(r.id, R.d)))
+      return;
+    UI.abrirAreaCadastro({ nome: r.d.nome_completo, codigo: r.id, avisoTexto: analisePerfil });
+  });
   // Tela de Correção Focada: abre a etapa pedida e reenvia.
   LS.acao('cf-etapa', el => irEtapa(+el.dataset.i));
   LS.acao('cf-reenviar', () => {

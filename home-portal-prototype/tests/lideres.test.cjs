@@ -439,7 +439,6 @@ async function main() {
   assert.deepEqual(visitadas, ['anuncios', 'atividade', 'experiencia', 'especialidades', 'tecnicas', 'emocionais', 'equipe']);
   p.LS.app.preencher(); // termo de aceite
   click(p, 'lid-concluir');
-  click(p, 'mbotao');
   await tick();
   assert.equal(p.location.hash, '#/area');
   assert.ok(p.document.querySelector('#app > .mensagem-cadastro .lsm-carta'));

@@ -396,26 +396,18 @@
       LS.render();
       return;
     }
-    LS.confirmar({
-      titulo: 'Enviar cadastro',
-      texto: 'Enviar o cadastro para a conferência da equipe Love Sale? Depois do envio, você só altera o que a equipe pedir.',
-      sim: 'Enviar cadastro',
-      cls: 'verm',
-      fn: () => {
-        const id = API.acoes.enviarCadastro(R.d);
-        if (id?.erro) {
-          LS.toast(id.erro);
-          return false;
-        }
-        const s = sessao();
-        s.reg = id;
-        gravarSessao(s);
-        R = { d: {}, etapa: 0, erros: {}, voltaResumo: false };
-        salvarR();
-        const registro = meu();
-        UI.abrirAreaCadastro({ nome: registro.d.nome_completo, codigo: id, avisoTexto: analiseCadastro });
-      }
-    });
+    const id = API.acoes.enviarCadastro(R.d);
+    if (id?.erro) {
+      LS.toast(id.erro);
+      return;
+    }
+    const s = sessao();
+    s.reg = id;
+    gravarSessao(s);
+    R = { d: {}, etapa: 0, erros: {}, voltaResumo: false };
+    salvarR();
+    const registro = meu();
+    UI.abrirAreaCadastro({ nome: registro.d.nome_completo, codigo: id, avisoTexto: analiseCadastro });
   });
   LS.acao('cf-etapa', el => {
     R.etapa = +el.dataset.i;

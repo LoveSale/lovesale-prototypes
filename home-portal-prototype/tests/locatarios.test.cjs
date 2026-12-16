@@ -72,7 +72,6 @@ async function main() {
     click(w, 'avancar');
     await tick();
   }
-  click(w, 'mbotao');
   await tick();
   assert.equal(w.location.hash, '#/area');
   const id = API.st.ler('sessao', {}).reg;
@@ -122,7 +121,6 @@ async function main() {
   assert.match(w.location.hash, /resumo/);
   assert.ok(w.document.querySelector('.rs-guia-fim'));
   click(w, 'loc-enviar-perfil');
-  click(w, 'mbotao');
   await tick();
   assert.equal(reg().status, S.COMPLETO);
   assert.equal(w.location.hash, '#/area');

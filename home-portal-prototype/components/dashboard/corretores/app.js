@@ -484,8 +484,8 @@
                 '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
                 '<p>Confira as etapas antes de finalizar. Depois os dados ficam somente para consulta.</p></div></div>' +
                 resumo(r.d, PERFIL, 1) +
-                '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="cr-finalizar">FINALIZAR PERFIL</button></div>' +
-                UI.guiaResumo({ titulo: 'Falta só finalizar o seu perfil!', botao: 'FINALIZAR PERFIL' }) +
+                '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="cr-finalizar">ENVIAR CADASTRO</button></div>' +
+                UI.guiaResumo({ titulo: 'Falta só finalizar o seu perfil!', botao: 'ENVIAR CADASTRO' }) +
                 '</div>'
             ),
             'perfil'
@@ -754,20 +754,26 @@
     if (!completa(0)) return LS.ir('cadastro/basico');
     const r = meu(),
       reenvio = r && r.status === 'falta';
+    const executar = () => {
+      const ret = A.enviarBasico(R.d, r ? r.id : '');
+      if (!tratar(ret)) return false;
+      st.gravar('sessao', { email: sessao().email, reg: ret.id || r.id });
+      R = novo();
+      salvar();
+      const registro = meu();
+      UI.abrirAreaCadastro({ nome: API.nome(registro), codigo: registro.id, basico: true, avisoTexto: analiseBasico });
+      return true;
+    };
+    if (!reenvio) {
+      executar();
+      return;
+    }
     LS.confirmar({
-      titulo: reenvio ? 'Reenviar cadastro' : 'Enviar cadastro',
+      titulo: 'Reenviar cadastro',
       texto: 'O cadastro básico vai para a ADM Love Sale, que verifica o seu CPF (SPC/Serasa) e o seu CRECI e define a sua liderança.',
-      sim: reenvio ? 'Reenviar cadastro' : 'Enviar cadastro',
+      sim: 'Reenviar cadastro',
       cls: 'azul',
-      fn: () => {
-        const ret = A.enviarBasico(R.d, r ? r.id : '');
-        if (!tratar(ret)) return false;
-        st.gravar('sessao', { email: sessao().email, reg: ret.id || r.id });
-        R = novo();
-        salvar();
-        const registro = meu();
-        UI.abrirAreaCadastro({ nome: API.nome(registro), codigo: registro.id, basico: true, avisoTexto: analiseBasico });
-      }
+      fn: executar
     });
   };
   LS.acao('cr-enviar-basico', enviarBasico);
@@ -830,16 +836,8 @@
   LS.acao('cr-finalizar', () => {
     const r = meu();
     if (!r) return;
-    LS.confirmar({
-      titulo: 'Finalizar perfil',
-      texto: 'Com o perfil 100% completo, o gestor confere os seus documentos em até 24 horas e libera o início dos trabalhos.',
-      sim: 'Finalizar perfil',
-      cls: 'azul',
-      fn: () => {
-        if (!tratar(A.concluirPerfil(r.id))) return false;
-        UI.abrirAreaCadastro({ nome: API.nome(r), codigo: r.id, avisoTexto: analisePerfil });
-      }
-    });
+    if (!tratar(A.concluirPerfil(r.id))) return;
+    UI.abrirAreaCadastro({ nome: API.nome(r), codigo: r.id, avisoTexto: analisePerfil });
   });
   LS.acao('cr-reenviar-doc', () => {
     const r = meu();

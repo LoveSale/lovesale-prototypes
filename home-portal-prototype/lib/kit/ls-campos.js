@@ -32,7 +32,7 @@
   C.exemplo = (f, d) => (f.ph != null ? f.ph : LS.exemplos[C.mascaraDe(f, d)] || (f.tipo === 'email' ? LS.exemplos.email : ''));
 
   const rot = (f, extra = '', travado = false) =>
-    '<div class="rot">' + esc(f.l) + (C.obrig(f) && !travado ? ' <span class="ast">*</span>' : '') + extra + '</div>';
+    '<div class="rot">' + esc(f.l) + (C.obrig(f) && !travado ? '&nbsp;<span class="ast">*</span>' : '') + extra + '</div>';
   const erroHTML = msg => (msg ? '<div class="erro">' + esc(msg) + '</div>' : '');
   const dicaHTML = f => (f.dica ? '<small class="up-dica">' + esc(f.dica) + '</small>' : '');
   const estilo = f => ' style="grid-column: span ' + (f.span || 1) + '"';
@@ -176,7 +176,7 @@
           (v ? ' checked' : '') +
           '> <span>' +
           (f.html || esc(f.l)) +
-          (C.obrig(f) ? ' <span class="ast">*</span>' : '') +
+          (C.obrig(f) ? '&nbsp;<span class="ast">*</span>' : '') +
           '</span></label></div>' +
           erroHTML(err) +
           '</div>'
