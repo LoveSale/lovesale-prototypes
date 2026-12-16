@@ -213,6 +213,12 @@ test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
     assert.match(html, /STATUS DA VISITA/, perfil + ': vê só o status');
     assert.match(html, /somente-leitura/, perfil + ': coluna de ações removida');
   }
+  for (const perfil of ['corretor', 'adm']) {
+    const grade = abrir('corretor', perfil);
+    const cabecalhos = (grade.match(/<th[\s>]/g) || []).length;
+    const celulas = (grade.match(/<tbody>[\s\S]*?<tr>[\s\S]*?<\/tr>/)?.[0].match(/<td/g) || []).length;
+    assert.equal(cabecalhos, celulas, perfil + ': cabeçalho e células alinhados');
+  }
   const gridAdm = abrir('corretor', 'adm');
   assert.doesNotMatch(gridAdm, /data-act="fluxo-/, 'ADM não vê botões de ação no grid');
   assert.match(gridAdm, /Status<\/th>/, 'ADM vê a coluna Status');
