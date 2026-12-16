@@ -18,14 +18,23 @@
   const resultado = (r, perfil) => {
     if (r.status === 6)
       return `<div class="card"><div class="sec-t">RECUSA REGISTRADA · GRID 2-N</div><p class="mp">${esc(r.recusaMotivo || "Recusa do proprietário.")}</p></div>`;
+
+    // O comprador só vê a visita como confirmada após o corretor apertar
+    // CONFIRMADO (status 08). A aprovação do dono é etapa interna.
+    if (perfil === "comprador") {
+      if (r.status >= 8)
+        return `<div class="card"><div class="form-top"><h2>✅ VISITA CONFIRMADA</h2>${UI.selo("Status 08 · V09 enviada", "verde")}</div>
+          <p class="mp">Dia: <strong>${esc(r.dia)}</strong> · Hora: <strong>${esc(r.hora)}</strong></p>
+          <p class="mp">Sua visita está confirmada. Até logo!</p></div>`;
+      return "";
+    }
+
     if (r.status >= 5 && r.aprovadoProprietario)
       return `<div class="card"><div class="form-top"><h2>✅ VISITA APROVADA PELO PROPRIETÁRIO</h2>${UI.selo("Status 05 · V08 enviada ao corretor", "verde")}</div>
         <p class="mp">Dia: <strong>${esc(r.dia)}</strong> · Hora: <strong>${esc(r.hora)}</strong></p>
         <p class="mp">${perfil === "corretor"
           ? "A visita foi aprovada: use CONFIRMADO na área de serviço para fechar o agendamento."
-          : perfil === "proprietario"
-            ? "Sua aprovação foi registrada e enviada ao corretor captador."
-            : "Sua visita foi aprovada pelo proprietário. Aguarde a confirmação final do corretor."}</p></div>`;
+          : "Sua aprovação foi registrada e enviada ao corretor captador."}</p></div>`;
     return "";
   };
 
