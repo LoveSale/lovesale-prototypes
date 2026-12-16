@@ -34,7 +34,8 @@
       titulo: "GRID P2 · Pedidos de visita",
       desc: `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. O proprietário só recebe o pedido após a autorização do captador.`,
       gpadT: "PEDIDOS DE VISITA · " + FD.GRIDS.P2.para,
-      colunas: ["Visita", "Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito"].concat(pode ? ["Ações"] : ["Status"]),
+      // A primeira coluna já traz nome/ID do pedido: sem rótulo para não repetir "Visita".
+      colunas: ["", "Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito"].concat(pode ? ["Ações"] : ["Status"]),
       linhas
     })}</main>`;
   };
