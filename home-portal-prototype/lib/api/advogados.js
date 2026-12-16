@@ -111,6 +111,44 @@ window.ApiAdvogados = (() => {
     ];
   };
   const B = LS.criarApi({ ns: 'ls-advogados-v2', prefixo: LS.modulos.obter('advogados').sigla, semente: SEMENTE });
+  // CPF ou OAB de r repetido em outro cadastro da lista, exceto recusados.
+  const repetido = (registros, r, tipo) => {
+    const valor = LS.dig(tipo === 'cpf' ? r.d.cpf : r.d.oab_numero);
+    return !!valor && registros.some(x => x.id !== r.id && x.status !== ST().REC
+      && LS.dig(tipo === 'cpf' ? x.d.cpf : x.d.oab_numero) === valor);
+  };
+  // OAB fictícia aleatória e livre. Aleatória para dois navegadores não gerarem o mesmo número antes da sincronia.
+  const oabLivre = (registros, menosId) => {
+    let oab;
+    do oab = String(100000 + Math.floor(Math.random() * 900000));
+    while (repetido(registros, { id: menosId, d: { oab_numero: oab } }, 'oab'));
+    return oab;
+  };
+  const cpfLivre = (registros, menosId) => {
+    let cpf;
+    do cpf = LS.cpfTeste(100000000 + Math.floor(Math.random() * 800000000));
+    while (repetido(registros, { id: menosId, d: { cpf } }, 'cpf'));
+    return cpf;
+  };
+  // Correção pontual (16/12/2026): o ADV-0123 (armando ferrari, teste do gestor) ficou com OAB/CPF de teste
+  // repetidos de outro navegador e não podia ser aprovado. Troca só o número repetido por um livre.
+  const destravarTesteGestor = registros => {
+    const r = registros.find(x => x.id === 'ADV-0123' && /armando ferrari/i.test(x.d?.nome || '') && !x.aprovado);
+    if (!r) return false;
+    const trocas = [];
+    if (repetido(registros, r, 'oab')) {
+      trocas.push('OAB ' + r.d.oab_numero + ' → ');
+      r.d.oab_numero = oabLivre(registros, r.id);
+      trocas[trocas.length - 1] += r.d.oab_numero;
+    }
+    if (repetido(registros, r, 'cpf')) {
+      r.d.cpf = cpfLivre(registros, r.id);
+      trocas.push('CPF trocado');
+    }
+    if (!trocas.length) return false;
+    B.historico(r, 'Protótipo · dados de teste repetidos em outro cadastro corrigidos (' + trocas.join(' · ') + ')');
+    return true;
+  };
   // Atualiza a demonstração anterior e recupera a estação de origem das travas legadas.
   const lista = () => {
     const registros = B.lista();
@@ -161,6 +199,7 @@ window.ApiAdvogados = (() => {
         mudou = true;
       }
     }
+    if (destravarTesteGestor(migrados)) mudou = true;
     if (mudou) B.gravarLista(migrados);
     return migrados;
   };
@@ -206,6 +245,22 @@ window.ApiAdvogados = (() => {
   const docsEnviados = r => documentos(r.d).filter(f => r.d[f.id]);
   const docsComErro = r => documentos(r.d).filter(f => r.docs?.[f.id]?.st === 'erro');
   const documentosOk = r => perfilCompleto(r) && !r.falta && documentos(r.d).every(f => r.docs?.[f.id]?.st === 'ok');
+  // Primeiro motivo que impede aprovar o cadastro básico ('' quando pode aprovar).
+  // A tela e a ação usam a mesma regra, para o botão nunca aparecer liberado e a ação recusar sem dizer por quê.
+  function bloqueioAprovar(r) {
+    if (!r || r.status !== ST().OK) return 'A aprovação do básico só fica disponível depois da consulta da OAB.';
+    if (r.falta) return 'Aguarde o reenvio do cadastro corrigido.';
+    if (!oabOk(r)) return 'A aprovação exige OAB regular e nome e foto conferidos.';
+    if (!LS.valido.email(r.d.email)) return 'Cadastro básico com e-mail inválido. Peça ajuste ao advogado.';
+    const [campo, msg] = Object.entries(V().etapa(0, r.d, (tipo, valor) => usado(tipo, valor, r.id), true))[0] || [];
+    if (!campo) return '';
+    const dig = LS.dig(campo === 'cpf' ? r.d.cpf : r.d.oab_numero);
+    const outro = ['cpf', 'oab_numero'].includes(campo) && lista().find(x => x.id !== r.id && x.status !== ST().REC
+      && LS.dig(campo === 'cpf' ? x.d.cpf : x.d.oab_numero) === dig);
+    const rotulo = V().campos(0).find(f => f.id === campo)?.l || campo;
+    return 'Cadastro básico · ' + rotulo + ': ' + msg + (outro ? ' (' + outro.id + ' · ' + outro.d.nome + ')' : '')
+      + ' Peça ajuste ao advogado ou recuse o cadastro duplicado.';
+  }
   function gravarOAB(id, sit, conf, print) {
     const auditoria = porEm();
     mudar(id, ST().OK, 'ADM · OAB ' + sit, x => { x.oab = { sit, conf: conf === true, ...print, ...auditoria }; });
@@ -295,9 +350,8 @@ window.ApiAdvogados = (() => {
       return enviar('LS-0105', obter(id), { motivo });
     },
     aprovar(id) {
-      const r = obter(id);
-      if (r?.status !== ST().OK || r.falta || !oabOk(r) || !etapaOk(0, r.d, id, true))
-        return erro('É necessário ter cadastro básico válido e OAB regular, conferida e com print.');
+      const bloqueio = bloqueioAprovar(obter(id));
+      if (bloqueio) return erro(bloqueio);
       mudar(id, ST().APROV, 'ADM · OAB REGULAR', x => { x.aprovado = true; });
       return enviar('LS-0106', obter(id));
     },
@@ -360,7 +414,7 @@ window.ApiAdvogados = (() => {
       });
       return obter(id);
     },
-    documentosOk, docsEnviados, docsComErro, oabOk, oabIrregular
+    documentosOk, docsEnviados, docsComErro, oabOk, oabIrregular, bloqueioAprovar
   };
   const proximaAcaoAdm = r => {
     if (r.falta) return '';
@@ -375,6 +429,7 @@ window.ApiAdvogados = (() => {
     aguardaAdm: r => !!proximaAcaoAdm(r),
     grupoCadastro: r => LS.grupoCadastro(r.status, [ST().ATIVO], [ST().NAOREN]),
     usado, vars, enviar, acoes, progresso, perfilCompleto, proximaAcaoAdm,
+    oabTeste: menosId => oabLivre(lista(), menosId),
     situacoesCNA: SITUACOES_CNA, exigePrint, printValido, arquivosExemplo: ARQUIVOS_EXEMPLO
   });
 })();

@@ -682,11 +682,7 @@
             v = LS.cpfTeste(987650000 + k++);
           } while (usado('cpf', LS.dig(v)) && k < 500);
         }
-        if (f.id === 'oab_numero') {
-          let k = 900000;
-          while (usado('oab', String(k))) k++;
-          v = String(k);
-        }
+        if (f.id === 'oab_numero') v = API.oabTeste(meu()?.id);
         if (f.tipo === 'upload') {
           v = API.arquivosExemplo[f.id];
           (d.anexos ||= {})[f.id] = 'exemplo';
