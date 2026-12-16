@@ -294,17 +294,24 @@
       LS.render();
       return;
     }
+    // Regra de duplicado (script v2 §22): em vez de travar, mostra o pedido
+    // que o comprador já tem em aberto (o ID fica na rota: #/detalhes/V-...).
+    const comprador = LS.auth?.atual?.()?.nome || "Visitante Love Sale";
+    const aberto = API.lista().find(x =>
+      x.imovel === FD.IMOVEL.codigo && x.comprador === comprador &&
+      [1, 2, 3, 4, 5, 7, 8].includes(x.status));
+    const id = aberto ? aberto.id : null;
     // Criação passa pelo repositório (regra de negócio + gravação no localStorage).
-    const ret = window.RepoPedidos.criar(formState);
+    const ret = aberto ? { ok: true, id: aberto.id, aviso: "Pedido já enviado." } : window.RepoPedidos.criar(formState);
     if (ret.erro) return LS.toast(ret.erro);
     ultimaVisitaId = ret.id;
     visitaAtual = ret.id;
-    // Mensagem V01 aparece sobre o cadastro, como no padrão do módulo (não é página separada).
-    const m = FD.mensagem("V01", API.dados(API.achar(ret.id)));
+    // Mensagem V01 sobre o cadastro, com atalho para os detalhes do pedido.
+    const dados = API.dados(API.achar(ret.id));
     LS.modal({
       titulo: "✅ PEDIDO DE VISITA ENVIADO",
-      corpo: '<p class="mp">' + FD.html(FD.MENSAGENS.V01.texto, API.dados(API.achar(ret.id))) + "</p>",
-      botoes: [{ txt: "OK", cls: "azul" }],
+      corpo: '<p class="mp">' + FD.html(FD.MENSAGENS.V01.texto, dados) + "</p>",
+      botoes: [{ txt: "OK", cls: "azul", fn: () => LS.ir("detalhes/" + ret.id) }],
     });
   });
 

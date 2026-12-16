@@ -78,8 +78,9 @@
       html: (P, r) => P.proprietario(r.slice(13))
     },
     {
+      // O comprador também vê o resumo depois de ENVIAR PEDIDO (V01).
       casar: r => r.startsWith("detalhes/"), id: "detalhes",
-      nome: "C04 · Detalhes do pedido", perfis: ["proprietario"],
+      nome: "C04 · Detalhes do pedido", perfis: ["proprietario", "comprador"],
       html: (P, r) => P.detalhes(r.slice(9))
     },
     { casar: r => r.startsWith("recusa/"), id: "recusa", nome: "C05 · Recusa do proprietário", perfis: ["proprietario"], html: (P, r) => P.recusa(r.slice(7)) }
