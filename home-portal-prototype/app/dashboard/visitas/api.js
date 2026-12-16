@@ -62,6 +62,14 @@
     pedido(d) {
       if (!LS.valido.data(d.dia || "") || !d.hora || !d.pessoas)
         return { erro: "Preencha data (dd/mm/aaaa), horário e número de pessoas." };
+      // Não aceitar visita em data passada (script v2 · sugestão C01).
+      {
+        const [dia, mes, ano] = String(d.dia).split("/").map(Number);
+        const escolhida = new Date(ano, mes - 1, dia);
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        if (escolhida < hoje) return { erro: "Escolha uma data a partir de hoje." };
+      }
       // Script v2 §22: bloquear pedido igual em aberto.
       const comprador = LS.auth?.atual?.()?.nome || "Visitante Love Sale";
       if (B.lista().some(x => x.imovel === FD.IMOVEL.codigo && x.comprador === comprador && [1, 2, 3, 4, 5, 7, 8].includes(x.status)))

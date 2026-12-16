@@ -53,9 +53,14 @@
     const motivoEtapa = (b) => {
       const s = r.status;
       if (b.acao === "confirmar" && s >= 2) return "Dia e hora já confirmados (status 02).";
+      // Ordem do fluxo: confirmar (01→02) vem antes de autorizar o proprietário.
+      if (b.acao === "autorizar" && s < 2) return "Confirme o dia e a hora antes de autorizar.";
       if (b.acao === "autorizar" && s >= 4) return "Proprietário já autorizado (status 04).";
       if (b.acao === "credito" && r.analiseCredito) return "Link de análise rápida já enviado.";
       if (b.acao === "maps" && r.maps) return "Localização já enviada.";
+      // "CONFIRMADO" é a última confirmação: exige SIM do proprietário (status 05).
+      if (b.acao === "confirmado" && s < 5) return "Aguarde a resposta SIM do proprietário.";
+      if (b.acao === "confirmado" && !r.aprovadoProprietario) return "Aguarde a resposta SIM do proprietário.";
       if (b.acao === "confirmado" && s >= 8) return "Visita já confirmada (status 08).";
       if (b.acao === "recusado" && s >= 9) return "Visita já cancelada (status 09).";
       if (b.acao === "resultado" && ![8, 10].includes(s)) return "O relatório é liberado depois da visita.";

@@ -10,7 +10,18 @@
   const NOTAS = ["1", "2", "3", "4", "5"];
 
   const CAMPOS_PEDIDO = [
-    { id: "dia", l: "Qual data pretende visitar?", tipo: "texto", mask: "data", req: true, ph: "dd/mm/aaaa" },
+    {
+      id: "dia", l: "Qual data pretende visitar?", tipo: "texto", mask: "data", req: true, ph: "dd/mm/aaaa",
+      // Script v2 · sugestão C01: mostrar/aceitar só datas futuras.
+      valida(v) {
+        if (!LS.valido.data(v)) return "";
+        const [d, m, a] = String(v).split("/").map(Number);
+        const escolhida = new Date(a, m - 1, d);
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        return escolhida < hoje ? "Escolha uma data a partir de hoje." : "";
+      }
+    },
     { id: "hora", l: "Quais os horários disponíveis nesse dia?", tipo: "select", opcoes: FD.IMOVEL.horarios, req: true },
     { id: "pessoas", l: "Quantas pessoas irão na visita?", tipo: "texto", mask: "num", req: true, ph: "____" },
     { id: "acompanhantes", l: "Estarei visitando o imóvel com estas pessoas", tipo: "texto", req: false, ph: "nomes" },
