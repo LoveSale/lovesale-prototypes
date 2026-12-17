@@ -46,7 +46,7 @@
       // telas de cadastro. Sem .g-acoes o kit não compacta em "Mais...".
       const html = FD.BOTOES_CORRETOR.filter(b => b.acao !== "falar")
         .map(b => `<div class="campo">${botaoAcao(b, r)}</div>`).join("");
-      return `<div class="card visitas-acoes"><div class="sec-t">VISITAÇÃO · CORRETOR</div><div class="campos">${html}</div></div>`;
+      return `<div class="card hub-card visitas-acoes"><div class="sec-t">VISITAÇÃO · CORRETOR</div><div class="campos">${html}</div></div>`;
     }
     if (perfil === "proprietario") {
       const pode = [2, 3, 4].includes(r.status);
@@ -91,10 +91,10 @@
       <div class="fc-comparacao visitas-colunas${podeEditar ? "" : " somente-leitura"}">
         ${cartoes(r, perfil)}
         <div>
-          <div class="card">
+          <div class="card hub-card">
             <div class="form-top"><h2>🏠 VISITAÇÃO · ÁREA DE SERVIÇO</h2></div>
             <p class="mp">${podeEditar ? "Cadastro enviado pelo comprador · operar pelos botões da esquerda." : "Acompanhamento da visita. Somente o corretor captador opera."}</p>
-            <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b> · atualiza sozinho a cada passo do fluxo</div>
+            <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b></div>
             <div class="ficha">
               <div class="card">
                 <div class="sec-t">PEDIDO DE VISITA</div>

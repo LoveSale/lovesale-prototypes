@@ -1,3 +1,6 @@
+/* Único CSS local do módulo: o kit não tem classe para o seletor de cargo nem
+   para a coluna única da C02 quando quem vê (ADM/líder) não opera. */
+
 /* Mesmo componente do Suporte (<label class="perfil-sel"><select>), sem carregar
    suporte.css (que redefine tokens e o body). Só o necessário, com tokens do kit. */
 .perfil-sel {
@@ -17,4 +20,9 @@
   background: var(--ls-branco);
   color: var(--ls-texto);
   cursor: pointer;
+}
+
+/* ADM e líder não veem a coluna de ações: o formulário ocupa a largura toda. */
+.fc-comparacao.visitas-colunas.somente-leitura {
+  grid-template-columns: minmax(0, 1fr);
 }
