@@ -30,7 +30,7 @@
         <td>${UI.selo(st.nome, st.cor.replace(/^s-/, ""))}</td>
         <td class="acoes">${acoesDe(r, perfil)}</td></tr>`;
     });
-    return comum.topo("Grid P2 · Pedidos de visita") + `<main class="conteudo visitas-grid${perfil === "comprador" ? " visitas-grid-comprador" : ""}">${ADM.grade({
+    return comum.topo("Grid P2 · Pedidos de visita") + comum.barra() + `<main class="conteudo visitas-grid${perfil === "comprador" ? " visitas-grid-comprador" : ""}">${ADM.grade({
       titulo: perfil === "comprador" ? "MEUS PEDIDOS DE VISITA" : "GRID P2 · Pedidos de visita",
       desc: perfil === "comprador"
         ? "Seus pedidos de visita. Abra para ver os detalhes e acompanhe o status."

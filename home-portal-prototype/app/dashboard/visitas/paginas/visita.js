@@ -36,7 +36,7 @@
     const comum = window.AppVisitas.comum;
     const a = window.FluxoApp;
     const r = window.ApiVisitas.achar(id);
-    if (!r) return comum.topo("Visita não encontrada") + '<main class="conteudo"><div class="card"><p>Visita não encontrada.</p></div></main>';
+    if (!r) return comum.topo("Visita não encontrada") + comum.barra() + '<main class="conteudo"><div class="card"><p>Visita não encontrada.</p></div></main>';
     const perfil = a.perfil;
     const podeEditar = perfil === "corretor";
     const st = FD.status(r.status);
@@ -58,7 +58,7 @@
     };
     const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
 
-    return comum.topo("C02 · Tela de visitação · " + r.id) + `<main class="conteudo">
+    return comum.topo("C02 · Tela de visitação · " + r.id) + comum.barra() + `<main class="conteudo">
       <div class="fc-comparacao visitas-colunas${["corretor", "proprietario"].includes(perfil) ? "" : " somente-leitura"}">
         ${cartoes(r, perfil)}
         <div>
@@ -93,15 +93,6 @@
             </div>` : ""}
           </div>
           ${r.recusaMotivo ? `<div class="card"><div class="sec-t">RECUSA DO PROPRIETÁRIO · GRID 2-N</div><p class="mp">${esc(r.recusaMotivo)}</p></div>` : ""}
-          ${perfil === "comprador"
-            ? (r.status >= 8 ? `<div class="card"><div class="form-top"><h2>✅ VISITA CONFIRMADA</h2></div>
-                <p class="mp">Dia: <strong>${esc(r.dia)}</strong> · Hora: <strong>${esc(r.hora)}</strong></p>
-                <p class="mp">Sua visita está confirmada. Até logo!</p></div>` : "")
-            : (r.status >= 5 && r.aprovadoProprietario ? `<div class="card"><div class="form-top"><h2>✅ VISITA APROVADA PELO PROPRIETÁRIO</h2></div>
-                <p class="mp">Dia: <strong>${esc(r.dia)}</strong> · Hora: <strong>${esc(r.hora)}</strong></p>
-                <p class="mp">${perfil === "corretor"
-                  ? "A visita foi aprovada: use CONFIRMADO na área de serviço para fechar o agendamento."
-                  : "Sua aprovação foi registrada e enviada ao corretor captador."}</p></div>` : "")}
           <div class="card"><div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul></div>
         </div>
       </div>
