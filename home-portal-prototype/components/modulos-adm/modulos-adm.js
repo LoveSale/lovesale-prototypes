@@ -5,10 +5,10 @@
    Cada item vira um setor do menu: "href" abre a página do módulo; "rota" é uma tela dentro do Dashboard ADM.
 
    Lugar no menu (reunião de 14/12/2026):
-   - Tecnologia: Mensagens ADM Interno e Controle de Termos (no começo do grupo que já existe);
+   - Tecnologia: Mensagens ADM Interno, Controle de Termos e Contratos Digitáveis (no começo do grupo que já existe;
+     Contratos saiu de Módulos ADM em 17/12/2026);
    - Suporte: grupo próprio logo abaixo de Marketing, com a visão geral e os grids da ADM do Suporte;
-   - Módulos ADM: Contratos Digitáveis e "Encerrar a sessão (PIN)". PENDENTE: a orientação geral da reunião foi Tecnologia,
-     mas o PDF "Contratos Digitáveis · Tela do site (v3)" põe o módulo no JURÍDICO. Nesta rodada o acesso atual foi mantido. */
+   - Módulos ADM: "Encerrar a sessão (PIN)". */
 (() => {
   'use strict';
   // links pela raiz do portal (LS.raiz): kit no Dashboard ADM, moldura-shim.js nas páginas dos módulos
@@ -23,7 +23,7 @@
       linha: 'Mensagens padrão, envio e grid', icone: svg('<path d="M4 5h16v11H8l-4 4z"></path>', '<path d="M8 9h8M8 12h5"></path>') },
     { grupo: 'tecnologia', nome: 'Controle de Termos', chave: 'controle-de-termos', emoji: '📜', href: raiz + 'app/adm/termos/',
       linha: 'Termos de aceite e versões', icone: svg('<path d="M14 3H6v18h12V7z"></path>', '<path d="M14 3v4h4"></path>', '<path d="m9 14 2 2 4-4"></path>') },
-    { grupo: 'modulos-adm', nome: 'Contratos Digitáveis', chave: 'contratos-assinatura-digital', emoji: '✍️', href: raiz + 'app/adm/contratos/',
+    { grupo: 'tecnologia', nome: 'Contratos Digitáveis', chave: 'contratos-assinatura-digital', emoji: '✍️', href: raiz + 'app/adm/contratos/',
       linha: 'Contratos da rede, variáveis e assinatura D4Sign', icone: svg('<path d="M4 20h16"></path>', '<path d="m14 4 6 6-9 9H5v-6z"></path>') },
     { grupo: 'suporte', nome: 'Suporte · visão geral', chave: 'suporte-visao-geral', emoji: '🆘', href: SUP + '#/adm',
       linha: 'Todos os grids e avisos do Suporte', icone: ICONE_SUP },
@@ -45,7 +45,7 @@
   const grupoSuporte = { nome: 'Suporte', chave: 'suporte', emoji: '🆘', setores: modulos.filter(m => m.grupo === 'suporte').map(setor) };
   const daTecnologia = modulos.filter(m => m.grupo === 'tecnologia').map(setor);
 
-  // Põe os itens no catálogo do menu (LS.moldura.catalogo), uma vez só por página: Módulos ADM no topo, Mensagens e Termos
+  // Põe os itens no catálogo do menu (LS.moldura.catalogo), uma vez só por página: Módulos ADM no topo, Mensagens, Termos e Contratos
   // no começo de Tecnologia e o grupo Suporte logo abaixo de Marketing. Sem Tecnologia/Marketing, cai no grupo Módulos ADM / no fim.
   function instalar(catalogo) {
     if (!catalogo || catalogo.some(c => c.chave === grupo.chave)) return;

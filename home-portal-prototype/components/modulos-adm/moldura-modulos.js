@@ -113,7 +113,7 @@
   const SETA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
   const RAIZ = { txt: 'Administração Interna', href: LS.raiz + 'dashboard-adm/index.html#/' };
   const itemGrupo = g => ({ txt: g?.nome || PM.grupo.nome, href: LS.raiz + 'dashboard-adm/index.html#/setor/' + (g?.chave || PM.grupo.chave) });
-  // grupo do menu onde o módulo desta página está (Tecnologia para Mensagens e Termos, Módulos ADM para Contratos)
+  // grupo do menu onde o módulo desta página está (Tecnologia para Mensagens, Termos e Contratos)
   const MODULOS = itemGrupo(achar(chaveAtual).grupo);
   const SUPORTE = itemGrupo(PM.grupoSuporte);
   const dataAttrs = el => [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name + '="' + esc(a.value) + '"').join(' ');
@@ -134,7 +134,7 @@
     '<div class="db-cab-col"><div class="db-cab-dir"><div class="db-gestor"><b>' + esc(nome) + '</b><small>' + esc(sub) + '</small></div></div></div></div>';
 
   // Mensagens, Termos e Contratos: a trilha do módulo (.adm-trilha: "Área de trabalho da ADM › Módulo › Tela") vira a oficial.
-  // Voltar: tela inicial do módulo → Módulos ADM (de onde se entra); telas internas → a tela anterior da trilha do módulo.
+  // Voltar: tela inicial do módulo → grupo do menu (Tecnologia); telas internas → a tela anterior da trilha do módulo.
   const INICIO = { 'mensagens-adm': 'data-act="nav-grid"', 'controle-de-termos': 'data-act="nav-grid"', 'contratos-assinatura-digital': 'data-act="nav-inicio"' };
   function cabModulo(topo) {
     const mod = PM.porChave[chaveAtual];
@@ -147,8 +147,8 @@
     resto.forEach(e => itens.push(e.tagName === 'B' || !e.dataset.act ? { txt: e.textContent.trim() } : { txt: e.textContent.trim(), attrs: dataAttrs(e) }));
     const clicaveis = resto.filter(e => e.tagName !== 'B' && e.dataset.act);
     const atual = itens.at(-1).txt;
-    // Contratos tem a "Tela principal" antes dos grids; nos outros dois o grid é a tela inicial
-    const inicio = !nav || (!clicaveis.length && (chaveAtual !== 'contratos-assinatura-digital' || /tela principal/i.test(atual)));
+    // Contratos (PDF v3): a tela inicial é "Todos os contratos" (antes, "Tela principal"); nos outros dois, o grid
+    const inicio = !nav || (!clicaveis.length && (chaveAtual !== 'contratos-assinatura-digital' || /^(tela principal|todos os contratos)$/i.test(atual)));
     const voltar = clicaveis.length ? { attrs: dataAttrs(clicaveis.at(-1)) } : inicio ? MODULOS : modItem;
     const nome = topo.querySelector('.adm-usu b')?.textContent.trim() || 'Armando';
     const sub = topo.querySelector('.adm-usu small')?.textContent.trim() || 'ADM';
@@ -218,7 +218,7 @@
       return;
     }
     app.querySelectorAll('.adm-topo:not(.previa-cab)').forEach(cabModulo);
-    // tela de entrada (PIN): mesma trilha, com o módulo como tela atual; o voltar leva a Módulos ADM
+    // tela de entrada (PIN): mesma trilha, com o módulo como tela atual; o voltar leva ao grupo do módulo (Tecnologia)
     app.querySelectorAll('.ent-topo:not(.previa-cab)').forEach(topo => {
       topo.classList.add('previa-cab');
       topo.insertAdjacentHTML('beforeend', cabHTML([RAIZ, MODULOS, { txt: PM.porChave[chaveAtual]?.nome || '' }], MODULOS, 'Armando', 'ADM · acesso restrito (senha master)'));
