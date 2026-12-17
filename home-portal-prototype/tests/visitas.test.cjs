@@ -163,8 +163,12 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   const { html, abrir, w } = modulo(t);
   assert.doesNotMatch(html, /suporte\.css/, 'não carrega o CSS do módulo Suporte');
   assert.doesNotMatch(html, /components\/dashboard\/visitas|lib\/api\/visitas|lib\/validation\/visitas|dashboard-adm\/modulos\/visitas/, 'nenhum arquivo do módulo fora da própria pasta');
-  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 18, 'CSS e scripts do módulo carregados da própria pasta');
-  assert.match(html, /links\.css/, 'CSS local só para posicionar o botão ao lado do Testes');
+  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 17, 'CSS e scripts do módulo carregados da própria pasta');
+  assert.match(html, /perfil\.css/, 'único CSS local é o seletor de cargo, que o kit não tem');
+  assert.doesNotMatch(html, /botoes\.css|links\.css/, 'sem CSS local de botões ou de FAB: tudo vem do kit');
+  assert.match(html, /lib\/baloes-textos\.js/, 'textos dos balões carregados');
+  assert.match(html, /lib\/kit\/ls-baloes\.js/, 'balões do kit carregados');
+  assert.match(html, /prototipo\/edicao-baloes\.js/, 'gestor edita os balões pelo menu Testes');
   const cadastro = abrir('pedido');
   assert.match(cadastro, /class="ficha"/);
   assert.doesNotMatch(cadastro, /class="duo"/);
@@ -184,20 +188,26 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
     const js = fs.readFileSync(arquivo, 'utf8');
     assert.doesNotMatch(js, /style=|onclick=/, arquivo);
   }
-  // A tela do corretor mostra os 11 botões com a descrição do fluxo v9.
+  // A tela do corretor mostra os botões 3D padrão do kit, sem <small> dentro.
   const c02 = abrir('visita/V-0005', 'corretor');
-  assert.equal((c02.match(/data-acao="fluxo-/g) || []).length, 10, 'corretor opera 10 botões (sem QUERO FALAR, que é do comprador)');
+  assert.equal((c02.match(/class="gb[^"]*"[^>]*data-(?:act|acao)="fluxo-/g) || []).length, 10, 'corretor opera 10 botões .gb (sem QUERO FALAR, que é do comprador)');
   assert.doesNotMatch(c02, /QUERO FALAR/, 'captador não abre WhatsApp com ele mesmo');
   assert.match(c02, /class="fc-comparacao visitas-colunas"/, 'coluna esquerda mais curta');
-  assert.match(c02, /<button[^>]*class="btn visitas-acao[^"]*"[^>]*><span>[^<]+<\/span><small>[^<]+<\/small><\/button>/, 'descrição dentro do botão');
-  assert.match(c02, /dia e hora da visita/, 'resumo curto do PDF');
-  assert.doesNotMatch(c02, /Confirma o dia e a hora da visita\.|AO CLICAR/, 'sem a frase longa da tabela');
+  assert.match(c02, /<button[^>]*class="gb[^"]*"[^>]*><span aria-hidden="true">[^<]+<\/span>[^<]+<\/button>/, 'botão 3D do kit: ícone + nome, sem descrição dentro');
+  const colunaAcoes = c02.match(/class="g-acoes">([\s\S]*?)<\/div>/)?.[1] || '';
+  assert.doesNotMatch(colunaAcoes, /<small>/, 'descrição saiu de dentro dos botões');
+  assert.match(c02, /class="g-acoes"/, 'agrupamento de botões vem do kit');
   assert.match(c02, /STATUS DA VISITA/);
   assert.equal((c02.match(/class="aviso"/g) || []).length, 1, 'único aviso é o STATUS DA VISITA do PDF');
   assert.match(c02, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PARA COMPRADOR');
   assert.doesNotMatch(c02, /<div class="card"><button/, 'botões sem cartão vazio por baixo');
+  // A descrição que estava no <small> agora é o texto do balão editável.
+  const baloes = fs.readFileSync(path.resolve(DIR, '../../../lib/baloes-textos.js'), 'utf8');
+  const area = baloes.match(/"visitas": \{[\s\S]*?"textos": \{([\s\S]*?)\n    \}/)?.[1] || '';
+  assert.match(area, /"fluxo-confirmar": "Confirma o dia e a hora da visita\."/, 'descrição virou texto do balão');
+  assert.match(area, /"fluxo-modal-maps"|"fluxo-modal-similares"/, 'um texto por botão de ação');
   assert.match(cadastro, /data-act="visitas-links"/, 'botão Links em todas as páginas');
-  assert.match(cadastro, /pt-fab testes-fab visitas-links-fab/, 'aparência do botão vem do kit');
+  assert.match(cadastro, /class="pt-pilha"/, 'Links empilhado pelo padrão do kit, sem CSS local');
   assert.equal((c02.match(/data-act="visitas-links"/g) || []).length, 1);
 });
 

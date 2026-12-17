@@ -1,0 +1,20 @@
+/* Mesmo componente do Suporte (<label class="perfil-sel"><select>), sem carregar
+   suporte.css (que redefine tokens e o body). Só o necessário, com tokens do kit. */
+.perfil-sel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+  font-size: var(--ls-fonte-legenda);
+  color: var(--ls-texto-2);
+}
+
+.perfil-sel select {
+  font: inherit;
+  padding: 5px 8px;
+  border: 2px solid var(--ls-borda);
+  border-radius: var(--ls-raio);
+  background: var(--ls-branco);
+  color: var(--ls-texto);
+  cursor: pointer;
+}

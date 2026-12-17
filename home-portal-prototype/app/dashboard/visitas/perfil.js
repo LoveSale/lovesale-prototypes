@@ -46,11 +46,20 @@
     const opcoes = TODOS.map(p =>
       `<option value="${p}"${p === perfilAtual ? " selected" : ""}>${esc(ROTULO[p])}</option>`
     ).join("");
-    return `<nav class="visitas-perfil" aria-label="Cargo de teste">
-      <label for="visitas-cargo">Ver como:</label>
-      <select id="visitas-cargo" data-act="visitas-perfil">${opcoes}</select>
-    </nav>`;
+    return `<label class="perfil-sel">Ver como:
+      <select id="visitas-cargo" data-act="visitas-perfil" aria-label="Cargo de teste">${opcoes}</select>
+    </label>`;
   }
+
+  // O kit dispara data-act só no clique; <select> muda com "change".
+  document.addEventListener("change", ev => {
+    if (!ev.target.matches?.('select[data-act="visitas-perfil"]')) return;
+    const p = String(ev.target.value || "").toLowerCase();
+    if (!TODOS.includes(p)) return;
+    salvar(p);
+    window.FluxoApp.perfil = p;
+    LS.render();
+  });
 
   window.PerfilVisitas = { TODOS, ROTULO, CHAVE, inferido, atual, salvar, seletor };
 })();

@@ -27,16 +27,27 @@
     return "";
   }
 
+  // Botão 3D totalmente padronizado do kit (.gb, via UI.gbGrade), 72 × 64 px,
+  // ícone + nome. A descrição que antes estava em <small> agora é só o balão
+  // editável: a chave é o data-act do botão, na área "visitas".
+  const botaoAcao = (b, r) => {
+    const act = MODAIS.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
+    const bloq = motivoEtapa(b, r);
+    return UI.gbGrade({
+      ico: b.icone,
+      txt: b.nome,
+      act,
+      id: r.id,
+      prim: b.acao === "confirmar",
+      motivo: bloq,
+      aviso: true
+    });
+  };
+
   const cartoes = (r, perfil) => {
-    const a = window.FluxoApp;
     if (perfil === "corretor") {
-      const html = FD.BOTOES_CORRETOR.filter(b => b.acao !== "falar").map(b => {
-        const act = MODAIS.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
-        const bloq = motivoEtapa(b, r);
-        return `<button type="button" class="btn visitas-acao w100 ${b.acao === "confirmar" ? "azul" : "contorno"}"
-          data-act="${bloq ? "g-bloq" : act}" data-acao="${act}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}"><span>${b.icone} ${esc(b.nome)}</span><small>${esc(b.resumo)}</small></button>`;
-      }).join("");
-      return `<div class="card visitas-acoes"><div class="sec-t">VISITAÇÃO · CORRETOR</div><div class="campos">${html}</div></div>`;
+      const html = FD.BOTOES_CORRETOR.filter(b => b.acao !== "falar").map(b => botaoAcao(b, r)).join("");
+      return `<div class="card visitas-acoes"><div class="sec-t">VISITAÇÃO · CORRETOR</div><div class="g-acoes">${html}</div></div>`;
     }
     if (perfil === "proprietario") {
       const pode = [2, 3, 4].includes(r.status);

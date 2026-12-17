@@ -33,11 +33,12 @@
       <a class="btn contorno" href="${esc(RAIZ)}app/kit/index.html">📘 DESIGN KIT</a>
     </div></div></div>`;
 
+  // Pilha padrão do kit: mantém Links acima do botão de Testes, sem CSS local.
   const fabLinks = () =>
-    `<button type="button" class="pt-fab testes-fab visitas-links-fab" data-act="visitas-links" title="Links de teste" aria-label="Abrir links de teste">
+    `<div class="pt-pilha"><button type="button" class="pt-fab" data-act="visitas-links" title="Links de teste" aria-label="Abrir links de teste">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.01"></path></svg>
       <small>Links</small>
-    </button>`;
+    </button></div>`;
 
   // Roteiro público. Alias antigos continuam funcionando para não quebrar links.
   const idDe = rota => {

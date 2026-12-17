@@ -237,6 +237,27 @@ const areas = {
       "contato"
     ]
   },
+  "visitas": {
+    "travado": false,
+    "textos": {
+      "voltar-topo": "Sai do módulo de visitas e volta para a tela anterior.",
+      "visitas-links": "Abre os atalhos para as telas do módulo de visitas.",
+      "fluxo-voltar": "Volta para os pedidos de visita, sem reenviar o formulário.",
+      "fluxo-enviar-comprador": "Envia ao comprador o pedido de visita com os dados conferidos.",
+      "fluxo-resposta-sim": "Registra a resposta SIM do proprietário e libera a confirmação pelo corretor.",
+      "fluxo-ir-recusa": "Abre a tela para o proprietário recusar a visita e informar o motivo.",
+      "fluxo-confirmar": "Confirma o dia e a hora da visita.",
+      "fluxo-autorizar": "Envia o pedido de visita ao proprietário.",
+      "fluxo-credito": "Envia ao comprador o link da análise rápida de crédito.",
+      "fluxo-modal-maps": "Envia a localização do imóvel ao comprador.",
+      "fluxo-confirmado": "Confirma a visita a todos depois da resposta do proprietário.",
+      "fluxo-modal-recusado": "Cancela a visita e registra o motivo da recusa.",
+      "fluxo-cadastro": "Abre o cadastro completo do imóvel.",
+      "fluxo-chaves": "Abre o módulo de chaves do imóvel (simulado neste protótipo).",
+      "fluxo-modal-resultado": "Abre o relatório da visita, liberado depois que ela acontece.",
+      "fluxo-modal-similares": "Busca imóveis com os mesmos quartos, cidade e preço próximo."
+    }
+  },
   "captar-imovel": {
     "travado": false,
     "textos": {
