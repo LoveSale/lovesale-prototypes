@@ -200,9 +200,9 @@ window.ApiCorretores = (() => {
       );
       l.push(r);
     }
-    l.push(registro(18, 'pendente', { d: basico(exemplo(18)), enviadoEm: Date.now() - 60 * HORA }));
+    l.push(registro(18, 'pendente', { completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(18), enviadoEm: Date.now() - 60 * HORA }));
     // CRECI enviado e aguardando; o CPF ainda não foi ao correspondente (a ADM envia pela tela).
-    const r19 = registro(19, 'verificacao', { d: basico(exemplo(19)), enviadoEm: Date.now() - 20 * HORA });
+    const r19 = registro(19, 'verificacao', { completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(19), enviadoEm: Date.now() - 20 * HORA });
     r19.creciVer = { status: 'aguardando', enviadoEm: Date.now() - 18 * HORA };
     r19.hist.push([LS.agora(), 'ADM interna · NOVO CORRETOR – PENDENTE → EM VERIFICAÇÃO · CRECI enviado para verificação']);
     l.push(r19);
@@ -218,7 +218,7 @@ window.ApiCorretores = (() => {
     r20.hist.push([LS.agora(), 'Líder LID-0001 · aceitou na equipe · APROVADO – PERFIL INCOMPLETO'], [LS.agora(), 'Corretor · Profissional e Bancários salvos (25%)']);
     l.push(r20);
     const motivo21 = 'O número do CRECI físico não confere com o seu nome na consulta. Confira o número e a UF.';
-    const r21 = registro(21, 'falta', { ...parecerExemplo(), d: basico(exemplo(21)), motivo: motivo21,
+    const r21 = registro(21, 'falta', { ...parecerExemplo(), completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(21), motivo: motivo21,
       faltaDe: 'basico', faltaEm: Date.now() - 30 * HORA });
     r21.hist.push([LS.agora(), 'ADM interna · VERIFICADO → FALTA INFORMAÇÕES · Motivo: ' + motivo21]);
     l.push(r21);
@@ -239,13 +239,13 @@ window.ApiCorretores = (() => {
     r23.hist.push([LS.agora(), 'ADM interna · ATIVO → INATIVO · Motivo: Pediu afastamento da rede por 6 meses.']);
     l.push(r23);
     // Grid 3: SPC e CRECI respondidos, esperando a aprovação.
-    const r24 = registro(24, 'verificado', { ...consultasExemplo(), d: basico(exemplo(24)), enviadoEm: Date.now() - 40 * HORA });
+    const r24 = registro(24, 'verificado', { ...consultasExemplo(), completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(24), enviadoEm: Date.now() - 40 * HORA });
     r24.hist.push([LS.agora(), 'Sistema · EM VERIFICAÇÃO → VERIFICADO · SPC sem restrições e CRECI ATIVO (CR-06)']);
     l.push(r24);
     // Grid 5 de LID-0002: encaminhado há 50 h (passou do prazo de 48 h · Grid 8).
     const r25 = registro(25, 'aguardando_lider', {
       ...verificacoesOk(),
-      d: basico(exemplo(25)),
+      completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(25),
       lider_id: 'LID-0002',
       vinculo: 'SUBALTERNO_LIDER',
       nota_adm: 'Corretor com boa carteira em Praia Grande. Indicado para reforçar a equipe na Guilhermina.',
@@ -283,7 +283,7 @@ window.ApiCorretores = (() => {
     r28.hist = [[LS.agora(), 'Sistema · conta criada · CONVIDADO (CR-01)']];
     l.push(r28);
     // Básico aprovado, esperando a escolha da liderança.
-    const r29 = registro(29, 'escolher_lider', { ...consultasExemplo(), d: basico(exemplo(29)), enviadoEm: Date.now() - 44 * HORA });
+    const r29 = registro(29, 'escolher_lider', { ...consultasExemplo(), completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(29), enviadoEm: Date.now() - 44 * HORA });
     r29.hist.push([LS.agora(), 'Armando (ADM) · VERIFICADO → APROVADO – ESCOLHER LIDERANÇA · cadastro básico aprovado']);
     l.push(r29);
     return l.reverse();
@@ -610,8 +610,37 @@ window.ApiCorretores = (() => {
   const podeRegistrarCreci = r => r.status === 'verificado' ||
     (['pendente', 'verificacao'].includes(r.status) && r.creciVer?.status !== 'respondida');
   const fasePerfil = r => r.status === 'aprovado' || (r.status === 'falta' && r.faltaDe === 'perfil');
-  // Status em que a ADM pode aprovar o cadastro básico (com CRECI ATIVO).
+  // Status em que a ADM pode aprovar o cadastro (com CRECI ATIVO).
   const PODE_APROVAR = ['pendente', 'verificacao', 'verificado'];
+  // Padrão de 17/12/2026: o corretor envia o cadastro completo (9 etapas) de uma vez.
+  // Com a liderança definida, quem já tem o perfil 100% segue direto para a conferência dos documentos (Grid 7).
+  const docsParaConferir = r => Object.fromEntries(
+    D.DOCS.filter(k => r.d[k]).map(k => [k, r.docs?.[k]?.st === 'ok' && r.docs[k].arquivo === r.d[k] ? r.docs[k] : { st: '', motivo: '', arquivo: r.d[k] }])
+  );
+  const vaiDiretoParaConferencia = r => !!r.completo && pct(r.d) >= 100 && !!r.d.aceite_termos_rede;
+  const seguirAposLideranca = r => {
+    r.aprovadoEm = Date.now();
+    r.data_aprovacao = LS.hoje();
+    if (!vaiDiretoParaConferencia(r)) {
+      r.status = 'aprovado';
+      return;
+    }
+    r.status = 'completo';
+    r.completoEm = Date.now();
+    r.docs = docsParaConferir(r);
+  };
+  const PROXIMO_COMPLETO = 'A ADM vai conferir os seus documentos para liberar o início dos trabalhos.';
+  const PROXIMO_PERFIL = 'Abra Meu cadastro para completar as etapas restantes.';
+  const avisarAprovado = r => {
+    if (r.status === 'completo') {
+      mensagem('CR-09', r, { proximo_passo: PROXIMO_COMPLETO }, String(r.aprovadoEm));
+      mensagem('CR-11', r, {}, String(r.aprovadoEm));
+      mensagem('CR-14', r, {}, String(r.completoEm));
+      return;
+    }
+    mensagem('CR-09', r, { proximo_passo: PROXIMO_PERFIL }, String(r.aprovadoEm));
+    ['CR-12', 'CR-11'].forEach(c => mensagem(c, r, {}, String(r.aprovadoEm)));
+  };
 
   const acoes = {
     // Conta criada (entrada aberta ou ?ref=): registro CONVIDADO + CR-01. O convite guarda só o código de quem indicou.
@@ -644,20 +673,33 @@ window.ApiCorretores = (() => {
       return { ok: true, id };
     },
     // Cadastro 1 · Básico (com aceite LGPD e autorização SPC/CRECI): CONVIDADO → NOVO CORRETOR – PENDENTE (CR-02). Nunca aprova sozinho.
-    enviarBasico(d, id = '') {
+    // Cadastro completo de uma vez (padrão de 17/12/2026): as 9 etapas, os documentos e os termos da rede no mesmo envio.
+    enviarCadastro(d, id = '') {
+      return acoes.enviarBasico(d, id, { completo: true });
+    },
+    enviarBasico(d, id = '', { completo = false } = {}) {
       const contato = B.erroContato(d, id);
       if (contato) return erro(contato);
       if (!completa(0, d)) return erro('Confira o cadastro básico.');
       if (!d.aceite_lgpd || !d.autoriza_consulta_cpf_creci) return erro('Marque o aceite LGPD e a autorização de consulta de CPF e CRECI.');
+      if (completo && pct(d) < 100) return erro('Complete todas as etapas e anexe os documentos antes de enviar.');
+      if (completo && !d.aceite_termos_rede) return erro('Aceite os termos da rede na etapa de Disponibilidade.');
       const atual = id ? B.obter(id) : null;
       if (atual && atual.status === 'falta') return acoes.reenviar(id, d);
-      if (atual && atual.status !== 'convidado') return erro('O cadastro básico já foi enviado.');
+      if (atual && atual.status !== 'convidado') return erro('O cadastro já foi enviado.');
       const meu = atual ? atual.id : '';
       if (duplicado({ d, id: meu }) || (!atual && usado('email', d.email)))
         return erro('Já existe um corretor com este CPF, CRECI ou e-mail.');
-      const dados = limparAux(copia(basico(d)));
+      const dados = limparAux(copia(completo ? d : basico(d)));
       const termos = { aceite: { versao: D.TERMO.versao, em: LS.agora() }, autorizacao_spc_creci: { em: LS.agora() } };
-      const texto = 'cadastro básico enviado · termo aceito (' + D.TERMO.versao + ') · autorização SPC/CRECI registrada';
+      if (completo) Object.assign(termos, {
+        completo: true,
+        aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() },
+        salvos: PERFIL_IDX.map(i => D.etapas[i].slug)
+      });
+      const texto = completo
+        ? 'cadastro completo enviado (9 etapas e documentos) · termos aceitos (' + D.TERMO.versao + ' e ' + D.TERMO_REDE.versao + ') · autorização SPC/CRECI registrada'
+        : 'cadastro básico enviado · termo aceito (' + D.TERMO.versao + ') · autorização SPC/CRECI registrada';
       let ret;
       if (atual)
         ret = mudar(
@@ -692,6 +734,7 @@ window.ApiCorretores = (() => {
         ret = { ok: true, r };
       }
       if (!ret.ok) return ret;
+      if (completo) ret.r = B.atualizar(ret.r.id, r => { r.docs = docsParaConferir(r); });
       mensagem('CR-02', ret.r, {}, String(ret.r.enviadoEm));
       return { ok: true, id: ret.r.id, r: ret.r };
     },
@@ -706,7 +749,8 @@ window.ApiCorretores = (() => {
         id,
         r => r.status === 'falta' && r.faltaDe !== 'perfil',
         r => {
-          r.d = limparAux({ ...r.d, ...copia(basico(d)) });
+          r.d = limparAux({ ...r.d, ...copia(r.completo ? d : basico(d)) });
+          if (r.completo) r.docs = docsParaConferir(r);
           r.status = 'pendente';
           r.enviadoEm = Date.now();
           r.motivo = '';
@@ -715,7 +759,7 @@ window.ApiCorretores = (() => {
           // CPF ou CRECI podem ter mudado: as verificações anteriores ficam no histórico e são refeitas.
           r.spc = null;
           r.creciVer = null;
-          return 'cadastro básico corrigido e reenviado · verificações serão refeitas';
+          return (r.completo ? 'cadastro corrigido e reenviado' : 'cadastro básico corrigido e reenviado') + ' · verificações serão refeitas';
         },
         'Corretor'
       );
@@ -844,7 +888,7 @@ window.ApiCorretores = (() => {
       if (ret.ok && fechou) mensagem('CR-06', ret.r, {}, String(ret.r.verificadoEm));
       return ret;
     },
-    // Passo 5A · aprova só o cadastro básico. A liderança é escolhida depois, em outra estação.
+    // Passo 5A · aprova o cadastro (verificações de CPF e CRECI). A liderança é escolhida depois, em outra estação.
     // Decisão de 11/12/2026: a ADM aprova direto com o CRECI ATIVO; o SPC pelo Correspondente é opcional.
     aprovar(id) {
       const r0 = B.obter(id);
@@ -860,7 +904,8 @@ window.ApiCorretores = (() => {
           if (semSpc) cancelarSpcAberto(r, 'ADM aprovou o cadastro sem aguardar o SPC');
           r.status = 'escolher_lider';
           r.basicoAprovado = { ...parecerAdm(), semSpc };
-          return semSpc ? 'cadastro básico aprovado pela ADM sem consulta SPC' : 'cadastro básico aprovado';
+          const oque = r.completo ? 'cadastro aprovado' : 'cadastro básico aprovado';
+          return semSpc ? oque + ' pela ADM sem consulta SPC' : oque;
         },
         LS.quemAdm()
       );
@@ -871,7 +916,7 @@ window.ApiCorretores = (() => {
     escolherLideranca(id, { vinculo, lider_id = '', nota_adm = '' } = {}) {
       const r0 = B.obter(id);
       if (!r0) return erro('Cadastro não encontrado.');
-      if (r0.status !== 'escolher_lider') return erro('Aprove o cadastro básico antes de escolher a liderança.');
+      if (r0.status !== 'escolher_lider') return erro('Aprove o cadastro antes de escolher a liderança.');
       if (!VINCULOS_OK.includes(vinculo)) return erro('Escolha uma das 3 opções de liderança.');
       nota_adm = String(nota_adm || '').trim();
       if (!notaOk(nota_adm)) return erro('A nota para o líder tem no máximo 5 linhas (500 caracteres).');
@@ -896,17 +941,16 @@ window.ApiCorretores = (() => {
             return 'liderança: SUBALTERNO_LIDER (' + lider_id + ' · ' + op.nome + ') · aguardando aceite em 48 h';
           }
           r.lider_id = vinculo === 'SUBALTERNO_REDE' ? D.REDE.id : '';
-          r.status = 'aprovado';
-          r.aprovadoEm = Date.now();
-          r.data_aprovacao = LS.hoje();
-          return 'liderança: ' + vinculo + (vinculo === 'SUBALTERNO_REDE' ? ' (' + D.REDE.nome + ')' : '');
+          seguirAposLideranca(r);
+          return 'liderança: ' + vinculo + (vinculo === 'SUBALTERNO_REDE' ? ' (' + D.REDE.nome + ')' : '') +
+            (r.status === 'completo' ? ' · cadastro completo: documentos para a ADM conferir' : '');
         },
         'ADM interna'
       );
       if (!ret.ok) return ret;
       mensagem('CR-15', ret.r, {}, String(ret.r.hist.length));
       if (ret.r.status === 'aguardando_lider') mensagem('CR-10', ret.r, {}, String(ret.r.encaminhadoEm));
-      else ['CR-09', 'CR-12', 'CR-11'].forEach(c => mensagem(c, ret.r, {}, String(ret.r.aprovadoEm)));
+      else avisarAprovado(ret.r);
       return ret;
     },
     // Grid 5 do Líder · "Aceitar na equipe" (até 48 h): APROVADO – PERFIL INCOMPLETO (CR-09 + coração, CR-12 e mural CR-11).
@@ -915,16 +959,14 @@ window.ApiCorretores = (() => {
         id,
         r => r.status === 'aguardando_lider' && r.lider_id === liderId,
         r => {
-          r.status = 'aprovado';
           r.aceitoEm = Date.now();
-          r.aprovadoEm = Date.now();
-          r.data_aprovacao = LS.hoje();
+          seguirAposLideranca(r);
           entrouNaEquipe(liderId, r, 'aceito na equipe pelo líder');
-          return 'aceito na equipe';
+          return 'aceito na equipe' + (r.status === 'completo' ? ' · cadastro completo: documentos para a ADM conferir' : '');
         },
         'Líder ' + liderId
       );
-      if (ret.ok) ['CR-09', 'CR-12', 'CR-11'].forEach(c => mensagem(c, ret.r, {}, String(ret.r.aprovadoEm)));
+      if (ret.ok) avisarAprovado(ret.r);
       return ret;
     },
     // Grid 5 do Líder · "Devolver à ADM" com motivo: volta para a escolha da liderança e libera a vaga na hora.
@@ -966,7 +1008,7 @@ window.ApiCorretores = (() => {
           r.faltaEm = Date.now();
           r.motivo = texto;
           Object.assign(r, parecerAdm());
-          return r.faltaDe === 'perfil' ? 'correção pedida no perfil' : 'correção pedida no cadastro básico';
+          return r.faltaDe === 'perfil' ? 'correção pedida no perfil' : r.completo ? 'correção pedida no cadastro' : 'correção pedida no cadastro básico';
         },
         'ADM interna',
         texto
@@ -1187,9 +1229,7 @@ window.ApiCorretores = (() => {
             if (vinculo === 'SUBALTERNO_LIDER') {
               r.encaminhadoEm = Date.now();
             } else {
-              r.status = 'aprovado';
-              r.aprovadoEm = Date.now();
-              r.data_aprovacao = LS.hoje();
+              seguirAposLideranca(r);
               r.encaminhadoEm = 0;
             }
           }

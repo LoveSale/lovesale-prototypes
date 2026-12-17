@@ -199,6 +199,8 @@
       ];
     }
     if (r && rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens(r)];
+    if (r && rota === 'todas-mensagens') return ['todas-mensagens', 'Todas as mensagens', telaTodasMensagens(r)];
+    if (r && rota === 'ver-cadastro') return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];
     if (r && r.status === ST.REC) return ['recusado', 'Cadastro recusado', telaRecusado(r)];
     if (r && !r.aprovado && !r.falta) {
       if (!rota || rota === 'area') return ['area', 'Área de trabalho', telaArea(r)];
@@ -562,8 +564,16 @@
         aviso,
         cadastro: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'acompanhar' : 'meus-dados',
         rotulo: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'Acompanhar cadastro' : 'Meus dados',
+        antes: TM.oculto ? [] : [['todas-mensagens', rotuloTodas(r), '📨']],
         conteudo: UI.statusbox(r.status, D.COR[r.status])
       })
+    );
+  }
+  // Ver cadastro: a ficha enviada, só para consulta, enquanto o cadastro não foi aprovado.
+  function telaVerCadastro(r) {
+    return pagina(
+      topoUsuario('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', 'area'),
+      colMain(UI.statusbox(r.status, D.COR[r.status]) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d) }))
     );
   }
   function telaMeusDados(r) {
@@ -605,6 +615,22 @@
         '</main>'
     );
     return html;
+  }
+  // ---------- TODAS AS MENSAGENS (job v3, fase 1: só Advogados) ----------
+  // Mensagens, termos e contratos do advogado num grid só (kit: UI.todasMensagens; regras: lib/api/todas-mensagens.js).
+  // As mensagens do cadastro (LS-01xx) também entram, sem duplicar. Cada advogado só vê as próprias (LGPD).
+  const TM = window.ApiTodasMensagens;
+  const rotuloTodas = r => {
+    TM.importar('advogados', r.id, msgsUsuario(r));
+    return UI.rotuloTodasMensagens('advogados', r.id);
+  };
+  function telaTodasMensagens(r) {
+    TM.importar('advogados', r.id, msgsUsuario(r));
+    TM.registrarAcessoUsuario('advogados', r.id);
+    return pagina(
+      topoUsuario('Todas as mensagens', 'Início · Área de trabalho · Todas as mensagens', 'area'),
+      UI.todasMensagens({ papel: 'advogados', reg: r.id, usuario: r.d.nome || r.d.email, voltar: { act: 'ir', v: 'area' } })
+    );
   }
   LS.acao('msg-cat', el => {
     mem.msgCat = el.dataset.v;

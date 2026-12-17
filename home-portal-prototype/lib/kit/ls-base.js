@@ -99,6 +99,62 @@
     LS.origensNovas.set(ns + '|' + chave + '|' + id, 'novo-' + carimbo);
   };
   LS.origemNova = (ns, chave, id) => LS.origensNovas.get(ns + '|' + chave + '|' + id) || '';
+  // ---------- uma conta por navegador (pedido do Roberto, 17/12/2026) ----------
+  // A sessão da ADM (lib/auth/sessao.js) e a de cada cadastro (<ns>:sessao) não ficam abertas juntas.
+  // Entrar ou criar conta num cadastro encerra a ADM e os outros cadastros; entrar na ADM encerra os cadastros.
+  // Sessões já duplicadas de antes: vale a última conta que entrou (ls-conta-ativa-v1); sem registro, fica a ADM.
+  const CHAVE_ADM = 'ls-homepage-sessao-v2';
+  const CHAVE_CONTA = 'ls-conta-ativa-v1';
+  const lerJson = k => {
+    try {
+      return JSON.parse(localStorage.getItem(k));
+    } catch (e) {
+      return null;
+    }
+  };
+  const apagarChave = k => {
+    try {
+      localStorage.removeItem(k);
+    } catch (e) {
+      /* sem armazenamento: nada para apagar */
+    }
+  };
+  const marcarConta = tipo => {
+    try {
+      localStorage.setItem(CHAVE_CONTA, JSON.stringify({ tipo, em: Date.now() }));
+    } catch (e) {
+      /* sem armazenamento */
+    }
+  };
+  const nsCadastros = () => (LS.modulos?.lista || []).map(m => m.ns);
+  const logadoNoCadastro = ns => !!lerJson(ns + ':sessao')?.email;
+  LS.contaUnica = Object.freeze({
+    entrouCadastro(ns) {
+      apagarChave(CHAVE_ADM);
+      nsCadastros().filter(outro => outro !== ns && logadoNoCadastro(outro)).forEach(outro => apagarChave(outro + ':sessao'));
+      marcarConta(ns);
+    },
+    entrouAdm() {
+      nsCadastros().filter(logadoNoCadastro).forEach(ns => apagarChave(ns + ':sessao'));
+      marcarConta('adm');
+    },
+    // Encerra qualquer conta aberta neste navegador (ex.: o gestor clicou em Cadastre-se para testar um cadastro).
+    sairDeTudo() {
+      apagarChave(CHAVE_ADM);
+      nsCadastros().filter(logadoNoCadastro).forEach(ns => apagarChave(ns + ':sessao'));
+      apagarChave(CHAVE_CONTA);
+    },
+    admLogada: () => !!lerJson(CHAVE_ADM)
+  });
+  (function resolverDuplicadas() {
+    const cadastros = nsCadastros().filter(logadoNoCadastro);
+    const adm = !!lerJson(CHAVE_ADM);
+    if (cadastros.length + (adm ? 1 : 0) <= 1) return;
+    const ultima = lerJson(CHAVE_CONTA)?.tipo;
+    if (ultima && ultima !== 'adm' && cadastros.includes(ultima)) LS.contaUnica.entrouCadastro(ultima);
+    else LS.contaUnica.entrouAdm();
+  })();
+
   LS.store = ns => ({
     ler(k, padrao) {
       try {
@@ -110,7 +166,10 @@
     },
     gravar(k, v) {
       try {
+        // Entrada nova numa conta de cadastro (e-mail novo na sessão): encerra as outras contas deste navegador.
+        const entrou = k === 'sessao' && v?.email && String(lerJson(ns + ':sessao')?.email || '').toLowerCase() !== String(v.email).toLowerCase();
         localStorage.setItem(ns + ':' + k, JSON.stringify(v));
+        if (entrou && nsCadastros().includes(ns)) LS.contaUnica.entrouCadastro(ns);
         for (const fn of ouvintesGravar) {
           try {
             fn(ns, k, v);

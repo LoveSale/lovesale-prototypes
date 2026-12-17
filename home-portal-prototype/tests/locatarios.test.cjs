@@ -19,6 +19,7 @@ function pagina(rel) {
   return dom;
 }
 const click = (w, act) => { const el = w.document.querySelector('[data-act="' + act + '"]'); assert.ok(el, act); el.click(); };
+const D6 = d => d.nome_completo && d.cidade_busca && d.tipo_garantia && d.rg && d.ref_pessoal_nome && d.canais;
 async function main() {
   const dom = pagina('app/dashboard/locatarios/index.html'), w = dom.window;
   await tick();
@@ -72,33 +73,8 @@ async function main() {
     click(w, 'avancar');
     await tick();
   }
-  await tick();
-  assert.equal(w.location.hash, '#/area');
-  const id = API.st.ler('sessao', {}).reg;
-  assert.ok(id);
-  const reg = () => API.obter(id);
-  assert.equal(reg().status, S.NOVO);
-  click(w, 'lsm-fechar');
-  assert.ok(w.document.querySelector('.area-trabalho-pessoal .area-hero'));
-  assert.ok(w.document.querySelector('main [data-v="acompanhar"]'));
-  assert.equal(w.document.querySelector('[data-act="loc-retomar"]'), null);
-  assert.equal(A.aprovarBasico(id).ok, false);
-  assert.equal(A.liberar(id).ok, false);
-  assert.equal(A.enviarVerificacao(id, 'Sérgio Almeida').ok, true);
-  assert.equal(A.resultadoSPC(id, 'Nada consta').ok, true);
-  assert.equal(A.aprovarBasico(id).ok, false);
-  assert.equal(A.resultadoRenda(id, 'Conferida').ok, true);
-  assert.equal(A.aprovarBasico(id).ok, true);
-  assert.equal(reg().status, S.AGU);
-  assert.equal(A.atribuir(id, 'CRT-0002', 'A').ok, false);
-  assert.equal(A.atribuir(id, 'CRT-0001', 'A').ok, true);
-  assert.ok(!API.mensagens().find(m => m.cod === 'LS-0211' && m.reg === id).texto.includes('*'));
-  assert.equal(reg().status, S.APROV);
-  w.LS.render();
-  click(w, 'loc-retomar');
-  click(w, 'cor-continuar');
-  click(w, 'esc-op');
-  await tick();
+  // Padrão de 17/12/2026: sem parada no básico, o locatário segue direto para as etapas 4 a 6.
+  assert.equal(API.st.ler('sessao', {}).reg, undefined, 'nada é enviado antes das seis etapas');
   for (const slug of ['pessoais', 'referencias', 'comunicacao']) {
     assert.match(w.location.hash, new RegExp(slug));
     w.LS.app.preencher();
@@ -122,10 +98,36 @@ async function main() {
   assert.ok(w.document.querySelector('.rs-guia-fim'));
   click(w, 'loc-enviar-perfil');
   await tick();
-  assert.equal(reg().status, S.COMPLETO);
   assert.equal(w.location.hash, '#/area');
+  const id = API.st.ler('sessao', {}).reg;
+  assert.ok(id);
+  const reg = () => API.obter(id);
+  assert.equal(reg().status, S.NOVO);
+  assert.equal(reg().completo, true);
+  assert.ok(D6(reg().d), 'as seis etapas chegam juntas');
   assert.ok(w.document.querySelector('#app > .mensagem-cadastro .lsm-carta'));
   click(w, 'lsm-fechar');
+  assert.ok(w.document.querySelector('.area-trabalho-pessoal .area-hero'));
+  assert.ok(w.document.querySelector('main [data-v="ver-cadastro"]'));
+  assert.equal(w.document.querySelector('[data-act="loc-retomar"]'), null);
+  assert.equal(A.aprovarBasico(id).ok, false);
+  assert.equal(A.liberar(id).ok, false);
+  assert.equal(A.enviarVerificacao(id, 'Sérgio Almeida').ok, true);
+  assert.equal(A.resultadoSPC(id, 'Nada consta').ok, true);
+  assert.equal(A.aprovarBasico(id).ok, false);
+  assert.equal(A.resultadoRenda(id, 'Conferida').ok, true);
+  assert.equal(A.aprovarBasico(id).ok, true);
+  assert.equal(reg().status, S.AGU);
+  assert.equal(A.atribuir(id, 'CRT-0002', 'A').ok, false);
+  assert.equal(A.atribuir(id, 'CRT-0001', 'A').ok, true);
+  assert.ok(!API.mensagens().find(m => m.cod === 'LS-0211' && m.reg === id).texto.includes('*'));
+  assert.equal(API.mensagens().some(m => m.cod === 'LS-0212' && m.reg === id), false, 'sem pedido para completar o perfil');
+  assert.equal(reg().status, S.COMPLETO, 'com o corretor indicado, segue direto para a conferência da garantia');
+  w.LS.render();
+  await tick();
+  assert.ok(w.document.querySelector('.coracao, .lsm-coracao, [data-act="cor-continuar"]'), 'coração do fundador na primeira visita');
+  click(w, 'cor-continuar');
+  await tick();
   assert.match(w.document.querySelector('.aviso-cadastro').textContent, /escolher um imóvel para locação/);
   assert.equal(A.atribuir(id, 'CRT-0001', 'A').ok, false);
   assert.equal(A.liberar(id).ok, false);
@@ -321,7 +323,7 @@ async function main() {
   assert.equal(acoes.prorrogar(atraso).ok, false);
   assert.equal(acoes.recusar(atraso, 'Renda').ok, true);
   assert.equal(acoes.aceitar(atraso).ok, false);
-  assert.equal(acoes.reabrir(atraso, 'Renda esclarecida.').r.status, S.APROV);
+  assert.equal(acoes.reabrir(atraso, 'Renda esclarecida.').r.status, S.COMPLETO, 'cadastro completo volta à conferência da garantia');
   // Escolher corretor também tem saída; motivos fora de SPC/Renda/Garantia exigem explicação.
   assert.equal(acoes.recusar('LOC-0006', 'Desistência do locatário').ok, false);
   assert.equal(acoes.recusar('LOC-0006', 'Desistência do locatário', 'Alugou por outra imobiliária.').ok, true);

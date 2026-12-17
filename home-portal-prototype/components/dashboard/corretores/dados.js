@@ -1,5 +1,5 @@
 /* Corretores · especificação do cadastro v5 (docs/modulos/corretores.md · MODULO_CORRETORES_v5 + funcionalidades preservadas).
-   9 etapas: cadastro básico (com aceite LGPD e autorização SPC/CRECI) e 8 etapas para completar o perfil.
+   9 etapas preenchidas de uma vez (padrão de 17/12/2026): básico (com aceite LGPD e autorização SPC/CRECI) e 8 etapas do perfil.
    Só descreve o módulo: etapas, campos, listas fechadas, 10 status oficiais (+ INATIVO preservado), mensagens CR-01 a CR-26,
    coração do fundador, termos e tutorial. O desenho vem do kit; as regras ficam em lib/api/corretores.js. */
 window.CorretoresDados = (() => {
@@ -77,8 +77,56 @@ window.CorretoresDados = (() => {
     PR: ['Curitiba', 'Londrina', 'Matinhos'],
     SC: ['Florianópolis', 'Balneário Camboriú', 'Itajaí']
   };
-  const cidadesDoEstado = uf => CIDADES_UF[uf] || [];
+  const cidadesDoEstado = uf => (window.LS_MUNICIPIOS || {})[uf] || [];
   const bairrosDaCidade = c => BAIRROS_CIDADE[c] || [];
+  // Até 3 cidades: a 1ª usa os nomes de sempre; a 2ª e a 3ª ganham o sufixo _2 e _3 e só aparecem após a pergunta anterior.
+  const sufixoCidade = n => (n === 1 ? '' : '_' + n);
+  const cidadeCompleta = (d, n) => {
+    const s = sufixoCidade(n);
+    return !!d['cidade_desejada' + s] && (!!d['todos_bairros' + s] || (d['bairros_desejados' + s] || []).length > 0);
+  };
+  const cidadeAtiva = (d, n) => n === 1 || (d['mais_cidade_' + n] === 'Sim' && cidadeAtiva(d, n - 1) && cidadeCompleta(d, n - 1));
+  const blocoCidade = n => {
+    const s = sufixoCidade(n);
+    const ativa = d => cidadeAtiva(d, n);
+    const itens = [];
+    if (n > 1) {
+      itens.push(
+        F('mais_cidade_' + n, 'Deseja adicionar uma nova cidade?', 'chips', {
+          opcoes: ['Sim', 'Não'],
+          span: 3,
+          req: false,
+          redesenhar: true,
+          se: d => cidadeAtiva(d, n - 1) && cidadeCompleta(d, n - 1)
+        })
+      );
+    }
+    itens.push(
+      F('estado_desejado' + s, n > 1 ? 'Estado da cidade ' + n : 'Estado de atuação', 'select', { opcoes: UFS, redesenhar: true, se: ativa }),
+      F('cidade_desejada' + s, n > 1 ? 'Cidade ' + n : 'Cidade de atuação', 'select', {
+        span: 2,
+        redesenhar: true,
+        opcoesDe: d => cidadesDoEstado(d['estado_desejado' + s]),
+        se: d => ativa(d) && !!d['estado_desejado' + s]
+      }),
+      F('bairro_add' + s, 'Bairro', 'select', {
+        req: false,
+        resumo: false,
+        opcoesDe: d => bairrosDaCidade(d['cidade_desejada' + s]).filter(b => !(d['bairros_desejados' + s] || []).includes(b)),
+        se: d => ativa(d) && !!bairrosDaCidade(d['cidade_desejada' + s]).length && !d['todos_bairros' + s]
+      }),
+      F('bairro_add' + s, 'Bairro', 'texto', {
+        req: false,
+        resumo: false,
+        se: d => ativa(d) && !!d['cidade_desejada' + s] && !bairrosDaCidade(d['cidade_desejada' + s]).length && !d['todos_bairros' + s]
+      }),
+      F('bairros_desejados' + s, 'Bairros de atuação', 'bairros-cr', {
+        max: 5,
+        se: d => ativa(d) && !!d['cidade_desejada' + s]
+      })
+    );
+    return itens;
+  };
   // Bancos com código COMPE (etapa de Bancários).
   const BANCOS = [
     '001 · Banco do Brasil',
@@ -176,7 +224,7 @@ window.CorretoresDados = (() => {
 
   // ---------- os 9 cadastros ----------
   const etapas = [
-    etapa('basico', 'Básico', 'Cadastro básico Love Sale', 'Seus dados, CRECI, área de atuação e autorizações. A ADM verifica CPF e CRECI antes da aprovação.', [
+    etapa('basico', 'Básico', 'Cadastro Love Sale', 'Seus dados, CRECI, área de atuação e autorizações. A ADM verifica CPF e CRECI antes da aprovação.', [
       sec('SEUS DADOS', 'Preencha como está no seu documento.', [
         F('nome_completo', 'Nome completo', 'texto', { span: 2 }),
         F('cpf', 'CPF', 'texto', { mask: 'cpf' }),
@@ -201,33 +249,12 @@ window.CorretoresDados = (() => {
         F('creci_pj_numero', 'CRECI jurídico (número)', 'texto', { mask: 'creci', req: false, redesenhar: true }),
         F('creci_pj_uf', 'UF do CRECI jurídico', 'select', { opcoes: UFS, se: temPJ })
       ]),
-      sec('ONDE QUERO ATUAR', 'Escolha 1 cidade principal e até 5 bairros, ou marque todos os bairros da cidade.', [
-        F('estado_desejado', 'Estado de atuação', 'select', { opcoes: UFS, redesenhar: true }),
-        F('cidade_desejada', 'Cidade de atuação', 'texto', {
-          span: 2,
-          redesenhar: true,
-          se: d => !!d.estado_desejado && !cidadesDoEstado(d.estado_desejado).length
-        }),
-        F('cidade_desejada', 'Cidade de atuação', 'select', {
-          span: 2,
-          redesenhar: true,
-          opcoesDe: d => cidadesDoEstado(d.estado_desejado),
-          se: d => !!cidadesDoEstado(d.estado_desejado).length
-        }),
-        F('bairro_add', 'Bairro', 'select', {
-          req: false,
-          resumo: false,
-          opcoesDe: d => bairrosDaCidade(d.cidade_desejada).filter(b => !(d.bairros_desejados || []).includes(b)),
-          se: d => !!bairrosDaCidade(d.cidade_desejada).length && !d.todos_bairros
-        }),
-        F('bairro_add', 'Bairro', 'texto', {
-          req: false,
-          resumo: false,
-          se: d => !!d.cidade_desejada && !bairrosDaCidade(d.cidade_desejada).length && !d.todos_bairros
-        }),
-        F('bairros_desejados', 'Bairros de atuação', 'bairros-cr', { max: 5, se: d => !!d.cidade_desejada })
+      sec('ONDE QUERO ATUAR', 'Escolha a cidade e até 5 bairros. Depois, se quiser, adicione outra cidade (até 3 no total).', [
+        ...blocoCidade(1),
+        ...blocoCidade(2),
+        ...blocoCidade(3)
       ]),
-      sec('COMO NOS CONHECEU E AUTORIZAÇÕES', 'Conte como chegou à rede e marque as autorizações obrigatórias.', [
+      sec('COMO NOS CONHECEU E AUTORIZAÇÕES', '', [
         // Entrada aberta ou por convite (?ref=LID/CRT/ADM): o kit trava "Convite / Indicação da rede" + só o código de quem indicou.
         ...LS.convite.campos({ id: 'origem', opcoes: ORIGENS, modulo: 'corretores' }).map(campo =>
           campo.id === 'indicador_codigo' ? { ...campo, se: d => !!d.indicador_codigo, travado: true } : campo),
@@ -415,8 +442,8 @@ window.CorretoresDados = (() => {
     creci: 'consulta_creci.png'
   };
   const ESTACOES_ADM = [
-    { v: 'basico', txt: 'Cadastro básico', guia: 'Envie CPF e CRECI.', coluna: 'Verificações', adm: true },
-    { v: 'verificados', txt: 'Resultado SPC/CRECI', guia: 'Aprove o cadastro básico.', coluna: 'Verificações', adm: true },
+    { v: 'basico', txt: 'Cadastros recebidos', guia: 'Envie CPF e CRECI.', coluna: 'Verificações', adm: true },
+    { v: 'verificados', txt: 'Resultado SPC/CRECI', guia: 'Aprove o cadastro.', coluna: 'Verificações', adm: true },
     { v: 'lideranca', txt: 'Escolher liderança', guia: 'Defina quem vai liderar.', coluna: 'Convite', adm: true },
     { v: 'lider', txt: 'Aguardando líder', guia: 'Prazo de 48 h para aceite.', coluna: 'Liderança' },
     { v: 'perfil', txt: 'Preenchendo perfil', guia: 'Acompanhe o progresso.', coluna: 'Progresso' },
@@ -424,11 +451,11 @@ window.CorretoresDados = (() => {
     { v: 'atrasadas', txt: 'Atrasados', guia: 'Prazo estourado.', coluna: 'Atraso', adm: true }
   ];
   const STATUS_ADM = {
-    convidado: 'A conta foi criada. O corretor ainda precisa enviar o cadastro básico.',
-    pendente: 'O cadastro básico foi recebido. Envie o CPF e o CRECI para consulta.',
+    convidado: 'A conta foi criada. O corretor ainda precisa enviar o cadastro.',
+    pendente: 'O cadastro foi recebido. Envie o CPF e o CRECI para consulta.',
     verificacao: 'As consultas de SPC e CRECI estão em andamento.',
-    verificado: 'As duas consultas foram respondidas. A ADM pode aprovar o cadastro básico.',
-    escolher_lider: 'O cadastro básico foi aprovado. A ADM precisa escolher a liderança do corretor.',
+    verificado: 'As duas consultas foram respondidas. A ADM pode aprovar o cadastro.',
+    escolher_lider: 'O cadastro foi aprovado. A ADM precisa escolher a liderança do corretor.',
     falta: 'O corretor precisa enviar a correção solicitada para retomar a análise.',
     recusado: 'A ADM recusou o cadastro. A decisão fica registrada na ficha.',
     aguardando_lider: 'O líder escolhido tem 48 h para aceitar o corretor na equipe.',
@@ -481,20 +508,20 @@ window.CorretoresDados = (() => {
       1,
       'Corretor',
       'Boas-vindas à Rede Love Sale',
-      ['Olá! Sua conta de corretor foi criada.', 'Preencha o cadastro básico para a equipe Love Sale verificar o seu CPF e o seu CRECI.'],
+      ['Olá! Sua conta de corretor foi criada.', 'Preencha o cadastro completo para a equipe Love Sale verificar o seu CPF e o seu CRECI.'],
       'CADASTRO',
       'Conta criada: CONVIDADO'
     ),
     M(
       2,
       ['Corretor', 'ADM interna'],
-      'Cadastro básico recebido',
+      'Cadastro recebido',
       [
-        'Recebemos o cadastro básico de [nome_corretor] ([cod_corretor]) · CRECI [creci] · [cidade_atuacao].',
+        'Recebemos o cadastro de [nome_corretor] ([cod_corretor]) · CRECI [creci] · [cidade_atuacao].',
         'A análise começa em até 24 horas. 👉 [link_grid]'
       ],
       'CADASTRO',
-      'Básico salvo: NOVO CORRETOR – PENDENTE (Grid 1 da ADM)'
+      'Cadastro enviado: NOVO CORRETOR – PENDENTE (Grid 1 da ADM)'
     ),
     M(
       3,
@@ -548,7 +575,7 @@ window.CorretoresDados = (() => {
       9,
       'Corretor',
       'Você foi aprovado!',
-      ['Parabéns, [nome_corretor]! O seu cadastro foi aprovado.', 'Liderança: [lider].', 'Abra Meu cadastro para completar as etapas restantes.'],
+      ['Parabéns, [nome_corretor]! O seu cadastro foi aprovado.', 'Liderança: [lider].', '[proximo_passo]'],
       'CADASTRO',
       'Líder aceitou, ou ADM escolheu Rede Love Sale / sem líder: APROVADO – PERFIL INCOMPLETO'
     ),
@@ -602,7 +629,7 @@ window.CorretoresDados = (() => {
       'Liderança definida',
       ['Liderança de [nome_corretor] ([cod_corretor]) registrada.', 'Opção escolhida: [vinculo].'],
       'CADASTRO',
-      'ADM escolhe uma das 3 opções de liderança (depois de aprovar o básico)'
+      'ADM escolhe uma das 3 opções de liderança (depois de aprovar o cadastro)'
     ),
     M(
       16,
@@ -696,7 +723,7 @@ window.CorretoresDados = (() => {
     {
       titulo: 'Para que serve',
       itens: [
-        'Cadastrar os corretores da Rede Love Sale: cadastro básico, verificação de CPF (SPC) e CRECI, aprovação e perfil completo.',
+        'Cadastrar os corretores da Rede Love Sale: cadastro completo de uma vez, verificação de CPF (SPC) e CRECI, aprovação, liderança e conferência dos documentos.',
         'Definir a liderança de cada corretor: um Líder (aceite em 48 h), a Rede Love Sale ou sem líder.'
       ]
     },

@@ -2,7 +2,9 @@
    Três papéis na mesma página, cada um com suas rotas:
    - Corretor / indicador (IND/CORR): #/indicar (C01) · #/diretorio (só ATIVA + perfil 100%) · #/diretorio/<ADMI-0000> (perfil e Reportar Problema).
    - Responsável da administradora (RESP/ADM-I): convite → conta → C02, C03, C04 → resumo com autorização → envio
-     → espera → (aprovada na 1ª etapa) #/perfil com barra de progresso e blocos 5.1 a 5.6 (C05 a C10) → aguardando liberação → área.
+     → perfil 5.1 a 5.6 (C05 a C10) → resumo com autorização → ENVIAR CADASTRO (tudo de uma vez, padrão de 17/12/2026)
+     → espera → ADM aprova os registros e confere os 8 documentos → liberada → área.
+     Documento com erro reabre #/perfil (blocos 5.1 a 5.6) para trocar o arquivo e assinar de novo.
    - ADM Love Sale: fica em dashboard-adm/modulos/administradoras.js (C11, C12, conferência e filas).
    As regras ficam em lib/api/administradoras.js (API.acoes). */
 (() => {
@@ -23,8 +25,8 @@
   const AREA_CORRETOR = LS.raiz + 'app/area-trabalho/index.html';
   const ROTA_PUBLICA = /^diretorio\/(ADMI-\d{4})$/;
   const EM_ANALISE = [ST.PENDENTE, ST.VERIFICACAO, ST.VERIFICADA];
-  const analiseInicial = 'A equipe Love Sale vai conferir o CRECI-J, o CRECI físico e o CNPJ. ' +
-    'Depois da aprovação da primeira etapa você completa o perfil da administradora (5.1 a 5.6).';
+  const analiseInicial = 'A equipe Love Sale vai conferir o CRECI-J, o CRECI físico, o CNPJ e os 8 documentos. ' +
+    'Depois da aprovação, a administradora entra no Diretório.';
 
   // ---------- estado: sessão do responsável, rascunho do cadastro e dados das telas do corretor ----------
   LS.iniciarEntrada(st);
@@ -66,11 +68,14 @@
   C.definir(todosCampos);
 
   const rotaAtual = () => LS.rota();
+  // O perfil é editado no rascunho (R.d) antes do envio e na correção pedida pela ADM em um cadastro completo.
+  const corrigindoCompleto = () => meu()?.status === ST.FALTA_INFO && !!meu()?.completo;
+  const perfilNoRascunho = () => !meu() || corrigindoCompleto();
   function dadosAbertos() {
     const rota = rotaAtual();
     if (rota === 'indicar') return mem.ind;
     if (rota === 'diretorio') return mem.filtros;
-    if (/^perfil\//.test(rota)) return mem.perfil;
+    if (/^perfil\//.test(rota)) return perfilNoRascunho() ? R.d : mem.perfil;
     return R.d;
   }
   // VER TERMO preenche [razao_social] e [cnpj] com os dados da tela aberta, como o formulário (17/12/2026).
@@ -92,7 +97,10 @@
     if (/^perfil\//.test(rota)) {
       if (id) delete mem.errosPerfil[id];
       const r = meu();
-      if (r && mem.perfil) API.acoes.salvarPerfil(r.id, mem.perfil);
+      if (perfilNoRascunho()) {
+        sincronizar(R.d);
+        salvarR();
+      }
       if (redesenhar) LS.render();
       return;
     }
@@ -167,12 +175,22 @@
     if (!s.email) return telaEntrada(rota);
     if (!r) {
       if (rota === 'resumo') return ['resumo', 'Resumo do cadastro', telaResumo()];
+      const blocoNovo = /^perfil\/(.+)$/.exec(rota);
+      const iNovo = blocoNovo ? D.perfil.findIndex(p => p.slug === blocoNovo[1]) : -1;
+      if (iNovo >= 0) return ['perfil-' + D.perfil[iNovo].slug, 'Perfil · ' + D.perfil[iNovo].nome, telaBloco(iNovo)];
       abrirEtapaDaRota(rota);
       return ['cadastro-' + D.etapas[R.etapa].slug, 'Cadastro · ' + D.etapas[R.etapa].nome, telaEtapa()];
     }
     if (rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens()];
     if (rota === 'acompanhamento') return ['acompanhamento', 'Acompanhamento do cadastro', telaAcompanhamento()];
+    if (rota === 'ver-cadastro') return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];
     if (r.status === ST.FALTA_INFO) {
+      const blocoCorrecao = r.completo ? /^perfil\/(.+)$/.exec(rota) : null;
+      const iCorrecao = blocoCorrecao ? D.perfil.findIndex(p => p.slug === blocoCorrecao[1]) : -1;
+      if (iCorrecao >= 0) {
+        telaCorrecao();
+        return ['perfil-' + D.perfil[iCorrecao].slug, 'Corrigir · ' + D.perfil[iCorrecao].nome, telaBloco(iCorrecao)];
+      }
       if (/^cadastro\//.test(rota)) {
         abrirEtapaDaRota(rota);
         return ['cadastro-' + D.etapas[R.etapa].slug, 'Corrigir · ' + D.etapas[R.etapa].nome, telaEtapa()];
@@ -372,7 +390,7 @@
     const e = D.etapas[i];
     sincronizar(R.d);
     const ultimo = i === N - 1;
-    let avancar = ultimo ? 'Continuar para o resumo →' : i === 0 ? 'Continuar para o cadastro da administradora →' : 'Continuar para o cadastro 2 →';
+    let avancar = ultimo ? 'Continuar para o perfil da administradora →' : i === 0 ? 'Continuar para o cadastro da administradora →' : 'Continuar para o cadastro 2 →';
     if (R.voltaResumo) avancar = 'Salvar e voltar ao resumo';
     if (r) avancar = 'Salvar e voltar à correção';
     const status = r ? UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor, 'A ADM pediu: ' + (r.ajuste?.motivo || '')) : '';
@@ -407,6 +425,8 @@
     const rota = rotaAtual();
     if (/^perfil\//.test(rota)) {
       const i = D.perfil.findIndex(p => 'perfil/' + p.slug === rota);
+      if (corrigindoCompleto()) return LS.ir('correcao');
+      if (i <= 0 && !meu()) return irEtapa(N - 1);
       LS.ir(i > 0 ? 'perfil/' + D.perfil[i - 1].slug : 'perfil');
       return;
     }
@@ -423,10 +443,14 @@
       return;
     }
     if (meu()) return LS.ir('correcao');
-    if (R.voltaResumo || R.etapa === N - 1) {
+    if (R.voltaResumo) {
       R.voltaResumo = false;
       salvarR();
       LS.ir('resumo');
+      return;
+    }
+    if (R.etapa === N - 1) {
+      LS.ir('perfil/' + D.perfil[0].slug);
       return;
     }
     irEtapa(R.etapa + 1);
@@ -442,6 +466,17 @@
     editar,
     campos: e.secoes.flatMap(s => s.campos).filter(campo => C.visivel(campo, R.d))
   })).join('');
+  // Blocos do perfil no resumo: EDITAR usa o índice depois das etapas (N + i).
+  const blocosPerfilResumo = editar => D.perfil.map((p, i) => UI.resumoBloco({
+    i: N + i,
+    total: N + NP,
+    titulo: p.codigo + ' · Bloco ' + p.bloco + ' · ' + p.nome,
+    d: R.d,
+    ok: V.blocoCompleto(i, R.d),
+    editar,
+    campos: p.secoes.flatMap(sec => sec.campos).filter(campo => C.visivel(campo, R.d))
+  })).join('');
+  const perfilPronto = d => D.perfil.every((_, i) => V.blocoCompleto(i, d));
   const aceitesHTML = () => C.secao({
     titulo: 'TERMO DE AUTORIZAÇÃO',
     sub: 'Leia e marque a autorização. Ela fica gravada com data, hora e versão.',
@@ -450,26 +485,38 @@
 
   function telaResumo() {
     sincronizar(R.d);
-    const pronto = D.etapas.every((_, i) => V.completa(i, R.d, cnpjUsado)) && !Object.keys(V.aceites(R.d)).length;
-    const bloqueio = pronto ? '' : ' disabled title="Complete as etapas e marque a autorização"';
+    const pronto = D.etapas.every((_, i) => V.completa(i, R.d, cnpjUsado)) && perfilPronto(R.d) && !Object.keys(V.aceites(R.d)).length;
+    const bloqueio = pronto ? '' : ' disabled title="Complete as etapas, o perfil e marque a autorização"';
     return pagina(topo('Cadastro · ' + MOD.nome, 'Início · Cadastro · Resumo'),
       colMain(UI.progresso({ etapas: estadosEtapas(R.d, -1), atual: N - 1, pct: pct(R.d) }) +
         '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
         '<p>Confira tudo. Se precisar, clique em EDITAR no bloco que quer mudar.</p></div><span class="pill">Resumo</span></div>' +
-        blocosResumo(true) + aceitesHTML() +
+        blocosResumo(true) + blocosPerfilResumo(true) + aceitesHTML() +
         '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
-        '<button class="btn contorno" data-act="rs-editar" data-i="' + (N - 1) + '">← Voltar</button>' +
+        '<button class="btn contorno" data-act="rs-editar" data-i="' + (N + NP - 1) + '">← Voltar</button>' +
         '<button class="btn verm grande rs-enviar" data-act="enviar-cadastro"' + bloqueio + '>ENVIAR CADASTRO</button></div></div></div>'));
   }
   LS.acao('rs-editar', el => {
-    R.voltaResumo = true;
-    irEtapa(+el.dataset.i);
+    const i = +el.dataset.i;
+    R.voltaResumo = !meu();
+    if (i >= N) {
+      salvarR();
+      LS.ir('perfil/' + D.perfil[i - N].slug);
+      return;
+    }
+    irEtapa(i);
   });
   LS.acao('enviar-cadastro', () => {
     sincronizar(R.d);
     const falta = D.etapas.findIndex((_, i) => !V.completa(i, R.d, cnpjUsado));
     if (falta >= 0) {
       irEtapa(falta);
+      return;
+    }
+    const faltaPerfil = D.perfil.findIndex((_, i) => !V.blocoCompleto(i, R.d));
+    if (faltaPerfil >= 0) {
+      LS.toast('Complete o bloco ' + D.perfil[faltaPerfil].bloco + ' · ' + D.perfil[faltaPerfil].nome + ' antes de enviar.');
+      LS.ir('perfil/' + D.perfil[faltaPerfil].slug);
       return;
     }
     R.errosAceite = V.aceites(R.d);
@@ -490,12 +537,21 @@
     UI.abrirAreaCadastro({
       nome: registro.d.nome_completo,
       codigo: registro.id,
-      basico: true,
       avisoTexto: analiseInicial
     });
   });
 
   // ---------- acompanhamento e correção ----------
+  // Ver cadastro: as etapas e o perfil enviados, só para consulta, e o histórico do protocolo.
+  function telaVerCadastro(r) {
+    const etapas = D.etapas.map(e => ({ ...e, titulo: e.codigo + ' · ' + e.titulo }));
+    const perfil = D.perfil.map(p => ({ titulo: p.codigo + ' · Bloco ' + p.bloco + ' · ' + p.nome, campos: p.secoes.flatMap(sec => sec.campos) }));
+    const temPerfil = r.completo || perfil.some(p => p.campos.some(campo => !LS.vazio(r.d[campo.id])));
+    return pagina(topo('Meu cadastro · ' + MOD.nome, 'Início · Área de trabalho · Meu cadastro', 'area'),
+      colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) +
+        UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(temPerfil ? [...etapas, ...perfil] : etapas, r.d) +
+          '<h3>Histórico do protocolo</h3>' + historicoHTML(r) })));
+  }
   function telaAcompanhamento() {
     const r = meu();
     const motivo = r.recusa?.motivo || r.suspensao?.motivo || r.desligamento?.motivo || '';
@@ -516,12 +572,12 @@
       R = { ...vazio(), d: { ...r.d }, reg: r.id };
       salvarR();
     }
-    const pronto = D.etapas.every((_, i) => V.completa(i, R.d, cnpjUsado));
+    const pronto = D.etapas.every((_, i) => V.completa(i, R.d, cnpjUsado)) && (!r.completo || perfilPronto(R.d));
     return pagina(topo('Completar informações', 'Início · Falta informações', 'acompanhamento'),
       colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor, 'A ADM pediu: ' + (r.ajuste?.motivo || '')) +
         '<div class="card form"><div class="form-top"><div><h2>Complete e reenvie</h2>' +
         '<p>Clique em EDITAR no bloco indicado, complete e reenvie o cadastro.</p></div><span class="pill">' + esc(r.id) + '</span></div>' +
-        blocosResumo(true) +
+        blocosResumo(true) + (r.completo ? blocosPerfilResumo(true) : '') +
         '<div class="rodape"><span class="salvo">✓ Correção salva automaticamente</span><div class="linha">' +
         '<button class="btn verm grande rs-enviar" data-act="reenviar"' + (pronto ? '' : ' disabled') + '>Reenviar cadastro</button></div></div></div>'));
   }
@@ -584,23 +640,29 @@
   LS.acao('admi-perfil-bloco', el => LS.ir('perfil/' + el.dataset.id));
 
   function telaBloco(i) {
-    const r = meu();
-    if (!mem.perfil || mem.perfilReg !== r.id) {
+    const rascunho = perfilNoRascunho();
+    const r = rascunho ? null : meu();
+    if (r && (!mem.perfil || mem.perfilReg !== r.id)) {
       mem.perfil = { ...r.d };
       mem.perfilReg = r.id;
     }
+    const d = r ? mem.perfil : R.d;
+    if (!r) sincronizar(R.d);
     if (mem.blocoPerfil !== i) {
       mem.errosPerfil = {};
       mem.blocoPerfil = i;
     }
     const p = D.perfil[i];
     const ultimo = i === NP - 1;
-    const docs = p.slug === 'documentos' ? errosDocs(r) : [];
+    const docs = r && p.slug === 'documentos' ? errosDocs(r) : [];
     const avisoDocs = docs.length
       ? '<div class="aviso">Documentos com erro: ' + esc(docs.map(([chave, doc]) => API.nomeDoc(chave) + ' (' + doc.motivo + ')').join('; ')) + '.</div>'
       : '';
-    return pagina(topo('Perfil · ' + API.nome(r), 'Início · Perfil · ' + p.codigo + ' · Bloco ' + p.bloco, 'area'),
-      colMain(UI.progresso({ etapas: estadosBlocos(mem.perfil, i), atual: i, pct: V.percentualPerfil(mem.perfil), legendaAtual: 'preenchendo agora' }) +
+    const avancar = r ? (ultimo ? 'ENVIAR CADASTRO' : 'Salvar e continuar →')
+      : corrigindoCompleto() ? 'Salvar e voltar à correção'
+      : R.voltaResumo ? 'Salvar e voltar ao resumo' : ultimo ? 'Continuar para o resumo →' : 'Salvar e continuar →';
+    return pagina(topo('Perfil · ' + (r ? API.nome(r) : R.d.nome_fantasia || MOD.nome), 'Início · Perfil · ' + p.codigo + ' · Bloco ' + p.bloco, 'area'),
+      colMain(UI.progresso({ etapas: estadosBlocos(d, i), atual: i, pct: V.percentualPerfil(d), legendaAtual: 'preenchendo agora' }) +
         avisoDocs +
         UI.formEtapa({
           n: i + 1,
@@ -609,14 +671,33 @@
           sub: p.sub,
           nErros: Object.keys(mem.errosPerfil).length,
           voltar: true,
-          avancar: ultimo ? 'ENVIAR CADASTRO' : 'Salvar e continuar →',
+          avancar,
           actAvancar: 'admi-perfil-avancar',
-          corpo: C.secoesVisiveis(p.secoes, mem.perfil).map(s => C.secao(s, mem.perfil, mem.errosPerfil)).join('')
+          corpo: C.secoesVisiveis(p.secoes, d).map(s => C.secao(s, d, mem.errosPerfil)).join('')
         })));
   }
   LS.acao('admi-perfil-avancar', () => {
-    const r = meu();
+    const r = perfilNoRascunho() ? null : meu();
     const i = mem.blocoPerfil;
+    if (!r) {
+      sincronizar(R.d);
+      mem.errosPerfil = V.bloco(i, R.d);
+      salvarR();
+      if (Object.keys(mem.errosPerfil).length) {
+        LS.render();
+        document.querySelector('.tem-erro')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (corrigindoCompleto()) return LS.ir('correcao');
+      if (R.voltaResumo || i === NP - 1) {
+        R.voltaResumo = false;
+        salvarR();
+        LS.ir('resumo');
+        return;
+      }
+      LS.ir('perfil/' + D.perfil[i + 1].slug);
+      return;
+    }
     mem.errosPerfil = V.bloco(i, mem.perfil);
     API.acoes.salvarPerfil(r.id, mem.perfil);
     if (Object.keys(mem.errosPerfil).length) {
@@ -851,6 +932,15 @@
       LS.render();
       return;
     }
+    if (/^perfil\//.test(rota) && perfilNoRascunho()) {
+      const n = preencherCampos(V.camposPerfil(mem.blocoPerfil), R.d);
+      sincronizar(R.d);
+      salvarR();
+      mem.errosPerfil = {};
+      LS.render();
+      LS.toast(n ? 'Bloco preenchido com dados fictícios. Confira e avance.' : 'Este bloco já estava preenchido.');
+      return;
+    }
     if (/^perfil\//.test(rota) && mem.perfil) {
       const n = preencherCampos(V.camposPerfil(mem.blocoPerfil), mem.perfil);
       API.acoes.salvarPerfil(meu().id, mem.perfil);
@@ -883,9 +973,9 @@
       if (rota === 'criar-conta' || rota === 'indicar') return true;
       if (!sessao().email) return false;
       const r = meu();
-      if (!r) return rota === 'resumo' || /^cadastro\//.test(rota) || !rota;
+      if (!r) return rota === 'resumo' || /^cadastro\//.test(rota) || /^perfil\//.test(rota) || !rota;
       if (r.status === ST.PERFIL_INCOMPLETO) return /^perfil\//.test(rota);
-      return r.status === ST.FALTA_INFO && /^cadastro\//.test(rota);
+      return r.status === ST.FALTA_INFO && (/^cadastro\//.test(rota) || (!!r.completo && /^perfil\//.test(rota)));
     },
     preencher,
     reiniciar() {

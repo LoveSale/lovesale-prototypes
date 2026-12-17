@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
-const { autenticarAdm } = require('./sessao-fixture.cjs');
+const { autenticarAdm, simularEntrada } = require('./sessao-fixture.cjs');
 // Total de cadastros vem do catálogo: um módulo novo plugado não quebra este teste.
 const totalCadastros = require('../lib/modulos.js').lista.length;
 const raiz = path.resolve(__dirname, '..');
@@ -28,6 +28,7 @@ function pagina(rel, { query = '', antes = null } = {}) {
   dom.window.scrollTo = () => {};
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
   if (antes) antes(dom.window);
+  simularEntrada(dom.window, rel);
   for (const s of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) dom.window.eval(fs.readFileSync(path.resolve(path.dirname(arquivo), s[1]), 'utf8'));
   return dom;
 }

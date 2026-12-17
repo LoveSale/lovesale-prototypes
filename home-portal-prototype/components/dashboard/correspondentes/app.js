@@ -209,6 +209,11 @@
           })
         )
       ];
+    if (rota === 'ver-cadastro')
+      return ['ver-cadastro', 'Meu cadastro', pagina(
+        topoUsuario('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', { ativo: 'area' }),
+        colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d) }))
+      )];
     if (r.status === 'corrigir') {
       const cfg = correcao(r);
       const m = /^cadastro\/(.+)$/.exec(rota);

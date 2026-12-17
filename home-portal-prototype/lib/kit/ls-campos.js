@@ -547,7 +547,7 @@
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(f);
       arq = { file: f, campo: nome };
-      $('.anexo-nome').textContent = f.name;
+      $('.anexo-nome').innerHTML = C.nomeAnexo(f.name);
       $('.anexo-visual').hidden = false;
       enviar.disabled = false;
       $('.anexo-preview').innerHTML =
@@ -662,9 +662,78 @@
     const nota =
       (a && a.url) || exemplo ? '' : '<div class="aviso sep-topo">Conteúdo indisponível neste navegador. Solicite o reenvio do documento.</div>';
     return (
-      '<div class="anexo-visual"><div class="anexo-nome">' + esc(nomeArquivo) + '</div>' + '<div class="anexo-preview">' + prev + '</div>' + nota + '</div>'
+      '<div class="anexo-visual"><div class="anexo-nome">' + (prev ? C.nomeAnexo(nomeArquivo) : esc(nomeArquivo)) + '</div>' + '<div class="anexo-preview">' + prev + '</div>' + nota + '</div>'
     );
   };
+  // ---------- tela cheia do anexo (pedido do Roberto, 17/12/2026) ----------
+  // Botão no nome do arquivo: abre o PDF ou a foto ocupando a janela inteira, por cima de tudo, sem sair da página.
+  // Foto: + e − aumentam e diminuem (e a rolagem mostra o resto). Esc ou Fechar volta para a tela anterior.
+  C.nomeAnexo = nome =>
+    '<span class="anexo-nome-txt">' + esc(nome) + '</span>' +
+    '<button type="button" class="btn contorno anexo-tela-cheia" data-act="anexo-tela-cheia">⛶ Tela cheia</button>';
+  let zoom = 1;
+  const telaCheia = () => document.getElementById('ls-tela-cheia');
+  const aplicarZoom = () => {
+    const img = telaCheia()?.querySelector('.tela-cheia-corpo img');
+    if (!img) return;
+    // 100%: a foto inteira cabe na tela. Acima disso, cresce em largura e a rolagem mostra o resto.
+    img.classList.toggle('ajustada', zoom === 1);
+    img.style.width = zoom === 1 ? '' : Math.round(zoom * 100) + '%';
+    telaCheia().querySelector('.tela-cheia-zoom').textContent = Math.round(zoom * 100) + '%';
+  };
+  const fecharTelaCheia = () => {
+    const tela = telaCheia();
+    if (!tela) return;
+    const voltar = tela.voltarFoco;
+    tela.remove();
+    if (voltar?.isConnected) voltar.focus();
+  };
+  LS.acao('anexo-tela-cheia', el => {
+    const visual = el.closest('.anexo-visual');
+    const midia = visual?.querySelector('.anexo-preview iframe, .anexo-preview img');
+    if (!midia) return;
+    fecharTelaCheia();
+    zoom = 1;
+    const nome = visual.querySelector('.anexo-nome-txt')?.textContent || 'Documento';
+    const foto = midia.tagName === 'IMG';
+    const tela = document.createElement('div');
+    tela.id = 'ls-tela-cheia';
+    tela.className = 'tela-cheia';
+    tela.setAttribute('role', 'dialog');
+    tela.setAttribute('aria-modal', 'true');
+    tela.setAttribute('aria-label', 'Tela cheia · ' + nome);
+    tela.innerHTML =
+      '<div class="tela-cheia-topo"><b>' + esc(nome) + '</b><div class="tela-cheia-acoes">' +
+      (foto
+        ? '<button type="button" class="btn contorno" data-act="tela-cheia-menos" aria-label="Diminuir">−</button>' +
+          '<span class="tela-cheia-zoom">100%</span>' +
+          '<button type="button" class="btn contorno" data-act="tela-cheia-mais" aria-label="Aumentar">+</button>'
+        : '') +
+      '<button type="button" class="btn amarelo" data-act="tela-cheia-fechar">✕ Fechar</button></div></div>' +
+      '<div class="tela-cheia-corpo' + (foto ? ' foto' : '') + '"></div>';
+    tela.querySelector('.tela-cheia-corpo').appendChild(midia.cloneNode(true));
+    tela.voltarFoco = el;
+    document.body.appendChild(tela);
+    aplicarZoom();
+    tela.querySelector('[data-act="tela-cheia-fechar"]').focus();
+  });
+  LS.acao('tela-cheia-fechar', fecharTelaCheia);
+  LS.acao('tela-cheia-mais', () => {
+    zoom = Math.min(4, zoom + 0.25);
+    aplicarZoom();
+  });
+  LS.acao('tela-cheia-menos', () => {
+    zoom = Math.max(0.5, zoom - 0.25);
+    aplicarZoom();
+  });
+  // Esc fecha só a tela cheia (a janela do anexo continua aberta embaixo).
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || !telaCheia()) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    fecharTelaCheia();
+  }, true);
+  window.addEventListener('hashchange', fecharTelaCheia);
   C.verArquivo = (titulo, ...args) => LS.modal({ titulo, largo: true, corpo: C.previaArquivo(titulo, ...args) });
   C.guardarArquivo = (chave, nome, blob) => {
     arquivos[chave] = { nome, tipo: blob.type, tamanho: blob.size, url: URL.createObjectURL(blob) };

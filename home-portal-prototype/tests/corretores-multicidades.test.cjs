@@ -1,0 +1,107 @@
+/* Teste de fluxo DOM: Corretores pode atuar em até 3 cidades (a 2ª e a 3ª só aparecem após a pergunta "Deseja adicionar uma nova cidade?").
+  Usa os mesmos auxiliares de corretores.test.cjs. Rode na raiz: node tests/corretores-multicidades.test.cjs. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM, VirtualConsole } = require('jsdom');
+const { autenticarAdm } = require('./sessao-fixture.cjs');
+const raiz = path.resolve(__dirname, '..');
+const tick = (ms = 25) => new Promise(resolve => setTimeout(resolve, ms));
+
+function pagina(rel) {
+  const file = path.join(raiz, rel),
+    html = fs.readFileSync(file, 'utf8'),
+    vc = new VirtualConsole();
+  const dom = new JSDOM(html, { url: 'http://localhost/' + rel, runScripts: 'outside-only', virtualConsole: vc });
+  autenticarAdm(dom.window);
+  dom.window.scrollTo = () => {};
+  dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+  for (const s of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g))
+    dom.window.eval(fs.readFileSync(path.resolve(path.dirname(file), s[1]), 'utf8'));
+  return dom;
+}
+const acao = (w, act, extra = '') => {
+  const el = w.document.querySelector('[data-act="' + act + '"]' + extra);
+  assert.ok(el, act + extra);
+  el.click();
+};
+const campo = (w, f) => w.document.querySelector('[data-f="' + f + '"]');
+const escolher = async (w, f, v) => {
+  acao(w, 'dd', '[data-f="' + f + '"]');
+  await tick();
+  acao(w, 'dd-op', '[data-f="' + f + '"][data-v="' + v + '"]');
+  await tick();
+};
+const responder = async (w, f, v) => {
+  acao(w, 'chip', '[data-f="' + f + '"][data-v="' + v + '"]');
+  await tick();
+};
+const perguntaCidade = (w, n) => w.document.querySelector('[data-f="mais_cidade_' + n + '"]');
+
+async function main() {
+  const dom = pagina('app/dashboard/corretores/index.html'),
+    w = dom.window;
+  await tick();
+  const API = w.ApiCorretores;
+  acao(w, 'bv-criar');
+  await tick();
+  w.LS.app.preencher();
+  acao(w, 'aceitar-convite');
+  await tick();
+  assert.match(w.location.hash, /cadastro\/basico/);
+  const id = API.st.ler('sessao', {}).reg;
+  const rasc = () => API.st.ler('rascunhos', {})[API.obter(id).d.email].d;
+
+  // 1ª cidade: a pergunta só aparece depois que os bairros dela foram escolhidos
+  assert.equal(perguntaCidade(w, 2), null, 'sem pergunta antes da 1ª cidade');
+  await escolher(w, 'estado_desejado', 'SP');
+  await escolher(w, 'cidade_desejada', 'Campinas');
+  assert.ok(campo(w, 'cidade_desejada'), 'cidade da lista de SP');
+  assert.equal(perguntaCidade(w, 2), null, 'sem pergunta com bairros vazios');
+  acao(w, 'cr-bairro-todos', '[data-f="bairros_desejados"]');
+  await tick();
+  assert.ok(perguntaCidade(w, 2), 'pergunta da 2ª cidade após os bairros');
+  assert.equal(campo(w, 'estado_desejado_2'), null, 'a 2ª cidade ainda não aparece');
+
+  // "Não" mantém só uma cidade
+  await responder(w, 'mais_cidade_2', 'Não');
+  assert.equal(campo(w, 'estado_desejado_2'), null);
+  assert.equal(perguntaCidade(w, 3), null);
+
+  // "Sim" abre a 2ª cidade com seletor de bairros próprio
+  await responder(w, 'mais_cidade_2', 'Sim');
+  assert.ok(campo(w, 'estado_desejado_2'), 'estado da 2ª cidade');
+  await escolher(w, 'estado_desejado_2', 'RJ');
+  await escolher(w, 'cidade_desejada_2', 'Niterói');
+  assert.equal(perguntaCidade(w, 3), null, 'sem pergunta da 3ª antes de escolher bairros');
+  acao(w, 'cr-bairro-add', '[data-f="bairros_desejados_2"]');
+  await tick();
+  assert.ok(rasc().bairros_desejados_2 === undefined || rasc().bairros_desejados_2.length === 0, 'botão + sem bairro não adiciona');
+  await escolher(w, 'bairro_add_2', 'Icaraí');
+  acao(w, 'cr-bairro-add', '[data-f="bairros_desejados_2"]');
+  await tick();
+  assert.equal(JSON.stringify(rasc().bairros_desejados_2), '["Icaraí"]', 'bairro da 2ª cidade guardado no próprio campo');
+  assert.equal(JSON.stringify(rasc().bairros_desejados), '[]', 'bairros da 1ª cidade intactos');
+  assert.equal(rasc().cidade_desejada, 'Campinas');
+
+  // com a 2ª completa aparece a pergunta da 3ª; "Sim" abre a 3ª
+  assert.ok(perguntaCidade(w, 3), 'pergunta da 3ª cidade após a 2ª completa');
+  await responder(w, 'mais_cidade_3', 'Sim');
+  assert.ok(campo(w, 'estado_desejado_3'), 'estado da 3ª cidade');
+
+  // trocar o estado da 2ª limpa só a 2ª; "Não" na 2ª apaga a 3ª também
+  await escolher(w, 'estado_desejado_2', 'MG');
+  assert.equal(rasc().cidade_desejada_2, '', 'trocar o estado limpa a cidade da 2ª');
+  assert.equal(JSON.stringify(rasc().bairros_desejados_2), '[]', 'e os bairros dela');
+  assert.equal(rasc().cidade_desejada, 'Campinas', 'a 1ª cidade não muda');
+  await responder(w, 'mais_cidade_2', 'Não');
+  assert.equal(rasc().mais_cidade_3, '', 'Não na 2ª apaga a pergunta da 3ª');
+  assert.equal(rasc().estado_desejado_3, '', 'e a 3ª cidade');
+  assert.equal(campo(w, 'estado_desejado_3'), null);
+  console.log('OK · Corretores: 1 a 3 cidades de atuação, pergunta após cada cidade e bairros por cidade.');
+}
+
+main().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

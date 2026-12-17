@@ -197,17 +197,21 @@ test('regras: indicação → convite → cadastro → C11 → 1ª etapa → per
   assert.equal(API.obter(ind.id).status, 'convidada');
   assert.match(API.obter(ind.id).convite.link, /\?convite=ADMI-\d{4}$/);
   assert.equal(A.aceitarConvite(ind.id, 'camila.1@example.invalid').ok, true);
-  const d = cadastroInicial(w, 1);
+  const d = { ...cadastroInicial(w, 1), ...perfilCompleto() };
   assert.equal(V.completa(1, { ...d, cidades_atuacao: ['Santos', 'São Vicente', 'Guarujá', 'Praia Grande', 'Bertioga', 'Cubatão'] }), false, '6ª cidade bloqueada');
   const usado = API.lista().find(r => r.d.cnpj).d.cnpj;
   assert.match(A.enviarCadastro({ ...d, cnpj: usado }, ind.id).erro, /etapa 2/, 'CNPJ duplicado');
   assert.equal(API.cnpjUsado(usado, ''), 'Administradora já na rede.');
+  // Padrão de 17/12/2026: sem o perfil 5.1 a 5.6, o cadastro não é enviado.
+  assert.match(A.enviarCadastro(cadastroInicial(w, 1), ind.id).erro, /bloco 5\.1/, 'perfil obrigatório no envio');
   const envio = A.enviarCadastro(d, ind.id);
   assert.equal(envio.ok, true);
   assert.equal(envio.id, ind.id, 'o convite vira o cadastro');
   const r1 = API.obter(ind.id);
   assert.equal(r1.status, 'pendente');
-  igual(r1.termos.map(x => x.termo), ['Termo 1', 'Termo 2', 'Autorização']);
+  igual(r1.termos.map(x => x.termo), ['Termo 1', 'Termo 2', 'Autorização', 'Termo 3', 'Termo 4', 'Termo 5']);
+  assert.equal(r1.completo, true);
+  assert.equal(API.percentual(r1), 100, 'o perfil chega 100% no envio');
   assert.ok(r1.termos.every(x => x.em && x.ip && x.versao));
   assert.ok(codigosMensagens(API, ind.id).includes('AI-02') && codigosMensagens(API, ind.id).includes('AI-01'));
   assert.ok(r1.transicoes.every(x => x.quem && x.quando && x.para && x.acao));
@@ -223,19 +227,13 @@ test('regras: indicação → convite → cadastro → C11 → 1ª etapa → per
   assert.equal(A.registrarVerificacao(ind.id, verificacaoOk).ok, true);
   assert.equal(API.obter(ind.id).status, 'verificada');
   assert.equal(A.aprovarPrimeiraEtapa(ind.id).ok, true);
-  assert.equal(API.obter(ind.id).status, 'perfil_incompleto');
-  assert.ok(codigosMensagens(API, ind.id).includes('AI-06'));
-
-  // Perfil: barra de progresso e conclusão só a 100%.
-  assert.ok(API.percentual(API.obter(ind.id)) < 100);
-  assert.match(A.concluirPerfil(ind.id, {}).erro, /bloco 5\.1/);
-  assert.equal(A.salvarPerfil(ind.id, perfilCompleto()).ok, true);
-  assert.equal(API.percentual(API.obter(ind.id)), 100);
-  assert.equal(A.concluirPerfil(ind.id, {}).ok, true);
+  // Cadastro completo: segue direto para a conferência dos documentos, sem parar no perfil.
+  assert.equal(API.obter(ind.id).status, 'aguardando_liberacao');
+  assert.equal(codigosMensagens(API, ind.id).includes('AI-06'), false, 'sem pedido para completar o perfil');
+  assert.match(A.concluirPerfil(ind.id, {}).erro, /não está aberto/);
   const r2 = API.obter(ind.id);
   assert.equal(r2.status, 'aguardando_liberacao');
   assert.ok(['Termo 3', 'Termo 4', 'Termo 5'].every(x => r2.termos.some(y => y.termo === x)));
-  assert.ok(codigosMensagens(API, ind.id).includes('AI-10'));
 
   // Conferência dos 8 documentos: erro volta ao perfil com AI-04.
   assert.match(A.liberar(ind.id).erro, /Confira os 8 documentos/);
@@ -365,7 +363,7 @@ test('ADM: Linha de Produção com 8 filas, grade única sem pulso e sem cinza, 
   assert.equal(w.document.querySelectorAll('.admi-cadastros .gb.off').length, 0, 'sem cinza');
   const rotulos = tr => [...tr.querySelectorAll('.gb')].map(b => b.lastChild.textContent.trim()).filter(x => !/^Mais/.test(x));
   const primeira = rotulos(linhas[0]);
-  igual(primeira.slice(0, 5), ['Abrir', 'Zap', 'Convite', 'Verificar CRECI/CNPJ', 'Aprovar 1ª etapa']);
+  igual(primeira.slice(0, 5), ['Abrir', 'Zap', 'Convite', 'Verificar CRECI/CNPJ', 'Aprovar registros']);
   assert.ok(linhas.every(tr => tr.querySelector('.cod')), 'código em cada linha');
 
   // Bloqueio explicado no clique.
@@ -439,7 +437,7 @@ test('envio do cadastro: envia direto, mostra a mensagem padrão e abre a área 
   const armazenado = {
     ...copiar(u),
     [ns + ':sessao']: JSON.stringify({ email: 'camila.4@example.invalid', convite: ind.id }),
-    [ns + ':rascunho']: JSON.stringify({ d: cadastroInicial(u, 4), etapa: 2, erros: {}, voltaResumo: false })
+    [ns + ':rascunho']: JSON.stringify({ d: { ...cadastroInicial(u, 4), ...perfilCompleto() }, etapa: 2, erros: {}, voltaResumo: false })
   };
   const w = pagina(t, USUARIO, '#/resumo', { armazenado });
   w.LS.render();
@@ -449,8 +447,9 @@ test('envio do cadastro: envia direto, mostra a mensagem padrão e abre a área 
   assert.equal(w.location.hash, '#/area', 'encaminha para a área de trabalho');
   const carta = w.document.querySelector('#app > .mensagem-cadastro .lsm-carta');
   assert.ok(carta, 'mensagem padrão exibida');
-  assert.match(carta.textContent, /Cadastro básico recebido/);
-  assert.match(carta.textContent, /CADASTRO BÁSICO ENVIADO/);
+  assert.match(carta.textContent, /Cadastro concluído/);
+  assert.match(carta.textContent, /CADASTRO ENVIADO/);
+  assert.doesNotMatch(carta.textContent, /básico/i, 'cadastro completo de uma vez (17/12/2026)');
   const irArea = carta.querySelector('.lsm-carta-btn');
   assert.match(irArea.textContent, /Continuar para a área de trabalho/);
   assert.equal(w.ApiAdministradoras.obter(ind.id).status, 'pendente');
@@ -476,5 +475,33 @@ test('C02: etapa 1 de 3 sem as dicas de e-mail e de CPF já cadastrado', t => {
   assert.ok(texto.includes('E-mail') && texto.includes('camila.2@example.invalid'), 'campo E-mail presente');
   assert.ok(!texto.includes('É o e-mail da sua conta.'), 'sem dica do e-mail da conta');
   assert.ok(!texto.includes('Se o CPF já estiver na rede, os dados aparecem preenchidos.'), 'sem dica do CPF na rede');
+  igual(w.erros, []);
+});
+
+test('cadastro completo de uma vez: C04 segue para o perfil 5.1 a 5.6 e o resumo mostra os 9 blocos (17/12/2026)', async t => {
+  const u = pagina(t, USUARIO, '#/');
+  const APIu = u.ApiAdministradoras;
+  const ind = APIu.acoes.indicar({ ind_nome_fantasia: 'Gaivota Completa', ind_cidade: 'Santos', ind_whatsapp: '(13) 99711-2255' }, 'CRT-0003');
+  assert.equal(APIu.acoes.enviarConvite(ind.id).ok, true);
+  assert.equal(APIu.acoes.aceitarConvite(ind.id, 'camila.5@example.invalid').ok, true);
+  const ns = u.LS.modulos.obter('administradoras').ns;
+  const armazenado = {
+    ...copiar(u),
+    [ns + ':sessao']: JSON.stringify({ email: 'camila.5@example.invalid', convite: ind.id }),
+    [ns + ':rascunho']: JSON.stringify({ d: cadastroInicial(u, 5), etapa: 2, erros: {}, voltaResumo: false })
+  };
+  const w = pagina(t, USUARIO, '#/cadastro/' + u.AdministradorasDados.etapas[2].slug, { armazenado });
+  const D = w.AdministradorasDados;
+  w.LS.render();
+  assert.match(w.document.querySelector('[data-act="avancar"]').textContent, /perfil da administradora/);
+  w.document.querySelector('[data-act="avancar"]').click();
+  await new Promise(r => setTimeout(r, 30));
+  assert.equal(w.location.hash, '#/perfil/' + D.perfil[0].slug, 'C04 abre o bloco 5.1 sem enviar');
+  assert.equal(w.ApiAdministradoras.obter(ind.id).status, 'convidada', 'nada é enviado antes do perfil');
+  w.location.hash = '#/resumo';
+  await new Promise(r => setTimeout(r, 30));
+  w.LS.render();
+  assert.equal(w.document.querySelectorAll('.rs-bloco').length, D.etapas.length + D.perfil.length);
+  assert.ok(w.document.querySelector('[data-act="enviar-cadastro"]').disabled, 'sem o perfil, o envio fica bloqueado');
   igual(w.erros, []);
 });

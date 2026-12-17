@@ -1,0 +1,417 @@
+/* Love Sale · Design Kit · Todas as Mensagens (job v3, 17/12/2026).
+   Botões de consulta à esquerda, faixa azul com o contador, filtros, grid (.gadv) e janela de leitura (LS.modal).
+   Usuário e ADM (somente leitura) usam a mesma tela. Desktop. Cores e fontes só por tokens (tokens.css). */
+.tm-layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+/* ---------- coluna da esquerda ---------- */
+.tm-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: sticky;
+  top: 16px;
+}
+.tm-lado-t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ls-azul);
+  color: var(--ls-amarelo);
+  border-radius: var(--ls-raio-m);
+  padding: 12px 14px;
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-extra);
+  letter-spacing: 0.3px;
+}
+.tm-lado-bt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: var(--ls-branco);
+  border: 1.5px solid var(--ls-azul);
+  border-radius: var(--ls-raio-m);
+  padding: 11px 14px;
+  font-family: inherit;
+  color: var(--ls-azul-escuro);
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 3px 0 var(--ls-azul-borda);
+}
+.tm-lado-bt:hover {
+  background: var(--ls-azul-claro);
+}
+.tm-lado-bt.on {
+  background: var(--ls-azul-claro-2);
+  border-color: var(--ls-azul-botao);
+  box-shadow: 0 3px 0 var(--ls-azul-botao);
+}
+.tm-lado-bt b {
+  display: block;
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-extra);
+  text-transform: uppercase;
+  line-height: 1.25;
+}
+.tm-lado-bt small {
+  display: block;
+  font-size: var(--ls-fonte-legenda);
+  color: var(--ls-texto-suave);
+  margin-top: 2px;
+}
+.tm-lado-ico {
+  flex: 0 0 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ls-raio);
+  background: var(--ls-fundo);
+  font-size: var(--ls-fonte-subtitulo-p);
+}
+.tm-lado-bt.tm-voltar {
+  border-style: dashed;
+  box-shadow: none;
+}
+/* ---------- miolo ---------- */
+.tm-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.tm-faixa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--ls-azul);
+  border-radius: var(--ls-raio-m);
+  padding: 14px 18px;
+  color: var(--ls-branco);
+  box-shadow: inset 0 -4px 0 var(--ls-amarelo);
+}
+.tm-faixa h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 0 0;
+  font-size: var(--ls-fonte-subtitulo);
+  font-weight: var(--ls-peso-extra);
+  color: var(--ls-amarelo);
+}
+.tm-faixa span {
+  font-size: var(--ls-fonte-pequena);
+}
+.tm-filtros {
+  gap: 8px;
+}
+.tm-filtros .chip {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-weight: var(--ls-peso-forte);
+}
+.tm-busca {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 260px;
+  max-width: 380px;
+  border: 1.5px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-pilula);
+  background: var(--ls-branco);
+  padding: 0 14px;
+  min-height: 34px;
+}
+.tm-busca input {
+  border: 0;
+  outline: 0;
+  font-family: inherit;
+  font-size: var(--ls-fonte-compacta);
+  width: 100%;
+  background: transparent;
+  color: var(--ls-texto);
+}
+.tm-emuso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--ls-azul-claro);
+  border-radius: var(--ls-raio);
+  padding: 8px 12px;
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-azul-escuro);
+  font-weight: var(--ls-peso-medio);
+}
+.tm-emuso .btn {
+  height: 34px;
+  padding: 0 14px;
+  font-size: var(--ls-fonte-pequena);
+}
+.tm-somente-leitura {
+  background: var(--ls-amarelo-claro);
+  border: 1px solid var(--ls-amarelo-medio);
+  border-radius: var(--ls-raio);
+  padding: 10px 14px;
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-amarelo-texto);
+}
+/* ---------- grid ---------- */
+.tm-grade th {
+  background: var(--ls-azul);
+  color: var(--ls-amarelo);
+  white-space: nowrap;
+}
+.tm-grade td {
+  font-size: var(--ls-fonte-compacta);
+}
+.tm-grade .tm-c-check {
+  width: 74px;
+  text-align: center;
+}
+.tm-grade .tm-c-acao {
+  width: 110px;
+}
+.tm-grade .tm-c-cod {
+  white-space: nowrap;
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-azul);
+}
+.tm-grade .tm-c-data {
+  white-space: nowrap;
+}
+.tm-grade .tm-c-ref small {
+  display: block;
+  color: var(--ls-texto-suave);
+  font-weight: var(--ls-peso-normal);
+}
+.tm-check {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ls-verde);
+  cursor: pointer;
+}
+.tm-check:disabled {
+  cursor: not-allowed;
+}
+/* Não lidas em cima: fundo amarelo-claro e letra em negrito. */
+.tm-grade tr.tm-nl td {
+  background: var(--ls-apoio-amarelo-fundo-1);
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-texto-forte);
+}
+/* Lidas no final da folha: em cinza, com o check verde. */
+.tm-grade tr.tm-lida td {
+  background: var(--ls-fundo);
+  color: var(--ls-texto-apagado);
+}
+.tm-grade tr.tm-lida .tm-c-cod {
+  color: var(--ls-texto-suave);
+  font-weight: var(--ls-peso-medio);
+}
+/* Termo sem aceite fica em cima mesmo lido: barra amarela à esquerda. */
+.tm-grade tr.tm-pendente td:first-child {
+  box-shadow: inset 4px 0 0 var(--ls-amarelo);
+}
+.tm-grade tr.tm-divisao td {
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-extra);
+  padding: 6px 12px;
+  letter-spacing: 0.3px;
+}
+.tm-grade tr.tm-div-lidas td {
+  background: var(--ls-verde-claro);
+  color: var(--ls-verde-texto);
+}
+.tm-ponto {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ls-raio-circulo);
+  background: var(--ls-amarelo-medio);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.tm-mini {
+  margin-top: 4px;
+}
+.tm-setor {
+  font-size: var(--ls-fonte-legenda);
+}
+/* Setor Tecnologia: o roxo de apoio do kit. */
+.s-roxo {
+  background: color-mix(in srgb, var(--ls-apoio-roxo-medio-1) 16%, var(--ls-branco));
+  color: var(--ls-apoio-roxo-medio-1);
+}
+.tm-pe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-texto-suave);
+}
+/* ---------- janela de leitura ---------- */
+#modal.tm-modal .mcaixa {
+  width: min(760px, 94vw);
+}
+.tm-ler-topo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+  background: var(--ls-azul-claro);
+  border-radius: var(--ls-raio);
+  padding: 12px 14px;
+  font-size: var(--ls-fonte-compacta);
+}
+.tm-ler-topo b {
+  color: var(--ls-azul);
+}
+.tm-ler-texto {
+  margin: 14px 2px;
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.6;
+  color: var(--ls-texto);
+}
+.tm-anexo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1.5px dashed var(--ls-azul);
+  border-radius: var(--ls-raio);
+  padding: 10px 14px;
+  font-size: var(--ls-fonte-compacta);
+}
+.tm-anexo small {
+  display: block;
+  color: var(--ls-vermelho-texto);
+  font-weight: var(--ls-peso-forte);
+}
+.tm-anexo-acoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.tm-anexo-acoes .btn {
+  height: 34px;
+  padding: 0 14px;
+  font-size: var(--ls-fonte-pequena);
+}
+.tm-doc {
+  margin-top: 10px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--ls-fundo);
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio);
+  padding: 12px 14px;
+  font-size: var(--ls-fonte-compacta);
+  line-height: 1.6;
+  color: var(--ls-texto);
+}
+.tm-doc b:first-child {
+  display: block;
+  color: var(--ls-azul);
+  margin-bottom: 6px;
+}
+.tm-aceite-info,
+.tm-ler-pos {
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-texto-suave);
+  margin: 8px 2px 0;
+}
+.tm-opcoes {
+  margin-top: 10px;
+}
+.tm-periodo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+/* ---------- ADM · MENSAGENS DE TODOS ---------- */
+/* Na ADM já existe o menu lateral: a coluna de consultas fica mais estreita e o nome não quebra. */
+.tm-layout.tm-adm,
+.tm-hub .tm-layout {
+  grid-template-columns: 230px minmax(0, 1fr);
+}
+.tm-adm .gadv td b,
+.tm-adm .tm-c-acesso {
+  white-space: nowrap;
+}
+.tm-grade .tm-c-num {
+  text-align: center;
+}
+.tm-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: var(--ls-raio-pilula);
+  font-weight: var(--ls-peso-titulo);
+  font-size: var(--ls-fonte-pequena);
+}
+.tm-num.nl {
+  background: var(--ls-amarelo-claro);
+  color: var(--ls-amarelo-texto);
+}
+.tm-num.tp {
+  background: var(--ls-vermelho-claro);
+  color: var(--ls-apoio-vermelho-escuro-1);
+}
+.tm-num.zero {
+  color: var(--ls-texto-apagado);
+}
+.tm-pin {
+  max-width: 440px;
+  margin: 24px auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tm-pin-ico {
+  align-self: center;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ls-raio-circulo);
+  background: var(--ls-azul-claro);
+  font-size: var(--ls-fonte-titulo-p);
+}
+.tm-pin h2 {
+  margin: 0;
+  color: var(--ls-azul);
+}
+.tm-pin .inp {
+  text-align: center;
+  letter-spacing: 6px;
+  font-size: var(--ls-fonte-media);
+}
+.tm-tabela-rel {
+  width: 100%;
+}
+/* ADM: cabeçalhos em duas linhas e colunas de números estreitas, para a coluna de ações caber no painel. */
+.tm-adm .tm-grade th {
+  white-space: normal;
+}
+.tm-adm .tm-grade .tm-c-num {
+  width: 84px;
+}
+.tm-adm .tm-grade td.acoes {
+  width: 240px;
+}
+/* Reenviar (ADM): a lista rola sozinha e a busca continua à vista. */
+.mt-reenvio-lista {
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}

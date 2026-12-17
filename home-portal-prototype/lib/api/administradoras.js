@@ -166,17 +166,21 @@ window.ApiAdministradoras = (() => {
       registro(2, ST.CONVIDADA, indicada(2, 'Porto Seguro Gestão Imobiliária', 'São Vicente'), {
         convite: { em: dataBR(somarDias(hoje, -2)) + ' 14:00', por: 'Armando (ADM)' }
       }),
-      registro(3, ST.PENDENTE, inicial(3, 'Orla Administração', 'Rogério Antunes Vasconcelos', 'Guarujá', ['Guarujá', 'Bertioga'], ops), {
-        termos: termosAssinados(3).slice(0, 2).concat(termosAssinados(3).slice(-1))
+      registro(3, ST.PENDENTE, completo(3, 'Orla Administração', 'Rogério Antunes Vasconcelos', 'Guarujá', ['Guarujá', 'Bertioga'], ops), {
+        completo: true,
+        termos: termosAssinados(3)
       }),
-      registro(4, ST.VERIFICACAO, inicial(4, 'Baía Locações', 'Patrícia Moreira Lemos', 'Praia Grande', ['Praia Grande', 'Mongaguá'], [D.OPERACOES[0]]), {
-        termos: termosAssinados(4).slice(0, 2).concat(termosAssinados(4).slice(-1))
+      registro(4, ST.VERIFICACAO, completo(4, 'Baía Locações', 'Patrícia Moreira Lemos', 'Praia Grande', ['Praia Grande', 'Mongaguá'], [D.OPERACOES[0]]), {
+        completo: true,
+        termos: termosAssinados(4)
       }),
-      registro(5, ST.VERIFICADA, inicial(5, 'Litoral Prime Administradora', 'Fernando Quintela Brandão', 'Santos', ['Santos', 'São Vicente', 'Cubatão'], ops), {
-        termos: termosAssinados(5).slice(0, 2).concat(termosAssinados(5).slice(-1)),
+      registro(5, ST.VERIFICADA, completo(5, 'Litoral Prime Administradora', 'Fernando Quintela Brandão', 'Santos', ['Santos', 'São Vicente', 'Cubatão'], ops), {
+        completo: true,
+        termos: termosAssinados(5),
         verificacao: verificacaoOk(1)
       }),
-      registro(6, ST.FALTA_INFO, inicial(6, 'Ancora Imóveis', 'Juliana Prates Montenegro', 'Itanhaém', ['Itanhaém', 'Peruíbe'], [D.OPERACOES[0]]), {
+      registro(6, ST.FALTA_INFO, completo(6, 'Ancora Imóveis', 'Juliana Prates Montenegro', 'Itanhaém', ['Itanhaém', 'Peruíbe'], [D.OPERACOES[0]]), {
+        completo: true,
         ajuste: { motivo: 'Confirme o número do CRECI físico do responsável.', por: 'Armando (ADM)', em: dataBR(somarDias(hoje, -1)) + ' 16:20' }
       }),
       registro(7, ST.PERFIL_INCOMPLETO, {
@@ -261,7 +265,7 @@ window.ApiAdministradoras = (() => {
   const FILAS = Object.freeze([
     { v: 'indicacoes', txt: 'Indicações', guia: 'Enviar convite', st: [ST.INDICADA, ST.CONVIDADA] },
     { v: 'novas', txt: 'Novas administradoras', guia: 'Conferir registros', st: [ST.PENDENTE, ST.VERIFICACAO, ST.FALTA_INFO] },
-    { v: 'verificacao', txt: 'Resultado da verificação', guia: 'Aprovar 1ª etapa', st: [ST.VERIFICADA] },
+    { v: 'verificacao', txt: 'Resultado da verificação', guia: 'Aprovar registros', st: [ST.VERIFICADA] },
     { v: 'perfis', txt: 'Perfis incompletos', guia: '+5 dias ou arquivar', st: [ST.PERFIL_INCOMPLETO] },
     { v: 'liberacao', txt: 'Aguardando liberação', guia: 'Conferir 8 docs', st: [ST.AGUARDANDO_LIBERACAO] },
     { v: 'diretorio', txt: 'Diretório', guia: 'Administradoras ativas', st: [ST.ATIVA] },
@@ -384,16 +388,16 @@ window.ApiAdministradoras = (() => {
     convite: r => (r.status === ST.INDICADA ? '' : 'O convite só sai de uma indicação ainda não convidada.'),
     verificar: r => (em(r, [ST.PENDENTE, ST.VERIFICACAO, ST.VERIFICADA, ST.ATIVA, ST.SUSPENSA, ST.RENOVACAO, ST.BLOQUEADA])
       ? ''
-      : 'A verificação do CRECI e do CNPJ só vale depois do envio do cadastro inicial (C02 a C04).'),
+      : 'A verificação do CRECI e do CNPJ só vale depois do envio do cadastro.'),
     aprovar: r => {
-      if (!em(r, [ST.VERIFICACAO, ST.VERIFICADA])) return 'Só cadastros verificados podem ser aprovados na primeira etapa.';
+      if (!em(r, [ST.VERIFICACAO, ST.VERIFICADA])) return 'Só cadastros verificados podem ter os registros aprovados.';
       if (!r.verificacao) return 'Registre a verificação do CRECI e do CNPJ (C11) antes de aprovar.';
       const erros = irregularidades(r.verificacao);
       if (erros.length) return 'Registro irregular: ' + erros.map(x => x.documento + ' ' + x.situacao).join(', ') + '.';
       return r.verificacao.v_print ? '' : 'Anexe o print da consulta antes de aprovar.';
     },
-    pedirInfo: r => (em(r, [ST.PENDENTE, ST.VERIFICACAO, ST.VERIFICADA]) ? '' : 'O pedido de informações vale para o cadastro inicial em análise.'),
-    conferir: r => (r.status === ST.AGUARDANDO_LIBERACAO ? '' : 'Os 8 documentos são conferidos quando o perfil chega a 100% (aguardando liberação).'),
+    pedirInfo: r => (em(r, [ST.PENDENTE, ST.VERIFICACAO, ST.VERIFICADA]) ? '' : 'O pedido de informações vale para o cadastro em análise.'),
+    conferir: r => (r.status === ST.AGUARDANDO_LIBERACAO ? '' : 'Os 8 documentos são conferidos depois da aprovação dos registros (aguardando liberação).'),
     liberar: r => {
       if (r.status !== ST.AGUARDANDO_LIBERACAO) return 'Só administradoras com perfil completo aguardando liberação podem ser liberadas.';
       if (!verificacaoRegular(r.verificacao)) return 'O CRECI-J, o CRECI físico e o CNPJ precisam estar regulares (C11).';
@@ -503,10 +507,14 @@ window.ApiAdministradoras = (() => {
       return r && r.status === ST.CONVIDADA ? r : null;
     },
 
-    // C02 a C04 · envio do cadastro inicial: NOVA ADMINISTRADORA – PENDENTE + AI-02.
+    // C02 a C04 + perfil 5.1 a 5.6 · envio do cadastro completo de uma vez (padrão de 17/12/2026):
+    // NOVA ADMINISTRADORA – PENDENTE + AI-02. A ADM verifica os registros, confere os 8 documentos e libera.
     enviarCadastro(d, conviteId = '') {
       const falta = D.etapas.findIndex((_, i) => !V.completa(i, d, campo => (campo.id === 'cnpj' ? cnpjUsado(d.cnpj, conviteId) : '')));
       if (falta >= 0) return resultado(null, 'Complete a etapa ' + (falta + 1) + ' antes de enviar.');
+      const faltaPerfil = D.perfil.findIndex((_, i) => !V.blocoCompleto(i, d));
+      if (faltaPerfil >= 0)
+        return resultado(null, 'Complete o bloco ' + D.perfil[faltaPerfil].bloco + ' · ' + D.perfil[faltaPerfil].nome + ' antes de enviar.');
       if (Object.keys(V.aceites(d)).length) return resultado(null, 'Marque a autorização de consulta do CRECI e do CNPJ.');
       const lista = base.lista();
       let r = conviteId ? lista.find(x => x.id === conviteId && x.status === ST.CONVIDADA) : null;
@@ -529,8 +537,9 @@ window.ApiAdministradoras = (() => {
         lista.unshift(r);
       }
       r.d = { ...r.d, ...d };
-      registrarTermos(r, ['Termo 1', 'Termo 2', 'Autorização']);
-      mudarStatus(r, ST.PENDENTE, r.d.nome_completo + ' (responsável)', 'Cadastro inicial enviado (C02 a C04)');
+      r.completo = true;
+      registrarTermos(r, ['Termo 1', 'Termo 2', 'Autorização', 'Termo 3', 'Termo 4', 'Termo 5']);
+      mudarStatus(r, ST.PENDENTE, r.d.nome_completo + ' (responsável)', 'Cadastro completo enviado (C02 a C04 e perfil 5.1 a 5.6)');
       base.gravarLista(lista);
       avisar('AI-02', r);
       return resultado(r, '', { id: r.id });
@@ -538,7 +547,14 @@ window.ApiAdministradoras = (() => {
 
     // Responsável corrige o que a ADM pediu (Falta informações) e reenvia.
     reenviar(id, d) {
-      return mudar(id, r => (r.status === ST.FALTA_INFO ? '' : 'Não há pedido de informações pendente neste cadastro.'), r => {
+      const regra = r => {
+        if (r.status !== ST.FALTA_INFO) return 'Não há pedido de informações pendente neste cadastro.';
+        if (!r.completo) return '';
+        const dados = { ...r.d, ...d };
+        const falta = D.perfil.findIndex((_, i) => !V.blocoCompleto(i, dados));
+        return falta >= 0 ? 'Complete o bloco ' + D.perfil[falta].bloco + ' · ' + D.perfil[falta].nome + ' antes de reenviar.' : '';
+      };
+      return mudar(id, regra, r => {
         r.d = { ...r.d, ...d };
         delete r.ajuste;
         mudarStatus(r, ST.PENDENTE, r.d.nome_completo + ' (responsável)', 'Cadastro reenviado com as informações pedidas');
@@ -605,7 +621,16 @@ window.ApiAdministradoras = (() => {
     },
 
     // "Você foi aprovado": só com CRECI-J, CRECI físico, CNPJ e atividade regulares + print.
+    // Cadastro completo (padrão de 17/12/2026): segue direto para a conferência dos 8 documentos, sem parar no perfil.
     aprovarPrimeiraEtapa(id) {
+      const completo = !!base.obter(id)?.completo;
+      if (completo) {
+        const res = mudar(id, bloqueio.aprovar, r => {
+          r.aprovado1 = { por: quem(), em: LS.agora() };
+          mudarStatus(r, ST.AGUARDANDO_LIBERACAO, quem(), 'Registros aprovados · cadastro completo segue para a conferência dos documentos');
+        });
+        return res;
+      }
       const res = mudar(id, bloqueio.aprovar, r => {
         r.aprovado1 = { por: quem(), em: LS.agora() };
         r.perfilPrazo = somarDias(agora(), PRAZO_PERFIL_DIAS).toISOString();

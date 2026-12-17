@@ -217,6 +217,11 @@
       ];
     }
     if (r && rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens(r)];
+    if (r && rota === 'ver-cadastro')
+      return ['ver-cadastro', 'Meu cadastro', pagina(
+        topoUsuario('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', 'area'),
+        colMain(UI.statusbox(r.status, D.COR[r.status]) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas.filter((_, i) => i !== ANEXOS_I), r.d) }))
+      )];
     if (r && r.status === ST.REC) return ['recusado', 'Cadastro não aprovado', telaRecusado(r)];
     if (ativo(r)) {
       if (rota === 'meus-dados') return ['meus-dados', 'Meus dados', telaMeusDados(r)];
