@@ -10,66 +10,26 @@
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
 
-  const MODAIS = ["maps", "falar", "recusado", "resultado", "similares"];
-
-  function motivoEtapa(b, r) {
-    const s = r.status;
-    if (b.acao === "confirmar" && s >= 2) return "Dia e hora já confirmados (status 02).";
-    if (b.acao === "credito" && r.analiseCredito) return "Link de análise rápida já enviado.";
-    if (b.acao === "maps" && r.maps) return "Localização já enviada.";
-    if (b.acao === "confirmado" && (s < 5 || !r.aprovadoProprietario)) return "Aguarde a resposta SIM do proprietário.";
-    if (b.acao === "confirmado" && s >= 8) return "Visita já confirmada (status 08).";
-    if (b.acao === "recusado" && s >= 9) return "Visita já cancelada (status 09).";
-    if (b.acao === "resultado" && ![8, 10].includes(s)) return "O relatório é liberado depois da visita.";
-    return "";
-  }
-
-  // Botão 3D largo do kit (.tool3d, o mesmo da barra de ferramentas da Home):
-  // ícone e texto lado a lado, ocupando toda a largura da coluna.
-  // A descrição que antes estava em <small> agora é só o balão editável,
-  // identificado pelo data-act na área "visitas".
-  const botaoAcao = (b, r) => {
-    const act = MODAIS.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
-    const bloq = motivoEtapa(b, r);
-    const extras = bloq
-      ? `data-act="g-bloq" data-acao="${esc(act)}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}" aria-disabled="true"`
-      : `data-act="${esc(act)}" data-id="${esc(r.id)}"`;
-    return `<button type="button" class="tool3d w100" ${extras}>
-      <span class="tool3d-icone" aria-hidden="true">${b.icone}</span>
-      <span class="tool3d-rotulo">${esc(b.nome)}</span>
-    </button>`;
+  // Um único renderizador para as ações da C02, alimentado pelo catálogo
+  // botoes.js (o mesmo usado no grid). Botão 3D largo do kit (.tool3d),
+  // ícone e texto lado a lado; descrição fica no balão editável.
+  const botaoAcao = (a, r) => {
+    const extras = a.bloqueio
+      ? `data-act="g-bloq" data-acao="${esc(a.act)}" data-id="${esc(r.id)}" data-motivo="${esc(a.bloqueio)}" aria-disabled="true"`
+      : `data-act="${esc(a.act)}" data-id="${esc(r.id)}"`;
+    return `<div class="campo"><button type="button" class="tool3d w100" data-balao="${esc(a.balao)}" ${extras}>
+      <span class="tool3d-icone" aria-hidden="true">${a.ico}</span>
+      <span class="tool3d-rotulo">${esc(a.nome)}</span>
+    </button></div>`;
   };
 
   const cartoes = (r, perfil) => {
-    if (perfil === "corretor") {
-      // Um botão por linha: cada .gb vai dentro do seu próprio bloco, como nas
-      // telas de cadastro. Sem .g-acoes o kit não compacta em "Mais...".
-      const html = FD.BOTOES_CORRETOR.filter(b => b.acao !== "falar")
-        .map(b => `<div class="campo">${botaoAcao(b, r)}</div>`).join("");
-      return `<div class="card hub-card visitas-acoes"><div class="sec-t">VISITAÇÃO · CORRETOR</div><div class="campos">${html}</div></div>`;
-    }
-    if (perfil === "proprietario") {
-      // Mesma coluna de ações do corretor: botões 3D largos, um por linha.
-      // SIM = CONFIRMAR VISITA (V08 ao corretor e ao comprador); NÃO = recusa.
-      const pode = [2, 3, 4].includes(r.status);
-      const motivo = pode ? "" : "Aguardando o corretor confirmar o dia e a hora da visita.";
-      const botao = ({ ico, nome, act, balao, v }) => {
-        const extras = motivo
-          ? `data-act="g-bloq" data-acao="${esc(act)}" data-id="${esc(r.id)}" data-motivo="${esc(motivo)}" aria-disabled="true"`
-          : `data-act="${esc(act)}" data-id="${esc(r.id)}"${v ? ` data-v="${esc(v)}"` : ""}`;
-        return `<div class="campo"><button type="button" class="tool3d w100" data-balao="${esc(balao)}" ${extras}>
-          <span class="tool3d-icone" aria-hidden="true">${ico}</span>
-          <span class="tool3d-rotulo">${esc(nome)}</span>
-        </button></div>`;
-      };
-      const html = [
-        botao({ ico: "✅", nome: "CONFIRMAR VISITAÇÃO", act: "fluxo-resposta", balao: "fluxo-resposta-sim", v: "sim" }),
-        botao({ ico: "🚫", nome: "RECUSAR VISITAÇÃO", act: "fluxo-ir", balao: "fluxo-ir-recusa", v: "recusa/" + r.id })
-      ].join("");
-      return `<div class="card hub-card visitas-acoes"><div class="sec-t">RESPOSTA DO PROPRIETÁRIO</div>
-        <div class="campos">${html}</div></div>`;
-    }
-    return "";
+    const acoes = window.BotoesVisitas.visita(perfil, r);
+    if (!acoes.length) return "";
+    const html = acoes.map(a => botaoAcao(a, r)).join("");
+    const titulo = perfil === "corretor" ? "VISITAÇÃO · CORRETOR" : "RESPOSTA DO PROPRIETÁRIO";
+    return `<div class="card hub-card visitas-acoes"><div class="sec-t">${titulo}</div>
+      <div class="campos">${html}</div></div>`;
   };
 
   P.visita = function visita(id) {

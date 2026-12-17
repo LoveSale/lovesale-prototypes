@@ -21,18 +21,15 @@
     String(texto || "").replace(/\[([a-z_áéíóúâêôãõç]+)\]/g, (_, chave) => (dados[chave] != null ? dados[chave] : "____"));
 
   // Status em ordem, com a cor do padrão (classes de selos do Design Kit).
+  // Fluxo enxuto: seis estados. Ações como Análise, Maps, Chaves e Resultado
+  // apenas registram mensagens — não criam status próprios.
   const STATUS = [
-    { n: 1, nome: "PEDIDO ENVIADO", cor: "s-amarelo" },
-    { n: 2, nome: "DIA E HORA CONFIRMADOS · AGUARDANDO VENDEDOR", cor: "s-verde" },
-    { n: 3, nome: "ANÁLISE DE CRÉDITO ENVIADA", cor: "s-azul" },
-    { n: 4, nome: "AGUARDANDO PROPRIETÁRIO", cor: "s-amarelo" },
-    { n: 5, nome: "CONFIRMADA PELO PROPRIETÁRIO", cor: "s-verde" },
-    { n: 6, nome: "RECUSADO PELO PROPRIETÁRIO", cor: "s-vermelho" },
-    { n: 7, nome: "MAPS ENVIADO", cor: "s-azul" },
-    { n: 8, nome: "VISITA CONFIRMADA", cor: "s-verde" },
-    { n: 9, nome: "VISITA CANCELADA", cor: "s-vermelho" },
-    { n: 10, nome: "VISITA REALIZADA · RELATÓRIO ENVIADO", cor: "s-azul" },
-    { n: 11, nome: "PROPOSTA SOLICITADA → MÓDULO DE PROPOSTA", cor: "s-verde" }
+    { n: 1, nome: "AGUARDANDO CORRETOR", cor: "s-amarelo" },
+    { n: 2, nome: "AGUARDANDO PROPRIETÁRIO", cor: "s-amarelo" },
+    { n: 3, nome: "VISITA CONFIRMADA", cor: "s-verde" },
+    { n: 4, nome: "VISITA REALIZADA", cor: "s-azul" },
+    { n: 5, nome: "VISITA CANCELADA PELO CORRETOR", cor: "s-vermelho" },
+    { n: 6, nome: "VISITA CANCELADA PELO PROPRIETÁRIO", cor: "s-vermelho" }
   ];
   const status = (n) => STATUS.find((s) => s.n === n) || STATUS[0];
 
@@ -189,9 +186,9 @@
       dia: "20/12/2026", hora: "11:00", pessoas: 3, acompanhantes: "Filha e mãe",
       motivo: "Ver para comprar", credito: "Sim, já enviei documentos e aprovei meu crédito",
       maps: false, observacao: "Visitou e gostou do imóvel.",
-      status: 4, historico: [
+      status: 2, historico: [
         ["16/12/2026 11:00", "Sistema · Pedido enviado → status 01"],
-        ["16/12/2026 12:10", "Corretor captador · Dia e hora confirmados; pedido enviado ao proprietário → status 04"]
+        ["16/12/2026 12:10", "Corretor captador · Visitação confirmada; pedido enviado ao proprietário → status 02"]
       ]
     },
     {
@@ -199,9 +196,9 @@
       dia: "19/12/2026", hora: "15:00", pessoas: 2, acompanhantes: "Esposa",
       motivo: "Ver para comprar", credito: "Sim, já enviei documentos e aprovei meu crédito",
       maps: true, observacao: "",
-      status: 8, historico: [
+      status: 3, historico: [
         ["15/12/2026 08:30", "Sistema · Pedido enviado → status 01"],
-        ["17/12/2026 10:00", "Corretor captador · Visita confirmada → status 08"]
+        ["17/12/2026 10:00", "Proprietário · Visita confirmada → status 03"]
       ]
     },
     {
@@ -209,11 +206,11 @@
       dia: "12/12/2026", hora: "09:00", pessoas: 2, acompanhantes: "Irmã",
       motivo: "Ver para comprar", credito: "Estou comprando à vista",
       maps: true, observacao: "Visitou e gostou.",
-      status: 10,
+      status: 4,
       relatorio: { nota: 5, gostou: ["Localização", "Tamanho"], interesse: "visitar de novo", preco: "justo", decisor: "Sim", limpeza: 5 },
       historico: [
         ["10/12/2026 13:20", "Sistema · Pedido enviado → status 01"],
-        ["12/12/2026 11:30", "Corretor captador · Relatório enviado → status 10"]
+        ["12/12/2026 11:30", "Corretor captador · Visita realizada → status 04"]
       ]
     }
   ];

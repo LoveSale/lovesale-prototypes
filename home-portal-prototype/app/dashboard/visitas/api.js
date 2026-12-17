@@ -91,96 +91,82 @@
     confirmar(id) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 1) return { erro: "Só é possível confirmar um pedido enviado." };
-      mudar(id, 2, "Corretor captador", "Dia e hora confirmados → status 02");
-      registrar("V06", id); // automático ao vendedor
-      registrarHistorico(id, "Corretor captador", "Grid 1 aberto a comprador, líder e ADM");
-      return { ok: true, aviso: "Grid 1 · Pedido de visita enviado ao proprietário." };
+      if (r.status !== 1) return { erro: "Só é possível confirmar um pedido aguardando o corretor." };
+      mudar(id, 2, "Corretor captador", "Visitação confirmada → status 02");
+      registrar("V06", id); // automático ao proprietário
+      registrarHistorico(id, "Corretor captador", "Pedido enviado ao proprietário");
+      return { ok: true, aviso: "Pedido de visita enviado ao proprietário." };
     },
 
     credito(id) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if ([9, 10, 11].includes(r.status)) return { erro: "A visita já foi encerrada." };
+      if (r.status >= 4) return { erro: "A visita já foi encerrada." };
       if (r.analiseCredito) {
         registrar("V05", id);
         registrarHistorico(id, "Corretor captador", "Lembrete V05 enviado (análise ainda não feita)");
         return { ok: true, aviso: "Grid 3 · Lembrete V05 enviado (análise ainda não feita)." };
       }
-      B.atualizar(id, x => {
-        x.analiseCredito = true;
-        if (x.status >= 3) {
-          x.historico = x.historico || [];
-          x.historico.push([LS.agora(), "Corretor captador · Link de análise rápida reenviado"]);
-        }
-      });
-      if (r.status < 3) mudar(id, 3, "Corretor captador", "Análise de crédito enviada → status 03");
+      B.atualizar(id, x => { x.analiseCredito = true; });
       registrar("V04", id);
       return { ok: true, aviso: "Grid 3 · Link de análise rápida enviado (V04)." };
     },
 
-    confirmado(id) {
+    finalizar(id) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (![5, 7, 8].includes(r.status) || !r.aprovadoProprietario)
-        return { erro: "Aguarde a aprovação do proprietário antes de confirmar." };
-      mudar(id, 8, "Corretor captador", "Visita confirmada → status 08");
+      if (r.status !== 3) return { erro: "Só é possível finalizar uma visita confirmada." };
+      mudar(id, 4, "Corretor captador", "Visita realizada → status 04");
       registrar("V09", id);
-      registrar("V10", id);
-      return { ok: true, aviso: "Grid 6 · V09 a todos; lembretes V10 agendados para 2 h e 30 min antes." };
+      return { ok: true, aviso: "Visita realizada. V09 enviada a todos." };
     },
 
     sim(id) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (![2, 3, 4].includes(r.status)) return { erro: "O proprietário só recebe o pedido após a autorização do captador." };
+      if (r.status !== 2) return { erro: "O proprietário só responde enquanto aguarda a visitação." };
       B.atualizar(id, x => { x.aprovadoProprietario = true; });
-      mudar(id, 5, "Proprietário", "Visita aprovada pelo proprietário → status 05");
-      // Mensagem padrão V08: antes só ao corretor; agora também ao comprador,
-      // que é avisado de que o proprietário autorizou a visita.
-      registrar("V08", id);
-      // V08 ao comprador, na mesma carta padrão: troca só a instrução final,
-      // que na V08 original é para o corretor ("Aperte CONFIRMADO...").
+      mudar(id, 3, "Proprietário", "Visita confirmada pelo proprietário → status 03");
+      registrar("V08", id); // ao corretor
       registrar("V08", id, {
         para: "Comprador",
         texto: "O proprietário autorizou a visita ao seu imóvel.\nDia: " + r.dia + " · Hora: " + r.hora +
-          "\nSua visita está autorizada. Aguarde a confirmação final."
+          "\nSua visita está confirmada. Até logo!"
       });
-      return { ok: true, aviso: "Grid 2-S · V08 enviada ao corretor e ao comprador. Aperte CONFIRMADO na área de serviço." };
+      registrar("V09", id); // confirmação a todos
+      return { ok: true, aviso: "Visita confirmada. V08 ao corretor e ao comprador; V09 a todos." };
     },
 
     nao(id, motivo) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (![2, 3, 4].includes(r.status)) return { erro: "A visita não está aguardando a resposta do proprietário." };
+      if (r.status !== 2) return { erro: "A visita não está aguardando a resposta do proprietário." };
       if (!motivo) return { erro: "Explique o motivo da recusa." };
       B.atualizar(id, x => { x.recusaMotivo = motivo; });
-      mudar(id, 6, "Proprietário", "Visita recusada pelo proprietário → status 06");
+      mudar(id, 6, "Proprietário", "Visita cancelada pelo proprietário → status 06");
       registrar("V07", id);
-      return { ok: true, aviso: "Grid 2-N · Recusa registrada com motivo." };
+      return { ok: true, aviso: "Visita cancelada pelo proprietário." };
     },
 
-    cancelamento(id, motivo) {
+    // Cancelamento pelo corretor ou pelo comprador → status 05.
+    cancelamento(id, motivo, quem = "Corretor captador") {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if ([9, 10, 11].includes(r.status)) return { erro: "A visita já foi encerrada." };
+      if (r.status >= 4) return { erro: "Não é possível cancelar uma visita realizada ou já cancelada." };
       if (!motivo) return { erro: "Informe o motivo do cancelamento." };
-      B.atualizar(id, x => { x.cancelamentoMotivo = motivo; });
-      mudar(id, 9, "Corretor captador", "Visita cancelada → status 09");
+      B.atualizar(id, x => { x.cancelamentoMotivo = motivo; x.canceladoPor = quem; });
+      mudar(id, 5, quem, "Visita cancelada pelo " + quem + " → status 05");
       registrar("V11", id);
-      return { ok: true, aviso: "Grid 7 · Cancelamento enviado ao líder, comprador, proprietário e ADM." };
+      return { ok: true, aviso: "Visita cancelada. V11 enviada a todos." };
     },
 
     relatorio(id, dados) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (![8, 10].includes(r.status)) return { erro: "O relatório é liberado depois da visita." };
+      if (r.status < 4) return { erro: "O relatório é liberado depois da visita." };
       B.atualizar(id, x => { x.relatorio = dados; });
-      const proposta = dados.interesse === "fazer proposta";
-      mudar(id, proposta ? 11 : 10, "Corretor captador", proposta ? "Proposta solicitada → status 11" : "Relatório enviado → status 10");
       registrar("V12", id);
-      if (proposta) registrar("V14", id);
-      return { ok: true, aviso: proposta ? "Grid 10-P · V14 enviada; fluxo segue para o Módulo de Proposta." : "Grid 10 · Relatório enviado ao líder, vendedor e ADM." };
+      return { ok: true, aviso: "Relatório enviado ao líder, vendedor e ADM." };
     },
 
     "enviar-comprador"(id) {
@@ -213,12 +199,9 @@
       if (!destinatarios || !destinatarios.length) return { erro: "Marque pelo menos um destinatário." };
       const r = achar(id);
       if (r) {
-        if ([9, 10, 11].includes(r.status)) return { erro: "A visita já foi encerrada." };
+        if (r.status >= 4) return { erro: "A visita já foi encerrada." };
         B.atualizar(id, x => { x.maps = true; });
-        // O status 07 vem depois da aprovação (05) na tabela do script: enviar
-        // Maps antes não faz o status retroceder nem bloquear a resposta do dono.
-        if (r.status >= 5 && r.status < 7) mudar(id, 7, "Corretor captador", "Maps enviado → status 07");
-        else registrarHistorico(id, "Corretor captador", r.status < 5 ? "Maps enviado aos marcados (antes da aprovação)" : "Maps reenviado aos marcados");
+        registrarHistorico(id, "Corretor captador", "Localização enviada aos marcados");
       }
       registrar("V03", id || "");
       return { ok: true, aviso: "Grid 4 · Localização enviada aos marcados." };
