@@ -242,9 +242,11 @@ const areas = {
     "textos": {
       "voltar-topo": "Sai do módulo de visitas e volta para a tela anterior.",
       "visitas-links": "Abre os atalhos para as telas do módulo de visitas.",
+      "fluxo-abrir-visita": "Abre os detalhes e a tela de visitação deste pedido.",
+      "fluxo-modal-falar": "Escolhe se você quer falar com o corretor captador ou com o vendedor pelo WhatsApp.",
       "fluxo-voltar": "Volta para os pedidos de visita, sem reenviar o formulário.",
       "fluxo-enviar-comprador": "Envia ao comprador o pedido de visita com os dados conferidos.",
-      "fluxo-resposta-sim": "Registra a resposta SIM do proprietário e libera a confirmação pelo corretor.",
+      "fluxo-resposta-sim": "O corretor confirmou o dia e a hora. Você aprova este horário? Ao confirmar, a visita é autorizada e o comprador é avisado.",
       "fluxo-ir-recusa": "Abre a tela para o proprietário recusar a visita e informar o motivo.",
       "fluxo-confirmar": "Confirma o dia e a hora da visita.",
       "fluxo-autorizar": "Envia o pedido de visita ao proprietário.",

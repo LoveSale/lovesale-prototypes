@@ -49,14 +49,25 @@
       return `<div class="card hub-card visitas-acoes"><div class="sec-t">VISITAÇÃO · CORRETOR</div><div class="campos">${html}</div></div>`;
     }
     if (perfil === "proprietario") {
+      // Mesma coluna de ações do corretor: botões 3D largos, um por linha.
+      // SIM = CONFIRMAR VISITA (V08 ao corretor e ao comprador); NÃO = recusa.
       const pode = [2, 3, 4].includes(r.status);
-      return `<div class="card visitas-acoes"><div class="sec-t">RESPOSTA DO PROPRIETÁRIO</div>
-        <p class="mp">O corretor confirmou o dia e a hora. Você aprova este horário?</p>
-        ${pode ? `<div class="rodape tut-bts">
-          <button type="button" class="btn verde" data-act="fluxo-resposta" data-id="${esc(r.id)}" data-v="sim">✅ SIM</button>
-          <button type="button" class="btn verm-cont" data-act="fluxo-ir" data-v="recusa/${esc(r.id)}">🚫 NÃO</button>
-        </div>` : '<p class="mp">Aguardando o corretor confirmar a visita.</p>'}
-      </div>`;
+      const motivo = pode ? "" : "Aguardando o corretor confirmar o dia e a hora da visita.";
+      const botao = ({ ico, nome, act, balao, v }) => {
+        const extras = motivo
+          ? `data-act="g-bloq" data-acao="${esc(act)}" data-id="${esc(r.id)}" data-motivo="${esc(motivo)}" aria-disabled="true"`
+          : `data-act="${esc(act)}" data-id="${esc(r.id)}"${v ? ` data-v="${esc(v)}"` : ""}`;
+        return `<div class="campo"><button type="button" class="tool3d w100" data-balao="${esc(balao)}" ${extras}>
+          <span class="tool3d-icone" aria-hidden="true">${ico}</span>
+          <span class="tool3d-rotulo">${esc(nome)}</span>
+        </button></div>`;
+      };
+      const html = [
+        botao({ ico: "✅", nome: "CONFIRMAR VISITAÇÃO", act: "fluxo-resposta", balao: "fluxo-resposta-sim", v: "sim" }),
+        botao({ ico: "🚫", nome: "RECUSAR VISITAÇÃO", act: "fluxo-ir", balao: "fluxo-ir-recusa", v: "recusa/" + r.id })
+      ].join("");
+      return `<div class="card hub-card visitas-acoes"><div class="sec-t">RESPOSTA DO PROPRIETÁRIO</div>
+        <div class="campos">${html}</div></div>`;
     }
     return "";
   };
@@ -88,12 +99,16 @@
     const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
 
     return comum.topo("C02 · Tela de visitação · " + r.id) + comum.barra() + `<main class="conteudo">
-      <div class="fc-comparacao visitas-colunas${podeEditar ? "" : " somente-leitura"}">
+      <div class="fc-comparacao visitas-colunas${["corretor", "proprietario"].includes(perfil) ? "" : " somente-leitura"}">
         ${cartoes(r, perfil)}
         <div>
           <div class="card hub-card">
             <div class="form-top"><h2>🏠 VISITAÇÃO · ÁREA DE SERVIÇO</h2></div>
-            <p class="mp">${podeEditar ? "Cadastro enviado pelo comprador · operar pelos botões da esquerda." : "Acompanhamento da visita. Somente o corretor captador opera."}</p>
+            <p class="mp">${podeEditar
+              ? "Cadastro enviado pelo comprador · operar pelos botões da esquerda."
+              : perfil === "proprietario"
+                ? "Pedido do seu corretor · responda pelos botões da esquerda."
+                : "Acompanhamento da visita. Somente o corretor captador e o proprietário operam."}</p>
             <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b></div>
             <div class="ficha">
               <div class="card">
