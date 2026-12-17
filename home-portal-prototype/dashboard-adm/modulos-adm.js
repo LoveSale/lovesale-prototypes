@@ -1,7 +1,7 @@
 /* ===== Módulos ADM · acréscimos ao Dashboard ADM, sem mudar os outros arquivos dele =====
    Carregado em dashboard-adm/index.html logo depois de app-adm.js, fora do bloco gerado por npm run modulos:adm.
-   1. Menu lateral (14/12/2026): Mensagens ADM Interno e Controle de Termos em Tecnologia; grupo próprio "Suporte" logo abaixo
-      de Marketing (visão geral e grids da ADM); grupo "Módulos ADM" com Contratos Digitáveis e "Encerrar a sessão (PIN)".
+   1. Menu lateral (14/12/2026; Contratos em Tecnologia desde 17/12): Mensagens, Termos e Contratos em Tecnologia; grupo "Suporte" abaixo
+      de Marketing (visão geral e grids da ADM); grupo "Módulos ADM" com "Encerrar a sessão (PIN)".
       Os sete cadastros continuam no setor Pessoas & contratação › Cadastros.
    2. Suporte v2 nos setores que já existiam (mesmos lugares do menu do Diego, 09/12/2026):
       Tecnologia › Suporte técnico / Help desk = grid padrão da T.I. e protocolos atrasados;
