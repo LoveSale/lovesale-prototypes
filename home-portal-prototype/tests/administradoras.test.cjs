@@ -119,8 +119,8 @@ test('catálogo, ADM e arquivos: módulo plugado, sem idioma estrangeiro e sem "
     assert.ok(adm.includes(src), 'ADM carrega ' + src);
   }
   const area = fs.readFileSync(path.join(RAIZ, 'app/area-trabalho/index.html'), 'utf8');
-  assert.ok(area.includes('administradoras/index.html#/indicar'), 'Área de trabalho: Indicar Administradora');
-  assert.ok(area.includes('administradoras/index.html#/diretorio'), 'Área de trabalho: Diretório');
+  assert.ok(!area.includes('administradoras/index.html#/indicar'), 'Área de trabalho sem Indicar Administradora');
+  assert.ok(!area.includes('administradoras/index.html#/diretorio'), 'Área de trabalho sem Diretório');
   for (const rel of ARQUIVOS_MODULO) {
     const texto = fs.readFileSync(path.join(RAIZ, rel), 'utf8');
     assert.ok(!/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(texto), rel + ' sem caracteres CJK');
