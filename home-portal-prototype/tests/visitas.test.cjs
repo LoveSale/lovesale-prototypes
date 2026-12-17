@@ -206,7 +206,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   // A descrição que estava no <small> agora é o texto do balão editável.
   const baloes = fs.readFileSync(path.resolve(DIR, '../../../lib/baloes-textos.js'), 'utf8');
   const area = baloes.match(/"visitas": \{[\s\S]*?"textos": \{([\s\S]*?)\n    \}/)?.[1] || '';
-  assert.match(area, /"fluxo-confirmar": "Confirma o dia e a hora da visita\."/, 'descrição virou texto do balão');
+  assert.match(area, /"fluxo-confirmar": "Confirma a visitação\./, 'descrição virou texto do balão');
   assert.match(area, /"fluxo-modal-maps"|"fluxo-modal-similares"/, 'um texto por botão de ação');
   assert.match(cadastro, /data-act="visitas-links"/, 'botão Links em todas as páginas');
   assert.match(cadastro, /class="pt-pilha"/, 'Links empilhado pelo padrão do kit, sem CSS local');
