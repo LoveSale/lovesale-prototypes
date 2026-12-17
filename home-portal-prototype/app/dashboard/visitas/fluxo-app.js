@@ -49,10 +49,16 @@
         "Sim, tenho imóvel compatível e irei cadastrar urgente na rede": { act: "fluxo-v15-cadastrar", id },
         "Não tenho esse tipo de imóvel": { act: "fluxo-v15-nao", id }
       } : {};
-      LS.modal({
+      // Mensagem padrão do kit: carta .lsm-carta, com título, traço, CTA,
+      // assinatura e rodapé. O texto V já traz as variáveis preenchidas.
+      LS.mensagem({
         titulo: "✅ " + m.titulo.replace(" (na tela)", ""),
-        corpo: '<p class="mp">' + FD.html(FD.MENSAGENS[codigo].texto, dados, acoesV15) + "</p>",
-        botoes: [{ txt: "OK", cls: "azul", fn: depois }]
+        texto: m.texto,
+        codigo,
+        acoesHTML: Object.entries(acoesV15).map(([rotulo, a]) =>
+          `<button type="button" class="btn contorno" data-act="${LS.esc(a.act)}" data-id="${LS.esc(a.id)}">${LS.esc(rotulo)}</button>`
+        ).join(""),
+        depois
       });
     }
   };

@@ -1,6 +1,6 @@
 /* C02 · Tela de visitação (#/visita/V-XXXX).
-   Corretor opera; proprietário responde SIM/NÃO; líder e ADM só acompanham.
-   Nunca mostrar AUTORIZAR ao proprietário — ele responde, não autoriza o envio. */
+   Corretor confirma o pedido; proprietário responde SIM/NÃO; líder e ADM só acompanham.
+   O corretor não tem botão de autorizar: CONFIRMAR envia o pedido ao proprietário. */
 (() => {
   "use strict";
   const LS = window.LS;
@@ -10,14 +10,11 @@
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
 
-  const BOTOES_CORRETOR = FD.BOTOES_CORRETOR.filter(b => b.acao !== "autorizar" || true);
   const MODAIS = ["maps", "falar", "recusado", "resultado", "similares"];
 
   function motivoEtapa(b, r) {
     const s = r.status;
     if (b.acao === "confirmar" && s >= 2) return "Dia e hora já confirmados (status 02).";
-    if (b.acao === "autorizar" && s < 2) return "Confirme o dia e a hora antes de autorizar.";
-    if (b.acao === "autorizar" && s >= 4) return "Proprietário já autorizado (status 04).";
     if (b.acao === "credito" && r.analiseCredito) return "Link de análise rápida já enviado.";
     if (b.acao === "maps" && r.maps) return "Localização já enviada.";
     if (b.acao === "confirmado" && (s < 5 || !r.aprovadoProprietario)) return "Aguarde a resposta SIM do proprietário.";

@@ -38,6 +38,7 @@
     if (!m) return null;
     // Extras de uma ação específica (ex.: P2-B) substituem o texto padrão.
     if (extras && extras.texto) m.texto = extras.texto;
+    if (extras && extras.para) m.para = extras.para;
     return B.registrarMensagem({
       cod: codigo, tag: "VISITA", titulo: m.titulo, para: m.para, texto: m.texto,
       reg: id || "", visita: id || ""
@@ -101,15 +102,6 @@
       return { ok: true, aviso: "Grid 1 · Pedido de visita enviado ao proprietário." };
     },
 
-    autorizar(id) {
-      const r = achar(id);
-      if (!r) return { erro: "Visita não encontrada." };
-      if (![2, 3, 4].includes(r.status)) return { erro: "Confirme o dia e a hora antes de autorizar o proprietário." };
-      mudar(id, 4, "Corretor captador", "Autorizado o proprietário → status 04");
-      registrar("V06", id);
-      return { ok: true, aviso: "Grid 2 · Pedido de visita reenviado ao proprietário." };
-    },
-
     credito(id) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
@@ -148,8 +140,17 @@
       if (![2, 3, 4].includes(r.status)) return { erro: "O proprietário só recebe o pedido após a autorização do captador." };
       B.atualizar(id, x => { x.aprovadoProprietario = true; });
       mudar(id, 5, "Proprietário", "Visita aprovada pelo proprietário → status 05");
+      // Mensagem padrão V08: antes só ao corretor; agora também ao comprador,
+      // que é avisado de que o proprietário autorizou a visita.
       registrar("V08", id);
-      return { ok: true, aviso: "Grid 2-S · V08 enviada ao corretor. Aperte CONFIRMADO na área de serviço." };
+      // V08 ao comprador, na mesma carta padrão: troca só a instrução final,
+      // que na V08 original é para o corretor ("Aperte CONFIRMADO...").
+      registrar("V08", id, {
+        para: "Comprador",
+        texto: "O proprietário autorizou a visita ao seu imóvel.\nDia: " + r.dia + " · Hora: " + r.hora +
+          "\nSua visita está autorizada. Aguarde a confirmação final."
+      });
+      return { ok: true, aviso: "Grid 2-S · V08 enviada ao corretor e ao comprador. Aperte CONFIRMADO na área de serviço." };
     },
 
     nao(id, motivo) {

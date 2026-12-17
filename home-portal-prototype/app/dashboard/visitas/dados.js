@@ -118,7 +118,6 @@
   // `descricao` é a coluna "AO CLICAR" da tabela — referência do programador.
   const BOTOES_CORRETOR = [
     { n: 1, icone: "✅", nome: "CONFIRMAR", acao: "confirmar", resumo: "dia e hora da visita", descricao: "Confirma o dia e a hora da visita." },
-    { n: 2, icone: "🏠", nome: "AUTORIZAR PROPRIETÁRIO", acao: "autorizar", resumo: "envio do pedido ao proprietário", descricao: "Envia o pedido de visita ao proprietário." },
     { n: 3, icone: "💳", nome: "ANÁLISE DE CRÉDITO", acao: "credito", resumo: "envia o link ao comprador", descricao: "Envia o link da análise rápida de crédito." },
     { n: 4, icone: "📍", nome: "MAPS AO COMPRADOR", acao: "maps", resumo: "envia a localização", descricao: "Envia a localização do imóvel." },
     { n: 5, icone: "💬", nome: "QUERO FALAR", acao: "falar", resumo: "WhatsApp do comprador ou do vendedor", descricao: "WhatsApp do comprador ou do vendedor." },
@@ -135,7 +134,7 @@
     P2: { nome: "PEDIDOS DE VISITA", para: "Corretor captador · Líder de vendas · ADM Love Sale" },
     "P2-B": { nome: "PRECISA VENDER ANTES DE COMPRAR = SIM", para: "ADM · NOVOS IMÓVEIS · Líder · Corretor captador" },
     1: { nome: "CONFIRMAR", para: "Comprador · Vendedor (V06 automático) · Líder · ADM" },
-    2: { nome: "AUTORIZAR PROPRIETÁRIO", para: "Proprietário · Corretor captador · Líder · ADM" },
+    2: { nome: "AGUARDANDO PROPRIETÁRIO", para: "Proprietário · Corretor captador · Líder · ADM" },
     "2-S": { nome: "RESPOSTA DO PROPRIETÁRIO = SIM", para: "Corretor captador · Líder · ADM" },
     "2-N": { nome: "RESPOSTA DO PROPRIETÁRIO = NÃO", para: "Corretor captador · Líder · ADM" },
     3: { nome: "ANÁLISE DE CRÉDITO", para: "Comprador (link) · Corretor · Líder · ADM" },
@@ -193,7 +192,7 @@
       venderAntes: "Sim", maps: false, observacao: "Precisa vender o apartamento atual.",
       status: 4, historico: [
         ["16/12/2026 11:00", "Sistema · Pedido enviado → status 01"],
-        ["16/12/2026 12:10", "Corretor captador · Autorizado o proprietário → status 04"]
+        ["16/12/2026 12:10", "Corretor captador · Dia e hora confirmados; pedido enviado ao proprietário → status 04"]
       ]
     },
     {

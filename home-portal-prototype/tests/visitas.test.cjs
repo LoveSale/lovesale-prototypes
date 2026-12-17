@@ -96,11 +96,11 @@ test('cada cargo vê a mesma C02 com ações conforme o cargo', t => {
   const { abrir, w } = modulo(t);
   // A rota /visita existe para todos, mas só o corretor opera.
   const corretor = abrir('visita/V-0003', 'corretor');
-  assert.match(corretor, /data-acao="fluxo-confirmar"|data-acao="fluxo-autorizar"/);
+  assert.match(corretor, /data-(?:act|acao)="fluxo-confirmar"/);
   const dono = abrir('visita/V-0003', 'proprietario');
   assert.match(dono, /RESPOSTA DO PROPRIETÁRIO/);
   assert.match(dono, /data-act="fluxo-resposta"/);
-  assert.doesNotMatch(dono, /data-acao="fluxo-autorizar"/, 'dono nunca vê AUTORIZAR');
+  assert.doesNotMatch(dono, /fluxo-confirmar|autorizar/, 'dono só responde SIM/NÃO');
   const adm = abrir('visita/V-0003', 'adm');
   assert.match(adm, /STATUS DA VISITA/);
   assert.doesNotMatch(adm, /data-act="fluxo-resposta"|data-acao="fluxo-confirmar"/, 'ADM só lê');
@@ -152,7 +152,7 @@ test('V15 do passo 12 exibe as 3 respostas dos corretores', t => {
   const enviar = cfg.botoes.find(b => b.txt.includes('ENVIAR'));
   enviar.fn();
   assert.match(w.document.getElementById('modal').innerHTML, /IMÓVEIS SIMILARES/);
-  w.LS.acoes.mbotao(w.document.querySelector('#modal .mpe .btn')); // OK da V13 → V15
+  w.LS.acoes['lsm-fechar'](); // OK da carta V13 → V15
   const v15 = w.document.getElementById('modal').innerHTML;
   assert.match(v15, /TEMOS COMPRADOR QUALIFICADO/);
   for (const act of ['fluxo-v15-enviar', 'fluxo-v15-cadastrar', 'fluxo-v15-nao'])
@@ -190,7 +190,8 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   }
   // A tela do corretor mostra os botões 3D padrão do kit, sem <small> dentro.
   const c02 = abrir('visita/V-0005', 'corretor');
-  assert.equal((c02.match(/class="gb[^"]*"[^>]*data-(?:act|acao)="fluxo-/g) || []).length, 10, 'corretor opera 10 botões .gb (sem QUERO FALAR, que é do comprador)');
+  assert.equal((c02.match(/class="gb[^"]*"[^>]*data-(?:act|acao)="fluxo-/g) || []).length, 9, 'corretor opera 9 botões .gb (sem AUTORIZAR e sem QUERO FALAR)');
+  assert.doesNotMatch(c02, /AUTORIZAR|fluxo-autorizar/, 'botão AUTORIZAR removido: CONFIRMAR já envia ao proprietário');
   assert.doesNotMatch(c02, /QUERO FALAR/, 'captador não abre WhatsApp com ele mesmo');
   assert.match(c02, /class="fc-comparacao visitas-colunas"/, 'coluna esquerda mais curta');
   assert.match(c02, /<button[^>]*class="gb[^"]*"[^>]*><span aria-hidden="true">[^<]+<\/span>[^<]+<\/button>/, 'botão 3D do kit: ícone + nome, sem descrição dentro');
@@ -266,7 +267,7 @@ test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
   assert.match(gridAdm, /Status<\/th>/, 'ADM vê a coluna Status');
   assert.match(gridAdm, /class="selo s-/, 'status por selo no grid');
   assert.match(gridAdm, /data-act="fluxo-abrir-visita"/, 'ADM pode abrir os detalhes');
-  for (const act of ['fluxo-confirmar', 'fluxo-autorizar', 'fluxo-credito', 'fluxo-modal-maps']) {
+  for (const act of ['fluxo-confirmar', 'fluxo-credito', 'fluxo-modal-maps']) {
     assert.doesNotMatch(gridAdm, new RegExp('data-act="' + act + '"'), 'ADM não opera: ' + act);
   }
   assert.match(abrir('corretor', 'corretor'), /class="acoes"/, 'corretor vê as ações no grid');
@@ -306,16 +307,27 @@ test('repositório: criar, salvar e restaurar pedidos no localStorage', t => {
   assert.equal(R.achar(id), undefined);
 });
 
-test('após autorizar, o captador pode abrir a V06 como proprietário', t => {
+test('após CONFIRMAR, o captador abre a V06 como proprietário; SIM autoriza e avisa o comprador', t => {
   const { w, abrir } = modulo(t);
-  abrir('visita/V-0003', 'corretor');
-  w.LS.acoes['fluxo-autorizar']({ dataset: { id: 'V-0003' } });
+  abrir('visita/V-0005', 'corretor');
+  assert.equal(w.ApiVisitas.acoes.autorizar, undefined, 'ação AUTORIZAR não existe mais');
+  w.LS.acoes['fluxo-confirmar']({ dataset: { id: 'V-0005' } });
   const modal = w.document.getElementById('modal').innerHTML;
+  assert.match(modal, /class="lsmsg lsm-carta"/, 'aviso usa a carta padrão do kit');
   assert.match(modal, /Ver como proprietário/);
-  const botao = [...w.document.querySelectorAll('#modal .mpe button')].find(b => b.textContent.includes('Ver como proprietário'));
+  const botao = [...w.document.querySelectorAll('#modal button')].find(b => b.textContent.includes('Ver como proprietário'));
   botao.click();
   w.LS.render();
   assert.equal(w.FluxoApp.perfil, 'proprietario');
-  assert.equal(w.location.hash, '#/visita/V-0003');
+  assert.equal(w.location.hash, '#/visita/V-0005');
   assert.match(w.document.getElementById('app').innerHTML, /RESPOSTA DO PROPRIETÁRIO/);
+  // O SIM do proprietário envia a V08 ao corretor e ao comprador.
+  w.LS.acoes['fluxo-resposta']({ dataset: { id: 'V-0005', v: 'sim' } });
+  const msgs = w.ApiVisitas.mensagens().filter(m => m.cod === 'V08' && m.reg === 'V-0005');
+  assert.equal(msgs.length, 2, 'V08 enviada duas vezes: corretor e comprador');
+  const aoComprador = msgs.find(m => m.para === 'Comprador');
+  assert.ok(aoComprador, 'uma V08 é destinada ao comprador');
+  assert.match(aoComprador.texto, / proprietário autorizou a visita/, 'texto da V08 faz sentido para o comprador');
+  assert.doesNotMatch(aoComprador.texto, /Aperte CONFIRMADO/, 'sem instrução de corretor na mensagem do comprador');
+  assert.equal(w.ApiVisitas.achar('V-0005').status, 5, 'SIM leva ao status 05 (autorizado)');
 });

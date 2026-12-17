@@ -12,16 +12,17 @@
   const V = window.ValidacaoVisitas;
   const A = window.FluxoApp;
 
-  const OPERAR = ["confirmar", "autorizar", "credito", "confirmado", "maps",
+  const OPERAR = ["confirmar", "credito", "confirmado", "maps",
     "recusado", "resultado", "similares", "salvarCampos", "enviar-comprador"];
   const podeOperar = () => A.perfil === "corretor";
   const semPermissao = () => LS.toast("Somente o corretor captador opera a visita (Regra 1).");
 
+  // Avisos de ação também usam a mensagem padrão do kit (carta .lsm-carta),
+  // com o mesmo desenho das mensagens V01 a V15.
   const NOTIFICACAO = {
-    confirmar: { titulo: "PEDIDO DE VISITA ENVIADO AO PROPRIETÁRIO", texto: "Pedido de visita enviado ao proprietário. Aguarde a confirmação do dia e da hora." },
-    autorizar: { titulo: "PEDIDO DE VISITA ENVIADO AO PROPRIETÁRIO", texto: "Pedido de visita reenviado ao proprietário. Aguarde a confirmação do dia e da hora." },
-    sim: { titulo: "RESPOSTA DO PROPRIETÁRIO REGISTRADA", texto: "A resposta foi registrada e a V08 enviada ao corretor captador." },
-    "enviar-comprador": { titulo: "DADOS ENVIADOS AO COMPRADOR", texto: "Os dados da visita foram enviados ao comprador (V01)." }
+    confirmar: { titulo: "PEDIDO DE VISITA ENVIADO AO PROPRIETÁRIO", texto: "Pedido de visita enviado ao proprietário. Aguarde a confirmação do dia e da hora.", codigo: "V06" },
+    sim: { titulo: "VISITA AUTORIZADA PELO PROPRIETÁRIO", texto: "O proprietário autorizou a visita. A V08 foi enviada ao corretor captador e ao comprador.", codigo: "V08" },
+    "enviar-comprador": { titulo: "DADOS ENVIADOS AO COMPRADOR", texto: "Os dados da visita foram enviados ao comprador (V01).", codigo: "V01" }
   };
 
   function executar(nome, id, extra) {
@@ -34,19 +35,17 @@
     if (ret.erro) return LS.toast(ret.erro);
     LS.render();
     if (NOTIFICACAO[nome]) {
-      // O V06 é simulado: abre a tela do proprietário para responder SIM/NÃO.
-      const verV06 = (nome === "confirmar" || nome === "autorizar") && id
-        ? { txt: "Ver como proprietário", cls: "contorno", fn: () => {
-            window.PerfilVisitas.salvar("proprietario");
-            A.perfil = "proprietario";
-            LS.ir("visita/" + id);
-          } }
-        : null;
-      LS.modal({
+      // O V06 é simulado: a carta abre a tela do proprietário para responder.
+      const acoesHTML = nome === "confirmar" && id
+        ? '<button type="button" class="btn contorno" data-act="fluxo-ver-proprietario" data-id="' + LS.esc(id) + '">Ver como proprietário</button>'
+        : "";
+      LS.mensagem({
         titulo: "✅ " + NOTIFICACAO[nome].titulo,
-        corpo: '<p class="mp">' + LS.esc(NOTIFICACAO[nome].texto) + "</p>" +
-          (verV06 ? '<p class="mp">Simulação: no sistema real a V06 chega por WhatsApp. Aqui, abra a tela do proprietário para responder.</p>' : ""),
-        botoes: verV06 ? [{ txt: "OK", cls: "azul" }, verV06] : [{ txt: "OK", cls: "azul" }]
+        texto: NOTIFICACAO[nome].texto +
+          (acoesHTML ? "\nSimulação: no sistema real a V06 chega por WhatsApp. Aqui, abra a tela do proprietário para responder." : ""),
+        codigo: NOTIFICACAO[nome].codigo,
+        acoesHTML,
+        botao: "Ok, entendi"
       });
     } else if (nome === "credito") A.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
     else if (nome === "confirmado") A.mostrarMensagem("V09", id);
@@ -137,7 +136,14 @@
     botoes: [{ txt: "Fechar", cls: "contorno" }]
   }));
 
-  ["confirmar", "autorizar", "credito", "confirmado"].forEach(nome =>
+  LS.acao("fluxo-ver-proprietario", el => {
+    window.PerfilVisitas.salvar("proprietario");
+    A.perfil = "proprietario";
+    LS.fecharModal();
+    LS.ir("visita/" + el.dataset.id);
+  });
+
+  ["confirmar", "credito", "confirmado"].forEach(nome =>
     LS.acao("fluxo-" + nome, el => executar(nome, el.dataset.id)));
 
   ["enviar", "cadastrar", "nao"].forEach(tipo => {
