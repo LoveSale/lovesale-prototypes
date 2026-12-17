@@ -248,7 +248,7 @@ const areas = {
       "fluxo-recusar": "Recusa a visitação e pede o motivo, que fica no histórico.",
       "fluxo-finalizar": "Registra a visita como realizada e avisa a todos.",
       "fluxo-cancelar": "Cancela a visita e pede o motivo; o pedido fica somente para leitura.",
-      "fluxo-modal-falar": "Escolhe se você quer falar com o corretor captador ou com o vendedor pelo WhatsApp.",
+      "fluxo-modal-falar": "Escolhe se você quer falar com o corretor captador ou com o proprietário pelo WhatsApp.",
       "fluxo-credito": "Envia ao comprador o link da análise rápida de crédito.",
       "fluxo-modal-maps": "Envia a localização do imóvel ao comprador.",
       "fluxo-chaves": "Abre o módulo de chaves do imóvel (simulado neste protótipo).",

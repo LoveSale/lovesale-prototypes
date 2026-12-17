@@ -117,7 +117,7 @@
     { n: 1, icone: "✅", nome: "CONFIRMAR", acao: "confirmar", resumo: "dia e hora da visita", descricao: "Confirma o dia e a hora da visita." },
     { n: 3, icone: "💳", nome: "ANÁLISE DE CRÉDITO", acao: "credito", resumo: "envia o link ao comprador", descricao: "Envia o link da análise rápida de crédito." },
     { n: 4, icone: "📍", nome: "MAPS AO COMPRADOR", acao: "maps", resumo: "envia a localização", descricao: "Envia a localização do imóvel." },
-    { n: 5, icone: "💬", nome: "QUERO FALAR", acao: "falar", resumo: "WhatsApp do comprador ou do vendedor", descricao: "WhatsApp do comprador ou do vendedor." },
+    { n: 5, icone: "💬", nome: "QUERO FALAR", acao: "falar", resumo: "WhatsApp do corretor ou do proprietário", descricao: "WhatsApp do corretor ou do proprietário." },
     { n: 6, icone: "✔️", nome: "CONFIRMADO", acao: "confirmado", resumo: "mensagem de visita confirmada", descricao: "Confirma a visita a todos." },
     { n: 7, icone: "🚫", nome: "RECUSADO", acao: "recusado", resumo: "cancelar · motivo da recusa", descricao: "Cancela a visita com motivo." },
     { n: 8, icone: "📋", nome: "CADASTRO COMPLETO", acao: "cadastro", resumo: "abre o cadastro do imóvel", descricao: "Abre o cadastro completo do imóvel." },

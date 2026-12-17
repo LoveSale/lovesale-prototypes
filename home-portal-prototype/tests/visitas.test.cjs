@@ -144,18 +144,16 @@ test('proprietário: SIM muda o conteúdo da C02 e tira SIM/NÃO', t => {
   assert.doesNotMatch(depois, /data-act="fluxo-(confirmar|recusar)"/, 'sem Confirmar/Recusar depois da resposta');
 });
 
-test('V15 do passo 12 exibe as 3 respostas dos corretores', t => {
+test('Imóveis similares é sugestão do comprador, sem envio ao corretor', t => {
   const { w, abrir } = modulo(t);
-  abrir('visita/V-0005', 'corretor');
+  abrir('visita/V-0005', 'comprador');
+  const grade = abrir('pedidos', 'comprador');
+  assert.match(grade, /data-act="fluxo-modal-similares"/, 'comprador vê Imóveis similares');
+  const corretor = abrir('pedidos', 'corretor');
+  assert.doesNotMatch(corretor, /data-act="fluxo-modal-similares"/, 'corretor não vê Imóveis similares');
   const cfg = w.PaginasVisitas.modal('similares', 'V-0005');
-  const enviar = cfg.botoes.find(b => b.txt.includes('ENVIAR'));
-  enviar.fn();
-  assert.match(w.document.getElementById('modal').innerHTML, /IMÓVEIS SIMILARES/);
-  w.LS.acoes['lsm-fechar'](); // OK da carta V13 → V15
-  const v15 = w.document.getElementById('modal').innerHTML;
-  assert.match(v15, /TEMOS COMPRADOR QUALIFICADO/);
-  for (const act of ['fluxo-v15-enviar', 'fluxo-v15-cadastrar', 'fluxo-v15-nao'])
-    assert.match(v15, new RegExp(act));
+  assert.match(cfg.titulo, /IMÓVEIS SIMILARES/);
+  assert.equal(cfg.botoes.length, 1, 'só o botão de encerrar a sugestão');
 });
 
 test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem inline', t => {
@@ -191,14 +189,14 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   }
   // A tela do corretor mostra os botões 3D padrão do kit, sem <small> dentro.
   const c02 = abrir('visita/V-0005', 'corretor');
-  assert.equal((c02.match(/class="tool3d w100"[^>]*data-(?:act|acao)="fluxo-/g) || []).length, 8, 'corretor opera 8 botões na C02 no status 01 (inclui Abrir imóvel)');
+  assert.equal((c02.match(/class="tool3d w100"[^>]*data-(?:act|acao)="fluxo-/g) || []).length, 6, 'corretor opera 6 botões na C02 no status 01 (sem similares nem relatório)');
   assert.doesNotMatch(c02, /AUTORIZAR|fluxo-autorizar/, 'botão AUTORIZAR removido: CONFIRMAR já envia ao proprietário');
   assert.doesNotMatch(c02, /QUERO FALAR/, 'captador não abre WhatsApp com ele mesmo');
   assert.match(c02, /class="fc-comparacao visitas-colunas"/, 'coluna esquerda mais curta');
   assert.match(c02, /<button[^>]*class="tool3d w100"[^>]*>\s*<span class="tool3d-icone" aria-hidden="true">[^<]+<\/span>\s*<span class="tool3d-rotulo">[^<]+<\/span>/, 'botão 3D largo do kit: ícone e texto lado a lado, sem descrição dentro');
   const colunaAcoes = c02.match(/AÇÕES · CORRETOR<\/div>\s*<div class="campos">([\s\S]*?)<\/div><\/div>/)?.[1] || '';
   assert.doesNotMatch(colunaAcoes, /<small>/, 'descrição saiu de dentro dos botões');
-  assert.equal((colunaAcoes.match(/<div class="campo">/g) || []).length, 8, 'um botão por linha, empilhados');
+  assert.equal((colunaAcoes.match(/<div class="campo">/g) || []).length, 6, 'um botão por linha, empilhados');
   assert.doesNotMatch(colunaAcoes, /gb-mais|data-act="g-mais"/, 'sem botão Mais: as ações ficam visíveis');
   assert.match(c02, /STATUS DA VISITA/);
   assert.equal((c02.match(/class="aviso"/g) || []).length, 1, 'único aviso é o STATUS DA VISITA do PDF');

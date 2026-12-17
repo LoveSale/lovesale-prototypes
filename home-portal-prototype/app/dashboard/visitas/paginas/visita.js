@@ -45,7 +45,7 @@
 
     if (a.formStateVisitaId !== r.id) {
       a.formStateVisita = {
-        perfil: "Comprador", dia: r.dia, hora: Array.isArray(r.hora) ? r.hora : [r.hora], pessoas: String(r.pessoas),
+        perfil: "Comprador", dia: r.dia, hora: Array.isArray(r.hora) ? r.hora.slice() : [r.hora], pessoas: String(r.pessoas),
         acompanhantes: r.acompanhantes || "", motivo: r.motivo, credito: r.credito,
         maps: r.maps ? "Sim" : "Não", observacao: r.observacao || ""
       };
@@ -56,7 +56,7 @@
       if (!f) return "";
       if (podeEditar) return C.html(f, a.formStateVisita, a.erros);
       const v = a.formStateVisita?.[f.id];
-      return `<div class="campo"><span class="rot">${esc(f.l)}</span><div class="inp-trav">${esc(Array.isArray(v) ? v.join(", ") : (v || "—"))}</div></div>`;
+      return `<div class="campo"><span class="rot">${esc(f.l)}</span><div class="inp-trav">${esc(Array.isArray(v) ? v.join(" · ") : (v || "—"))}</div></div>`;
     };
     const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
 

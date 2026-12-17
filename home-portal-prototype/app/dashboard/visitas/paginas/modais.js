@@ -88,29 +88,20 @@
       const falar = nome => () => LS.toast("WhatsApp simulado com " + nome + " aberto.");
       return {
         titulo: "💬 QUERO FALAR",
-        corpo: `<p class="mp">Escolha com quem falar sobre a visita ${esc(id)}:</p>`,
+        corpo: '<p class="mp">Escolha com quem falar sobre a sua visita:</p>',
         botoes: [
           { txt: "Fechar", cls: "contorno" },
           { txt: "Falar com o corretor", cls: "verde", fn: falar(FD.IMOVEL.corretor) },
-          { txt: "Falar com o vendedor", cls: "contorno", fn: falar(FD.IMOVEL.proprietario) }
+          { txt: "Falar com o proprietário", cls: "contorno", fn: falar(FD.IMOVEL.proprietario) }
         ]
       };
     }
     if (tipo === "similares") {
+      // Imóveis parecidos são sugestão para o comprador, não ação do corretor.
       return {
-        titulo: "🏘️ IMÓVEIS SIMILARES · GRID 11",
+        titulo: "🏘️ IMÓVEIS SIMILARES",
         corpo: `<p class="mp">${FD.html(FD.MENSAGENS.V13.texto, dados)}</p>`,
-        botoes: [
-          { txt: "Cancelar", cls: "contorno" },
-          { txt: "📨 ENVIAR AO COMPRADOR + V15", cls: "azul", fn: () => {
-            const ret = API.acoes.similares(id);
-            if (ret.erro) { LS.toast(ret.erro); return false; }
-            LS.render();
-            // Fluxo v9, passo 12: V13 vai ao comprador e V15 às áreas de todos os corretores.
-            a.mostrarMensagem("V13", id, () => { a.mostrarMensagem("V15", id); return false; });
-            return false;
-          } }
-        ]
+        botoes: [{ txt: "Ok, entendi", cls: "azul" }]
       };
     }
     return null;

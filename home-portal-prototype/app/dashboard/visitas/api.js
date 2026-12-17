@@ -47,7 +47,7 @@
 
   function FT_dados(r) {
     return {
-      imovel: r.imovel, dia: r.dia, hora: r.hora, comprador: r.comprador,
+      imovel: r.imovel, dia: r.dia, hora: Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora, comprador: r.comprador,
       corretor: FD.IMOVEL.corretor, maps: FD.IMOVEL.maps,
       link: "https://exemplo.invalid/analise-rapida-credito",
       recusa: r.recusaMotivo || "", motivo: r.cancelamentoMotivo || "",
@@ -76,7 +76,7 @@
       const comprador = LS.auth?.atual?.()?.nome || "Visitante Love Sale";
       const r = {
         id: B.proximoCodigo(), imovel: FD.IMOVEL.codigo,
-        comprador, dia: d.dia, hora: Array.isArray(d.hora) ? d.hora.join(" · ") : d.hora, pessoas: Number(d.pessoas),
+        comprador, dia: d.dia, hora: Array.isArray(d.hora) ? d.hora.slice() : [d.hora].filter(Boolean), pessoas: Number(d.pessoas),
         acompanhantes: d.acompanhantes || "", motivo: d.motivo || "", credito: d.credito || "",
         maps: d.maps === true || d.maps === "Sim", observacao: d.observacao || "",
         status: 1, historico: [[LS.agora(), "Sistema · Pedido enviado → status 01"]]
@@ -130,7 +130,7 @@
       registrar("V08", id); // ao corretor
       registrar("V08", id, {
         para: "Comprador",
-        texto: "O proprietário autorizou a visita ao seu imóvel.\nDia: " + r.dia + " · Hora: " + r.hora +
+        texto: "O proprietário autorizou a visita ao seu imóvel.\nDia: " + r.dia + " · Hora: " + (Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora) +
           "\nSua visita está confirmada. Até logo!"
       });
       registrar("V09", id); // confirmação a todos
@@ -163,7 +163,7 @@
     relatorio(id, dados) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status < 4) return { erro: "O relatório é liberado depois da visita." };
+      if (![3, 4].includes(r.status)) return { erro: "O relatório é liberado depois da confirmação do proprietário e não vale para visitas canceladas." };
       B.atualizar(id, x => { x.relatorio = dados; });
       registrar("V12", id);
       return { ok: true, aviso: "Relatório enviado ao líder, vendedor e ADM." };
@@ -183,7 +183,7 @@
       const chaves = ["dia", "hora", "pessoas", "acompanhantes", "motivo", "credito", "maps", "observacao"];
       const antes = JSON.stringify(chaves.map(k => r[k]));
       const novos = {
-        dia: d.dia || r.dia, hora: Array.isArray(d.hora) ? d.hora.join(" · ") : (d.hora || r.hora),
+        dia: d.dia || r.dia, hora: Array.isArray(d.hora) ? d.hora.slice() : (d.hora ? [d.hora] : r.hora),
         pessoas: Number(d.pessoas) || r.pessoas,
         acompanhantes: d.acompanhantes || "", motivo: d.motivo || "",
         credito: d.credito || "",
