@@ -26,7 +26,7 @@
     const linhas = pedidos.map(r => {
       const st = FD.status(r.status);
       return `<tr>${ADM.codNome({ cod: r.id, nome: r.comprador, detalhe: r.imovel })}
-        ${UI.cel(r.dia)}${UI.cel(r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
+        ${UI.cel(r.dia)}${UI.cel(Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
         <td>${UI.selo(st.nome, st.cor.replace(/^s-/, ""))}</td>
         <td class="acoes">${acoesDe(r, perfil)}</td></tr>`;
     });
@@ -39,7 +39,7 @@
       colunas: ["Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Status", "Ações"],
       linhas
     })}${perfil === "comprador" ? `<div class="card"><div class="sec-t">PRECISANDO CONVERSAR?</div>
-      <p class="mp">Fale com o corretor captador ou com o vendedor sobre sua visita.</p>
+      <p class="mp">Fale com o corretor captador ou com o proprietário sobre sua visita.</p>
       <div class="rodape tut-bts"><button type="button" class="btn contorno" data-act="fluxo-modal-falar" data-id="${esc(pedidos[0]?.id || "")}">💬 QUERO FALAR</button></div>
     </div>` : ""}</main>`;
   };

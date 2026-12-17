@@ -22,17 +22,18 @@
   };
 
   // Ações extras que só registram mensagem (não mudam o status).
-  const EXTRAS_CORRETOR = ["credito", "maps", "chaves", "resultado", "similares"];
+  const EXTRAS_CORRETOR = ["credito", "maps", "chaves"];
   const LEITURA = [ACAO.abrirVisita, ACAO.abrirImovel]; // ADM, líder e qualquer perfil em modo readonly
 
   const igual = (r, ...status) => status.includes(r.status);
-  const andamento = r => r.status >= 1 && r.status <= 3;
+  const andamento = r => r.status >= 1 && r.status <= 4;
 
   // Botões do grid (#/pedidos). `somenteLeitura` = statuses 04/05/06.
   function pedidos(perfil, r) {
     if (!andamento(r)) return LEITURA.slice();
+    if (r.status === 4 && perfil !== "corretor") return LEITURA.slice();
     if (perfil === "comprador") {
-      const botoes = [ACAO.abrirVisita, ACAO.abrirImovel, ACAO.falar];
+      const botoes = [ACAO.abrirVisita, ACAO.abrirImovel, ACAO.falar, ACAO.similares];
       botoes.push(ACAO.cancelar);
       return botoes;
     }
@@ -42,6 +43,8 @@
       // Só depois que o proprietário confirma (03) o corretor pode finalizar.
       if (r.status === 2) botoes.push(ACAO.cancelar);
       if (r.status === 3) botoes.push(ACAO.finalizar, ACAO.cancelar);
+      // Relatório liberado após a confirmação do proprietário (03/04), nunca em cancelada.
+      if (r.status === 3 || r.status === 4) botoes.push(ACAO.resultado);
       EXTRAS_CORRETOR.forEach(k => botoes.push(ACAO[k]));
       return botoes;
     }

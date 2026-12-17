@@ -18,18 +18,10 @@
         <p class="mp">Cadastro padrão de pedido de visita</p>
         <div class="ficha">
           <div class="card">
-            <div class="sec-t">QUANDO</div>
-            <div class="campos">${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}</div>
-            <div class="sec-t">MOTIVO DA VISITAÇÃO</div>
-            ${campo("motivo")}
+            <div class="campos">${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}${campo("motivo")}</div>
           </div>
           <div class="card">
-            <div class="sec-t">CRÉDITO</div>
-            ${campo("credito")}
-            <div class="sec-t">Localização</div>
-            ${campo("maps")}
-            <div class="sec-t">OBSERVAÇÃO</div>
-            ${campo("observacao")}
+            <div class="campos">${campo("credito")}${campo("maps")}${campo("observacao")}</div>
           </div>
         </div>
         <div class="rodape tut-bts">

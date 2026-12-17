@@ -22,11 +22,11 @@
         return escolhida < hoje ? "Escolha uma data a partir de hoje." : "";
       }
     },
-    { id: "hora", l: "Quais os horários disponíveis nesse dia?", tipo: "select", opcoes: FD.IMOVEL.horarios, req: true },
+    { id: "hora", l: "Quais os horários disponíveis nesse dia?", tipo: "multi", opcoes: FD.IMOVEL.horarios, max: 3, req: true },
     { id: "pessoas", l: "Quantas pessoas irão na visita?", tipo: "texto", mask: "num", req: true, ph: "____" },
     { id: "acompanhantes", l: "Estarei visitando o imóvel com estas pessoas", tipo: "texto", req: false, ph: "nomes" },
-    { id: "motivo", l: "O motivo da visitação", tipo: "chips", opcoes: ["Ver para comprar", "Ver para alugar", "Somente conhecer os imóveis no mercado"], req: true },
-    { id: "credito", l: "Já tem seu crédito aprovado no banco?", tipo: "chips", opcoes: ["Sim, já enviei documentos e aprovei meu crédito", "Não, estou precisando fazer uma análise de crédito rápida", "Estou comprando à vista"], req: true },
+    { id: "motivo", l: "O motivo da visitação", tipo: "chips", opcoes: ["Para comprar", "Para alugar", "Conhecer imóveis no mercado"], req: true },
+    { id: "credito", l: "Já tem seu crédito aprovado no banco?", tipo: "chips", opcoes: ["Tenho definitivamente crédito em banco", "Preciso de análise de crédito", "Estou comprando à vista"], req: true },
     { id: "maps", l: "Peço o envio do local pelo Google Maps", tipo: "bool", req: false },
     { id: "observacao", l: "Observação (5 linhas)", tipo: "area", linhas: 5, req: false }
   ];

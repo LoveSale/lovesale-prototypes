@@ -27,7 +27,9 @@
     const acoes = window.BotoesVisitas.visita(perfil, r);
     if (!acoes.length) return "";
     const html = acoes.map(a => botaoAcao(a, r)).join("");
-    const titulo = perfil === "corretor" ? "VISITAÇÃO · CORRETOR" : "RESPOSTA DO PROPRIETÁRIO";
+    const titulo = perfil === "proprietario"
+      ? "RESPOSTA DO PROPRIETÁRIO"
+      : "AÇÕES · " + (window.PerfilVisitas.ROTULO[perfil] || perfil).toUpperCase();
     return `<div class="card hub-card visitas-acoes"><div class="sec-t">${titulo}</div>
       <div class="campos">${html}</div></div>`;
   };
@@ -43,7 +45,7 @@
 
     if (a.formStateVisitaId !== r.id) {
       a.formStateVisita = {
-        perfil: "Comprador", dia: r.dia, hora: r.hora, pessoas: String(r.pessoas),
+        perfil: "Comprador", dia: r.dia, hora: Array.isArray(r.hora) ? r.hora.slice() : [r.hora], pessoas: String(r.pessoas),
         acompanhantes: r.acompanhantes || "", motivo: r.motivo, credito: r.credito,
         maps: r.maps ? "Sim" : "Não", observacao: r.observacao || ""
       };
@@ -54,12 +56,12 @@
       if (!f) return "";
       if (podeEditar) return C.html(f, a.formStateVisita, a.erros);
       const v = a.formStateVisita?.[f.id];
-      return `<div class="campo"><span class="rot">${esc(f.l)}</span><div class="inp-trav">${esc(Array.isArray(v) ? v.join(", ") : (v || "—"))}</div></div>`;
+      return `<div class="campo"><span class="rot">${esc(f.l)}</span><div class="inp-trav">${esc(Array.isArray(v) ? v.join(" · ") : (v || "—"))}</div></div>`;
     };
     const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
 
     return comum.topo("C02 · Tela de visitação · " + r.id) + comum.barra() + `<main class="conteudo">
-      <div class="fc-comparacao visitas-colunas${["corretor", "proprietario"].includes(perfil) ? "" : " somente-leitura"}">
+      <div class="fc-comparacao visitas-colunas${["corretor", "proprietario", "comprador"].includes(perfil) ? "" : " somente-leitura"}">
         ${cartoes(r, perfil)}
         <div>
           <div class="card hub-card">
@@ -68,23 +70,21 @@
               ? "Cadastro enviado pelo comprador · operar pelos botões da esquerda."
               : perfil === "proprietario"
                 ? "Pedido do seu corretor · responda pelos botões da esquerda."
-                : "Acompanhamento da visita. Somente o corretor captador e o proprietário operam."}</p>
+                : perfil === "comprador"
+                  ? "Acompanhe sua visita e use os botões da esquerda para falar ou cancelar."
+                  : "Acompanhamento da visita. Somente as pessoas envolvidas operam."}</p>
             <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b></div>
             <div class="ficha">
               <div class="card">
-                <div class="sec-t">PEDIDO DE VISITA</div>
                 <div class="campos">
                   <div class="campo"><span class="rot">Visita</span><span class="cod">${esc(r.id)}</span></div>
                   <div class="campo"><span class="rot">Nome do comprador</span><span>${esc(r.comprador)}</span></div>
                   <div class="campo"><span class="rot">Código do imóvel</span><span class="cod">${esc(r.imovel)}</span></div>
-                  ${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}
+                  ${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}${campo("motivo")}
                 </div>
-                <div class="sec-t">MOTIVO DA VISITAÇÃO</div>${campo("motivo")}
               </div>
               <div class="card">
-                <div class="sec-t">CRÉDITO</div>${campo("credito")}
-                <div class="sec-t">Localização</div>${campo("maps")}
-                <div class="sec-t">OBSERVAÇÃO</div>${campo("observacao")}
+                <div class="campos">${campo("credito")}${campo("maps")}${campo("observacao")}</div>
               </div>
             </div>
             ${podeEditar ? `<div class="rodape tut-bts">
