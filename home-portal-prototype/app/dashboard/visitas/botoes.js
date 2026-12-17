@@ -39,7 +39,8 @@
     if (perfil === "corretor") {
       const botoes = [ACAO.abrirVisita, ACAO.abrirImovel];
       if (r.status === 1) botoes.push(ACAO.confirmar, ACAO.recusar);
-      if (r.status === 2) botoes.push(ACAO.finalizar, ACAO.cancelar);
+      // Só depois que o proprietário confirma (03) o corretor pode finalizar.
+      if (r.status === 2) botoes.push(ACAO.cancelar);
       if (r.status === 3) botoes.push(ACAO.finalizar, ACAO.cancelar);
       EXTRAS_CORRETOR.forEach(k => botoes.push(ACAO[k]));
       return botoes;
@@ -53,13 +54,17 @@
     return LEITURA.slice();
   }
 
-  // Botões da tela de visitação (#/visita): os extras do corretor ficam na C02;
-  // os de navegação (Abrir, Abrir imóvel) ficam só no grid, conforme o PDF.
+  // Botões da tela de visitação (#/visita): usa o mesmo catálogo do grid.
+  // "Abrir" (que leva à própria C02) não faz sentido aqui; "Abrir imóvel"
+  // continua disponível para todos os perfis, mesmo com pedido encerrado.
   function visita(perfil, r) {
     const doGrid = pedidos(perfil, r);
-    if (perfil === "corretor") return doGrid.filter(b => ![ACAO.abrirVisita.id, ACAO.abrirImovel.id].includes(b.id));
-    if (perfil === "proprietario") return doGrid.filter(b => ![ACAO.abrirVisita.id, ACAO.abrirImovel.id, ACAO.falar.id].includes(b.id));
-    return []; // comprador, líder e ADM: a C02 é só leitura
+    const semAbrir = doGrid.filter(b => b.id !== ACAO.abrirVisita.id);
+    if (["adm", "lider"].includes(perfil)) return [ACAO.abrirImovel];
+    if (!andamento(r)) return [ACAO.abrirImovel]; // cancelada/realizada: só leitura
+    if (perfil === "comprador") return semAbrir; // Abrir imóvel, Falar, Cancelar
+    if (perfil === "proprietario") return semAbrir.filter(b => b.id !== ACAO.falar.id);
+    return semAbrir; // corretor: ações de operação + Abrir imóvel
   }
 
   window.BotoesVisitas = { ACAO, pedidos, visita, LEITURA, EXTRAS_CORRETOR };

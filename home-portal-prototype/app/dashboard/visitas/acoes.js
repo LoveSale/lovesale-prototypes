@@ -199,12 +199,8 @@
     const ret = window.RepoPedidos.criar(A.formState);
     if (ret.erro) return LS.toast(ret.erro);
     A.visitaAtual = ret.id;
-    const dados = API.dados(API.achar(ret.id));
-    LS.modal({
-      titulo: "✅ PEDIDO DE VISITA ENVIADO",
-      corpo: '<p class="mp">' + FD.html(FD.MENSAGENS.V01.texto, dados) + "</p>",
-      botoes: [{ txt: "OK", cls: "azul", fn: () => LS.ir("visita/" + ret.id) }]
-    });
+    // Mensagem padrão do kit (carta .lsm-carta), igual às demais V01–V15.
+    A.mostrarMensagem("V01", ret.id, () => LS.ir("visita/" + ret.id));
   });
 
   LS.acao("fluxo-enviar-recusa", el => {

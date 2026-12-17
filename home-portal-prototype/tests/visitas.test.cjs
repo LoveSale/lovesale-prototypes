@@ -95,7 +95,8 @@ test('cada cargo vê a mesma C02 com ações conforme o cargo', t => {
   const { abrir, w } = modulo(t);
   // A rota /visita existe para todos, mas só o corretor opera.
   const corretor = abrir('visita/V-0003', 'corretor');
-  assert.match(corretor, /data-act="fluxo-finalizar"/, 'status 02: corretor já confirmou');
+  assert.match(corretor, /data-act="fluxo-cancelar"/, 'status 02: aguarda o proprietário, corretor só pode cancelar');
+  assert.doesNotMatch(corretor, /data-act="fluxo-finalizar"/, 'status 02: ainda não pode finalizar');
   const dono = abrir('visita/V-0003', 'proprietario');
   assert.match(dono, /RESPOSTA DO PROPRIETÁRIO/);
   assert.match(dono, /data-act="fluxo-confirmar"/, 'status 02: dono confirma ou recusa');
@@ -190,14 +191,14 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   }
   // A tela do corretor mostra os botões 3D padrão do kit, sem <small> dentro.
   const c02 = abrir('visita/V-0005', 'corretor');
-  assert.equal((c02.match(/class="tool3d w100"[^>]*data-(?:act|acao)="fluxo-/g) || []).length, 7, 'corretor opera 7 botões na C02 no status 01 (Abrir/Abrir imóvel ficam no grid)');
+  assert.equal((c02.match(/class="tool3d w100"[^>]*data-(?:act|acao)="fluxo-/g) || []).length, 8, 'corretor opera 8 botões na C02 no status 01 (inclui Abrir imóvel)');
   assert.doesNotMatch(c02, /AUTORIZAR|fluxo-autorizar/, 'botão AUTORIZAR removido: CONFIRMAR já envia ao proprietário');
   assert.doesNotMatch(c02, /QUERO FALAR/, 'captador não abre WhatsApp com ele mesmo');
   assert.match(c02, /class="fc-comparacao visitas-colunas"/, 'coluna esquerda mais curta');
   assert.match(c02, /<button[^>]*class="tool3d w100"[^>]*>\s*<span class="tool3d-icone" aria-hidden="true">[^<]+<\/span>\s*<span class="tool3d-rotulo">[^<]+<\/span>/, 'botão 3D largo do kit: ícone e texto lado a lado, sem descrição dentro');
   const colunaAcoes = c02.match(/VISITAÇÃO · CORRETOR<\/div>\s*<div class="campos">([\s\S]*?)<\/div><\/div>/)?.[1] || '';
   assert.doesNotMatch(colunaAcoes, /<small>/, 'descrição saiu de dentro dos botões');
-  assert.equal((colunaAcoes.match(/<div class="campo">/g) || []).length, 7, 'um botão por linha, empilhados');
+  assert.equal((colunaAcoes.match(/<div class="campo">/g) || []).length, 8, 'um botão por linha, empilhados');
   assert.doesNotMatch(colunaAcoes, /gb-mais|data-act="g-mais"/, 'sem botão Mais: as ações ficam visíveis');
   assert.match(c02, /STATUS DA VISITA/);
   assert.equal((c02.match(/class="aviso"/g) || []).length, 1, 'único aviso é o STATUS DA VISITA do PDF');
