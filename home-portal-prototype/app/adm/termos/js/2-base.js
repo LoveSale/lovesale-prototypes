@@ -38,7 +38,7 @@ function cabecalho(trilha) {
   return `<header class="adm-topo"><div class="adm-topo-in">
     <img src="${LOGO_V}" alt="Love Sale – Rede de Negócios Imobiliários" class="adm-logo">
     <div class="adm-tit"><h1>ADM · CONTROLE DE TERMOS</h1><nav class="adm-trilha" aria-label="Você está em">${trilha}</nav></div>
-    <a class="volta-menu" href="${RAIZ_PORTAL}dashboard-adm/index.html#/setor/modulos-adm" title="Volta ao Menu ADM com os três módulos · o rascunho em andamento fica guardado neste navegador"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
+    <a class="volta-menu" href="${RAIZ_PORTAL}dashboard-adm/index.html#/setor/tecnologia" title="Volta ao Menu ADM (Tecnologia) · o rascunho em andamento fica guardado neste navegador"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
     <div class="adm-usu"><span class="av">AR</span><div><b>${esc(ADM_NOME)}</b><small>ADM · sessão com senha master</small></div></div>
   </div></header>`;
 }

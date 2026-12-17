@@ -39,7 +39,7 @@ function entradaHTML() {
 }
 function entradaFocar() { setTimeout(() => { const i = document.getElementById('ent-pin'); if (i) i.focus(); }, 0); }
 
-// Abre o módulo: tela pedida por link direto (?tela=...) ou, sem link, a tela principal com os 2 botões.
+// Abre o módulo: tela pedida por link direto (?tela=...) ou, sem link, a tela do site v3 (6 botões · Todos os contratos).
 function entradaAbrir(destino) {
   if (destino) { history.replaceState(null, '', location.pathname); irParaPagina(destino); if (S.view.t === 'form') return; }
   if (S.view.t === 'form' && !S.rasc) S.view = { t: 'inicio' };

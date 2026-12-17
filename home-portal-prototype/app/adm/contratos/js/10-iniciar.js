@@ -7,7 +7,7 @@
   const direto = tela && tela !== 'entrada-senha-master' && tela !== 'ctr-acesso' ? tela : null;
   if (entradaBloqueada()) {
     ENTRADA_DESTINO = direto;
-    if (!ENTRADA_DESTINO && !(S.view.t === 'form' && S.rasc)) { S.view = { t: 'inicio' }; salvarTela(); }
+    if (!ENTRADA_DESTINO && !((S.view.t === 'form' || S.view.t === 's-cad') && S.rasc)) { S.view = { t: 'inicio' }; salvarTela(); }
     render(); entradaFocar(); return;
   }
   entradaAbrir(direto);

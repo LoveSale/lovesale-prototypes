@@ -8,7 +8,8 @@ const senhaEstado = () => { try { return JSON.parse(localStorage.getItem(CHAVE_S
 const senhaGravar = (o) => { try { localStorage.setItem(CHAVE_SENHA, JSON.stringify(o)); } catch (e) {} };
 let SENHA_ACAO = null, SENHA_ERRO = '';
 function executarAcao(a) {
-  if (a.acao === 'editar') iniciarEdicao(a.cod);
+  if (a.acao === 'editar-v3') cvIniciarEdicao(a.cod); // PDF v3 · tela do site
+  else if (a.acao === 'editar') iniciarEdicao(a.cod);
   else if (a.acao === 'restaurar') iniciarRestaurar(a.cod, a.versao);
 }
 function pedirSenha(acao) {

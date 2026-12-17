@@ -1,4 +1,6 @@
-// ===== MÓDULO SUPORTE v2 · DADOS E REGRAS (prévia simulada) =====
+// ===== MÓDULO SUPORTE v5 · DADOS E REGRAS (prévia simulada) =====
+// v5 (14/12/2026): cada pedido guarda também o Assunto da tela inicial (campos.assunto); pedidos antigos sem assunto mostram
+// o começo do texto. "Ouvidoria" aparece para o corretor como "Denúncia de condutas" (mesmo tipo 'ouvidoria', mesmo sigilo).
 // Tudo fica neste navegador (localStorage, chave CHAVE). O portal (/) lê a mesma chave para o sino de respostas.
 // Nenhum envio real: as mensagens SU-01..SU-12 vão para a "caixa de avisos" simulada (S.avisos).
 // Regra 12 (nada se apaga): não existe ação de apagar pedido, resposta, aviso ou histórico.
@@ -45,7 +47,7 @@ const TIPOS = {
   lider: { nome: 'Líder', longo: 'Suporte do líder de vendas', icone: '👥' },
   tecnico: { nome: 'Técnico', longo: 'Suporte técnico do aplicativo', icone: '🛠️' },
   sugestao: { nome: 'Sugestão', longo: 'Sugestão de melhoria', icone: '💡' },
-  ouvidoria: { nome: 'Ouvidoria', longo: 'Ouvidoria · más práticas na rede', icone: '🔒' },
+  ouvidoria: { nome: 'Denúncia', longo: 'Denúncia de condutas · sigilosa', icone: '🔒' },
 };
 
 // ---- mensagens: texto de referência do módulo Mensagens ADM (seção 6 do PDF). Aqui só simuladas. ----
@@ -65,7 +67,7 @@ const MSG = {
   'SU-07': { para: 'Gestor', titulo: 'NOVA SUGESTÃO DE MELHORIA', botao: 'ANALISAR',
     texto: 'O corretor [nome], de [cidade], enviou uma sugestão:\n"[texto da sugestão]"' },
   'SU-08': { para: 'Corretor', titulo: 'OUVIDORIA', naTela: true, botao: 'ENVIAR COM SIGILO',
-    texto: 'Seu pedido de ouvidoria sobre más práticas na rede será enviado somente ao principal gestor, que irá retornar a você por zap ou e-mail em total discrição.\nAgradecemos sua colaboração.\nGestor Armando Ferrari Neto.' },
+    texto: 'Recebemos sua denúncia de conduta antiética. Ela será lida somente pelo principal gestor da rede, com total sigilo sobre sua identidade.\nVocê terá retorno pelo zap ou e-mail que escolher. Obrigado por ajudar a manter a Rede Love Sale séria e confiável.\nArmando Ferrari Neto · Gestor da Rede Love Sale.' },
   'SU-09': { para: 'Principal gestor', titulo: 'NOVA OUVIDORIA · SIGILOSA', botao: 'ABRIR OUVIDORIA', sigilo: true,
     texto: 'Novo pedido de ouvidoria de [nome do corretor].\n"[relato]"\nRetorno preferido: [zap ou e-mail].' },
   'SU-10': { para: 'Corretor', titulo: 'SUA RESPOSTA CHEGOU', botao: 'VER RESPOSTA',
@@ -103,23 +105,23 @@ function exemplo() {
     v: VERSAO_DADOS, corretor_id: 'c1', perfil_adm: 'principal', seq_sup: 3, seq_id: 6, horas_extra: 0,
     pedidos: [
       { ...base, id: 'P-0001', tipo: 'lider', corretor_id: 'c1', lider_id: 'L1', criado_ts: t - 3 * H, status: 'ABERTO',
-        campos: { pedido: 'Dúvida na comissão: como fica a divisão quando a venda é feita junto com outra imobiliária da rede?', resposta_por: 'Zap' },
+        campos: { assunto: 'Dúvida sobre comissão', pedido: 'Dúvida na comissão: como fica a divisão quando a venda é feita junto com outra imobiliária da rede?', resposta_por: 'Zap' },
         historico: [{ ts: t - 3 * H, quem: 'Ana Ribeiro', acao: 'Pedido enviado ao líder (SU-02)' }] },
       { ...base, id: 'P-0002', tipo: 'tecnico', protocolo: 'SUP-0001', corretor_id: 'c2', criado_ts: t - 5 * H, prazo_desde: t - 5 * H, status: 'EM ATENDIMENTO',
-        campos: { modulo: 'Cadastros', descricao: 'Ao salvar o cadastro do comprador aparece uma mensagem de erro e os dados digitados somem.', aparelho: 'Android 14 · Samsung A54', versao: VERSAO_APP },
+        campos: { assunto: 'Erro ao salvar o comprador', modulo: 'Cadastros', descricao: 'Ao salvar o cadastro do comprador aparece uma mensagem de erro e os dados digitados somem.', aparelho: 'Android 14 · Samsung A54', versao: VERSAO_APP },
         historico: [{ ts: t - 5 * H, quem: 'Paulo Souza', acao: 'Protocolo SUP-0001 aberto (SU-05 à T.I.)' }, { ts: t - 4 * H, quem: 'T.I.', acao: 'Status: EM ATENDIMENTO' }] },
       { ...base, id: 'P-0003', tipo: 'tecnico', protocolo: 'SUP-0002', corretor_id: 'c1', criado_ts: t - 30 * H, prazo_desde: t - 30 * H, status: 'RESPONDIDO',
-        campos: { modulo: 'Mensagens', descricao: 'O aviso de nova mensagem não aparece no celular, só quando abro o app.', aparelho: 'iOS 18 · iPhone 13', versao: VERSAO_APP },
+        campos: { assunto: 'Aviso de mensagem não chega', modulo: 'Mensagens', descricao: 'O aviso de nova mensagem não aparece no celular, só quando abro o app.', aparelho: 'iOS 18 · iPhone 13', versao: VERSAO_APP },
         respostas: [{ ts: t - 6 * H, quem: 'T.I.', papel: 'T.I.', texto: 'Corrigimos o envio das notificações no iPhone. Atualize o app e confira se o aviso chega.' }],
         historico: [{ ts: t - 30 * H, quem: 'Ana Ribeiro', acao: 'Protocolo SUP-0002 aberto (SU-05 à T.I.)' }, { ts: t - 6 * H, quem: 'T.I.', acao: 'Resposta enviada · status RESPONDIDO (SU-10 ao corretor)' }] },
       { ...base, id: 'P-0004', tipo: 'tecnico', protocolo: 'SUP-0003', corretor_id: 'c3', criado_ts: t - 60 * H, prazo_desde: t - 60 * H, status: 'ABERTO',
-        campos: { modulo: 'Locação', descricao: 'O contrato de locação gerado sai com a data de início errada.', aparelho: 'Android 13 · Motorola G84', versao: VERSAO_APP },
+        campos: { assunto: 'Data errada no contrato', modulo: 'Locação', descricao: 'O contrato de locação gerado sai com a data de início errada.', aparelho: 'Android 13 · Motorola G84', versao: VERSAO_APP },
         historico: [{ ts: t - 60 * H, quem: 'Carla Mendes', acao: 'Protocolo SUP-0003 aberto (SU-05 à T.I.)' }] },
       { ...base, id: 'P-0005', tipo: 'sugestao', corretor_id: 'c3', criado_ts: t - 20 * H, status: 'NOVA',
-        campos: { parte: 'App', sugestao: 'Filtro por bairro na busca de imóveis, com mais de um bairro ao mesmo tempo.' },
+        campos: { assunto: 'Filtro por bairro', parte: 'App', sugestao: 'Filtro por bairro na busca de imóveis, com mais de um bairro ao mesmo tempo.' },
         historico: [{ ts: t - 20 * H, quem: 'Carla Mendes', acao: 'Sugestão enviada ao gestor (SU-07)' }] },
       { ...base, id: 'P-0006', tipo: 'ouvidoria', corretor_id: 'c2', criado_ts: t - 9 * H, status: 'NOVA',
-        campos: { relato: 'Cobrança indevida de taxa de parceria por um corretor da rede, fora do que está no contrato.', retorno: 'Zap' },
+        campos: { assunto: 'Conduta de corretor · sigilo', relato: 'Cobrança indevida de taxa de parceria por um corretor da rede, fora do que está no contrato.', retorno: 'Zap' },
         historico: [{ ts: t - 9 * H, quem: '(sigiloso)', acao: 'Ouvidoria enviada ao principal gestor (SU-09)' }] },
     ],
     avisos: [], rascunhos: {}, notas: {},

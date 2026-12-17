@@ -12,7 +12,7 @@ const pinValido = () => { const st = entrada(); return !!(st.ate && Date.now() <
 function pinRenovar() { const st = entrada(); if (st.ate && Date.now() < st.ate) { st.ate = Date.now() + PIN_SESSAO_MIN * 60000; entradaGravar(st); } }
 function telaPin() {
   const st = entrada(); const bloq = st.bloqueadoAte && Date.now() < st.bloqueadoAte;
-  return cartao({ titulo: 'SUPORTE · ÁREA DE TRABALHO ADM', sub: 'Acesso restrito · senha master da ADM', voltar: RAIZ_PORTAL + 'dashboard-adm/index.html#/setor/modulos-adm', semDuo: true,
+  return cartao({ titulo: 'SUPORTE · ÁREA DE TRABALHO ADM', sub: 'Acesso restrito · senha master da ADM', voltar: RAIZ_PORTAL + 'dashboard-adm/index.html#/setor/suporte', semDuo: true,
     corpo: `<div class="restrito-box" style="padding-top:6px"><div class="ico" aria-hidden="true">🔐</div><h2 style="color:var(--azul);margin:4px 0">SENHA MASTER</h2>
       <p>Para responder pedidos de suporte, digite a senha master da ADM.</p></div>
       ${bloq ? `<p class="msg-erro" role="alert">Acesso bloqueado depois de ${PIN_TENTATIVAS} erros. Tente de novo em ${Math.ceil((st.bloqueadoAte - Date.now()) / 60000)} minuto(s). A ADM principal foi avisada (simulação).</p>` : `
@@ -58,14 +58,14 @@ function tabela(cab, linhas, vazio) {
 function telaHub() {
   const ouv = pode('grid4');
   const cards = [
-    ['grid1', '#/adm/lider', 'Grid 1 · Pedidos da minha equipe', 'Líder de vendas · menu: Clientes e negócios › Vendas imóveis (provisório)', S.pedidos.filter((p) => p.tipo === 'lider' && /ABERTO/.test(p.status) && (perfil().papel !== 'lider' || p.lider_id === perfil().lider)).length],
-    ['grid2', '#/adm/ti', 'Grid 2 · Suporte técnico (grid padrão)', 'T.I. · menu: Tecnologia › Suporte técnico / Help desk', S.pedidos.filter(tecnicoEmAberto).length],
-    ['grid3', '#/adm/sugestoes', 'Grid 3 · Sugestões de melhoria', 'Gestor (e T.I. ???) · menu: Direção e gestão › Diretoria / Presidência', S.pedidos.filter((p) => p.tipo === 'sugestao' && /NOVA|ANÁLISE/.test(p.status)).length],
-    ['grid4', '#/adm/ouvidoria', 'Grid 4 · Ouvidoria sigilosa', 'Só o principal gestor · menu: Direção e gestão › Diretoria / Presidência', ouv ? S.pedidos.filter((p) => p.tipo === 'ouvidoria' && /NOVA|ANÁLISE/.test(p.status)).length : '🔒'],
-    ['grid6', '#/adm/atrasados', 'Grid 6 · Protocolos atrasados', 'ADM interna · setor ??? · provisório em Suporte técnico / Help desk', S.pedidos.filter(atrasado).length],
+    ['grid1', '#/adm/lider', 'Grid 1 · Pedidos da minha equipe', 'Líder de vendas · menu: Suporte › Pedidos aos líderes', S.pedidos.filter((p) => p.tipo === 'lider' && /ABERTO/.test(p.status) && (perfil().papel !== 'lider' || p.lider_id === perfil().lider)).length],
+    ['grid2', '#/adm/ti', 'Grid 2 · Suporte técnico (grid padrão)', 'T.I. · menu: Suporte › Protocolos técnicos (T.I.)', S.pedidos.filter(tecnicoEmAberto).length],
+    ['grid3', '#/adm/sugestoes', 'Grid 3 · Sugestões de melhoria', 'Gestor (e T.I. ???) · menu: Suporte › Sugestões de melhorias', S.pedidos.filter((p) => p.tipo === 'sugestao' && /NOVA|ANÁLISE/.test(p.status)).length],
+    ['grid4', '#/adm/ouvidoria', 'Grid 4 · Ouvidoria sigilosa', 'Só o principal gestor · menu: Suporte › Denúncias de condutas', ouv ? S.pedidos.filter((p) => p.tipo === 'ouvidoria' && /NOVA|ANÁLISE/.test(p.status)).length : '🔒'],
+    ['grid6', '#/adm/atrasados', 'Grid 6 · Protocolos atrasados', 'ADM interna · menu: Suporte › Protocolos atrasados (+48 h)', S.pedidos.filter(atrasado).length],
   ];
-  return cartao({ titulo: 'SUPORTE · RESPOSTAS NA ADM', sub: `Suporte · áreas de trabalho · perfil: ${esc(perfil().nome)}`, largo: true, voltar: RAIZ_PORTAL + 'dashboard-adm/index.html#/setor/modulos-adm', p: 'ADM',
-    corpo: `<div class="barra-grid"><span class="origem">Os grids ficam nos setores que já existiam no menu do Diego. Esta página só reúne os atalhos para o teste. Números = pedidos em aberto.</span>${relogioBarra()}</div>
+  return cartao({ titulo: 'SUPORTE · RESPOSTAS NA ADM', sub: `Suporte · áreas de trabalho · perfil: ${esc(perfil().nome)}`, largo: true, voltar: RAIZ_PORTAL + 'dashboard-adm/index.html#/setor/suporte', p: 'ADM',
+    corpo: `<div class="barra-grid"><span class="origem">Os grids ficam no grupo Suporte do menu ADM, logo abaixo de Marketing (reunião de 14/12/2026). Esta página reúne os atalhos. Números = pedidos em aberto.</span>${relogioBarra()}</div>
       <div class="hub">${cards.map(([g, href, t, d, n]) => `<div class="hub-card${pode(g) ? '' : ' restrito'}"><h3>${t}</h3><p>${d}</p><span class="num">${n}</span>
         ${pode(g) ? `<a class="bt-acao cheio" href="${href}">Abrir</a>` : '<span class="pill fechado">sem acesso neste perfil</span>'}</div>`).join('')}
         <div class="hub-card"><h3>Caixa de avisos (simulação)</h3><p>Mensagens SU-02, 05, 07, 09, 10 e 11 que o módulo Mensagens ADM enviaria. Nada sai de verdade.</p><span class="num">${avisosVisiveis().length}</span><a class="bt-acao cheio" href="#/adm/avisos">Abrir</a></div>
@@ -127,7 +127,7 @@ function grid2() {
       <td data-l="Aberto há">${tecnicoEmAberto(p) ? `${horasAberto(p)} h${atrasado(p) ? ' <span class="pill atraso">+48 h</span>' : ''}` : '—'}</td>
       <td data-l="Status">${pill(p.status, p)}</td>
       <td data-l="Ações"><div class="acoes g-acoes"><a class="gb" href="#/adm/t8/${p.id}?ver=1"><span aria-hidden="true">📂</span>Abrir</a>${tecnicoEmAberto(p) ? `<a class="gb prim" href="#/adm/t8/${p.id}"><span aria-hidden="true">✉️</span>Responder</a>` : ''}</div></td></tr>`; });
-  return cartao({ titulo: 'SUPORTE TÉCNICO · GRID PADRÃO', sub: 'Suporte · grid 2 · Tecnologia › Suporte técnico / Help desk', largo: true, voltar: '#/adm', p: 'Grid 2',
+  return cartao({ titulo: 'SUPORTE TÉCNICO · GRID PADRÃO', sub: 'Suporte · grid 2 · menu: Suporte › Protocolos técnicos (T.I.)', largo: true, voltar: '#/adm', p: 'Grid 2',
     corpo: `<div class="barra-grid">${origemGrid('Opção 2 (tela 3) e envio do líder (tela 7)', 'Área de trabalho de tecnologia · grid que já existe (não criar grid novo)')}${relogioBarra()}</div>
       ${tabela(['Protocolo', 'Módulo', 'Corretor', 'Aberto há', 'Status', 'Ações'], linhas, 'Nenhum protocolo.')}` });
 }
@@ -190,7 +190,7 @@ function grid6() {
   const linhas = itens.map((p) => `<tr><td data-l="Protocolo"><b>${esc(p.protocolo)}</b></td><td data-l="Módulo">${esc(p.campos.modulo)}</td><td data-l="Responsável">T.I.</td>
     <td data-l="Atraso"><span class="pill atraso">${horasAberto(p) - PRAZO_TI_H} h</span></td><td data-l="Status">${pill(p.status, p)}</td>
     <td data-l="Ações"><div class="acoes g-acoes"><button type="button" class="gb" data-act="cobrar" data-id="${p.id}"><span aria-hidden="true">🔔</span>Cobrar</button>${pode('grid2') ? `<a class="gb prim" href="#/adm/t8/${p.id}"><span aria-hidden="true">📂</span>Abrir</a>` : ''}</div></td></tr>`);
-  return cartao({ titulo: 'PROTOCOLOS ATRASADOS', sub: 'Suporte · grid 6 · ADM interna · setor ??? (provisório: Suporte técnico / Help desk)', largo: true, voltar: '#/adm', p: 'Grid 6',
+  return cartao({ titulo: 'PROTOCOLOS ATRASADOS', sub: 'Suporte · grid 6 · menu: Suporte › Protocolos atrasados (+48 h)', largo: true, voltar: '#/adm', p: 'Grid 6',
     corpo: `<div class="barra-grid">${origemGrid(`Protocolo com mais de ${PRAZO_TI_H} h (horas corridas, provisório)`, 'ADM interna · setor ???')}${relogioBarra()}</div>
       ${tabela(['Protocolo', 'Módulo', 'Responsável', 'Atraso', 'Status', 'Ações'], linhas, `Nenhum protocolo passou de ${PRAZO_TI_H} h. Use "Simular +24 h" para testar.`)}
       <p style="font-size:12px;color:var(--apoio)">Ao passar de ${PRAZO_TI_H} h, o protocolo entra aqui e a SU-11 vai à T.I. e à ADM uma vez. "Cobrar" manda a SU-11 de novo.</p>` });

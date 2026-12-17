@@ -1,0 +1,364 @@
+// ===== CONTRATOS DIGITÁVEIS · TELA DO SITE (PDF v3, 14/12/2026) · 6 botões na lateral =====
+// 1 Cadastrar contrato · 2 Todos os contratos · 3 Contratos por módulo · 4 Variáveis · 5 Assinatura digital · 6 Histórico de versões.
+// Usa os mesmos contratos, versões e eventos já gravados (js/3-armazenamento.js): nada do que existia é apagado.
+// PRÉVIA: o envio para o D4Sign é SIMULADO (nada é enviado nem assinado). As variáveis vêm de tabelas FICTÍCIAS
+// no lugar do módulo de tabelas do Diego (js/1-dados.js · CV_TABELAS), até essa fonte estar disponível.
+const CV_BOTOES = [
+  ['s-cad', '➕', 'CADASTRAR CONTRATO', 'novo modelo'],
+  ['s-todos', '📚', 'TODOS OS CONTRATOS', '0001, 0002, 0003…'],
+  ['s-mod', '🗂️', 'CONTRATOS POR MÓDULO', 'consulta por módulo'],
+  ['s-vars', '🔤', 'VARIÁVEIS', 'variáveis de cada contrato'],
+  ['s-ass', '✍️', 'ASSINATURA DIGITAL', 'envio pelo D4Sign'],
+  ['s-ver', '🕓', 'HISTÓRICO DE VERSÕES', 'quem alterou e quando']
+];
+const CV_ALERTA_EMAIL = 'contrato não possui e-mail das partes. Não será possível o envio pelo e-mail ao cliente pelo D4Sign app.';
+const CV_ALERTA_EDITAR = '<p><b>Atenção</b>, quando você editar o conteúdo, pode ser que necessite de alguma <b>variável não prevista no cadastro</b> onde será originado o contrato.</p><p>Nesse caso, o melhor será <b>excluir o contrato e salvar outro feito em IA externamente</b>.</p><p>Att., <b>Armando</b>.</p>';
+const CV_ST = { 'NÃO ENVIADO': 's-cinza', 'ENVIADO · AGUARDANDO': 's-amarelo', 'ASSINADO': 's-verde' };
+
+// ----- migração: acrescenta o exemplo do PDF e o registro de assinaturas, sem mexer no que já existe -----
+function cvMigrar(db) {
+  if (!db || db.cv) return db;
+  db.cv = { assin: {} };
+  const tem = Object.values(db.ctrs).some((c) => c.versoes.some((v) => v.dados.modulo === 'Love Repasse de Imóveis'));
+  if (!tem) { const n = String(Math.max(0, ...Object.keys(db.ctrs).map(Number)) + 1).padStart(4, '0'); db.ctrs[n] = cvSeedRepasse(n); }
+  return db;
+}
+cvMigrar(DB); gravarDB();
+
+// ----- variáveis, partes e e-mails -----
+const cvNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+const cvPalavras = (s) => cvNorm(s).split(' ');
+const cvEhEmail = (n) => /(^| )E ?MAIL( |$)/.test(cvNorm(n));
+const cvVarsDe = (d) => [...new Set([...varsDoTexto(d.conteudo), ...(d.escolhidas || []), ...(d.varsExtras || [])])];
+const cvTabela = (modulo) => CV_TABELAS[modulo] || CV_TABELA_GERAL;
+function cvSugestaoEmail(chave, vs) { return vs.some((n) => /_/.test(n) && n === n.toLowerCase()) ? 'email_' + chave.toLowerCase() : 'E-MAIL DO ' + chave; }
+function cvPartes(d) {
+  const vs = cvVarsDe(d);
+  return CV_PARTES.map(([chave, parte]) => {
+    const minhas = vs.filter((n) => cvPalavras(n).includes(chave)); if (!minhas.length) return null;
+    const email = minhas.find(cvEhEmail) || '';
+    const nome = minhas.find((n) => !cvEhEmail(n) && cvPalavras(n).includes('NOME')) || minhas.find((n) => !cvEhEmail(n)) || '';
+    return { chave, parte, nome, email, sugestao: cvSugestaoEmail(chave, vs) };
+  }).filter(Boolean);
+}
+const cvFaltaEmail = (d) => { const p = cvPartes(d); return !p.length || p.some((x) => !x.email); };
+function cvDescVar(n, modulo) {
+  if (cvEhEmail(n)) return 'obrigatório · envio D4Sign';
+  const t = cvTabela(modulo).find((x) => cvNorm(x[0]) === cvNorm(n)); if (t) return t[1];
+  const s = VARIAVEIS_SISTEMA[n]; if (s) return s[0].toLowerCase() + (s[1] ? ' · ' + s[1] : '');
+  return 'cadastro do contrato';
+}
+const cvRealce = (t) => esc(t || '').replace(/\[([^\[\]\n]{1,40})\]/g, (m) => `<mark class="cv-v">${m}</mark>`);
+const cvCods = (comRetirados) => Object.keys(DB.ctrs).sort((a, b) => a.localeCompare(b)).filter((k) => comRetirados || !DB.ctrs[k].retirado);
+const cvCodPadrao = () => { const l = cvCods(); return l.find((k) => !cvFaltaEmail(dadosAtuais(DB.ctrs[k]))) || l[0] || ''; };
+
+// ----- página: lateral com os 6 botões + painel -----
+const cvTrilha = (t) => `<span>Área de trabalho da ADM</span><i>›</i><button class="link" data-act="cv-ir" data-v="s-todos">Contratos Digitáveis</button><i>›</i><b>${esc(t)}</b>`;
+function cvPagina(chave, ico, titulo, sub, corpo) {
+  const ativo = chave === 's-edit' ? 's-todos' : chave;
+  return `${cabecalho(cvTrilha(titulo))}
+  <main class="adm-pag cv-pag"><div class="cv-grade">
+    <nav class="cv-lado" aria-label="Botões do módulo Contratos Digitáveis">
+      <small class="cv-lado-t">⚖️ CONTRATOS DIGITÁVEIS</small>
+      ${CV_BOTOES.map(([v, i, n, s]) => `<button class="cv-bt ${v === ativo ? 'on' : ''}" data-act="cv-ir" data-v="${v}" ${v === ativo ? 'aria-current="page"' : ''}><span class="cv-bt-i" aria-hidden="true">${i}</span><span><b>${n}</b><small>${s}</small></span></button>`).join('')}
+      <button class="cv-bt-env" data-act="nav-enviados" title="Consulta dos envios já registrados (tela anterior, preservada)">📨 Envios registrados</button>
+    </nav>
+    <section class="cv-painel" aria-label="${esc(titulo)}">
+      <header class="cv-head"><h2><span aria-hidden="true">${ico}</span> ${esc(titulo)}</h2><p>${sub}</p></header>
+      <div class="cv-corpo">${corpo}</div>
+    </section>
+  </div></main>`;
+}
+const cvVoltar = () => '<button class="btn contorno cv-voltar" data-act="cv-voltar"><span aria-hidden="true">↩</span> VOLTAR</button>';
+
+// ----- 1 · CADASTRAR CONTRATO (e editar, depois do alerta e da senha master) -----
+function cvNovoRasc(modo, cod, d) {
+  const dados = { modulo: d.modulo || '', titulo: d.titulo || '', resumo: d.resumo || '', conteudo: d.conteudo || '' };
+  return { v3: true, modo, cod: cod || '', dados, inicial: JSON.stringify(dados), erros: {} };
+}
+function cvNova() { S.rasc = cvNovoRasc('nova', '', {}); S.view = { t: 's-cad' }; salvarTela(); render(); window.scrollTo(0, 0); }
+function cvIniciarEdicao(cod) { const c = ctrPorCod(cod); if (!c) return; S.rasc = cvNovoRasc('editar', cod, dadosAtuais(c)); S.view = { t: 's-cad' }; salvarTela(); render(); window.scrollTo(0, 0); }
+const cvMudou = () => !!(S.rasc && S.rasc.v3 && JSON.stringify(S.rasc.dados) !== S.rasc.inicial);
+const cvErro = (k) => (S.rasc.erros[k] ? `<div class="erro">${esc(S.rasc.erros[k])}</div>` : '');
+function cvVarsTextoHTML(d) {
+  const vs = varsDoTexto(d.conteudo);
+  return vs.length ? `${vs.length} variável(is) no texto: ${vs.map((n) => `<mark class="cv-v">[${esc(n)}]</mark>`).join(' ')}` : 'Escreva as variáveis entre colchetes, por exemplo [NOME DO VENDEDOR].';
+}
+function cvCadHTML() {
+  const r = S.rasc; const d = r.dados; const ed = r.modo === 'editar';
+  const num = ed ? r.cod : proximoCodigo();
+  const mods = MODULOS.slice().sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const corpo = `
+    ${ed ? `<div class="cv-alerta-ed" role="note"><b>✏️ EDITAR CONTRATO · ATENÇÃO</b>${CV_ALERTA_EDITAR}</div>` : ''}
+    <div class="cv-f3">
+      <label class="f-campo ${r.erros.modulo ? 'tem-erro' : ''}"><span class="f-rot">1. Nome do módulo <span class="ast">*</span></span>
+        <select class="inp" id="cv-mod"><option value="">Escolha o módulo</option>${mods.map((m) => `<option ${m === d.modulo ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>${cvErro('modulo')}</label>
+      <label class="f-campo ${r.erros.titulo ? 'tem-erro' : ''}"><span class="f-rot">2. Nome do contrato <span class="ast">*</span></span>
+        <input class="inp" id="cv-tit" maxlength="90" value="${esc(d.titulo)}" placeholder="Ex.: Contrato de cessão de direitos para repasse de financiamento">${cvErro('titulo')}</label>
+      <div class="f-campo"><span class="f-rot">3. Nº do contrato</span><div class="cv-num" title="Sequencial automático (0001, 0002, 0003…) · não pode ser alterado"><span aria-hidden="true">🔒</span> Nº ${num} · ${ed ? 'travado' : 'automático'}</div></div>
+    </div>
+    <label class="f-campo ${r.erros.resumo ? 'tem-erro' : ''}"><span class="f-rot">4. Resumo do assunto do contrato <span class="ast">*</span> <small>· 3 linhas</small></span>
+      <textarea class="inp cv-resumo" id="cv-res" rows="3" maxlength="400" placeholder="Em poucas palavras, do que trata o contrato">${esc(d.resumo)}</textarea>${cvErro('resumo')}</label>
+    <label class="f-campo ${r.erros.conteudo ? 'tem-erro' : ''}"><span class="f-rot">5. Conteúdo do contrato <span class="ast">*</span> <small>· as variáveis ficam no botão VARIÁVEIS</small></span>
+      <textarea class="inp cv-conteudo" id="cv-cont" rows="12" placeholder="Cole ou escreva o texto do contrato. Use [NOME DA VARIÁVEL] onde entra um dado.">${esc(d.conteudo)}</textarea>${cvErro('conteudo')}
+      <span class="cv-vtxt" id="cv-vtxt">${cvVarsTextoHTML(d)}</span></label>
+    <div class="cv-bts">${cvVoltar()}<button class="btn contorno cv-bt-previa" data-act="cv-previa"><span aria-hidden="true">👁️</span> PRÉ-VISUALIZAR</button><button class="btn navy" data-act="cv-salvar"><span aria-hidden="true">💾</span> SALVAR CONTRATO</button></div>`;
+  return cvPagina(ed ? 's-edit' : 's-cad', ed ? '✏️' : '📄', ed ? `EDITAR CONTRATO Nº ${r.cod}` : 'CONTRATOS DIGITÁVEIS · CADASTRAR CONTRATO',
+    'ADM · todos os contratos da rede num só lugar', corpo);
+}
+function cvValidar() {
+  const d = S.rasc.dados; const e = {};
+  if (!d.modulo) e.modulo = 'Escolha o módulo.';
+  if (!d.titulo.trim()) e.titulo = 'Digite o nome do contrato.';
+  if (!d.resumo.trim()) e.resumo = 'Digite o resumo do assunto.';
+  if (!d.conteudo.trim()) e.conteudo = 'Digite o conteúdo do contrato.';
+  S.rasc.erros = e; return !Object.keys(e).length;
+}
+// dados que serão gravados: na edição parte da versão atual (preserva o que já existia); no novo, do cadastro vazio
+function cvDadosParaGravar() {
+  const r = S.rasc; const base = r.modo === 'editar' ? copia(dadosAtuais(ctrPorCod(r.cod))) : { ...dadosVazios(), varsExtras: [] };
+  return { ...base, modulo: r.dados.modulo, titulo: r.dados.titulo.trim(), resumo: r.dados.resumo.trim(), conteudo: r.dados.conteudo };
+}
+function cvSalvar(confirmado) {
+  if (!cvValidar()) { render(); setTimeout(() => { const el = document.querySelector('.tem-erro .inp'); if (el) el.focus(); }, 0); return; }
+  const dados = cvDadosParaGravar();
+  if (!confirmado && cvFaltaEmail(dados)) {
+    S.pop = { t: 'cv-sem-email' };
+    popup(cvCaixa('⚠️ CONTRATO SEM E-MAIL DAS PARTES', 'verm', `<p><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL).replace('e-mail das partes', '<b>e-mail das partes</b>').replace('D4Sign app', '<b>D4Sign app</b>')}</p><p class="cv-mini">Os e-mails ficam no botão <b>VARIÁVEIS</b>. Você pode salvar agora e completar depois; sem os e-mails o envio para assinatura fica bloqueado.</p>`,
+      '<button class="btn contorno" data-act="pop-fechar">✏️ CORRIGIR CONTRATO</button><button class="btn navy" data-act="cv-salvar-assim">💾 SALVAR MESMO ASSIM</button>'));
+    return;
+  }
+  const r = S.rasc; const ed = r.modo === 'editar';
+  const c = gravarContrato({ cod: ed ? r.cod : '', dados, motivo: ed ? 'Edição' : 'Criação' });
+  fecharModal(); S.rasc = null; S.destaque = c.cod; S.view = { t: 's-todos' }; salvarTela(); render(); window.scrollTo(0, 0);
+  toast(`Contrato ${c.cod} ${ed ? 'salvo (versão ' + versaoAtual(c).versao + ')' : 'cadastrado'}.${cvFaltaEmail(dados) ? ' Complete os e-mails das partes em VARIÁVEIS.' : ''}`);
+}
+const cvCaixa = (t, cor, corpo, bts) => `<div class="cv-caixa ${cor}" role="dialog" aria-modal="true" aria-label="${esc(t)}"><div class="cv-caixa-top">${esc(t)}<button class="cv-caixa-x" data-act="pop-fechar" aria-label="Fechar">✕</button></div><div class="cv-caixa-corpo">${corpo}</div><div class="cv-caixa-pe">${bts}</div></div>`;
+function cvFicha(cod, d, c) {
+  return `<div class="cv-ficha"><div class="cv-ficha-top"><b>CONTRATO Nº ${esc(cod)}</b><span>${esc(d.modulo || '—')}</span>${c ? `<span>versão ${versaoAtual(c).versao}</span>` : '<span>ainda não salvo</span>'}</div>
+    <h4>${esc(d.titulo || 'sem título')}</h4>
+    <p class="cv-ficha-res"><small>Resumo</small>${d.resumo ? esc(d.resumo) : '<i>— cadastrado antes do campo Resumo (tarefa anterior)</i>'}</p>
+    <div class="cv-texto">${cvRealce(d.conteudo) || '<i>sem conteúdo</i>'}</div></div>`;
+}
+function cvPrevia() {
+  const r = S.rasc; const d = r.dados; S.pop = { t: 'cv-previa' };
+  popup(cvCaixa('👁️ PRÉ-VISUALIZAR CONTRATO', 'azul', cvFicha(r.modo === 'editar' ? r.cod : proximoCodigo(), d, null) + '<p class="cv-mini">As variáveis aparecem marcadas. No envio, cada uma é trocada pelo dado do cadastro de origem.</p>',
+    '<button class="btn navy" data-act="pop-fechar">FECHAR</button>'), 'cv-pop');
+}
+
+// ----- 2 · TODOS OS CONTRATOS e 3 · POR MÓDULO: grid padrão MÓDULO · TÍTULO · Nº CONTRATO · ABRIR · EDITAR · SAIR -----
+function cvGrid(cods, vazio) {
+  const linhas = cods.map((cod) => {
+    const c = ctrPorCod(cod); const d = dadosAtuais(c);
+    return `<tr class="${S.destaque === cod ? 'nova' : ''} ${c.retirado ? 'cv-ret' : ''}">
+      <td data-r="Módulo">${esc(d.modulo || '—')}</td>
+      <td data-r="Título"><span class="g-nome">${esc(d.titulo || 'sem título')}</span>${cvFaltaEmail(d) ? '<span class="cv-tag-falta" title="' + esc(CV_ALERTA_EMAIL) + '">⚠ sem e-mail das partes</span>' : ''}${c.retirado ? `<span class="cv-tag-ret">fora do grid desde ${esc(c.retirado.em)}</span>` : ''}</td>
+      <td data-r="Nº contrato"><b class="g-cod">${cod}</b></td>
+      <td><div class="g-acoes">${c.retirado ? `<button class="g-bt" data-act="cv-devolver" data-cod="${cod}"><span aria-hidden="true">↩</span>Devolver</button>` : `
+        <button class="g-bt abrir" data-act="cv-abrir" data-cod="${cod}"><span aria-hidden="true">📂</span>Abrir</button>
+        <button class="g-bt" data-act="cv-editar" data-cod="${cod}"><span aria-hidden="true">✏️</span>Editar</button>
+        <button class="g-bt" data-act="cv-sair" data-cod="${cod}" title="Tira o contrato do grid. Nada é apagado: versões e histórico ficam guardados."><span aria-hidden="true">✖</span>Sair</button>`}</div></td></tr>`;
+  }).join('');
+  return `<div class="tabwrap"><table class="g-tab cv-tab"><thead><tr><th>MÓDULO</th><th>TÍTULO</th><th>Nº CONTRATO</th><th class="g-th-acoes">AÇÕES</th></tr></thead>
+    <tbody>${linhas || `<tr><td colspan="4" class="vazio-t">${vazio}</td></tr>`}</tbody></table></div>`;
+}
+function cvRetiradosBt(n) { return n ? `<button class="link cv-ret-bt" data-act="cv-ret-ver">${S.cvRet ? 'Esconder' : 'Mostrar'} os ${n} contrato(s) fora do grid</button>` : ''; }
+function cvTodosHTML() {
+  const ret = cvCods(true).length - cvCods().length;
+  return cvPagina('s-todos', '📚', 'TODOS OS CONTRATOS', 'Em ordem do número do contrato · 0001, 0002, 0003…',
+    `${cvGrid(cvCods(S.cvRet), 'Nenhum contrato cadastrado.')}
+    <div class="cv-linha">${cvRetiradosBt(ret)}<span class="cv-mini">Carga final: os contratos da planilha do Armando entram depois da aprovação do módulo (PDF v3, pág. 8).</span></div>
+    <div class="cv-bts">${cvVoltar()}</div>`);
+}
+function cvModHTML() {
+  const mod = S.view.modulo || '';
+  const conta = (m) => cvCods().filter((k) => dadosAtuais(DB.ctrs[k]).modulo === m).length;
+  const mods = MODULOS.slice().sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const cods = mod ? cvCods(S.cvRet).filter((k) => dadosAtuais(DB.ctrs[k]).modulo === mod) : [];
+  return cvPagina('s-mod', '🗂️', 'CONTRATOS POR MÓDULO', 'Escolha o módulo e aparece o grid padrão só com os contratos daquele módulo',
+    `<label class="f-campo cv-mod-sel"><span class="f-rot">Módulo</span><select class="inp" id="cv-pm"><option value="">Escolha o módulo</option>${mods.map((m) => `<option value="${esc(m)}" ${m === mod ? 'selected' : ''}>${esc(m)} (${conta(m)})</option>`).join('')}</select></label>
+    ${mod ? cvGrid(cods, 'Nenhum contrato neste módulo.') : '<p class="cv-vazio">Escolha um módulo para ver os contratos.</p>'}
+    ${mod ? `<div class="cv-linha">${cvRetiradosBt(cvCods(true).filter((k) => DB.ctrs[k].retirado && dadosAtuais(DB.ctrs[k]).modulo === mod).length)}</div>` : ''}
+    <div class="cv-bts">${cvVoltar()}</div>`);
+}
+function cvAbrir(cod) {
+  const c = ctrPorCod(cod); if (!c) return; const d = dadosAtuais(c); const v = versaoAtual(c);
+  S.pop = { t: 'cv-abrir' };
+  const vs = cvVarsDe(d);
+  popup(cvCaixa(`📂 CONTRATO Nº ${cod}`, 'azul', `${cvFicha(cod, d, c)}
+    <p class="cv-mini">Versão ${v.versao} · ${esc(v.motivo)} por ${esc(v.por)} em ${esc(v.em)} · cadastrado em ${esc(c.data_cadastro)}</p>
+    <div class="cv-mini"><b>${vs.length} variável(is):</b> ${vs.map((n) => `<mark class="cv-v ${cvEhEmail(n) ? 'email' : ''}">[${esc(n)}]</mark>`).join(' ') || '—'}</div>
+    ${cvFaltaEmail(d) ? `<div class="cv-aviso-verm"><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL)}</div>` : ''}`,
+    `<button class="btn contorno" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 Variáveis</button><button class="btn contorno" data-act="cv-ir" data-v="s-ass" data-cod="${cod}">✍️ Assinatura</button><button class="btn contorno" data-act="cv-ir" data-v="s-ver" data-cod="${cod}">🕓 Histórico</button><button class="btn navy" data-act="pop-fechar">FECHAR</button>`), 'cv-pop');
+}
+function cvPedirEdicao(cod) {
+  S.pop = { t: 'cv-editar' };
+  popup(cvCaixa('✏️ EDITAR CONTRATO · ATENÇÃO', 'azul', CV_ALERTA_EDITAR, `<button class="btn contorno" data-act="pop-fechar">✖ CANCELAR</button><button class="btn navy" data-act="cv-editar-ok" data-cod="${cod}">✏️ CONTINUAR EDITANDO</button>`));
+}
+
+// ----- seletor módulo · título · número (Variáveis e Assinatura digital) -----
+function cvSeletor(cod) {
+  const d = dadosAtuais(ctrPorCod(cod)); const lista = cvCods();
+  const mods = [...new Set(lista.map((k) => dadosAtuais(DB.ctrs[k]).modulo || '—'))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const doMod = lista.filter((k) => (dadosAtuais(DB.ctrs[k]).modulo || '—') === (d.modulo || '—'));
+  return `<div class="cv-sel3">
+    <label class="f-campo"><span class="f-rot">Módulo</span><select class="inp" id="cv-s-mod">${mods.map((m) => `<option ${m === (d.modulo || '—') ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
+    <label class="f-campo"><span class="f-rot">Título</span><select class="inp" id="cv-s-cod">${doMod.map((k) => `<option value="${k}" ${k === cod ? 'selected' : ''}>${esc(dadosAtuais(DB.ctrs[k]).titulo || 'sem título')}</option>`).join('')}</select></label>
+    <label class="f-campo"><span class="f-rot">Nº contrato</span><select class="inp" id="cv-s-num">${lista.map((k) => `<option ${k === cod ? 'selected' : ''}>${k}</option>`).join('')}</select></label></div>`;
+}
+const cvValido = (k) => !!(k && DB.ctrs[k] && !DB.ctrs[k].retirado);
+// contrato da tela: o escolhido no seletor; senão o último salvo/destacado; senão o primeiro com e-mails completos
+const cvCodDaTela = () => [S.view.cod, S.destaque].find(cvValido) || cvCodPadrao();
+
+// ----- 4 · VARIÁVEIS -----
+function cvVarsHTML() {
+  const cod = cvCodDaTela(); if (!cod) return cvPagina('s-vars', '🔤', 'VARIÁVEIS DO CONTRATO', '', '<p class="cv-vazio">Nenhum contrato no grid.</p>');
+  S.view.cod = cod; const d = dadosAtuais(ctrPorCod(cod)); const vs = cvVarsDe(d); const partes = cvPartes(d); const faltas = partes.filter((p) => !p.email);
+  const cards = vs.map((n) => `<div class="cv-var ${cvEhEmail(n) ? 'email' : ''}"><b>[${esc(n)}]</b><small>${esc(cvDescVar(n, d.modulo))}</small></div>`).join('')
+    + faltas.map((p) => `<div class="cv-var falta"><b>[${esc(p.sugestao)}]</b><small>falta · e-mail de ${esc(p.parte)} · obrigatório para o D4Sign</small><button class="g-bt" data-act="cv-var-add" data-cod="${cod}" data-nome="${esc(p.sugestao)}">+ Incluir</button></div>`).join('');
+  return cvPagina('s-vars', '🔤', 'VARIÁVEIS DO CONTRATO', 'Escolha módulo, título e número · aparecem todas as variáveis necessárias',
+    `${cvSeletor(cod)}
+    <p class="cv-sub"><b>${vs.length} variáveis deste contrato</b>${partes.length ? ` · partes: ${partes.map((p) => esc(p.parte)).join(', ')}` : ''}</p>
+    ${!partes.length ? `<div class="cv-aviso-verm"><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL)} Nenhuma parte foi reconhecida nas variáveis: inclua o e-mail de cada parte, por exemplo [${esc((cvTabela(d.modulo).find((x) => cvEhEmail(x[0])) || ['E-MAIL DO CLIENTE'])[0])}].</div>` : faltas.length ? `<div class="cv-aviso-verm"><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL)}</div>` : ''}
+    <div class="cv-vars">${cards || '<p class="cv-vazio">Este contrato ainda não tem variáveis.</p>'}</div>
+    <div class="cv-nota"><b>⚠️ IMPORTANTE · VARIÁVEIS VÊM DO MÓDULO DE TABELAS DO DIEGO</b><p>As variáveis do contrato serão encontradas no módulo de tabelas do Diego, porque são as variáveis do módulo X ou Y. Nesta prévia as tabelas são de <b>demonstração</b>, até o Diego entregar esse módulo.</p></div>
+    <div class="cv-bts">${cvVoltar()}<button class="btn navy" data-act="cv-var-nova" data-cod="${cod}"><span aria-hidden="true">＋</span> NOVA VARIÁVEL</button></div>`);
+}
+function cvNovaVar(cod) {
+  const d = dadosAtuais(ctrPorCod(cod)); const ja = cvVarsDe(d).map(cvNorm);
+  const op = cvTabela(d.modulo).filter((x) => !ja.includes(cvNorm(x[0])));
+  S.pop = { t: 'cv-nova-var', cod };
+  popup(cvCaixa('＋ NOVA VARIÁVEL', 'azul', `<p class="cv-mini">Contrato Nº ${esc(cod)} · ${esc(d.titulo)} · módulo ${esc(d.modulo || '—')}</p>
+    <label class="f-campo"><span class="f-rot">Da tabela do módulo (demonstração)</span><select class="inp" id="cv-nv-tab"><option value="">${op.length ? 'Escolha a variável' : 'Todas as variáveis da tabela já estão no contrato'}</option>${op.map((x) => `<option value="${esc(x[0])}">[${esc(x[0])}] · ${esc(cvEhEmail(x[0]) ? 'e-mail · obrigatório D4Sign' : x[1])}</option>`).join('')}</select></label>
+    <label class="f-campo"><span class="f-rot">ou digite outra variável</span><input class="inp" id="cv-nv-txt" maxlength="40" placeholder="Ex.: E-MAIL DO FIADOR"></label>
+    <p class="cv-mini">Variável fora da tabela fica pendente de ligação com o módulo de tabelas do Diego.</p><div id="cv-nv-erro"></div>`,
+    `<button class="btn contorno" data-act="pop-fechar">CANCELAR</button><button class="btn navy" data-act="cv-var-ok" data-cod="${cod}">INCLUIR VARIÁVEL</button>`), 'cv-pop');
+}
+function cvVarIncluir(cod, nome) {
+  nome = String(nome || '').trim().replace(/^\[|\]$/g, '').trim();
+  const erro = (t) => { const el = document.getElementById('cv-nv-erro'); if (el) el.innerHTML = `<div class="erro">${esc(t)}</div>`; else toast(t); };
+  if (!nome) return erro('Escolha uma variável da tabela ou digite o nome.');
+  if (/[\[\]\n]/.test(nome) || nome.length > 40) return erro('Use até 40 caracteres, sem colchetes.');
+  const c = ctrPorCod(cod); const d = copia(dadosAtuais(c));
+  if (cvVarsDe(d).some((n) => cvNorm(n) === cvNorm(nome))) return erro('Esta variável já está no contrato.');
+  d.varsExtras = [...(d.varsExtras || []), nome];
+  gravarContrato({ cod, dados: d, motivo: `Variável incluída: [${nome}]` });
+  fecharModal(); render(); toast(`[${nome}] incluída no contrato ${cod} (versão ${versaoAtual(c).versao}).`);
+}
+
+// ----- 5 · ASSINATURA DIGITAL (D4Sign simulado) -----
+function cvAssHTML() {
+  const cod = cvCodDaTela(); if (!cod) return cvPagina('s-ass', '✍️', 'ASSINATURA DIGITAL · D4SIGN', '', '<p class="cv-vazio">Nenhum contrato no grid.</p>');
+  S.view.cod = cod; const c = ctrPorCod(cod); const d = dadosAtuais(c); const partes = cvPartes(d); const reg = DB.cv.assin[cod]; const falta = cvFaltaEmail(d);
+  const st = (p) => (reg && reg.partes[p.chave]) || null;
+  const linhas = partes.map((p) => { const s = st(p); const status = !p.email ? 'SEM E-MAIL' : s ? s.status : 'NÃO ENVIADO';
+    return `<tr><td data-r="Parte">${esc(p.parte)}</td><td data-r="Nome">${p.nome ? `[${esc(p.nome)}]` : '—'}</td><td data-r="E-mail">${p.email ? `[${esc(p.email)}]` : `<b class="cv-falta-txt">falta [${esc(p.sugestao)}]</b>`}</td>
+      <td data-r="Status D4Sign"><span class="selo ${CV_ST[status] || 'cv-selo-falta'}">${status === 'ASSINADO' ? '✅ ' : ''}${esc(status)}</span>${s && s.em && status === 'ASSINADO' ? `<small class="cv-mini"> ${esc(s.em)}</small>` : ''}</td>
+      <td>${s && status === 'ENVIADO · AGUARDANDO' ? `<button class="btn-sim2" data-act="cv-ass-assinar" data-cod="${cod}" data-p="${p.chave}">✔ Simular assinatura</button>` : ''}</td></tr>`; }).join('');
+  const mudou = reg && reg.versao !== versaoAtual(c).versao;
+  const todas = reg && partes.length && partes.every((p) => st(p) && st(p).status === 'ASSINADO');
+  return cvPagina('s-ass', '✍️', 'ASSINATURA DIGITAL · D4SIGN', 'O contrato é enviado pelo e-mail das partes · conexão com a API D4Sign',
+    `${cvSeletor(cod)}
+    <p class="cv-sub"><b>Partes que vão assinar · e-mail vem das variáveis</b></p>
+    <div class="tabwrap"><table class="g-tab cv-tab cv-ass"><thead><tr><th>PARTE</th><th>NOME</th><th>E-MAIL</th><th>STATUS D4SIGN</th><th><span class="sr">Simulação</span></th></tr></thead>
+    <tbody>${linhas || '<tr><td colspan="5" class="vazio-t">Nenhuma parte reconhecida nas variáveis deste contrato.</td></tr>'}</tbody></table></div>
+    ${falta ? `<div class="cv-aviso-verm"><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL)} <button class="link" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">Completar em VARIÁVEIS</button></div>` : ''}
+    ${reg ? `<p class="cv-mini">Enviado para assinatura em ${esc(reg.em)} por ${esc(reg.por)} · versão ${reg.versao}${todas ? ' · <b>todas as partes assinaram</b>' : ''}.${mudou ? ` <b>O contrato mudou depois do envio (agora v${versaoAtual(c).versao}): envie de novo.</b>` : ''}</p>` : ''}
+    <div class="sim-box"><b>SIMULAÇÃO · só nesta prévia</b><span>Nada é enviado ao D4Sign nem por e-mail. O envio real depende da integração com a API D4Sign.</span>${reg ? `<div class="sim-bts"><button class="btn-sim2" data-act="cv-ass-zerar" data-cod="${cod}">↺ Recomeçar a simulação</button></div>` : ''}</div>
+    <div class="cv-bts">${cvVoltar()}<button class="btn navy ${falta ? 'cv-bloq' : ''}" data-act="cv-ass-enviar" data-cod="${cod}" ${falta ? 'aria-disabled="true"' : ''}><span aria-hidden="true">✍️</span> ${reg && !mudou ? 'REENVIAR' : 'ENVIAR'} PARA ASSINATURA</button></div>`);
+}
+function cvAssEnviar(cod) {
+  const c = ctrPorCod(cod); const d = dadosAtuais(c);
+  if (cvFaltaEmail(d)) {
+    S.pop = { t: 'cv-sem-email-envio' };
+    popup(cvCaixa('⚠️ CONTRATO SEM E-MAIL DAS PARTES', 'verm', `<p><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL)}</p><p class="cv-mini">O envio para assinatura fica bloqueado até cada parte ter o seu e-mail nas variáveis.</p>`,
+      `<button class="btn contorno" data-act="pop-fechar">FECHAR</button><button class="btn navy" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 COMPLETAR VARIÁVEIS</button>`));
+    return;
+  }
+  const partes = cvPartes(d); S.pop = { t: 'cv-enviar' };
+  popup(cvCaixa('✍️ ENVIAR PARA ASSINATURA', 'azul', `<p>O contrato <b>Nº ${esc(cod)} · ${esc(d.titulo)}</b> (versão ${versaoAtual(c).versao}) vai pelo e-mail de cada parte:</p>
+    <ul class="cv-lista">${partes.map((p) => `<li><b>${esc(p.parte)}</b> · [${esc(p.email)}]</li>`).join('')}</ul><p class="cv-mini">SIMULAÇÃO: nada é enviado.</p>`,
+    `<button class="btn contorno" data-act="pop-fechar">CANCELAR</button><button class="btn navy" data-act="cv-ass-ok" data-cod="${cod}">✍️ ENVIAR (SIMULAÇÃO)</button>`));
+}
+function cvAssConfirmar(cod) {
+  const c = ctrPorCod(cod); const em = agoraTxt(); const partes = {};
+  cvPartes(dadosAtuais(c)).forEach((p) => { partes[p.chave] = { status: 'ENVIADO · AGUARDANDO', email: p.email, em }; });
+  DB.cv.assin[cod] = { em, por: ADM_NOME, versao: versaoAtual(c).versao, partes };
+  c.eventos.push({ em, por: ADM_NOME + ' (simulação)', txt: `Enviado para assinatura digital (D4Sign simulado) · versão ${versaoAtual(c).versao}.` });
+  gravarDB(); fecharModal(); render(); toast('Envio para assinatura simulado. Status: ENVIADO · AGUARDANDO.');
+}
+
+// ----- 6 · HISTÓRICO DE VERSÕES: quem alterou cada contrato e quando, com o número da versão -----
+const cvData = (s) => { const m = String(s || '').match(/(\d{2})\/(\d{2})\/(\d{4})\D*(\d{2})?:?(\d{2})?/); return m ? `${m[3]}${m[2]}${m[1]}${m[4] || '00'}${m[5] || '00'}` : ''; };
+function cvVerHTML() {
+  const filtro = S.view.cod && DB.ctrs[S.view.cod] ? S.view.cod : '';
+  const linhas = [];
+  cvCods(true).filter((k) => !filtro || k === filtro).forEach((k) => DB.ctrs[k].versoes.forEach((v) => linhas.push({ k, v })));
+  linhas.sort((a, b) => cvData(b.v.em).localeCompare(cvData(a.v.em)) || b.k.localeCompare(a.k) || b.v.versao - a.v.versao);
+  return cvPagina('s-ver', '🕓', 'HISTÓRICO DE VERSÕES', 'Quem alterou cada contrato e quando',
+    `<label class="f-campo cv-mod-sel"><span class="f-rot">Contrato</span><select class="inp" id="cv-ver-f"><option value="">Todos os contratos</option>${cvCods(true).map((k) => `<option value="${k}" ${k === filtro ? 'selected' : ''}>${k} · ${esc(dadosAtuais(DB.ctrs[k]).titulo || 'sem título')}</option>`).join('')}</select></label>
+    <div class="tabwrap"><table class="g-tab cv-tab"><thead><tr><th>Nº</th><th>TÍTULO</th><th>VERSÃO</th><th>ALTERADO POR</th><th>DATA</th><th class="g-th-acoes">AÇÕES</th></tr></thead><tbody>
+    ${linhas.map(({ k, v }) => `<tr><td data-r="Nº"><b class="g-cod">${k}</b></td><td data-r="Título">${esc(v.dados.titulo || 'sem título')}<small class="cv-mini"> · ${esc(v.motivo)}</small></td><td data-r="Versão">v${v.versao}</td><td data-r="Alterado por">${esc(v.por)}</td><td data-r="Data">${esc(v.em)}</td>
+      <td><div class="g-acoes"><button class="g-bt" data-act="nav-hist" data-cod="${k}" title="Versões, o que mudou e voltar à versão anterior (senha master)"><span aria-hidden="true">🔎</span>Detalhes</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="vazio-t">Nenhuma versão.</td></tr>'}
+    </tbody></table></div>
+    <div class="cv-bts">${cvVoltar()}</div>`);
+}
+
+// ----- render das telas novas (chamado por render() em js/5-telas.js) -----
+function cvRender(t) {
+  if (t === 's-cad') { if (!S.rasc || !S.rasc.v3) S.rasc = cvNovoRasc('nova', '', {}); return cvCadHTML(); }
+  if (t === 's-todos') return cvTodosHTML();
+  if (t === 's-mod') return cvModHTML();
+  if (t === 's-vars') return cvVarsHTML();
+  if (t === 's-ass') return cvAssHTML();
+  if (t === 's-ver') return cvVerHTML();
+  return null;
+}
+function cvIr(v, cod) {
+  if (v === 's-cad') { ir(null, () => cvNova()); return; }
+  ir(cod ? { t: v, cod } : { t: v });
+}
+
+// ----- eventos -----
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act; const cod = el.dataset.cod;
+  switch (a) {
+    case 'cv-ir': cvIr(el.dataset.v, cod); break;
+    case 'cv-voltar': { const ant = S.cvAnt; if (ant && ant.t !== S.view.t) { if (ant.t === 's-cad') cvIr('s-cad'); else ir(ant); } else cvIr(S.view.t === 's-todos' ? 's-cad' : 's-todos'); break; }
+    case 'cv-previa': cvPrevia(); break;
+    case 'cv-salvar': cvSalvar(false); break;
+    case 'cv-salvar-assim': cvSalvar(true); break;
+    case 'cv-abrir': cvAbrir(cod); break;
+    case 'cv-editar': cvPedirEdicao(cod); break;
+    case 'cv-editar-ok': fecharModal(); pedirSenha({ acao: 'editar-v3', cod }); break;
+    case 'cv-sair': modal(`Tirar o contrato ${cod} do grid?`, `<p class="mp">O contrato <b>${esc(cod)} · ${esc(dadosAtuais(ctrPorCod(cod)).titulo)}</b> sai do grid e das telas de Variáveis e Assinatura. <b>Nada é apagado</b>: as versões e o histórico ficam guardados, o número ${esc(cod)} nunca é reaproveitado e o contrato pode voltar ao grid.</p>`,
+      [{ n: 'Sim, tirar do grid', cls: 'verm', fn: () => { const c = ctrPorCod(cod); const em = agoraTxt(); c.retirado = { em, por: ADM_NOME }; c.eventos.push({ em, por: ADM_NOME, txt: 'Contrato tirado do grid (SAIR). Nada foi apagado.' }); gravarDB(); setTimeout(() => toast(`Contrato ${cod} fora do grid. Nada foi apagado.`), 0); } }], 'Cancelar'); break;
+    case 'cv-devolver': { const c = ctrPorCod(cod); c.eventos.push({ em: agoraTxt(), por: ADM_NOME, txt: 'Contrato devolvido ao grid.' }); delete c.retirado; gravarDB(); render(); toast(`Contrato ${cod} de volta ao grid.`); break; }
+    case 'cv-ret-ver': S.cvRet = !S.cvRet; render(); break;
+    case 'cv-var-nova': cvNovaVar(cod); break;
+    case 'cv-var-add': cvVarIncluir(cod, el.dataset.nome); break;
+    case 'cv-var-ok': cvVarIncluir(cod, mval('cv-nv-txt') || mval('cv-nv-tab')); break;
+    case 'cv-ass-enviar': cvAssEnviar(cod); break;
+    case 'cv-ass-ok': cvAssConfirmar(cod); break;
+    case 'cv-ass-assinar': { const r = DB.cv.assin[cod]; const p = r && r.partes[el.dataset.p]; if (!p) break; p.status = 'ASSINADO'; p.em = agoraTxt();
+      const c = ctrPorCod(cod); c.eventos.push({ em: p.em, por: 'D4Sign (simulação)', txt: `Assinado por ${el.dataset.p.toLowerCase()} (${p.email}).` });
+      gravarDB(); render(); toast('Assinatura simulada.'); break; }
+    case 'cv-ass-zerar': delete DB.cv.assin[cod]; gravarDB(); render(); toast('Simulação recomeçada: nenhuma parte enviada.'); break;
+  }
+});
+document.addEventListener('input', (ev) => {
+  const id = ev.target.id; if (!S.rasc || !S.rasc.v3) return;
+  const campo = { 'cv-tit': 'titulo', 'cv-res': 'resumo', 'cv-cont': 'conteudo', 'cv-mod': 'modulo' }[id]; if (!campo) return;
+  S.rasc.dados[campo] = ev.target.value; if (S.rasc.erros[campo]) { delete S.rasc.erros[campo]; const f = ev.target.closest('.f-campo'); if (f) { f.classList.remove('tem-erro'); const e = f.querySelector('.erro'); if (e) e.remove(); } }
+  if (campo === 'conteudo') { const el = document.getElementById('cv-vtxt'); if (el) el.innerHTML = cvVarsTextoHTML(S.rasc.dados); }
+  salvarTela();
+});
+document.addEventListener('change', (ev) => {
+  const id = ev.target.id; const v = ev.target.value;
+  if (id === 'cv-mod' && S.rasc && S.rasc.v3) { S.rasc.dados.modulo = v; salvarTela(); return; }
+  if (id === 'cv-pm') { S.view = { t: 's-mod', modulo: v }; salvarTela(); render(); return; }
+  if (id === 'cv-ver-f') { S.view = { t: 's-ver', cod: v }; salvarTela(); render(); return; }
+  if (id === 'cv-s-cod' || id === 'cv-s-num') { S.view.cod = v; salvarTela(); render(); return; }
+  if (id === 'cv-s-mod') { const k = cvCods().find((x) => (dadosAtuais(DB.ctrs[x]).modulo || '—') === v); if (k) { S.view.cod = k; salvarTela(); render(); } }
+});

@@ -1,7 +1,7 @@
 // ===== Módulos ADM · entradas na Home =====
-// No menu lateral da Home, logo abaixo de "Área de trabalho" (mesma peça .nav-link):
-// - SUPORTE: botão 1 do Suporte v2 (app/suporte/), com o número de respostas SU-10 ainda não vistas;
-// - Ir para ADM: Dashboard ADM (o Login pede a conta SuperADM e já vem preenchido com o acesso de demonstração).
+// No menu lateral da Home (mesma peça .nav-link):
+// - Ir para ADM, logo abaixo de "Área de trabalho": Dashboard ADM (o Login pede a conta SuperADM e já vem preenchido com o acesso de demonstração);
+// - SUPORTE, dentro de "Mais informações" (desde 14/12/2026): tela do Suporte v5 (app/suporte/), com o número de respostas SU-10 ainda não vistas.
 (function () {
   var CHAVE_SUPORTE = 'lovesale_previa_suporte_v1'; // mesmo estado lido pelo módulo Suporte
   function naoLidas() {
@@ -33,8 +33,22 @@
     adm.innerHTML = '<span class="nav-icon">' + ICONE_ADM + '</span><span>Ir para ADM</span>';
     var area = nav.querySelector('a[href*="area-trabalho"]');
     var depois = area ? area.nextSibling : nav.firstChild;
-    nav.insertBefore(suporte, depois);
     nav.insertBefore(adm, depois);
+    // 14/12/2026 (reunião): o atalho SUPORTE fica dentro de "Mais informações". Com resposta nova, o número também aparece
+    // no título do grupo, para ser visto com o grupo fechado.
+    var sub = nav.querySelector('.nav-group .nav-sub');
+    if (sub) {
+      sub.appendChild(suporte);
+      var titulo = sub.parentNode.querySelector('.nav-group-titulo');
+      if (n && titulo && !titulo.querySelector('.previa-sino')) {
+        var sino = document.createElement('span');
+        sino.className = 'previa-sino';
+        sino.id = 'previa-suporte-sino';
+        sino.setAttribute('aria-label', n + ' resposta(s) nova(s) do suporte');
+        sino.textContent = n;
+        titulo.appendChild(sino);
+      }
+    } else nav.insertBefore(suporte, depois);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
   // voltar do Suporte pelo botão do navegador (bfcache): atualiza o número de respostas
@@ -42,6 +56,7 @@
     if (!ev.persisted) return;
     var el = document.getElementById('previa-suporte'); if (el) el.remove();
     var a = document.getElementById('previa-ir-adm'); if (a) a.remove();
+    var s = document.getElementById('previa-suporte-sino'); if (s) s.remove();
     montar();
   });
 })();
