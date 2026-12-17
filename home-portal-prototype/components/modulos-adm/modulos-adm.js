@@ -5,10 +5,11 @@
    Cada item vira um setor do menu: "href" abre a página do módulo; "rota" é uma tela dentro do Dashboard ADM.
 
    Lugar no menu (reunião de 14/12/2026):
-   - Tecnologia: Mensagens ADM Interno, Mensagens de todos, Controle de Termos e Contratos Digitáveis (no começo do grupo que já existe;
-     Contratos saiu de Módulos ADM em 17/12/2026; Mensagens de todos é tela do Dashboard ADM, job Todas as Mensagens v3);
-   - Suporte: grupo próprio logo abaixo de Marketing, com a visão geral e os grids da ADM do Suporte;
-   - Módulos ADM: "Encerrar a sessão (PIN)". */
+   - Tecnologia: Mensagens ADM Interno, Mensagens de todos, Controle de Termos e Contratos Digitáveis no começo do grupo que já existe
+     (Mensagens de todos é tela do Dashboard ADM, job Todas as Mensagens v3; por ora oculta no menu)
+     e "Encerrar a sessão (PIN)" no fim dele (o grupo Módulos ADM saiu do menu em 17/12/2026; os links antigos
+     #/setor/modulos-adm levam a Tecnologia);
+   - Suporte: grupo próprio logo abaixo de Marketing, com a visão geral e os grids da ADM do Suporte. */
 (() => {
   'use strict';
   // links pela raiz do portal (LS.raiz): kit no Dashboard ADM, moldura-shim.js nas páginas dos módulos
@@ -40,24 +41,32 @@
       linha: 'Grid 4 · sigiloso · só o principal gestor', icone: svg('<rect x="4" y="10" width="16" height="11" rx="2"></rect>', '<path d="M8 10V7a4 4 0 0 1 8 0v3"></path>') },
     { grupo: 'suporte', nome: 'Protocolos atrasados (+48 h)', chave: 'suporte-atrasados', emoji: '⏰', href: SUP + '#/adm/atrasados?o=menu',
       linha: 'Grid 6 · T.I. e ADM', icone: svg('<circle cx="12" cy="13" r="8"></circle>', '<path d="M12 9v4l3 2M9 2h6"></path>') },
-    { grupo: 'modulos-adm', nome: 'Encerrar a sessão (PIN)', chave: 'encerrar-sessao-pin', emoji: '🔒', rota: 'sair',
+    { grupo: 'tecnologia-fim', nome: 'Encerrar a sessão (PIN)', chave: 'encerrar-sessao-pin', emoji: '🔒', rota: 'sair',
       linha: 'O próximo módulo pede o PIN', icone: svg('<rect x="4" y="10" width="16" height="11" rx="2"></rect>', '<path d="M8 10V7a4 4 0 0 1 8 0v3"></path>') }
   ];
   const setor = m => ({ ...m, logo: '' });
-  const grupo = { nome: 'Módulos ADM', chave: 'modulos-adm', emoji: '🧩', setores: modulos.filter(m => m.grupo === 'modulos-adm').map(setor) };
   const grupoSuporte = { nome: 'Suporte', chave: 'suporte', emoji: '🆘', setores: modulos.filter(m => m.grupo === 'suporte').map(setor) };
   const daTecnologia = modulos.filter(m => m.grupo === 'tecnologia' && !m.oculto).map(setor);
+  const fimTecnologia = modulos.filter(m => m.grupo === 'tecnologia-fim').map(setor);
+  // Tecnologia (chave do catálogo do Roberto): grupo onde ficam os módulos e o "Encerrar a sessão (PIN)".
+  // Só para o caso de o catálogo não ter Tecnologia: os itens entram num grupo com o mesmo nome e a mesma chave.
+  const TECNOLOGIA = 'tecnologia';
+  const reservaTec = { nome: 'Tecnologia', chave: TECNOLOGIA, emoji: '🔧', setores: [] };
+  // endereços antigos do grupo Módulos ADM (removido em 17/12/2026) → Tecnologia
+  const CHAVES_ANTIGAS = { 'modulos-adm': TECNOLOGIA };
 
-  // Põe os itens no catálogo do menu (LS.moldura.catalogo), uma vez só por página: Módulos ADM no topo, Mensagens, Termos e Contratos
-  // no começo de Tecnologia e o grupo Suporte logo abaixo de Marketing. Sem Tecnologia/Marketing, cai no grupo Módulos ADM / no fim.
+  // Põe os itens no catálogo do menu (LS.moldura.catalogo), uma vez só por página: Mensagens, Termos e Contratos no começo
+  // de Tecnologia, "Encerrar a sessão (PIN)" no fim dele e o grupo Suporte logo abaixo de Marketing (sem Marketing, no fim).
   function instalar(catalogo) {
-    if (!catalogo || catalogo.some(c => c.chave === grupo.chave)) return;
-    catalogo.unshift(grupo);
-    const tec = catalogo.find(c => c.chave === 'tecnologia');
-    (tec ? tec.setores : grupo.setores).unshift(...daTecnologia);
+    if (!catalogo || catalogo.some(c => c.chave === grupoSuporte.chave)) return;
+    let tec = catalogo.find(c => c.chave === TECNOLOGIA);
+    if (!tec) catalogo.push(tec = reservaTec);
+    tec.setores.unshift(...daTecnologia);
+    tec.setores.push(...fimTecnologia);
     const mk = catalogo.findIndex(c => c.chave === 'marketing');
     catalogo.splice(mk >= 0 ? mk + 1 : catalogo.length, 0, grupoSuporte);
   }
-  const grupos = [grupo, grupoSuporte];
-  window.PREVIA_MODULOS_ADM = { modulos, grupo, grupoSuporte, grupos, instalar, porChave: Object.fromEntries(modulos.map(m => [m.chave, m])) };
+  const grupos = [grupoSuporte];
+  window.PREVIA_MODULOS_ADM = { modulos, grupoSuporte, grupos, instalar, TECNOLOGIA, CHAVES_ANTIGAS,
+    porChave: Object.fromEntries(modulos.map(m => [m.chave, m])) };
 })();
