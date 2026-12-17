@@ -13,11 +13,25 @@
   const TODOS = PERFIL.TODOS;
   const RAIZ = LS.raiz;
 
+  // Padrão das outras páginas: título no UI.topo e navegação no menu da conta
+  // (UI.menuConta), sem faixa extra de botões.
   const topo = (titulo, voltar) => {
     const perfil = (window.FluxoApp && window.FluxoApp.perfil) || PERFIL.atual();
+    const conta = UI.menuConta({
+      nome: PERFIL.ROTULO[perfil] || "Visitante",
+      papel: "Visitas · Rede Love Sale",
+      itens: [
+        { act: "visitas-home", icone: "ficha", rotulo: "Menu site clientes" },
+        { act: "ir", extra: 'data-v="pedidos"', icone: "cadastrados", rotulo: "Pedidos de visita" },
+        { act: "ir", extra: 'data-v="mensagens"', icone: "sino", rotulo: "Mensagens padrão" },
+        { act: "visitas-adm", icone: "documento", rotulo: "Dashboard ADM" },
+        { act: "visitas-kit", icone: "pessoa", rotulo: "Design Kit" }
+      ]
+    });
     return UI.topo({
       titulo,
       trilha: "Rede Love Sale · Visitas",
+      conta,
       tutorial: true,
       // Padrão do kit: link Voltar junto ao cabeçalho. Cada página pode dar
       // seu destino; sem destino, volta ao grid do módulo.
@@ -25,13 +39,6 @@
       nav: PERFIL.seletor(perfil)
     });
   };
-
-  const barra = () => `<div class="card"><div class="form-top"><h2>Visita de Imóveis ${UI.selo("v2 · fluxo v9", "azul")}</h2>
-    <div class="linha">
-      <a class="btn contorno" href="${esc(RAIZ)}index.html">☰ MENU SITE CLIENTES</a>
-      <a class="btn contorno" href="${esc(RAIZ)}dashboard-adm/index.html">🔒 MENU ADM INTERNA</a>
-      <a class="btn contorno" href="${esc(RAIZ)}app/kit/index.html">📘 DESIGN KIT</a>
-    </div></div></div>`;
 
   // Pilha padrão do kit: mantém Links acima do botão de Testes, sem CSS local.
   const fabLinks = () =>
@@ -66,7 +73,7 @@
 
   const AppVisitas = {
     modulo: { codigo: "visitas", nome: "Visitas", sigla: "VIS" },
-    comum: { OPERADORES, TODOS, topo, barra, RAIZ },
+    comum: { OPERADORES, TODOS, topo, RAIZ },
     _tela: null,
 
     render(rota) {

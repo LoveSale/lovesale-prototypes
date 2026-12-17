@@ -76,7 +76,7 @@
     const comum = window.AppVisitas.comum;
     const a = window.FluxoApp;
     const r = window.ApiVisitas.achar(id);
-    if (!r) return comum.topo("Visita não encontrada") + comum.barra() + '<main class="conteudo"><div class="card"><p>Visita não encontrada.</p></div></main>';
+    if (!r) return comum.topo("Visita não encontrada") + '<main class="conteudo"><div class="card"><p>Visita não encontrada.</p></div></main>';
     const perfil = a.perfil;
     const podeEditar = perfil === "corretor";
     const st = FD.status(r.status);
@@ -98,7 +98,7 @@
     };
     const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
 
-    return comum.topo("C02 · Tela de visitação · " + r.id) + comum.barra() + `<main class="conteudo">
+    return comum.topo("C02 · Tela de visitação · " + r.id) + `<main class="conteudo">
       <div class="fc-comparacao visitas-colunas${["corretor", "proprietario"].includes(perfil) ? "" : " somente-leitura"}">
         ${cartoes(r, perfil)}
         <div>

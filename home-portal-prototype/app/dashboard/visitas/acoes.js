@@ -120,6 +120,12 @@
     });
   });
 
+  // Navegação do menu da conta (padrão das outras páginas do portal).
+  const sairPara = caminho => () => { location.href = LS.raiz + caminho; };
+  LS.acao("visitas-home", sairPara("index.html"));
+  LS.acao("visitas-adm", sairPara("dashboard-adm/index.html"));
+  LS.acao("visitas-kit", sairPara("app/kit/index.html"));
+
   LS.acao("fluxo-abrir-visita", el => {
     A.visitaAtual = el.dataset.id;
     LS.ir("visita/" + el.dataset.id);

@@ -12,7 +12,7 @@
       const f = V.CAMPOS_PEDIDO.find(x => x.id === id);
       return f ? C.html(f, a.formState, a.erros) : "";
     };
-    return window.AppVisitas.comum.topo("C01 · Pedido de visita", window.AppVisitas.comum.RAIZ + "index.html") + window.AppVisitas.comum.barra() + `<main class="conteudo">
+    return window.AppVisitas.comum.topo("C01 · Pedido de visita", window.AppVisitas.comum.RAIZ + "index.html") + `<main class="conteudo">
       <form class="card form" data-forma="pedido">
         <div class="form-top"><h2>🏠 PEDIDO DE VISITA</h2></div>
         <p class="mp">Cadastro padrão de pedido de visita</p>
