@@ -44,6 +44,16 @@
   // indisponíveis com aparência normal e alerta no clique (itens 17 e 33).
   const docsOk = r => A.documentosOk(r);
   const docsLista = r => A.docsEnviados(r);
+  // Documentos pedidos no cadastro e ainda não enviados: aparecem na seção como "Não enviado" (17/12/2026).
+  const faltando = r => {
+    const enviados = new Set(docsLista(r).map(f => f.id));
+    const pedidos = D.DOCS.filter(x => C.visivel(x.campo, r.d) && !enviados.has(x.id));
+    if (!(r.d.portfolio || []).length) pedidos.push({ id: 'portfolio', campo: { l: 'Portfólio de fotografias' } });
+    return pedidos
+      .map(x => '<div class="dc-item"><span class="dc-ico">📄</span><div><b>' + esc(x.campo.l) +
+        '</b><div class="dc-meta"><span class="fc-vazio">Não enviado</span></div></div></div>')
+      .join('');
+  };
   const listaTexto = itens => (itens.length <= 1 ? itens[0] || '' : itens.slice(0, -1).join(', ') + ' e ' + itens[itens.length - 1]);
   const faltaAprovar = r => {
     const faltas = [];
@@ -113,7 +123,8 @@
       '<div class="fot-acoes">' +
       abrir +
       zap +
-      botao('📑', 'Conferir docs', 'conferir', motivoConferir(r), feito.conferir(r)) +
+      // Conferir docs só na ficha (16/12/2026): sem bloqueio, leva à seção de documentos.
+      (naFicha ? botao('📑', 'Conferir docs', 'conferir', '', feito.conferir(r)) : '') +
       botao('📤', 'Para líder', 'enviar', motivoEnviar(r), feito.enviar(r)) +
       botao('↩️', 'Retomar', 'retomar', r.status === ST.LIDER ? '' : 'O cadastro não está com o líder da região.', feito.retomar(r)) +
       botao('✅', 'Aprovar', 'aprovar', motivoAprovar(r), feito.aprovar(r)) +
@@ -175,7 +186,11 @@
       on: f.v === sel.v,
       n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length
     }));
-    const linhas = filtrar(todos.filter(r => sel.v === 'todos' || API.grupoCadastro(r) === sel.v)).map(r => {
+    const ordenados = ADM.ordenarCadastros(todos.filter(r => sel.v === 'todos' || API.grupoCadastro(r) === sel.v), {
+      grupo: r => API.grupoCadastro(r),
+      status: Object.values(D.ST)
+    });
+    const linhas = filtrar(ordenados).map(r => {
       const d = r.d;
       const local = [d.cidade, d.estado].filter(Boolean).join('/');
       return (
@@ -389,6 +404,7 @@
               '</b>. No portfólio, abra todas as fotos antes de confirmar.</div>'
             : '') +
           docs.map(f => docCard(r, f)).join('') +
+          faltando(r) +
           '</div>';
       }
       return {
@@ -672,7 +688,7 @@
   LS.acao('fot-conferir', el => {
     const r = reg(el.dataset.id);
     LS.ir(MOD.codigo + '/ficha/' + r.id, () => {
-      document.getElementById('fc-et-' + D.ANEXOS_I)?.scrollIntoView({ block: 'start' });
+      document.getElementById('fc-et-' + D.ANEXOS_I)?.scrollIntoView?.({ block: 'start' });
     });
   });
   LS.acao('fot-doc-ok', el => {

@@ -48,8 +48,8 @@
       ? { txt: 'Liberar acesso', act: 'desbloquear', ico: '🔓' }
       : { txt: 'Bloquear', act: 'bloquear', ico: '🚫' };
     const itens = [
-      { ico: '📑', txt: 'Conferir docs', act: 'conferir',
-        motivo: docs.length ? '' : 'O líder ainda não enviou documentos.', feito: docsOk },
+      // Conferir docs só na ficha (16/12/2026): sem bloqueio, leva à seção de documentos.
+      ...(naFicha ? [{ ico: '📑', txt: 'Conferir docs', act: 'conferir', motivo: '', feito: docsOk }] : []),
       { ico: '🏛️', txt: 'Consultar CRECI', act: 'creci',
         motivo: creciPode ? '' : st === 'analise'
           ? 'Confira todos os documentos antes de consultar o CRECI.'
@@ -184,8 +184,9 @@
     const e = E(), sel = filtroLid(rota), todos = API.lista();
     const contadas = FILTROS_LID.map(f => ({ ...f, on: f.v === sel.v,
       n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length }));
-    const itens = todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
-      passaFiltros(r, FILTROS) && buscaOk(r, e.busca));
+    // Agrupado por status, na ordem do fluxo, e FIFO dentro do status (16/12/2026).
+    const itens = ADM.ordenarCadastros(todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
+      passaFiltros(r, FILTROS) && buscaOk(r, e.busca)), { grupo: r => API.grupoCadastro(r), status: Object.values(D.ST) });
     const total = Math.ceil(itens.length / 20);
     const pagina = Math.min(typeof e.pag === 'number' ? e.pag : 1, Math.max(1, total));
     const pag = total > 1
@@ -680,10 +681,8 @@
     return true;
   };
   bind('conferir', r => {
-    const ir = () => {
-      const alvo = document.querySelector('.ct-hub .dc-item') || document.getElementById('fc-et-0');
-      alvo?.scrollIntoView?.({ block: 'start' });
-    };
+    // Vai à parte DOCUMENTOS da ficha, com ou sem anexos (17/12/2026).
+    const ir = () => ADM.irParaDocumentos();
     if (LS.rota() === base + 'ficha/' + r.id) ir();
     else LS.ir(base + 'ficha/' + r.id, ir);
   });

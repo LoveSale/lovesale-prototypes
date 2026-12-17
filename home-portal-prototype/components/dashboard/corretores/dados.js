@@ -169,6 +169,10 @@ window.CorretoresDados = (() => {
       'Sei que a ADM confere os meus documentos antes de liberar o início dos trabalhos.'
     ]
   };
+  // Termos com "· VER TERMO" (16/12/2026): registrados no kit e catalogados no Controle de Termos.
+  const textoTermo = t => () => t.titulo + '\n\n' + t.itens.map((x, i) => i + 1 + '. ' + x).join('\n');
+  LS.termos.registrar('corretores', 'dados', { titulo: TERMO.titulo, texto: textoTermo(TERMO) });
+  LS.termos.registrar('corretores', 'rede', { titulo: TERMO_REDE.titulo, texto: textoTermo(TERMO_REDE) });
 
   // ---------- os 9 cadastros ----------
   const etapas = [
@@ -234,7 +238,7 @@ window.CorretoresDados = (() => {
         }),
         F('aceite_lgpd', 'Li e aceito o termo de uso dos meus dados pela Rede Love Sale (LGPD).', 'aceite', {
           span: 3,
-          html: 'Li e aceito o <button type="button" class="link" data-act="cr-termo">termo de uso dos meus dados pela Rede Love Sale</button> (LGPD).'
+          html: LS.termos.rotulo('Li e aceito o termo de uso dos meus dados pela Rede Love Sale (LGPD)', 'corretores', 'dados', { act: 'cr-termo' })
         }),
         // Correção LGPD aprovada pelo Roberto: a autorização vem no Básico, antes de qualquer envio de CPF ao correspondente.
         F('autoriza_consulta_cpf_creci', 'Autorizo consultar meu CPF no SPC/Serasa e meu CRECI no conselho regional.', 'aceite', {
@@ -393,7 +397,7 @@ window.CorretoresDados = (() => {
         sec('ACEITE FINAL', 'Leia e aceite os termos da rede para finalizar o perfil.', [
           F('aceite_termos_rede', 'Li e aceito os termos de participação da Rede Love Sale.', 'aceite', {
             span: 3,
-            html: 'Li e aceito os <button type="button" class="link" data-act="cr-termo-rede">termos de participação da Rede Love Sale</button>.'
+            html: LS.termos.rotulo('Li e aceito os termos de participação da Rede Love Sale', 'corretores', 'rede', { act: 'cr-termo-rede' })
           })
         ])
       ],

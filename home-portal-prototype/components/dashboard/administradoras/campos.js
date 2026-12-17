@@ -7,12 +7,17 @@
   const D = window.AdministradorasDados;
   const esc = LS.esc;
 
+  // Termo editado no Controle de Termos (17/12/2026): o texto editado substitui o do módulo na tela e na ficha.
+  const textoBase = () => {
+    if (!LS.termos?.editado('administradoras', 'final')) return D.TERMO_FINAL;
+    return LS.termos.catalogado('administradoras', 'final').versoes.at(-1).dados.conteudo || D.TERMO_FINAL;
+  };
   const textoTermo = d => {
     const valores = {
       razao_social: d.razao_social || '[razão social]',
       cnpj: d.cnpj || '[CNPJ]'
     };
-    return D.TERMO_FINAL.replace(/\[([a-z_]+)\]/g, (trecho, chave) => (valores[chave] != null ? valores[chave] : trecho));
+    return textoBase().replace(/\[([a-z_]+)\]/g, (trecho, chave) => (valores[chave] != null ? valores[chave] : trecho));
   };
 
   LS.campos.tipos.admiTermoFinal = {
@@ -22,7 +27,7 @@
       return '<div class="campo' + (erro ? ' tem-erro' : '') + '" style="grid-column: span ' + (f.span || 3) + '">' +
         '<div class="aviso">' + esc(textoTermo(d)) + '</div>' +
         '<div class="checks um"><label class="ck"><input type="checkbox" data-f="' + esc(f.id) + '"' + marcado + '> ' +
-        '<span>' + esc(f.l) + ' <span class="ast">*</span></span></label></div>' +
+        '<span>' + LS.termos.rotulo(f.l, 'administradoras', 'final') + ' <span class="ast">*</span></span></label></div>' +
         (erro ? '<div class="erro">' + esc(erro) + '</div>' : '') +
         '</div>';
     },

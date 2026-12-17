@@ -3,15 +3,35 @@
 window.ValidacaoAdvogados = (() => {
   'use strict';
   const D = () => window.AdvogadosDados;
+  const anoAtual = () => new Date().getFullYear();
+  const anoDe = v => {
+    const m = /^\d{2}\/\d{2}\/(\d{4})$/.exec(String(v || ''));
+    return m ? +m[1] : 0;
+  };
   // usado(tipo, valor, d) → true quando CPF ou OAB já estão em outro cadastro
   const extra = usado => (f, v, d) => {
     switch (f.id) {
       case 'nome': return String(v).trim().split(/\s+/).length < 2 ? 'Informe nome e sobrenome.' : '';
-      case 'data_nascimento': return LS.valido.idade(v) < 18 ? 'É necessário ter 18 anos ou mais.' : '';
+      case 'data_nascimento': {
+        if (!LS.valido.data(v)) return '';
+        const idade = LS.valido.idade(v);
+        if (idade < 0) return 'A data de nascimento não pode estar no futuro.';
+        if (idade > 120) return 'Data de nascimento inválida.';
+        return idade < 18 ? 'É necessário ter 18 anos ou mais.' : '';
+      }
       case 'cpf': return usado('cpf', LS.dig(v), d) ? 'Este CPF já está cadastrado na rede.' : '';
       case 'oab_numero': return LS.dig(v).length < 3 ? 'Número da OAB incompleto.' : usado('oab', LS.dig(v), d) ? 'Esta OAB já está cadastrada na rede.' : '';
-      case 'graduacao_ano': { const a = +v; return a < 1950 || a > new Date().getFullYear() ? 'Ano inválido.' : ''; }
-      case 'horario_fim': return d.horario_inicio && v <= d.horario_inicio ? 'O término precisa ser depois do início.' : '';
+      case 'tempo_oab': return /^\d+$/.test(String(v || '')) ? '' : 'Informe apenas números.';
+      case 'graduacao_ano': {
+        const txt = String(v || '');
+        if (!/^\d{4}$/.test(txt)) return 'Informe o ano com 4 números.';
+        const ano = +txt;
+        const maximo = anoAtual();
+        if (ano < 1950 || ano > maximo) return 'Ano inválido. Informe um ano entre 1950 e ' + maximo + '.';
+        const nascimento = anoDe(d.data_nascimento);
+        if (nascimento && ano < nascimento + 17) return 'O ano de conclusão precisa ser compatível com a data de nascimento.';
+        return '';
+      }
       default: return '';
     }
   };

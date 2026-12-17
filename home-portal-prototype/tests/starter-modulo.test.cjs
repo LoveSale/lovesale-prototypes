@@ -95,7 +95,7 @@ test('prévia ADM: grade única sem pulso e sem cinza, ação feita em azul méd
   const linha = cod => linhas.find(tr => tr.querySelector('.cod')?.textContent.trim() === cod);
   const rotulos = [...linha('EXE-0001').querySelectorAll('.gb')].map(b => b.lastChild.textContent.trim());
   assert.deepEqual(rotulos, ['Abrir', 'Zap', 'Conferir docs', 'Aprovar', 'Pedir ajuste', 'Recusar', 'Histórico']);
-  assert.ok(linha('EXE-0002').querySelector('[data-act="exe-conferir"]').classList.contains('feito'));
+  assert.ok(!linha('EXE-0002').querySelector('[data-act="exe-conferir"]').classList.contains('feito'), 'azul suave só depois do clique do gestor');
 
   linha('EXE-0001').querySelector('[data-act="g-bloq"][data-acao="exe-aprovar"]').click();
   assert.equal(w.document.querySelector('#modal .mhead h3').textContent, 'Ação bloqueada');

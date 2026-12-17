@@ -76,7 +76,8 @@
       b('✅', 'Aprovar 1ª etapa', 'aprovar', regra('aprovar')) +
       b('✏️', 'Pedir info', 'pedir', regra('pedirInfo')) +
       b('⏳', '+5 dias', 'prazo', regra('prazo')) +
-      b('📑', 'Conferir docs', 'conferir', regra('conferir')) +
+      // Conferir docs só na ficha (16/12/2026): sem bloqueio; sem documentos, leva à seção de documentos.
+      (naFicha ? b('📑', 'Conferir docs', 'conferir') : '') +
       b('🚀', 'Liberar', 'liberar', regra('liberar')) +
       b('🔁', 'Renovar', 'renovar', regra('renovar')) +
       b('⚑', 'Problemas', 'reportes', regra('reportes')) +
@@ -134,6 +135,7 @@
       titulo = (API.FILAS.find(f => f.v === atual) || FILTROS_EXTRA.find(f => f.v === atual) || FILTROS_EXTRA[0]).txt;
       navegacao = ADM.linhaProducao(estacoes, { filtros });
     }
+    lista = ADM.ordenarCadastros(lista, { grupo: r => API.grupoCadastro(r), status: Object.values(D.ST) });
     const linhas = filtrarBusca(lista).map(r => '<tr>' +
       celAdministradora(r) +
       celCreci(r) +
@@ -520,6 +522,9 @@
   }));
   LS.acao(P + 'conferir', el => {
     const r = reg(el.dataset.id);
+    // Sem documentos para conferir (16/12/2026): em vez de "Ação bloqueada", vai à seção de documentos da ficha.
+    ADM.irParaDocumentos();
+    if (API.bloqueio.conferir(r)) return;
     ADM.conferirDocs({
       api: API,
       id: r.id,

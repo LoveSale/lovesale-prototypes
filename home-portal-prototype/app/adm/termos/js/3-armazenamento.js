@@ -1,10 +1,33 @@
 // ===== ARMAZENAMENTO DA PRÉVIA DE TERMOS: só no navegador (localStorage), com chaves próprias de Termos =====
 // No sistema real: tabelas de termos e de versões no banco, com validação no back-end.
 const CHAVE_DB = 'lovesale_previa_termos_dados_v1';
+const CHAVE_FILA_CADASTROS = 'lovesale_termos_entrada_v1';
 let DB = carregarDB();
 function carregarDB() {
-  try { const d = JSON.parse(localStorage.getItem(CHAVE_DB)); if (d && d.termos) return d; } catch (e) {}
-  return { termos: seedTermos() };
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(CHAVE_DB)); } catch (e) {}
+  if (!(d && d.termos)) d = { termos: seedTermos() };
+  return juntarTermosDosCadastros(d);
+}
+// Termos dos cadastros de pessoas (16/12/2026): cada cadastro manda os seus termos pela fila CHAVE_FILA_CADASTROS
+// (lib/kit/ls-cadastro.js, LS.termos). Cada termo novo vira um registro daqui, com código próprio e versão 1,
+// editável como os demais. "origem" liga o registro ao termo do cadastro e nunca se repete.
+function juntarTermosDosCadastros(d) {
+  let fila = [];
+  try { fila = JSON.parse(localStorage.getItem(CHAVE_FILA_CADASTROS)) || []; } catch (e) {}
+  if (!Array.isArray(fila)) return d;
+  const ja = new Set(Object.values(d.termos).map((t) => t && t.origem).filter(Boolean));
+  const novos = fila.filter((t) => t && t.origem && t.titulo && !ja.has(t.origem));
+  if (!novos.length) return d;
+  const em = agoraTxt();
+  novos.forEach((t) => {
+    const cod = String(Math.max(0, ...Object.keys(d.termos).map(Number)) + 1).padStart(4, '0');
+    const dados = { modulo: t.modulo || 'Cadastros', titulo: String(t.titulo).slice(0, 120), feito_por: t.feito_por || 'Equipe Love Sale',
+      destinatarios: Array.isArray(t.destinatarios) ? t.destinatarios : [], conteudo: String(t.conteudo || t.titulo).slice(0, 20000) };
+    d.termos[cod] = { cod, data_cadastro: hojeTxt(), origem: t.origem, versoes: [{ versao: 1, em, por: 'Cadastros (catalogado)', motivo: 'Catalogado do cadastro de pessoas', dados }], eventos: [] };
+  });
+  try { localStorage.setItem(CHAVE_DB, JSON.stringify(d)); } catch (e) {}
+  return d;
 }
 function gravarDB() { try { localStorage.setItem(CHAVE_DB, JSON.stringify(DB)); return true; } catch (e) { toast('Não foi possível gravar neste navegador (armazenamento cheio ou bloqueado).'); return false; } }
 function restaurarDemonstracao() {

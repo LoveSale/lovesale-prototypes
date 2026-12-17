@@ -164,8 +164,9 @@
     const contadas = FILTROS_LOC.map(f => ({ ...f, on: f.v === sel.v,
       n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length }));
     const busca = String(e.busca || '').toLowerCase();
-    const itens = todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
-      (!busca || [r.id, r.d.nome_completo, r.d.whatsapp, r.d.cidade_busca].some(v => String(v || '').toLowerCase().includes(busca))));
+    // Agrupado por status, na ordem do fluxo, e FIFO dentro do status (16/12/2026).
+    const itens = ADM.ordenarCadastros(todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
+      (!busca || [r.id, r.d.nome_completo, r.d.whatsapp, r.d.cidade_busca].some(v => String(v || '').toLowerCase().includes(busca)))), { grupo: r => API.grupoCadastro(r), status: Object.values(D.ST) });
     const atual = Math.min(e.pag?.[rota || 'locatarios'] || 1, Math.max(1, Math.ceil(itens.length / 20)));
     const linhas = itens.slice((atual - 1) * 20, atual * 20).map(r => {
       const d = r.d;

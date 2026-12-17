@@ -223,7 +223,8 @@
     '11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99'.split(
       ' '
     );
-  LS.valido = Object.freeze({
+  // Regras oficiais (dígito verificador do CPF/CNPJ e DDD em uso). Guardadas para o sistema real.
+  LS.validoOficial = Object.freeze({
     cpf(v) {
       const s = LS.dig(v);
       if (s.length !== 11 || /^(\d)\1+$/.test(s)) return false;
@@ -246,13 +247,23 @@
       }
       return true;
     },
-    email: v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v || '')),
-    cep: v => LS.dig(v).length === 8,
     // telefone com DDD brasileiro que existe (11 a 99, sem 0 no segundo dígito… e só os DDDs em uso); celular com 11 dígitos começa com 9
     tel: v => {
       const n = LS.dig(v);
       return [10, 11].includes(n.length) && LS.DDDS.includes(n.slice(0, 2)) && (n.length === 10 || n[2] === '9');
-    },
+    }
+  });
+  // Fase de protótipo (pedido do Roberto, 16/12/2026): CPF, CNPJ e telefone aceitam qualquer combinação de dígitos,
+  // desde que tenham a quantidade oficial (CPF 11, CNPJ 14, telefone 10 ou 11 com DDD). A máscara continua a mesma.
+  // Para voltar às regras oficiais, troque LS.modoPrototipo para false.
+  LS.modoPrototipo = true;
+  const tamanho = (v, aceitos) => aceitos.includes(LS.dig(v).length);
+  LS.valido = Object.freeze({
+    cpf: v => (LS.modoPrototipo ? tamanho(v, [11]) : LS.validoOficial.cpf(v)),
+    cnpj: v => (LS.modoPrototipo ? tamanho(v, [14]) : LS.validoOficial.cnpj(v)),
+    email: v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v || '')),
+    cep: v => LS.dig(v).length === 8,
+    tel: v => (LS.modoPrototipo ? tamanho(v, [10, 11]) : LS.validoOficial.tel(v)),
     data(v) {
       const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(v || ''));
       if (!m) return false;
@@ -308,21 +319,51 @@
   const acoesOcultas = [];
 
   // Balão ancorado: fecha com Escape, com o X ou com um clique fora. Some quando a tela é redesenhada.
+  // Rolagem e mudança de tamanho reposicionam o balão junto do botão (antes fechavam: com mouse de rolagem
+  // suave ou rolagem dentro do próprio balão, ele abria e fechava na hora · relato do gestor, 16/12/2026).
+  // Só fecha se o botão sair da tela.
   let balao = null;
+  let ancoraBalao = null;
   const escBalao = ev => {
     if (ev.key === 'Escape') fecharBalao();
   };
   const foraDoBalao = ev => {
     if (balao && !balao.contains(ev.target)) fecharBalao();
   };
+  const seguirAncora = () => {
+    if (!balao) return;
+    const alvo = ancoraBalao?.isConnected ? ancoraBalao.getBoundingClientRect() : null;
+    if (!alvo || alvo.bottom < 0 || alvo.top > window.innerHeight) {
+      fecharBalao();
+      return;
+    }
+    posicionarBalao(balao, alvo);
+  };
   function fecharBalao() {
     if (!balao) return;
     balao.remove();
     balao = null;
+    ancoraBalao = null;
     document.removeEventListener('click', foraDoBalao, true);
     document.removeEventListener('keydown', escBalao, true);
-    window.removeEventListener('scroll', fecharBalao, true);
-    window.removeEventListener('resize', fecharBalao);
+    window.removeEventListener('scroll', seguirAncora, true);
+    window.removeEventListener('resize', seguirAncora);
+  }
+  function posicionarBalao(caixa, alvo) {
+    caixa.style.maxHeight = '';
+    const largura = caixa.offsetWidth;
+    const esquerda = Math.max(10, Math.min(window.innerWidth - largura - 10, alvo.right - largura));
+    // Abre para baixo; se não couber embaixo e houver mais espaço em cima, abre para cima (seta embaixo).
+    const espacoAbaixo = window.innerHeight - alvo.bottom - 20;
+    const espacoAcima = alvo.top - 20;
+    const acima = caixa.offsetHeight > espacoAbaixo && espacoAcima > espacoAbaixo;
+    caixa.style.maxHeight = Math.max(120, acima ? espacoAcima : espacoAbaixo) + 'px';
+    caixa.classList.toggle('acima', acima);
+    const altura = caixa.offsetHeight;
+    const topo = acima ? alvo.top - altura - 10 : alvo.bottom + 10;
+    caixa.style.left = esquerda + 'px';
+    caixa.style.top = topo + 'px';
+    caixa.style.setProperty('--seta', Math.max(16, Math.min(largura - 16, alvo.left + alvo.width / 2 - esquerda)) + 'px');
   }
   LS.fecharBalao = fecharBalao;
   LS.balao = ({ ancora, titulo, sub = '', html }) => {
@@ -341,36 +382,26 @@
       html +
       '</div>';
     document.body.appendChild(caixa);
-    const alvo = ancora.getBoundingClientRect();
-    const largura = caixa.offsetWidth;
-    const esquerda = Math.max(10, Math.min(window.innerWidth - largura - 10, alvo.right - largura));
-    // Abre para baixo; se não couber embaixo e houver mais espaço em cima, abre para cima (seta embaixo).
-    const espacoAbaixo = window.innerHeight - alvo.bottom - 20;
-    const espacoAcima = alvo.top - 20;
-    const acima = caixa.offsetHeight > espacoAbaixo && espacoAcima > espacoAbaixo;
-    caixa.style.maxHeight = Math.max(120, acima ? espacoAcima : espacoAbaixo) + 'px';
-    caixa.classList.toggle('acima', acima);
-    const altura = caixa.offsetHeight;
-    const topo = acima ? alvo.top - altura - 10 : alvo.bottom + 10;
-    caixa.style.left = esquerda + 'px';
-    caixa.style.top = topo + 'px';
-    caixa.style.setProperty('--seta', Math.max(16, Math.min(largura - 16, alvo.left + alvo.width / 2 - esquerda)) + 'px');
+    posicionarBalao(caixa, ancora.getBoundingClientRect());
     caixa.querySelector('.gb-balao-x').addEventListener('click', fecharBalao);
     caixa.addEventListener('click', ev => {
       if (ev.target.closest('[data-act]')) fecharBalao();
     });
     balao = caixa;
+    ancoraBalao = ancora;
+    window.addEventListener('scroll', seguirAncora, true);
+    window.addEventListener('resize', seguirAncora);
     // O clique que abriu o balão não pode fechá-lo na mesma hora.
     setTimeout(() => {
+      if (balao !== caixa) return;
       document.addEventListener('click', foraDoBalao, true);
       document.addEventListener('keydown', escBalao, true);
-      window.addEventListener('scroll', fecharBalao, true);
-      window.addEventListener('resize', fecharBalao);
     }, 0);
     return caixa;
   };
 
-  LS.acao('g-mais', el => {
+  LS.acao('g-mais', el => abrirMais(el));
+  function abrirMais(el) {
     const dados = acoesOcultas[Number(el.dataset.mais)] || { html: [], nome: '', cod: '' };
     // Trava de segurança: o balão só abre com as ações do registro da própria linha.
     const codLinha = el.closest('.g-acoes')?.querySelector('[data-id]')?.dataset.id || '';
@@ -382,7 +413,7 @@
     const partes = [dados.nome, dados.cod].filter(Boolean).join(' · ');
     const sub = partes + (total ? (partes ? ' · ' : '') + total + (total === 1 ? ' ação' : ' ações') : '');
     LS.balao({ ancora: el, titulo: 'Mais ações', sub, html: dados.html.join('') });
-  });
+  }
   const botaoMais = (quantidade, indice) =>
     '<button type="button" class="gb mais" data-act="g-mais" data-mais="' +
     indice +
@@ -516,11 +547,22 @@
     const app = LS.app;
     if (!app) return;
     const el = document.getElementById('app');
+    // Redesenho sem clique (sincronização, gravação em outra aba): o menu lateral mantém a rolagem e o
+    // balão do "Mais..." continua aberto na mesma linha. Antes o menu voltava ao topo e o balão fechava.
+    const rolagens = [...el.querySelectorAll('.db-lateral, [data-manter-rolagem]')].map(caixa => caixa.scrollTop);
+    const maisAberto = balao && ancoraBalao?.dataset.act === 'g-mais' ? acoesOcultas[Number(ancoraBalao.dataset.mais)]?.cod || '' : '';
     fecharBalao();
     const mensagem = LS.ui?.telaMensagemCadastro?.();
     el.innerHTML = mensagem || app.render(LS.rota());
     acoesOcultas.length = 0;
     agruparAcoes(el);
+    el.querySelectorAll('.db-lateral, [data-manter-rolagem]').forEach((caixa, i) => {
+      if (rolagens[i]) caixa.scrollTop = rolagens[i];
+    });
+    if (maisAberto) {
+      const novo = [...el.querySelectorAll('button.gb.mais[data-mais]')].find(botao => acoesOcultas[Number(botao.dataset.mais)]?.cod === maisAberto);
+      if (novo) abrirMais(novo);
+    }
     document.title = 'Love Sale · ' + (mensagem ? 'Mensagem de cadastro' : app.tela?.().nome || 'Cadastros');
     window.dispatchEvent(new CustomEvent('ls:render', { detail: app.tela?.() }));
   };

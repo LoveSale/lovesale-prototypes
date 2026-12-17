@@ -195,6 +195,10 @@ async function main() {
   assert.match(texto(a), /Origem: CRT-0017/);
   // Documentos: a conferência acontece na ficha, um item por linha com Confirmar/Recusar.
   assert.equal(LA.acoes.consultarCreci('LID-0004', 'NÃO ENCONTRADO').ok, false, 'CRECI só depois dos documentos');
+  // Conferir docs saiu do grid (16/12/2026): abre a ficha e usa o botão de lá.
+  assert.equal(a.document.querySelector('table.gadv [data-act="lid-conferir"]'), null);
+  a.LS.ir('lideres/ficha/LID-0004');
+  await tick();
   click(a, 'lid-conferir', '[data-id="LID-0004"]');
   await tick();
   assert.match(a.LS.rota(), /lideres\/ficha\/LID-0004/);

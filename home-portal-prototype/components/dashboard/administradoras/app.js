@@ -73,6 +73,8 @@
     if (/^perfil\//.test(rota)) return mem.perfil;
     return R.d;
   }
+  // VER TERMO preenche [razao_social] e [cnpj] com os dados da tela aberta, como o formulário (17/12/2026).
+  LS.termos.dados('administradoras', dadosAbertos);
   const sincronizar = d => {
     d.email = sessao().email || d.email;
   };

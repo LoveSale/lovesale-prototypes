@@ -1,4 +1,6 @@
-/* Entradas de conta e cadastro na Home do protótipo. */
+/* Entradas de conta e cadastro na Home do protótipo.
+   Mostra o menu da conta para o SuperADM (lib/auth/sessao.js) ou para qualquer conta de cadastro
+   logada neste navegador (lib/auth/contas-cadastro.js). Sem conta, ficam Entrar e Cadastre-se. */
 (() => {
   'use strict';
 
@@ -6,30 +8,31 @@
   const entrar = document.getElementById('entrar');
   const cadastro = document.getElementById('cadastre-se');
   const menu = document.getElementById('conta');
-  const corretores = LS.modulos.obter('corretores');
-  const dadosCorretores = LS.store(corretores.ns);
+  const contas = LS.contaCadastro;
 
-  function corretorAtual() {
-    const { reg, email } = dadosCorretores.ler('sessao', {}) || {};
-    if (!reg || !email) return null;
-    const cadastros = dadosCorretores.ler('cadastros', []);
-    if (!Array.isArray(cadastros)) return null;
-    return cadastros.find(r => r?.id === reg && String(r.d?.email || '').toLowerCase() === String(email).toLowerCase());
+  // Caminho guardado do cadastro logado, usado pelos itens do menu.
+  let cadastroAtual = null;
+
+  function menuCadastro(conta) {
+    return LS.ui.menuConta({
+      nome: conta.nome,
+      papel: conta.rotulo,
+      itens: [
+        { rotulo: 'Área de trabalho', icone: 'pessoa', act: 'abrir-area-trabalho' },
+        { rotulo: 'Meu cadastro', icone: 'documento', act: 'abrir-meu-cadastro' }
+      ]
+    });
   }
 
   function atualizarConta() {
     const conta = LS.auth.atual();
-    const corretor = conta ? null : corretorAtual();
-    const logado = Boolean(conta || corretor);
+    cadastroAtual = conta ? null : contas?.atual() || null;
+    const logado = Boolean(conta || cadastroAtual);
     entrar.hidden = logado;
     cadastro.hidden = logado;
     menu.hidden = !logado;
-    if (corretor) {
-      menu.innerHTML = LS.ui.menuConta({
-        nome: corretor.d.nome_completo || corretor.d.email,
-        papel: 'Corretor · ' + corretor.id,
-        itens: [{ rotulo: 'Meu cadastro', icone: 'documento', act: 'abrir-cadastro-corretor' }]
-      });
+    if (cadastroAtual) {
+      menu.innerHTML = menuCadastro(cadastroAtual);
       return;
     }
     if (!conta) {
@@ -46,8 +49,11 @@
   LS.acao('abrir-dashboard-adm', () => {
     location.href = 'dashboard-adm/index.html';
   });
-  LS.acao('abrir-cadastro-corretor', () => {
-    location.href = LS.raiz + corretores.caminho;
+  LS.acao('abrir-area-trabalho', () => {
+    location.href = LS.raiz + 'app/area-trabalho/index.html';
+  });
+  LS.acao('abrir-meu-cadastro', () => {
+    if (cadastroAtual) location.href = LS.raiz + cadastroAtual.caminho;
   });
 
   // O menu de tipos de cadastro é peça do kit (lib/kit/ls-cadastro.js), igual ao do Login.
@@ -55,7 +61,7 @@
 
   LS.acao('sair', () => {
     if (LS.auth.atual()) LS.auth.sair();
-    else dadosCorretores.apagar('sessao');
+    else contas?.sair();
     atualizarConta();
     if (entrar.hidden) menu.querySelector('.um-btn')?.focus();
     else entrar.focus();
@@ -73,9 +79,7 @@
   });
 
   LS.auth.observar(atualizarConta);
-  window.addEventListener('storage', ev => {
-    if (ev.key === corretores.ns + ':sessao') atualizarConta();
-  });
+  contas?.observar(atualizarConta);
   window.addEventListener('pageshow', ev => {
     if (ev.persisted) atualizarConta();
   });

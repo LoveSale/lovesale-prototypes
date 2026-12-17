@@ -81,10 +81,11 @@ test('mantém os mesmos botões, na ordem cronológica, em todas as linhas', t =
   assert.ok(linhas.length >= 13);
   for (const tr of linhas) {
     const rotulos = [...tr.querySelectorAll('td.acoes .gb')].map(b => b.lastChild.textContent.trim());
-    assert.equal(rotulos.length, 10);
-    assert.deepEqual(rotulos.slice(0, 9), ['Abrir', 'Zap', 'Conferir docs', 'Para líder', 'Retomar',
+    // Conferir docs saiu do grid (16/12/2026): fica só na ficha.
+    assert.equal(rotulos.length, 9);
+    assert.deepEqual(rotulos.slice(0, 8), ['Abrir', 'Zap', 'Para líder', 'Retomar',
       'Aprovar', 'Pedir ajuste', 'Recusar', 'Inativar']);
-    assert.ok(['Reabrir', 'Reativar'].includes(rotulos[9]));
+    assert.ok(['Reabrir', 'Reativar'].includes(rotulos[8]));
     assert.ok(tr.querySelectorAll('.gb.proxima').length <= 1);
   }
 });
@@ -104,25 +105,25 @@ test('sem pulso e sem cinza: bloqueio explica no clique e ação feita usa o azu
   const aprovar = botao(pendente, 'Aprovar');
   assert.match(aprovar.dataset.motivo, /conferir todos os documentos e o portfólio/);
   assert.equal(pendente.querySelectorAll('.gb.proxima').length, 0);
-  assert.equal(botao(pendente, 'Conferir docs').dataset.act, 'fot-conferir');
+  assert.equal(botao(pendente, 'Conferir docs'), undefined, 'Conferir docs só na ficha');
   inativar.click();
   const modal = w.document.querySelector('#modal [role="dialog"]');
   assert.ok(modal);
   assert.match(modal.textContent, /Ação bloqueada/);
   assert.match(modal.textContent, /ainda não está ativo na rede/);
   const ativo = linha('FOT-0001');
-  assert.ok(botao(ativo, 'Conferir docs').classList.contains('feito'));
+  // Azul suave só depois do clique do gestor (16/12/2026), não pela etapa do fluxo.
   assert.ok(!botao(ativo, 'Inativar').classList.contains('feito'));
   const semSisant = linha('FOT-0004');
   assert.equal(semSisant.querySelectorAll('.gb.proxima').length, 0);
   const recusado = linha('FOT-0012');
-  assert.ok(botao(recusado, 'Recusar').classList.contains('feito'));
+  assert.ok(!botao(recusado, 'Recusar').classList.contains('feito'));
   assert.equal(botao(recusado, 'Reabrir').dataset.act, 'fot-reabrir');
   const inativo = linha('FOT-0013');
-  assert.ok(botao(inativo, 'Inativar').classList.contains('feito'));
+  assert.ok(!botao(inativo, 'Inativar').classList.contains('feito'));
   assert.equal(botao(inativo, 'Reativar').dataset.act, 'fot-reativar');
   const pendenteInfo = linha('FOT-0003');
-  assert.equal(botao(pendenteInfo, 'Conferir docs').dataset.act, 'fot-conferir');
+  assert.equal(botao(pendenteInfo, 'Conferir docs'), undefined, 'Conferir docs só na ficha (16/12/2026)');
 });
 
 test('conferência exige pareceres completos, bloqueia Drone sem SISANT e remove o destaque ao avançar', t => {

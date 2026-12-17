@@ -1,0 +1,20 @@
+/* Advogados · só o ajuste de layout que o kit ainda não cobre. Cores, raios e fontes vêm dos tokens do kit. */
+
+/* Especialidades: as opções da grade estavam muito coladas verticalmente. */
+.adv-espacar .checks {
+  row-gap: 18px;
+}
+
+/* O kit fixa as colunas em style inline; no celular a grade precisa colapsar para não colidir. */
+@media (max-width: 900px) {
+  .adv-espacar .checks {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 560px) {
+  .adv-espacar .checks {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Na tela estreita a lista de documentos já empilha os botões por conta do kit (.fot-doc-item). */

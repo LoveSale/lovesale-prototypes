@@ -165,6 +165,19 @@
       ]
     }
   ];
+  // Termos com "· VER TERMO" (16/12/2026): registrados no kit e catalogados no Controle de Termos.
+  // O texto vem de contrato.js (CorrespondentesTermos), carregado pela tela do cadastro.
+  const TITULOS_TERMOS = {
+    lgpd: 'Termo de Uso de Dados (LGPD)',
+    banco: 'Termo de Uso dos Dados Bancários e Pix',
+    credito: 'Autorização de consulta de crédito'
+  };
+  Object.entries(TITULOS_TERMOS).forEach(([chave, titulo]) =>
+    LS.termos.registrar('correspondentes', chave, {
+      titulo,
+      texto: () => window.CorrespondentesTermos?.termos?.[chave]?.({}) || ''
+    })
+  );
   // Aceites exigidos no resumo antes de ENVIAR CADASTRO (LGPD + os três já marcados nas etapas 3 e 4).
   const aceitesEnvio = [
     f('aceite_lgpd', 'Li e aceito o Termo de Uso de Dados (LGPD)', 'aceite', { span: 3, termo: 'lgpd' }),

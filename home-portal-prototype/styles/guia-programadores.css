@@ -1,0 +1,439 @@
+/* Love Sale · Design Kit · Diagramação dos guias para programadores (Guia 01, Guia 02 e Guia 03).
+   Usa apenas tokens --ls-* e peças do kit; textos, tabelas, checklists, códigos e imagens dos PDFs. */
+.guia-programadores {
+  max-width: 1080px;
+  padding-bottom: 72px;
+}
+
+.guia-programadores .card {
+  min-width: 0;
+  border: 1px solid var(--ls-borda);
+  box-shadow: var(--ls-sombra-p);
+}
+
+.guia-programadores .guia-hero {
+  border-top: 4px solid var(--ls-azul);
+}
+
+.guia-programadores .guia-caminho {
+  margin: 4px 0 10px;
+  color: var(--ls-vermelho-texto);
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-forte);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.guia-programadores .guia-titulo {
+  margin: 0 0 10px;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-display-p);
+  line-height: 1.15;
+}
+
+.guia-programadores .guia-vermelho {
+  color: var(--ls-vermelho);
+}
+
+.guia-programadores .guia-sub {
+  margin: 0;
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-subtitulo);
+  line-height: 1.55;
+}
+
+.guia-programadores .guia-bloco {
+  scroll-margin-top: calc(var(--ls-topo-altura) + 96px);
+}
+
+.guia-programadores .guia-bloco h2 {
+  margin: 0 0 10px;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-titulo-g);
+  line-height: 1.25;
+}
+
+.guia-programadores .guia-bloco h2 .guia-num {
+  color: var(--ls-vermelho);
+}
+
+.guia-programadores .guia-bloco h3 {
+  margin: 0 0 8px;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-media);
+}
+
+.guia-programadores .guia-intro {
+  margin: 0 0 14px;
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-media);
+  line-height: 1.6;
+}
+
+.guia-programadores .guia-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.guia-programadores .guia-lista li {
+  position: relative;
+  padding-left: 18px;
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.55;
+}
+
+.guia-programadores .guia-lista li::before {
+  content: "";
+  position: absolute;
+  top: 0.6em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ls-raio-circulo);
+  background: var(--ls-vermelho);
+}
+
+.guia-programadores .guia-passos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding-left: 22px;
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.55;
+}
+
+.guia-programadores .guia-passos li::marker {
+  color: var(--ls-vermelho);
+  font-weight: var(--ls-peso-forte);
+}
+
+.guia-programadores code {
+  padding: 1px 5px;
+  border-radius: var(--ls-raio-pp);
+  background: var(--ls-fundo);
+  color: var(--ls-azul);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+.guia-programadores .guia-codigo {
+  max-width: 100%;
+  margin: 10px 0 14px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-inline-start: 3px solid var(--ls-azul);
+  border-radius: var(--ls-raio);
+  background: var(--ls-fundo);
+  color: var(--ls-texto-forte);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: var(--ls-fonte-pequena);
+  line-height: 1.65;
+  white-space: pre;
+}
+
+.guia-programadores .guia-codigo code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+
+.guia-programadores .guia-caixa {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio-m);
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.55;
+}
+
+.guia-programadores .guia-caixa p {
+  margin: 0;
+}
+
+.guia-programadores .guia-caixa p + p,
+.guia-programadores .guia-caixa p + ol,
+.guia-programadores .guia-caixa ol + p {
+  margin-top: 8px;
+}
+
+.guia-programadores .guia-caixa h3 {
+  margin: 0 0 8px;
+  color: inherit;
+  font-size: var(--ls-fonte-media);
+}
+
+.guia-programadores .guia-caixa ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+
+.guia-programadores .guia-caixa-amarela {
+  background: var(--ls-amarelo-claro);
+  border-color: var(--ls-amarelo);
+  color: var(--ls-amarelo-texto);
+}
+
+.guia-programadores .guia-caixa-vermelha {
+  background: var(--ls-apoio-vermelho-fundo-1);
+  border-color: var(--ls-vermelho);
+}
+
+.guia-programadores .guia-caixa-vermelha h3 {
+  color: var(--ls-vermelho-texto);
+}
+
+.guia-programadores .guia-caixa-azul {
+  background: var(--ls-azul-claro);
+  border-color: var(--ls-azul-borda);
+}
+
+.guia-programadores .guia-caixa-verde {
+  background: var(--ls-apoio-verde-fundo-1);
+  border-color: var(--ls-apoio-verde-claro-1);
+}
+
+.guia-programadores .guia-dica {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-inline-start: 3px solid var(--ls-amarelo-escuro);
+  border-radius: var(--ls-raio);
+  background: var(--ls-amarelo-claro);
+  color: var(--ls-amarelo-texto);
+  font-size: var(--ls-fonte-pequena);
+  line-height: 1.55;
+}
+
+.guia-programadores .guia-nota {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-inline-start: 3px solid var(--ls-azul);
+  border-radius: var(--ls-raio);
+  background: var(--ls-azul-claro);
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-compacta);
+  line-height: 1.55;
+}
+
+.guia-programadores .guia-nota-vermelha {
+  border-inline-start-color: var(--ls-vermelho);
+  background: var(--ls-apoio-vermelho-fundo-1);
+}
+
+.guia-programadores .guia-grid-2,
+.guia-programadores .guia-grid-3 {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  margin: 14px 0;
+}
+
+.guia-programadores .guia-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.guia-programadores .guia-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.guia-programadores .guia-grid-2 > *,
+.guia-programadores .guia-grid-3 > * {
+  min-width: 0;
+}
+
+.guia-programadores .guia-mini {
+  padding: 14px 16px;
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio-m);
+  background: var(--ls-fundo-2);
+  box-shadow: var(--ls-sombra-p);
+}
+
+.guia-programadores .guia-mini h3 {
+  margin: 0 0 6px;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-media);
+}
+
+.guia-programadores .guia-mini p {
+  margin: 0;
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-compacta);
+  line-height: 1.55;
+}
+
+.guia-programadores .guia-coluna {
+  padding: 14px 16px;
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio-m);
+  background: var(--ls-fundo-2);
+}
+
+.guia-programadores .guia-coluna > h3 {
+  margin: 0 0 10px;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-media);
+}
+
+.guia-programadores .guia-figura {
+  min-width: 0;
+  margin: 14px 0;
+}
+
+.guia-programadores .guia-figura img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ls-borda-2);
+  border-radius: var(--ls-raio-m);
+  background: var(--ls-branco);
+  box-shadow: var(--ls-sombra-p);
+}
+
+.guia-programadores .guia-figura figcaption {
+  margin-top: 8px;
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-compacta);
+  line-height: 1.5;
+}
+
+.guia-programadores .guia-figura figcaption strong {
+  color: var(--ls-texto-forte);
+}
+
+.guia-programadores .guia-figuras-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin: 14px 0;
+}
+
+.guia-programadores .guia-figuras-2 .guia-figura {
+  margin: 0;
+}
+
+.guia-programadores .guia-tabela {
+  width: 100%;
+  margin: 12px 0 16px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--ls-borda-2);
+  border-radius: var(--ls-raio-nav);
+  background: var(--ls-branco);
+  font-size: var(--ls-fonte-compacta);
+}
+
+.guia-programadores .guia-tabela th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ls-borda-2);
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul-escuro);
+  text-align: left;
+  font-weight: var(--ls-peso-forte);
+}
+
+.guia-programadores .guia-tabela td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ls-borda);
+  color: var(--ls-texto-2);
+  vertical-align: top;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.guia-programadores .guia-tabela td:first-child {
+  width: 38%;
+  color: var(--ls-texto-forte);
+  font-weight: var(--ls-peso-forte);
+}
+
+.guia-programadores .guia-tabela-rotas td:first-child {
+  width: 44%;
+}
+
+.guia-programadores .guia-tabela tr:last-child td {
+  border-bottom: 0;
+}
+
+.guia-programadores .guia-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guia-programadores .guia-checklist li {
+  margin: 0;
+}
+
+.guia-programadores .guia-checklist .ck {
+  padding: 4px 6px;
+  border-radius: var(--ls-raio-p);
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.5;
+}
+
+.guia-programadores .guia-checklist .ck:hover,
+.guia-programadores .guia-checklist .ck:focus-within {
+  background: var(--ls-fundo);
+}
+
+.guia-programadores .guia-checklist .ck input {
+  margin-top: 2px;
+}
+
+.guia-programadores .guia-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.guia-programadores .guia-acoes .btn {
+  min-height: 44px;
+  height: auto;
+  padding-block: 8px;
+}
+
+@media (max-width: 900px) {
+  .guia-programadores .guia-grid-2,
+  .guia-programadores .guia-grid-3,
+  .guia-programadores .guia-figuras-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .guia-programadores .guia-tabela td:first-child,
+  .guia-programadores .guia-tabela-rotas td:first-child {
+    width: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .guia-programadores {
+    padding-inline: 14px;
+  }
+
+  .guia-programadores .card {
+    padding-inline: 16px;
+  }
+
+  .guia-programadores .guia-titulo {
+    font-size: var(--ls-fonte-pagina);
+  }
+}

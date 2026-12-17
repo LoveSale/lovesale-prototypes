@@ -98,8 +98,8 @@
       { ico: '✅', txt: 'Aprovar', act: 'aprovar', motivo: aprovarPode ? '' : aprovarMotivo, feito: aposAprovar },
       { ico: '👥', txt: 'Liderança', act: st === 'escolher_lider' ? 'escolher-lider' : 'lideranca',
         motivo: liderPode ? '' : liderMotivo, feito: !!r.vinculo },
-      { ico: '📑', txt: 'Conferir docs', act: 'conferir',
-        motivo: docs.length ? '' : 'O corretor ainda não enviou documentos para conferência.', feito: docsOk },
+      // Conferir docs só na ficha (16/12/2026): sem bloqueio, leva à seção de documentos.
+      ...(naFicha ? [{ ico: '📑', txt: 'Conferir docs', act: 'conferir', motivo: '', feito: docsOk }] : []),
       { ico: '🔓', txt: 'Liberar', act: 'liberar', motivo: liberarPode ? '' : liberarMotivo, feito: liberarFeito },
       { ico: '⚠️', txt: 'Pedir ajuste', act: 'falta', motivo: faltaPode ? '' : faltaMotivo, feito: st === 'falta' },
       { ico: negativo.ico, txt: negativo.txt, act: negativo.act,
@@ -232,8 +232,9 @@
     const e = E(), sel = filtroCrt(rota), todos = API.lista();
     const contadas = FILTROS_CRT.map(f => ({ ...f, on: f.v === sel.v,
       n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length }));
-    const itens = todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
-      passaFiltros(r) && buscaOk(r, e.busca));
+    // Agrupado por status, na ordem do fluxo, e FIFO dentro do status (16/12/2026).
+    const itens = ADM.ordenarCadastros(todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
+      passaFiltros(r) && buscaOk(r, e.busca)), { grupo: r => API.grupoCadastro(r), status: Object.values(D.ST) });
     e.pag = e.pag || {};
     const total = Math.ceil(itens.length / 20);
     const pagina = Math.min(e.pag[rota || 'corretores'] || 1, Math.max(1, total));

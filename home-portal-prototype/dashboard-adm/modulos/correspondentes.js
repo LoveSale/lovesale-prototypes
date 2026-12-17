@@ -77,7 +77,8 @@
       '<div class="cor-acoes">' +
       (naFicha ? '' : b('📂', 'Abrir', 'abrir', '', false, { prim: true })) +
       b('💬', 'Zap', 'zap', r.d.telefone ? '' : 'WhatsApp não cadastrado.') +
-      b('📑', 'Conferir docs', 'conferir', '', feito.conferir) +
+      // Conferir docs só na ficha (16/12/2026), levando à seção de documentos.
+      (naFicha ? b('📑', 'Conferir docs', 'conferir', '', feito.conferir) : '') +
       b('📤', 'Comprov.', 'enviar-comprov', podeEnviar ? '' : motivoEnviar, feito.enviar) +
       b('✅', 'Verificar', 'verificar', podeVerificar ? '' : motivoVerificar, feito.verificar) +
       b('⚠️', 'Pedir ajuste', 'falta', podeAjuste ? '' : motivoAjuste, feito.ajuste) +
@@ -293,7 +294,10 @@
       on: f.v === sel.v,
       n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length
     }));
-    const linhas = filtrar(todos.filter(r => sel.v === 'todos' || API.grupoCadastro(r) === sel.v)).map(r => {
+    const ordenados = ADM.ordenarCadastros(todos.filter(r => sel.v === 'todos' || API.grupoCadastro(r) === sel.v), {
+      grupo: r => API.grupoCadastro(r)
+    });
+    const linhas = filtrar(ordenados).map(r => {
       const d = r.d;
       const nova = r.status === 'concluido' && r.hist.length === 1;
       return (
@@ -841,7 +845,7 @@
   });
   LS.acao('cor-conferir', el => {
     const r = reg(el.dataset.id);
-    const ir = () => document.querySelector('.cor-docs-conferencia')?.scrollIntoView({ block: 'start' });
+    const ir = () => document.querySelector('.cor-docs-conferencia')?.scrollIntoView?.({ block: 'start' });
     if (LS.rota() === MOD.codigo + '/ficha/' + r.id) {
       ir();
       return;

@@ -170,10 +170,15 @@ window.InvestidoresDados = (() => {
   ];
   // Índice da etapa opcional (bancários) e decisão tomada no Cód. 2: 'pular' | 'preencher'.
   const OPCIONAL = etapas.length - 1;
+  LS.termos.registrar('investidores', 'lgpd', {
+    titulo: 'Termo de tratamento dos dados pessoais (LGPD)',
+    texto: () => window.InvestidoresTermo?.html?.({}) || ''
+  });
   const aceites = [
     F('aceite_lgpd', 'Li e concordo com o tratamento dos meus dados pessoais pela Rede Love Sale.', 'aceite', {
       span: 3,
-      html: 'Li e concordo <button type="button" class="link" data-act="ler-termo">com o tratamento dos meus dados pessoais pela Rede Love Sale.</button>'
+      // Padrão "· VER TERMO" (16/12/2026); o texto (termo.js) é catalogado no Controle de Termos pelo kit.
+      html: LS.termos.rotulo('Li e concordo com o tratamento dos meus dados pessoais pela Rede Love Sale', 'investidores', 'lgpd', { act: 'ler-termo' })
     }),
     F('autorizou_consulta', 'Autorizo o envio do meu nome e CPF ao correspondente bancário para análise de crédito.', 'aceite', {
       req: false,

@@ -90,12 +90,14 @@ test('abre o grid único com ações fixas e conferência de docs na ficha', t =
   const tr = [...w.document.querySelectorAll('table.gadv tbody tr')]
     .find(x => x.querySelector('.cod')?.textContent.trim() === 'COR-0004');
   const botoes = [...tr.querySelectorAll('.gb')].map(b => b.lastChild.textContent.trim());
-  assert.deepEqual(botoes, ['Abrir', 'Zap', 'Conferir docs', 'Comprov.', 'Verificar', 'Pedir ajuste', 'Desativar', 'Histórico']);
+  // Conferir docs saiu do grid (16/12/2026): fica só na ficha.
+  assert.deepEqual(botoes, ['Abrir', 'Zap', 'Comprov.', 'Verificar', 'Pedir ajuste', 'Desativar', 'Histórico']);
   assert.equal(tr.querySelectorAll('.gb.proxima').length, 0, 'sem pulso');
   assert.ok(tr.querySelector('.cor-bancos')?.children.length >= 2, 'bancos empilhados um por linha');
   assert.ok(tr.querySelector('.cor-atuacao')?.children.length >= 2, 'atuação em linhas alinhadas');
   assert.equal(tr.querySelectorAll('.gb.off').length, 0, 'sem cinza');
-  tr.querySelector('[data-act="cor-conferir"]').click();
+  assert.equal(tr.querySelector('[data-act="cor-conferir"]'), null, 'Conferir docs só na ficha (16/12/2026)');
+  tr.querySelector('[data-act="cor-abrir"]').click();
   assert.match(w.LS.rota(), /correspondentes\/ficha\/COR-0004/);
   w.LS.render();
   assert.ok(w.document.querySelector('.cor-docs-conferencia'));

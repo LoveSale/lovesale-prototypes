@@ -142,7 +142,7 @@ test('advogados · ajuste do básico mostra só a etapa 1 e mantém o perfil blo
   await conferirResumo(p);
   await corrigirEtapa(p, 0, () => p.digitar('oab_numero', '201789'));
   await enviar(p);
-  assert.equal(p.r().status, antes.status);
+  assert.equal(p.r().status, p.w.AdvogadosDados.ST.APROV, 'o básico corrigido segue direto para o perfil');
   assert.equal(p.r().falta, '');
   assert.equal(p.r().d.oab_numero, '201789');
 });

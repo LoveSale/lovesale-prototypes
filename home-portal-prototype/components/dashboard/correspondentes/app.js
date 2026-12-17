@@ -338,7 +338,8 @@
         C.html(
           {
             ...f,
-            html: esc(f.l) + (f.termo ? ' · <button type="button" class="link" data-act="ver-termo" data-v="' + f.termo + '">ler o termo</button>' : '')
+            // Padrão "· VER TERMO" (16/12/2026): o link fica só em VER TERMO.
+            html: f.termo ? LS.termos.rotulo(f.l, 'correspondentes', f.termo, { act: 'ver-termo', v: f.termo }) : esc(f.l)
           },
           R.d,
           R.errosAceite || {}

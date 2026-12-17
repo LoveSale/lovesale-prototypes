@@ -449,7 +449,7 @@ async function main() {
   assert.equal(inv8.querySelectorAll('.gb.proxima').length, 0, 'sem pulso');
   assert.equal(inv8.querySelectorAll('.gb.off').length, 0, 'sem cinza');
   assert.match(btnInv(inv8, 'Atender').dataset.motivo, /atendimento está com/);
-  assert.ok(btnInv(linhaInv('INV-0006'), 'Atender').classList.contains('feito'), 'atendimento feito em azul médio');
+  assert.ok(!btnInv(linhaInv('INV-0006'), 'Atender').classList.contains('feito'), 'azul suave só depois do clique do gestor');
   igual(botoesInv(linhaInv('INV-0007')), ['Abrir', 'Zap', 'Ver bancários', 'Atender', 'Realocar', 'Reabrir', 'Histórico']);
   btnInv(inv8, 'Ver bancários').click();
   await tick();

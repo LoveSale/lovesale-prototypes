@@ -374,9 +374,14 @@ window.LideresDados = (() => {
       'Posso pedir a correção ou a exclusão dos meus dados pelo e-mail de suporte da Love Sale.'
     ]
   };
+  // Termo com "· VER TERMO" (16/12/2026): registrado no kit e catalogado no Controle de Termos.
+  LS.termos.registrar('lideres', 'dados', {
+    titulo: TERMO.titulo,
+    texto: () => TERMO.titulo + '\n\n' + TERMO.itens.map((x, i) => i + 1 + '. ' + x).join('\n')
+  });
   const aceite = F('aceite_termo', 'Li e aceito o termo de uso das minhas informações somente pela Rede Love Sale.', 'aceite', {
     span: 3,
-    html: 'Li e aceito o <button type="button" class="link" data-act="lid-termo">termo de uso das minhas informações somente pela Rede Love Sale.</button>'
+    html: LS.termos.rotulo('Li e aceito o termo de uso das minhas informações somente pela Rede Love Sale', 'lideres', 'dados', { act: 'lid-termo' })
   });
 
   // ---------- status do grid (tabela status_lideres) ----------

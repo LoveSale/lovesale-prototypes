@@ -401,7 +401,8 @@ async function main() {
   assert.ok(linhas().length >= 2);
   linhas().forEach(tr => {
     assert.equal(tr.cells.length, 7, 'A grade tem sete colunas (Código+Nome juntos)');
-    assert.equal(tr.querySelectorAll('.gb').length, 13, 'A linha mantém as ações fixas');
+    // Conferir docs saiu do grid (16/12/2026): fica só na ficha.
+    assert.equal(tr.querySelectorAll('.gb').length, 12, 'A linha mantém as ações fixas');
     assert.equal(tr.querySelectorAll('.gb.proxima').length, 0, 'sem pulso amarelo');
     assert.ok(tr.querySelector('.gb .ls-icone-zap'), 'Zap usa o ícone do kit, inclusive quando bloqueado');
   });
@@ -443,7 +444,7 @@ async function main() {
   assert.equal(a.document.querySelectorAll('#modal [data-act="chip"][data-f="cr_vinculo"]').length, 3);
   a.LS.fecharModal();
   assert.match(linha('CRT-0020').cells[4].textContent, /Perfil \d+%/);
-  assert.equal(linha('CRT-0020').querySelectorAll('.gb').length, 13, 'Ações fixas no perfil');
+  assert.equal(linha('CRT-0020').querySelectorAll('.gb').length, 12, 'Ações fixas no perfil (Conferir docs só na ficha)');
   assert.equal(linha('CRT-0020').querySelectorAll('.gb.proxima').length, 0, 'Sem pulso no perfil');
   assert.ok(linhas().some(tr => tr.textContent.includes('CRT-0026')), 'Ajuste de perfil permanece no grid único');
   // Conferir docs abre a ficha na seção de documentos, um item por linha.
@@ -453,7 +454,8 @@ async function main() {
     x.docsPor = '';
     x.docsEm = '';
   });
-  a.LS.ir('corretores/pendentes');
+  // Conferir docs saiu do grid (16/12/2026): o botão fica na ficha do corretor.
+  a.LS.ir('corretores/ficha/CRT-0026');
   await tick();
   const conferirDocs = a.document.querySelector('[data-act="cr-conferir"][data-id="CRT-0026"]');
   assert.ok(conferirDocs, 'Conferir docs disponível quando há documentos');

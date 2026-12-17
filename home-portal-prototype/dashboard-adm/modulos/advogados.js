@@ -38,6 +38,8 @@
 
   const ABAS = { pendentes: D.ABAS_PEND, cadastrados: D.ABAS_CAD, recusados: D.ABAS_REC };
   const abaDe = r => ABAS[API.grupoCadastro(r)].find(a => a.st.includes(r.status))?.v || 'c4';
+  // Na grade, "Contrato enviado" tem aba própria; nos resumos da ADM continua contando como pendente.
+  const grupoGrade = r => (r.status === ST.CONTRATO ? 'contrato' : API.grupoCadastro(r));
   const motivoStatus = r => r.falta || r.motivo || (A.oabIrregular(r) && r.status === ST.OK ? 'Situação no CNA: ' + r.oab.sit : '');
   const travaStatus = r => 'Travado · ' + (r.status === ST.COMPLETO ? 'reenviar documento' : 'corrigir básico/OAB');
   const estado = (r, clicavel = false) => {
@@ -66,11 +68,13 @@
       case ST.OK:
         return 'Conferir OAB';
       case ST.APROV:
-        return 'Preenchendo perfil';
+        return 'Preenchendo';
       case ST.COMPLETO:
         return 'Conferir documentos';
+      case ST.CONTRATO:
+        return 'Contrato enviado';
       case ST.ATIVO:
-        return 'Ativo no Diretório';
+        return 'Ativo';
       case ST.RENOV:
         return 'Renovação';
       default:
@@ -80,6 +84,7 @@
   const detalheEtapa = r => {
     if (r.status === ST.RENOV) return 'vence ' + (r.venc || '—') + (r.media ? ' · média ' + r.media : '');
     if (r.status === ST.ATIVO) return 'vence ' + (r.venc || '—');
+    if (r.status === ST.CONTRATO) return 'aguardando assinatura';
     if ([ST.REC, ST.NAOREN].includes(r.status)) return 'motivo registrado na ficha';
     if (r.status === ST.COMPLETO) {
       const ds = A.docsEnviados(r),
@@ -95,27 +100,36 @@
     if ([ST.REC, ST.NAOREN].includes(r.status)) return 'Cadastro recusado ou encerrado não tem contrato ativo ' + 'para renovar. Reabra o cadastro primeiro.';
     return 'Este advogado ainda não é parceiro ativo da rede: está no cadastro básico e não pode renovar contrato agora.';
   };
+  const motivoContrato = r => {
+    if ([ST.ATIVO, ST.RENOV].includes(r.status))
+      return r.contrato
+        ? 'O contrato deste advogado já foi gerado e a assinatura foi registrada.'
+        : 'Este advogado já é parceiro ativo no Diretório Jurídico: não há contrato novo para gerar agora.';
+    if ([ST.REC, ST.NAOREN].includes(r.status)) return 'Cadastro recusado ou encerrado: reabra o cadastro antes de gerar um contrato.';
+    if (r.falta) return 'Aguarde o advogado concluir o ajuste solicitado.';
+    if (r.status !== ST.COMPLETO) return 'O contrato é gerado depois que o advogado completar as oito etapas do perfil.';
+    if (!A.oabOk(r)) return 'Registre a consulta regular da OAB antes de gerar o contrato.';
+    return 'Confira e aprove todos os documentos antes de gerar o contrato.';
+  };
   const negativo = r =>
     r.status === ST.RENOV
       ? { ico: '⛔', txt: 'Encerrar', act: 'naorenovar' }
       : r.status === ST.ATIVO
         ? { ico: '🚫', txt: 'Inativar', act: 'inativar' }
         : { ico: '⛔', txt: 'Recusar', act: 'recusar' };
-  function fluxo(r) {
+  function fluxo(r, naFicha = false) {
     const st = r.status,
       completo = API.perfilCompleto(r),
       docsOk = A.documentosOk(r);
-    const confirmado = [ST.ATIVO, ST.RENOV, ST.NAOREN].includes(st);
-    const oabPermitir = (basico(r) && !r.falta) || (!basico(r) && !!r.oab);
-    const temDocs = A.docsEnviados(r).length > 0;
-    const podeConferir = [ST.COMPLETO, ST.ATIVO, ST.RENOV, ST.REC, ST.NAOREN].includes(st);
+    const confirmado = [ST.CONTRATO, ST.ATIVO, ST.RENOV, ST.NAOREN].includes(st);
+    const oabPermitir = !!r.oab || A.podeConsultarOAB(r);
+    const podeAjustar = !r.falta && (basico(r) || st === ST.APROV);
+    const podeContrato = (st === ST.COMPLETO && !r.falta && A.oabOk(r) && docsOk) || (st === ST.CONTRATO && !!r.contrato);
     const feito = {
       oab: !!r.oab,
-      aprovar: !!r.aprovado,
       conferir: docsOk || confirmado || (st === ST.COMPLETO && !!r.falta),
-      liberar: confirmado,
       renovar: (r.hist || []).some(h => /parceria renovada/i.test(h[1] || '')),
-      falta: !!r.falta && basico(r),
+      falta: !!r.falta && (basico(r) || st === ST.APROV),
       negativo: [ST.REC, ST.NAOREN].includes(st),
       reabrir: (r.hist || []).some(h => /reaberto para nova análise/i.test(h[1] || ''))
     };
@@ -127,48 +141,24 @@
         'Consultar OAB',
         'oab',
         oabPermitir,
-        r.falta ? 'Aguarde o reenvio do cadastro corrigido antes de consultar a OAB.' : 'Nenhuma consulta de OAB registrada para este cadastro.',
+        r.falta
+          ? 'Aguarde o reenvio do cadastro corrigido antes de consultar a OAB.'
+          : 'A consulta da OAB fica disponível enquanto o cadastro está em análise.',
         feito.oab
       ),
-      item(
-        '✅',
-        'Aprovar básico',
-        'aprovar',
-        !A.bloqueioAprovar(r),
-        A.bloqueioAprovar(r),
-        feito.aprovar
-      ),
-      item(
-        '📑',
-        'Conferir docs',
-        'conferir',
-        temDocs && podeConferir,
-        !temDocs
-          ? 'O advogado ainda não enviou documentos para conferência.'
-          : 'A conferência de documentos fica disponível depois que o advogado concluir as oito etapas do perfil.',
-        feito.conferir
-      ),
-      item(
-        '✅',
-        'Liberar',
-        'liberar',
-        st === ST.COMPLETO && !r.falta && docsOk,
-        r.falta
-          ? 'Aguarde o reenvio dos documentos apontados.'
-          : st !== ST.COMPLETO
-            ? 'A liberação só fica disponível depois que o perfil estiver completo ' + 'e os documentos conferidos.'
-            : 'Confira e aprove todos os documentos antes de liberar na rede.',
-        feito.liberar
-      ),
+      // Conferir docs só na ficha (16/12/2026): sem bloqueio, leva à seção de documentos.
+      ...(naFicha ? [item('📑', 'Conferir docs', 'conferir', true, '', feito.conferir)] : []),
+      // Gerar contrato (no lugar de Liberar): leva ao campo de 10 linhas da ficha.
+      item('✍️', 'Gerar contrato', 'gerar-contrato', podeContrato, motivoContrato(r), !!r.contrato),
       item('🔁', 'Renovar', 'renovar', st === ST.RENOV && !r.falta && completo, motivoRenovar(r), feito.renovar),
       item(
         '⚠️',
         'Pedir ajuste',
         'falta',
-        basico(r) && !r.falta,
+        podeAjustar,
         r.falta
           ? 'Já existe um pedido de ajuste aguardando o advogado.'
-          : 'O pedido de ajuste do cadastro básico só se aplica antes da aprovação. Para documentos, use Conferir docs.',
+          : 'O pedido de ajuste do cadastro básico só se aplica enquanto o advogado preenche o perfil. Para documentos, use Conferir docs.',
         feito.falta
       ),
       item(
@@ -190,7 +180,7 @@
       '<div class="adv-acoes">' +
       abrir +
       zap +
-      fluxo(r)
+      fluxo(r, naFicha)
         .map(a =>
           botao(a.ico, a.txt, a.act, {
             motivo: a.motivo,
@@ -207,15 +197,16 @@
   const FILTROS = [
     { v: 'todos', txt: 'Todos' },
     { v: 'pendentes', txt: 'Pendentes' },
+    { v: 'contrato', txt: 'Contrato enviado' },
     { v: 'cadastrados', txt: 'Cadastrados' },
     { v: 'recusados', txt: 'Recusados' }
   ];
   // Atalhos por estação continuam abrindo a grade única, já filtrada pelo grupo certo.
-  const GRUPO_DA_ESTACAO = { g1: 'pendentes', g2: 'pendentes', c1: 'pendentes', g3: 'pendentes', c3: 'pendentes', c2: 'cadastrados', c4: 'recusados' };
+  const GRUPO_DA_ESTACAO = { g1: 'pendentes', g2: 'pendentes', c1: 'pendentes', g3: 'pendentes', g4: 'contrato', c3: 'pendentes', c2: 'cadastrados', c4: 'recusados' };
   function filtroDaRota(rota) {
     const chave = rota || 'advogados';
     const salvo = GRUPO_DA_ESTACAO[E().aba[chave]] || E().aba[chave];
-    const inicial = ['pendentes', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos';
+    const inicial = ['pendentes', 'contrato', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos';
     return FILTROS.find(f => f.v === (salvo || inicial)) || FILTROS[0];
   }
   function grade(rota) {
@@ -224,20 +215,29 @@
     const contadas = FILTROS.map(f => ({
       ...f,
       on: f.v === sel.v,
-      n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length
+      n: f.v === 'todos' ? todos.length : todos.filter(r => grupoGrade(r) === f.v).length
     }));
-    const linhas = filtrar(todos.filter(r => sel.v === 'todos' || API.grupoCadastro(r) === sel.v)).map(r => {
+    const doFiltro = ADM.ordenarCadastros(todos.filter(r => sel.v === 'todos' || grupoGrade(r) === sel.v), {
+      grupo: grupoGrade,
+      status: Object.values(ST)
+    });
+    const linhas = filtrar(doFiltro).map(r => {
       const historico = esc((r.hist.at(-1) || []).join(' · '));
-      const cna = r.oab?.sit
-        ? 'CNA <button type="button" class="link" data-act="adv-abrir-oab" data-id="' + esc(r.id) + '">' + esc(r.oab.sit) + '</button>'
-        : 'CNA a consultar';
-      const oab = cel(esc(r.d.oab_numero), 'OAB/' + esc(r.d.oab_uf) + ' · ' + cna);
+      // Situação da OAB em linha própria, abaixo de "OAB/UF · CNA".
+      const situacao = r.oab?.sit
+        ? '<button type="button" class="link" data-act="adv-abrir-oab" data-id="' + esc(r.id) + '">' + esc(r.oab.sit) + '</button>'
+        : 'a consultar';
+      const oab =
+        '<td><b>' + esc(r.d.oab_numero) + '</b><small>OAB/' + esc(r.d.oab_uf) + ' · CNA</small><small>' + situacao + '</small></td>';
+      // "Indicado por" ainda não tem módulo: pill de em construção.
+      const indicado = '<td>' + UI.selo('Em construção', 'cinza') + '</td>';
       return (
         '<tr class="' +
         (r.status === ST.NOVO && r.novo ? 'nova' : '') +
         '">' +
         cel('<span class="cod">' + r.id + '</span>') +
         cel('<span class="nm">' + esc(r.d.nome) + '</span>', esc((r.d.cidade || '') + '/' + (r.d.estado || 'SP'))) +
+        indicado +
         cel(esc(etapaFluxo(r)), esc(detalheEtapa(r))) +
         oab +
         '<td title="' +
@@ -254,12 +254,14 @@
       [{ txt: 'Todos os advogados' }],
       ADM.grade({
         titulo: 'Advogados',
-        desc: 'Pendentes, ativos, renovações e encerrados no mesmo grid. Filtre por grupo ou busque pelo nome, código ou OAB.',
+        desc: '',
+        dica: '',
+        buscaAbaixo: true,
         busca: E().busca,
         buscaPh: 'Buscar por nome, código ou OAB',
         abas: contadas,
         gpadT: 'ADVOGADOS · ' + (sel.v === 'todos' ? 'TODOS' : sel.txt.toUpperCase()) + ' (ADM)',
-        colunas: ['Advogado', 'Nome', 'Etapa do fluxo', 'OAB · CNA', 'Status', 'Ações'],
+        colunas: ['ID', 'Nome', 'Indicado por', 'Etapa do fluxo', 'OAB', 'Status', 'Ações'],
         linhas
       }),
       rota ? { act: 'ir', v: MOD.codigo } : { act: 'ir', v: '' }
@@ -305,7 +307,54 @@
       LS.render();
       return;
     }
-    sucesso(m, m ? 'Ajuste enviado ao advogado (LS-0119).' : 'Documentos corretos. A ação Liberar está disponível.', m ? r.id : '');
+    sucesso(m, m ? 'Ajuste enviado ao advogado (LS-0119).' : 'Documentos corretos. Escreva o contrato no fim da ficha.', m ? r.id : '');
+  }
+  // Contrato de parceria (até 10 linhas): a ADM escreve depois da OAB regular e dos documentos corretos.
+  // O texto fica no cadastro do advogado; o envio ao módulo Contratos de Assinatura Digital aguarda a decisão do
+  // gestor (17/12/2026). Gerado, o contrato fica só para leitura e a ADM registra a assinatura aqui.
+  function blocoContrato(r) {
+    if (r.contrato) {
+      const assinado = r.status !== ST.CONTRATO;
+      return (
+        '<div class="fc-sec adv-contrato" id="adv_contrato_bloco_' +
+        esc(r.id) +
+        '"><h4>Contrato de parceria</h4>' +
+        '<p class="adv-contrato-sit">Gerado em ' +
+        esc(r.contrato.em || '—') +
+        ' por ' +
+        esc(r.contrato.por || 'ADM') +
+        ' · ' +
+        UI.selo(assinado ? 'ASSINADO' : 'AGUARDANDO ASSINATURA', assinado ? 'verde' : 'amarelo') +
+        '</p><div class="adv-contrato-texto">' +
+        esc(r.contrato.texto) +
+        '</div>' +
+        (assinado
+          ? ''
+          : '<button type="button" class="btn verde" data-act="adv-contrato-assinar" data-id="' + esc(r.id) + '">Registrar assinatura</button>') +
+        '</div>'
+      );
+    }
+    const pronto = r.status === ST.COMPLETO && !r.falta && A.oabOk(r) && A.documentosOk(r);
+    if (!pronto) return '';
+    return (
+      '<div class="fc-sec adv-contrato"><h4>Contrato de parceria</h4>' +
+      '<label class="campo"><div class="rot">Texto do contrato (até ' +
+      API.linhasContrato +
+      ' linhas) <span class="ast">*</span></div>' +
+      '<textarea id="adv_contrato_' +
+      esc(r.id) +
+      '" class="inp" rows="' +
+      API.linhasContrato +
+      '" maxlength="' +
+      API.limiteContrato +
+      '" placeholder="Escreva aqui o contrato de parceria do advogado..."></textarea></label>' +
+      '<div class="erro" id="adv_contrato_erro_' +
+      esc(r.id) +
+      '" hidden></div>' +
+      '<button type="button" class="btn azul" data-act="adv-contrato-gerar" data-id="' +
+      esc(r.id) +
+      '">Gerar contrato</button></div>'
+    );
   }
   function ficha(r) {
     const d = r.d,
@@ -356,16 +405,17 @@
       return {
         titulo: e.titulo,
         tag: bloq ? ADM.tag('Liberada depois da aprovação', '') : ok ? ADM.tag('Completa ✓') : ADM.tag('Falta preencher', 'erro'),
-        restrito: bloq ? 'O advogado preenche esta etapa depois que a ADM aprovar o cadastro básico.' : '',
+        restrito: bloq ? 'O advogado preenche esta etapa ao concluir o cadastro básico.' : '',
         extra:
-          ultima && conferindo
+          (ultima ? blocoContrato(r) : '') +
+          (ultima && conferindo
             ? '<div class="fc-sec"><div class="aviso">Confira um documento por linha e use <b>Confirmar</b> ou <b>Recusar</b>.' +
               ' Já revisados: <b>' +
               revisados +
               ' de ' +
               docs.length +
-              '</b>. A liberação fica disponível quando todos estiverem corretos.</div></div>'
-            : '',
+              '</b>. Com todos corretos, escreva o contrato logo abaixo.</div></div>'
+            : ''),
         secoes: e.secoes.map(s => ({
           t: s.titulo,
           campos: s.campos
@@ -374,9 +424,10 @@
         }))
       };
     });
-    const onde = API.grupoCadastro(r);
+    const onde = grupoGrade(r);
+    const nomeGrupo = onde === 'contrato' ? 'Contrato enviado' : ADM.gruposCadastro[onde].nome;
     return shell(
-      [{ txt: ADM.gruposCadastro[onde].nome, act: 'ir', v: MOD.codigo + '/' + onde }, { txt: 'Ficha do advogado' }],
+      [{ txt: nomeGrupo, act: 'ir', v: MOD.codigo + '/' + onde }, { txt: 'Ficha do advogado' }],
       ADM.ficha({
         nome: d.nome,
         linha: r.id + ' · OAB ' + d.oab_numero + '/' + d.oab_uf + ' · ' + d.cidade + '/' + d.estado + ' · cadastro em ' + r.criado,
@@ -410,13 +461,11 @@
   const previa = m =>
     m.id === 'LS-0113'
       ? '<div class="db-previa-coracao">' + UI.coracaoHTML({ titulo: m.titulo, texto: m.texto, codigo: m.id, inerte: true }) + '</div>'
-      : m.id === 'LS-0114'
-        ? UI.escolhaHTML({ opcoes: m.texto.split('\n'), codigo: m.id, inerte: true })
-        : ADM.previaMensagem(
-            API.preencher(m.titulo, exemplo),
-            API.preencher(m.texto, exemplo) + (m.destaque ? '\n\n' + API.preencher(m.destaque, exemplo) : ''),
-            m.id
-          );
+      : ADM.previaMensagem(
+          API.preencher(m.titulo, exemplo),
+          API.preencher(m.texto, exemplo) + (m.destaque ? '\n\n' + API.preencher(m.destaque, exemplo) : ''),
+          m.id
+        );
 
   const esperaAdm = r => !!API.proximaAcaoAdm(r);
   const lembrete = () =>
@@ -439,7 +488,7 @@
     linha: () => ADM.resumoCadastro(API),
     rotas(rota) {
       if (!rota) return ['adv-grid', 'ADM · Advogados', grade('')];
-      if (Object.hasOwn(ADM.gruposCadastro, rota)) return ['adv-grid', 'ADM · Advogados', grade(rota)];
+      if (Object.hasOwn(ADM.gruposCadastro, rota) || rota === 'contrato') return ['adv-grid', 'ADM · Advogados', grade(rota)];
       const f = /^ficha\/(ADV-\d+)$/.exec(rota);
       if (f && reg(f[1])) return ['adv-ficha', 'ADM · Ficha do advogado', ficha(reg(f[1]))];
       if (rota === 'mensagens')
@@ -499,10 +548,7 @@
     '</b></div>' +
     '<a class="btn contorno" href="' +
     D.CNA_URL +
-    '" target="_blank" rel="noopener">Abrir o CNA (site da OAB) ↗</a></div>' +
-    '<p class="ct-mini">Carteira da OAB · ' +
-    (r.d.doc_oab ? esc(r.d.doc_oab) : 'O advogado envia na etapa Documentos.') +
-    '</p></section>';
+    '" target="_blank" rel="noopener">Abrir o CNA (site da OAB) ↗</a></div></section>';
   const auditoriaHTML = (a, rotulo = 'Registrado por') =>
     '<dl class="adv-auditoria"><div><dt>' +
     rotulo +
@@ -521,8 +567,8 @@
     const passos = {
       [ST.NOVO]: ['O cadastro básico foi recebido.', 'Consulte a inscrição no CNA.'],
       [ST.VERIF]: ['O cadastro básico está em análise.', 'Conclua a consulta no CNA.'],
-      [ST.OK]: ['O cadastro básico está na etapa de conferência da OAB.', 'Aprove o básico assim que a inscrição regular estiver comprovada.'],
-      [ST.APROV]: ['O cadastro básico foi aprovado.', 'Acompanhe o preenchimento do perfil pelo advogado.'],
+      [ST.OK]: ['O cadastro básico está na etapa de conferência da OAB.', 'Registre a situação da inscrição no CNA.'],
+      [ST.APROV]: ['O advogado concluiu o cadastro básico e já está preenchendo o perfil.', 'Consulte a OAB e acompanhe o preenchimento do perfil.'],
       [ST.COMPLETO]: ['O advogado enviou as oito etapas do perfil.', 'Confira os documentos e libere o perfil após aprovar todos.'],
       [ST.ATIVO]: ['O advogado está disponível no Diretório Jurídico.', 'Acompanhe a vigência da parceria para a próxima renovação.'],
       [ST.RENOV]: ['A parceria aguarda uma decisão de renovação.', 'Renove por seis meses ou encerre a parceria.'],
@@ -615,7 +661,7 @@
     const print = o.printArquivo
       ? '<button type="button" class="btn contorno" data-act="adv-print-cna" data-id="' + esc(r.id) + '">Abrir anexo antigo (' + esc(o.printArquivo) + ')</button>'
       : '';
-    const reconsultar = basico(r) && !r.falta;
+    const reconsultar = A.podeConsultarOAB(r);
     LS.modal({
       titulo: 'Consulta no CNA · ' + r.d.nome,
       largo: true,
@@ -650,7 +696,7 @@
   }
   LS.acao('adv-oab', el => {
     const r = reg(el.dataset.id);
-    if (basico(r) && !r.falta) abrirConsulta(r);
+    if (A.podeConsultarOAB(r)) abrirConsulta(r);
     else abrirOabRegistrada(r);
   });
   LS.acao('adv-abrir-oab', el => abrirOabRegistrada(reg(el.dataset.id)));
@@ -681,11 +727,11 @@
   LS.acao('adv-aprovar', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Aprovar cadastro básico',
-      texto: 'Aprovar <b>' + esc(r.d.nome) + '</b> e liberar o preenchimento do perfil?',
-      sim: 'Aprovar básico',
+      titulo: 'Liberar cadastro básico legado',
+      texto: 'Liberar <b>' + esc(r.d.nome) + '</b> para preencher o perfil? O cadastro básico novo já segue direto para o perfil.',
+      sim: 'Liberar perfil',
       cls: 'verde',
-      fn: () => sucesso(A.aprovar(r.id), 'Cadastro básico aprovado (LS-0106). A linha passou para Preenchendo perfil.', r.id)
+      fn: () => sucesso(A.aprovar(r.id), 'Cadastro básico liberado (LS-0106). A linha passou para Preenchendo perfil.', r.id)
     });
   });
 
@@ -710,7 +756,7 @@
   LS.acao('adv-conferir', el => {
     const r = reg(el.dataset.id);
     LS.ir(MOD.codigo + '/ficha/' + r.id, () => {
-      document.getElementById('fc-et-' + (D.etapas.length - 1))?.scrollIntoView({ block: 'start' });
+      document.getElementById('fc-et-' + (D.etapas.length - 1))?.scrollIntoView?.({ block: 'start' });
     });
   });
   LS.acao('adv-doc-ok', el => {
@@ -730,20 +776,63 @@
       'Recusar documento'
     );
   });
-  LS.acao('adv-liberar', el => {
+  // ---------- contrato (no lugar de Liberar, pedido do Roberto em 16/12/2026) ----------
+  // Sem envio ao módulo Contratos de Assinatura Digital até a decisão do gestor (17/12/2026): tudo fica no cadastro.
+  LS.acao('adv-contrato-gerar', el => {
+    const r = reg(el.dataset.id);
+    const campo = document.getElementById('adv_contrato_' + r.id);
+    const texto = campo ? campo.value : '';
+    const erroEl = document.getElementById('adv_contrato_erro_' + r.id);
+    const linhas = String(texto).replace(/\r/g, '').trim().split('\n').length;
+    if (!String(texto).trim() || linhas > API.linhasContrato) {
+      if (erroEl) {
+        erroEl.textContent = String(texto).trim() ? 'Use no máximo ' + API.linhasContrato + ' linhas.' : 'Escreva o contrato antes de gerar.';
+        erroEl.hidden = false;
+      }
+      campo?.focus();
+      return;
+    }
+    LS.confirmar({
+      titulo: 'Gerar contrato',
+      texto:
+        'Gerar o contrato de parceria de <b>' +
+        esc(r.d.nome) +
+        '</b>? O cadastro fica em <b>Contrato enviado</b> até a ADM registrar a assinatura.',
+      sim: 'Gerar contrato',
+      cls: 'azul',
+      fn: () => {
+        const m = A.gerarContrato(r.id, texto);
+        if (m?.erro) return sucesso(m);
+        LS.toast('Contrato gerado. O advogado está em Contrato enviado.');
+        LS.ir(MOD.codigo + '/contrato');
+      }
+    });
+  });
+  LS.acao('adv-contrato-assinar', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Liberar na rede',
-      texto: 'Liberar <b>' + esc(r.d.nome) + '</b> no Diretório Jurídico por seis meses?',
-      sim: 'Liberar na rede',
+      titulo: 'Registrar assinatura',
+      texto: 'Registrar que <b>' + esc(r.d.nome) + '</b> assinou o contrato de parceria? O advogado entra no Diretório Jurídico por seis meses.',
+      sim: 'Registrar assinatura',
       cls: 'verde',
       fn: () => {
-        const m = A.liberar(r.id);
+        const m = A.registrarAssinatura(r.id);
         if (m?.erro) return sucesso(m);
-        LS.toast('Advogado ATIVO em Cadastrados (LS-0110).');
+        LS.toast('Assinatura registrada. Advogado ATIVO em Cadastrados (LS-0110).');
         LS.ir(MOD.codigo + '/cadastrados');
       }
     });
+  });
+  // Gerar contrato (grade e ficha): abre a ficha no campo de 10 linhas do contrato.
+  LS.acao('adv-gerar-contrato', el => {
+    const id = el.dataset.id;
+    const focar = () => {
+      const campo = document.getElementById('adv_contrato_' + id) || document.getElementById('adv_contrato_bloco_' + id);
+      campo?.scrollIntoView?.({ block: 'center' });
+      campo?.focus?.();
+    };
+    if (LS.rota() === MOD.codigo + '/ficha/' + id) focar();
+    else LS.ir(MOD.codigo + '/ficha/' + id, focar);
   });
   LS.acao('adv-renovar', el => {
     const r = reg(el.dataset.id);

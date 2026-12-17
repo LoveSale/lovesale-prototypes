@@ -37,9 +37,17 @@ window.LocatariosDados = (() => {
   const garantias = ['Fiador', 'Seguro fiança', 'Caução (até 3 aluguéis)', 'Título de capitalização'];
   const fiador = d => d.tipo_garantia === 'Fiador';
   const casado = d => ['Casado(a)', 'União estável'].includes(d.estado_civil);
-  const link = (id, titulo, texto) => F(id, titulo + texto, 'aceite', {
-    span: 3, html: titulo + '<button type="button" class="link" data-act="loc-termo" data-v="' + id + '">' + texto + '</button>'
-  });
+  // Aceite no padrão "· VER TERMO" (16/12/2026): o link fica só em VER TERMO. Os textos (termos.js) são catalogados
+  // no Controle de Termos pelo kit (LS.termos).
+  const link = (id, titulo, texto) => {
+    LS.termos.registrar('locatarios', id, {
+      titulo: texto.replace(/\.$/, ''),
+      texto: () => (window.LocatariosTermos?.[id]?.[1] || []).join('\n\n')
+    });
+    return F(id, titulo + texto, 'aceite', {
+      span: 3, html: LS.termos.rotulo((titulo + texto).replace(/\.$/, ''), 'locatarios', id, { act: 'loc-termo', v: id })
+    });
+  };
   const aceites = [link('aceite_lgpd', 'Li e aceito a ', 'Política de Privacidade (LGPD).'),
     link('aceite_termos_rede', 'Li e aceito os ', 'termos da Rede Love Sale.'),
     link('autoriza_consulta_spc', 'Autorizo a ', 'consulta do meu CPF no SPC/Serasa.')];

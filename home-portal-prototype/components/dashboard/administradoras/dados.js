@@ -136,8 +136,15 @@
           f('cidade', 'Cidade', 'select', { opcoes: CIDADES })
         ]),
         sec('PARTE 2 · ACEITES OBRIGATÓRIOS', 'Leia e marque os dois aceites. Eles ficam gravados com data, hora e versão.', [
-          f('aceite_lgpd', 'Li e aceito a política de privacidade (LGPD)', 'aceite', { span: 3 }),
-          f('aceite_termos_rede', 'Li e aceito os termos da Rede Love Sale', 'aceite', { span: 3 })
+          // Padrão "· VER TERMO" (17/12/2026): termos catalogados no Controle de Termos pelo kit (LS.termos).
+          f('aceite_lgpd', 'Li e aceito a política de privacidade (LGPD)', 'aceite', {
+            span: 3,
+            html: LS.termos.rotulo('Li e aceito a política de privacidade (LGPD)', 'administradoras', 'lgpd')
+          }),
+          f('aceite_termos_rede', 'Li e aceito os termos da Rede Love Sale', 'aceite', {
+            span: 3,
+            html: LS.termos.rotulo('Li e aceito os termos da Rede Love Sale', 'administradoras', 'rede')
+          })
         ])
       ]
     },
@@ -301,7 +308,14 @@
           f('decl_prestacao', 'Faço prestação de contas mensal ao proprietário · Sim, declaro', 'aceite', { span: 3 }),
           f('decl_nao_abordar', 'Não irei em hipótese nenhuma abordar os clientes dos corretores da rede para outros negócios sem o corretor captador · Sim, declaro', 'aceite', { span: 3 }),
           f('decl_decisao', 'A decisão de administrar o imóvel será inteiramente de responsabilidade da minha administradora · Sim, declaro', 'aceite', { span: 3 }),
-          f('decl_parceria', 'Aceito o termo de parceria da Rede Love Sale (assinatura digital), sem qualquer vínculo empregatício · Sim, declaro', 'aceite', { span: 3 }),
+          f('decl_parceria', 'Aceito o termo de parceria da Rede Love Sale (assinatura digital), sem qualquer vínculo empregatício · Sim, declaro', 'aceite', {
+            span: 3,
+            html: LS.termos.rotulo(
+              'Aceito o termo de parceria da Rede Love Sale (assinatura digital), sem qualquer vínculo empregatício · Sim, declaro',
+              'administradoras',
+              'parceria'
+            )
+          }),
           f('seguro_rc', 'Possui seguro de responsabilidade civil profissional?', 'bool', { req: false, span: 3 })
         ]),
         sec('PARTE 2 · TERMO DE DECLARAÇÃO FINAL', 'Leia o termo com atenção antes de assinar.', [
@@ -316,6 +330,32 @@
     'Declaro, como representante legal da [razao_social], CNPJ [cnpj], que todas as informações e documentos enviados nos cadastros da Rede Love Sale ' +
     'são verdadeiros, completos e atualizados, e que respondo de forma única e exclusiva por eles, inclusive civil e criminalmente, ' +
     'comprometendo-me a comunicar qualquer alteração em até 5 dias.';
+
+  // Termos catalogados no Controle de Termos (17/12/2026). LGPD, Rede e Parceria ainda não tinham texto no módulo:
+  // os resumos abaixo são fictícios, só para a prévia, e devem ser trocados pelo texto oficial no Controle de Termos.
+  const textoFicticio = linhas => [...linhas, 'Texto fictício para demonstração da prévia.'].join('\n\n');
+  LS.termos.registrar('administradoras', 'lgpd', {
+    titulo: 'Política de privacidade (LGPD)',
+    texto: textoFicticio([
+      'POLÍTICA DE PRIVACIDADE (LGPD)',
+      'A Rede Love Sale usa os dados da administradora e do responsável só para o cadastro e os serviços da rede, conforme a Lei Geral de Proteção de Dados.'
+    ])
+  });
+  LS.termos.registrar('administradoras', 'rede', {
+    titulo: 'Termos da Rede Love Sale',
+    texto: textoFicticio([
+      'TERMOS DA REDE LOVE SALE',
+      'A administradora atua na rede com ética, mantém os dados e os documentos atualizados e respeita os clientes dos corretores da rede.'
+    ])
+  });
+  LS.termos.registrar('administradoras', 'parceria', {
+    titulo: 'Termo de parceria da Rede Love Sale',
+    texto: textoFicticio([
+      'TERMO DE PARCERIA DA REDE LOVE SALE',
+      'A parceria é assinada digitalmente e não cria vínculo empregatício, societário ou de subordinação com a Rede Love Sale.'
+    ])
+  });
+  LS.termos.registrar('administradoras', 'final', { titulo: 'Termo de declaração final', texto: TERMO_FINAL });
 
   // Termos gravados em log (data, hora, IP simulado e versão).
   const TERMOS = Object.freeze({

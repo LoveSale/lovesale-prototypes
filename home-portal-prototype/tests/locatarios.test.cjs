@@ -163,7 +163,7 @@ async function main() {
   const linhaConferida = a.document.querySelector('[data-act="loc-atribuir"][data-id="LOC-0004"]').closest('tr');
   assert.equal(linhaConferida.querySelectorAll('.gb').length, 12);
   assert.equal(linhaConferida.querySelector('[data-acao="loc-garantia"]').dataset.act, 'g-bloq');
-  assert.ok(linhaConferida.querySelector('[data-acao="loc-garantia"]').classList.contains('feito'));
+  assert.ok(!linhaConferida.querySelector('[data-acao="loc-garantia"]').classList.contains('feito'), 'azul suave só depois do clique do gestor');
   assert.equal(linhaConferida.querySelectorAll('.gb.proxima').length, 0);
   assert.equal(a.ApiLocatarios.acoes.aprovarBasico('LOC-0003').ok, true);
   a.LS.ir('locatarios/escolher-corretor');

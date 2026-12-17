@@ -111,8 +111,24 @@
   };
   const LGPD = 'Li e aceito a Política de Privacidade (LGPD)';
   const LGPD_URL = 'https://www.gov.br/fazenda/pt-br/acesso-a-informacao/acoes-e-programas/protecao-de-dados-pessoais/sobre-lgpd';
-  const termoLink = (txt, chave) =>
-    txt.replace(T[chave], '<button type="button" class="link" data-act="ver-termo" data-v="' + chave + '">' + T[chave] + '</button>');
+  const textoTermo = chave => () => {
+    const K = window.FotografosContrato;
+    if (chave === 'contrato') return K ? K.clausulas({}).map(c => c[0] + '\n' + c[1]).join('\n\n') : T.contrato;
+    return K?.termo(chave) || T[chave];
+  };
+  Object.keys(T).forEach(chave => LS.termos.registrar('fotografos', chave, { titulo: T[chave], texto: textoTermo(chave) }));
+  LS.termos.registrar('fotografos', 'lgpd', {
+    titulo: 'Política de Privacidade (LGPD)',
+    texto: [
+      'POLÍTICA DE PRIVACIDADE (LGPD)',
+      'A Rede Love Sale usa os seus dados só para o cadastro e os serviços da rede, conforme a Lei Geral de Proteção de Dados.',
+      'Resumo oficial da lei: ' + LGPD_URL,
+      'Texto fictício para demonstração da prévia.'
+    ].join('\n\n')
+  });
+  // Aceite no padrão "Li e aceito o Termo X · VER TERMO" (16/12/2026): o link fica só em VER TERMO.
+  // Cada termo é registrado no kit (LS.termos) e catalogado no Controle de Termos.
+  const termoLink = (txt, chave) => LS.termos.rotulo(txt, 'fotografos', chave, { act: 'ver-termo', v: chave });
   const opcaoTermo = (prefixo, chave) => [prefixo + T[chave], termoLink(prefixo + T[chave], chave)];
   const checksTermos = lista => ({ opcoes: lista.map(x => x[0]), htmlOpcoes: Object.fromEntries(lista) });
 
@@ -177,7 +193,7 @@
               todos: true,
               span: 3,
               opcoes: ACEITES_BASICO,
-              htmlOpcoes: { [LGPD]: 'Li e aceito a <a href="' + LGPD_URL + '" target="_blank" rel="noopener" class="lk">Política de Privacidade (LGPD)</a>' }
+              htmlOpcoes: { [LGPD]: LS.termos.rotulo(LGPD, 'fotografos', 'lgpd') }
             })
           ]
         }
@@ -384,7 +400,7 @@
       secoes: [
         {
           titulo: 'PARTE 1 · PREÇOS POR CATEGORIA DE IMÓVEL',
-          sub: 'Informe o preço por imóvel para kitnets, salas livings e studios, e por dormitório nos demais imóveis.',
+          sub: 'Informe o preço do imóvel inteiro para cada categoria. A linha de (X) dormitórios é opcional: escolha a quantidade para preenchê-la.',
           campos: [f('precos_categorias', 'Preços por categoria', 'precos-fot', { span: 3 })]
         },
         {
@@ -416,7 +432,7 @@
           titulo: 'PARTE 2 · TERMOS E CONTRATO',
           sub: 'Leia e marque as autorizações obrigatórias.',
           campos: [
-            f('aceites_contrato', 'Termos da rede (clique no nome para ler)', 'checks', { todos: true, span: 3, ...checksTermos(TERMOS_CONTRATO) }),
+            f('aceites_contrato', 'Termos da rede', 'checks', { todos: true, span: 3, ...checksTermos(TERMOS_CONTRATO) }),
             f('documento_identidade', 'Documento de identificação com foto e CPF · frente e verso', 'upload', {
               span: 3,
               anexoLocal: true

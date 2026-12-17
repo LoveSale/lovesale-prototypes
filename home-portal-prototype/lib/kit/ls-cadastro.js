@@ -21,11 +21,61 @@
     '<svg class="ls-icone-zap" viewBox="0 0 24 24" aria-hidden="true">' +
     '<circle cx="12" cy="12" r="12"/><path d="M6.5 17.5l.8-2.6A6 6 0 1 1 9.1 17l-2.6.5z"/>' +
     '<path class="ls-zap-telefone" d="M9.6 8.8c-.6.3-.9 1-.5 1.9.7 1.8 2.2 3.3 4.1 4 .8.3 1.5 0 1.8-.6l.2-.6-1.7-.9-.7.8a6 6 0 0 1-2.2-2.2l.6-.7-.8-1.7z"/></svg>';
+  // ---------- botões da grade ADM já clicados (pedido do Roberto, 16/12/2026) ----------
+  // Na ADM, o azul suave (.gb.feito) não segue mais a etapa do fluxo: o botão fica azul depois do
+  // primeiro clique do gestor e assim continua. Guardado neste navegador por ação e registro.
+  // Fora da ADM (gradeCliques desligado), vale o `feito` que o módulo passar.
+  const chaveCliques = 'ls-adm-cliques-v1';
+  let cliquesLigados = false;
+  const lerCliques = () => {
+    try {
+      const valor = JSON.parse(localStorage.getItem(chaveCliques));
+      return valor && typeof valor === 'object' ? valor : {};
+    } catch (e) {
+      return {};
+    }
+  };
+  const chaveClique = (act, id) => String(act) + '|' + String(id);
+  const registrarClique = (act, id) => {
+    if (!act || !id) return;
+    const cliques = lerCliques();
+    if (cliques[chaveClique(act, id)]) return;
+    cliques[chaveClique(act, id)] = Date.now();
+    try {
+      localStorage.setItem(chaveCliques, JSON.stringify(cliques));
+    } catch (e) {
+      /* armazenamento cheio: o botão só não fica marcado depois de recarregar */
+    }
+  };
+  LS.gradeCliques = Object.freeze({
+    ativo: () => cliquesLigados,
+    foi: (act, id) => Boolean(lerCliques()[chaveClique(act, id)]),
+    ligar() {
+      if (cliquesLigados) return;
+      cliquesLigados = true;
+      // Captura: registra antes da ação redesenhar a tela. Abrir (prim), Mais... e botão bloqueado não contam.
+      document.addEventListener(
+        'click',
+        ev => {
+          const botao = ev.target.closest?.('button.gb[data-act][data-id]');
+          if (!botao || botao.classList.contains('prim') || botao.classList.contains('mais')) return;
+          if (botao.dataset.act === 'g-bloq') return;
+          registrarClique(botao.dataset.act, botao.dataset.id);
+          document.querySelectorAll('button.gb[data-act][data-id]').forEach(outro => {
+            if (outro.dataset.act === botao.dataset.act && outro.dataset.id === botao.dataset.id) outro.classList.add('feito');
+          });
+        },
+        true
+      );
+    }
+  });
+
   // valor = data-v do botão. resto = fica sempre na linha e abre as ações que não couberem (no lugar do "Mais..." do kit).
   UI.gb = ({ ico, txt, act, id = '', prim = false, motivo = '', destaque = '', aviso = false, feito = false, valor = '', resto = false }) => {
     const extras = (valor ? ' data-v="' + esc(valor) + '"' : '') + (resto ? ' data-resto' : '');
     const icone = txt === 'Zap' ? UI.iconeZap : ico;
-    const base = 'gb' + (prim ? ' prim' : '') + (feito ? ' feito' : '');
+    const marcado = cliquesLigados ? !prim && LS.gradeCliques.foi(act, id) : feito;
+    const base = 'gb' + (prim ? ' prim' : '') + (marcado ? ' feito' : '');
     const conteudo = '<span aria-hidden="true">' + icone + '</span>' + esc(txt);
     if (motivo)
       return (
@@ -48,11 +98,164 @@
     return '<button class="' + classes + '" data-act="' + act + '" data-id="' + esc(id) + '"' + extras + dica + '>' + conteudo + '</button>';
   };
   // Grade única da ADM (decisão de 09/12/2026, válida para todos os módulos): sem pulso e sem cinza.
-  // - feito: true → ação já concluída, em azul médio (.gb.feito, tokens --ls-azul-feito*).
+  // - feito: na ADM é ignorado; o azul suave vem do primeiro clique do gestor (LS.gradeCliques, tokens --ls-azul-clicado*).
   // - motivo: '…' → aparência normal; o clique abre "Ação bloqueada" com o motivo (aviso sempre ligado).
   // - destaque é ignorado: nenhum botão da grade única pisca.
   UI.gbGrade = ({ destaque, aviso, ...resto }) => UI.gb({ ...resto, aviso: true });
   UI.cel = (b, small = '') => '<td><b>' + b + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</td>';
+
+  // ---------- termos dos cadastros: "· VER TERMO" e catálogo no Controle de Termos (pedido do Roberto, 16/12/2026) ----------
+  // Cada cadastro registra os seus termos (LS.termos.registrar) e monta o aceite com LS.termos.rotulo: o texto fica sem
+  // link e o link vai só em "VER TERMO". Os termos registrados entram na fila CHAVE_TERMOS_FILA; o módulo Controle de
+  // Termos (app/adm/termos, de outro programador) junta a fila ao abrir e cada termo vira um registro editável lá.
+  // Termo editado no Controle de Termos (versão 2 em diante): o VER TERMO mostra o texto editado. Sem edição, abre a
+  // janela original do cadastro (com os dados da pessoa preenchidos).
+  const CHAVE_TERMOS_DB = 'lovesale_previa_termos_dados_v1';
+  const CHAVE_TERMOS_FILA = 'lovesale_termos_entrada_v1';
+  const termosRegistrados = new Map();
+  const DESTINO_TERMO = {
+    advogados: ['Advogado'],
+    administradoras: ['Administradora'],
+    correspondentes: ['Correspondente'],
+    corretores: ['Corretor captador', 'Corretor de venda'],
+    fotografos: ['Fotógrafo'],
+    investidores: ['Investidor'],
+    lideres: ['Líder de vendas'],
+    locatarios: ['Locatário']
+  };
+  const lerJsonTermos = (chave, padrao) => {
+    try {
+      const valor = JSON.parse(localStorage.getItem(chave));
+      return valor ?? padrao;
+    } catch (e) {
+      return padrao;
+    }
+  };
+  // HTML do texto original → texto simples (um parágrafo por linha), no formato do Controle de Termos.
+  const textoSimples = html => {
+    const caixa = document.createElement('div');
+    caixa.innerHTML = String(html || '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|li|h[1-6]|tr|section)>/gi, '\n');
+    return caixa.textContent.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  };
+  const origemTermo = (modulo, chave) => 'cadastro:' + modulo + ':' + chave;
+  // Registro do termo no Controle de Termos (null enquanto o módulo não juntou a fila).
+  const termoCatalogado = origem => {
+    const banco = lerJsonTermos(CHAVE_TERMOS_DB, null);
+    return Object.values(banco?.termos || {}).find(t => t?.origem === origem) || null;
+  };
+  let catalogoAgendado = false;
+  function enviarCatalogo() {
+    catalogoAgendado = false;
+    const fila = lerJsonTermos(CHAVE_TERMOS_FILA, []);
+    const atual = Array.isArray(fila) ? fila : [];
+    let mudou = false;
+    for (const t of termosRegistrados.values()) {
+      const origem = origemTermo(t.modulo, t.chave);
+      if (atual.some(x => x?.origem === origem)) continue;
+      const nomeModulo = LS.modulos?.obter(t.modulo)?.nome || t.modulo;
+      let original = '';
+      try {
+        original = typeof t.texto === 'function' ? t.texto() : t.texto;
+      } catch (e) {
+        original = '';
+      }
+      // Texto ainda indisponível nesta página (ex.: arquivo de termos que só a tela do cadastro carrega): fica para depois.
+      const conteudo = textoSimples(original);
+      if (!conteudo) continue;
+      atual.push({
+        origem,
+        modulo: 'Cadastros',
+        titulo: nomeModulo + ' · ' + t.titulo,
+        feito_por: 'Equipe Love Sale',
+        destinatarios: DESTINO_TERMO[t.modulo] || ['ADM interna'],
+        conteudo
+      });
+      mudou = true;
+    }
+    if (!mudou) return;
+    try {
+      localStorage.setItem(CHAVE_TERMOS_FILA, JSON.stringify(atual));
+    } catch (e) {
+      /* armazenamento cheio: o catálogo é enviado na próxima abertura */
+    }
+  }
+  // Texto do Controle de Termos em HTML: escapado, **negrito** e uma linha por parágrafo.
+  const conteudoTermoHTML = texto =>
+    '<div class="termo ls-termo-catalogo">' +
+    String(texto || '')
+      .split('\n')
+      .map(linha => '<p>' + esc(linha).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</p>')
+      .join('') +
+    '</div>';
+  // Dados da tela aberta, por cadastro (LS.termos.dados): os campos [chave] do termo saem preenchidos no VER TERMO,
+  // como no formulário (ex.: [razao_social] e [cnpj] em Administradoras · 17/12/2026). Sem valor, o campo fica como está.
+  const provedoresDados = new Map();
+  const preencherCampos = (texto, modulo) => {
+    let valores = {};
+    try {
+      valores = provedoresDados.get(modulo)?.() || {};
+    } catch (e) {
+      valores = {};
+    }
+    return String(texto || '').replace(/\[([a-z_]+)\]/g, (trecho, chave) => {
+      const valor = valores[chave];
+      return valor != null && String(valor).trim() ? String(valor) : trecho;
+    });
+  };
+  function abrirTermoCatalogo(registro, reserva) {
+    const dados = registro?.versoes?.at(-1)?.dados;
+    const titulo = reserva?.titulo || dados?.titulo || 'Termo';
+    const texto = dados?.conteudo ?? textoSimples(typeof reserva?.texto === 'function' ? reserva.texto() : reserva?.texto);
+    LS.modal({ titulo, largo: true, corpo: conteudoTermoHTML(preencherCampos(texto, reserva?.modulo)) });
+  }
+  LS.termos = Object.freeze({
+    // modulo: código do cadastro (lib/modulos.js) · chave: nome curto do termo · texto: HTML ou texto, ou função que o devolve.
+    registrar(modulo, chave, { titulo, texto }) {
+      termosRegistrados.set(origemTermo(modulo, chave), { modulo, chave, titulo, texto });
+      if (catalogoAgendado) return;
+      catalogoAgendado = true;
+      setTimeout(enviarCatalogo, 0);
+    },
+    // Aceite sem link no texto: "Li e aceito o Termo X · VER TERMO". act/v: ação original do cadastro, quando houver.
+    rotulo(texto, modulo, chave, { act = 'ls-ver-termo', v = '' } = {}) {
+      return (
+        esc(texto) +
+        ' · <button type="button" class="link ls-ver-termo" data-act="' +
+        esc(act) +
+        '"' +
+        (v ? ' data-v="' + esc(v) + '"' : '') +
+        ' data-termo="' +
+        esc(modulo + ':' + chave) +
+        '">VER TERMO</button>'
+      );
+    },
+    // fn() devolve os dados da tela aberta do cadastro (ex.: { razao_social, cnpj }).
+    dados(modulo, fn) {
+      provedoresDados.set(modulo, fn);
+    },
+    editado: (modulo, chave) => (termoCatalogado(origemTermo(modulo, chave))?.versoes?.length || 0) > 1,
+    catalogado: (modulo, chave) => termoCatalogado(origemTermo(modulo, chave)),
+    enviarCatalogo
+  });
+  // VER TERMO: termo editado no Controle de Termos abre o texto editado (antes da ação original do cadastro).
+  document.addEventListener(
+    'click',
+    ev => {
+      const botao = ev.target.closest?.('[data-termo]');
+      if (!botao) return;
+      const [modulo, chave] = botao.dataset.termo.split(':');
+      const registro = termoCatalogado(origemTermo(modulo, chave));
+      const reserva = termosRegistrados.get(origemTermo(modulo, chave));
+      const editado = (registro?.versoes?.length || 0) > 1;
+      if (!editado && botao.dataset.act !== 'ls-ver-termo') return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      abrirTermoCatalogo(registro, reserva);
+    },
+    true
+  );
 
   // ---------- cabeçalho do usuário ----------
   // O link "← Voltar" fica em uma linha própria abaixo do cabeçalho, alinhado à logo.

@@ -23,13 +23,15 @@ window.ApiFotografos = (() => {
         drone: tem('Drone') ? 'R$ 350,00' : '',
         combo: servicos.length === 3 ? 'R$ 1.000,00' : ''
       },
-      {
-        tipo: 'dorm',
-        fotos: tem('Fotografia') ? 'R$ 150,00' : '',
-        video: tem('Vídeo') ? 'R$ 300,00' : '',
-        drone: tem('Drone') ? 'R$ 250,00' : '',
-        combo: servicos.length === 3 ? 'R$ 600,00' : ''
-      }
+      // Imóveis com 1, 2 e 3 dormitórios (preço do imóvel inteiro); a linha (X) dormitórios fica opcional.
+      ...[1, 2, 3].map(q => ({
+        tipo: 'd' + q,
+        fotos: tem('Fotografia') ? LS.mascara('moeda', String((250 + q * 100) * 100)) : '',
+        video: tem('Vídeo') ? LS.mascara('moeda', String((500 + q * 150) * 100)) : '',
+        drone: tem('Drone') ? LS.mascara('moeda', String((350 + q * 100) * 100)) : '',
+        combo: servicos.length === 3 ? LS.mascara('moeda', String((1000 + q * 250) * 100)) : ''
+      })),
+      { tipo: 'dx', quartos: '', fotos: '', video: '', drone: '', combo: '' }
     ];
     const email = LS.primeiroNome(nome).toLowerCase() + '.foto@example.invalid';
     return {

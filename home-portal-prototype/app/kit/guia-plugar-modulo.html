@@ -1,0 +1,483 @@
+<!doctype html>
+<!-- Guia 01 do Design Kit · versão navegável do PDF Plugar seu módulo no protótipo. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Plugar seu módulo no protótipo · Love Sale</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="../../public/assets/icone-aba.png">
+    <link rel="apple-touch-icon" href="../../public/assets/icone-aba.png">
+    <link rel="stylesheet" href="../../styles/kit/kit.css">
+    <link rel="stylesheet" href="../../styles/guia-programadores.css">
+  </head>
+  <body>
+    <div id="topo"></div>
+
+    <main class="conteudo guia-programadores">
+      <section class="card guia-hero" aria-labelledby="titulo-guia">
+        <p class="kicker">Guia 01 · Protótipo</p>
+        <p class="guia-caminho">Repositório lovesale-prototypes · home-portal-prototype/</p>
+        <h2 class="guia-titulo" id="titulo-guia">Plugar seu módulo no <span class="guia-vermelho">protótipo</span></h2>
+        <p class="guia-sub">
+          O caminho enxuto para colocar um módulo novo no portal estático da Love Sale
+          usando a estrutura real do repositório, o starter e o catálogo único.
+        </p>
+
+        <div class="guia-caixa guia-caixa-amarela">
+          <h3>Pare e pergunte antes de codar — Armando ou Diego</h3>
+          <p>
+            O código não decide sozinho onde o módulo aparece. <strong>Antes de criar arquivos</strong>, confirme com o Armando ou o
+            Diego:
+          </p>
+          <ol>
+            <li>
+              <strong>Qual botão leva à visão do cliente?</strong> Em qual seção do site o módulo entra (ex.: card do
+              <em>Cadastre-se</em>, menu, Home, página própria)?
+            </li>
+            <li>
+              <strong>Qual botão leva à visão do ADM?</strong> Em qual setor/quadro do Dashboard ADM ele deve aparecer (ex.:
+              Cadastros, outro setor, atalho)?
+            </li>
+            <li>
+              <strong>Também aparecerá em outro lugar?</strong> Por exemplo, na <strong>área de trabalho de alguma role</strong>
+              (corretor, fotógrafo, líder etc.), em menus ou em atalhos.
+            </li>
+          </ol>
+          <p>
+            <strong>Não presuma pela pasta nem copie o caminho de outro módulo.</strong> Anote a resposta no PR e leve-a para a
+            revisão com o Diego.
+          </p>
+        </div>
+
+        <div class="guia-figuras-2">
+          <figure class="guia-figura">
+            <img src="../../public/assets/guias/guia-01-home-portal.png"
+              alt="Home do portal com a barra superior, o menu lateral e o botão Cadastre-se" width="1440" height="900">
+            <figcaption>
+              <strong>Home do portal.</strong> A barra superior traz o botão <em>Cadastre-se</em> e o menu lateral concentra as áreas do site.
+            </figcaption>
+          </figure>
+          <figure class="guia-figura">
+            <img src="../../public/assets/guias/guia-01-escolha-cadastro.png"
+              alt="Modal Escolha seu cadastro aberto sobre a Home do portal" width="1440" height="900">
+            <figcaption>
+              <strong>“Escolha seu cadastro”.</strong> O modal lê o catálogo <code>lib/modulos.js</code>; ao registrar o módulo, ele
+              passa a aparecer aqui automaticamente.
+            </figcaption>
+          </figure>
+        </div>
+
+        <p class="guia-nota guia-nota-vermelha">
+          <strong>Regra do repositório:</strong> tudo desta tarefa fica em <code>lovesale-prototypes/home-portal-prototype/</code>.
+          Os outros protótipos (<code>portal-prototype/</code> e <code>gestor-prototype/</code>) não fazem parte deste fluxo.
+        </p>
+      </section>
+
+      <section class="card guia-bloco" id="onde-cada-arquivo" aria-labelledby="titulo-arquivos">
+        <h2 id="titulo-arquivos"><span class="guia-num">1.</span> Onde cada arquivo vive</h2>
+        <p class="guia-intro">
+          Dentro de <code>home-portal-prototype/</code>, o módulo novo tem um lugar fixo. O gerador
+          <code>scripts/criar-modulo.mjs</code> cria os seis arquivos principais nos caminhos oficiais.
+        </p>
+
+        <div class="esc-wrap">
+          <table class="guia-tabela">
+            <thead>
+              <tr>
+                <th scope="col">Caminho no repositório</th>
+                <th scope="col">O que colocar / para que serve</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>lib/modulos.js</code></td>
+                <td>
+                  <strong>Catálogo único.</strong> Entrada com <code>codigo</code>, <code>nome</code>, <code>sigla</code>,
+                  <code>ns</code> (ex.: <code>ls-vistoriadores-v1</code>), <code>scripts</code> extras e
+                  <code>dependeDe</code> / <code>integraCom</code>. Home, ADM, convites, testes e API leem daqui.
+                </td>
+              </tr>
+              <tr>
+                <td><code>app/dashboard/&lt;codigo&gt;/index.html</code></td>
+                <td>
+                  <strong>Página do usuário.</strong> Carrega, nesta ordem: <code>kit.css</code> → <code>prototipo.js</code> →
+                  <code>dados.js</code> → arquivos opcionais → <code>documentos-exemplo.js</code> →
+                  <code>lib/validation/&lt;codigo&gt;.js</code> → <code>lib/api/&lt;codigo&gt;.js</code> → <code>app.js</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>components/dashboard/&lt;codigo&gt;/dados.js</code></td>
+                <td>
+                  <strong>Especificação do módulo:</strong> etapas, campos, status, mensagens com códigos do documento e tutorial.
+                  Opcionais: <code>campos.js</code>, <code>contrato.js</code>, <code>precos.js</code>, <code>portfolio.js</code>,
+                  <code>documentos-exemplo.js</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>components/dashboard/&lt;codigo&gt;/app.js</code></td>
+                <td>
+                  <strong>Telas do usuário.</strong> Convite, conta, etapas, resumo, envio, espera, mensagens, correção e área.
+                  Monte somente com <code>LS.ui.*</code> e <code>LS.campos.*</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>lib/validation/&lt;codigo&gt;.js</code></td>
+                <td>
+                  <strong>Validações próprias do módulo</strong> (as comuns já estão em <code>LS.campos.validar</code>).
+                </td>
+              </tr>
+              <tr>
+                <td><code>lib/api/&lt;codigo&gt;.js</code></td>
+                <td>
+                  <strong>Dados fictícios + todas as regras em <code>API.acoes</code></strong> (enviar, aprovar, recusar, pedir
+                  ajuste, conferir...). Guarda em <code>localStorage</code> com o <code>ns</code> do módulo. Exponha
+                  <code>aguardaAdm(r)</code> e <code>grupoCadastro(r)</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>dashboard-adm/modulos/&lt;codigo&gt;.js</code></td>
+                <td>
+                  <strong>Visão de administrador:</strong> <code>ADM.registrar({...})</code>, grade única, ficha, mensagens e
+                  ações. Só desenha e chama a API — nunca guarda regra de negócio.
+                </td>
+              </tr>
+              <tr>
+                <td><code>dashboard-adm/index.html</code></td>
+                <td>
+                  <strong>Blocos gerados</strong> por <code>npm run modulos:adm</code> (dados e visões). Não edite os blocos à mão;
+                  em conflito, ajuste <code>lib/modulos.js</code> e rode o comando.
+                </td>
+              </tr>
+              <tr>
+                <td><code>starter-modulo/</code></td>
+                <td>
+                  <strong>Modelo de amostra</strong> com mini projeto funcional. Use como referência; não altere o starter ao criar
+                  o seu módulo.
+                </td>
+              </tr>
+              <tr>
+                <td><code>scripts/criar-modulo.mjs</code> · <code>scripts/sincronizar-modulos-adm.mjs</code></td>
+                <td>
+                  <strong>Gerador do esqueleto</strong> (copia, registra no catálogo e sincroniza a ADM) e
+                  <strong>sincronizador</strong> do bloco de scripts da ADM.
+                </td>
+              </tr>
+              <tr>
+                <td><code>tests/&lt;codigo&gt;.test.cjs</code></td>
+                <td>
+                  <strong>Teste do módulo</strong> (Node + jsdom), criado a partir de <code>tests/starter-modulo.test.cjs</code>.
+                  Rode também a suíte inteira.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="guia-figuras-2">
+          <figure class="guia-figura">
+            <img src="../../public/assets/guias/guia-01-escolha-cadastro.png"
+              alt="Modal Escolha seu cadastro com a lista de cadastros do portal" width="1440" height="900">
+            <figcaption>
+              <strong>O catálogo alimenta a Home:</strong> botões do <em>Cadastre-se</em> e convites saem de
+              <code>lib/modulos.js</code>.
+            </figcaption>
+          </figure>
+          <figure class="guia-figura">
+            <img src="../../public/assets/guias/guia-01-area-trabalho.png"
+              alt="Tela Área de trabalho com os cards de rotina e setores" width="1440" height="900">
+            <figcaption>
+              <strong>Área de trabalho:</strong> se o Armando/Diego disserem que o módulo também aparece para uma role, alinhe o
+              destino e o texto antes de plugar.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="card guia-bloco" id="gerar-modulo" aria-labelledby="titulo-gerar">
+        <h2 id="titulo-gerar"><span class="guia-num">2.</span> Do starter ao módulo plugado</h2>
+        <p class="guia-intro">
+          O starter já traz a arquitetura dos cadastros oficiais (Design Kit, sessão compartilhada, grade única da ADM e Botão de
+          Testes). Gere o esqueleto antes de escrever regras.
+        </p>
+
+        <div class="guia-grid-2">
+          <div>
+            <ol class="guia-passos">
+              <li>
+                <strong>Atualize e crie a branch combinada com o Diego:</strong> <code>git fetch origin</code>,
+                <code>git pull --ff-only origin main</code> e <code>git switch -c feat/modulo-&lt;codigo&gt;</code>. Nunca trabalhe
+                direto na <code>main</code>.
+              </li>
+              <li>
+                <strong>Simule o plano antes de gravar:</strong>
+                <code>node scripts/criar-modulo.mjs --codigo vistoriadores --nome "Vistoriadores" --sigla VIS --simular</code>
+              </li>
+              <li>
+                <strong>Gere o módulo</strong> repetindo o comando sem <code>--simular</code>. Use código com 3–30 letras
+                minúsculas/números (vira pasta, rota e chave <code>ls-vistoriadores-v1</code>) e sigla única de 2–4 maiúsculas
+                (vira <code>VIS-0001</code> e prefixo das ações <code>vis-...</code>).
+              </li>
+              <li>
+                <strong>Escreva o módulo:</strong> <code>dados.js</code> (etapas, campos, status, mensagens),
+                <code>lib/validation/&lt;codigo&gt;.js</code>, <code>lib/api/&lt;codigo&gt;.js</code> (<code>API.acoes</code>) e as
+                telas <code>app.js</code> / <code>dashboard-adm/modulos/&lt;codigo&gt;.js</code> só com peças do kit.
+              </li>
+              <li>
+                <strong>Teste no navegador:</strong> <code>npm test</code>, <code>npm run verify</code> e
+                <code>npm run serve</code> (abra <code>http://localhost:8000/</code>). Confira usuário, ADM, ficha e uma regressão
+                de Home/Login/ADM.
+              </li>
+            </ol>
+
+            <div class="guia-caixa guia-caixa-verde">
+              <h3>O que o gerador faz</h3>
+              <p>
+                Copia 6 arquivos do <code>starter-modulo/</code> para os caminhos oficiais; acrescenta a entrada no fim de
+                <code>lib/modulos.js</code>; roda <code>npm run modulos:adm</code> para regenerar o bloco de scripts de
+                <code>dashboard-adm/index.html</code>. Ele nunca sobrescreve arquivo existente. <code>--sem-registro</code> copia
+                sem mexer no catálogo/ADM.
+              </p>
+            </div>
+          </div>
+
+          <figure class="guia-figura">
+            <img src="../../public/assets/guias/guia-01-starter-modulo.png"
+              alt="Tela do starter de módulo com o título Comece um módulo novo em minutos" width="1440" height="1254">
+            <figcaption>
+              <strong>Starter em execução:</strong> <code>/starter-modulo/index.html</code>. Ele não entra nos menus oficiais; serve
+              de mini projeto de referência (usuário, ADM e Design Kit).
+            </figcaption>
+          </figure>
+        </div>
+
+        <pre class="guia-codigo"><code># exemplo real de geração (troque código, nome e sigla pelos do seu módulo)
+node scripts/criar-modulo.mjs --codigo vistoriadores --nome "Vistoriadores" --sigla VIS --simular
+node scripts/criar-modulo.mjs --codigo vistoriadores --nome "Vistoriadores" --sigla VIS
+# resultado esperado: 6 arquivos novos + catálogo + ADM sincronizada
+app/dashboard/vistoriadores/index.html
+components/dashboard/vistoriadores/dados.js
+components/dashboard/vistoriadores/app.js
+lib/validation/vistoriadores.js
+lib/api/vistoriadores.js
+dashboard-adm/modulos/vistoriadores.js</code></pre>
+
+        <div class="guia-caixa guia-caixa-amarela">
+          <p>
+            <strong>Atenção:</strong> o módulo passa a existir no código depois do gerador, mas
+            <strong>onde ele aparece no site e no ADM</strong> é decisão do Armando/Diego (volte à página 1). Se a resposta pedir
+            outro ponto de entrada, ajuste com quem pediu e registre no PR.
+          </p>
+        </div>
+      </section>
+
+      <section class="card guia-bloco" id="duas-visoes" aria-labelledby="titulo-visoes">
+        <h2 id="titulo-visoes"><span class="guia-num">3.</span> Visão do usuário × Visão do ADM</h2>
+        <p class="guia-intro">
+          As duas visões são páginas separadas e se comunicam <strong>somente pelos dados e pela API</strong>. A regra de negócio
+          nunca fica na tela.
+        </p>
+
+        <div class="guia-grid-2">
+          <div class="guia-caixa guia-caixa-azul">
+            <h3>Usuário — <code>app/dashboard/&lt;codigo&gt;/</code></h3>
+            <ul class="guia-lista">
+              <li>
+                <code>index.html</code> carrega o kit e os scripts do módulo; <code>components/dashboard/&lt;codigo&gt;/</code> tem
+                <code>dados.js</code>, <code>app.js</code> e extras.
+              </li>
+              <li>
+                Telas montadas com <code>LS.ui.*</code> e <code>LS.campos.*</code>: convite, conta, etapas, resumo, envio, espera,
+                mensagens, correção e área.
+              </li>
+              <li>
+                Guarda rascunho e cadastro com <code>LS.store(ns)</code>; nunca invente caminho relativo: use
+                <code>LS.asset()</code> e <code>LS.raiz</code>.
+              </li>
+            </ul>
+          </div>
+
+          <div class="guia-caixa guia-caixa-azul">
+            <h3>ADM — <code>dashboard-adm/modulos/&lt;codigo&gt;.js</code></h3>
+            <ul class="guia-lista">
+              <li>
+                Registra a visão com <code>ADM.registrar({ ...MOD, icone, rotas, tutorial, lembrete, existe })</code> e usa
+                <code>ADM.shell</code>, <code>ADM.grade</code>, <code>ADM.ficha</code>.
+              </li>
+              <li>
+                Fica isolada em <code>dashboard-adm/</code>, que é provisória e pode ser trocada/apagada inteira.
+              </li>
+              <li>
+                As regras ficam em <code>lib/api/&lt;codigo&gt;.js</code> → <code>API.acoes</code>, com status, histórico e
+                mensagem padrão. Prefixe as ações com a sigla (<code>vis-aprovar</code>) porque todos os módulos dividem a mesma
+                página.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="guia-figuras-2">
+          <figure class="guia-figura">
+            <img src="../../public/assets/guias/guia-01-visao-usuario-starter.png"
+              alt="Visão do usuário no starter com o cartão Que bom ter você aqui" width="1440" height="900">
+            <figcaption>
+              <strong>Visão do usuário (starter):</strong> página própria em <code>app/dashboard/exemplo/index.html</code>, com
+              convite/conta e peças do kit.
+            </figcaption>
+          </figure>
+          <figure class="guia-figura">
+            <img src="../../public/assets/guias/guia-01-visao-adm-starter.png"
+              alt="Visão do ADM no starter com a moldura e a grade única" width="1440" height="900">
+            <figcaption>
+              <strong>Visão do ADM (starter):</strong> <code>starter-modulo/previa-adm.html#/exemplo</code> usa a mesma moldura e
+              grade única da ADM oficial, sem alterar <code>dashboard-adm/index.html</code>.
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="guia-caixa guia-caixa-amarela">
+          <h3>Outros lugares (roles, áreas de trabalho, menus)</h3>
+          <p>
+            Se o Armando ou o Diego disserem que o módulo também aparece na <strong>área de trabalho de uma role</strong>
+            (corretor, fotógrafo, líder etc.) ou em outro menu, isso é uma decisão de produto. Antes de abrir o PR, confirme: qual
+            tela recebe o botão, qual texto e qual rota. Não reserve espaço lateral para os botões flutuantes de
+            <code>prototipo/</code> — eles são temporários e ficam por cima do layout.
+          </p>
+        </div>
+
+        <pre class="guia-codigo"><code>// ordem recomendada dos scripts na página do usuário (veja o index.html real do módulo)
+kit → prototipo.js → dados.js → arquivos opcionais → documentos-exemplo.js
+    → lib/validation/&lt;codigo&gt;.js → lib/api/&lt;codigo&gt;.js → app.js</code></pre>
+      </section>
+
+      <section class="card guia-bloco" id="git-entrega" aria-labelledby="titulo-git">
+        <h2 id="titulo-git"><span class="guia-num">4.</span> Git no repositório compartilhado</h2>
+        <p class="guia-intro">
+          Várias pessoas usam <code>lovesale-prototypes</code> ao mesmo tempo. Trabalhe em PR pequeno, sem tocar no que é de outro
+          módulo ou do kit global.
+        </p>
+
+        <div class="guia-grid-2">
+          <div>
+            <h3>Boas práticas rápidas</h3>
+            <ul class="guia-lista">
+              <li>
+                <strong>Branch própria:</strong> <code>feat/modulo-&lt;codigo&gt;</code>, criada a partir da <code>main</code>
+                atualizada (<code>git fetch origin</code> + <code>git pull --ff-only origin main</code>). Traga
+                <code>origin/main</code> antes de abrir/atualizar o PR.
+              </li>
+              <li>
+                <strong>Commits pequenos e claros:</strong> ex. <code>feat(vistoriadores): adiciona dados e regras</code>. Não
+                commite <code>node_modules/</code>, arquivos temporários, prints de QA, <code>.env</code> nem segredos.
+              </li>
+              <li>
+                <strong>Documentação fica fora do repo:</strong> regras, handoffs e guias vivem em
+                <code>C:/LS_portal/docs/</code>. Não grave <code>docs/</code>, <code>HANDOFF.md</code> ou <code>AGENTS.md</code>
+                dentro de <code>lovesale-prototypes</code>.
+              </li>
+              <li>
+                <strong>Não edite</strong> arquivos de outros módulos, <code>starter-modulo/</code>, <code>styles/kit/</code> ou
+                <code>lib/kit/</code> no PR do módulo. Mudança global no kit = PR próprio com o Diego.
+              </li>
+              <li>
+                <strong>Conflito no bloco gerado</strong> de <code>dashboard-adm/index.html</code>: mantenha as entradas em
+                <code>lib/modulos.js</code> e rode <code>npm run modulos:adm</code>. Nunca edite o bloco à mão.
+              </li>
+              <li>
+                <strong>Nunca</strong> use <code>git push --force</code> nem copie pasta inteira por cima do trabalho de outro dev.
+              </li>
+            </ul>
+
+            <p class="guia-nota guia-nota-vermelha">
+              <strong>No PR, responda:</strong> quem confirmou onde o módulo entra (Armando/Diego), quais botões/rotas foram
+              definidos, quais testes rodou e anexe as capturas reais.
+            </p>
+          </div>
+
+          <div class="guia-coluna">
+            <h3>Checklist antes de abrir o PR</h3>
+            <ul class="checks um guia-checklist" role="list">
+              <li>
+                <label class="ck">
+                  <input type="checkbox">
+                  <span>Armando/Diego confirmaram a seção do site, o botão do cliente, o botão do ADM e se aparece em outra área/role?</span>
+                </label>
+              </li>
+              <li>
+                <label class="ck">
+                  <input type="checkbox">
+                  <span><code>lib/modulos.js</code> atualizado com <code>codigo</code>, <code>nome</code>, <code>sigla</code>, <code>ns</code>, <code>scripts</code> e dependências?</span>
+                </label>
+              </li>
+              <li>
+                <label class="ck">
+                  <input type="checkbox">
+                  <span>Arquivos nos caminhos oficiais e nenhum arquivo de outro módulo tocado?</span>
+                </label>
+              </li>
+              <li>
+                <label class="ck">
+                  <input type="checkbox">
+                  <span><code>tests/&lt;codigo&gt;.test.cjs</code> criado a partir do <code>starter-modulo.test.cjs</code>?</span>
+                </label>
+              </li>
+              <li>
+                <label class="ck">
+                  <input type="checkbox">
+                  <span><code>npm test</code> passou (suíte inteira)?</span>
+                </label>
+              </li>
+              <li>
+                <label class="ck">
+                  <input type="checkbox">
+                  <span><code>npm run verify</code> / <code>verify:release</code> sem erros?</span>
+                </label>
+              </li>
+              <li>
+                <label class="ck">
+                  <input type="checkbox">
+                  <span>Fluxo do usuário e do ADM testados no navegador + regressão (Home, Login, ADM e um módulo aprovado)?</span>
+                </label>
+              </li>
+              <li>
+                <label class="ck">
+                  <input type="checkbox">
+                  <span>Capturas de tela atualizadas anexadas ao PR?</span>
+                </label>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="guia-coluna">
+          <h3>Comandos de verificação (na pasta <code>home-portal-prototype/</code>)</h3>
+          <pre class="guia-codigo"><code>npm test                 # testes Node (node --test tests/*.test.cjs)
+npm run verify           # sintaxe, segredos e padrões nos arquivos alterados
+npm run verify:release   # tudo + exige branch própria (use antes do PR)
+npm run modulos:adm      # regenera os blocos de scripts da ADM a partir de lib/modulos.js
+npx playwright install chromium
+npm run qa:visual -- --modulo &lt;codigo&gt; --tag primeira-versao</code></pre>
+        </div>
+
+        <p class="guia-nota">
+          <strong>Referências desta pasta:</strong> <code>C:/LS_portal/docs/KIT-E-MODULOS.md</code> (passo a passo, peças e
+          campos), <code>C:/LS_portal/docs/REGRAS-GERAIS.md</code>, <code>C:/LS_portal/docs/REGRAS-CADASTROS.md</code> e
+          <code>C:/LS_portal/docs/ROLES-E-INTEGRACOES.md</code>. No navegador, abra <code>app/kit/index.html</code> e
+          <code>app/kit/index.html?secao=adm</code>.
+        </p>
+      </section>
+    </main>
+
+    <script src="../../lib/modulos.js"></script>
+    <script src="../../lib/kit/ls-base.js"></script>
+    <script src="../../lib/kit/ls-campos.js"></script>
+    <script src="../../lib/kit/ls-cadastro.js"></script>
+    <script>
+      document.getElementById('topo').innerHTML = LS.ui.topo({
+        titulo: 'Plugar seu módulo no protótipo',
+        trilha: 'Guias para programadores · Guia 01 · Protótipo',
+        voltar: 'index.html',
+        tutorial: false
+      });
+    </script>
+  </body>
+</html>

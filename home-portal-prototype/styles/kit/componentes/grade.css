@@ -359,12 +359,13 @@
 .gb.off span {
   opacity: 0.45;
 }
-/* Ação já concluída: azul intermediário, mais fraco que Abrir e mais forte que o botão ainda não feito. */
+/* Botão já clicado pelo gestor na grade ADM: fica em azul suave para sempre (LS.gradeCliques).
+   Fora da ADM, .feito continua marcando a ação concluída no fluxo, no mesmo tom. */
 .gb.feito {
-  background: var(--ls-azul-feito);
-  border-color: var(--ls-azul-feito-borda);
+  background: var(--ls-azul-clicado);
+  border-color: var(--ls-azul-clicado-borda);
   color: var(--ls-azul-escuro);
-  box-shadow: 0 3px 0 var(--ls-azul-feito-borda);
+  box-shadow: 0 3px 0 var(--ls-azul-clicado-borda);
 }
 .tc-abas {
   display: flex;

@@ -17,7 +17,8 @@ const NOME_DOCS = 'Termos Contratuais de Aceite';
 const MODULOS = ['Imóveis', 'Correspondente bancário', 'Investidores', 'Corretores', 'Líder de vendas', 'Negociações',
   'Agendamento e visitações', 'Análise de crédito', 'Advogados', 'Cadastros', 'Financeiro', 'Jurídico', 'Marketing'];
 const DEST_PRINCIPAIS = ['ADM interna', 'Corretor captador', 'Corretor de venda', 'Líder de vendas'];
-const DEST_DEMAIS = ['Cliente', 'Investidor', 'Correspondente', 'Advogado', 'Escrevente', 'Administradora', 'Comprador', 'Vendedor', 'Locatário', 'Fiador'];
+const DEST_DEMAIS = ['Cliente', 'Investidor', 'Correspondente', 'Advogado', 'Escrevente', 'Administradora', 'Comprador', 'Vendedor', 'Locatário', 'Fiador',
+  'Fotógrafo']; // Fotógrafo: termos do cadastro de Fotógrafos (16/12/2026)
 const DESTINATARIOS = [...DEST_PRINCIPAIS, ...DEST_DEMAIS];
 // só para ler versões antigas no Histórico (o campo "Enviar por" saiu do formulário em 07/12/2026)
 const CANAIS = { whatsapp: 'WhatsApp', email: 'E-mail', area: 'Área de trabalho dos destinatários selecionados' };

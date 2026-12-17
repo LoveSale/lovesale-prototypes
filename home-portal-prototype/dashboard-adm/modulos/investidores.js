@@ -328,8 +328,9 @@
     const contadas = FILTROS_INV.map(f => ({ ...f, on: f.v === sel.v,
       n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length }));
     const int = e.interesse || '';
-    const list = todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
-      filtroValor(r, e.busca) && (!int || API.interesses(r.d).includes(int)));
+    // Agrupado por status e FIFO dentro do status (16/12/2026).
+    const list = ADM.ordenarCadastros(todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
+      filtroValor(r, e.busca) && (!int || API.interesses(r.d).includes(int))), { grupo: r => API.grupoCadastro(r) });
     const paginaAtual = Math.min(e.pag?.[rota || 'investidores'] || 1, Math.max(1, Math.ceil(list.length / 20)));
     const linhas = list.slice((paginaAtual - 1) * 20, paginaAtual * 20).map(r => {
       const d = r.d;
