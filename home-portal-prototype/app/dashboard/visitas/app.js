@@ -26,7 +26,7 @@
     });
   };
 
-  const barra = () => `<div class="card"><div class="form-top"><h2>Módulo de Visita ao Imóvel ${UI.selo("v2 · fluxo v9", "azul")}</h2>
+  const barra = () => `<div class="card"><div class="form-top"><h2>Visita de Imóveis ${UI.selo("v2 · fluxo v9", "azul")}</h2>
     <div class="linha">
       <a class="btn contorno" href="${esc(RAIZ)}index.html">☰ MENU SITE CLIENTES</a>
       <a class="btn contorno" href="${esc(RAIZ)}dashboard-adm/index.html">🔒 MENU ADM INTERNA</a>
