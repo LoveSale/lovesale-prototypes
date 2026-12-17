@@ -27,7 +27,9 @@
     const acoes = window.BotoesVisitas.visita(perfil, r);
     if (!acoes.length) return "";
     const html = acoes.map(a => botaoAcao(a, r)).join("");
-    const titulo = perfil === "corretor" ? "VISITAÇÃO · CORRETOR" : "RESPOSTA DO PROPRIETÁRIO";
+    const titulo = perfil === "proprietario"
+      ? "RESPOSTA DO PROPRIETÁRIO"
+      : "AÇÕES · " + (window.PerfilVisitas.ROTULO[perfil] || perfil).toUpperCase();
     return `<div class="card hub-card visitas-acoes"><div class="sec-t">${titulo}</div>
       <div class="campos">${html}</div></div>`;
   };
@@ -68,7 +70,9 @@
               ? "Cadastro enviado pelo comprador · operar pelos botões da esquerda."
               : perfil === "proprietario"
                 ? "Pedido do seu corretor · responda pelos botões da esquerda."
-                : "Acompanhamento da visita. Somente o corretor captador e o proprietário operam."}</p>
+                : perfil === "comprador"
+                  ? "Acompanhe sua visita e use os botões da esquerda para falar ou cancelar."
+                  : "Acompanhamento da visita. Somente as pessoas envolvidas operam."}</p>
             <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b></div>
             <div class="ficha">
               <div class="card">
