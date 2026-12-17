@@ -132,7 +132,6 @@
   // Grids do módulo (seção 7 do script).
   const GRIDS = {
     P2: { nome: "PEDIDOS DE VISITA", para: "Corretor captador · Líder de vendas · ADM Love Sale" },
-    "P2-B": { nome: "PRECISA VENDER ANTES DE COMPRAR = SIM", para: "ADM · NOVOS IMÓVEIS · Líder · Corretor captador" },
     1: { nome: "CONFIRMAR", para: "Comprador · Vendedor (V06 automático) · Líder · ADM" },
     2: { nome: "AGUARDANDO PROPRIETÁRIO", para: "Proprietário · Corretor captador · Líder · ADM" },
     "2-S": { nome: "RESPOSTA DO PROPRIETÁRIO = SIM", para: "Corretor captador · Líder · ADM" },
@@ -172,14 +171,14 @@
       id: "V-0005", imovel: "IM-0345", comprador: "Fernanda Rocha Martins",
       dia: "22/12/2026", hora: "10:00", pessoas: 2, acompanhantes: "Marido",
       motivo: "Ver para comprar", credito: "Não, estou precisando fazer uma análise de crédito rápida",
-      venderAntes: "Não", maps: false, observacao: "Chegar 10 minutos antes.",
+      maps: false, observacao: "Chegar 10 minutos antes.",
       status: 1, historico: [["18/12/2026 09:12", "Sistema · Pedido enviado → status 01"]]
     },
     {
       id: "V-0004", imovel: "IM-0345", comprador: "Rafael Dias Moreira",
       dia: "21/12/2026", hora: "14:00", pessoas: 1, acompanhantes: "",
       motivo: "Somente conhecer os imóveis no mercado", credito: "Estou comprando à vista",
-      venderAntes: "Não", maps: false, observacao: "",
+      maps: false, observacao: "",
       status: 2, historico: [
         ["17/12/2026 16:40", "Sistema · Pedido enviado → status 01"],
         ["17/12/2026 17:05", "Corretor captador · Dia e hora confirmados → status 02"]
@@ -189,7 +188,7 @@
       id: "V-0003", imovel: "IM-0345", comprador: "Camila Duarte Nunes",
       dia: "20/12/2026", hora: "11:00", pessoas: 3, acompanhantes: "Filha e mãe",
       motivo: "Ver para comprar", credito: "Sim, já enviei documentos e aprovei meu crédito",
-      venderAntes: "Sim", maps: false, observacao: "Precisa vender o apartamento atual.",
+      maps: false, observacao: "Visitou e gostou do imóvel.",
       status: 4, historico: [
         ["16/12/2026 11:00", "Sistema · Pedido enviado → status 01"],
         ["16/12/2026 12:10", "Corretor captador · Dia e hora confirmados; pedido enviado ao proprietário → status 04"]
@@ -199,7 +198,7 @@
       id: "V-0002", imovel: "IM-0345", comprador: "Thiago Nogueira Prado",
       dia: "19/12/2026", hora: "15:00", pessoas: 2, acompanhantes: "Esposa",
       motivo: "Ver para comprar", credito: "Sim, já enviei documentos e aprovei meu crédito",
-      venderAntes: "Não", maps: true, observacao: "",
+      maps: true, observacao: "",
       status: 8, historico: [
         ["15/12/2026 08:30", "Sistema · Pedido enviado → status 01"],
         ["17/12/2026 10:00", "Corretor captador · Visita confirmada → status 08"]
@@ -209,7 +208,7 @@
       id: "V-0001", imovel: "IM-0345", comprador: "Larissa Campos Almeida",
       dia: "12/12/2026", hora: "09:00", pessoas: 2, acompanhantes: "Irmã",
       motivo: "Ver para comprar", credito: "Estou comprando à vista",
-      venderAntes: "Não", maps: true, observacao: "Visitou e gostou.",
+      maps: true, observacao: "Visitou e gostou.",
       status: 10,
       relatorio: { nota: 5, gostou: ["Localização", "Tamanho"], interesse: "visitar de novo", preco: "justo", decisor: "Sim", limpeza: 5 },
       historico: [

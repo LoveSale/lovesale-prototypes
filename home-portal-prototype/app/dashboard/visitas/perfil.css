@@ -22,6 +22,12 @@
   cursor: pointer;
 }
 
+/* Fundo padrão do kit (o da faixa do Voltar), em vez do branco da Home:
+   landing.css é carregado depois do kit e redefine o body. */
+body {
+  background: var(--ls-fundo);
+}
+
 /* ADM e líder não veem a coluna de ações: o formulário ocupa a largura toda. */
 .fc-comparacao.visitas-colunas.somente-leitura {
   grid-template-columns: minmax(0, 1fr);

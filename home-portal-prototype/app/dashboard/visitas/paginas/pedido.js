@@ -26,7 +26,6 @@
           <div class="card">
             <div class="sec-t">CRÉDITO</div>
             ${campo("credito")}
-            ${campo("venderAntes")}
             <div class="sec-t">Localização</div>
             ${campo("maps")}
             <div class="sec-t">OBSERVAÇÃO</div>

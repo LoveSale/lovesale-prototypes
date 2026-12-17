@@ -128,7 +128,7 @@
     if (el.dataset.v === "sim") return executar("sim", el.dataset.id);
     LS.ir("recusa/" + el.dataset.id);
   });
-  LS.acao("fluxo-ver-detalhes", el => LS.ir("detalhes/" + el.dataset.id));
+  LS.acao("fluxo-ver-detalhes", el => LS.ir("visita/" + el.dataset.id));
   LS.acao("fluxo-cadastro", () => LS.toast("O cadastro completo do imóvel fica no módulo do imóvel."));
   LS.acao("fluxo-chaves", () => LS.modal({
     titulo: "🔑 Chaves do imóvel · IM-0345",
@@ -190,7 +190,7 @@
     LS.modal({
       titulo: "✅ PEDIDO DE VISITA ENVIADO",
       corpo: '<p class="mp">' + FD.html(FD.MENSAGENS.V01.texto, dados) + "</p>",
-      botoes: [{ txt: "OK", cls: "azul", fn: () => LS.ir("detalhes/" + ret.id) }]
+      botoes: [{ txt: "OK", cls: "azul", fn: () => LS.ir("visita/" + ret.id) }]
     });
   });
 

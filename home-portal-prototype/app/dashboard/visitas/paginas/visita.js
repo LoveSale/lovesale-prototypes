@@ -85,7 +85,7 @@
       a.formStateVisita = {
         perfil: "Comprador", dia: r.dia, hora: r.hora, pessoas: String(r.pessoas),
         acompanhantes: r.acompanhantes || "", motivo: r.motivo, credito: r.credito,
-        venderAntes: r.venderAntes || "Não", maps: r.maps ? "Sim" : "Não", observacao: r.observacao || ""
+        maps: r.maps ? "Sim" : "Não", observacao: r.observacao || ""
       };
       a.formStateVisitaId = r.id;
     }
@@ -122,7 +122,7 @@
                 <div class="sec-t">MOTIVO DA VISITAÇÃO</div>${campo("motivo")}
               </div>
               <div class="card">
-                <div class="sec-t">CRÉDITO</div>${campo("credito")}${campo("venderAntes")}
+                <div class="sec-t">CRÉDITO</div>${campo("credito")}
                 <div class="sec-t">Localização</div>${campo("maps")}
                 <div class="sec-t">OBSERVAÇÃO</div>${campo("observacao")}
               </div>

@@ -15,11 +15,16 @@
     if (comprador) return `<button type="button" class="gb prim" data-act="fluxo-abrir-visita" data-id="${esc(r.id)}">📂 Abrir</button>
       <button type="button" class="gb" data-act="fluxo-modal-falar" data-id="${esc(r.id)}">💬 Falar</button>`;
     const botoes = [ADM.gbGrade({ ico: "📂", txt: "Abrir", act: "fluxo-abrir-visita", id: r.id, prim: true })];
-    if (pode) botoes.push(
-      ADM.gbGrade({ ico: "✅", txt: "Confirmar", act: "fluxo-confirmar", id: r.id, feito: r.status >= 2 }),
-      ADM.gbGrade({ ico: "💳", txt: "Análise", act: "fluxo-credito", id: r.id, feito: !!r.analiseCredito }),
-      ADM.gbGrade({ ico: "📍", txt: "Maps", act: "fluxo-modal-maps", id: r.id, feito: !!r.maps })
-    );
+    if (pode) {
+      // A cor vem do status, não do clique: Confirmar fica "feito" só no 02.
+      // Depois disso a ação não se aplica mais: botão bloqueado, com motivo.
+      const bloqueio = r.status !== 1 ? "Dia e hora já confirmados (status 02)." : "";
+      botoes.push(
+        ADM.gbGrade({ ico: "✅", txt: "Confirmar", act: "fluxo-confirmar", id: r.id, feito: r.status === 2, motivo: bloqueio }),
+        ADM.gbGrade({ ico: "💳", txt: "Análise", act: "fluxo-credito", id: r.id, feito: !!r.analiseCredito }),
+        ADM.gbGrade({ ico: "📍", txt: "Maps", act: "fluxo-modal-maps", id: r.id, feito: !!r.maps })
+      );
+    }
     return botoes.join("");
   };
 

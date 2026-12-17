@@ -36,7 +36,7 @@
       quartos: FD.IMOVEL.quartos, tipo: "Apartamento", valor: "R$ 900.000", compra: "financiado"
     }, extras || {}));
     if (!m) return null;
-    // Extras de uma ação específica (ex.: P2-B) substituem o texto padrão.
+    // Extras de uma ação específica substituem o texto ou o destinatário padrão.
     if (extras && extras.texto) m.texto = extras.texto;
     if (extras && extras.para) m.para = extras.para;
     return B.registrarMensagem({
@@ -78,17 +78,13 @@
         id: B.proximoCodigo(), imovel: FD.IMOVEL.codigo,
         comprador, dia: d.dia, hora: d.hora, pessoas: Number(d.pessoas),
         acompanhantes: d.acompanhantes || "", motivo: d.motivo || "", credito: d.credito || "",
-        venderAntes: d.venderAntes || "Não", maps: d.maps === "Sim", observacao: d.observacao || "",
-        precisaVender: d.venderAntes === "Sim",
+        maps: d.maps === "Sim", observacao: d.observacao || "",
         status: 1, historico: [[LS.agora(), "Sistema · Pedido enviado → status 01"]]
       };
       const l = B.lista();
       l.unshift(r);
       B.gravarLista(l);
-      // Uma única V02: quando precisa vender antes, o texto também avisa P2-B.
-      registrar("V02", r.id, r.venderAntes === "Sim" ? {
-        texto: `Você recebeu um novo pedido de visita.\nImóvel: ${r.imovel} · Dia: ${r.dia} · Hora: ${r.hora}\nAbra o grid de visitas para operar.\nPrecisa vender antes → ADM · NOVOS IMÓVEIS (grid P2-B).`
-      } : undefined);
+      registrar("V02", r.id);
       return { ok: true, id: r.id, aviso: "Pedido enviado. Aguarde a confirmação do corretor." };
     },
 
@@ -198,13 +194,13 @@
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
       if (!d) return { erro: "Não há alterações para salvar." };
-      const chaves = ["dia", "hora", "pessoas", "acompanhantes", "motivo", "credito", "venderAntes", "maps", "observacao"];
+      const chaves = ["dia", "hora", "pessoas", "acompanhantes", "motivo", "credito", "maps", "observacao"];
       const antes = JSON.stringify(chaves.map(k => r[k]));
       const novos = {
         dia: d.dia || r.dia, hora: d.hora || r.hora,
         pessoas: Number(d.pessoas) || r.pessoas,
         acompanhantes: d.acompanhantes || "", motivo: d.motivo || "",
-        credito: d.credito || "", venderAntes: d.venderAntes || "Não",
+        credito: d.credito || "",
         maps: d.maps === "Sim" || d.maps === true, observacao: d.observacao || ""
       };
       B.atualizar(id, x => Object.assign(x, novos));

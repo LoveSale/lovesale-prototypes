@@ -51,7 +51,7 @@ test('app.js segue LS.app: render(rota), tela() e título da página', t => {
   assert.equal(w.document.title, 'Love Sale · C01 · Pedido de visita');
 
   // C01 é formulário em branco: as escolhas de motivo/crédito não vêm pré-marcadas.
-  for (const id of ['dia', 'hora', 'pessoas', 'motivo', 'credito', 'venderAntes']) {
+  for (const id of ['dia', 'hora', 'pessoas', 'motivo', 'credito']) {
     assert.ok(w.LS.vazio(w.FluxoApp.formState[id]), id + ' começa vazio');
   }
   assert.deepEqual({ ...w.ValidacaoVisitas.validar(w.FluxoApp.formState) }, {
@@ -60,7 +60,6 @@ test('app.js segue LS.app: render(rota), tela() e título da página', t => {
     pessoas: 'Preencha este campo.',
     motivo: 'Escolha uma opção.',
     credito: 'Escolha uma opção.',
-    venderAntes: 'Escolha uma opção.',
   });
 
   const visita = abrir('visita/V-0005', 'corretor');
@@ -80,7 +79,7 @@ test('tabela de rotas abre as telas do fluxo sem undefined', t => {
     ['visita/V-0005', 'corretor', /ÁREA DE SERVIÇO/],
     ['visita/V-0003', 'proprietario', /RESPOSTA DO PROPRIETÁRIO/],
     ['proprietario/V-0003', 'proprietario', /RESPOSTA DO PROPRIETÁRIO/],
-    ['detalhes/V-0003', 'proprietario', /Detalhes do pedido/],
+    ['detalhes/V-0003', 'proprietario', /RESPOSTA DO PROPRIETÁRIO/],
     ['recusa/V-0003', 'proprietario', /Cadastro C05 · Recusa do proprietário/],
     ['visita/V-9999', 'corretor', /Visita não encontrada/]
   ];
@@ -163,7 +162,8 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   const { html, abrir, w } = modulo(t);
   assert.doesNotMatch(html, /suporte\.css/, 'não carrega o CSS do módulo Suporte');
   assert.doesNotMatch(html, /components\/dashboard\/visitas|lib\/api\/visitas|lib\/validation\/visitas|dashboard-adm\/modulos\/visitas/, 'nenhum arquivo do módulo fora da própria pasta');
-  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 17, 'CSS e scripts do módulo carregados da própria pasta');
+  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 16, 'CSS e scripts do módulo carregados da própria pasta');
+  assert.doesNotMatch(html, /paginas\/detalhes\.js/, '#/detalhes não tem página própria: usa a visitação');
   assert.match(html, /perfil\.css/, 'único CSS local é o seletor de cargo, que o kit não tem');
   assert.doesNotMatch(html, /botoes\.css|links\.css/, 'sem CSS local de botões ou de FAB: tudo vem do kit');
   assert.match(html, /lib\/baloes-textos\.js/, 'textos dos balões carregados');
@@ -294,7 +294,7 @@ test('repositório: criar, salvar e restaurar pedidos no localStorage', t => {
   const { w } = modulo(t);
   const R = w.RepoPedidos;
   const antes = R.listar().length;
-  const dados = { dia: '30/12/2026', hora: '10:00', pessoas: '2', motivo: 'Ver para comprar', credito: 'Estou comprando à vista', venderAntes: 'Não' };
+  const dados = { dia: '30/12/2026', hora: '10:00', pessoas: '2', motivo: 'Ver para comprar', credito: 'Estou comprando à vista' };
   const criado = R.criar(dados);
   assert.equal(criado.erro, undefined);
   assert.equal(R.listar().length, antes + 1);
