@@ -190,11 +190,11 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   }
   // A tela do corretor mostra os botões 3D padrão do kit, sem <small> dentro.
   const c02 = abrir('visita/V-0005', 'corretor');
-  assert.equal((c02.match(/class="gb[^"]*"[^>]*data-(?:act|acao)="fluxo-/g) || []).length, 9, 'corretor opera 9 botões .gb (sem AUTORIZAR e sem QUERO FALAR)');
+  assert.equal((c02.match(/class="tool3d w100"[^>]*data-(?:act|acao)="fluxo-/g) || []).length, 9, 'corretor opera 9 botões 3D largos (sem AUTORIZAR e sem QUERO FALAR)');
   assert.doesNotMatch(c02, /AUTORIZAR|fluxo-autorizar/, 'botão AUTORIZAR removido: CONFIRMAR já envia ao proprietário');
   assert.doesNotMatch(c02, /QUERO FALAR/, 'captador não abre WhatsApp com ele mesmo');
   assert.match(c02, /class="fc-comparacao visitas-colunas"/, 'coluna esquerda mais curta');
-  assert.match(c02, /<button[^>]*class="gb[^"]*"[^>]*><span aria-hidden="true">[^<]+<\/span>[^<]+<\/button>/, 'botão 3D do kit: ícone + nome, sem descrição dentro');
+  assert.match(c02, /<button[^>]*class="tool3d w100"[^>]*>\s*<span class="tool3d-icone" aria-hidden="true">[^<]+<\/span>\s*<span class="tool3d-rotulo">[^<]+<\/span>/, 'botão 3D largo do kit: ícone e texto lado a lado, sem descrição dentro');
   const colunaAcoes = c02.match(/VISITAÇÃO · CORRETOR<\/div><div class="campos">([\s\S]*?)<\/div><\/div>/)?.[1] || '';
   assert.doesNotMatch(colunaAcoes, /<small>/, 'descrição saiu de dentro dos botões');
   assert.equal((colunaAcoes.match(/<div class="campo">/g) || []).length, 9, 'um botão por linha, empilhados');

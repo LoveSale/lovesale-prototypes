@@ -24,21 +24,20 @@
     return "";
   }
 
-  // Botão 3D totalmente padronizado do kit (.gb, via UI.gbGrade), 72 × 64 px,
-  // ícone + nome. A descrição que antes estava em <small> agora é só o balão
-  // editável: a chave é o data-act do botão, na área "visitas".
+  // Botão 3D largo do kit (.tool3d, o mesmo da barra de ferramentas da Home):
+  // ícone e texto lado a lado, ocupando toda a largura da coluna.
+  // A descrição que antes estava em <small> agora é só o balão editável,
+  // identificado pelo data-act na área "visitas".
   const botaoAcao = (b, r) => {
     const act = MODAIS.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
     const bloq = motivoEtapa(b, r);
-    return UI.gbGrade({
-      ico: b.icone,
-      txt: b.nome,
-      act,
-      id: r.id,
-      prim: b.acao === "confirmar",
-      motivo: bloq,
-      aviso: true
-    });
+    const extras = bloq
+      ? `data-act="g-bloq" data-acao="${esc(act)}" data-id="${esc(r.id)}" data-motivo="${esc(bloq)}" aria-disabled="true"`
+      : `data-act="${esc(act)}" data-id="${esc(r.id)}"`;
+    return `<button type="button" class="tool3d w100" ${extras}>
+      <span class="tool3d-icone" aria-hidden="true">${b.icone}</span>
+      <span class="tool3d-rotulo">${esc(b.nome)}</span>
+    </button>`;
   };
 
   const cartoes = (r, perfil) => {
