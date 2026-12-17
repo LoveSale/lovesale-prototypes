@@ -378,13 +378,14 @@
     const esc = LS.esc;
     // Páginas próprias do catálogo, selecionadas pelo parâmetro secao.
     const secaoPedida = new URLSearchParams(location.search).get('secao');
-    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao'].includes(secaoPedida);
+    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao', 'testes'].includes(secaoPedida);
     const noGuiaLogin = secaoPedida === 'login-padrao';
     const titulosSecao = {
       grade: ['Botões do GRID', 'Design Kit · Como implementar o GRID de botões no módulo'],
       adm: ['MENU ADM', 'Design Kit · Como implementar o módulo na ADM'],
       senhas: ['Sistema de senhas', 'Design Kit · Login do portal e botão do Google'],
-      'login-padrao': ['Login padrão', 'Design Kit · Guia de implementação']
+      'login-padrao': ['Login padrão', 'Design Kit · Guia de implementação'],
+      testes: ['Botão de Testes', 'Design Kit · Como instalar o botão Testes em um módulo']
     };
 
     // ---------- dados fictícios das amostras ----------
@@ -1299,15 +1300,41 @@
           "LS.auth.atual() → { id, nome, role:'SUPERADM', email? } | null   ·   LS.auth.entrar(usuario, senha)   ·   LS.auth.entrarGoogle(credencial)\n" +
           "LS.auth.sair()   ·   LS.auth.observar(fn)"),
 
-        sec('testes', 'Botão de Testes do protótipo (prototipo/)',
-          'Botão flutuante fixo sobre o conteúdo, sem reservar espaço no layout. Registra testes do gestor por página e por módulo. ' +
-          'Em cadastros, Reiniciar e Preencher ficam acima dele (prototipo.js). Para publicar sem as ferramentas, remova as linhas marcadas como PROTÓTIPO.',
+        sec('testes', 'Como instalar o botão Testes no módulo',
+          'O botão flutuante fica no canto inferior direito e reúne os testes do gestor por módulo e por tela.',
           '<div class="vt-fab">' +
             '<button type="button" class="pt-fab testes-fab" data-act="vt-testes" title="Testes">' + iconeTestes + '<small>Testes</small></button>' +
-            '<p class="mp">Amostra parada. Nas páginas reais ele fica no canto inferior direito.</p>' +
+            '<p class="mp">Prévia do botão Testes.</p>' +
+          '</div>' +
+          '<ol class="mp">' +
+            '<li>No &lt;body&gt;, defina <code>data-testes</code> com o código do módulo. Os cadastros de <code>lib/modulos.js</code> ' +
+              'já são reconhecidos. Para um módulo fora do catálogo, cadastre o mesmo código e caminho em ' +
+              '<code>prototipo/dados-testes.js</code> e <code>api/testes.mjs</code>. Use <code>rotas: true</code> no navegador ' +
+              'quando as telas do módulo forem identificadas por rotas <code>#/</code>.</li>' +
+            '<li>Carregue <code>prototipo/testes.css</code> depois da folha do kit. Confira se <code>lib/modulos.js</code> e ' +
+              '<code>lib/kit/ls-base.js</code> já carregam na página. Insira os cinco scripts do exemplo depois de <code>app.js</code>, ' +
+              'na ordem indicada. Ajuste os caminhos conforme a pasta do seu módulo.</li>' +
+            '<li>Rode <code>npm run serve</code> e abra o módulo por HTTP. No menu <strong>Testes</strong>, use ' +
+              '<strong>Criar teste</strong>, recarregue e confira o registro em <strong>Testes desta página</strong>. ' +
+              'Abra também <strong>Ver página de testes</strong> e confira o filtro do módulo.</li>' +
+          '</ol>' +
+          '<p>O servidor local guarda os registros no navegador. Na Vercel, <code>/api/testes</code> usa o Blob privado para sincronizar ' +
+            'os registros entre navegadores.</p>' +
+          '<div class="vt-linha">' +
+            '<a class="btn contorno" href="../../app/dashboard/lojas/index.html">Abrir exemplo em Lojas Comerciais</a>' +
+            '<a class="btn contorno" href="index.html#baloes">Adicionar Editar balões ao menu</a>' +
           '</div>',
-          '<body data-testes="<codigo do catálogo>">  +  prototipo/testes.css  +  prototipo.css\n' +
-          'versoes-testes.js → dados-testes.js → sincronia-testes.js → edicao-testes.js → botao-testes.js (depois do app.js)'),
+          '<!-- Exemplo para app/dashboard/meu-modulo/index.html -->\n' +
+          '<!-- No head, depois de styles/kit/kit.css -->\n' +
+          '<link rel="stylesheet" href="../../../prototipo/testes.css">\n\n' +
+          '<!-- Na abertura do body, use o código registrado para o módulo -->\n' +
+          '<body data-testes="meu-modulo">\n\n' +
+          '<!-- Depois do app.js, antes de fechar o body -->\n' +
+          '<script src="../../../prototipo/versoes-testes.js"><\/script>\n' +
+          '<script src="../../../prototipo/dados-testes.js"><\/script>\n' +
+          '<script src="../../../prototipo/sincronia-testes.js"><\/script>\n' +
+          '<script src="../../../prototipo/edicao-testes.js"><\/script>\n' +
+          '<script src="../../../prototipo/botao-testes.js"><\/script>'),
 
         // Padrão oficial de balões (pedido do Roberto, 16/12/2026). Origem: Lojas Comerciais; aplicado também nos 8 cadastros de pessoas.
         sec('baloes', 'Balões dos botões e edição de balões',
@@ -1649,6 +1676,8 @@
               'target="_blank" rel="noopener">Backend</a>') +
             acesso('Botões do GRID', 'Como implementar o GRID de ações no módulo, com a peça e o exemplo de uso.',
               '<a class="btn azul" href="index.html?secao=grade">Botões do GRID</a>') +
+            acesso('Botão de Testes', 'Como instalar o botão flutuante Testes e registrar testes por tela no módulo.',
+              '<a class="btn azul" href="index.html?secao=testes">Botão de Testes</a>') +
             acesso('MENU ADM', 'Como registrar o módulo e montar o quadro e os botões da ADM.',
               '<a class="btn azul" href="index.html?secao=adm">MENU ADM</a>') +
             acesso('Controle APIs', 'Planilha de controle das APIs do portal.',
@@ -1675,7 +1704,8 @@
           grade: ['grade-unica', 'mais-acoes'],
           adm: ['adm'],
           senhas: [],
-          'login-padrao': ['login-padrao']
+          'login-padrao': ['login-padrao'],
+          testes: ['testes']
         }[secaoPedida];
         const guiaSecao = { grade: guiaGrade, adm: guiaAdm, senhas: guiaSenhas }[secaoPedida] || '';
         const conteudo = alvos.map(alvo => secoes.find(secao => secao.includes('id="' + alvo + '"')) || '').join('');
