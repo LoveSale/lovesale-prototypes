@@ -195,9 +195,10 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.doesNotMatch(c02, /QUERO FALAR/, 'captador não abre WhatsApp com ele mesmo');
   assert.match(c02, /class="fc-comparacao visitas-colunas"/, 'coluna esquerda mais curta');
   assert.match(c02, /<button[^>]*class="gb[^"]*"[^>]*><span aria-hidden="true">[^<]+<\/span>[^<]+<\/button>/, 'botão 3D do kit: ícone + nome, sem descrição dentro');
-  const colunaAcoes = c02.match(/class="g-acoes">([\s\S]*?)<\/div>/)?.[1] || '';
+  const colunaAcoes = c02.match(/VISITAÇÃO · CORRETOR<\/div><div class="campos">([\s\S]*?)<\/div><\/div>/)?.[1] || '';
   assert.doesNotMatch(colunaAcoes, /<small>/, 'descrição saiu de dentro dos botões');
-  assert.match(c02, /class="g-acoes"/, 'agrupamento de botões vem do kit');
+  assert.equal((colunaAcoes.match(/<div class="campo">/g) || []).length, 9, 'um botão por linha, empilhados');
+  assert.doesNotMatch(colunaAcoes, /gb-mais|data-act="g-mais"/, 'sem botão Mais: as 9 ações ficam visíveis');
   assert.match(c02, /STATUS DA VISITA/);
   assert.equal((c02.match(/class="aviso"/g) || []).length, 1, 'único aviso é o STATUS DA VISITA do PDF');
   assert.match(c02, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PARA COMPRADOR');

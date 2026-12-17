@@ -43,8 +43,11 @@
 
   const cartoes = (r, perfil) => {
     if (perfil === "corretor") {
-      const html = FD.BOTOES_CORRETOR.filter(b => b.acao !== "falar").map(b => botaoAcao(b, r)).join("");
-      return `<div class="card visitas-acoes"><div class="sec-t">VISITAÇÃO · CORRETOR</div><div class="g-acoes">${html}</div></div>`;
+      // Um botão por linha: cada .gb vai dentro do seu próprio bloco, como nas
+      // telas de cadastro. Sem .g-acoes o kit não compacta em "Mais...".
+      const html = FD.BOTOES_CORRETOR.filter(b => b.acao !== "falar")
+        .map(b => `<div class="campo">${botaoAcao(b, r)}</div>`).join("");
+      return `<div class="card visitas-acoes"><div class="sec-t">VISITAÇÃO · CORRETOR</div><div class="campos">${html}</div></div>`;
     }
     if (perfil === "proprietario") {
       const pode = [2, 3, 4].includes(r.status);
