@@ -1,0 +1,252 @@
+/* Módulos ADM · balões dos botões e modo "Editar balões" (components/modulos-adm/baloes-shim.js).
+   Mesmo desenho do kit: #ls-dica de styles/kit/componentes/grade.css (variante .com-baloes) e o editor de
+   prototipo/testes.css. Os módulos não carregam as variáveis do kit, por isso os valores de tokens.css vêm escritos aqui,
+   e tudo fica preso a #ls-dica e #prototipo-baloes para não colidir com .campo, .btn e .erro dos módulos. */
+
+/* ---------- balão ---------- */
+#ls-dica {
+  position: fixed;
+  z-index: 2002;
+  max-width: 280px;
+  background: #fff;
+  color: #14306F;
+  border: 2px solid #1A3A8F;
+  font: 500 13px/1.4 Poppins, system-ui, sans-serif;
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  animation: ls-dica-surgir 0.12s 0.3s both;
+}
+#ls-dica::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: var(--seta, 50%);
+  margin-left: -7px;
+  border: 7px solid transparent;
+  border-bottom: 0;
+  border-top-color: #1A3A8F;
+}
+#ls-dica.abaixo::after {
+  bottom: auto;
+  top: -9px;
+  border-top: 0;
+  border-bottom: 7px solid #1A3A8F;
+}
+#ls-dica[hidden] {
+  display: none;
+}
+@keyframes ls-dica-surgir {
+  from { opacity: 0; }
+}
+
+/* ---------- modo "Editar balões" ---------- */
+#prototipo-baloes {
+  font-family: Poppins, system-ui, sans-serif;
+  color: #111827;
+}
+#prototipo-baloes .baloes-faixa {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 18px;
+  border: 2px solid #fff;
+  border-radius: 18px;
+  background: #14306F;
+  color: #fff;
+  box-shadow: 0 18px 44px rgba(20, 48, 111, 0.22);
+  font-size: 13px;
+  line-height: 1.4;
+}
+#prototipo-baloes .baloes-faixa button {
+  flex: none;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #14306F;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#prototipo-baloes .baloes-editor {
+  position: fixed;
+  inset: auto 16px 84px;
+  z-index: 2001;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: calc(100vh - 110px);
+  overflow: auto;
+  border: 2px solid #1A3A8F;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 18px 44px rgba(20, 48, 111, 0.22);
+  font-size: 14px;
+  line-height: 1.45;
+}
+#prototipo-baloes .mhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid #E3E9F3;
+}
+#prototipo-baloes .mhead h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #14306F;
+}
+#prototipo-baloes .x {
+  border: 0;
+  background: #EEF3FC;
+  color: #14306F;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#prototipo-baloes .mcorpo {
+  padding: 12px 16px 4px;
+}
+#prototipo-baloes .baloes-botao {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+#prototipo-baloes label.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  width: auto;
+  min-height: 0;
+}
+#prototipo-baloes .rot {
+  font-weight: 700;
+  color: #14306F;
+}
+#prototipo-baloes textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  border: 2px solid #C3D3F2;
+  border-radius: 10px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  resize: vertical;
+}
+#prototipo-baloes textarea:focus {
+  outline: none;
+  border-color: #1A3A8F;
+  box-shadow: 0 0 0 4px #C3D3F2;
+}
+#prototipo-baloes .dica {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #4B5563;
+}
+#prototipo-baloes .erro {
+  display: block;
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #B42318;
+}
+#prototipo-baloes .erro:empty {
+  display: none;
+}
+#prototipo-baloes .mpe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px 16px;
+}
+#prototipo-baloes .btn {
+  flex: 1 1 140px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#prototipo-baloes .btn.azul {
+  border: 2px solid #1A3A8F;
+  background: #1A3A8F;
+  color: #fff;
+}
+#prototipo-baloes .btn.contorno {
+  border: 2px solid #1A3A8F;
+  background: #fff;
+  color: #1A3A8F;
+}
+#prototipo-baloes .btn[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+#prototipo-baloes :focus-visible {
+  outline: 3px solid #F4C430;
+  outline-offset: 2px;
+}
+/* Espaço para rolar até o último botão sem ele ficar atrás da faixa. */
+.editando-baloes {
+  padding-bottom: 90px;
+}
+.editando-baloes .balao-alvo,
+.editando-baloes [data-dica] {
+  outline: 3px dashed #1A3A8F;
+  outline-offset: 3px;
+}
+/* Celular: a faixa deixa livre o canto do Botão Testes do módulo e o editor fica acima da faixa (que pode ter 3 linhas). */
+@media (max-width: 620px) {
+  #prototipo-baloes .baloes-faixa {
+    left: 12px;
+    right: 78px;
+    bottom: 12px;
+    transform: none;
+    width: auto;
+    max-width: none;
+    gap: 10px;
+    padding: 8px 8px 8px 12px;
+    font-size: 12px;
+  }
+  #prototipo-baloes .baloes-editor {
+    inset: auto 12px 118px;
+    max-height: calc(100vh - 140px);
+  }
+  .editando-baloes {
+    padding-bottom: 130px;
+  }
+}
+/* Fora do celular, o editor fica encostado na direita: a tela continua visível e clicável. */
+@media (min-width: 621px) {
+  #prototipo-baloes .baloes-editor {
+    inset: 0 0 0 auto;
+    width: 380px;
+    max-width: 100vw;
+    max-height: none;
+    border-radius: 18px 0 0 18px;
+  }
+}
+@media (min-width: 1100px) {
+  body:has(.baloes-editor) {
+    padding-right: 380px;
+  }
+}

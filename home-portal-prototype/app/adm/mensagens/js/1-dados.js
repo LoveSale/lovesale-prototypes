@@ -10,6 +10,9 @@ const MODULOS = ['Imóveis', 'Correspondente bancário', 'Investidores', 'Corret
 const DEST_PRINCIPAIS = ['ADM interna', 'Corretor captador', 'Corretor de venda', 'Líder de vendas'];
 const DEST_DEMAIS = ['Cliente', 'Investidor', 'Correspondente', 'Advogado', 'Escrevente', 'Administradora', 'Comprador', 'Vendedor', 'Locatário', 'Fiador'];
 const DESTINATARIOS = [...DEST_PRINCIPAIS, ...DEST_DEMAIS];
+// Tipos que saíram do seletor "Quem recebe" do criar/editar (pedido de 15/12/2026). Continuam em DESTINATARIOS para que
+// mensagens salvas, histórico, prévia e grupos do envio em massa sigam iguais. Numa mensagem que já tem o tipo, ele segue marcado.
+const DEST_FORA_DO_SELETOR = ['Cliente'];
 // como cada tipo aparece no rodapé "Enviado para:" da prévia (nomes fictícios, abreviados)
 const ENVIADO_PARA = {
   'Corretor captador': 'Paula S. (corretora)', 'Corretor de venda': 'Diego A. (corretor de venda)', 'Líder de vendas': 'Carlos M. (líder)',
@@ -35,6 +38,22 @@ const TERMOS_INFO = {
   'TER-04': { area: 'Agendamento e visitações', atualizado: '15/11/2026', resumo: 'Responsabilidades do cliente e do corretor durante a visita.' },
   'TER-05': { area: 'Análise de crédito', atualizado: '28/11/2026', resumo: 'Autorização para consultar dados na análise de crédito.' }
 };
+// 14/12/2026 · "Criar termo" na seleção de termos: o termo novo é cadastrado no Controle de Termos (app/adm/termos/) e entra
+// nesta lista. Os 4 termos de exemplo do Controle de Termos (0001 a 0004) já estão acima (TER-01, TER-02, TER-04 e TER-05);
+// a partir do 0005, cada termo salvo lá aparece aqui como TC-<código>. Só neste navegador (localStorage), como o resto da prévia.
+const CHAVE_TERMOS_CONTROLE = 'lovesale_previa_termos_dados_v1';
+const PONTE_TERMO = 'lovesale_previa_ponte_termo_v1'; // ida e volta Mensagens ⇄ Controle de Termos
+function lerTermosDoControle() {
+  let db = null; try { db = JSON.parse(localStorage.getItem(CHAVE_TERMOS_CONTROLE)); } catch (e) { db = null; }
+  if (!db || !db.termos) return;
+  Object.values(db.termos).forEach((t) => {
+    if (!t || !Array.isArray(t.versoes) || !t.versoes.length || Number(t.cod) <= 4) return;
+    const v = t.versoes[t.versoes.length - 1]; const d = v.dados || {}; const id = 'TC-' + t.cod;
+    TERMOS[id] = `${d.titulo || 'Termo ' + t.cod} · v${v.versao}`;
+    TERMOS_INFO[id] = { area: d.modulo || 'Controle de Termos', atualizado: String(v.em || '').slice(0, 10), resumo: `Criado no Controle de Termos · código ${t.cod}.` };
+  });
+}
+lerTermosDoControle();
 const CONTRATOS = { 'CON-01': 'Contrato de intermediação imobiliária · v4', 'CON-02': 'Contrato de exclusividade de captação · v2', 'CON-03': 'Contrato de parceria · v1' };
 
 // [origem_variavel] · PDF v8, cadastro das variáveis, campo 2
@@ -118,13 +137,17 @@ function seedMensagens() {
 
 // ----- ENVIAR PARA TODOS (envio em massa · pedido do Armando · prévia: nada é disparado) -----
 // Grupos amplos primeiro; depois cada tipo da tabela de tipos de usuário (DESTINATARIOS), que pode ser combinado.
-// "inclui" = tipos de usuário que o grupo abrange. "Todos os usuários" abrange todos os demais.
+// "inclui" = tipos de usuário que o grupo abrange. "Todos os usuários" abrange todos os demais, menos os tipos fora do
+// seletor (hoje só Cliente, 16/12/2026): contagem, "Abrange:" e novas simulações saem sem eles.
 const GRUPOS_MASSA = [
-  { k: 'todos', n: 'Todos os usuários', inclui: DESTINATARIOS.slice(), amplo: true },
+  { k: 'todos', n: 'Todos os usuários', inclui: DESTINATARIOS.filter((x) => !DEST_FORA_DO_SELETOR.includes(x)), amplo: true },
   { k: 'corretores', n: 'Todos os corretores', inclui: ['Corretor captador', 'Corretor de venda'], amplo: true },
   { k: 'lideres', n: 'Todos os líderes', inclui: ['Líder de vendas'], amplo: true },
-  ...DESTINATARIOS.filter((x) => x !== 'Líder de vendas').map((x) => ({ k: x, n: x, inclui: [x] }))
+  ...DESTINATARIOS.filter((x) => x !== 'Líder de vendas').map((x) => ({ k: x, n: x, inclui: [x], fora: DEST_FORA_DO_SELETOR.includes(x) }))
 ];
+// Grupos marcados com "fora" (hoje só Cliente, 15/12/2026) não aparecem no Enviar para todos. Continuam aqui para que os
+// envios e rascunhos já salvos mostrem o nome no grid, no Histórico e nas simulações anteriores.
+const GRUPOS_FORA = GRUPOS_MASSA.filter((x) => x.fora).map((x) => x.k);
 // quantidade fictícia de usuários por tipo, só para a confirmação mostrar o alcance
 const USUARIOS_FICTICIOS = { 'Corretor captador': 128, 'Corretor de venda': 214, 'Líder de vendas': 19, 'ADM interna': 12, 'Cliente': 3480,
   'Investidor': 56, 'Correspondente': 31, 'Advogado': 22, 'Escrevente': 9, 'Administradora': 14,

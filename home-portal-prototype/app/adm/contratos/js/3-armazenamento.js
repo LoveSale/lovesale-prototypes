@@ -36,7 +36,8 @@ function varParecida(n) { const k = normalizarVar(n); if (VARIAVEIS_SISTEMA[k] &
 
 // o que mudou entre duas versões (Histórico)
 const ROTULOS = { modulo: 'Módulo', titulo: 'Título', feito_por: 'Feito por', destinatarios: 'Quem recebe', anexo: 'Contrato anexado', escolhidas: 'Variáveis escolhidas',
-  fora: 'Variáveis fora do sistema', conteudo: 'Conteúdo', canais: 'Enviar por', link: 'Link de assinatura', vars: 'Variáveis (ligação)', obs: 'Observação ao programador' };
+  fora: 'Variáveis fora do sistema', conteudo: 'Conteúdo', canais: 'Enviar por', link: 'Link de assinatura', vars: 'Variáveis (ligação)', obs: 'Observação ao programador',
+  resumo: 'Resumo do assunto', varsExtras: 'Variáveis (botão VARIÁVEIS)' }; // os 2 últimos: tela do site v3
 function oQueMudou(a, b) { if (!a) return ['Cadastro inicial']; return Object.keys(ROTULOS).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => ROTULOS[k]); }
 const faltaLigar = (d) => (d.escolhidas || []).some((n) => !d.vars[n] || d.vars[n].ligacao !== 'LIGADA');
 

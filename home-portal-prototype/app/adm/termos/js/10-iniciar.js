@@ -3,6 +3,12 @@
 // Antes de tudo, a tela de senha master (js/8b-entrada.js). Com link direto, a tela pedida abre depois do PIN certo.
 (function iniciar() {
   gravarDB();
+  // "Criar termo" vindo de Mensagens ADM (?criar=mensagens): abre direto o cadastro de um termo novo (depois do PIN, se pedido)
+  if (new URLSearchParams(location.search).get('criar') === 'mensagens') {
+    history.replaceState(null, '', location.pathname);
+    const p = ponteLer();
+    if (p && !p.volta && !(S.rasc && S.rasc.ponte)) { S.rasc = novoRasc('nova', { dados: dadosVazios(), ponte: { msg: p.msg || '', rotulo: p.rotulo || '' } }); S.view = { t: 'form' }; salvarTela(); }
+  }
   const tela = new URLSearchParams(location.search).get('tela');
   if (entradaBloqueada()) {
     ENTRADA_DESTINO = tela && tela !== 'termos-entrada' ? tela : null;

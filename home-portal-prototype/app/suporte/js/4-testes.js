@@ -78,6 +78,13 @@ function btCriar(texto) {
 function btMudar(id, fn) { const t = BT.cache.find((x) => x.id === id); if (!t) return; fn(t); t.ts = Date.now(); t.alterado_por = BT_QUEM; btAgendar(t); }
 
 // PRÉVIA UNIFICADA (12/12/2026): mesmo botão, no desenho do Botão Testes do Roberto (compartilhado/kit-modulos.css): ícone e "Testes SITE/ADM" em duas linhas
+// Balões dos botões (padrão de Lojas Comerciais · components/modulos-adm/baloes-shim.js): "Editar balões" no menu Testes,
+// na área do corretor e na da ADM, enquanto a área "suporte" não estiver travada. fecharMenuTestes() é a ação "ts-menu" do kit.
+function baloesMenuHTML() {
+  const B = window.LS && window.LS.edicaoBaloes;
+  return B ? `<button type="button" role="menuitem" data-act="bl-modo">💬 ${B.ativo() ? 'Parar de editar balões' : 'Editar balões'}</button>` : '';
+}
+function fecharMenuTestes() { if (BT.menu) { BT.menu = false; render(); } }
 function btHTML() {
   const r = rota();
   if (r.p[0] === 'testes') return '';
@@ -86,7 +93,7 @@ function btHTML() {
     ${BT.menu ? `<div class="bt-menu-t" role="menu">
       <button type="button" role="menuitem" data-act="bt-painel">☑ Testes desta página <span>${n}</span></button>
       <button type="button" role="menuitem" data-act="bt-criar" ${cheio ? 'disabled' : ''}>＋ Criar teste</button>
-      <button type="button" role="menuitem" data-act="bt-todos">☰ Ver página de testes</button></div>` : ''}
+      <button type="button" role="menuitem" data-act="bt-todos">☰ Ver página de testes</button>${baloesMenuHTML()}</div>` : ''}
     <button type="button" class="bt-testes ${pg.area === 'ADM' ? 'adm' : 'site'}" data-act="bt-menu" aria-expanded="${BT.menu}" title="Testes ${pg.area}"><span class="bt-ico" aria-hidden="true">🗒</span><span>Testes<br>${pg.area}</span>${n ? ` <span class="badge">${n}</span>` : ''}</button>
   </div>${btPainelHTML(pg)}`;
 }

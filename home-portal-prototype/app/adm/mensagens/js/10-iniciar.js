@@ -3,6 +3,7 @@
 // Antes de tudo, a tela de senha master (js/8b-entrada.js). Com link direto, a tela pedida abre depois do PIN certo.
 (function iniciar() {
   gravarDB();
+  voltaDoControleDeTermos(); // volta do "Criar termo" (Controle de Termos): seleção de termos com o rascunho preservado
   const tela = new URLSearchParams(location.search).get('tela');
   if (entradaBloqueada()) {
     ENTRADA_DESTINO = tela && tela !== 'entrada-senha-master' ? tela : null;

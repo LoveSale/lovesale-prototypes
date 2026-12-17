@@ -11,7 +11,7 @@
   const formState = {
     perfil: "Comprador",
     dia: "", hora: "", pessoas: "", acompanhantes: "", motivo: "", credito: "",
-    venderAntes: "", maps: "", observacao: "", termo2: false,
+    maps: "", observacao: "", termo2: false,
     motivoRecusa: "Dia ocupado", textoRecusa: "", cancelamentoMotivo: "",
     envPara: [], notaImovel: "", gostou: [], naoGostou: [], interesse: "",
     preco: "", sugestaoPreco: "", decisor: "Sim", limpeza: "", objeto: ""

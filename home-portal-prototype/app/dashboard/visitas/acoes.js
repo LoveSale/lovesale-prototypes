@@ -12,7 +12,7 @@
   const V = window.ValidacaoVisitas;
   const A = window.FluxoApp;
 
-  const OPERAR = ["confirmar", "credito", "confirmado", "maps",
+  const OPERAR = ["confirmar", "credito", "finalizar", "maps",
     "recusado", "resultado", "similares", "salvarCampos", "enviar-comprador"];
   const podeOperar = () => A.perfil === "corretor";
   const semPermissao = () => LS.toast("Somente o corretor captador opera a visita (Regra 1).");
@@ -20,8 +20,9 @@
   // Avisos de ação também usam a mensagem padrão do kit (carta .lsm-carta),
   // com o mesmo desenho das mensagens V01 a V15.
   const NOTIFICACAO = {
-    confirmar: { titulo: "PEDIDO DE VISITA ENVIADO AO PROPRIETÁRIO", texto: "Pedido de visita enviado ao proprietário. Aguarde a confirmação do dia e da hora.", codigo: "V06" },
-    sim: { titulo: "VISITA AUTORIZADA PELO PROPRIETÁRIO", texto: "O proprietário autorizou a visita. A V08 foi enviada ao corretor captador e ao comprador.", codigo: "V08" },
+    confirmar: { titulo: "PEDIDO DE VISITA ENVIADO AO PROPRIETÁRIO", texto: "Pedido de visita enviado ao proprietário. Aguarde a confirmação da visitação.", codigo: "V06" },
+    sim: { titulo: "VISITA CONFIRMADA", texto: "O proprietário confirmou a visita. V08 enviada ao corretor e ao comprador; V09 a todos.", codigo: "V09" },
+    finalizar: { titulo: "VISITA REALIZADA", texto: "A visita foi finalizada e registrada como realizada.", codigo: "V09" },
     "enviar-comprador": { titulo: "DADOS ENVIADOS AO COMPRADOR", texto: "Os dados da visita foram enviados ao comprador (V01).", codigo: "V01" }
   };
 
@@ -48,7 +49,7 @@
         botao: "Ok, entendi"
       });
     } else if (nome === "credito") A.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
-    else if (nome === "confirmado") A.mostrarMensagem("V09", id);
+    else if (nome === "finalizar") A.mostrarMensagem("V09", id);
     else LS.toast(ret.aviso);
   }
 
@@ -120,15 +121,23 @@
     });
   });
 
+  // Navegação do menu da conta (padrão das outras páginas do portal).
+  const sairPara = caminho => () => { location.href = LS.raiz + caminho; };
+  LS.acao("visitas-home", sairPara("index.html"));
+  LS.acao("visitas-adm", sairPara("dashboard-adm/index.html"));
+  LS.acao("visitas-kit", sairPara("app/kit/index.html"));
+
   LS.acao("fluxo-abrir-visita", el => {
     A.visitaAtual = el.dataset.id;
     LS.ir("visita/" + el.dataset.id);
   });
-  LS.acao("fluxo-resposta", el => {
-    if (el.dataset.v === "sim") return executar("sim", el.dataset.id);
-    LS.ir("recusa/" + el.dataset.id);
-  });
-  LS.acao("fluxo-ver-detalhes", el => LS.ir("detalhes/" + el.dataset.id));
+  // Confirmação do proprietário: V08 ao corretor/comprador e V09 a todos.
+  LS.acao("fluxo-confirmar-proprietario", el => executar("sim", el.dataset.id));
+  // Recusa/cancelamento: abre a tela de recusa para registrar o motivo.
+  LS.acao("fluxo-recusar", el => LS.ir("recusa/" + el.dataset.id));
+  LS.acao("fluxo-cancelar", el => LS.ir("recusa/" + el.dataset.id));
+  LS.acao("fluxo-ver-detalhes", el => LS.ir("visita/" + el.dataset.id));
+  LS.acao("fluxo-abrir-imovel", () => LS.toast("A página do imóvel está em construção neste protótipo."));
   LS.acao("fluxo-cadastro", () => LS.toast("O cadastro completo do imóvel fica no módulo do imóvel."));
   LS.acao("fluxo-chaves", () => LS.modal({
     titulo: "🔑 Chaves do imóvel · IM-0345",
@@ -143,7 +152,11 @@
     LS.ir("visita/" + el.dataset.id);
   });
 
-  ["confirmar", "credito", "confirmado"].forEach(nome =>
+  LS.acao("fluxo-confirmar", el => {
+    if (A.perfil === "proprietario") return executar("sim", el.dataset.id);
+    return executar("confirmar", el.dataset.id);
+  });
+  ["credito", "finalizar"].forEach(nome =>
     LS.acao("fluxo-" + nome, el => executar(nome, el.dataset.id)));
 
   ["enviar", "cadastrar", "nao"].forEach(tipo => {
@@ -186,17 +199,16 @@
     const ret = window.RepoPedidos.criar(A.formState);
     if (ret.erro) return LS.toast(ret.erro);
     A.visitaAtual = ret.id;
-    const dados = API.dados(API.achar(ret.id));
-    LS.modal({
-      titulo: "✅ PEDIDO DE VISITA ENVIADO",
-      corpo: '<p class="mp">' + FD.html(FD.MENSAGENS.V01.texto, dados) + "</p>",
-      botoes: [{ txt: "OK", cls: "azul", fn: () => LS.ir("detalhes/" + ret.id) }]
-    });
+    // Mensagem padrão do kit (carta .lsm-carta), igual às demais V01–V15.
+    A.mostrarMensagem("V01", ret.id, () => LS.ir("visita/" + ret.id));
   });
 
   LS.acao("fluxo-enviar-recusa", el => {
     const motivo = `${A.formState.motivoRecusa} — ${A.formState.textoRecusa || ""}`.trim();
-    const ret = API.acoes.nao(el.dataset.id, motivo);
+    const perfil = A.perfil;
+    const ret = perfil === "proprietario"
+      ? API.acoes.nao(el.dataset.id, motivo)
+      : API.acoes.cancelamento(el.dataset.id, motivo, perfil === "comprador" ? "Comprador" : "Corretor captador");
     if (ret.erro) return LS.toast(ret.erro);
     LS.ir("visita/" + el.dataset.id);
     A.mostrarMensagem("V07", el.dataset.id);

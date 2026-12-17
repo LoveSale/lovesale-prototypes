@@ -27,7 +27,6 @@
     { id: "acompanhantes", l: "Estarei visitando o imóvel com estas pessoas", tipo: "texto", req: false, ph: "nomes" },
     { id: "motivo", l: "O motivo da visitação", tipo: "chips", opcoes: ["Ver para comprar", "Ver para alugar", "Somente conhecer os imóveis no mercado"], req: true },
     { id: "credito", l: "Já tem seu crédito aprovado no banco?", tipo: "chips", opcoes: ["Sim, já enviei documentos e aprovei meu crédito", "Não, estou precisando fazer uma análise de crédito rápida", "Estou comprando à vista"], req: true },
-    { id: "venderAntes", l: "Precisa vender algum imóvel antes de comprar o próximo?", tipo: "chips", opcoes: ["Sim", "Não"], req: true },
     { id: "maps", l: "Peço o envio do local pelo Google Maps", tipo: "bool", req: false },
     { id: "observacao", l: "Observação (5 linhas)", tipo: "area", linhas: 5, req: false }
   ];

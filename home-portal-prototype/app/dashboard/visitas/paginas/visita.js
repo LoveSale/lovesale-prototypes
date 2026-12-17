@@ -10,53 +10,26 @@
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
 
-  const MODAIS = ["maps", "falar", "recusado", "resultado", "similares"];
-
-  function motivoEtapa(b, r) {
-    const s = r.status;
-    if (b.acao === "confirmar" && s >= 2) return "Dia e hora já confirmados (status 02).";
-    if (b.acao === "credito" && r.analiseCredito) return "Link de análise rápida já enviado.";
-    if (b.acao === "maps" && r.maps) return "Localização já enviada.";
-    if (b.acao === "confirmado" && (s < 5 || !r.aprovadoProprietario)) return "Aguarde a resposta SIM do proprietário.";
-    if (b.acao === "confirmado" && s >= 8) return "Visita já confirmada (status 08).";
-    if (b.acao === "recusado" && s >= 9) return "Visita já cancelada (status 09).";
-    if (b.acao === "resultado" && ![8, 10].includes(s)) return "O relatório é liberado depois da visita.";
-    return "";
-  }
-
-  // Botão 3D totalmente padronizado do kit (.gb, via UI.gbGrade), 72 × 64 px,
-  // ícone + nome. A descrição que antes estava em <small> agora é só o balão
-  // editável: a chave é o data-act do botão, na área "visitas".
-  const botaoAcao = (b, r) => {
-    const act = MODAIS.includes(b.acao) ? "fluxo-modal-" + b.acao : "fluxo-" + b.acao;
-    const bloq = motivoEtapa(b, r);
-    return UI.gbGrade({
-      ico: b.icone,
-      txt: b.nome,
-      act,
-      id: r.id,
-      prim: b.acao === "confirmar",
-      motivo: bloq,
-      aviso: true
-    });
+  // Um único renderizador para as ações da C02, alimentado pelo catálogo
+  // botoes.js (o mesmo usado no grid). Botão 3D largo do kit (.tool3d),
+  // ícone e texto lado a lado; descrição fica no balão editável.
+  const botaoAcao = (a, r) => {
+    const extras = a.bloqueio
+      ? `data-act="g-bloq" data-acao="${esc(a.act)}" data-id="${esc(r.id)}" data-motivo="${esc(a.bloqueio)}" aria-disabled="true"`
+      : `data-act="${esc(a.act)}" data-id="${esc(r.id)}"`;
+    return `<div class="campo"><button type="button" class="tool3d w100" data-balao="${esc(a.balao)}" ${extras}>
+      <span class="tool3d-icone" aria-hidden="true">${a.ico}</span>
+      <span class="tool3d-rotulo">${esc(a.nome)}</span>
+    </button></div>`;
   };
 
   const cartoes = (r, perfil) => {
-    if (perfil === "corretor") {
-      const html = FD.BOTOES_CORRETOR.filter(b => b.acao !== "falar").map(b => botaoAcao(b, r)).join("");
-      return `<div class="card visitas-acoes"><div class="sec-t">VISITAÇÃO · CORRETOR</div><div class="g-acoes">${html}</div></div>`;
-    }
-    if (perfil === "proprietario") {
-      const pode = [2, 3, 4].includes(r.status);
-      return `<div class="card visitas-acoes"><div class="sec-t">RESPOSTA DO PROPRIETÁRIO</div>
-        <p class="mp">O corretor confirmou o dia e a hora. Você aprova este horário?</p>
-        ${pode ? `<div class="rodape tut-bts">
-          <button type="button" class="btn verde" data-act="fluxo-resposta" data-id="${esc(r.id)}" data-v="sim">✅ SIM</button>
-          <button type="button" class="btn verm-cont" data-act="fluxo-ir" data-v="recusa/${esc(r.id)}">🚫 NÃO</button>
-        </div>` : '<p class="mp">Aguardando o corretor confirmar a visita.</p>'}
-      </div>`;
-    }
-    return "";
+    const acoes = window.BotoesVisitas.visita(perfil, r);
+    if (!acoes.length) return "";
+    const html = acoes.map(a => botaoAcao(a, r)).join("");
+    const titulo = perfil === "corretor" ? "VISITAÇÃO · CORRETOR" : "RESPOSTA DO PROPRIETÁRIO";
+    return `<div class="card hub-card visitas-acoes"><div class="sec-t">${titulo}</div>
+      <div class="campos">${html}</div></div>`;
   };
 
   P.visita = function visita(id) {
@@ -72,7 +45,7 @@
       a.formStateVisita = {
         perfil: "Comprador", dia: r.dia, hora: r.hora, pessoas: String(r.pessoas),
         acompanhantes: r.acompanhantes || "", motivo: r.motivo, credito: r.credito,
-        venderAntes: r.venderAntes || "Não", maps: r.maps ? "Sim" : "Não", observacao: r.observacao || ""
+        maps: r.maps ? "Sim" : "Não", observacao: r.observacao || ""
       };
       a.formStateVisitaId = r.id;
     }
@@ -86,13 +59,17 @@
     const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
 
     return comum.topo("C02 · Tela de visitação · " + r.id) + comum.barra() + `<main class="conteudo">
-      <div class="fc-comparacao visitas-colunas${podeEditar ? "" : " somente-leitura"}">
+      <div class="fc-comparacao visitas-colunas${["corretor", "proprietario"].includes(perfil) ? "" : " somente-leitura"}">
         ${cartoes(r, perfil)}
         <div>
-          <div class="card">
+          <div class="card hub-card">
             <div class="form-top"><h2>🏠 VISITAÇÃO · ÁREA DE SERVIÇO</h2></div>
-            <p class="mp">${podeEditar ? "Cadastro enviado pelo comprador · operar pelos botões da esquerda." : "Acompanhamento da visita. Somente o corretor captador opera."}</p>
-            <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b> · atualiza sozinho a cada passo do fluxo</div>
+            <p class="mp">${podeEditar
+              ? "Cadastro enviado pelo comprador · operar pelos botões da esquerda."
+              : perfil === "proprietario"
+                ? "Pedido do seu corretor · responda pelos botões da esquerda."
+                : "Acompanhamento da visita. Somente o corretor captador e o proprietário operam."}</p>
+            <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b></div>
             <div class="ficha">
               <div class="card">
                 <div class="sec-t">PEDIDO DE VISITA</div>
@@ -105,7 +82,7 @@
                 <div class="sec-t">MOTIVO DA VISITAÇÃO</div>${campo("motivo")}
               </div>
               <div class="card">
-                <div class="sec-t">CRÉDITO</div>${campo("credito")}${campo("venderAntes")}
+                <div class="sec-t">CRÉDITO</div>${campo("credito")}
                 <div class="sec-t">Localização</div>${campo("maps")}
                 <div class="sec-t">OBSERVAÇÃO</div>${campo("observacao")}
               </div>
@@ -116,15 +93,6 @@
             </div>` : ""}
           </div>
           ${r.recusaMotivo ? `<div class="card"><div class="sec-t">RECUSA DO PROPRIETÁRIO · GRID 2-N</div><p class="mp">${esc(r.recusaMotivo)}</p></div>` : ""}
-          ${perfil === "comprador"
-            ? (r.status >= 8 ? `<div class="card"><div class="form-top"><h2>✅ VISITA CONFIRMADA</h2></div>
-                <p class="mp">Dia: <strong>${esc(r.dia)}</strong> · Hora: <strong>${esc(r.hora)}</strong></p>
-                <p class="mp">Sua visita está confirmada. Até logo!</p></div>` : "")
-            : (r.status >= 5 && r.aprovadoProprietario ? `<div class="card"><div class="form-top"><h2>✅ VISITA APROVADA PELO PROPRIETÁRIO</h2></div>
-                <p class="mp">Dia: <strong>${esc(r.dia)}</strong> · Hora: <strong>${esc(r.hora)}</strong></p>
-                <p class="mp">${perfil === "corretor"
-                  ? "A visita foi aprovada: use CONFIRMADO na área de serviço para fechar o agendamento."
-                  : "Sua aprovação foi registrada e enviada ao corretor captador."}</p></div>` : "")}
           <div class="card"><div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul></div>
         </div>
       </div>

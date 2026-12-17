@@ -44,11 +44,14 @@ function erroDe(c) { const e = S.rasc.erros[c]; return e ? `<div class="erro" da
 function campoDestHTML() {
   const sel = S.rasc.dados.destinatarios;
   const extras = sel.filter((x) => !DESTINATARIOS.includes(x));
+  // Tipo fora do seletor só aparece se o termo aberto já o tinha: fica no lugar dele e pode ser desmarcado e marcado de novo.
+  if (!S.rasc._destAntigos) S.rasc._destAntigos = sel.filter((x) => DEST_FORA_DO_SELETOR.includes(x));
+  const visivel = (x) => !DEST_FORA_DO_SELETOR.includes(x) || sel.includes(x) || S.rasc._destAntigos.includes(x);
   const item = (x) => { const on = sel.includes(x); return `<button class="opc dest-opc ${on ? 'on' : ''}" data-act="dest" data-v="${esc(x)}" role="checkbox" aria-checked="${on}"><i></i><span>${esc(x)}</span></button>`; };
   return `<div class="f-campo ${S.rasc.erros.destinatarios ? 'tem-erro' : ''}" id="campo-dest"><div class="f-rot" id="rot-dest">4. Quem recebe o termo? <span class="ast">*</span> <span class="f-rot-extra">(marque um ou mais)</span></div>
     <div class="dest-grade" role="group" aria-labelledby="rot-dest">
-      <div class="opc-l dest-linha dest-principais">${DEST_PRINCIPAIS.map(item).join('')}</div>
-      <div class="opc-l dest-linha dest-demais">${[...DEST_DEMAIS, ...extras].map(item).join('')}</div></div>
+      <div class="opc-l dest-linha dest-principais">${DEST_PRINCIPAIS.filter(visivel).map(item).join('')}</div>
+      <div class="opc-l dest-linha dest-demais">${[...DEST_DEMAIS.filter(visivel), ...extras].map(item).join('')}</div></div>
     <div class="f-ajuda" id="dest-resumo">${sel.length ? `${sel.length} marcado(s): ${esc(sel.join(', '))}` : 'Nenhum tipo marcado ainda.'} Nesta prévia a seleção só fica guardada para avaliação: nada é enviado e nenhum aceite é coletado.</div>
     ${erroDe('destinatarios')}</div>`;
 }
@@ -81,6 +84,7 @@ function previaPassoHTML() {
   if (r.modo === 'nova') {
     return `<div class="f-head"><h2>Prévia antes de salvar · termo novo</h2><p>Confira o termo exatamente como ele vai aparecer.</p></div>
     ${previaTermo(d, cod)}
+    ${whatsappFormatoHTML(d, cod)}
     <div class="aviso azulbox">Ao salvar, o sistema dá ao termo o código <b>${cod}</b> (sequencial, gerado automaticamente) e a data de cadastro <b>${hojeTxt()}</b>. Os dois não mudam depois.</div>
     ${r.erro ? `<div class="erro-geral" role="alert">${esc(r.erro)}</div>` : ''}
     <div class="f-bts"><button class="btn contorno" data-act="f-passo" data-v="cadastro">← Voltar ao cadastro</button><button class="btn-grande curto" data-act="f-salvar">✔ SALVAR TERMO</button></div>`;
@@ -110,16 +114,43 @@ function visVoltarFoco() { setTimeout(() => { if (!S._visVolta || S.pop) return;
 document.addEventListener('click', (ev) => { if (ev.target.closest('[data-act="pop-fechar"]')) visVoltarFoco(); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') visVoltarFoco(); });
 
+// ---------- "Criar termo" vindo de Mensagens ADM (14/12/2026) ----------
+// Mensagens grava a ponte (lovesale_previa_ponte_termo_v1) e abre esta página com ?criar=mensagens. O cadastro é o mesmo de
+// "Novo termo". Ao salvar, o termo entra no Controle de Termos e a página volta para a seleção de termos da mensagem, com o
+// termo novo marcado; ao cancelar, volta para a mesma seleção sem mudar nada. O rascunho da mensagem fica em Mensagens.
+const PONTE_TERMO = 'lovesale_previa_ponte_termo_v1';
+function ponteLer() { try { return JSON.parse(localStorage.getItem(PONTE_TERMO)) || null; } catch (e) { return null; } }
+function ponteVoltar(volta, novo) {
+  const p = ponteLer() || { de: 'mensagens' };
+  try { localStorage.setItem(PONTE_TERMO, JSON.stringify({ ...p, volta, novo: novo || '' })); } catch (e) { /* sem armazenamento */ }
+  S.rasc = null; S.view = { t: 'grid' }; if (novo) S.destaque = novo; salvarTela();
+  location.href = RAIZ_PORTAL + 'app/adm/mensagens/';
+}
+const voltarPonte = () => '<button class="btn contorno" data-act="ponte-cancelar">← Cancelar e voltar à mensagem</button>';
+function ponteAvisoHTML() {
+  const p = S.rasc.ponte;
+  return `<div class="aviso azulbox tm-ponte" role="note"><b>Termo novo para a mensagem ${esc(p.msg || '')}${p.rotulo ? ' · ' + esc(p.rotulo) : ''}</b> (Mensagens ADM).
+    Ao salvar, você volta à escolha do termo com este termo já disponível. Ao cancelar, volta à mesma escolha. O que já foi preenchido na mensagem fica guardado.</div>`;
+}
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-act="ponte-cancelar"]'); if (!el || !S.rasc || !S.rasc.ponte) return;
+  if (!formMudou()) { ponteVoltar('cancelado'); return; }
+  modal('Cancelar o termo novo?', '<p class="mp">O termo ainda não foi salvo. Se voltar agora, ele não é criado. A mensagem continua como você deixou.</p>',
+    [{ n: 'Cancelar e voltar à mensagem', cls: 'verm', fn: () => { setTimeout(() => ponteVoltar('cancelado'), 0); } }], 'Continuar no termo');
+});
+
 function formHTML() {
   const r = S.rasc; const cod = codDoRasc();
   const rot = r.modo === 'nova' ? 'Novo termo' : r.modo === 'restaurar' ? 'Voltar versão ' + cod : 'Editar ' + cod;
   const corpo = r.passo === 'previa' ? previaPassoHTML() : cadastroHTML();
+  const voltar = r.ponte ? voltarPonte() : voltarGrid();
   return `${cabecalho(trilha(rot))}
   <main class="adm-pag estreita">
-    <div class="pag-voltar">${voltarGrid()}</div>
+    <div class="pag-voltar">${voltar}</div>
+    ${r.ponte ? ponteAvisoHTML() : ''}
     ${passosHTML()}
     <section class="f-box">${corpo}</section>
-    <div class="pag-voltar">${voltarGrid()}</div>
+    <div class="pag-voltar">${voltar}</div>
   </main>`;
 }
 
@@ -198,6 +229,7 @@ function salvarFinal() {
   if (r.modo !== 'nova' && !oQueMudou(r.antes, d).length) { r.erro = 'Nada foi alterado. Volte e mude o termo, ou clique em Voltar ao grid.'; render(); return; }
   const m = r.modo === 'nova' ? gravarTermo({ dados: d }) : gravarTermo({ cod: r.cod, dados: d, motivo: r.modo === 'restaurar' ? `Volta para a versão ${r.versaoRest}` : 'Edição' });
   if (!m) return;
+  if (r.ponte && r.modo === 'nova') { toast(`Termo ${m.cod} salvo ✓. Voltando à mensagem…`); ponteVoltar('salvo', m.cod); return; }
   const v = versaoAtual(m).versao; S.rasc = null; S.destaque = m.cod;
   if (r.modo === 'nova') { S.view = { t: 'grid' }; toast(`Termo ${m.cod} salvo ✓. Ele já aparece no grid.`); }
   else { S.view = { t: 'grid' }; toast(`Termo ${m.cod} atualizado ✓ · versão ${v} gravada no Histórico.`); }

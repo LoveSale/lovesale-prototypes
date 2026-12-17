@@ -9,35 +9,26 @@
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
 
-  const acoesDe = (r, pode, comprador) => {
-    // O comprador tem dois botões próprios; HTML direto evita o agrupamento
-    // automático do kit, que esconderia QUERO FALAR dentro do "+".
-    if (comprador) return `<button type="button" class="gb prim" data-act="fluxo-abrir-visita" data-id="${esc(r.id)}">📂 Abrir</button>
-      <button type="button" class="gb" data-act="fluxo-modal-falar" data-id="${esc(r.id)}">💬 Falar</button>`;
-    const botoes = [ADM.gbGrade({ ico: "📂", txt: "Abrir", act: "fluxo-abrir-visita", id: r.id, prim: true })];
-    if (pode) botoes.push(
-      ADM.gbGrade({ ico: "✅", txt: "Confirmar", act: "fluxo-confirmar", id: r.id, feito: r.status >= 2 }),
-      ADM.gbGrade({ ico: "💳", txt: "Análise", act: "fluxo-credito", id: r.id, feito: !!r.analiseCredito }),
-      ADM.gbGrade({ ico: "📍", txt: "Maps", act: "fluxo-modal-maps", id: r.id, feito: !!r.maps })
-    );
-    return botoes.join("");
-  };
+  // Os botões vêm do catálogo único (botoes.js), usado também pela C02.
+  const acoesDe = (r, perfil) =>
+    window.BotoesVisitas.pedidos(perfil, r).map((a, i) => ADM.gbGrade({
+      ico: a.ico, txt: a.nome, act: a.act, id: r.id, prim: i === 0
+    })).join("");
 
   P.pedidos = function pedidos() {
     const comum = window.AppVisitas.comum;
     const perfil = window.FluxoApp.perfil;
-    const pode = perfil === "corretor";
-    // Comprador vê só os pedidos que ele fez; os demais acompanham todos.
+    // Comprador vê os pedidos que fez; sem login, vê os de exemplo (visitante).
     const comprador = window.LS.auth?.atual?.()?.nome || "Visitante Love Sale";
     const pedidos = perfil === "comprador"
-      ? window.RepoPedidos.listar().filter(r => r.comprador === comprador)
+      ? window.RepoPedidos.listar().filter(r => r.comprador === comprador || comprador === "Visitante Love Sale")
       : window.RepoPedidos.listar();
     const linhas = pedidos.map(r => {
       const st = FD.status(r.status);
       return `<tr>${ADM.codNome({ cod: r.id, nome: r.comprador, detalhe: r.imovel })}
         ${UI.cel(r.dia)}${UI.cel(r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
         <td>${UI.selo(st.nome, st.cor.replace(/^s-/, ""))}</td>
-        <td class="acoes">${acoesDe(r, pode, perfil === "comprador")}</td></tr>`;
+        <td class="acoes">${acoesDe(r, perfil)}</td></tr>`;
     });
     return comum.topo("Grid P2 · Pedidos de visita") + comum.barra() + `<main class="conteudo visitas-grid${perfil === "comprador" ? " visitas-grid-comprador" : ""}">${ADM.grade({
       titulo: perfil === "comprador" ? "MEUS PEDIDOS DE VISITA" : "GRID P2 · Pedidos de visita",

@@ -1,6 +1,6 @@
 // ===== TELAS · CONTRATOS DE ASSINATURA DIGITAL (tarefa v3 · passos 2, 3, 8, 10 · grids 1 e 2 · botões 2, 3, 18–25) =====
-const TRILHA_BASE = '<span>Área de trabalho da ADM</span><i>›</i><button class="link" data-act="nav-inicio">Contratos de Assinatura Digital</button><i>›</i>';
-const trilha = (botao, resto) => TRILHA_BASE + (resto ? `<button class="link" data-act="${botao === 2 ? 'nav-enviados' : 'nav-grid'}">${botao === 2 ? '2 · Contratos enviados' : '1 · Contratos de assinatura digital'}</button><i>›</i><b>${resto}</b>` : `<b>${botao === 2 ? '2 · Contratos enviados' : botao === 1 ? '1 · Contratos de assinatura digital' : 'Tela principal'}</b>`);
+const TRILHA_BASE = '<span>Área de trabalho da ADM</span><i>›</i><button class="link" data-act="nav-inicio">Contratos Digitáveis</button><i>›</i>';
+const trilha = (botao, resto) => TRILHA_BASE + (resto ? `<button class="link" data-act="${botao === 2 ? 'nav-enviados' : 'nav-grid'}">${botao === 2 ? 'Envios registrados' : 'Todos os contratos'}</button><i>›</i><b>${resto}</b>` : `<b>${botao === 2 ? 'Envios registrados' : botao === 1 ? 'Todos os contratos' : 'Tela principal'}</b>`);
 const voltarGrid = () => '<button class="btn contorno voltar-grid" data-act="nav-grid">← Voltar ao grid de contratos</button>';
 const voltarInicio = () => '<button class="btn contorno" data-act="nav-inicio">← Tela principal do módulo</button>';
 const resumoTexto = (t, n) => { const s = String(t || '').replace(/\n+/g, ' '); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
@@ -127,14 +127,15 @@ function histHTML(cod) {
         ${v.versao !== atual ? `<button class="btn navy" data-act="hist-restaurar" data-cod="${cod}" data-v="${v.versao}">↩ VOLTAR À VERSÃO ANTERIOR</button>` : ''}</div></div>`;
   }).join('');
   const ev = (c.eventos || []).slice().reverse().map((e) => `<li><b>${esc(e.em)}</b> · ${esc(e.por)} · ${esc(e.txt)}</li>`).join('');
+  const voltarVer = `<button class="btn contorno voltar-grid" data-act="cv-ir" data-v="s-ver" data-cod="${cod}">← Voltar ao Histórico de versões</button>`;
   return `${cabecalho(trilha(1, 'Histórico ' + cod))}
   <main class="adm-pag">
-    <div class="pag-voltar">${voltarGrid()}</div>
+    <div class="pag-voltar">${voltarVer}</div>
     <div class="pag-topo"><div><h2>Histórico do contrato ${cod} · ${esc(dadosAtuais(c).titulo || 'sem título')}</h2><p>${STATUS_SELO(c.status)} <span class="sub-info">${c.versoes.length} versão(ões). Voltar à versão anterior cria uma versão nova; nenhuma versão é apagada. O código ${cod} e a data de cadastro ${esc(c.data_cadastro)} nunca mudam.</span></p></div>
       <div class="pag-bts"><button class="btn contorno" data-act="nav-abrir" data-cod="${cod}">📂 Abrir</button></div></div>
     <section class="cad-box"><h3 class="g-tit">VERSÕES</h3><div class="h-lista">${itens}</div></section>
-    ${ev ? `<section class="cad-box"><h3 class="g-tit">MUDANÇAS DE STATUS</h3><ul class="h-ev">${ev}</ul></section>` : ''}
-    <div class="pag-voltar">${voltarGrid()}</div>
+    ${ev ? `<section class="cad-box"><h3 class="g-tit">MUDANÇAS DE STATUS E ENVIOS</h3><ul class="h-ev">${ev}</ul></section>` : ''}
+    <div class="pag-voltar">${voltarVer}</div>
   </main>`;
 }
 
@@ -156,13 +157,15 @@ function render() {
   else if (v.t === 'importar') h = importarHTML();
   else if (v.t === 'enviados') h = enviadosHTML();
   else if (v.t === 'form' && S.rasc) h = formHTML();
-  else { S.view = { t: 'inicio' }; h = inicioHTML(); }
+  else if (typeof cvRender === 'function' && (h = cvRender(v.t))) { /* tela do site v3 (js/11-site-v3.js) */ }
+  else { S.view = { t: 's-todos' }; h = cvRender('s-todos'); } // PDF v3: a antiga tela principal de 2 botões deu lugar aos 6 botões
   document.getElementById('app').innerHTML = `<div class="adm-site">${h}</div>` + demoBar() + (typeof testesHTML === 'function' ? testesHTML() : '');
   if (typeof testesInfo === 'function') testesInfo();
 }
 function ir(view, depois) {
-  const vai = () => { if (S.view.t === 'form') S.rasc = null; if (S.view.t === 'importar') IMP = null; fecharModal(); if (depois) { depois(); return; } S.view = view; salvarTela(); render(); window.scrollTo(0, 0); };
-  if ((S.view.t === 'form' && formMudou()) || (S.view.t === 'importar' && importarMudou()) || (S.view.t === 'vars' && varsMudou())) {
+  const ant = S.view;
+  const vai = () => { if (S.view.t === 'form' || S.view.t === 's-cad') S.rasc = null; if (S.view.t === 'importar') IMP = null; fecharModal(); if (/^s-/.test(ant.t)) S.cvAnt = ant; if (depois) { depois(); return; } S.view = view; salvarTela(); render(); window.scrollTo(0, 0); };
+  if ((S.view.t === 's-cad' && cvMudou()) || (S.view.t === 'form' && formMudou()) || (S.view.t === 'importar' && importarMudou()) || (S.view.t === 'vars' && varsMudou())) {
     modal('Sair sem salvar?', '<p class="mp">Você preencheu ou mudou o cadastro e ainda não salvou. Se sair agora, o que foi feito nesta tela será perdido.</p>',
       [{ n: 'Sair sem salvar', cls: 'verm', fn: () => { setTimeout(vai, 0); } }], 'Continuar no cadastro');
     return;
@@ -173,18 +176,18 @@ document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act; const cod = el.dataset.cod;
   switch (a) {
-    case 'nav-inicio': ir({ t: 'inicio' }); break;
-    case 'nav-grid': ir({ t: 'grid' }); break;
+    case 'nav-inicio': ir({ t: 's-todos' }); break; // PDF v3: tela inicial = 6 botões
+    case 'nav-grid': ir({ t: 's-todos' }); break;
     case 'nav-enviados': ir({ t: 'enviados' }); break;
-    case 'nav-abrir': ir({ t: 'abrir', cod }); break;
+    case 'nav-abrir': cvAbrir(cod); break;
     case 'nav-hist': ir({ t: 'hist', cod }); break;
-    case 'nav-vars': ir(null, () => iniciarVars(cod)); break;
+    case 'nav-vars': ir({ t: 's-vars', cod }); break;
     case 'nav-importar': ir(null, () => iniciarImportar()); break;
     case 'grid-previa': abrirPreviaPop(cod); break;
     case 'hist-previa': abrirPreviaPop(cod, el.dataset.v); break;
-    case 'grid-editar': pedirSenha({ acao: 'editar', cod }); break;
+    case 'grid-editar': cvPedirEdicao(cod); break; // PDF v3: alerta do EDITAR antes da senha master
     case 'hist-restaurar': pedirSenha({ acao: 'restaurar', cod, versao: el.dataset.v }); break;
-    case 'nova': ir(null, () => iniciarNova()); break;
+    case 'nova': cvIr('s-cad'); break;
     case 'pop-fechar': fecharModal(); break;
     case 'demo-reset': modal('Restaurar dados de exemplo?', '<p class="mp">Apaga, <b>só neste navegador</b>, os contratos, versões e envios criados nos testes e volta para os exemplos (3 contratos e 8 envios fictícios). Os testes do Armando (botão Testes) não são apagados.</p>', [{ n: 'Restaurar', cls: 'verm', fn: () => { setTimeout(restaurarDemonstracao, 0); } }]); break;
     case 'sim-ativar': { const c = ctrPorCod(cod); if (faltaLigar(dadosAtuais(c))) { toast('O contrato só fica ATIVO com todas as variáveis LIGADAS.'); break; }
@@ -207,7 +210,15 @@ function paginaAtual() {
   if (p === 'envio-ver') return ['pop-envio-ver', 'Pop-up · Botão 2 · Ver envio'];
   if (p === 'comprovante') return ['pop-comprovante', 'Pop-up · Botão 2 · Comprovante (demonstrativo)'];
   if (p === 'envio-hist') return ['pop-envio-historico', 'Pop-up · Botão 2 · Histórico da pessoa'];
+  const CV_POPS = { 'cv-previa': 'Pop-up · Pré-visualizar contrato', 'cv-abrir': 'Pop-up · Abrir contrato', 'cv-editar': 'Pop-up · Editar contrato · Atenção',
+    'cv-sem-email': 'Pop-up · Contrato sem e-mail das partes (salvar)', 'cv-sem-email-envio': 'Pop-up · Contrato sem e-mail das partes (assinatura)',
+    'cv-nova-var': 'Pop-up · Nova variável', 'cv-enviar': 'Pop-up · Enviar para assinatura' };
+  if (CV_POPS[p]) return ['pop-' + p, CV_POPS[p]];
   const v = S.view;
+  const CV_TELAS = { 's-todos': ['cv-todos', '2 · Todos os contratos'], 's-mod': ['cv-por-modulo', '3 · Contratos por módulo'], 's-vars': ['cv-variaveis', '4 · Variáveis'],
+    's-ass': ['cv-assinatura', '5 · Assinatura digital'], 's-ver': ['cv-versoes', '6 · Histórico de versões'] };
+  if (CV_TELAS[v.t]) return CV_TELAS[v.t];
+  if (v.t === 's-cad') return S.rasc && S.rasc.modo === 'editar' ? ['cv-editar', '2 · Editar contrato'] : ['cv-cadastrar', '1 · Cadastrar contrato'];
   if (v.t === 'grid') return ['ctr-grid', 'Botão 1 · Grid de contratos'];
   if (v.t === 'abrir') return ['ctr-abrir', 'Botão 1 · Abrir contrato'];
   if (v.t === 'hist') return ['ctr-historico', 'Botão 1 · Histórico'];
@@ -218,11 +229,25 @@ function paginaAtual() {
     const modo = S.rasc.modo === 'nova' ? 'novo' : 'editar'; const passo = S.rasc.passo === 'previa' ? 'previa' : 'cadastro';
     return ['ctr-' + modo + '-' + passo, (modo === 'novo' ? 'Cadastro 2 · Novo contrato' : 'Cadastro 2 · Editar contrato') + (passo === 'previa' ? ' · Prévia e salvar' : '')];
   }
-  return ['ctr-inicio', 'Tela principal · 2 botões'];
+  return ['cv-todos', '2 · Todos os contratos'];
 }
 function irParaPagina(k) {
   fecharModal(); S.rasc = null; IMP = null;
   const cod = ctrPorCod('0003') ? '0003' : codigos()[0];
+  const cvMapa = { 'cv-todos': 's-todos', 'cv-por-modulo': 's-mod', 'cv-variaveis': 's-vars', 'cv-assinatura': 's-ass', 'cv-versoes': 's-ver' };
+  if (cvMapa[k]) { S.view = { t: cvMapa[k] }; if (k === 'cv-por-modulo') S.view.modulo = 'Love Repasse de Imóveis'; salvarTela(); return; }
+  if (k === 'cv-cadastrar') { cvNova(); return; }
+  if (k === 'cv-editar') { S.view = { t: 's-todos' }; salvarTela(); render(); pedirSenha({ acao: 'editar-v3', cod: cvCodPadrao() }); return; }
+  if (k.startsWith('pop-cv-')) {
+    const c0 = cvCodPadrao(); const p = k.slice(4);
+    if (p === 'cv-previa' || p === 'cv-sem-email') { // cadastro novo com um exemplo curto (sem e-mail das partes)
+      cvNova(); Object.assign(S.rasc.dados, { modulo: 'Love Repasse de Imóveis', titulo: 'Contrato de exemplo', resumo: 'Exemplo para conferir a tela.', conteudo: 'Contrato entre [NOME DO VENDEDOR] e [NOME DO COMPRADOR].' });
+      salvarTela(); render(); if (p === 'cv-previa') cvPrevia(); else cvSalvar(false); return; }
+    if (p === 'cv-nova-var') { S.view = { t: 's-vars', cod: c0 }; salvarTela(); render(); cvNovaVar(c0); return; }
+    if (p === 'cv-sem-email-envio') { S.view = { t: 's-ass', cod }; salvarTela(); render(); cvAssEnviar(cod); return; }
+    if (p === 'cv-enviar') { S.view = { t: 's-ass', cod: c0 }; salvarTela(); render(); cvAssEnviar(c0); return; }
+    S.view = { t: 's-todos' }; salvarTela(); render(); if (p === 'cv-abrir') cvAbrir(c0); else cvPedirEdicao(c0); return;
+  }
   if (k === 'ctr-grid') S.view = { t: 'grid' };
   else if (k === 'ctr-abrir') S.view = { t: 'abrir', cod };
   else if (k === 'ctr-historico') S.view = { t: 'hist', cod };
@@ -234,6 +259,6 @@ function irParaPagina(k) {
   else if (k === 'pop-previa') { S.view = { t: 'grid' }; salvarTela(); render(); abrirPreviaPop(cod); return; }
   else if (k === 'pop-visualizar') { S.view = { t: 'grid' }; iniciarNova(); lerAnexoFicticio(); abrirVisualizar(); return; }
   else if (k === 'pop-envio-ver' || k === 'pop-comprovante' || k === 'pop-envio-historico') { S.view = { t: 'enviados' }; salvarTela(); render(); const id = DB.enviados[DB.enviados.length - 1].id; if (k === 'pop-envio-ver') abrirEnvio(id); else if (k === 'pop-comprovante') abrirComprovante(id); else abrirHistPessoa(id); return; }
-  else S.view = { t: 'inicio' };
+  else S.view = { t: 's-todos' };
   salvarTela();
 }

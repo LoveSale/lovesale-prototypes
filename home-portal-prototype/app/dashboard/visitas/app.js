@@ -26,7 +26,9 @@
     });
   };
 
-  const barra = () => `<div class="card"><div class="form-top"><h2>Módulo de Visita ao Imóvel ${UI.selo("v2 · fluxo v9", "azul")}</h2>
+  // Faixa do módulo com os atalhos do portal. .info é a classe do kit para
+  // bloco com fundo --ls-fundo (a cor da faixa do Voltar), sem CSS local.
+  const barra = () => `<div class="info"><div class="form-top"><h2>Visita de Imóveis ${UI.selo("v2 · fluxo v9", "azul")}</h2>
     <div class="linha">
       <a class="btn contorno" href="${esc(RAIZ)}index.html">☰ MENU SITE CLIENTES</a>
       <a class="btn contorno" href="${esc(RAIZ)}dashboard-adm/index.html">🔒 MENU ADM INTERNA</a>
@@ -45,8 +47,8 @@
     if (rota === "" || rota === "pedido") return "pedido";
     if (rota === "pedidos" || rota === "corretor") return "pedidos";
     if (rota === "mensagens") return "mensagens";
-    if (rota.startsWith("detalhes/")) return "detalhes";
-    if (rota.startsWith("visita/") || rota.startsWith("proprietario/")) return "visita";
+    // Alias antigo: #/detalhes/V-... abre a mesma tela de visitação (#/visita).
+    if (rota.startsWith("detalhes/") || rota.startsWith("visita/") || rota.startsWith("proprietario/")) return "visita";
     if (rota.startsWith("recusa/")) return "recusa";
     return "";
   };
@@ -54,7 +56,6 @@
   const NOMES = {
     pedido: "C01 · Pedido de visita",
     pedidos: "Grid P2 · Pedidos de visita",
-    detalhes: "C04 · Detalhes do pedido",
     visita: "C02 · Tela de visitação",
     recusa: "C05 · Recusa do proprietário",
     mensagens: "Mensagens V01 a V15"
@@ -76,7 +77,6 @@
       const pagina = {
         pedido: () => P.pedido && P.pedido(),
         pedidos: () => P.pedidos && P.pedidos(),
-        detalhes: () => P.detalhes && P.detalhes(rota.split("/")[1]),
         visita: () => P.visita && P.visita(rota.split("/")[1]),
         recusa: () => P.recusa && P.recusa(rota.split("/")[1]),
         mensagens: () => P.mensagens && P.mensagens()
@@ -84,7 +84,7 @@
       const html = (pagina && pagina()) || '<main class="conteudo"><div class="card"><p>Tela não encontrada.</p></div></main>';
       this._tela = {
         id,
-        nome: id === "visita" || id === "detalhes" || id === "recusa"
+        nome: id === "visita" || id === "recusa"
           ? NOMES[id] + " · " + rota.split("/")[1]
           : (NOMES[id] || NOMES.pedido)
       };
