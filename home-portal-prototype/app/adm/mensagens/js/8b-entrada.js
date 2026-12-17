@@ -2,7 +2,7 @@
 // Primeira tela do módulo: sem o PIN certo, nenhuma tela do módulo é montada (o grid fica fechado).
 // PRÉVIA: o PIN fica no navegador e é só demonstração. Quem protege o link publicado é a proteção da Vercel (link do Share).
 // No sistema real: senha conferida no servidor, guardada só criptografada (RM-06), com log de cada tentativa.
-// A senha master + código do autenticador para EDITAR continua no js/8-senha.js, sem mudança.
+// A senha master para EDITAR fica no js/8-senha.js (desde 14/12/2026, sem o código do autenticador no EDITAR do grid).
 // Prévia unificada: a sessão do PIN é a mesma do Menu ADM e dos três módulos (digitado uma vez, vale para todos).
 const CHAVE_ENTRADA = 'lovesale_previa_adm_entrada_v1';
 const PIN_DEMO = '121212', ENTRADA_TENTATIVAS = 3, ENTRADA_BLOQUEIO_MIN = 15, ENTRADA_SESSAO_MIN = 15;
@@ -15,7 +15,7 @@ function entradaBloqueada() { const st = entradaEstado(); return !(st.ate && Dat
 function entradaHTML() {
   const st = entradaEstado(); const bloq = st.bloqueadoAte && Date.now() < st.bloqueadoAte;
   const rest = ENTRADA_TENTATIVAS - (st.erros || 0);
-  return `<header class="ent-topo"><div class="ent-topo-in"><a class="volta-menu claro" href="${RAIZ_PORTAL}dashboard-adm/index.html#/setor/modulos-adm" title="Volta ao Menu ADM com os três módulos · o rascunho em andamento fica guardado neste navegador"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
+  return `<header class="ent-topo"><div class="ent-topo-in"><a class="volta-menu claro" href="${RAIZ_PORTAL}dashboard-adm/index.html#/setor/tecnologia" title="Volta ao Menu ADM (Tecnologia) · o rascunho em andamento fica guardado neste navegador"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
       <div class="ent-logo"><img src="${LOGO_H}" alt="Love Sale – Rede de Negócios Imobiliários"></div>
       <div><h1>MÓDULO DE MENSAGENS ADM INTERNO</h1><p>Área de trabalho da ADM - acesso restrito</p></div>
     </div></header>

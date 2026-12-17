@@ -46,3 +46,24 @@
 
 /* Termos: documentos longos ganham um cartão um pouco mais largo */
 .tm-v4 .v4-col{max-width:680px}
+
+/* 14/12/2026 · "LI E ACEITO O TERMO" (como o destinatário verá) e formato do WhatsApp real (envio pendente) */
+.tm-aceite{width:100%;box-sizing:border-box;background:#fff;border:2px dashed var(--azul);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.tm-aceite-tag{align-self:flex-start;background:#FFF7D6;border:1px solid #F2C94C;color:#7A5B00;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:800;letter-spacing:.02em}
+.tm-aceite-caixa{display:flex;align-items:center;gap:10px;color:var(--azul);font-size:15px;cursor:not-allowed}
+.tm-aceite-caixa input{width:20px;height:20px;accent-color:var(--azul);margin:0}
+.tm-aceite small{color:#5B6B88;font-size:12px;line-height:1.4}
+.tm-zap{margin-top:14px;border:2px solid #CFE9D8;border-radius:12px;background:#F4FBF6}
+.tm-zap summary{cursor:pointer;padding:10px 14px;font-weight:800;color:#17663A;font-size:14px}
+.tm-zap-in{padding:0 14px 14px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px;align-items:start}
+.tm-zap-bolha{background:#DCF8C6;border-radius:12px 12px 12px 4px;padding:10px;box-shadow:0 1px 2px rgba(0,0,0,.12);font-size:13px;color:#111}
+.tm-zap-bolha p{margin:8px 2px}
+.tm-zap-pdf{display:flex;gap:10px;align-items:center;background:#fff;border-radius:8px;padding:8px}
+.tm-zap-pdf span{font-size:26px}
+.tm-zap-pdf b{display:block;font-size:12px;word-break:break-all}
+.tm-zap-pdf small{display:block;color:#5B6B88;font-size:11px}
+.tm-zap-bt{display:block;width:100%;border:0;border-top:1px solid rgba(0,0,0,.12);background:transparent;color:#0B7BC4;font:inherit;font-weight:700;padding:8px 0 2px;cursor:not-allowed}
+.tm-zap-passos{margin:0;padding-left:18px;font-size:13px;line-height:1.5}
+.tm-zap-pend{grid-column:1/-1;margin:0;background:#FFF7D6;border:1px solid #F2C94C;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:700;color:#7A5B00}
+.tm-ponte{margin-bottom:12px}
+@media (max-width:640px){.tm-zap-in{grid-template-columns:1fr}}

@@ -128,13 +128,20 @@ if (USAR_SERVIDOR_TESTES) { setTimeout(() => { testesLimparVazios(); testesEnvia
 
 // ----- botão, menu e painel -----
 const TESTES_ICONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v3h8V3"/><path d="m8 12 2 2 4-4"/><path d="M8 17h8"/></svg>';
+// Balões dos botões (padrão de Lojas Comerciais · components/modulos-adm/baloes-shim.js): "Editar balões" no menu Testes,
+// enquanto a área do módulo não estiver travada em lib/baloes-textos.js. fecharMenuTestes() é a ação "ts-menu" do kit.
+function baloesMenuHTML() {
+  const B = window.LS && window.LS.edicaoBaloes;
+  return B ? `<button role="menuitem" data-act="bl-modo">💬 ${B.ativo() ? 'Parar de editar balões' : 'Editar balões'} <span>textos que explicam os botões</span></button>` : '';
+}
+function fecharMenuTestes() { if (!S._testesMenu) return; S._testesMenu = false; S._testes = !!S._testesAntes; render(); }
 function testesHTML() {
   const [k, nome] = paginaAtual(); const { abertos, feitos } = testesDaPagina(k);
   let h = `<button class="testes-fab" data-act="testes-menu" aria-haspopup="menu" aria-expanded="${!!S._testesMenu}" title="Testes do Armando">${TESTES_ICONE}<small>Testes</small>${abertos.length ? `<span class="tf-n">${abertos.length}</span>` : ''}</button>`;
   if (S._testesMenu) h += `<div class="testes-menu" role="menu">
       <button role="menuitem" data-act="testes-pagina">☑ Testes desta página <span>${abertos.length} aberto(s)</span></button>
       <button role="menuitem" data-act="testes-criar" ${abertos.length >= TESTES_MAX ? 'disabled' : ''}>＋ Criar teste <span>${abertos.length >= TESTES_MAX ? 'limite de 20 atingido' : 'nesta página'}</span></button>
-      <button role="menuitem" data-act="testes-todos">☰ Ver página de testes <span>de todas as páginas</span></button></div>`;
+      <button role="menuitem" data-act="testes-todos">☰ Ver página de testes <span>de todas as páginas</span></button>${baloesMenuHTML()}</div>`;
   if (!S._testes) return h;
   const linha = (t, i) => `<div class="ts-item ${t.concluido ? 'feito' : ''}" data-id="${t.id}">
       <label class="ts-ck"><input type="checkbox" data-teste-ck="${t.id}" ${t.concluido ? 'checked' : ''} aria-label="Marcar teste ${i + 1} como concluído"><span aria-hidden="true">✓</span></label>
