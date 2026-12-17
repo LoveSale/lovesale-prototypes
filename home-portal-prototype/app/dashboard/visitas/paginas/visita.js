@@ -45,7 +45,7 @@
 
     if (a.formStateVisitaId !== r.id) {
       a.formStateVisita = {
-        perfil: "Comprador", dia: r.dia, hora: r.hora, pessoas: String(r.pessoas),
+        perfil: "Comprador", dia: r.dia, hora: Array.isArray(r.hora) ? r.hora : [r.hora], pessoas: String(r.pessoas),
         acompanhantes: r.acompanhantes || "", motivo: r.motivo, credito: r.credito,
         maps: r.maps ? "Sim" : "Não", observacao: r.observacao || ""
       };
@@ -76,19 +76,15 @@
             <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b></div>
             <div class="ficha">
               <div class="card">
-                <div class="sec-t">PEDIDO DE VISITA</div>
                 <div class="campos">
                   <div class="campo"><span class="rot">Visita</span><span class="cod">${esc(r.id)}</span></div>
                   <div class="campo"><span class="rot">Nome do comprador</span><span>${esc(r.comprador)}</span></div>
                   <div class="campo"><span class="rot">Código do imóvel</span><span class="cod">${esc(r.imovel)}</span></div>
-                  ${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}
+                  ${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}${campo("motivo")}
                 </div>
-                <div class="sec-t">MOTIVO DA VISITAÇÃO</div>${campo("motivo")}
               </div>
               <div class="card">
-                <div class="sec-t">CRÉDITO</div>${campo("credito")}
-                <div class="sec-t">Localização</div>${campo("maps")}
-                <div class="sec-t">OBSERVAÇÃO</div>${campo("observacao")}
+                <div class="campos">${campo("credito")}${campo("maps")}${campo("observacao")}</div>
               </div>
             </div>
             ${podeEditar ? `<div class="rodape tut-bts">

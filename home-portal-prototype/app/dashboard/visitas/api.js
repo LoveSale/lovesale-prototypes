@@ -61,7 +61,7 @@
   // Cada ação devolve { ok: true, mensagens: [...], aviso } ou { erro: 'motivo' }.
   const acoes = {
     pedido(d) {
-      if (!LS.valido.data(d.dia || "") || !d.hora || !d.pessoas)
+      if (!LS.valido.data(d.dia || "") || !d.hora || (Array.isArray(d.hora) && !d.hora.length) || !d.pessoas)
         return { erro: "Preencha data (dd/mm/aaaa), horário e número de pessoas." };
       // Não aceitar visita em data passada (script v2 · sugestão C01).
       {
@@ -76,9 +76,9 @@
       const comprador = LS.auth?.atual?.()?.nome || "Visitante Love Sale";
       const r = {
         id: B.proximoCodigo(), imovel: FD.IMOVEL.codigo,
-        comprador, dia: d.dia, hora: d.hora, pessoas: Number(d.pessoas),
+        comprador, dia: d.dia, hora: Array.isArray(d.hora) ? d.hora.join(" · ") : d.hora, pessoas: Number(d.pessoas),
         acompanhantes: d.acompanhantes || "", motivo: d.motivo || "", credito: d.credito || "",
-        maps: d.maps === "Sim", observacao: d.observacao || "",
+        maps: d.maps === true || d.maps === "Sim", observacao: d.observacao || "",
         status: 1, historico: [[LS.agora(), "Sistema · Pedido enviado → status 01"]]
       };
       const l = B.lista();
@@ -183,7 +183,7 @@
       const chaves = ["dia", "hora", "pessoas", "acompanhantes", "motivo", "credito", "maps", "observacao"];
       const antes = JSON.stringify(chaves.map(k => r[k]));
       const novos = {
-        dia: d.dia || r.dia, hora: d.hora || r.hora,
+        dia: d.dia || r.dia, hora: Array.isArray(d.hora) ? d.hora.join(" · ") : (d.hora || r.hora),
         pessoas: Number(d.pessoas) || r.pessoas,
         acompanhantes: d.acompanhantes || "", motivo: d.motivo || "",
         credito: d.credito || "",

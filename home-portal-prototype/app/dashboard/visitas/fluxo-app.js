@@ -10,7 +10,7 @@
 
   const formState = {
     perfil: "Comprador",
-    dia: "", hora: "", pessoas: "", acompanhantes: "", motivo: "", credito: "",
+    dia: "", hora: [], pessoas: "", acompanhantes: "", motivo: "", credito: "",
     maps: "", observacao: "", termo2: false,
     motivoRecusa: "Dia ocupado", textoRecusa: "", cancelamentoMotivo: "",
     envPara: [], notaImovel: "", gostou: [], naoGostou: [], interesse: "",
