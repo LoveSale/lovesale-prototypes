@@ -110,16 +110,27 @@ test('Área de trabalho: "Ver cadastro" abre a ficha em todos os cadastros; TODA
   assert.equal(w.document.querySelector('.area-card[data-v="ver-cadastro"] strong').textContent, 'Ver cadastro');
 });
 
-test('Cabeçalho: logo leva para a Home e o Voltar usa o voltar do navegador', async () => {
+test('Cabeçalho: logo e Voltar para home apontam para a Home', async () => {
   const w = pagina('app/dashboard/advogados/index.html');
   w.LS.render();
   const logo = w.document.querySelector('.topo a.topo-marca');
   assert.ok(logo && /index\.html$/.test(logo.getAttribute('href')), 'logo com link para a Home');
+  // Voltar para home (17/12/2026): só leva para a Home, sem o voltar do navegador.
   let voltou = 0;
   w.history.back = () => voltou++;
   Object.defineProperty(w.history, 'length', { value: 3, configurable: true });
-  w.document.querySelector('a.topo-voltar').click();
-  assert.equal(voltou, 1, 'Voltar chama history.back()');
+  const voltar = w.document.querySelector('a.topo-voltar');
+  assert.match(voltar.textContent, /Voltar para home/);
+  assert.match(voltar.getAttribute('href'), /index\.html$/);
+  assert.doesNotMatch(voltar.getAttribute('href'), /dashboard/);
+  voltar.addEventListener('click', ev => ev.preventDefault());
+  voltar.click();
+  assert.equal(voltou, 0, 'não usa o voltar do navegador');
+  const topoInterno = w.document.createElement('div');
+  topoInterno.innerHTML = w.LS.ui.topo({ titulo: 'Guia', voltar: '#/pedidos' });
+  const voltarInterno = topoInterno.querySelector('.topo-voltar');
+  assert.equal(voltarInterno.textContent, 'Voltar');
+  assert.equal(voltarInterno.getAttribute('href'), '#/pedidos');
   const css = ler('styles/kit/componentes/cabecalho.css');
   const linha = css.slice(css.indexOf('.topo-voltar-linha {'), css.indexOf('}', css.indexOf('.topo-voltar-linha {')));
   assert.doesNotMatch(linha, /transparent|backdrop-filter/, 'faixa do Voltar sem transparência');
@@ -157,4 +168,84 @@ test('Anexo em tela cheia sem sair da página: abre por cima, aumenta a foto e E
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal(w.document.getElementById('ls-tela-cheia'), null, 'Esc fecha a tela cheia');
   assert.equal(w.document.getElementById('modal').hidden, false, 'a janela do anexo continua aberta');
+});
+
+test('Anexos no padrão de Advogados em todos os cadastros: 1 por linha e borda vermelha quando falta anexar', () => {
+  const w = pagina('app/dashboard/corretores/index.html');
+  const C = w.LS.campos;
+  const campo = { id: 'doc_teste', l: 'CPF ou CNH', tipo: 'upload', camera: true };
+  const sem = C.secao({ titulo: 'DOCUMENTOS', campos: [campo] }, {}, { doc_teste: 'Anexe o arquivo.' });
+  const caixa = w.document.createElement('div');
+  caixa.innerHTML = sem;
+  const item = caixa.querySelector('.campo-up.fot-doc-item');
+  assert.ok(item, 'linha no padrão de Advogados');
+  assert.match(item.getAttribute('style'), /grid-column: 1 \/ -1/, 'um por linha');
+  assert.ok(item.classList.contains('tem-erro'), 'item que faltou anexar marcado');
+  assert.match(item.textContent, /Pendente/);
+  assert.ok(item.querySelector('[data-act="up-anexar"]') && item.querySelector('[data-act="up-fotografar"]'));
+  caixa.innerHTML = C.secao({ titulo: 'DOCUMENTOS', campos: [campo] }, { doc_teste: 'cpf.png' }, {});
+  assert.match(caixa.textContent, /✓ Anexado/);
+  assert.ok(caixa.querySelector('[data-act="up-ver"]') && caixa.querySelector('[data-act="up-remover"]'));
+  const css = ler('styles/kit/componentes/documentos.css');
+  assert.match(css, /\.fot-doc-item\.tem-erro \{\s*border: 2px solid var\(--ls-vermelho\);/);
+});
+
+test('Corretores: Documentos sem anexo não avança nem abre o aviso da Formação (bug relatado pelo Roberto, 17/12/2026)', () => {
+  const app = ler('components/dashboard/corretores/app.js');
+  assert.match(app, /if \(D\.etapas\[i\]\.slug === 'documentos'\) V\.docsFaltando\(R\.d\)\.forEach\(k => \(R\.erros\[k\] = 'Anexe o arquivo\.'\)\);/);
+  const avancar = app.slice(app.indexOf("LS.acao('avancar'"), app.indexOf("LS.acao('cr-enviar-cadastro'"));
+  assert.ok(avancar.indexOf('docsFaltando') < avancar.indexOf('abrirNovo(i + 1)'), 'confere os documentos antes de abrir a próxima etapa');
+  assert.doesNotMatch(ler('components/dashboard/corretores/dados.js'), /Pode avançar sem todos/);
+});
+
+test('Mensagens dos cadastros: sem "Att: Equipe Love Sale" e protocolo embaixo da logo', () => {
+  const w = pagina('app/dashboard/advogados/index.html');
+  const caixa = w.document.createElement('div');
+  caixa.innerHTML = w.LS.mensagemHTML({ titulo: 'Parabéns!', texto: 'Recebemos o seu cadastro.', destaque: 'CADASTRO ENVIADO · Protocolo ADV-0127', codigo: 'ADV-0127' });
+  assert.doesNotMatch(caixa.textContent, /Att: Equipe Love Sale/);
+  const logo = caixa.querySelector('.lsm-carta-logo');
+  const protocolo = caixa.querySelector('.lsm-carta-destaque');
+  assert.match(protocolo.textContent, /Protocolo ADV-0127/);
+  assert.ok(logo.compareDocumentPosition(protocolo) & w.Node.DOCUMENT_POSITION_FOLLOWING, 'protocolo depois da logo');
+  // Destaque que é mensagem (não protocolo) continua em cima, antes do botão e da logo.
+  caixa.innerHTML = w.LS.mensagemHTML({ titulo: 'Recebemos seu cadastro', texto: 'Olá!', destaque: 'A equipe Love Sale vai conferir sua OAB e avisar sobre o protocolo.', codigo: 'LS-0102' });
+  const msg = caixa.querySelector('.lsm-carta-destaque');
+  assert.ok(msg.compareDocumentPosition(caixa.querySelector('.lsm-carta-btn')) & w.Node.DOCUMENT_POSITION_FOLLOWING, 'mensagem antes do botão');
+  assert.ok(!msg.classList.contains('lsm-carta-protocolo'));
+});
+
+test('Padronização com Advogados (17/12/2026): Fotografar, asterisco, 2 linhas, balões e Administradoras', async () => {
+  // Fotografar em todos os documentos de Administradoras e nos anexos de Correspondentes.
+  const admi = pagina('app/dashboard/administradoras/index.html');
+  const docsAdmi = admi.AdministradorasDados.perfil.flatMap(p => p.secoes.flatMap(s => s.campos)).filter(f => f.tipo === 'upload');
+  assert.ok(docsAdmi.length >= 8 && docsAdmi.every(f => f.camera), 'Fotografar nos documentos de Administradoras');
+  const cor = pagina('app/dashboard/correspondentes/index.html');
+  assert.ok(cor.CorrespondentesDados.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).filter(f => f.tipo === 'upload').every(f => f.camera));
+  // Asterisco nos documentos obrigatórios de Corretores (req: false + docObrig).
+  const crt = pagina('app/dashboard/corretores/index.html');
+  const caixa = crt.document.createElement('div');
+  caixa.innerHTML = crt.LS.campos.secao({ titulo: 'D', campos: [{ id: 'doc_x', l: 'CPF ou CNH', tipo: 'upload', req: false, docObrig: true }] }, {}, {});
+  assert.ok(caixa.querySelector('.fot-doc-item .ast'), 'asterisco no documento obrigatório');
+  // Listas de marcar com várias colunas: altura de 2 linhas.
+  caixa.innerHTML = crt.LS.campos.secao({ titulo: 'C', campos: [{ id: 'cx', l: 'Marque', tipo: 'checks', opcoes: ['A', 'B'], colunas: 2 }] }, {}, {});
+  assert.ok(caixa.querySelector('.checks.colunas'));
+  assert.match(ler('styles/kit/componentes/formulario.css'), /\.checks\.colunas \.ck \{\s*min-height: 2\.8em;/);
+  // Balões padrão das etapas do progresso e das opções.
+  assert.match(crt.LS.baloes.texto('etapa-3'), /Abre esta etapa/);
+  assert.match(crt.LS.baloes.texto('op-estado-civil'), /Escolhe esta opção/);
+  // Administradoras: e-mail/WhatsApp repetido na rede é barrado na etapa do responsável.
+  const API = admi.ApiAdministradoras;
+  const outro = admi.LS.store('ls-advogados-v2');
+  outro.gravar('cadastros', [{ id: 'ADV-9999', d: { email: 'repetido@example.invalid', celular: '(13) 98888-7777' } }]);
+  assert.ok(API.errosContato({ email: 'repetido@example.invalid', whatsapp: '(13) 98888-7777' }).email, 'e-mail repetido');
+  assert.match(ler('components/dashboard/administradoras/app.js'), /API\.verificarContato\(R\.d, meu\(\)\?\.id\) : API\.errosContato\(R\.d, meu\(\)\?\.id\)/);
+  // Administradoras aprovada: menu da conta com Meus dados.
+  const ativa = API.lista().find(x => x.status === 'ativa');
+  API.st.gravar('sessao', { email: ativa.d.email, reg: ativa.id });
+  admi.LS.ir('area');
+  await espera(20);
+  assert.ok(admi.document.querySelector('[data-v="meus-dados"]'), 'Meus dados no menu e na área');
+  admi.LS.ir('meus-dados');
+  await espera(20);
+  assert.ok(admi.document.querySelector('.ficha-cadastro'), 'Meus dados abre a ficha');
 });

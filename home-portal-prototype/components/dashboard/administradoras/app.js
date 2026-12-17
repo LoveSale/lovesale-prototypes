@@ -147,17 +147,32 @@
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'usuario' && r && m.reg === r.id);
   const topo = (titulo, trilha, rotaAtiva = '') => {
     const r = meu();
-    const conta = r ? UI.menuAcompanhamento({
-      nome: r.d.nome_completo || API.nome(r),
-      papel: PAPEL + ' · ' + r.id,
-      naoLidas: msgsUsuario(r).filter(m => !m.lida).length,
-      rota: rotaAtiva,
-      acompanhamento: 'acompanhamento',
-      area: r.status === ST.ATIVA || r.status === ST.PERFIL_INCOMPLETO || EM_ANALISE.includes(r.status)
-    }) : '';
-    return UI.topo({ titulo, trilha, conta });
+    const nl = r ? msgsUsuario(r).filter(m => !m.lida).length : 0;
+    // Aprovada (ATIVA): menu da conta completo, com Meus dados, igual a Advogados (17/12/2026).
+    const liberada = r?.status === ST.ATIVA;
+    const conta = liberada
+      ? UI.menuConta({
+          nome: r.d.nome_completo || API.nome(r),
+          papel: PAPEL + ' · ' + r.id,
+          avisos: nl,
+          itens: [
+            { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: rotaAtiva === 'meus-dados' },
+            UI.itemNotificacoes(nl, rotaAtiva)
+          ]
+        })
+      : r ? UI.menuAcompanhamento({
+        nome: r.d.nome_completo || API.nome(r),
+        papel: PAPEL + ' · ' + r.id,
+        naoLidas: nl,
+        rota: rotaAtiva,
+        acompanhamento: 'acompanhamento',
+        area: r.status === ST.PERFIL_INCOMPLETO || EM_ANALISE.includes(r.status)
+      }) : '';
+    const nav = liberada ? UI.navUsuario([{ act: 'ir', extra: ' data-v="area"', txt: 'Área de trabalho', on: rotaAtiva === 'area' }]) : '';
+    return UI.topo({ titulo, trilha, conta, nav });
   };
-  const topoCorretor = (titulo, trilha, voltar = AREA_CORRETOR) => UI.topo({ titulo, trilha, voltar, rotuloVoltar: 'Voltar' });
+  // Voltar para home (Roberto, 17/12/2026): o botão do topo só leva para a Home, como nos outros cadastros.
+  const topoCorretor = (titulo, trilha) => UI.topo({ titulo, trilha });
   const pagina = (cabecalho, miolo) => '<div class="principal cheia">' + cabecalho + miolo + '</div>';
   const colMain = html => '<main class="conteudo"><div class="col-main conteudo-centro">' + html + '</div></main>';
   const historicoHTML = r => '<ul class="hist">' + (r.hist || []).map(h => '<li><b>' + esc(h[0]) + '</b> · ' + esc(h[1]) + '</li>').join('') + '</ul>';
@@ -184,6 +199,7 @@
     if (rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens()];
     if (rota === 'acompanhamento') return ['acompanhamento', 'Acompanhamento do cadastro', telaAcompanhamento()];
     if (rota === 'ver-cadastro') return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];
+    if (rota === 'meus-dados' && r.status === ST.ATIVA) return ['meus-dados', 'Meus dados', telaVerCadastro(r, true)];
     if (r.status === ST.FALTA_INFO) {
       const blocoCorrecao = r.completo ? /^perfil\/(.+)$/.exec(rota) : null;
       const iCorrecao = blocoCorrecao ? D.perfil.findIndex(p => p.slug === blocoCorrecao[1]) : -1;
@@ -195,6 +211,7 @@
         abrirEtapaDaRota(rota);
         return ['cadastro-' + D.etapas[R.etapa].slug, 'Corrigir · ' + D.etapas[R.etapa].nome, telaEtapa()];
       }
+      if (rota === 'resumo') return ['resumo', 'Resumo do cadastro', telaResumoCorrecao()];
       return ['correcao', 'Completar informações', telaCorrecao()];
     }
     if (r.status === ST.PERFIL_INCOMPLETO) {
@@ -433,16 +450,23 @@
     if (meu()) return LS.ir('correcao');
     if (R.etapa > 0) irEtapa(R.etapa - 1);
   });
-  LS.acao('avancar', () => {
+  LS.acao('avancar', async () => {
     sincronizar(R.d);
     R.erros = V.etapa(R.etapa, R.d, cnpjUsado);
+    // Etapa do responsável: e-mail e WhatsApp não podem repetir em outro cadastro da rede (17/12/2026).
+    if (D.etapas[R.etapa].secoes.some(sec => sec.campos.some(campo => campo.id === 'whatsapp')))
+      Object.assign(R.erros, LS.sincroniaCadastros?.disponivel() ? await API.verificarContato(R.d, meu()?.id) : API.errosContato(R.d, meu()?.id));
     salvarR();
     if (Object.keys(R.erros).length) {
       LS.render();
       document.querySelector('.tem-erro')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    if (meu()) return LS.ir('correcao');
+    if (meu()) {
+      UI.marcarCorrecao(R, R.etapa);
+      salvarR();
+      return LS.ir('correcao');
+    }
     if (R.voltaResumo) {
       R.voltaResumo = false;
       salvarR();
@@ -543,11 +567,12 @@
 
   // ---------- acompanhamento e correção ----------
   // Ver cadastro: as etapas e o perfil enviados, só para consulta, e o histórico do protocolo.
-  function telaVerCadastro(r) {
+  function telaVerCadastro(r, meusDados = false) {
     const etapas = D.etapas.map(e => ({ ...e, titulo: e.codigo + ' · ' + e.titulo }));
     const perfil = D.perfil.map(p => ({ titulo: p.codigo + ' · Bloco ' + p.bloco + ' · ' + p.nome, campos: p.secoes.flatMap(sec => sec.campos) }));
     const temPerfil = r.completo || perfil.some(p => p.campos.some(campo => !LS.vazio(r.d[campo.id])));
-    return pagina(topo('Meu cadastro · ' + MOD.nome, 'Início · Área de trabalho · Meu cadastro', 'area'),
+    const titulo = meusDados ? 'Meus dados' : 'Meu cadastro';
+    return pagina(topo(titulo + ' · ' + MOD.nome, 'Início · ' + titulo, meusDados ? 'meus-dados' : 'area'),
       colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) +
         UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(temPerfil ? [...etapas, ...perfil] : etapas, r.d) +
           '<h3>Histórico do protocolo</h3>' + historicoHTML(r) })));
@@ -565,22 +590,35 @@
         ' · aberto em ' + esc(r.criado) + '.</p>' + prazo + historicoHTML(r) + '</div>'));
   }
 
-  function telaCorrecao() {
-    const r = meu();
+  // Correção pedida pela ADM: Tela de Correção Focada do kit (padrão de Advogados, 17/12/2026).
+  // Cada etapa (e, no cadastro completo, cada bloco do perfil) tem CORRIGIR; o Reenviar libera depois de salvar uma delas.
+  function cfgCorrecao(r) {
+    const rodada = r.id + ' · ' + (r.ajuste?.em || r.ajuste?.motivo || '');
     // O rascunho da correção parte dos dados já enviados.
-    if (R.reg !== r.id) {
-      R = { ...vazio(), d: { ...r.d }, reg: r.id };
+    if (R.reg !== r.id || R.correcao !== rodada) {
+      R = { ...vazio(), d: { ...r.d }, reg: r.id, correcao: rodada, salvas: [] };
       salvarR();
     }
-    const pronto = D.etapas.every((_, i) => V.completa(i, R.d, cnpjUsado)) && (!r.completo || perfilPronto(R.d));
-    return pagina(topo('Completar informações', 'Início · Falta informações', 'acompanhamento'),
-      colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor, 'A ADM pediu: ' + (r.ajuste?.motivo || '')) +
-        '<div class="card form"><div class="form-top"><div><h2>Complete e reenvie</h2>' +
-        '<p>Clique em EDITAR no bloco indicado, complete e reenvie o cadastro.</p></div><span class="pill">' + esc(r.id) + '</span></div>' +
-        blocosResumo(true) + (r.completo ? blocosPerfilResumo(true) : '') +
-        '<div class="rodape"><span class="salvo">✓ Correção salva automaticamente</span><div class="linha">' +
-        '<button class="btn verm grande rs-enviar" data-act="reenviar"' + (pronto ? '' : ' disabled') + '>Reenviar cadastro</button></div></div></div>'));
+    const etapas = D.etapas.map((e, i) => ({ i, titulo: e.codigo + ' · ' + e.titulo, ok: V.completa(i, R.d, cnpjUsado) }));
+    const perfil = r.completo ? D.perfil.map((p, k) => ({ i: N + k, titulo: p.codigo + ' · Bloco ' + p.bloco + ' · ' + p.nome, ok: V.blocoCompleto(k, R.d) })) : [];
+    return { codigo: r.id, motivo: r.ajuste?.motivo || '', d: R.d, original: r.d, total: N + perfil.length, salvas: R.salvas || [], docs: [], etapas: [...etapas, ...perfil] };
   }
+  function telaCorrecao() {
+    const r = meu();
+    return pagina(topo('Corrigir cadastro', 'Início · Correção solicitada', 'acompanhamento'), colMain(UI.correcaoFocada(cfgCorrecao(r))));
+  }
+  function telaResumoCorrecao() {
+    const r = meu();
+    cfgCorrecao(r);
+    return pagina(topo('Resumo do cadastro', 'Início · Correção solicitada', 'acompanhamento'),
+      colMain(UI.correcaoResumo({ codigo: r.id, blocos: blocosResumo(false) + (r.completo ? blocosPerfilResumo(false) : '') })));
+  }
+  LS.acao('cf-etapa', el => LS.acoes['rs-editar'](el));
+  LS.acao('cf-reenviar', () => {
+    const r = meu();
+    if (!r || UI.correcaoPendencias(cfgCorrecao(r)).length) return;
+    LS.acoes.reenviar();
+  });
   LS.acao('reenviar', () => {
     const r = meu();
     LS.confirmar({
@@ -688,7 +726,11 @@
         document.querySelector('.tem-erro')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
-      if (corrigindoCompleto()) return LS.ir('correcao');
+      if (corrigindoCompleto()) {
+        UI.marcarCorrecao(R, N + i);
+        salvarR();
+        return LS.ir('correcao');
+      }
       if (R.voltaResumo || i === NP - 1) {
         R.voltaResumo = false;
         salvarR();
@@ -743,7 +785,8 @@
       cargo: API.nome(r) + ' | ' + PAPEL,
       aviso,
       conteudo,
-      cadastro: 'acompanhamento'
+      cadastro: r.status === ST.ATIVA ? 'meus-dados' : 'acompanhamento',
+      rotulo: r.status === ST.ATIVA ? 'Meus dados' : 'Acompanhar cadastro'
     }));
   }
 

@@ -815,6 +815,10 @@
   LS.acao('avancar', async () => {
     const i = R.etapa || 0;
     R.erros = i === 0 ? V.etapa(0, R.d, usadoPorOutro) : V.etapa(i, R.d);
+    // Documentos (pedido do Roberto, 17/12/2026): o cadastro completo só é enviado com os documentos obrigatórios.
+    // Sem anexo, a etapa não avança: cada documento que falta fica com a borda vermelha. Antes a tela abria o aviso
+    // da etapa seguinte (CR-21) e voltava para os Documentos, sem explicar o motivo.
+    if (D.etapas[i].slug === 'documentos') V.docsFaltando(R.d).forEach(k => (R.erros[k] = 'Anexe o arquivo.'));
     if (i === 0)
       Object.assign(R.erros, LS.sincroniaCadastros?.disponivel()
         ? await API.verificarContato(R.d, meu()?.id)

@@ -265,15 +265,15 @@
       sub: 'Anexe cada documento em PDF, JPG ou PNG de até 5 MB.',
       secoes: [
         sec('PARTE 1 · DOCUMENTOS DA EMPRESA', 'Anexe os documentos da administradora.', [
-          f('doc_cartao_cnpj', 'Cartão CNPJ', 'upload', { span: 3 }),
-          f('doc_contrato_social', 'Contrato social e última alteração', 'upload', { span: 3 }),
-          f('doc_certidao_creci_j', 'Certidão de regularidade do CRECI-J', 'upload', { span: 3 }),
-          f('doc_creci_juridico', 'Carteira do CRECI jurídico', 'upload', { span: 3 }),
-          f('doc_comprovante_sede', 'Comprovante de endereço da sede (até 3 meses)', 'upload', { span: 3 })
+          f('doc_cartao_cnpj', 'Cartão CNPJ', 'upload', { span: 3, camera: true }),
+          f('doc_contrato_social', 'Contrato social e última alteração', 'upload', { span: 3, camera: true }),
+          f('doc_certidao_creci_j', 'Certidão de regularidade do CRECI-J', 'upload', { span: 3, camera: true }),
+          f('doc_creci_juridico', 'Carteira do CRECI jurídico', 'upload', { span: 3, camera: true }),
+          f('doc_comprovante_sede', 'Comprovante de endereço da sede (até 3 meses)', 'upload', { span: 3, camera: true })
         ]),
         sec('PARTE 2 · DOCUMENTOS DO RESPONSÁVEL', 'Anexe os documentos do representante legal.', [
-          f('doc_creci_fisico', 'Carteira do CRECI físico do responsável', 'upload', { span: 3 }),
-          f('doc_cpf', 'CPF do responsável', 'upload', { span: 3 }),
+          f('doc_creci_fisico', 'Carteira do CRECI físico do responsável', 'upload', { span: 3, camera: true }),
+          f('doc_cpf', 'CPF do responsável', 'upload', { span: 3, camera: true }),
           f('doc_foto_creci', 'Foto do responsável segurando a carteira do CRECI', 'upload', { span: 3, camera: true })
         ])
       ]

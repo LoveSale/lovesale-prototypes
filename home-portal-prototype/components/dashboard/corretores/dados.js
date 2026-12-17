@@ -320,7 +320,7 @@ window.CorretoresDados = (() => {
       'documentos',
       'Documentos',
       'Documentos anexos',
-      'PDF, JPG ou PNG até 5 MB. Pode avançar sem todos, mas o perfil só chega a 100% com todos anexados.',
+      'PDF, JPG ou PNG até 5 MB. Anexe todos os documentos obrigatórios para continuar.',
       [
         sec('DOCUMENTOS', 'Anexe ou fotografe os documentos. A ADM confere antes de liberar o início dos trabalhos.', [
           F('doc_cpf_cnh', 'CPF ou CNH', 'upload', { camera: true, req: false, docObrig: true }),

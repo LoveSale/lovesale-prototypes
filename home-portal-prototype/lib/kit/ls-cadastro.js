@@ -262,12 +262,12 @@
   // O conjunto (cabeçalho + Voltar) é fixo no topo da janela para o Voltar não sumir ao rolar.
   // `voltar`: endereço do link (padrão: Home). Use '' para esconder a linha.
   // `tutorial`: false esconde o coração do Tutorial do módulo nas telas públicas (Login, Sobre Nós etc.).
-  UI.topo = ({ titulo, trilha = '', conta = '', nav = '', voltar = LS.raiz + 'index.html', rotuloVoltar = 'Voltar', tutorial = true }) => {
+  UI.topo = ({ titulo, trilha = '', conta = '', nav = '', voltar = LS.raiz + 'index.html', rotuloVoltar, tutorial = true }) => {
     const linhaVoltar = voltar
       ? '<div class="topo-voltar-linha"><a class="topo-voltar" href="' +
         esc(voltar) +
         '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>' +
-        esc(rotuloVoltar) + '</a></div>'
+        esc(rotuloVoltar || (new URL(voltar, location.href).href === LS.raiz + 'index.html' ? 'Voltar para home' : 'Voltar')) + '</a></div>'
       : '';
     return (
       '<div class="topo-fixo">' +
@@ -293,15 +293,7 @@
       '</div>'
     );
   };
-  // "← Voltar" funciona como o voltar do navegador (pedido do Roberto, 17/12/2026). Sem página anterior nesta aba
-  // (link aberto direto), segue o endereço do link (Home). A Home fica no clique da logo.
-  document.addEventListener('click', ev => {
-    const link = ev.target.closest?.('a.topo-voltar');
-    if (!link || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
-    if (window.history.length <= 1) return;
-    ev.preventDefault();
-    window.history.back();
-  });
+  // O topo usa o destino do link. Destinos internos continuam com o rótulo Voltar ou com o rótulo do módulo.
   UI.navUsuario = itens =>
     itens.length
       ? '<nav class="unav">' +

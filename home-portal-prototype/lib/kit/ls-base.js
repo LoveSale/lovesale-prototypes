@@ -728,6 +728,10 @@
     const pe = rodape || rodapeMensagem();
     const direita = pe.direita ? LS.esc(pe.direita) : 'P1 – CÓD <b>' + LS.esc(codigo || '0000') + '</b>';
     const fechar = inerte ? '' : ' data-act="lsm-fechar"';
+    // Só o protocolo (ex.: "CADASTRO ENVIADO · Protocolo ADV-0127") vai para baixo da logo. Destaque que é mensagem
+    // (ex.: "A equipe Love Sale vai conferir...") continua em cima, junto do texto (Roberto, 17/12/2026).
+    const destaqueHTML = destaque ? '<div class="lsm-carta-destaque">' + formatarMensagem(destaque) + '</div>' : '';
+    const protocolo = /^(?:[^·]+ · )?Protocolo:? +[A-Z]+-\d+$/i.test(String(destaque).trim());
     return (
       '<div class="lsmsg lsm-carta" role="' + (inerte || tela ? 'region' : 'dialog') + '" aria-label="' +
       LS.esc(titulo) +
@@ -741,13 +745,16 @@
       '</div><span class="lsm-carta-traco" aria-hidden="true"></span>' +
       paragrafosMensagem(corpoTxt) +
       (motivoTxt ? '<div class="lsm-carta-motivo"><b>Motivo:</b> ' + formatarMensagem(motivoTxt) + '</div>' : '') +
-      (destaque ? '<div class="lsm-carta-destaque">' + formatarMensagem(destaque) + '</div>' : '') +
+      (protocolo ? '' : destaqueHTML) +
       (botao ? '<button type="button" class="lsm-carta-btn"' + (inerte ? ' tabindex="-1"' : fechar) + '>👉 ' + LS.esc(botao) + '</button>' : '') +
       acoesHTML +
-      '<div class="lsm-carta-att">Att: Equipe Love Sale</div>' +
+      // Pedido do Roberto (17/12/2026): sem o "Att: Equipe Love Sale"; o destaque (ex.: "CADASTRO ENVIADO · Protocolo ADV-0127")
+      // fica embaixo da logo, em todas as mensagens dos cadastros.
       '<img class="lsm-carta-logo" src="' +
       LS.asset('logo-h.png') +
-      '" alt="Love Sale – Rede de Negócios Imobiliários"></div>' +
+      '" alt="Love Sale – Rede de Negócios Imobiliários">' +
+      (protocolo ? destaqueHTML.replace('lsm-carta-destaque', 'lsm-carta-destaque lsm-carta-protocolo') : '') +
+      '</div>' +
       '<div class="lsm-carta-pe"><span>' +
       LS.esc(pe.esquerda) +
       '</span><span class="lsm-cod">' +

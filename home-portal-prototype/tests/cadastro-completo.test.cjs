@@ -117,10 +117,30 @@ test('Administradoras: Pedir informações em cadastro completo abre os 9 blocos
   w.LS.render();
   const D = w.AdministradorasDados;
   assert.equal(w.document.querySelectorAll('.rs-bloco').length, D.etapas.length + D.perfil.length);
-  w.document.querySelectorAll('[data-act="rs-editar"]')[D.etapas.length + 3].click();
+  w.document.querySelectorAll('[data-act="cf-etapa"]')[D.etapas.length + 3].click();
   await new Promise(res => setTimeout(res, 30));
   assert.equal(w.location.hash, '#/perfil/' + D.perfil[3].slug, 'bloco de documentos aberto para correção');
   w.document.querySelector('[data-act="admi-perfil-avancar"]').click();
   await new Promise(res => setTimeout(res, 30));
   assert.equal(w.location.hash, '#/correcao');
+});
+
+test('Administradoras: correção na Tela de Correção Focada do kit; salvar o bloco marca "Revisada" e libera o Reenviar (17/12/2026)', async () => {
+  const w = pagina('app/dashboard/administradoras/index.html');
+  const API = w.ApiAdministradoras;
+  const r = API.lista().find(x => x.status === 'falta_info' && x.completo);
+  API.st.gravar('sessao', { email: r.d.email, reg: r.id });
+  w.LS.ir('correcao');
+  await new Promise(res => setTimeout(res, 30));
+  w.LS.render();
+  assert.ok(w.document.querySelector('.cf-banner'), 'banner da correção focada');
+  assert.ok(w.document.querySelector('[data-act="cf-reenviar"]').disabled, 'Reenviar espera uma etapa salva');
+  w.document.querySelectorAll('[data-act="cf-etapa"]')[0].click();
+  await new Promise(res => setTimeout(res, 30));
+  w.document.querySelector('[data-act="avancar"]').click();
+  await new Promise(res => setTimeout(res, 30));
+  w.LS.render();
+  assert.equal(w.location.hash, '#/correcao');
+  assert.match(w.document.querySelector('.cf-etapas').textContent, /Revisada ✓/);
+  assert.equal(w.document.querySelector('[data-act="cf-reenviar"]').disabled, false);
 });

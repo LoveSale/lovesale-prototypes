@@ -178,6 +178,14 @@ textarea.inp:focus {
   display: grid;
   gap: 8px 16px;
 }
+/* Listas de marcar com várias colunas (padrão de Advogados · Especialidades, 17/12/2026): cada opção ocupa a altura
+   de 2 linhas, para as linhas da grade terem o mesmo espaçamento com textos de 1 ou 2 linhas. */
+.checks.colunas {
+  row-gap: 12px;
+}
+.checks.colunas .ck {
+  min-height: 2.8em;
+}
 .checks.um {
   grid-template-columns: 1fr;
 }

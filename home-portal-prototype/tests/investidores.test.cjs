@@ -155,7 +155,7 @@ async function main() {
   const cartaVenda = w.document.querySelector('.mensagem-cadastro .lsm-carta');
   assert.ok(cartaVenda);
   assert.match(cartaVenda.textContent, /Após o envio do cadastro, o corretor responsável pela captação entrará em contato/);
-  assert.equal(cartaVenda.querySelectorAll('.lsm-carta-att').length, 1);
+  assert.equal(cartaVenda.querySelectorAll('.lsm-carta-att').length, 0, 'sem "Att: Equipe Love Sale" (Roberto, 17/12/2026)');
   mensagemBotao(w, 'Continuar');
   clicar(w, 'chip', '[data-f="imovel_para_venda"][data-v="Não"]');
   // Aviso da regra da Caixa: FGTS com finalidade sem Moradia (sem apagar o valor)

@@ -190,7 +190,7 @@
           estilo(f) +
           '>' +
           rot(f) +
-          '<div class="checks" style="grid-template-columns: repeat(' +
+          '<div class="checks' + ((f.colunas || 1) > 1 ? ' colunas' : '') + '" style="grid-template-columns: repeat(' +
           (f.colunas || 1) +
           ', minmax(0,1fr))">' +
           (f.opcoes || [])
@@ -213,35 +213,34 @@
         );
       }
       case 'upload': {
-        const linha = v
-          ? '<span class="arq ok" title="' +
-            esc(v) +
-            '">📄 ' +
-            esc(v) +
-            '</span><button type="button" class="mini up-ver" data-act="up-ver" data-f="' +
-            f.id +
-            '">👁 Ver</button><span class="up-enviado">✓ Enviado</span><button type="button" class="mini up-remover" data-act="up-remover" data-f="' +
-            f.id +
-            '">Remover</button>'
-          : '<span class="arq">Nenhum arquivo</span><button type="button" class="mini" data-act="up-anexar" data-f="' +
-            f.id +
-            '">Anexar</button>' +
-            (f.camera ? '<button type="button" class="mini" data-act="up-fotografar" data-f="' + f.id + '">Fotografar</button>' : '');
+        // Padrão de Advogados para todos os cadastros (pedido do Roberto, 17/12/2026): um documento por linha,
+        // nome do documento, arquivo anexado, situação (✓ Anexado / Pendente) e os botões Ver, Remover, Anexar e Fotografar.
+        // Os botões são type="button" e usam as ações do kit (up-*), que nunca enviam o cadastro.
+        const acoes =
+          '<span class="fot-doc-status' + (v ? '' : ' pendente') + '">' + (v ? '✓ Anexado' : 'Pendente') + '</span>' +
+          (v
+            ? '<button type="button" class="btn contorno mini" data-act="up-ver" data-f="' + f.id + '">👁 Ver</button>' +
+              '<button type="button" class="btn contorno mini" data-act="up-remover" data-f="' + f.id + '">Remover</button>'
+            : '') +
+          '<button type="button" class="btn azul mini" data-act="up-anexar" data-f="' + f.id + '">📎 Anexar</button>' +
+          (f.camera ? '<button type="button" class="btn contorno mini" data-act="up-fotografar" data-f="' + f.id + '">📷 Fotografar</button>' : '');
         return (
           '<div class="' +
           cls +
-          ' campo-up ' +
-          (v ? 'enviado' : '') +
-          '"' +
-          estilo(f) +
-          '>' +
-          rot(f) +
-          '<div class="up">' +
-          linha +
-          '</div>' +
+          ' campo-up fot-doc-item' +
+          (v ? ' enviado' : '') +
+          '" style="grid-column: 1 / -1">' +
+          '<div class="fot-doc-info"><b>📎 ' +
+          esc(f.l) +
+          (C.obrig(f) || (typeof f.docObrig === 'function' ? f.docObrig(d) : !!f.docObrig) ? ' <span class="ast">*</span>' : '') +
+          '</b><small>' +
+          (v ? '📄 ' + esc(v) : 'Nenhum arquivo') +
+          '</small>' +
           dicaHTML(f) +
           erroHTML(err) +
-          '</div>'
+          '</div><div class="fot-doc-acoes">' +
+          acoes +
+          '</div></div>'
         );
       }
       default: {

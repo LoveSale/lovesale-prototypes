@@ -73,6 +73,7 @@
           f('funcao_outra', 'Qual função?', 'texto', { se: d => d.forma_atuacao === 'Empresa correspondente' && d.funcao === 'Outra' }),
           f('anos_profissao', 'Anos de profissão', 'texto', { mask: 'num', ph: 'Ex.: 5' }),
           f('certificado', 'Certificado de correspondente (PDF ou JPG até 5 MB)', 'upload', {
+            camera: true,
             span: 2,
             req: false,
             anexoLocal: true,
@@ -133,6 +134,7 @@
         {
           ...sec('PARTE 4 · INFORMAÇÕES COMPLEMENTARES', 'Preencha as informações complementares.', [
             f('comprovante_bancario', 'Comprovante bancário (opcional)', 'upload', {
+              camera: true,
               req: false,
               span: 3,
               anexoLocal: true,

@@ -30,6 +30,19 @@
   flex-wrap: wrap;
   flex-shrink: 0;
 }
+/* Anexo de qualquer cadastro (campo upload do kit, padrão de Advogados desde 17/12/2026): uma linha, nome à esquerda e botões à direita. */
+.campo.fot-doc-item {
+  flex-direction: row;
+  text-align: left;
+}
+/* Documento obrigatório sem arquivo depois de tentar avançar: borda vermelha no item (pedido do Roberto, 17/12/2026). */
+.fot-doc-item.tem-erro {
+  border: 2px solid var(--ls-vermelho);
+  background: var(--ls-apoio-vermelho-fundo-2);
+}
+.fot-doc-info {
+  min-width: 0;
+}
 .fot-doc-status {
   color: var(--ls-verde-texto);
   font-size: var(--ls-fonte-pequena);
@@ -39,7 +52,8 @@
   color: var(--ls-apoio-laranja-escuro-3);
 }
 @media (max-width: 700px) {
-  .fot-doc-item {
+  .fot-doc-item,
+  .campo.fot-doc-item {
     align-items: flex-start;
     flex-direction: column;
   }
