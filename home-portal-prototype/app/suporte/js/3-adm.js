@@ -54,7 +54,7 @@ function tabela(cab, linhas, vazio) {
     <tbody>${linhas.join('') || `<tr><td colspan="${cab.length}" class="vazio">${vazio}</td></tr>`}</tbody></table></div>`;
 }
 
-// ---- visão geral (item "Suporte · respostas" do grupo Módulos ADM) ----
+// ---- visão geral (item "Suporte · visão geral" do grupo Suporte) ----
 function telaHub() {
   const ouv = pode('grid4');
   const cards = [

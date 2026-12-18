@@ -30,6 +30,19 @@
   flex-wrap: wrap;
   flex-shrink: 0;
 }
+/* Anexo de qualquer cadastro (campo upload do kit, padrão de Advogados desde 17/12/2026): uma linha, nome à esquerda e botões à direita. */
+.campo.fot-doc-item {
+  flex-direction: row;
+  text-align: left;
+}
+/* Documento obrigatório sem arquivo depois de tentar avançar: borda vermelha no item (pedido do Roberto, 17/12/2026). */
+.fot-doc-item.tem-erro {
+  border: 2px solid var(--ls-vermelho);
+  background: var(--ls-apoio-vermelho-fundo-2);
+}
+.fot-doc-info {
+  min-width: 0;
+}
 .fot-doc-status {
   color: var(--ls-verde-texto);
   font-size: var(--ls-fonte-pequena);
@@ -39,7 +52,8 @@
   color: var(--ls-apoio-laranja-escuro-3);
 }
 @media (max-width: 700px) {
-  .fot-doc-item {
+  .fot-doc-item,
+  .campo.fot-doc-item {
     align-items: flex-start;
     flex-direction: column;
   }
@@ -268,6 +282,10 @@
   flex-direction: column;
 }
 .anexo-nome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 10px 14px;
   background: var(--ls-azul-claro-2);
   color: var(--ls-azul-escuro);
@@ -296,6 +314,81 @@
   height: 100%;
   border: 0;
   background: var(--ls-branco);
+}
+.anexo-nome .anexo-tela-cheia {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 14px;
+  font-size: var(--ls-fonte-pequena);
+}
+/* Tela cheia do anexo: por cima de tudo (inclusive da janela do anexo), sem sair da página. */
+.tela-cheia {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  background: var(--ls-texto-forte);
+}
+.tela-cheia-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 18px;
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+  font-size: var(--ls-fonte-corpo);
+  box-shadow: inset 0 -3px 0 var(--ls-amarelo);
+}
+.tela-cheia-topo b {
+  overflow-wrap: anywhere;
+}
+.tela-cheia-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.tela-cheia-acoes .btn {
+  height: 38px;
+  min-width: 42px;
+  padding: 0 14px;
+}
+.tela-cheia-zoom {
+  min-width: 56px;
+  text-align: center;
+  font-weight: var(--ls-peso-forte);
+}
+.tela-cheia-corpo {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+}
+.tela-cheia-corpo iframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: var(--ls-branco);
+}
+.tela-cheia-corpo.foto {
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px;
+}
+.tela-cheia-corpo.foto img {
+  display: block;
+  max-width: none;
+  height: auto;
+  margin: auto;
+  background: var(--ls-branco);
+}
+/* 100%: a foto ocupa a tela inteira, sem cortar (fotos pequenas também crescem). */
+.tela-cheia-corpo.foto img.ajustada {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .anexo-ampliado .anexo-corpo {
   padding: 12px 18px;

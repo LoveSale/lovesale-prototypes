@@ -214,9 +214,9 @@ test('fotógrafos · ajuste de dados que muda o contrato pede o novo aceite', as
   assert.equal(p.r().contrato.em, p.r().d.contrato_em);
 });
 
-test('corretores · falta de informações no básico', async t => {
+test('corretores · falta de informações no cadastro completo abre as 9 etapas (17/12/2026)', async t => {
   const p = await abrir(t, 'corretores', 'CRT-0021');
-  conferirTela(p, p.r().motivo, { etapas: [0] });
+  conferirTela(p, p.r().motivo, { etapas: [0, 1, 2, 3, 4, 5, 6, 7, 8] });
   await conferirResumo(p);
   await corrigirEtapa(p, 0, () => p.digitar('numero', '4321'));
   await enviar(p);
@@ -301,10 +301,10 @@ test('líderes · documento recusado é o único item da tela', async t => {
   assert.deepEqual([...p.api.docsAConferir(p.r()).map(doc => doc.chave)], [chave], 'só o reenviado volta para a conferência');
 });
 
-test('locatários · básico em correção abre as etapas 1 a 3', async t => {
+test('locatários · cadastro completo em correção abre as seis etapas (17/12/2026)', async t => {
   const p = await abrir(t, 'locatarios', 'LOC-0009');
   const S = p.w.LocatariosDados.ST;
-  conferirTela(p, p.r().motivo, { etapas: [0, 1, 2] });
+  conferirTela(p, p.r().motivo, { etapas: [0, 1, 2, 3, 4, 5] });
   await conferirResumo(p);
   await corrigirEtapa(p, 0);
   await enviar(p);
@@ -332,6 +332,6 @@ test('nova rodada de correção descarta o rascunho anterior e o motivo é escap
   assert.equal(p.reenviar().disabled, false);
   p.api.atualizar('LOC-0009', r => { r.motivo = '<img src=x> Novo motivo'; });
   await p.ir('correcao');
-  conferirTela(p, '<img src=x> Novo motivo', { etapas: [0, 1, 2] });
+  conferirTela(p, '<img src=x> Novo motivo', { etapas: [0, 1, 2, 3, 4, 5] });
   assert.equal(p.$('.cf-banner img'), null);
 });

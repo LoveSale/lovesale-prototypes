@@ -52,7 +52,14 @@
     return PELO_VALOR.has(act) ? juntar(aba, slug(el.dataset.v ?? el.dataset.i)) : act;
   }
 
-  const texto = ch => (config.travado ? undefined : salvos[ch]?.texto) ?? config.textos[ch] ?? '';
+  // Textos padrão (17/12/2026) para as chaves que repetem em todos os cadastros: botões das etapas do progresso
+  // (etapa-N) e opções de escolha (op-<campo>-<valor>). O texto próprio da área, quando existe, vale mais.
+  const padrao = ch => {
+    if (/^etapa-\d+$/.test(ch)) return 'Abre esta etapa do cadastro. O que você já preencheu fica salvo.';
+    if (/^op-/.test(ch)) return 'Escolhe esta opção. Você pode trocar a resposta antes de enviar.';
+    return '';
+  };
+  const texto = ch => (config.travado ? undefined : salvos[ch]?.texto) ?? config.textos[ch] ?? padrao(ch);
 
   // Botão com balão sob o elemento; null quando não há.
   function alvo(no) {

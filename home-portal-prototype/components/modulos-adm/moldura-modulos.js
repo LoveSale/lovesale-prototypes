@@ -2,7 +2,7 @@
    Mensagens, Termos, Contratos e as telas da ADM do Suporte ganham o menu lateral do Dashboard ADM (o mesmo HTML de
    LS.moldura.adm, de dashboard-adm/moldura.js) e o "Mais..." nos grids. Nada nas regras, campos ou fluxos dos módulos muda:
    - a página do módulo continua desenhando o próprio #app; a moldura só o envolve e acrescenta o menu à esquerda;
-   - os cliques no menu abrem dashboard-adm/index.html#/setor/<chave> ou a página de outro módulo (grupo Módulos ADM);
+   - os cliques no menu abrem dashboard-adm/index.html#/setor/<chave> ou a página de outro módulo (Mensagens, Termos e Contratos em Tecnologia);
    - "Mais...": quando os botões de ação de uma linha (.g-acoes) não cabem, os excedentes vão para um balão preso
      ao botão amarelo "Mais...", com os mesmos botões (mesmas ações), como no grid único do Design Kit.
    Ordem dos scripts na página: os do módulo, components/modulos-adm/moldura-shim.js, dashboard-adm/moldura.js,
@@ -91,7 +91,7 @@
   aplicar();
   window.addEventListener('hashchange', aplicar);
 
-  // Cliques do menu: setores vão para o Dashboard ADM; itens do grupo Módulos ADM, para a página do módulo.
+  // Cliques do menu: setores vão para o Dashboard ADM; itens dos módulos, para a página do módulo; "Encerrar a sessão (PIN)", para #/sair.
   casca.addEventListener('click', ev => {
     if (!ev.target.closest('.db-lateral')) return;
     const el = ev.target.closest('[data-act="adm-setor"]');
@@ -112,7 +112,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SETA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
   const RAIZ = { txt: 'Administração Interna', href: LS.raiz + 'dashboard-adm/index.html#/' };
-  const itemGrupo = g => ({ txt: g?.nome || PM.grupo.nome, href: LS.raiz + 'dashboard-adm/index.html#/setor/' + (g?.chave || PM.grupo.chave) });
+  const itemGrupo = g => ({ txt: g?.nome || 'Tecnologia', href: LS.raiz + 'dashboard-adm/index.html#/setor/' + (g?.chave || PM.TECNOLOGIA) });
   // grupo do menu onde o módulo desta página está (Tecnologia para Mensagens, Termos e Contratos)
   const MODULOS = itemGrupo(achar(chaveAtual).grupo);
   const SUPORTE = itemGrupo(PM.grupoSuporte);

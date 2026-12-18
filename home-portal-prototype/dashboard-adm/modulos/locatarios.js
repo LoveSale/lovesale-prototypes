@@ -46,7 +46,7 @@
         // Decisão de 11/12/2026: a ADM registra o SPC e aprova direto; o correspondente é opcional.
         const spc = !r.spc && r.d.autoriza_consulta_spc ? bot('SPC', 'enviar-spc', '📤', 'Registre o SPC ou encaminhe ao correspondente (opcional).') : '';
         const renda = !r.renda ? bot('Analisar renda', 'analisar-renda', '💰', 'Registre o resultado da análise de renda.') : '';
-        const aprovar = API.podeAprovarBasico(r) ? bot('Aprovar', 'aprovar', '✅', 'Aprove o cadastro básico (SPC opcional).') : '';
+        const aprovar = API.podeAprovarBasico(r) ? bot('Aprovar', 'aprovar', '✅', 'Aprove o cadastro (SPC opcional).') : '';
         return inicio + spc + renda + aprovar + ajuste + recusar;
       }
       case S.AGU:
@@ -105,7 +105,7 @@
     const motivoAprovar = [S.NOVO, S.VERIF, S.OK].includes(st)
       ? (r.spc === 'Restrição' ? 'O SPC tem restrição: a aprovação fica bloqueada.' : 'A aprovação exige a renda conferida.')
       : st === S.FALTA ? 'Aguarde o reenvio do cadastro.'
-          : feito.aprovar ? 'O cadastro básico já foi aprovado.' : 'O cadastro não está disponível para aprovação.';
+          : feito.aprovar ? 'O cadastro já foi aprovado.' : 'O cadastro não está disponível para aprovação.';
     const podeLiberar = st === S.COMPLETO && r.garantiaOk && !!r.corretor;
     const motivoLiberar = [S.LOC, S.VENC].includes(st) ? 'O cadastro já foi aprovado para locação.'
       : st !== S.COMPLETO ? 'A liberação só fica disponível com o perfil completo.'
@@ -289,7 +289,7 @@
       ADM.destinoDependencia('correspondentes/consultas', 'A consulta deste locatário aguarda resposta do correspondente.', r.consultaId);
     } else if (destino === 'corretor') {
       ADM.destino({ nome: corretorGrid, detalhe: 'O cadastro foi encaminhado para ' + r.corretor.nome +
-        '. O locatário já pode preencher o perfil.', rota: base + 'corretor-ficha/' + r.id, simulado: true });
+        (r.completo ? '. O cadastro já está completo e segue para a conferência da garantia.' : '. O locatário já pode preencher o perfil.'), rota: base + 'corretor-ficha/' + r.id, simulado: true });
     }
     return ret;
   };
@@ -404,8 +404,8 @@
     'A aprovação para locação será encerrada.'));
   acao('reabrir', r => form('Reabrir cadastro', [campoMotivo], d => A.reabrir(r.id, d.loc_motivo),
     'O cadastro volta para Pendentes com o status ' + API.destinoReabertura(r) + '.'));
-  acao('aprovar', r => LS.confirmar({ titulo: 'Aprovar cadastro básico', texto:
-    'Ao aprovar o cadastro básico, escolha o corretor de locação que dará continuidade ao atendimento.', sim: 'Aprovar', fn: () => tratar(A.aprovarBasico(
+  acao('aprovar', r => LS.confirmar({ titulo: 'Aprovar cadastro', texto:
+    'Ao aprovar o cadastro, escolha o corretor de locação que dará continuidade ao atendimento.', sim: 'Aprovar', fn: () => tratar(A.aprovarBasico(
     r.id)) }));
   const opcoesCorretor = { 'Corretor de locação da área': 'A', 'Corretor da rede': 'B', 'Rede Love Sale · Armando Ferrari Neto': 'C' };
   // A/B incluem Líderes VERIFICADOS/ATIVOS (Líder também é CORRETOR). O indicador do convite, se elegível, vem no topo.

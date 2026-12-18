@@ -267,6 +267,8 @@
     }
     const r = meu();
     if (r) {
+      if (rota === 'ver-cadastro')
+        return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(status(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(mascarado(r.d), false) })), 'area')];
       if (rota === 'mensagens') {
         const itens = mensagens(r);
         if (itens.some(m => !m.lida)) API.marcarLidas(m => m.para === 'Investidor' && m.reg === r.id);

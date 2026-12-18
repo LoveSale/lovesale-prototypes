@@ -10,7 +10,7 @@ function carregarDB() {
 function gravarDB() { try { localStorage.setItem(CHAVE_DB, JSON.stringify(DB)); return true; } catch (e) { toast('Não foi possível gravar neste navegador (armazenamento cheio ou bloqueado).'); return false; } }
 function restaurarDemonstracao() {
   try { localStorage.removeItem(CHAVE_DB); localStorage.removeItem(CHAVE_TELA); localStorage.removeItem(CHAVE_SENHA); } catch (e) {}
-  DB = carregarDB(); S.view = { t: 'inicio' }; S.rasc = null; S.destaque = ''; S.filtro = filtroVazio(); fecharModal(); gravarDB(); salvarTela(); render(); window.scrollTo(0, 0);
+  DB = carregarDB(); if (typeof cvMigrarTudo === 'function') cvMigrarTudo(DB); S.view = { t: 'inicio' }; S.rasc = null; S.destaque = ''; S.filtro = filtroVazio(); fecharModal(); gravarDB(); salvarTela(); render(); window.scrollTo(0, 0);
   toast('Dados de exemplo restaurados. Os testes do Armando não foram apagados.');
 }
 
@@ -23,7 +23,9 @@ const proximoCodigo = () => String(Math.max(0, ...Object.keys(DB.ctrs).map(Numbe
 
 // variáveis: conhecidas = do sistema + as cadastradas pela ADM nesta prévia
 const RX_VAR = /\[([^\[\]\n]{1,40})\]/g;
-const varsDoTexto = (t) => [...new Set([...String(t || '').matchAll(RX_VAR)].map((x) => x[1].trim()))];
+// caixas de marcar ([ ], [X]) e e-mails fixos da Love Sale ([armando@lovesale.com.br]) não são variáveis
+const varsDoTexto = (t) => [...new Set([...String(t || '').matchAll(RX_VAR)].map((x) => x[1].trim())
+  .filter((n) => n && !/^x$/i.test(n) && !/^[\w.+-]+@lovesale\.com(\.br)?$/i.test(n)))];
 const varConhecida = (n) => !!(VARIAVEIS_SISTEMA[n] || DB.varsNovas[n]);
 function varPadrao(n) {
   const v = VARIAVEIS_SISTEMA[n]; if (v) return { origem: v[0], detalhe: v[1], exemplo: v[2], ligacao: v[3] };

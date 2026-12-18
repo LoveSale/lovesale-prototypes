@@ -83,7 +83,7 @@ window.LideresDados = (() => {
     PR: ['Curitiba', 'Londrina', 'Maringá', 'Matinhos'],
     SC: ['Florianópolis', 'Balneário Camboriú', 'Joinville', 'Itajaí']
   };
-  const cidadesDoEstado = uf => CIDADES_UF[uf] || (CAPITAIS[uf] ? [CAPITAIS[uf]] : []);
+  const cidadesDoEstado = uf => (window.LS_MUNICIPIOS || {})[uf] || CIDADES_UF[uf] || (CAPITAIS[uf] ? [CAPITAIS[uf]] : []);
   const BANCOS = ['Banco do Brasil', 'Caixa Econômica Federal', 'Itaú', 'Bradesco', 'Santander', 'Nubank', 'Inter', 'C6 Bank', 'Sicoob', 'Sicredi'];
   const TEMPOS = ['Menos de 1 ano', '1 a 3 anos', '3 a 5 anos', '5 a 10 anos', 'Mais de 10 anos'];
   const ANOS_MERCADO = Array.from({ length: 25 }, (_, i) => i === 0 ? '1 ano' : (i + 1) + ' anos');

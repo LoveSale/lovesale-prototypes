@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
-const { autenticarAdm } = require('./sessao-fixture.cjs');
+const { autenticarAdm, simularEntrada } = require('./sessao-fixture.cjs');
 const raiz = path.resolve(__dirname, '..'),
   erros = [];
 const tick = (ms = 25) => new Promise(resolve => setTimeout(resolve, ms));
@@ -20,6 +20,7 @@ function pagina(rel, armazenado = null, busca = '') {
   dom.window.scrollTo = () => {};
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
   if (armazenado) for (const [k, v] of Object.entries(armazenado)) dom.window.localStorage.setItem(k, v);
+  simularEntrada(dom.window, rel);
   for (const s of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) dom.window.eval(fs.readFileSync(path.resolve(path.dirname(file), s[1]), 'utf8'));
   return dom;
 }
@@ -349,7 +350,7 @@ async function main() {
   click(l, 'lid-aceitar-cr', '[data-id="CRT-0025"]');
   click(l, 'mbotao');
   await tick();
-  assert.equal(CR.obter('CRT-0025').status, 'aprovado');
+  assert.equal(CR.obter('CRT-0025').status, 'completo', 'cadastro completo (17/12/2026): após o aceite, vai direto para a conferência dos documentos');
   assert.ok(CR.mensagens().some(m => m.reg === 'CRT-0025' && m.cod === 'CR-09'));
   assert.ok(L.equipe(L.obter('LID-0002')).some(x => x.id === 'CRT-0025'), 'entra no Grid 6');
   assert.equal(L.obter('LID-0002').status, 'verificado', 'RN-20: ainda sem corretor ATIVO');

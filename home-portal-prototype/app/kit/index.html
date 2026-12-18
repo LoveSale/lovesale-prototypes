@@ -378,14 +378,15 @@
     const esc = LS.esc;
     // Páginas próprias do catálogo, selecionadas pelo parâmetro secao.
     const secaoPedida = new URLSearchParams(location.search).get('secao');
-    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao', 'testes'].includes(secaoPedida);
+    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao', 'testes', 'todas-mensagens'].includes(secaoPedida);
     const noGuiaLogin = secaoPedida === 'login-padrao';
     const titulosSecao = {
       grade: ['Botões do GRID', 'Design Kit · Como implementar o GRID de botões no módulo'],
       adm: ['MENU ADM', 'Design Kit · Como implementar o módulo na ADM'],
       senhas: ['Sistema de senhas', 'Design Kit · Login do portal e botão do Google'],
       'login-padrao': ['Login padrão', 'Design Kit · Guia de implementação'],
-      testes: ['Botão de Testes', 'Design Kit · Como instalar o botão Testes em um módulo']
+      testes: ['Botão de Testes', 'Design Kit · Como instalar o botão Testes em um módulo'],
+      'todas-mensagens': ['Todas as Mensagens', 'Design Kit · Como plugar o botão TODAS AS MENSAGENS na sua role']
     };
 
     // ---------- dados fictícios das amostras ----------
@@ -1336,6 +1337,34 @@
           '<script src="../../../prototipo/edicao-testes.js"><\/script>\n' +
           '<script src="../../../prototipo/botao-testes.js"><\/script>'),
 
+        // Todas as Mensagens (job v3, 17/12/2026): script de conexão para os programadores ("ADM + PROGRAMADORES AQUI").
+        sec('todas-mensagens', 'Todas as Mensagens: como plugar na sua role',
+          'Grid padrão com as mensagens, os termos e os contratos de cada usuário, com o botão TODAS AS MENSAGENS (N) na área de serviço. ' +
+          'Fase 1: liberado só em Advogados. As outras roles entram depois do OK do gestor.',
+          '<ol class="mp">' +
+            '<li>Carregue <code>lib/api/todas-mensagens.js</code> (regras e dados) e <code>lib/kit/ls-todas-mensagens.js</code> (tela) depois de ' +
+              '<code>ls-api.js</code> e antes do <code>app.js</code> do módulo. O estilo já vem no <code>kit.css</code>.</li>' +
+            '<li>Libere a role em <code>PAPEIS</code> de <code>lib/api/todas-mensagens.js</code> (<code>liberado: true</code>) só depois do OK do gestor.</li>' +
+            '<li>Na área de trabalho, passe o cartão em <code>UI.areaTrabalho({ extras: [[\'todas-mensagens\', UI.rotuloTodasMensagens(papel, r.id), \'📨\']] })</code>.</li>' +
+            '<li>Crie a rota <code>#/todas-mensagens</code> com <code>UI.todasMensagens({ papel, reg: r.id, usuario: nome, voltar: { act: \'ir\', v: \'area\' } })</code>. ' +
+              'Chame <code>ApiTodasMensagens.importar(papel, r.id, mensagensDoCadastro)</code> para as mensagens do cadastro entrarem no grid e ' +
+              '<code>registrarAcessoUsuario(papel, r.id)</code> para a coluna Último acesso da ADM.</li>' +
+            '<li>Para enviar: <code>ApiTodasMensagens.enviar({ papel, reg, setor, ref, titulo, texto, termo })</code>. Sem <code>reg</code>, vai para todos da role. ' +
+              'Mensagem enviada não se edita nem se apaga: use <code>corrigir(id, { texto })</code>, que cria outra com o mesmo código + "correção".</li>' +
+            '<li>Na ADM, a role aparece sozinha em <strong>Tecnologia › Mensagens de todos</strong> quando entrar em <code>FONTES</code> de ' +
+              '<code>dashboard-adm/mensagens-todos.js</code>. A ADM só lê e cada acesso fica registrado (LGPD).</li>' +
+            '<li>Teste com 2 usuários da role: cada um só vê as próprias mensagens. Modelo: <code>tests/todas-mensagens.test.cjs</code>.</li>' +
+          '</ol>' +
+          '<div class="vt-linha">' +
+            '<a class="btn contorno" href="../../app/dashboard/advogados/index.html">Abrir exemplo em Advogados</a>' +
+            '<a class="btn contorno" href="../../dashboard-adm/index.html#/mensagens-de-todos">Abrir Mensagens de todos (ADM)</a>' +
+          '</div>',
+          '<!-- Depois de ls-api.js e antes do app.js do módulo -->\n' +
+          '<script src="../../../lib/api/todas-mensagens.js"><\/script>\n' +
+          '<script src="../../../lib/kit/ls-todas-mensagens.js"><\/script>\n\n' +
+          '// app.js do módulo\n' +
+          "if (rota === 'todas-mensagens') return ['todas-mensagens', 'Todas as mensagens', pagina(topo, UI.todasMensagens({ papel: 'advogados', reg: r.id, usuario: r.d.nome }))];"),
+
         // Padrão oficial de balões (pedido do Roberto, 16/12/2026). Origem: Lojas Comerciais; aplicado também nos 8 cadastros de pessoas.
         sec('baloes', 'Balões dos botões e edição de balões',
           'Cada botão explica o que faz num balão, ao passar o mouse ou chegar pelo teclado. O desenho é o da dica do kit (data-dica). ' +
@@ -1678,6 +1707,8 @@
               '<a class="btn azul" href="index.html?secao=grade">Botões do GRID</a>') +
             acesso('Botão de Testes', 'Como instalar o botão flutuante Testes e registrar testes por tela no módulo.',
               '<a class="btn azul" href="index.html?secao=testes">Botão de Testes</a>') +
+            acesso('Todas as Mensagens', 'Script de conexão do botão TODAS AS MENSAGENS (N) e do grid de mensagens, termos e contratos na sua role.',
+              '<a class="btn azul" href="index.html?secao=todas-mensagens">Todas as Mensagens</a>') +
             acesso('MENU ADM', 'Como registrar o módulo e montar o quadro e os botões da ADM.',
               '<a class="btn azul" href="index.html?secao=adm">MENU ADM</a>') +
             acesso('Controle APIs', 'Planilha de controle das APIs do portal.',
@@ -1696,7 +1727,7 @@
           '<a class="btn azul" href="index.html?secao=senhas">Sistema de senhas</a>')
       ];
 
-      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao'];
+      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao', 'todas-mensagens'];
       const secoesRaiz = secoes.filter(secao => !naPaginaPropria.some(id => secao.includes('id="' + id + '"')));
       if (secaoValida) {
         // Botões do GRID leva também o Popover Mais ações (botão Mais... das linhas do GRID).
@@ -1705,7 +1736,8 @@
           adm: ['adm'],
           senhas: [],
           'login-padrao': ['login-padrao'],
-          testes: ['testes']
+          testes: ['testes'],
+          'todas-mensagens': ['todas-mensagens']
         }[secaoPedida];
         const guiaSecao = { grade: guiaGrade, adm: guiaAdm, senhas: guiaSenhas }[secaoPedida] || '';
         const conteudo = alvos.map(alvo => secoes.find(secao => secao.includes('id="' + alvo + '"')) || '').join('');

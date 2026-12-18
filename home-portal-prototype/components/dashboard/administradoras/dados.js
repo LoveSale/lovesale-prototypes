@@ -84,19 +84,19 @@
     [ST.CONVIDADA]: { n: '02', txt: 'CONVIDADA', cor: 'cinza', quem: 'Sistema/ADM',
       desc: 'O convite foi enviado. Aguarde o responsável criar a conta e preencher o cadastro.' },
     [ST.PENDENTE]: { n: '03', txt: 'NOVA ADMINISTRADORA – PENDENTE', cor: 'amarelo', quem: 'Sistema',
-      desc: 'Cadastro inicial recebido. A ADM confere o CRECI-J, o CRECI físico e o CNPJ.' },
+      desc: 'Cadastro completo recebido. A ADM confere o CRECI-J, o CRECI físico e o CNPJ.' },
     [ST.VERIFICACAO]: { n: '04', txt: 'EM VERIFICAÇÃO', cor: 'amarelo', quem: 'ADM',
       desc: 'A ADM está consultando o CRECI-J, o CRECI físico e o CNPJ.' },
     [ST.VERIFICADA]: { n: '05', txt: 'VERIFICADA', cor: 'azul', quem: 'ADM ou sistema',
-      desc: 'Registros regulares. A ADM pode aprovar a primeira etapa.' },
+      desc: 'Registros regulares. A ADM pode aprovar os registros e conferir os documentos.' },
     [ST.FALTA_INFO]: { n: '06', txt: 'FALTA INFORMAÇÕES', cor: 'vermelho', quem: 'ADM',
       desc: 'A ADM pediu complemento (AI-04). O cadastro volta para a ADM quando o responsável reenviar.' },
     [ST.RECUSADA]: { n: '07', txt: 'RECUSADA', cor: 'vermelho', quem: 'ADM',
       desc: 'A ADM recusou o cadastro (AI-05). O motivo fica no histórico.' },
     [ST.PERFIL_INCOMPLETO]: { n: '08', txt: 'APROVADA – PERFIL INCOMPLETO', cor: 'azul', quem: 'ADM',
-      desc: 'Primeira etapa aprovada (AI-06). A administradora completa o perfil (5.1 a 5.6).' },
+      desc: 'A administradora corrige o perfil (5.1 a 5.6) e troca os documentos apontados pela ADM.' },
     [ST.AGUARDANDO_LIBERACAO]: { n: '09', txt: 'PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO', cor: 'azul', quem: 'Sistema',
-      desc: 'Perfil 100% e termos assinados (AI-10). A ADM confere os 8 documentos e libera.' },
+      desc: 'Registros aprovados, perfil 100% e termos assinados. A ADM confere os 8 documentos e libera.' },
     [ST.ATIVA]: { n: '10', txt: 'ATIVA', cor: 'verde', quem: 'ADM',
       desc: 'Administradora ativa no Diretório. Recebe indicações de locação dos corretores.' },
     [ST.SUSPENSA]: { n: '11', txt: 'SUSPENSA', cor: 'vermelho', quem: 'Sistema ou ADM',
@@ -125,7 +125,7 @@
       slug: 'basico',
       codigo: 'C02',
       nome: 'Responsável',
-      titulo: 'Cadastro básico do responsável',
+      titulo: 'Cadastro do responsável',
       sub: 'Preencha os dados do representante legal da administradora.',
       secoes: [
         sec('PARTE 1 · RESPONSÁVEL', 'Preencha como está no seu documento.', [
@@ -265,15 +265,15 @@
       sub: 'Anexe cada documento em PDF, JPG ou PNG de até 5 MB.',
       secoes: [
         sec('PARTE 1 · DOCUMENTOS DA EMPRESA', 'Anexe os documentos da administradora.', [
-          f('doc_cartao_cnpj', 'Cartão CNPJ', 'upload', { span: 3 }),
-          f('doc_contrato_social', 'Contrato social e última alteração', 'upload', { span: 3 }),
-          f('doc_certidao_creci_j', 'Certidão de regularidade do CRECI-J', 'upload', { span: 3 }),
-          f('doc_creci_juridico', 'Carteira do CRECI jurídico', 'upload', { span: 3 }),
-          f('doc_comprovante_sede', 'Comprovante de endereço da sede (até 3 meses)', 'upload', { span: 3 })
+          f('doc_cartao_cnpj', 'Cartão CNPJ', 'upload', { span: 3, camera: true }),
+          f('doc_contrato_social', 'Contrato social e última alteração', 'upload', { span: 3, camera: true }),
+          f('doc_certidao_creci_j', 'Certidão de regularidade do CRECI-J', 'upload', { span: 3, camera: true }),
+          f('doc_creci_juridico', 'Carteira do CRECI jurídico', 'upload', { span: 3, camera: true }),
+          f('doc_comprovante_sede', 'Comprovante de endereço da sede (até 3 meses)', 'upload', { span: 3, camera: true })
         ]),
         sec('PARTE 2 · DOCUMENTOS DO RESPONSÁVEL', 'Anexe os documentos do representante legal.', [
-          f('doc_creci_fisico', 'Carteira do CRECI físico do responsável', 'upload', { span: 3 }),
-          f('doc_cpf', 'CPF do responsável', 'upload', { span: 3 }),
+          f('doc_creci_fisico', 'Carteira do CRECI físico do responsável', 'upload', { span: 3, camera: true }),
+          f('doc_cpf', 'CPF do responsável', 'upload', { span: 3, camera: true }),
           f('doc_foto_creci', 'Foto do responsável segurando a carteira do CRECI', 'upload', { span: 3, camera: true })
         ])
       ]
@@ -423,7 +423,7 @@
         'A decisão de alugar e administrar cada imóvel é inteiramente da sua administradora, depois da sua própria análise de crédito.\n\n' +
         'Continue o cadastro: [link_cadastro]' },
     { id: 'AI-02', para: 'usuario', tag: 'CADASTRO', titulo: 'Cadastro recebido',
-      quando: 'Responsável envia o cadastro inicial (C02 a C04).',
+      quando: 'Responsável envia o cadastro completo (C02 a C04 e perfil 5.1 a 5.6).',
       texto: 'Recebemos o cadastro da *[nome_fantasia]* ([codigo]). A equipe Love Sale vai conferir o CRECI-J, o CRECI físico e o CNPJ.\n\n' +
         'Muito obrigado - Adm' },
     { id: 'AI-04', para: 'usuario', tag: 'CADASTRO', titulo: 'Falta informações',
@@ -434,7 +434,7 @@
       texto: 'O cadastro [codigo] da *[nome_fantasia]* não foi aprovado. Pendências: [motivo]\n\n' +
         'Em caso de dúvida, fale com a ADM pelo WhatsApp [whatsapp_adm].' },
     { id: 'AI-06', para: 'usuario', tag: 'CADASTRO', titulo: 'Aprovada na primeira etapa',
-      quando: 'ADM aprova a primeira etapa (Você foi aprovado).',
+      quando: 'Só para cadastros antigos enviados sem o perfil: ADM aprova a primeira etapa (Você foi aprovado).',
       texto: 'Parabéns! A *[nome_fantasia]* foi aprovada na primeira etapa. Complete o perfil (5.1 a 5.6) para entrar no Diretório.',
       botao: 'QUERO CONTINUAR MEU CADASTRO AGORA' },
     { id: 'AI-08', para: 'usuario', tag: 'AVISOS', titulo: 'Perfil incompleto',
@@ -477,10 +477,10 @@
     ] },
     { titulo: 'Como funciona passo a passo', itens: [
       '1. Um corretor indica a administradora ou a ADM envia o convite.',
-      '2. O responsável cria a conta e preenche o cadastro inicial: responsável, administradora e condições.',
-      '3. A ADM confere o CRECI-J, o CRECI físico e o CNPJ e aprova a primeira etapa.',
-      '4. A administradora completa o perfil (5.1 a 5.6), anexa os 8 documentos e assina os termos.',
-      '5. A ADM confere os documentos e libera: a administradora fica ATIVA no Diretório.',
+      '2. O responsável cria a conta e preenche o cadastro completo de uma vez: responsável, administradora, condições e perfil (5.1 a 5.6), com os 8 documentos e os termos.',
+      '3. A ADM confere o CRECI-J, o CRECI físico e o CNPJ e aprova os registros.',
+      '4. A ADM confere os 8 documentos. Se algum tiver erro, a administradora troca o arquivo no perfil e assina de novo.',
+      '5. Com tudo conferido, a ADM libera: a administradora fica ATIVA no Diretório.',
       '6. A cada 3 meses (ou na periodicidade escolhida) a ADM revalida os registros. Irregularidade gera suspensão automática.'
     ] }
   ];

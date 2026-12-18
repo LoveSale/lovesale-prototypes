@@ -62,7 +62,7 @@
       nome: 'Corretores',
       sigla: 'CRT',
       ns: 'ls-corretores-v1',
-      scripts: ['campos'],
+      scripts: ['campos', 'municipios'],
       dependeDe: ['correspondentes'],
       integraCom: ['lideres'],
       conviteDaRede: true

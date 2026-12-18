@@ -142,7 +142,8 @@ body.com-moldura .previa-moldura .db-lateral {
 .gb .gb-mais-txt { font-size: var(--ls-fonte-legenda); font-weight: var(--ls-peso-extra); line-height: 1.1; white-space: nowrap; color: var(--ls-azul-botao); }
 .gb .gb-mais-n { background: var(--ls-azul-botao); color: var(--ls-branco); border-radius: var(--ls-raio-pilula); padding: 1px 8px;
   font-size: var(--ls-fonte-micro); line-height: 1.35; font-weight: var(--ls-peso-extra); margin-top: 1px; }
-.gb:hover { transform: translateY(-1px); filter: brightness(.99); }
+/* Hover sem mover o botão (17/12/2026): o deslocamento fazia o botão tremer na borda. */
+.gb:hover { filter: brightness(.96); }
 .gb:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ls-azul-borda); }
 .gb:focus-visible { outline: 3px solid var(--ls-amarelo); outline-offset: 2px; }
 .gb-balao { position: fixed; z-index: 60; display: flex; flex-direction: column; width: min(92vw, 470px); padding: 12px 14px; box-sizing: border-box;

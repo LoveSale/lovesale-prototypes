@@ -99,6 +99,62 @@
     LS.origensNovas.set(ns + '|' + chave + '|' + id, 'novo-' + carimbo);
   };
   LS.origemNova = (ns, chave, id) => LS.origensNovas.get(ns + '|' + chave + '|' + id) || '';
+  // ---------- uma conta por navegador (pedido do Roberto, 17/12/2026) ----------
+  // A sessão da ADM (lib/auth/sessao.js) e a de cada cadastro (<ns>:sessao) não ficam abertas juntas.
+  // Entrar ou criar conta num cadastro encerra a ADM e os outros cadastros; entrar na ADM encerra os cadastros.
+  // Sessões já duplicadas de antes: vale a última conta que entrou (ls-conta-ativa-v1); sem registro, fica a ADM.
+  const CHAVE_ADM = 'ls-homepage-sessao-v2';
+  const CHAVE_CONTA = 'ls-conta-ativa-v1';
+  const lerJson = k => {
+    try {
+      return JSON.parse(localStorage.getItem(k));
+    } catch (e) {
+      return null;
+    }
+  };
+  const apagarChave = k => {
+    try {
+      localStorage.removeItem(k);
+    } catch (e) {
+      /* sem armazenamento: nada para apagar */
+    }
+  };
+  const marcarConta = tipo => {
+    try {
+      localStorage.setItem(CHAVE_CONTA, JSON.stringify({ tipo, em: Date.now() }));
+    } catch (e) {
+      /* sem armazenamento */
+    }
+  };
+  const nsCadastros = () => (LS.modulos?.lista || []).map(m => m.ns);
+  const logadoNoCadastro = ns => !!lerJson(ns + ':sessao')?.email;
+  LS.contaUnica = Object.freeze({
+    entrouCadastro(ns) {
+      apagarChave(CHAVE_ADM);
+      nsCadastros().filter(outro => outro !== ns && logadoNoCadastro(outro)).forEach(outro => apagarChave(outro + ':sessao'));
+      marcarConta(ns);
+    },
+    entrouAdm() {
+      nsCadastros().filter(logadoNoCadastro).forEach(ns => apagarChave(ns + ':sessao'));
+      marcarConta('adm');
+    },
+    // Encerra qualquer conta aberta neste navegador (ex.: o gestor clicou em Cadastre-se para testar um cadastro).
+    sairDeTudo() {
+      apagarChave(CHAVE_ADM);
+      nsCadastros().filter(logadoNoCadastro).forEach(ns => apagarChave(ns + ':sessao'));
+      apagarChave(CHAVE_CONTA);
+    },
+    admLogada: () => !!lerJson(CHAVE_ADM)
+  });
+  (function resolverDuplicadas() {
+    const cadastros = nsCadastros().filter(logadoNoCadastro);
+    const adm = !!lerJson(CHAVE_ADM);
+    if (cadastros.length + (adm ? 1 : 0) <= 1) return;
+    const ultima = lerJson(CHAVE_CONTA)?.tipo;
+    if (ultima && ultima !== 'adm' && cadastros.includes(ultima)) LS.contaUnica.entrouCadastro(ultima);
+    else LS.contaUnica.entrouAdm();
+  })();
+
   LS.store = ns => ({
     ler(k, padrao) {
       try {
@@ -110,7 +166,10 @@
     },
     gravar(k, v) {
       try {
+        // Entrada nova numa conta de cadastro (e-mail novo na sessão): encerra as outras contas deste navegador.
+        const entrou = k === 'sessao' && v?.email && String(lerJson(ns + ':sessao')?.email || '').toLowerCase() !== String(v.email).toLowerCase();
         localStorage.setItem(ns + ':' + k, JSON.stringify(v));
+        if (entrou && nsCadastros().includes(ns)) LS.contaUnica.entrouCadastro(ns);
         for (const fn of ouvintesGravar) {
           try {
             fn(ns, k, v);
@@ -669,6 +728,10 @@
     const pe = rodape || rodapeMensagem();
     const direita = pe.direita ? LS.esc(pe.direita) : 'P1 – CÓD <b>' + LS.esc(codigo || '0000') + '</b>';
     const fechar = inerte ? '' : ' data-act="lsm-fechar"';
+    // Só o protocolo (ex.: "CADASTRO ENVIADO · Protocolo ADV-0127") vai para baixo da logo. Destaque que é mensagem
+    // (ex.: "A equipe Love Sale vai conferir...") continua em cima, junto do texto (Roberto, 17/12/2026).
+    const destaqueHTML = destaque ? '<div class="lsm-carta-destaque">' + formatarMensagem(destaque) + '</div>' : '';
+    const protocolo = /^(?:[^·]+ · )?Protocolo:? +[A-Z]+-\d+$/i.test(String(destaque).trim());
     return (
       '<div class="lsmsg lsm-carta" role="' + (inerte || tela ? 'region' : 'dialog') + '" aria-label="' +
       LS.esc(titulo) +
@@ -682,13 +745,16 @@
       '</div><span class="lsm-carta-traco" aria-hidden="true"></span>' +
       paragrafosMensagem(corpoTxt) +
       (motivoTxt ? '<div class="lsm-carta-motivo"><b>Motivo:</b> ' + formatarMensagem(motivoTxt) + '</div>' : '') +
-      (destaque ? '<div class="lsm-carta-destaque">' + formatarMensagem(destaque) + '</div>' : '') +
+      (protocolo ? '' : destaqueHTML) +
       (botao ? '<button type="button" class="lsm-carta-btn"' + (inerte ? ' tabindex="-1"' : fechar) + '>👉 ' + LS.esc(botao) + '</button>' : '') +
       acoesHTML +
-      '<div class="lsm-carta-att">Att: Equipe Love Sale</div>' +
+      // Pedido do Roberto (17/12/2026): sem o "Att: Equipe Love Sale"; o destaque (ex.: "CADASTRO ENVIADO · Protocolo ADV-0127")
+      // fica embaixo da logo, em todas as mensagens dos cadastros.
       '<img class="lsm-carta-logo" src="' +
       LS.asset('logo-h.png') +
-      '" alt="Love Sale – Rede de Negócios Imobiliários"></div>' +
+      '" alt="Love Sale – Rede de Negócios Imobiliários">' +
+      (protocolo ? destaqueHTML.replace('lsm-carta-destaque', 'lsm-carta-destaque lsm-carta-protocolo') : '') +
+      '</div>' +
       '<div class="lsm-carta-pe"><span>' +
       LS.esc(pe.esquerda) +
       '</span><span class="lsm-cod">' +

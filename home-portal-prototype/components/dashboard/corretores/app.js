@@ -1,8 +1,9 @@
 /* Corretores · visão do corretor (v5). Telas montadas só com LS.ui e LS.campos; as regras ficam em lib/api/corretores.js.
-   Entrada aberta ou por convite (?ref=) › conta (CONVIDADO · CR-01) › Cadastro 1 Básico (LGPD + autorização SPC/CRECI) › resumo ›
-   NOVO CORRETOR – PENDENTE (CR-02) › EM VERIFICAÇÃO › VERIFICADO › aprovação da ADM (CR-15): AGUARDANDO LÍDER (48 h) ou
-   APROVADO (CR-09 › coração do fundador › escolha) › Meu cadastro (etapas 2 a 9, com os avisos do módulo) ›
-   FINALIZAR PERFIL (CR-26) › PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO › ATIVO (CR-18).
+   Padrão de 17/12/2026 · cadastro completo de uma vez: entrada aberta ou por convite (?ref=) › conta (CONVIDADO · CR-01) ›
+   9 etapas (Básico com LGPD e autorização SPC/CRECI, perfil, documentos e termos da rede, com os avisos do módulo) › resumo ›
+   ENVIAR CADASTRO › NOVO CORRETOR – PENDENTE (CR-02) › EM VERIFICAÇÃO › VERIFICADO › aprovação da ADM (CR-15) ›
+   AGUARDANDO LÍDER (48 h) ou liderança da rede › PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO (CR-09 › coração) › ATIVO (CR-18).
+   Registros antigos, enviados só com o básico, seguem o fluxo anterior (Meu cadastro com as etapas 2 a 9 depois da aprovação).
    Área: própria linha, liderança, links de convite (?ref=CRT-0000), mural da rede (CR-11/CR-16), vitrine de correspondentes. */
 (() => {
   'use strict';
@@ -54,13 +55,25 @@
     for (const campo of preenchidos) delete alvo.erros[campo];
     if (alvo === R) {
       R.d.email = sessao().email || R.d.email;
-      // listas dependentes: trocar o estado limpa a cidade; trocar a cidade limpa os bairros
-      if (id === 'estado_desejado') R.d.cidade_desejada = '';
-      if (['estado_desejado', 'cidade_desejada'].includes(id)) {
-        R.d.bairros_desejados = [];
-        R.d.todos_bairros = false;
-        R.d.bairro_add = '';
-        redesenhar = true;
+      // listas dependentes (por cidade, _2 e _3): trocar o estado limpa a cidade; trocar a cidade limpa os bairros
+      const cascata = /^(estado_desejado|cidade_desejada)(_[23])?$/.exec(id || '');
+      if (redesenhar && cascata) {
+        const s = cascata[2] || '';
+        if (cascata[1] === 'estado_desejado') R.d['cidade_desejada' + s] = '';
+        R.d['bairros_desejados' + s] = [];
+        R.d['todos_bairros' + s] = false;
+        R.d['bairro_add' + s] = '';
+      }
+      // responder "Não" para adicionar outra cidade apaga a cidade seguinte
+      const pergunta = /^mais_cidade_([23])$/.exec(id || '');
+      if (redesenhar && pergunta && R.d[id] === 'Não') {
+        const n = Number(pergunta[1]);
+        for (const k of [n, n + 1]) {
+          const s = '_' + k;
+          if (k > n) R.d['mais_cidade_' + k] = '';
+          for (const campo of ['estado_desejado', 'cidade_desejada', 'bairro_add', 'bairros_desejados', 'todos_bairros'])
+            R.d[campo + s] = campo === 'bairros_desejados' ? [] : campo === 'todos_bairros' ? false : '';
+        }
       }
       salvar();
     }
@@ -76,6 +89,14 @@
   const editavelBasico = r => !r || r.status === 'convidado' || (r.status === 'falta' && r.faltaDe !== 'perfil');
   const emAnalise = r => !!r && ['pendente', 'verificacao', 'verificado', 'escolher_lider', 'aguardando_lider'].includes(r.status);
   const analiseBasico = 'A ADM está verificando seu cadastro. Após a aprovação e a definição da liderança, você poderá completar seu perfil.';
+  const analiseCompleto = 'A ADM está verificando seu CPF e seu CRECI. Após a aprovação e a definição da liderança, a equipe confere seus documentos.';
+  const analise = r => (r?.completo ? analiseCompleto : analiseBasico);
+  // Cadastro completo de uma vez: antes do envio (ou na correção de um cadastro completo) todas as etapas ficam abertas.
+  const todasAbertas = r => !r || r.status === 'convidado' || !!r.completo;
+  const primeiraIncompleta = () => {
+    const k = D.etapas.findIndex((_, i) => !completa(i));
+    return k < 0 ? N - 1 : k;
+  };
   const analisePerfil = 'A ADM está conferindo seus documentos. Após a aprovação, serão liberadas as funcionalidades de corretor ativo.';
   const mensagens = r => API.mensagens().filter(m => m.para === 'Corretor' && m.reg === r.id);
   const cargo = r => (API.roles(r).includes('LIDER') ? 'Corretor de imóveis + Líder de vendas' : 'Corretor de imóveis');
@@ -122,6 +143,12 @@
       atual: 0,
       pct: completa(0) ? 11 : 0,
       legendaBloqueio: 'Liberada depois da aprovação'
+    });
+  const progressoNovo = i =>
+    UI.progresso({
+      etapas: D.etapas.map((e, k) => ({ nome: e.nome, estado: k === i ? 'atual' : completa(k) ? 'ok' : '', msg: 'Complete as etapas anteriores.' })),
+      atual: i,
+      pct: Math.min(99, Math.round((D.etapas.filter((_, k) => completa(k)).length / N) * 100))
     });
   // O percentual do perfil acompanha as etapas salvas depois da aprovação do Básico.
   const progressoPerfil = (r, i, legendaAtual) =>
@@ -208,7 +235,8 @@
     if (corrigindoBasico(r)) {
       if (UI.prepararCorrecao(R, r, r.faltaEm)) salvar();
       R.d.email = sessao().email || R.d.email;
-      return { ...base, d: R.d, salvas: R.salvas, etapas: [{ i: 0, titulo: D.etapas[0].titulo, ok: completa(0) }] };
+      const abertas = r.completo ? D.etapas.map((_, i) => i) : [0];
+      return { ...base, d: R.d, salvas: R.salvas, etapas: abertas.map(i => ({ i, titulo: D.etapas[i].titulo, ok: completa(i) })) };
     }
     abrirReenvio(r);
     const erros = docsComErro(r);
@@ -264,17 +292,21 @@
         titulo: 'Você foi aprovado!',
         texto: 'a ADM aprovou o seu cadastro e encaminhou você para um líder de equipe da sua região.',
         avisoTitulo: 'Aguardando o aceite do líder',
-        avisoTexto: 'O líder tem até 48 horas para aceitar você na equipe. Depois do aceite você completa o seu perfil.'
+        avisoTexto: r.completo
+          ? 'O líder tem até 48 horas para aceitar você na equipe. Depois do aceite, a ADM confere os seus documentos.'
+          : 'O líder tem até 48 horas para aceitar você na equipe. Depois do aceite você completa o seu perfil.'
       });
     if (r.status === 'escolher_lider')
       return UI.espera({
         ...base,
-        status: 'CADASTRO BÁSICO APROVADO',
+        status: r.completo ? 'CADASTRO APROVADO' : 'CADASTRO BÁSICO APROVADO',
         etiqueta: 'CADASTRO APROVADO',
         titulo: 'Você foi aprovado!',
-        texto: 'a ADM aprovou o seu cadastro básico e está definindo a sua liderança.',
+        texto: r.completo ? 'a ADM aprovou o seu cadastro e está definindo a sua liderança.' : 'a ADM aprovou o seu cadastro básico e está definindo a sua liderança.',
         avisoTitulo: 'Próximo passo',
-        avisoTexto: 'Assim que a liderança for definida você será avisado aqui para completar o seu perfil.'
+        avisoTexto: r.completo
+          ? 'Assim que a liderança for definida, a ADM confere os seus documentos.'
+          : 'Assim que a liderança for definida você será avisado aqui para completar o seu perfil.'
       });
     if (r.status === 'completo')
       return UI.espera({ ...base, titulo: 'Perfil enviado', texto: 'recebemos seu perfil completo.', avisoTexto: analisePerfil });
@@ -284,9 +316,12 @@
       etiqueta: 'CADASTRO ENVIADO COM SUCESSO',
       texto: verificando
         ? 'o seu CPF (SPC/Serasa, por um correspondente bancário verificado) e o seu CRECI estão em verificação.'
-        : 'recebemos o seu cadastro básico. A equipe Love Sale vai verificar o seu CPF e o seu CRECI em até 24 horas.',
+        : (r.completo ? 'recebemos o seu cadastro completo.' : 'recebemos o seu cadastro básico.') +
+          ' A equipe Love Sale vai verificar o seu CPF e o seu CRECI em até 24 horas.',
       avisoTitulo: 'Acompanhe sua aprovação',
-      avisoTexto: 'Você será avisado aqui assim que a ADM concluir a análise. Depois da aprovação você completa o seu perfil.'
+      avisoTexto: r.completo
+        ? 'Você será avisado aqui assim que a ADM concluir a análise. Depois da aprovação e da liderança, a ADM confere os seus documentos.'
+        : 'Você será avisado aqui assim que a ADM concluir a análise. Depois da aprovação você completa o seu perfil.'
     });
   }
 
@@ -399,7 +434,7 @@
     st.gravar('viu-aprovacao-' + r.id, true);
     const m = API.mensagens().find(x => x.reg === r.id && x.cod === 'CR-09' && x.para === 'Corretor');
     const escolha = () => UI.escolha({ opcoes: D.ESCOLHA, codigo: 'Esp. · Escolha pós-aprovação', fn: i => LS.ir(i === 0 ? 'perfil' : 'area') });
-    const coracao = () => UI.coracao({ ...D.CORACAO, depois: escolha });
+    const coracao = () => UI.coracao({ ...D.CORACAO, depois: r.completo ? () => LS.ir('area') : escolha });
     if (m) setTimeout(() => UI.mensagemCadastro({ titulo: m.titulo, texto: m.texto, codigo: m.cod, depois: coracao }), 60);
   }
 
@@ -425,12 +460,12 @@
             titulo: ent.titulo,
             texto:
               (ent.ref ? 'Você foi convidado para fazer parte da Rede Love Sale como corretor. ' : 'Faça parte da Rede Love Sale como corretor. ') +
-              'Comece pelo cadastro básico: a equipe verifica o seu CPF e o seu CRECI e define a sua liderança.' +
+              'Preencha o cadastro completo de uma vez: a equipe verifica o seu CPF e o seu CRECI, define a sua liderança e confere os seus documentos.' +
               ent.selo,
             passos: [
-              ['Crie sua conta', 'e preencha o cadastro básico'],
+              ['Crie sua conta', 'e preencha o cadastro completo'],
               ['Aguarde a aprovação', 'a ADM verifica CPF e CRECI e define o seu líder'],
-              ['Complete seu cadastro', 'e fique ATIVO na rede']
+              ['Documentos conferidos', 'e você fica ATIVO na rede']
             ],
             entrar: 'Se você já tem cadastro,'
           })
@@ -453,6 +488,8 @@
         )
       ];
     }
+    if (r && rota === 'ver-cadastro')
+      return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d) })), 'area')];
     if (r && liberado(r)) {
       boasVindasAprovado(r);
       if (r.status === 'completo' && rota === 'acompanhar') {
@@ -531,8 +568,10 @@
         codigo: r.id,
         titulo: ['escolher_lider', 'aguardando_lider'].includes(r.status) ? 'Definição da liderança' : 'Cadastro em verificação',
         texto: ['escolher_lider', 'aguardando_lider'].includes(r.status)
-          ? 'Seu cadastro básico foi aprovado. Você poderá completar seu perfil assim que a liderança for definida.'
-          : analiseBasico
+          ? r.completo
+            ? 'Seu cadastro foi aprovado. Assim que a liderança for definida, a ADM confere seus documentos.'
+            : 'Seu cadastro básico foi aprovado. Você poderá completar seu perfil assim que a liderança for definida.'
+          : analise(r)
       });
       const conteudo = UI.areaTrabalho({ usuario: API.nome(r), cargo: cargo(r), aviso, conteudo: statusbox(r) });
       return ['area', 'Área de trabalho', pagina('Área de trabalho', conteudo, 'area')];
@@ -542,24 +581,27 @@
       const cfg = correcao(r);
       if (rota === 'resumo')
         return resumoCorrecao(r, UI.resumoBloco({ i: 0, total: N, titulo: D.etapas[0].titulo, d: R.d, campos: camposResumo(0, R.d), ok: completa(0), editar: false }));
-      if (rota !== 'cadastro/basico') return telaCorrecao(UI.correcaoFocada(cfg));
+      const etapaCorrecao = D.etapas.some((e, k) => rota === 'cadastro/' + e.slug && (k === 0 || r.completo));
+      if (!etapaCorrecao) return telaCorrecao(UI.correcaoFocada(cfg));
     }
-    // Cadastro 1 · Básico (novo ou correção)
+    // Cadastro completo de uma vez (padrão de 17/12/2026): as 9 etapas antes do envio, ou a correção pedida antes da aprovação.
+    // Registros antigos, enviados só com o Básico, corrigem apenas a etapa 1.
     R.d.email = sessao().email || R.d.email;
     const enviado = r && r.status !== 'convidado';
-    if (rota === 'resumo-basico' && completa(0)) {
+    const novo9 = todasAbertas(r);
+    if (rota === 'resumo-cadastro' && !corrigindoBasico(r) && D.etapas.every((_, k) => completa(k))) {
       const botao = 'ENVIAR CADASTRO';
       return [
-        'resumo-basico',
-        'Resumo do cadastro básico',
+        'resumo-cadastro',
+        'Resumo do cadastro',
         pagina(
           'Resumo do cadastro',
           main(
-            progressoBasico() +
-              '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro básico</h2>' +
-              '<p>Confira os seus dados antes de enviar para a verificação de CPF e CRECI.</p></div></div>' +
-              UI.resumoBloco({ i: 0, total: N, titulo: D.etapas[0].titulo, d: R.d, campos: camposResumo(0, R.d), ok: true }) +
-              '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="cr-enviar-basico">' +
+            progressoNovo(N - 1) +
+              '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
+              '<p>Confira todas as etapas antes de enviar. A ADM verifica o seu CPF e o seu CRECI, define a sua liderança e confere os seus documentos.</p></div></div>' +
+              resumo(R.d, D.etapas.map((_, k) => k)) +
+              '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="cr-enviar-cadastro">' +
               botao +
               '</button></div>' +
               UI.guiaResumo({ titulo: 'Falta só enviar o seu cadastro!', botao }) +
@@ -568,26 +610,39 @@
         )
       ];
     }
-    R.etapa = 0;
-    const e = D.etapas[0];
+    const idxRota = D.etapas.findIndex(e => rota === 'cadastro/' + e.slug);
+    let i = idxRota < 0 ? R.etapa || 0 : idxRota;
+    if (!novo9) i = 0;
+    else if (!corrigindoBasico(r)) i = Math.min(i, primeiraIncompleta());
+    if (R.etapa !== i) R.erros = {};
+    R.etapa = i;
+    salvar();
+    const e = D.etapas[i];
+    const ultimo = i === N - 1;
     return [
-      'cadastro-basico',
+      'cadastro-' + e.slug,
       e.titulo,
       pagina(
         'Cadastro do corretor',
         main(
-          progressoBasico() +
+          (novo9 ? progressoNovo(i) : progressoBasico()) +
             (enviado ? statusbox(r) : '') +
             UI.formEtapa({
-              n: 1,
+              n: i + 1,
               total: N,
               titulo: e.titulo,
               sub: e.sub,
               nErros: Object.keys(R.erros).length,
-              voltar: corrigindoBasico(r),
-              avancar: corrigindoBasico(r) ? 'Salvar e voltar à correção' : 'Salvar e ver resumo',
+              voltar: corrigindoBasico(r) || i > 0,
+              avancar: corrigindoBasico(r)
+                ? 'Salvar e voltar à correção'
+                : R.volta
+                  ? 'Salvar e voltar ao resumo'
+                  : ultimo
+                    ? 'Salvar e ver resumo'
+                    : 'Salvar e continuar →',
               corpo: C.secoesVisiveis(e.secoes, R.d)
-                .map(s => C.secao(s, R.d, R.erros))
+                .map(sec => C.secao(sec, R.d, R.erros))
                 .join('')
             })
         )
@@ -619,6 +674,25 @@
     }
     salvar();
     LS.ir('cadastro/' + D.etapas[i].slug);
+  };
+  // Cadastro completo de uma vez: abre a etapa no rascunho; Bancários vem com o favorecido e o CPF do próprio corretor.
+  const irNovo = i => {
+    if (R.etapa !== i) R.erros = {};
+    R.etapa = i;
+    if (D.etapas[i].slug === 'bancarios') {
+      R.d.favorecido = R.d.favorecido || R.d.nome_completo;
+      R.d.titular_tipo = R.d.titular_tipo || 'CPF';
+      R.d.cpf_cnpj_titular = R.d.cpf_cnpj_titular || R.d.cpf;
+    }
+    salvar();
+    LS.ir('cadastro/' + D.etapas[i].slug);
+  };
+  const abrirNovo = i => {
+    const e = D.etapas[i];
+    if (!e) return;
+    const m = e.aviso && !completa(i) ? D.MENSAGENS.find(x => x.id === e.aviso) : null;
+    if (m) return UI.mensagemCadastro({ titulo: m.titulo, texto: m.texto, codigo: m.id, botao: 'Continuar', depois: () => irNovo(i) });
+    irNovo(i);
   };
   // Aviso preparatório (CR-19 a CR-25) antes de abrir uma etapa pendente.
   const abrirEtapa = i => {
@@ -688,6 +762,7 @@
     const i = +el.dataset.i,
       r = meu();
     if (fasePerfil(r)) return abrirEtapa(i);
+    if (editavelBasico(r) && todasAbertas(r)) return corrigindoBasico(r) || i <= primeiraIncompleta() ? irNovo(i) : null;
     if (liberado(r)) return LS.ir('meus-dados');
     LS.ir('cadastro/basico');
   });
@@ -696,6 +771,7 @@
     if (fasePerfil(meu())) return irEtapa(i);
     R.volta = true;
     salvar();
+    if (todasAbertas(meu())) return irNovo(i);
     LS.ir('cadastro/basico');
   });
   LS.acao('cr-abrir-etapa', el => abrirEtapa(+el.dataset.id));
@@ -716,6 +792,7 @@
   LS.acao('voltar-etapa', () => {
     const r = meu();
     if (corrigindoBasico(r) || corrigindoPerfil(r)) return LS.ir('correcao');
+    if (editavelBasico(r) && R.etapa > 0) return irNovo(R.etapa - 1);
     if (fasePerfil(r) && R.etapa > 0) return abrirEtapa(R.etapa - 1);
     LS.ir('perfil');
   });
@@ -734,21 +811,47 @@
     });
   LS.acao('cr-termo', () => termo(D.TERMO, R.d.nome_completo));
   LS.acao('cr-termo-rede', () => termo(D.TERMO_REDE, R.d.nome_completo || API.nome(meu())));
-  // Cadastro 1: valida o Básico e mostra o resumo.
+  // Cadastro completo: valida a etapa aberta e segue para a próxima, para o resumo ou de volta à correção.
   LS.acao('avancar', async () => {
-    R.erros = V.etapa(0, R.d, usadoPorOutro);
-    Object.assign(R.erros, LS.sincroniaCadastros?.disponivel()
-      ? await API.verificarContato(R.d, meu()?.id)
-      : API.errosContato(R.d, meu()?.id));
+    const i = R.etapa || 0;
+    R.erros = i === 0 ? V.etapa(0, R.d, usadoPorOutro) : V.etapa(i, R.d);
+    // Documentos (pedido do Roberto, 17/12/2026): o cadastro completo só é enviado com os documentos obrigatórios.
+    // Sem anexo, a etapa não avança: cada documento que falta fica com a borda vermelha. Antes a tela abria o aviso
+    // da etapa seguinte (CR-21) e voltava para os Documentos, sem explicar o motivo.
+    if (D.etapas[i].slug === 'documentos') V.docsFaltando(R.d).forEach(k => (R.erros[k] = 'Anexe o arquivo.'));
+    if (i === 0)
+      Object.assign(R.erros, LS.sincroniaCadastros?.disponivel()
+        ? await API.verificarContato(R.d, meu()?.id)
+        : API.errosContato(R.d, meu()?.id));
     salvar();
     if (Object.keys(R.erros).length) {
       LS.render();
       return rolarErro();
     }
-    R.volta = false;
-    if (corrigindoBasico(meu())) UI.marcarCorrecao(R, 0);
+    if (corrigindoBasico(meu())) {
+      UI.marcarCorrecao(R, i);
+      salvar();
+      return LS.ir('correcao');
+    }
+    if (R.volta || i === N - 1) {
+      R.volta = false;
+      salvar();
+      return LS.ir('resumo-cadastro');
+    }
+    abrirNovo(i + 1);
+  });
+  // ENVIAR CADASTRO: as 9 etapas, os documentos e os termos de uma vez (CR-02).
+  LS.acao('cr-enviar-cadastro', () => {
+    const r = meu();
+    const falta = D.etapas.findIndex((_, i) => !completa(i));
+    if (falta >= 0) return irNovo(falta);
+    const ret = A.enviarCadastro(R.d, r ? r.id : '');
+    if (!tratar(ret)) return;
+    st.gravar('sessao', { email: sessao().email, reg: ret.id || r.id });
+    R = novo();
     salvar();
-    LS.ir(corrigindoBasico(meu()) ? 'correcao' : 'resumo-basico');
+    const registro = meu();
+    UI.abrirAreaCadastro({ nome: API.nome(registro), codigo: registro.id, avisoTexto: analiseCompleto });
   });
   const enviarBasico = () => {
     if (!completa(0)) return LS.ir('cadastro/basico');
@@ -761,7 +864,7 @@
       R = novo();
       salvar();
       const registro = meu();
-      UI.abrirAreaCadastro({ nome: API.nome(registro), codigo: registro.id, basico: true, avisoTexto: analiseBasico });
+      UI.abrirAreaCadastro({ nome: API.nome(registro), codigo: registro.id, basico: !registro.completo, avisoTexto: analise(registro) });
       return true;
     };
     if (!reenvio) {
@@ -770,7 +873,7 @@
     }
     LS.confirmar({
       titulo: 'Reenviar cadastro',
-      texto: 'O cadastro básico vai para a ADM Love Sale, que verifica o seu CPF (SPC/Serasa) e o seu CRECI e define a sua liderança.',
+      texto: 'O cadastro vai para a ADM Love Sale, que verifica o seu CPF (SPC/Serasa) e o seu CRECI e define a sua liderança.',
       sim: 'Reenviar cadastro',
       cls: 'azul',
       fn: executar
@@ -778,7 +881,11 @@
   };
   LS.acao('cr-enviar-basico', enviarBasico);
   // Tela de Correção Focada: abre a etapa pedida e reenvia pela ação própria de cada fase.
-  LS.acao('cf-etapa', el => (corrigindoBasico(meu()) ? LS.ir('cadastro/basico') : abrirEtapa(+el.dataset.i)));
+  LS.acao('cf-etapa', el => {
+    const r = meu();
+    if (corrigindoBasico(r)) return r.completo ? irNovo(+el.dataset.i) : LS.ir('cadastro/basico');
+    abrirEtapa(+el.dataset.i);
+  });
   LS.acao('cf-reenviar', () => {
     const r = meu();
     if (!corrigindoBasico(r) && !corrigindoPerfil(r)) return;
@@ -979,7 +1086,7 @@
       if (rota === 'criar-conta') return true;
       if (!sessao().email) return false;
       if (LS.app.tela().id === 'correcao') return true;
-      if (editavelBasico(r)) return rota === 'cadastro/basico';
+      if (editavelBasico(r)) return /^cadastro\/[a-z]+$/.test(rota);
       return fasePerfil(r) && /^cadastro\/[a-z]+$/.test(rota) && rota !== 'cadastro/basico';
     },
     preencher,
