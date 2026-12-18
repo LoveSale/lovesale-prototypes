@@ -275,11 +275,12 @@ test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
   assert.match(abrir('corretor', 'adm'), /data-act="fluxo-abrir-visita"/, 'ADM acompanha o grid com acesso de leitura');
 });
 
-test('repositório expira após 2 horas e recarrega o SEED na mesma rotina', t => {
+test('repositório: limpeza manual (sem expiração automática) recria o SEED', t => {
   const { w } = modulo(t);
   const R = w.RepoPedidos;
   const k = R.CHAVE_ACESSO;
-  // Marca antiga: deve apagar e gravar SEED + marca nova juntos.
+  assert.equal(typeof R.resetar, 'function', 'resetar disponível no console');
+  // Marca antiga: a rotina manual apaga e gravar SEED + marca nova juntos.
   w.localStorage.setItem(k, String(Date.now() - R.VALIDADE_MS - 1000));
   assert.equal(R.expirarSeAntigo(), true);
   assert.equal(R.listar().length, w.FluxoDados.SEED.length, 'SEED recarregado');

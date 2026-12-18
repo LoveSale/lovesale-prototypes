@@ -1,6 +1,6 @@
 /* Love Sale · Visita ao Imóvel — repositório de pedidos sobre localStorage.
-   Encapsula criar/salvar/listar/achar/restaurar, mantém abas sincronizadas e
-   controla a expiração do storage (2 h) junto com a recarga do SEED. */
+   Encapsula criar/salvar/listar/achar/restaurar e mantém abas sincronizadas.
+   A limpeza do storage NÃO é automática: chame RepoPedidos.resetar() no console. */
 (() => {
   "use strict";
 
@@ -41,20 +41,22 @@
     return listar();
   }
 
-  // Expiração: sem marca válida, apaga e recarrega o SEED juntos.
-  function expirarSeAntigo() {
-    const marca = Number(localStorage.getItem(CHAVE_ACESSO));
-    if (Number.isFinite(marca) && marca > 0 && Date.now() - marca < VALIDADE_MS) return false;
-    reiniciar();
-    recarregarSeed();
-    return true;
-  }
-
-  // Volta aos pedidos de exemplo (útil para testar o fluxo do começo).
-  const restaurar = () => {
+  // Limpeza manual: apaga tudo e recria os dados de teste na mesma rotina.
+  // No console: RepoPedidos.resetar()
+  const resetar = () => {
     reiniciar();
     return recarregarSeed();
   };
+
+  // Compatibilidade: nome antigo, também manual (não é mais chamado sozinho).
+  const expirarSeAntigo = () => {
+    const marca = Number(localStorage.getItem(CHAVE_ACESSO));
+    if (Number.isFinite(marca) && marca > 0 && Date.now() - marca < VALIDADE_MS) return false;
+    return Boolean(resetar());
+  };
+
+  // Volta aos pedidos de exemplo (útil para testar o fluxo do começo).
+  const restaurar = resetar;
 
   // Abas com perfis diferentes (site/ADM/proprietário) veem mudanças em tempo real.
   window.addEventListener("storage", ev => {
@@ -65,8 +67,8 @@
   window.RepoPedidos = {
     NS, CHAVE, CHAVE_ACESSO, VALIDADE_MS,
     listar, achar, criar, salvar, salvarLista, mensagens,
-    reiniciar, recarregarSeed, expirarSeAntigo, restaurar
+    reiniciar, recarregarSeed, resetar, expirarSeAntigo, restaurar
   };
 
-  expirarSeAntigo();
+  // Sem expiração automática: use RepoPedidos.resetar() no console do navegador.
 })();
