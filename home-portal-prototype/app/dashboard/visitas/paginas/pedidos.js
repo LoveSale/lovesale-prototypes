@@ -25,7 +25,7 @@
       : window.RepoPedidos.listar();
     const linhas = pedidos.map(r => {
       const st = FD.status(r.status);
-      return `<tr>${ADM.codNome({ cod: r.id, nome: r.comprador, detalhe: r.imovel })}
+      return `<tr><td><b><span class="nm">${esc(r.comprador)}</span></b></td>
         ${UI.cel(r.dia)}${UI.cel(Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
         <td>${UI.selo(st.nome, st.cor.replace(/^s-/, ""))}</td>
         <td class="acoes">${acoesDe(r, perfil)}</td></tr>`;
