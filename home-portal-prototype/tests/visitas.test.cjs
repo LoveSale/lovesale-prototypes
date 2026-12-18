@@ -160,8 +160,9 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   const { html, abrir, w } = modulo(t);
   assert.doesNotMatch(html, /suporte\.css/, 'não carrega o CSS do módulo Suporte');
   assert.doesNotMatch(html, /components\/dashboard\/visitas|lib\/api\/visitas|lib\/validation\/visitas|dashboard-adm\/modulos\/visitas/, 'nenhum arquivo do módulo fora da própria pasta');
-  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 17, 'CSS e scripts do módulo carregados da própria pasta');
+  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 18, 'CSS e scripts do módulo carregados da própria pasta');
   assert.match(html, /\.\/botoes\.js/, 'catálogo único de botões carregado');
+  assert.match(html, /\.\/records\/maps\.js/, 'maps de status/opções/data carregados');
   assert.doesNotMatch(html, /paginas\/detalhes\.js/, '#/detalhes não tem página própria: usa a visitação');
   assert.match(html, /perfil\.css/, 'único CSS local é o seletor de cargo, que o kit não tem');
   assert.doesNotMatch(html, /botoes\.css|links\.css/, 'sem CSS local de botões ou de FAB: tudo vem do kit');

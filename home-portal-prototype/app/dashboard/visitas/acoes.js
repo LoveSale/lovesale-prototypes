@@ -176,8 +176,8 @@
 
   ["maps", "recusado", "resultado", "falar", "similares"].forEach(tipo => {
     LS.acao("fluxo-modal-" + tipo, el => {
-      // FALAR e IMÓVEIS SIMILARES são ações do comprador, não do captador.
-      if (tipo === "falar" || tipo === "similares") {
+      // FALAR, IMÓVEIS SIMILARES e RESULTADO DA VISITA são do comprador.
+      if (["falar", "similares", "resultado"].includes(tipo)) {
         if (A.perfil !== "comprador") return LS.toast("Somente o comprador usa esta ação.");
       } else if (!podeOperar()) return semPermissao();
       const cfg = FT.modal(tipo, el.dataset.id || "");

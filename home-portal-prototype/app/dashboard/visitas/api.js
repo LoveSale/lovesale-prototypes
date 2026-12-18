@@ -160,13 +160,15 @@
       return { ok: true, aviso: "Visita cancelada. V11 enviada a todos." };
     },
 
+    // Resultado da visita: preenchido pelo comprador quando a visita é realizada.
+    // Por enquanto só sinaliza que ele respondeu; as respostas não são guardadas.
     relatorio(id, dados) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (![3, 4].includes(r.status)) return { erro: "O relatório é liberado depois da confirmação do proprietário e não vale para visitas canceladas." };
-      B.atualizar(id, x => { x.relatorio = dados; });
+      if (r.status !== 4 || r.resultadoEnviado) return { erro: "O resultado só é liberado para visitas realizadas." };
+      B.atualizar(id, x => { x.resultadoEnviado = true; });
       registrar("V12", id);
-      return { ok: true, aviso: "Relatório enviado ao líder, vendedor e ADM." };
+      return { ok: true, aviso: "Resultado da visita enviado." };
     },
 
     "enviar-comprador"(id) {

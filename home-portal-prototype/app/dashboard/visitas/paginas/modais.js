@@ -58,14 +58,14 @@
     }
     if (tipo === "resultado") {
       return {
-        titulo: "C07 · RESULTADO CORRETOR",
+        titulo: "C07 · RESULTADO DA VISITA",
         classe: "modal-formulario",
         corpo:
           C.secao({ titulo: "O IMÓVEL", sub: "Notas e o que mais chamou atenção.", campos: V.CAMPOS_RELATORIO.slice(0, 3) }, a.formState, a.erros) +
           C.secao({ titulo: "INTERESSE E PREÇO", sub: "Dados para negociar.", campos: V.CAMPOS_RELATORIO.slice(3) }, a.formState, a.erros),
         botoes: [
           { txt: "Cancelar", cls: "contorno" },
-          { txt: "📨 ENVIAR RELATÓRIO", cls: "azul", fn: () => {
+          { txt: "📨 ENVIAR RESPOSTA", cls: "azul", fn: () => {
             const f = a.formState;
             if (!f.notaImovel || !f.limpeza || !f.interesse || !f.preco || !f.decisor) {
               LS.toast("Preencha nota, limpeza, interesse, preço e decisor.");

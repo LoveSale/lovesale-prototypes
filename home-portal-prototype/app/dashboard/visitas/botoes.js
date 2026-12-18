@@ -31,10 +31,13 @@
   // Botões do grid (#/pedidos). `somenteLeitura` = statuses 04/05/06.
   function pedidos(perfil, r) {
     if (!andamento(r)) return LEITURA.slice();
-    if (r.status === 4 && perfil !== "corretor") return LEITURA.slice();
+    if (r.status === 4 && perfil !== "comprador" && perfil !== "corretor") return LEITURA.slice();
     if (perfil === "comprador") {
       const botoes = [ACAO.abrirVisita, ACAO.abrirImovel, ACAO.falar, ACAO.similares];
-      botoes.push(ACAO.cancelar);
+      // Resultado da visita é do comprador: aparece quando realizada e some
+      // depois que ele envia (sem guardar as respostas por enquanto).
+      if (r.status === 4 && !r.resultadoEnviado) botoes.push(ACAO.resultado);
+      if (r.status !== 4) botoes.push(ACAO.cancelar);
       return botoes;
     }
     if (perfil === "corretor") {
@@ -43,8 +46,6 @@
       // Só depois que o proprietário confirma (03) o corretor pode finalizar.
       if (r.status === 2) botoes.push(ACAO.cancelar);
       if (r.status === 3) botoes.push(ACAO.finalizar, ACAO.cancelar);
-      // Relatório liberado após a confirmação do proprietário (03/04), nunca em cancelada.
-      if (r.status === 3 || r.status === 4) botoes.push(ACAO.resultado);
       // Enviar Maps ou análise de crédito só faz sentido antes do encerramento.
       if (r.status <= 3) EXTRAS_CORRETOR.forEach(k => botoes.push(ACAO[k]));
       return botoes;
