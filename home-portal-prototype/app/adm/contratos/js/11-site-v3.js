@@ -60,6 +60,16 @@ const CV_AJUSTES_PLANILHA = { 13: [
   { rev: 1, desc: 'corretor 2 (primeiro nome fixo)', de: /\b[A-ZÀ-Ý][a-zà-ÿ]+ \[SOBRENOME[^\]]*\] \(CRECI \[[^\]]+\]\)/g, para: '[NOME DO CORRETOR 2] (CRECI [CRECI DO CORRETOR 2])' },
   { rev: 2, desc: 'corretor 3 com um só campo de nome', de: /\[CORRETOR 3\]/g, para: '[NOME DO CORRETOR 3]' },
   { rev: 2, desc: 'item 13 com o valor por extenso calculado', de: /R\$ \[[^\]]+\] \(setecentos e cinquenta reais\)/g, para: 'R$ [VALOR DA TAXA DE AVALIAÇÃO] ([VALOR DA TAXA DE AVALIAÇÃO POR EXTENSO])' },
+  { rev: 3, desc: 'item 6: data-limite separada do valor do sinal', de: /até (a data de )?\[VALOR DO SINAL\]/g, para: 'até $1[DATA-LIMITE DO SINAL]' },
+  { rev: 3, desc: 'item 4 com o valor por extenso calculado', de: /\[VALOR DE VENDA ANUNCIADO \(EXTENSO\)\]/g, para: '[VALOR DE VENDA ANUNCIADO POR EXTENSO]' },
+  { rev: 3, desc: 'item 5 com o valor por extenso calculado', de: /R\$ \[[^\]]+\] \(cento e noventa e cinco mil reais\)/g, para: 'R$ [VALOR PROPOSTO PARA COMPRA] ([VALOR PROPOSTO PARA COMPRA POR EXTENSO])' },
+  { rev: 3, desc: 'item 6 com o valor por extenso calculado', de: /R\$ \[[^\]]+\] \(cinco mil reais\)/g, para: 'R$ [VALOR DO SINAL] ([VALOR DO SINAL POR EXTENSO])' },
+  { rev: 3, desc: 'item 7 com o valor por extenso calculado', de: /R\$ \[[^\]]+\] \(cento e noventa mil reais\)/g, para: 'R$ [SALDO REMANESCENTE] ([SALDO REMANESCENTE POR EXTENSO])' },
+  { rev: 3, desc: 'item 8 com o valor por extenso calculado', de: /R\$ \[[^\]]+\] \(duzentos e quarenta mil reais\)/g, para: 'R$ [VALOR ESTIMADO DE AVALIAÇÃO] ([VALOR ESTIMADO DE AVALIAÇÃO POR EXTENSO])' },
+  { rev: 3, desc: 'item 9 com o valor por extenso calculado', de: /R\$ \[[^\]]+\] \(seis mil, setecentos e cinquenta reais\)/g, para: 'R$ [LUCRO IMOBILIÁRIO ESTIMADO] ([LUCRO IMOBILIÁRIO ESTIMADO POR EXTENSO])' },
+  { rev: 3, desc: 'item 10 com o valor por extenso calculado', de: /R\$ \[[^\]]+\] \(cento e oitenta e quatro mil reais\)/g, para: 'R$ [VALOR MÁX. DO FINANCIAMENTO] ([VALOR MÁX. DO FINANCIAMENTO POR EXTENSO])' },
+  { rev: 3, desc: 'item 11 com o valor por extenso calculado', de: /\[COMISSÃO DE INTERMEDIAÇÃO \(EXTENSO\)\]/g, para: '[COMISSÃO DE INTERMEDIAÇÃO POR EXTENSO]' },
+  { rev: 3, desc: 'item 14 com o valor por extenso calculado', de: /R\$ \[[^\]]+\] \(dois mil reais\)/g, para: 'R$ [VALOR MÁX. DOS ARMÁRIOS] ([VALOR MÁX. DOS ARMÁRIOS POR EXTENSO])' },
 ] };
 // navegador que já tinha a carga antiga: aplica só as revisões que faltam, trocando os trechos no conteúdo ATUAL (o que o
 // usuário editou fica como está). Gera uma versão nova; trecho não encontrado (editado ou apagado) fica no histórico.
@@ -386,22 +396,31 @@ function cvDetResumoHTML(d, vs) {
       ${poucas ? '<li><b class="cv-falta-txt">Quase sem marcadores [ ]:</b> o documento parece preenchido com dados de exemplo. Precisa do modelo em branco ou de marcar as variáveis.</li>' : ''}</ul></div>`;
 }
 // ----- teste de preenchimento com dados FICTÍCIOS (nada é salvo nem enviado; D4Sign segue simulado) -----
-function cvExemplo(n) {
-  const t = cvNorm(n); const parte = (t.match(/\b(LOCADOR|LOCATARIO|VENDEDOR|COMPRADOR|FIADOR|CORRETOR|TESTEMUNHA|LIDER|CORRESPONDENTE|PAGADOR|RECEBEDOR|NOTIFICANTE|NOTIFICADO|PARCEIRO)\b/) || [])[1] || '';
+// emReais: o marcador vem logo depois de "R$" no texto (então é valor em reais, nunca percentual: evita "R$ 6%").
+// Partes numeradas (CORRETOR 1, 2, 3; TESTEMUNHA 1, 2) ganham nome, CRECI e e-mail diferentes, para conferir cada campo.
+const CV_EX_VALORES = [[/TAXA/, '750,00'], [/VENDA ANUNCIAD/, '250.000,00'], [/PROPOST/, '195.000,00'], [/SINAL/, '5.000,00'], [/SALDO/, '190.000,00'],
+  [/AVALIACAO/, '240.000,00'], [/LUCRO/, '6.750,00'], [/FINANCIAMENTO/, '184.000,00'], [/COMISSAO/, '12.000,00'], [/ARMARIO/, '2.000,00'],
+  [/ALUGUEL/, '2.500,00'], [/CONDOMINIO/, '650,00']];
+function cvExemplo(n, emReais) {
+  const t = cvNorm(n); const pm = t.match(/\b(LOCADOR|LOCATARIO|VENDEDOR|COMPRADOR|FIADOR|CORRETOR|TESTEMUNHA|LIDER|CORRESPONDENTE|PAGADOR|RECEBEDOR|NOTIFICANTE|NOTIFICADO|PARCEIRO)\b(?: (\d))?/) || [];
+  const parte = pm[1] || ''; const num = Number(pm[2] || 0);
   const nomes = { LOCADOR: 'Roberto Fictício Lima', LOCATARIO: 'Ana Exemplo Souza', VENDEDOR: 'Carlos Teste Moura', COMPRADOR: 'Beatriz Modelo Reis', FIADOR: 'Jorge Exemplo Prado',
     CORRETOR: 'Paula Fictícia Nunes', TESTEMUNHA: 'Lucas Teste Alves', LIDER: 'Renata Exemplo Dias', CORRESPONDENTE: 'Marcos Fictício Rocha', PAGADOR: 'Ana Exemplo Souza',
     RECEBEDOR: 'Roberto Fictício Lima', NOTIFICANTE: 'Love Sale (exemplo)', NOTIFICADO: 'Ana Exemplo Souza', PARCEIRO: 'Paula Fictícia Nunes' };
-  if (/E ?MAIL/.test(t)) return (parte || 'parte').toLowerCase() + '.ficticio@exemplo.com';
+  const numerados = { CORRETOR: ['Paula Fictícia Nunes', 'Rafael Exemplo Costa', 'Marina Teste Lopes'], TESTEMUNHA: ['Lucas Teste Alves', 'Clara Exemplo Pinto'] };
+  const nomeDaParte = (numerados[parte] && num && numerados[parte][num - 1]) || nomes[parte];
+  if (/E ?MAIL/.test(t)) return (parte || 'parte').toLowerCase() + (num || '') + '.ficticio@exemplo.com';
   if (/CPF ?CNPJ|\bCPF\b/.test(t)) return '123.456.789-09';
   if (/CNPJ/.test(t)) return '12.345.678/0001-90';
   if (/\bRG\b/.test(t)) return '12.345.678-9';
-  if (/CRECI/.test(t)) return '000000-F';
+  if (/CRECI/.test(t)) return num ? '00000' + num + '-F' : '000000-F';
+  if (emReais && !/EXTENSO/.test(t)) return (CV_EX_VALORES.find(([rx]) => rx.test(t)) || [, '2.000,00'])[1];
   if (/TELEFONE/.test(t)) return '(13) 99999-0000';
   if (/NACIONALIDADE/.test(t)) return 'brasileira';
   if (/ESTADO CIVIL/.test(t)) return 'casado(a)';
   if (/PROFISSAO/.test(t)) return 'engenheiro(a)';
   if (/SOBRENOME/.test(t)) return 'Exemplo';
-  if (/NOME|TITULAR|QUALIFICACAO/.test(t)) return nomes[parte] || 'Nome Fictício';
+  if (/NOME|TITULAR|QUALIFICACAO/.test(t)) return nomeDaParte || 'Nome Fictício';
   if (/ENDERECO|DESCRICAO/.test(t)) return 'Rua Fictícia, 100 · Centro · São Vicente/SP';
   if (/MATRICULA/.test(t)) return '12.345';
   if (/IPTU/.test(t)) return '000.000.000.000';
@@ -429,9 +448,11 @@ function cvPreenchido(texto, valores) {
     return k in valores ? `<mark class="cv-v cheio" title="[${esc(k)}]">${esc(valores[k] || '—')}</mark>` : m; });
 }
 function cvTeste(cod) {
-  const d = dadosAtuais(ctrPorCod(cod)); const vs = cvVarsDe(d); const valores = {}; vs.forEach((n) => { valores[n] = cvExemplo(n); });
+  const d = dadosAtuais(ctrPorCod(cod)); const vs = cvVarsDe(d); const valores = {}; const txt = d.conteudo || '';
+  vs.forEach((n) => { valores[n] = cvExemplo(n, txt.includes('R$ [' + n + ']')); });
   S.pop = { t: 'cv-teste', cod, valores };
-  popup(cvCaixa(`🧪 TESTAR PREENCHIMENTO · CONTRATO Nº ${cod}`, 'azul', `<p class="cv-mini">Dados <b>fictícios</b>, só para conferir o texto preenchido. Mude qualquer campo e o contrato ao lado se atualiza. <b>Nada é salvo nem enviado</b>; o D4Sign continua simulado.</p>
+  // no celular (uma coluna, js/14: max-width 760px) o contrato fica abaixo dos campos: a instrução diz onde olhar
+  popup(cvCaixa(`🧪 TESTAR PREENCHIMENTO · CONTRATO Nº ${cod}`, 'azul', `<p class="cv-mini">Dados <b>fictícios</b>, só para conferir o texto preenchido. Mude qualquer campo e o contrato <span class="cv-so-largo">ao lado</span><span class="cv-so-estreito">abaixo dos campos</span> se atualiza.<b>Nada é salvo nem enviado</b>; o D4Sign continua simulado.</p>
     <div class="cv-teste"><div class="cv-teste-campos">${vs.map((n) => `<label class="f-campo"><span class="f-rot">[${esc(n)}]${cvDet(d, n) && cvDet(d, n).conferir ? ' <span class="cv-falta-txt">· conferir</span>' : ''}</span><input class="inp" data-tp="${esc(n)}" value="${esc(valores[n])}" maxlength="120"></label>`).join('')}</div>
     <div class="cv-texto cv-teste-txt" id="cv-teste-txt" aria-live="polite">${cvPreenchido(d.conteudo, valores)}</div></div>`,
     '<button class="btn navy" data-act="pop-fechar">FECHAR</button>'), 'cv-pop cv-pop-larga');

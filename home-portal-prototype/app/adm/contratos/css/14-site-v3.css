@@ -123,3 +123,6 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-teste-campos .inp{height:34px;font-size:13px}
 .cv-teste-txt{max-height:56vh;border:1px solid #D5DCE8;border-radius:10px}
 @media (max-width:760px){.cv-teste{grid-template-columns:1fr}.cv-teste-campos,.cv-teste-txt{max-height:34vh}}
+/* instrução do Testar preenchimento: "ao lado" com duas colunas, "abaixo dos campos" com uma (mesmo corte de 760px) */
+.cv-so-estreito{display:none}
+@media (max-width:760px){.cv-so-largo{display:none}.cv-so-estreito{display:inline}}
