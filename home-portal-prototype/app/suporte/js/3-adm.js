@@ -17,8 +17,8 @@ function telaPin() {
       <p>Para responder pedidos de suporte, digite a senha master da ADM.</p></div>
       ${bloq ? `<p class="msg-erro" role="alert">Acesso bloqueado depois de ${PIN_TENTATIVAS} erros. Tente de novo em ${Math.ceil((st.bloqueadoAte - Date.now()) / 60000)} minuto(s). A ADM principal foi avisada (simulação).</p>` : `
       <label class="rot-campo" for="pin">Senha master <span class="ast">*</span></label>
-      <input class="campo${PIN_ERRO ? ' erro' : ''}" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="pin-dica${PIN_ERRO ? ' pin-erro' : ''}">
-      <small id="pin-dica" class="conta" style="text-align:left">PIN de 6 dígitos</small>
+      <input class="campo${PIN_ERRO ? ' erro' : ''}" id="pin" type="password" value="${PIN_DEMO}" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="pin-dica${PIN_ERRO ? ' pin-erro' : ''}">
+      <small id="pin-dica" class="conta" style="text-align:left">PIN de 6 dígitos · na prévia, o PIN de demonstração já vem preenchido: é só clicar no botão abaixo</small>
       ${PIN_ERRO ? `<p class="msg-erro" id="pin-erro" role="alert">${esc(PIN_ERRO)}</p>` : ''}
       <button type="button" class="bt-principal" data-act="pin-ok">ENTRAR</button>`}
       <p style="font-size:12px;color:var(--apoio)">Tentativas restantes: <b>${bloq ? 0 : PIN_TENTATIVAS - (st.erros || 0)}</b>. Sem uso por ${PIN_SESSAO_MIN} minutos, pede a senha de novo. A mesma senha vale para Mensagens, Termos e Contratos.</p>` });
