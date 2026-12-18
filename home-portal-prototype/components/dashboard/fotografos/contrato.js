@@ -18,8 +18,7 @@
         'REDE LOVE SALE, CNPJ a definir pela Love Sale, e o fotógrafo ' +
           v(d.nome_completo) +
           ', ' +
-          (/CNPJ/.test(d.tipo_pessoa || '') ? 'CNPJ' : 'CPF') +
-          ' ' +
+          (/CNPJ/.test(d.tipo_pessoa || '') && d.cnpj ? 'CNPJ ' + v(d.cnpj) + ', CPF do responsável ' : 'CPF ') +
           v(d.cpf_cnpj) +
           ', residente em ' +
           v(endereco) +

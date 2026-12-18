@@ -40,6 +40,8 @@
   const corrigirDocs = r => r?.status === ST.COMPLETO && !!r.falta;
   const corrigirBasico = r => !!r?.falta && [ST.NOVO, ST.VERIF, ST.OK, ST.APROV].includes(r.status);
   const emCorrecao = r => corrigirDocs(r) || corrigirBasico(r);
+  // Ajuste da fase do básico: Básico e Profissional (OAB e comarcas saíram do básico unificado em 18/12/2026).
+  const ETAPAS_BASICO = [0, 1];
   // Tela de Correção Focada (kit): documentos recusados na fase do perfil ou só a etapa 1 na fase do básico.
   const correcao = r => {
     const docs = corrigirDocs(r) ? API.acoes.docsComErro(r).map(campo => ({ campo, motivo: r.docs[campo.id].motivo })) : [];
@@ -53,14 +55,14 @@
     )
       salvarR();
     sincronizar(R.d);
-    const etapas = corrigirBasico(r) ? [{ i: 0, titulo: D.etapas[0].titulo, ok: V.completa(0, R.d, usado) }] : [];
+    const etapas = corrigirBasico(r) ? ETAPAS_BASICO.map(i => ({ i, titulo: D.etapas[i].titulo, ok: V.completa(i, R.d, usado) })) : [];
     return { codigo: r.id, motivo: r.falta, d: R.d, original: r.d, total: N, salvas: R.salvas, docs, etapas };
   };
   // etapas que o advogado pode editar agora
   const podeEditar = i => {
     const r = meu();
     if (!r) return i === 0;
-    if (emCorrecao(r)) return corrigirBasico(r) && i === 0;
+    if (emCorrecao(r)) return corrigirBasico(r) && ETAPAS_BASICO.includes(i);
     if (!r.aprovado) return i === 0 && !!r.falta;
     if (r.status === ST.APROV) return i > 0;
     return false;
@@ -120,7 +122,7 @@
               ? { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: ativo === 'meus-dados' }
               : {
                   act: 'ir',
-                  extra: 'data-v="' + (corrigirDocs(r) ? 'correcao' : 'cadastro/profissional') + '"',
+                  extra: 'data-v="' + (corrigirDocs(r) ? 'correcao' : 'cadastro/' + D.etapas[1].slug) + '"',
                   icone: 'pessoa',
                   rotulo: 'Meu cadastro',
                   on: ativo === 'cad',
@@ -220,7 +222,7 @@
     if (emCorrecao(r)) {
       const cfg = correcao(r);
       if (rota === 'resumo') return ['resumo', 'Resumo do cadastro', telaCorrecao(r, UI.correcaoResumo({ codigo: r.id, blocos: blocosResumo(r) }))];
-      const editandoBasico = corrigirBasico(r) && rota === 'cadastro/basico';
+      const editandoBasico = corrigirBasico(r) && ETAPAS_BASICO.some(i => rota === 'cadastro/' + D.etapas[i].slug);
       if (!editandoBasico) return ['correcao', 'Corrigir cadastro', telaCorrecao(r, UI.correcaoFocada(cfg))];
     }
     const m = /^cadastro\/(.+)$/.exec(rota);
@@ -272,7 +274,6 @@
         '</div></div>';
     }).join('');
     return '<section class="secao"><div class="sec-t">' + esc(secao.titulo) + '</div>' +
-      '<div class="sec-sub">' + esc(secao.sub) + '</div>' +
       '<div class="fot-doc-lista">' + linhas + '</div></section>';
   }
 
@@ -311,7 +312,7 @@
         });
       rodape =
         '<div class="rodape"><span class="salvo"></span><div class="linha">' +
-        (podeEditar(1) ? '<button class="btn verm" data-act="ir" data-v="cadastro/profissional">Continuar o perfil →</button>' : '') +
+        (podeEditar(1) ? '<button class="btn verm" data-act="ir" data-v="cadastro/' + D.etapas[1].slug + '">Continuar o perfil →</button>' : '') +
         '</div></div>';
     } else if (e.slug === 'documentos') {
       corpo = corpoDocumentos();
@@ -438,7 +439,7 @@
       fn: executar
     });
   }
-  LS.acao('cf-etapa', () => LS.ir('cadastro/basico'));
+  LS.acao('cf-etapa', el => LS.ir('cadastro/' + D.etapas[+el.dataset.i || 0].slug));
   LS.acao('cf-reenviar', () => {
     const r = meu();
     if (!emCorrecao(r) || UI.correcaoPendencias(correcao(r)).length) return;
@@ -451,7 +452,7 @@
     const irPerfil = () => {
       R.etapa = 1;
       salvarR();
-      LS.ir('cadastro/profissional');
+      LS.ir('cadastro/' + D.etapas[1].slug);
     };
     const coracao = () => {
       if (registro.coracaoVisto) {
@@ -554,7 +555,7 @@
     } else if (r.status === ST.CONTRATO) {
       aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: analiseContrato });
     } else if (r.status === ST.APROV && !r.falta) {
-      aviso = '<div class="card form"><button class="btn azul" data-act="ir" data-v="cadastro/profissional">Completar meu cadastro</button></div>';
+      aviso = '<div class="card form"><button class="btn azul" data-act="ir" data-v="cadastro/' + D.etapas[1].slug + '">Completar meu cadastro</button></div>';
     }
     return pagina(
       topoUsuario('Área de trabalho · Advogado', 'Início · Área de trabalho', 'area'),
@@ -651,7 +652,7 @@
     const irPerfil = () => {
       R.etapa = 1;
       salvarR();
-      LS.ir('cadastro/profissional');
+      LS.ir('cadastro/' + D.etapas[1].slug);
     };
     const coracao = () => UI.coracao({ titulo: c.titulo, texto: c.texto, codigo: c.id, depois: irPerfil });
     if (m106) mostrarMsg(m106, coracao);
@@ -788,12 +789,12 @@
           v =
             f.tipo === 'checks'
               ? f.todos
-                ? f.opcoes.slice()
-                : f.opcoes.slice(0, 2)
+                ? C.ops(f, d).slice()
+                : C.ops(f, d).slice(0, 2)
               : f.tipo === 'multi'
-                ? f.opcoes.slice(0, 2)
+                ? C.ops(f, d).slice(0, 2)
                 : ['chips', 'select'].includes(f.tipo)
-                  ? f.opcoes[0]
+                  ? C.ops(f, d)[0]
                   : f.tipo === 'area'
                     ? 'Informação fictícia para teste.'
                     : f.mask === 'cnpj'

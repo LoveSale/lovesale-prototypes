@@ -897,9 +897,10 @@
     // Campos padrão "Como conheceu" + "Código de quem indicou" para os formulários (LS.campos).
     // Mantém as opções antigas do módulo e acrescenta "Convite / Indicação da rede".
     // Com "Outro" escolhido abre o campo origem_outro (obrigatório) para a pessoa escrever de onde conheceu a rede.
-    campos({ id = 'origem', l = 'Como conheceu a Rede Love Sale?', opcoes = [], span = 3, req = false, modulo = '' } = {}) {
+    // semOpcaoConvite: o botão "Convite / Indicação da rede" sai da lista (Cadastro Básico · 18/12/2026); quem chega por ?ref= continua com a origem travada.
+    campos({ id = 'origem', l = 'Como conheceu a Rede Love Sale?', opcoes = [], span = 3, req = false, modulo = '', semOpcaoConvite = false } = {}) {
       const ORIGEM = LS.convite.ORIGEM,
-        ops = opcoes.includes(ORIGEM) ? opcoes : [...opcoes, ORIGEM];
+        ops = semOpcaoConvite || opcoes.includes(ORIGEM) ? opcoes : [...opcoes, ORIGEM];
       // Ordem importa: o campo travado vem antes para LS.campos.definir() guardar a definição de chips (a última com o mesmo id).
       return [
         { id, l, tipo: 'texto', span, req: false, travado: true, se: d => !!d.origem_ref },

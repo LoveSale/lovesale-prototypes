@@ -124,6 +124,7 @@ async function main() {
   click(c, 'aceitar-convite');
   await tick();
   assert.match(c.location.hash, /cadastro\/basico/);
+  assert.equal(c.document.querySelectorAll('.passo.ok').length, 0, 'cadastro novo não marca Bancários (opcional) como preenchido');
   assert.equal(c.ApiLideres.situacaoConvite(c.ApiLideres.convites()[0]), 'usado');
   LA.st.gravar('contas', c.ApiLideres.st.ler('contas', {}));
   // reabrir o mesmo link: já usado
@@ -440,7 +441,7 @@ async function main() {
     click(p, 'avancar');
     await tick();
   }
-  assert.ok(!visitadas.includes('basico') && !visitadas.includes('bancarios'), 'não pede Básico nem Bancários de novo');
+  assert.ok(!visitadas.includes('basico') && !visitadas.includes('dados') && !visitadas.includes('bancarios'), 'não pede Básico, Dados nem Bancários de novo');
   assert.deepEqual(visitadas, ['anuncios', 'atividade', 'experiencia', 'especialidades', 'tecnicas', 'emocionais', 'equipe']);
   p.LS.app.preencher(); // termo de aceite
   click(p, 'lid-concluir');
@@ -464,9 +465,9 @@ async function main() {
   assert.equal(LAjuste.acoes.consultarCreci(promo.id, 'INATIVO', provaCreci).ok, true);
   assert.equal(LAjuste.acoes.pedirAjuste(promo.id, 'Confira o número do CRECI.').ok, true);
   p.LS.render();
-  click(p, 'cf-etapa', '[data-i="0"]'); // Tela de Correção Focada
+  click(p, 'cf-etapa', '[data-i="1"]'); // Tela de Correção Focada (CRECI na etapa Dados desde 18/12/2026)
   await tick();
-  assert.match(p.location.hash, /cadastro\/basico/);
+  assert.match(p.location.hash, /cadastro\/dados/);
   assert.equal(p.document.querySelector('[data-f="nome_completo"]'), null, 'o ajuste da promoção exibe só os campos de CRECI');
   const corrigido = '915.462';
   const campoCreci = p.document.querySelector('input[data-f="creci_fisico"]');

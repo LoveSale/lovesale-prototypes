@@ -53,6 +53,18 @@ async function main() {
     L = w.ApiLideres,
     Q = w.ApiCorrespondentes.consultas;
   assert.equal(D.MENSAGENS.length, 26);
+  // Ajustes de layout pedidos pelo Roberto (18/12/2026).
+  const etapaDe = slug => D.etapas.find(e => e.slug === slug);
+  const campoDe = (slug, id) => etapaDe(slug).secoes.flatMap(s => s.campos).find(f => f.id === id);
+  assert.equal(campoDe('profissional', 'veiculo').novaLinha, true, 'Veículo na linha de baixo');
+  assert.equal(etapaDe('bancarios').sub, '', 'sem o texto da conta de comissões');
+  assert.equal(campoDe('bancarios', 'cpf_cnpj_titular').dica, undefined, 'sem a dica do CPF');
+  const escolaridade = etapaDe('formacao').secoes[0];
+  assert.equal(escolaridade.fluxo, true, 'Escolaridade com 1 item por linha');
+  assert.equal(escolaridade.campos.filter(f => f.novaLinha).map(f => f.id).join(','), 'segundo_grau,faculdade_situacao,pos_graduacao');
+  assert.ok(campoDe('formacao', 'faculdade_curso') && campoDe('formacao', 'faculdade_nome'), 'curso e faculdade separados');
+  assert.equal(campoDe('formacao', 'idioma_outro').novaLinha, true, 'Outro idioma na linha de baixo');
+  assert.equal(campoDe('disponibilidade', 'trabalha_domingo_feriado').novaLinha, true, 'Domingos e feriados na linha de baixo');
   assert.deepEqual(
     [...D.MENSAGENS.map(m => m.id)],
     Array.from({ length: 26 }, (_, i) => 'CR-' + String(i + 1).padStart(2, '0'))
@@ -62,7 +74,9 @@ async function main() {
   assert.equal(Object.keys(D.ST).filter(k => !['inativo', 'escolher_lider'].includes(k)).length, 10, 'os 10 status oficiais (+ ESCOLHER LIDERANÇA e INATIVO)');
   assert.ok(V.campos(5).some(f => f.id === 'especialidades' && f.max === 3), '8.5 mantém especialidades (até 3)');
   assert.ok(V.campos(5).some(f => f.id === 'especialidade_filtro'));
-  assert.ok(['aceite_lgpd', 'autoriza_consulta_cpf_creci'].every(k => V.campos(0).some(f => f.id === k && f.req !== false)), 'aceites no Básico');
+  // Cadastro básico unificado (18/12/2026): LGPD e WhatsApp no Básico; a autorização SPC/CRECI segue em Profissional.
+  assert.ok(['aceite_lgpd', 'aceite_whatsapp'].every(k => V.campos(0).some(f => f.id === k && f.req !== false)), 'aceites no Básico');
+  assert.ok(V.campos(1).some(f => f.id === 'autoriza_consulta_cpf_creci' && f.req !== false), 'autorização SPC/CRECI em Profissional');
   assert.ok(API.lista().every(r => /^CRT-\d{4}$/.test(r.id)), 'código oficial CRT-0000');
   assert.equal(API.ativos().length, 17);
   assert.equal(API.ativos().filter(c => c.d.especialidades.includes('Leilões de imóveis')).length, 3);
@@ -90,6 +104,19 @@ async function main() {
   assert.ok(w.document.querySelector('.erro-geral'), 'básico vazio não avança');
   w.LS.app.preencher();
   const rasc = () => API.st.ler('rascunhos', {})[reg().d.email].d;
+  assert.equal(w.document.querySelectorAll('.campo.trav .ast').length, 0);
+  assert.doesNotMatch(w.document.body.textContent, /Convite \/ Indicação da rede/, 'opção de convite fora do básico');
+  click(w, 'avancar');
+  await tick();
+  // Fim do Cadastro Básico (18/12/2026): mensagem padrão › coração do fundador, uma vez só.
+  assert.match(w.document.body.textContent, /Recebemos seu cadastro básico/);
+  click(w, 'lsm-fechar');
+  assert.match(w.document.body.textContent, /FICAMOS MUITO CONTENTES/);
+  click(w, 'cor-continuar');
+  await tick();
+  // Padrão de 17/12/2026: segue direto para as etapas 2 a 9, com os avisos CR-19 a CR-25, antes de enviar.
+  assert.match(w.location.hash, /cadastro\/profissional/);
+  w.LS.app.preencher();
   // bairros: até 5 em chips com ✕, o 6º é bloqueado; "Todos os bairros" limpa a lista
   click(w, 'cr-bairro-todos');
   assert.equal(rasc().todos_bairros, true);
@@ -105,12 +132,7 @@ async function main() {
   assert.equal(rasc().bairros_desejados.length, 5, 'no máximo 5 bairros');
   click(w, 'cr-bairro-del', '[data-v="' + rasc().bairros_desejados[0] + '"]');
   assert.equal(rasc().bairros_desejados.length, 4);
-  assert.ok(V.etapa(0, { ...rasc(), autoriza_consulta_cpf_creci: false }).autoriza_consulta_cpf_creci, 'autorização SPC/CRECI obrigatória');
-  assert.equal(w.document.querySelectorAll('.campo.trav .ast').length, 0);
-  click(w, 'avancar');
-  await tick();
-  // Padrão de 17/12/2026: segue direto para as etapas 2 a 9, com os avisos CR-19 a CR-25, antes de enviar.
-  assert.match(w.location.hash, /cadastro\/profissional/);
+  assert.ok(V.etapa(1, { ...rasc(), autoriza_consulta_cpf_creci: false }).autoriza_consulta_cpf_creci, 'autorização SPC/CRECI obrigatória');
   assert.equal(reg().status, 'convidado', 'nada é enviado antes das 9 etapas');
   const vistos = [];
   for (let passo = 0; passo < 40 && !/resumo-cadastro/.test(w.location.hash); passo++) {

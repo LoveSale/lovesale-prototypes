@@ -1,5 +1,5 @@
 /* Líderes de Vendas · especificação do cadastro (PDFs da pasta TelasTesteArmando/LiderdeEquipe):
-   Cadastro do Líder v5 (9 etapas), Regras de Negócio v2 (RN-01 a RN-32), Grid do módulo, Mensagens (Cód. 1 a 14),
+   Cadastro do Líder v5 (10 etapas), Regras de Negócio v2 (RN-01 a RN-32), Grid do módulo, Mensagens (Cód. 1 a 14),
    Tabelas do módulo e Termo de Aceite.
    Só descreve o módulo: etapas, campos, listas fechadas, status, mensagens, termo e tutorial. O desenho vem do kit.
    As regras ficam em lib/api/lideres.js. */
@@ -84,7 +84,8 @@ window.LideresDados = (() => {
     SC: ['Florianópolis', 'Balneário Camboriú', 'Joinville', 'Itajaí']
   };
   const cidadesDoEstado = uf => (window.LS_MUNICIPIOS || {})[uf] || CIDADES_UF[uf] || (CAPITAIS[uf] ? [CAPITAIS[uf]] : []);
-  const BANCOS = ['Banco do Brasil', 'Caixa Econômica Federal', 'Itaú', 'Bradesco', 'Santander', 'Nubank', 'Inter', 'C6 Bank', 'Sicoob', 'Sicredi'];
+  // Bancos com código COMPE: lista padrão do kit (a mesma de Corretores e das outras roles).
+  const BANCOS = LS.bancarios.BANCOS;
   const TEMPOS = ['Menos de 1 ano', '1 a 3 anos', '3 a 5 anos', '5 a 10 anos', 'Mais de 10 anos'];
   const ANOS_MERCADO = Array.from({ length: 25 }, (_, i) => i === 0 ? '1 ano' : (i + 1) + ' anos');
   const SUPERVISAO = ['1', '2', '3', '5', '10', '15', '20', '25', '30', '50'];
@@ -168,27 +169,22 @@ window.LideresDados = (() => {
   const DOCS = ['doc_cpf_cnh', 'doc_creci_pf', 'doc_creci_pj', 'doc_comprovante_residencia'];
   const obs = (id, l) => F(id, l, 'area', { req: false, span: 3, linhas: 5, ph: 'Opcional · até 800 caracteres' });
 
-  // ---------- as 9 etapas, em ordem fixa (RN-06) ----------
+  // ---------- as 10 etapas, em ordem fixa (RN-06) ----------
   const etapas = [
-    etapa('basico', 'Básico', 'Cadastro básico', [
-      sec('IDENTIFICAÇÃO E CONTATO', 'Preencha como está no seu documento.', [
-        F('nome_completo', 'Nome completo', 'texto', { span: 2 }),
-        F('cpf', 'CPF', 'texto', { mask: 'cpf' }),
+    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. RG, nascimento, CRECI, endereço,
+    // atuação e documentos seguem na etapa Dados (reaproveitada do corretor na promoção, como o Básico).
+    LS.cadastroBasico.etapa({ modulo: 'lideres' }),
+    etapa('dados', 'Dados', 'Dados pessoais, CRECI e documentos', [
+      sec('DADOS PESSOAIS', '', [
         F('rg', 'RG', 'texto', { mask: 'rg' }),
         F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
-        F('whatsapp', 'WhatsApp com DDD', 'texto', { mask: 'tel' }),
-        F('email', 'E-mail', 'email', {
-          travado: true,
-          semQuebra: true,
-          span: d => (String(d.email || '').length > 70 ? 3 : String(d.email || '').length > 28 ? 2 : 1)
-        }),
-        // só serve na hora de digitar (RN-04): não aparece no resumo, em Meus dados nem na ficha
-        F('email_confirmacao', 'Confirmar e-mail', 'email', { resumo: false })
+        F('estado_civil', 'Estado civil', 'select', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'] }),
+        F('nacionalidade', 'Nacionalidade', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
+        F('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
       ]),
       sec('CRECI E VÍNCULO', 'Informe o seu CRECI. A ADM confere o registro antes de liberar o selo.', [
         F('creci_fisico', 'CRECI físico', 'texto', { mask: 'creci' }),
         F('creci_fisico_uf', 'UF do CRECI físico', 'select', { opcoes: UFS, rotulo: rotuloUF }),
-        F('vinculo', 'Você atua como', 'chips', { opcoes: ['Autônomo', 'Imobiliária'] }),
         F('imobiliaria_nome', 'Nome da imobiliária', 'texto', { span: 2, se: imobiliaria }),
         F('imobiliaria_cnpj', 'CNPJ da imobiliária', 'texto', { mask: 'cnpj', se: imobiliaria }),
         F('creci_juridico', 'CRECI jurídico', 'texto', { mask: 'creci', se: imobiliaria }),
@@ -249,16 +245,8 @@ window.LideresDados = (() => {
       ])
     ]),
     etapa('bancarios', 'Bancários', 'Dados bancários', [
-      sec('CONTA PARA PAGAMENTOS', 'Se quiser, informe a conta que receberá suas comissões.', [
-        F('banco', 'Banco', 'select', { opcoes: BANCOS }),
-        F('agencia', 'Agência', 'texto', { mask: 'num', ph: '0000' }),
-        F('conta', 'Conta com dígito', 'texto', { ph: '00000-0' }),
-        F('tipo_conta', 'Tipo de conta', 'chips', { opcoes: ['Corrente', 'Poupança'] }),
-        F('pix', 'Chave PIX', 'texto', { span: 2, ph: 'CPF, e-mail, celular ou chave aleatória' }),
-        F('favorecido_terceiro', 'Deseja cadastrar outro favorecido?', 'bool', { span: 3 }),
-        F('favorecido', 'Nome do favorecido', 'texto', { span: 2, se: d => d.favorecido_terceiro === 'Sim' }),
-        F('doc_favorecido', 'CPF do favorecido', 'texto', { mask: 'cpf', se: d => d.favorecido_terceiro === 'Sim' })
-      ].map(campo => campo.id === 'favorecido' || campo.id === 'doc_favorecido' ? campo : { ...campo, req: false }))
+      // Modelo padrão de dados bancários (kit, igual a Corretores). Para o líder a etapa continua opcional.
+      sec('CONTA PARA PAGAMENTOS', 'Se quiser, informe a conta que receberá suas comissões.', LS.bancarios.campos({ ids: { documento: 'doc_favorecido' }, req: false }))
     ], {
       titulo: 'Dados bancários opcionais',
       texto: 'Você pode concluir seu cadastro sem informar uma conta bancária. Antes do pagamento da sua primeira comissão, o Financeiro Love Sale solicitará os dados necessários. O acesso aos dados bancários é restrito à gestão financeira.'
@@ -410,7 +398,7 @@ window.LideresDados = (() => {
     bloqueado: ['Bloqueado', 'O cadastro está bloqueado. A ADM pode desbloqueá-lo pela ficha.']
   };
   // Na promoção, Básico e Bancários vêm do cadastro do corretor (reaproveitados); o profissional completa só as outras etapas.
-  const REAPROVEITADAS = ['basico', 'bancarios'];
+  const REAPROVEITADAS = ['basico', 'dados', 'bancarios'];
 
   // ---------- mensagens do módulo (Cód. 1 a 14 do documento; 13 e 14 são sugestões da IA, sem disparo) ----------
   // Variáveis entre colchetes. Os links do documento viram o caminho dentro do app.
@@ -423,7 +411,7 @@ window.LideresDados = (() => {
       'Convite para líder de vendas',
       [
         'Olá, [nome_lider]! Você foi convidado para ser líder de vendas da Rede Love Sale.',
-        'O cadastro tem 9 etapas e leva cerca de 15 minutos.',
+        'O cadastro tem 10 etapas e leva cerca de 15 minutos.',
         'Comece agora pelo link: [link_cadastro]'
       ],
       'CADASTRO',
@@ -595,9 +583,9 @@ window.LideresDados = (() => {
     {
       titulo: 'Regras em resumo',
       itens: [
-        '9 etapas em ordem; tudo é salvo na hora.',
+        '10 etapas em ordem; tudo é salvo na hora.',
         'Exatamente 3 especialidades preferidas em vendas e 3 em locação; notas de 1 a 5 em todas as competências.',
-        'Só com as 9 etapas completas o cadastro vai para a ADM (EM ANÁLISE).',
+        'Só com as 10 etapas completas o cadastro vai para a ADM (EM ANÁLISE).',
         'Dados bancários só para a ADM financeira; a equipe nunca passa da capacidade informada.',
         'Entrada só por convite da ADM (+ Convidar líder) ou por promoção de um Corretor ATIVO (reaproveita os dados do corretor).',
         'O líder aceita ou devolve o corretor encaminhado em até 48 h; a vaga fica reservada já no encaminhamento (RN-19).',

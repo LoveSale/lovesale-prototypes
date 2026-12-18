@@ -298,7 +298,7 @@
   // Formulários da ADM usam a mesma grade, campos e validação do kit.
   function form(titulo, campos, fn, sub = '', inicial = {}) {
     const d = { ...inicial }, id = 'loc-form-campos', anterior = C._definicoes;
-    const html = erros => C.secao({ titulo: 'PARTE 1 · ' + titulo.toUpperCase(), sub, campos }, d, erros);
+    const html = erros => C.secao({ titulo: 'PARTE 1 · ' + titulo.toUpperCase(), info: sub, campos }, d, erros);
     C.definir(campos);
     C.ligar(() => d, (f, redesenhar) => {
       // Uma escolha anterior não pode permanecer quando a lista dependente muda.

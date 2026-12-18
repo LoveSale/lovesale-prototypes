@@ -37,19 +37,18 @@ window.ValidacaoAdvogados = (() => {
   };
   const campos = i => D().etapas[i].secoes.flatMap(s => s.campos);
   const etapa = (i, d, usado, basicoEnviado = false) => {
-    const definicoes = campos(i);
-    if (i !== 0) return LS.campos.validar(definicoes, d, extra(usado));
+    // Cadastros enviados antes do básico unificado (18/12/2026) não ganham aceite retroativo.
+    const definicoes = basicoEnviado ? LS.cadastroBasico.semAceiteRetroativo(campos(i), d) : campos(i);
+    // A autorização de consulta fica na etapa Profissional (cadastro básico unificado, 18/12/2026).
+    if (!definicoes.some(f => f.id === 'aceites')) return LS.campos.validar(definicoes, d, extra(usado));
 
     const autorizaConsulta = D().ACEITE_CONSULTA_CADASTRAL;
     const marcados = Array.isArray(d.aceites) ? d.aceites : [];
-    // Cadastros já enviados seguem com as autorizações vigentes no envio.
-    const camposBasico = definicoes.map(f => {
-      if (f.id !== 'aceites' || !basicoEnviado || marcados.includes(autorizaConsulta)) return f;
-      return { ...f, opcoes: f.opcoes.filter(opcao => opcao !== autorizaConsulta) };
-    });
-    const opcoes = camposBasico.find(f => f.id === 'aceites').opcoes;
-    const aceites = opcoes.filter(opcao => marcados.includes(opcao));
-    return LS.campos.validar(camposBasico, { ...d, aceites }, extra(usado));
+    // Cadastros já enviados sem a autorização seguem com as autorizações vigentes no envio.
+    const semRetroativo = basicoEnviado && !marcados.includes(autorizaConsulta);
+    const lista = semRetroativo ? definicoes.filter(f => f.id !== 'aceites') : definicoes;
+    const aceites = marcados.filter(opcao => opcao === autorizaConsulta);
+    return LS.campos.validar(lista, { ...d, aceites }, extra(usado));
   };
   const completa = (i, d, usado, basicoEnviado) => !Object.keys(etapa(i, d, usado, basicoEnviado)).length;
   return Object.freeze({ etapa, completa, campos });

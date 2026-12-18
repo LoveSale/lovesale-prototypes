@@ -12,13 +12,7 @@ window.ValidacaoFotografos = (() => {
       case 'cpf_cnpj': return usado(LS.dig(v)) ? 'Este CPF/CNPJ já tem cadastro na rede.' : '';
       case 'whatsapp': return LS.dig(v).length !== 11 ? 'Use o DDD e os 9 números do celular.' : '';
       case 'favorecido_cpf_cnpj': { const n = LS.dig(v); return n.length === 11 ? (LS.valido.cpf(n) ? '' : 'CPF inválido.') : n.length === 14 ? (LS.valido.cnpj(n) ? '' : 'CNPJ inválido.') : 'Informe um CPF ou CNPJ válido.'; }
-      case 'chave_pix': {
-        const k = String(v).trim();
-        if (d.tipo_chave_pix === 'E-mail') return LS.valido.email(k) ? '' : 'E-mail inválido.';
-        if (d.tipo_chave_pix === 'Telefone') return LS.dig(k).length < 10 ? 'Telefone incompleto.' : '';
-        if (d.tipo_chave_pix === 'Aleatória') return k.replace(/[^0-9a-f]/gi, '').length !== 32 ? 'A chave aleatória tem 32 letras e números.' : '';
-        return '';
-      }
+      case 'chave_pix': return ''; // chave Pix livre no modelo padrão: o tipo antigo (tipo_chave_pix) não vale mais
       case 'numero_sisant': return /^PP-\d{5,}$/i.test(String(v).trim()) ? '' : 'Use o formato PP- seguido dos números (ex.: PP-123456).';
       case 'valor_deslocamento': return LS.dig(v) > 0 ? '' : 'Informe um valor maior que zero.';
       case 'aceita_indicacoes': return v === 'Não' ? 'Sem aceitar as indicações, o contrato fica bloqueado.' : '';

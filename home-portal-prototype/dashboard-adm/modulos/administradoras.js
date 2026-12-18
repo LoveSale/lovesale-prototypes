@@ -92,7 +92,7 @@
     detalhe: esc(API.cidade(r) + (r.indicacao ? ' · indicada por ' + r.indicacao.por : ''))
   });
   const celCreci = r => (r.d.creci_j
-    ? ADM.cel(esc('CRECI-J ' + r.d.creci_j + '/' + (r.d.creci_j_uf || '')), esc((r.d.nome_completo || '') + ' · ' + (r.d.creci_fisico || '')))
+    ? ADM.cel(esc('CRECI-J ' + r.d.creci_j), esc((r.d.nome_completo || '') + ' · ' + (r.d.creci_fisico || '')))
     : ADM.cel('<span class="fc-opcional">Sem cadastro</span>', esc('WhatsApp ' + LS.mascarar('tel', r.d.ind_whatsapp))));
   const celAtuacao = r => ADM.cel(
     esc((r.d.cidades_atuacao || []).slice(0, 2).join(', ') || API.cidade(r)),
@@ -187,14 +187,14 @@
       }]
     };
     const etapasCadastro = D.etapas.map((e, i) => ({
-      titulo: e.codigo + ' · ' + e.titulo,
+      titulo: (i + 1) + ' · ' + e.titulo,
       tag: temCadastro ? ADM.tag(V.completa(i, d) ? 'Completa ✓' : 'Incompleta', V.completa(i, d) ? 'ok' : 'erro') : ADM.tag('Não iniciada', 'erro'),
       secoes: secoesFicha(e.secoes, d).concat(i === D.etapas.length - 1 ? [{ t: 'TERMO DE AUTORIZAÇÃO', campos: D.aceitesEnvio.map(campo => campoFicha(campo, d)) }] : [])
     }));
     const blocosPerfil = D.perfil.map((p, i) => ({
-      titulo: p.codigo + ' · Bloco ' + p.bloco + ' · ' + p.titulo,
+      titulo: (D.etapas.length + i + 1) + ' · ' + p.titulo,
       tag: temPerfil ? ADM.tag(V.blocoCompleto(i, d) ? 'Completo ✓' : 'Incompleto', V.blocoCompleto(i, d) ? 'ok' : 'erro') : ADM.tag('Liberado depois da aprovação', 'erro'),
-      restrito: temPerfil ? '' : 'O perfil (5.1 a 5.6) é liberado depois da aprovação da primeira etapa.',
+      restrito: temPerfil ? '' : 'Documentos e termo final ainda não enviados.',
       secoes: temPerfil ? secoesFicha(p.secoes, d) : []
     }));
     const v = r.verificacao;
@@ -205,7 +205,7 @@
       secoes: [{
         t: 'RESULTADO DA CONSULTA',
         campos: v ? [
-          linhaTexto('CRECI-J e razão social', d.creci_j + '/' + d.creci_j_uf + ' · ' + d.razao_social, true),
+          linhaTexto('CRECI-J e razão social', d.creci_j + ' · ' + d.razao_social, true),
           linhaTexto('Situação do CRECI jurídico', v.v_creci_j),
           linhaTexto('Situação do CRECI físico', v.v_creci_fisico),
           linhaTexto('Situação do CNPJ', v.v_cnpj),
@@ -257,7 +257,7 @@
       });
     }
     const passos = D.etapas.map((e, i) => ({ nome: e.nome, estado: temCadastro && V.completa(i, d) ? 'ok' : '' }))
-      .concat(D.perfil.map((p, i) => ({ nome: p.bloco + ' ' + p.nome, estado: !temPerfil ? 'bloq' : V.blocoCompleto(i, d) ? 'ok' : '' })));
+      .concat(D.perfil.map((p, i) => ({ nome: p.nome, estado: !temPerfil ? 'bloq' : V.blocoCompleto(i, d) ? 'ok' : '' })));
     const motivo = r.ajuste?.motivo || r.recusa?.motivo || r.suspensao?.motivo || r.desligamento?.motivo || '';
     return shell([{ txt: 'Ficha ' + r.id }], ADM.ficha({
       nome: API.nome(r),
@@ -313,7 +313,7 @@
     proxima.setMonth(proxima.getMonth() + meses);
     const travados = '<section class="secao"><div class="sec-t">REGISTRO EM CONSULTA</div><div class="campos tres">' +
       '<div class="campo trav" style="grid-column: span 2"><div class="rot">CRECI-J e razão social</div><div class="inp-trav">' +
-      esc(r.d.creci_j + '/' + r.d.creci_j_uf + ' · ' + r.d.razao_social + ' · CNPJ ' + r.d.cnpj) + '</div></div>' +
+      esc(r.d.creci_j + ' · ' + r.d.razao_social + ' · CNPJ ' + r.d.cnpj) + '</div></div>' +
       '<div class="campo trav"><div class="rot">CRECI físico do responsável</div><div class="inp-trav">' + esc(r.d.creci_fisico + ' · ' + r.d.nome_completo) + '</div></div>' +
       '<div class="campo trav"><div class="rot">Próxima revalidação (automática)</div><div class="inp-trav">' + esc(proxima.toLocaleDateString('pt-BR')) + '</div></div>' +
       '</div><div class="linha"><a class="btn contorno" href="' + LINK_CRECI + '" target="_blank" rel="noopener">Consultar CRECI</a>' +

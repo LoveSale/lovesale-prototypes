@@ -70,6 +70,7 @@ window.ApiCorretores = (() => {
       whatsapp: '(13) 9' + (8200 + ((n * 223) % 1700)) + '-' + (1000 + ((n * 167) % 8900)),
       email: 'corretor' + n + '@example.invalid',
       estado_civil: D.ESTADO_CIVIL[n % 5],
+      nacionalidade: 'Brasileira',
       cep: '1106' + (n % 10) + '-0' + (10 + (n % 80)),
       endereco: RUAS[i],
       numero: String(110 + n * 29),
@@ -89,7 +90,7 @@ window.ApiCorretores = (() => {
       indicador_codigo: n % 2 ? '' : 'LID-0001',
       aceite_lgpd: true,
       autoriza_consulta_cpf_creci: true,
-      aceite_contato: true,
+      aceite_whatsapp: true,
       // Etapa 2 · Dados profissionais
       tipo_trabalho: imob ? D.IMOBILIARIA : D.TIPOS_TRABALHO[0],
       imobiliaria_nome: imob ? 'Litoral Prime Imóveis' : '',
@@ -118,7 +119,8 @@ window.ApiCorretores = (() => {
       segundo_grau: 'Sim',
       escola_nome: 'E.E. Canadá',
       faculdade_situacao: n % 2 ? 'Completa' : 'Não cursou',
-      faculdade_nome: n % 2 ? 'Gestão Imobiliária · Unisantos' : '',
+      faculdade_curso: n % 2 ? 'Gestão Imobiliária' : '',
+      faculdade_nome: n % 2 ? 'Unisantos' : '',
       pos_graduacao: 'Não',
       pos_tipo: '',
       cursos_imobiliarios: n % 4 ? ['TTI'] : ['TTI', 'CNAI'],
@@ -147,7 +149,8 @@ window.ApiCorretores = (() => {
   };
   // Só os campos dos cadastros 0..n-1.
   const ateEtapa = (d, n) => Object.fromEntries(D.etapas.slice(0, n).flatMap((_, i) => V.campos(i).map(f => [f.id, d[f.id] ?? ''])));
-  const basico = d => ({ ...ateEtapa(d, 1), todos_bairros: !!d.todos_bairros, origem_ref: !!d.origem_ref });
+  // Fase do básico: Básico unificado + Profissional (CPF, CRECI e autorização de consulta; 18/12/2026).
+  const basico = d => ({ ...ateEtapa(d, 2), todos_bairros: !!d.todos_bairros, origem_ref: !!d.origem_ref });
   const docsOk = (d, st = 'ok') => Object.fromEntries(D.DOCS.filter(k => d[k]).map(k => [k, { st, motivo: '', arquivo: d[k] }]));
   const registro = (n, status, extra = {}) => ({
     id: 'CRT-' + String(n).padStart(4, '0'),
@@ -346,6 +349,23 @@ window.ApiCorretores = (() => {
     B.st.gravar('rascunhos', rs);
   };
   migrarLegado();
+  // Formação (18/12/2026): o antigo "Curso e faculdade" virou dois campos. "Gestão Imobiliária · Unisantos" (ou com " - ")
+  // vai para Nome do curso + Nome da faculdade; sem separador, o texto fica em Nome da faculdade, como estava.
+  const separarFaculdade = d => {
+    if (!d || d.faculdade_curso !== undefined || typeof d.faculdade_nome !== 'string') return false;
+    const partes = d.faculdade_nome.split(/\s+[·-]\s+/);
+    if (partes.length < 2) return false;
+    d.faculdade_curso = partes[0].trim();
+    d.faculdade_nome = partes.slice(1).join(' · ').trim();
+    return true;
+  };
+  const migrarFaculdade = () => {
+    const l = B.lista();
+    if (l.map(r => separarFaculdade(r.d)).some(Boolean)) B.gravarLista(l);
+    const rs = B.st.ler('rascunhos', {});
+    if (Object.values(rs).map(x => separarFaculdade(x && x.d)).some(Boolean)) B.st.gravar('rascunhos', rs);
+  };
+  migrarFaculdade();
   // Completa exemplos v5 ausentes em navegadores migrados da v2 sem tocar em cadastros manuais nem testes legados.
   const sincronizarExemplos = () => {
     const l = B.lista();
@@ -680,7 +700,7 @@ window.ApiCorretores = (() => {
     enviarBasico(d, id = '', { completo = false } = {}) {
       const contato = B.erroContato(d, id);
       if (contato) return erro(contato);
-      if (!completa(0, d)) return erro('Confira o cadastro básico.');
+      if (!completa(0, d) || !completa(1, d)) return erro('Confira o cadastro básico e os dados profissionais.');
       if (!d.aceite_lgpd || !d.autoriza_consulta_cpf_creci) return erro('Marque o aceite LGPD e a autorização de consulta de CPF e CRECI.');
       if (completo && pct(d) < 100) return erro('Complete todas as etapas e anexe os documentos antes de enviar.');
       if (completo && !d.aceite_termos_rede) return erro('Aceite os termos da rede na etapa de Disponibilidade.');
@@ -742,7 +762,7 @@ window.ApiCorretores = (() => {
     reenviar(id, d) {
       const contato = B.erroContato(d, id);
       if (contato) return erro(contato);
-      if (!completa(0, d)) return erro('Confira o cadastro básico.');
+      if (!completa(0, d) || !completa(1, d)) return erro('Confira o cadastro básico e os dados profissionais.');
       if (!d.aceite_lgpd || !d.autoriza_consulta_cpf_creci) return erro('Marque o aceite LGPD e a autorização de consulta de CPF e CRECI.');
       if (duplicado({ d, id })) return erro('CPF ou CRECI já cadastrado.');
       const ret = mudar(

@@ -56,7 +56,7 @@ test('mostra a mensagem de recebimento e o coração e segue direto para o cadas
   assert.equal(w.document.querySelector('.escolha'), null);
   clicar('cor-continuar');
   await telaPronta();
-  assert.equal(w.location.hash, '#/cadastro/profissional');
+  assert.equal(w.location.hash, '#/cadastro/oab');
   assert.equal(api.obter(registro.id).coracaoVisto, true, 'o coração aparece uma vez só');
   assert.equal(D.MENSAGENS.find(m => m.id === 'LS-0114'), undefined, 'a escolha depois do fundador saiu do fluxo');
   w.LS.render();
@@ -66,7 +66,7 @@ test('mostra a mensagem de recebimento e o coração e segue direto para o cadas
   assert.match(w.document.body.textContent, /Área de trabalho · Advogado/, 'título da área de trabalho interna do advogado');
 });
 
-test('popula as estações e valida as oito etapas dos perfis avançados', t => {
+test('popula as estações e valida as nove etapas dos perfis avançados', t => {
   const { api, D } = modulo(t);
   const { ST } = D;
   const lista = api.lista();
@@ -82,7 +82,7 @@ test('popula as estações e valida as oito etapas dos perfis avançados', t => 
   assert.equal(lista.filter(r => api.grupoCadastro(r) === 'recusados' && r.motivo).length, 2);
 });
 
-test('o aceite de consulta cadastral é obrigatório e aparece na ficha da ADM', t => {
+test('o aceite de consulta cadastral é obrigatório (etapa Profissional) e aparece na ficha da ADM', t => {
   const { api, D, w } = modulo(t, '#/advogados');
   const termo = D.ACEITE_CONSULTA_CADASTRAL;
   const modelo = api.obter('ADV-0117').d;
@@ -97,22 +97,23 @@ test('o aceite de consulta cadastral é obrigatório e aparece na ficha da ADM',
     aceites: aceitesAnteriores
   };
 
-  assert.equal(w.ValidacaoAdvogados.etapa(0, d, () => false).aceites, 'Marque todas as opções para continuar.');
-  assert.ok(api.acoes.enviarBasico(d).erro);
-  assert.ok(api.acoes.enviarBasico({ ...d, aceites: [...aceitesAnteriores, aceitesAnteriores[0]] }).erro);
+  // Cadastro básico unificado (18/12/2026): a autorização saiu do básico e fica na etapa Profissional.
+  assert.equal(w.ValidacaoAdvogados.etapa(0, d, () => false).aceites, undefined);
+  assert.ok(w.ValidacaoAdvogados.etapa(1, d, () => false).aceites, 'sem a autorização a etapa OAB não fecha');
+  assert.ok(api.acoes.enviarBasico({ ...d, aceite_lgpd: false }).erro, 'o básico exige o aceite LGPD');
 
   const aceites = [...aceitesAnteriores, termo];
   const id = api.acoes.enviarBasico({ ...d, aceites });
   assert.match(id, /^ADV-\d+$/);
   assert.deepEqual(Array.from(api.obter(id).d.aceites), Array.from(aceites));
+  assert.equal(w.ValidacaoAdvogados.etapa(1, api.obter(id).d, () => false).aceites, undefined);
   api.acoes.pedirCorrecao(id, 'Confira seus dados.');
-  assert.ok(api.acoes.reenviarBasico(id, d).erro);
   assert.equal(api.acoes.reenviarBasico(id, { ...d, aceites }).cod, 'LS-0102');
   assert.deepEqual(Array.from(api.obter(id).d.aceites), Array.from(aceites));
 
   w.LS.ir('advogados/ficha/' + id);
   w.LS.render();
-  const campo = [...w.document.querySelectorAll('.fc-campo')].find(el => el.querySelector('small')?.textContent === 'Autorizações');
+  const campo = [...w.document.querySelectorAll('.fc-campo')].find(el => el.querySelector('small')?.textContent === 'Autorização de consulta');
   assert.ok(campo);
   assert.ok(aceites.every(aceite => campo.textContent.includes(aceite)));
 });
@@ -127,10 +128,8 @@ test('cadastros anteriores mantêm o fluxo sem registrar um aceite retroativo', 
 
   assert.ok(api.perfilCompleto(api.obter(id)));
   w.LS.render();
-  const campo = [...w.document.querySelectorAll('.fc-campo')].find(el => el.querySelector('small')?.textContent === 'Autorizações');
-  assert.ok(campo);
-  assert.ok(campo.textContent.includes('Política de Privacidade'));
-  assert.ok(!campo.textContent.includes(termo));
+  assert.ok(w.document.body.textContent.includes('Política de Privacidade'), 'o aceite LGPD do básico aparece na ficha');
+  assert.ok(![...w.document.querySelectorAll('.fc-campo')].some(el => el.textContent.includes(termo)));
   assert.ok(!api.obter(id).d.aceites.includes(termo));
 });
 
@@ -488,10 +487,10 @@ test('destrava o ADV-0123 do gestor com OAB de teste repetida e gera OAB aleató
 
 test('limita estado e cidades do litoral, aceita tempo de OAB numérico e trava datas coerentes', t => {
   const { api, D, w } = modulo(t);
-  const basicos = D.etapas[0].secoes.flatMap(s => s.campos);
+  const basicos = D.etapas[1].secoes.flatMap(s => s.campos);
   const estado = basicos.find(f => f.id === 'estado');
   const cidade = basicos.find(f => f.id === 'cidade');
-  const tempo = D.etapas[1].secoes.flatMap(s => s.campos).find(f => f.id === 'tempo_oab');
+  const tempo = D.etapas[2].secoes.flatMap(s => s.campos).find(f => f.id === 'tempo_oab');
   assert.deepEqual(Array.from(estado.opcoes), ['SP']);
   assert.deepEqual(Array.from(cidade.opcoes), ['Santos', 'São Vicente', 'Guarujá', 'Praia Grande', 'Cubatão', 'Bertioga', 'Mongaguá', 'Itanhaém', 'Peruíbe']);
   assert.equal(tempo.tipo, 'texto');
@@ -499,46 +498,46 @@ test('limita estado e cidades do litoral, aceita tempo de OAB numérico e trava 
   assert.equal(tempo.opcoes, undefined, 'as opções de tempo de OAB saíram');
   const base = JSON.parse(JSON.stringify(api.obter('ADV-0109').d));
   const validar = (i, d) => w.ValidacaoAdvogados.etapa(i, d, () => false);
-  assert.match(validar(1, { ...base, tempo_oab: 'abc' }).tempo_oab, /apenas números/);
-  assert.equal(validar(1, { ...base, tempo_oab: '10' }).tempo_oab, undefined);
+  assert.match(validar(2, { ...base, tempo_oab: 'abc' }).tempo_oab, /apenas números/);
+  assert.equal(validar(2, { ...base, tempo_oab: '10' }).tempo_oab, undefined);
   const ano = new Date().getFullYear();
   const formacao = { ...base, data_nascimento: '14/03/1985', graduacao_ano: '2014' };
-  assert.equal(validar(2, formacao).graduacao_ano, undefined);
-  assert.match(validar(2, { ...formacao, graduacao_ano: String(ano + 1) }).graduacao_ano, /Ano inválido/);
-  assert.equal(validar(2, { ...formacao, graduacao_ano: String(ano) }).graduacao_ano, undefined);
-  assert.match(validar(2, { ...formacao, graduacao_ano: '1949' }).graduacao_ano, /Ano inválido/);
-  assert.match(validar(2, { ...formacao, data_nascimento: '14/03/2000', graduacao_ano: '2014' }).graduacao_ano, /compatível com a data de nascimento/);
-  assert.match(validar(0, { ...base, data_nascimento: '01/01/' + (ano + 1) }).data_nascimento, /futuro/);
-  assert.match(validar(0, { ...base, data_nascimento: '01/01/' + (ano - 10) }).data_nascimento, /18 anos/);
+  assert.equal(validar(3, formacao).graduacao_ano, undefined);
+  assert.match(validar(3, { ...formacao, graduacao_ano: String(ano + 1) }).graduacao_ano, /Ano inválido/);
+  assert.equal(validar(3, { ...formacao, graduacao_ano: String(ano) }).graduacao_ano, undefined);
+  assert.match(validar(3, { ...formacao, graduacao_ano: '1949' }).graduacao_ano, /Ano inválido/);
+  assert.match(validar(3, { ...formacao, data_nascimento: '14/03/2000', graduacao_ano: '2014' }).graduacao_ano, /compatível com a data de nascimento/);
+  assert.match(validar(1, { ...base, data_nascimento: '01/01/' + (ano + 1) }).data_nascimento, /futuro/);
+  assert.match(validar(1, { ...base, data_nascimento: '01/01/' + (ano - 10) }).data_nascimento, /18 anos/);
 });
 
 test('textos, especializações múltiplas, nova especialidade e fim dos horários de atendimento', t => {
   const { api, D, w } = modulo(t);
   const parte3 = D.etapas[0].secoes.find(s => /COMO CONHECEU/.test(s.titulo));
   assert.equal(parte3.sub, undefined, 'a label "Informe como conheceu a rede..." saiu');
-  const aceites = parte3.campos.find(f => f.id === 'aceites');
+  const aceites = D.etapas[1].secoes.flatMap(s => s.campos).find(f => f.id === 'aceites');
   assert.ok(!aceites.opcoes.some(o => /Cadastro Nacional dos Advogados/.test(o)), 'o termo de consulta no CNA saiu');
   assert.ok(aceites.opcoes.includes(D.ACEITE_CONSULTA_CADASTRAL), 'o aceite de consulta cadastral continua');
 
-  const formacao = D.etapas[2].secoes[0].campos;
+  const formacao = D.etapas[3].secoes[0].campos;
   const esp = formacao.find(f => f.id === 'especializacao');
   const areaEsp = formacao.find(f => f.id === 'especializacao_area');
   assert.equal(esp.tipo, 'checks', 'a especialização admite várias opções ao mesmo tempo');
   const base = JSON.parse(JSON.stringify(api.obter('ADV-0109').d));
-  const validar = d => w.ValidacaoAdvogados.etapa(2, d, () => false);
+  const validar = d => w.ValidacaoAdvogados.etapa(3, d, () => false);
   assert.match(validar({ ...base, especializacao: [] }).especializacao, /Escolha uma opção/);
   assert.equal(validar({ ...base, especializacao: ['Pós-graduação', 'Mestrado', 'Doutorado'] }).especializacao, undefined);
   assert.equal(w.LS.campos.visivel(areaEsp, { especializacao: ['Nenhuma'] }), false);
   assert.equal(w.LS.campos.visivel(areaEsp, { especializacao: ['Pós-graduação', 'Mestrado'] }), true);
   assert.ok(Array.isArray(api.obter('ADV-0109').d.especializacao), 'o registro legado migrou para lista');
 
-  const secao = D.etapas[3].secoes[0];
+  const secao = D.etapas[4].secoes[0];
   assert.match(secao.titulo, /\(17\)/, 'o contador acompanha a lista');
   const opcoes = secao.campos.find(f => f.id === 'especialidades').opcoes;
   assert.equal(opcoes[0], 'Todas ações do ramo imobiliário', 'a nova especialidade vem primeiro');
   assert.equal(opcoes.length, 17);
 
-  const atend = D.etapas[5].secoes[0].campos.map(f => f.id);
+  const atend = D.etapas[6].secoes[0].campos.map(f => f.id);
   assert.ok(!atend.includes('horario_inicio'));
   assert.ok(!atend.includes('horario_fim'));
   assert.ok(!('horario_inicio' in api.obter('ADV-0109').d), 'o registro legado sai sem hora de início');
@@ -570,9 +569,9 @@ test('anexar documento no perfil não envia o cadastro e o modal bloqueia o avan
   await telaPronta();
   clicar('cor-continuar');
   await telaPronta();
-  assert.equal(w.LS.rota(), 'cadastro/profissional');
+  assert.equal(w.LS.rota(), 'cadastro/oab');
 
-  for (const slug of ['profissional', 'formacao', 'especialidades', 'servicos', 'atendimento', 'etica']) {
+  for (const slug of ['oab', 'profissional', 'formacao', 'especialidades', 'servicos', 'atendimento', 'etica']) {
     assert.equal(w.LS.rota(), 'cadastro/' + slug);
     await w.LS.app.preencher();
     if (slug === 'especialidades')
@@ -715,7 +714,7 @@ test('Gerar contrato explica o motivo certo para advogado ativo, recusado ou com
     return r && w.document.querySelector('[data-acao="adv-gerar-contrato"][data-id="' + r.id + '"]');
   };
   assert.match(botao(D.ST.ATIVO).dataset.motivo, /já é parceiro ativo/);
-  assert.match(botao(D.ST.APROV).dataset.motivo, /completar as oito etapas/);
+  assert.match(botao(D.ST.APROV).dataset.motivo, /completar as nove etapas/);
   const recusado = botao(D.ST.REC) || botao(D.ST.NAOREN);
   assert.match(recusado.dataset.motivo, /recusado ou encerrado/);
 });

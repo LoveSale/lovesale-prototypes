@@ -79,7 +79,8 @@ window.CorretoresDados = (() => {
   };
   const cidadesDoEstado = uf => (window.LS_MUNICIPIOS || {})[uf] || [];
   const bairrosDaCidade = c => BAIRROS_CIDADE[c] || [];
-  // Até 3 cidades: a 1ª usa os nomes de sempre; a 2ª e a 3ª ganham o sufixo _2 e _3 e só aparecem após a pergunta anterior.
+  // Até 3 cidades: a 1ª usa os nomes de sempre; a 2ª e a 3ª ganham o sufixo _2 e _3.
+  // Cada cidade extra abre pelo botão "Adicionar outra cidade" (mais_cidade_n = 'Sim') e sai pelo "Remover cidade n".
   const sufixoCidade = n => (n === 1 ? '' : '_' + n);
   const cidadeCompleta = (d, n) => {
     const s = sufixoCidade(n);
@@ -92,12 +93,21 @@ window.CorretoresDados = (() => {
     const itens = [];
     if (n > 1) {
       itens.push(
-        F('mais_cidade_' + n, 'Deseja adicionar uma nova cidade?', 'chips', {
-          opcoes: ['Sim', 'Não'],
+        F('mais_cidade_' + n, '', 'info', {
           span: 3,
           req: false,
-          redesenhar: true,
-          se: d => cidadeAtiva(d, n - 1) && cidadeCompleta(d, n - 1)
+          resumo: false,
+          novaLinha: true,
+          html: '<div><button type="button" class="btn contorno mini" data-act="cr-mais-cidade" data-n="' + n + '">+ Adicionar outra cidade</button></div>',
+          se: d => d['mais_cidade_' + n] !== 'Sim' && cidadeAtiva(d, n - 1) && cidadeCompleta(d, n - 1)
+        }),
+        F('remover_cidade_' + n, '', 'info', {
+          span: 3,
+          req: false,
+          resumo: false,
+          novaLinha: true,
+          html: '<div><button type="button" class="btn contorno mini" data-act="cr-remover-cidade" data-n="' + n + '">Remover cidade ' + n + '</button></div>',
+          se: ativa
         })
       );
     }
@@ -128,21 +138,9 @@ window.CorretoresDados = (() => {
     return itens;
   };
   // Bancos com código COMPE (etapa de Bancários).
-  const BANCOS = [
-    '001 · Banco do Brasil',
-    '104 · Caixa Econômica Federal',
-    '341 · Itaú Unibanco',
-    '237 · Bradesco',
-    '033 · Santander',
-    '260 · Nubank',
-    '077 · Banco Inter',
-    '336 · C6 Bank',
-    '756 · Sicoob',
-    '748 · Sicredi'
-  ];
+  // Bancos com código COMPE: a lista padrão do kit (LS.bancarios), a mesma de todas as roles.
+  const BANCOS = LS.bancarios.BANCOS;
   const ESTADO_CIVIL = ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'];
-  // "Convite / Indicação da rede" é a opção que o ?ref= marca sozinho (ROLES-E-INTEGRACOES §3.4).
-  const ORIGENS = ['Instagram', 'Facebook', 'Google', 'Convite / Indicação da rede', 'Outro'];
   const TIPOS_TRABALHO = ['Autônomo, trabalho em casa', 'Trabalho em imobiliária atualmente'];
   const IMOBILIARIA = 'Trabalho em imobiliária atualmente';
   const FUNCOES = ['Somente captador de imóveis', 'Faço captações e vendas'];
@@ -189,7 +187,6 @@ window.CorretoresDados = (() => {
     'Outros'
   ];
   const COMUNICACAO = ['Zap', 'Telefone', 'E-mail', 'Redes sociais'];
-  const largura = d => (String(d.email || '').length > 70 ? 3 : String(d.email || '').length > 28 ? 2 : 1);
   const temPJ = d => !!String(d.creci_pj_numero || '').trim();
 
   // ---------- termo de uso dos dados (LGPD · aceite do Básico) ----------
@@ -224,14 +221,15 @@ window.CorretoresDados = (() => {
 
   // ---------- os 9 cadastros ----------
   const etapas = [
-    etapa('basico', 'Básico', 'Cadastro Love Sale', 'Seus dados, CRECI, área de atuação e autorizações. A ADM verifica CPF e CRECI antes da aprovação.', [
-      sec('SEUS DADOS', 'Preencha como está no seu documento.', [
-        F('nome_completo', 'Nome completo', 'texto', { span: 2 }),
-        F('cpf', 'CPF', 'texto', { mask: 'cpf' }),
+    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. Dados pessoais, endereço, CRECI, área de atuação
+    // e a autorização de consulta SPC/CRECI seguem na etapa Profissional (a fase do básico da ADM cobre as duas etapas).
+    LS.cadastroBasico.etapa({ modulo: 'corretores', lgpd: 'dados', act: 'cr-termo' }, { titulo: 'Cadastro básico Love Sale' }),
+    etapa('profissional', 'Profissional', 'Dados pessoais e profissionais', 'Seus dados, CRECI, área de atuação e como você atua hoje. A ADM verifica CPF e CRECI antes da aprovação.', [
+      sec('DADOS PESSOAIS', '', [
         F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
-        F('whatsapp', 'WhatsApp com DDD', 'texto', { mask: 'tel' }),
-        F('email', 'E-mail', 'email', { travado: true, semQuebra: true, span: largura }),
-        F('estado_civil', 'Estado civil', 'select', { opcoes: ESTADO_CIVIL, req: false })
+        F('estado_civil', 'Estado civil', 'select', { opcoes: ESTADO_CIVIL }),
+        F('nacionalidade', 'Nacionalidade', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
+        F('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
       ]),
       // Endereço preservado da v2: a promoção a Líder reaproveita estes dados (ROLES-E-INTEGRACOES §3.1). Dá cidade* e estado*.
       sec('ENDEREÇO', 'Digite o CEP: o endereço é preenchido sozinho. Confira e informe o número.', [
@@ -254,30 +252,15 @@ window.CorretoresDados = (() => {
         ...blocoCidade(2),
         ...blocoCidade(3)
       ]),
-      sec('COMO NOS CONHECEU E AUTORIZAÇÕES', '', [
-        // Entrada aberta ou por convite (?ref=LID/CRT/ADM): o kit trava "Convite / Indicação da rede" + só o código de quem indicou.
-        ...LS.convite.campos({ id: 'origem', opcoes: ORIGENS, modulo: 'corretores' }).map(campo =>
-          campo.id === 'indicador_codigo' ? { ...campo, se: d => !!d.indicador_codigo, travado: true } : campo),
-        F('indicador_nome', 'Nome de quem indicou você', 'texto', {
-          span: 2,
-          req: false,
-          se: d => !d.origem_ref && d.origem === LS.convite.ORIGEM
-        }),
-        F('aceite_lgpd', 'Li e aceito o termo de uso dos meus dados pela Rede Love Sale (LGPD).', 'aceite', {
-          span: 3,
-          html: LS.termos.rotulo('Li e aceito o termo de uso dos meus dados pela Rede Love Sale (LGPD)', 'corretores', 'dados', { act: 'cr-termo' })
-        }),
-        // Correção LGPD aprovada pelo Roberto: a autorização vem no Básico, antes de qualquer envio de CPF ao correspondente.
+      sec('AUTORIZAÇÃO DE CONSULTA', '', [
+        // Correção LGPD aprovada pelo Roberto: a autorização vem antes do envio, antes de qualquer envio de CPF ao correspondente.
         F('autoriza_consulta_cpf_creci', 'Autorizo consultar meu CPF no SPC/Serasa e meu CRECI no conselho regional.', 'aceite', {
           span: 3,
           html:
             'Autorizo a Rede Love Sale a consultar meu CPF no SPC/Serasa (por um correspondente bancário verificado) e meu CRECI ' +
             'no conselho regional.'
-        }),
-        F('aceite_contato', 'Aceito receber contato da Love Sale pelo WhatsApp e por e-mail.', 'aceite', { span: 3, req: false })
-      ])
-    ]),
-    etapa('profissional', 'Profissional', 'Dados profissionais', 'Conte como você atua hoje.', [
+        })
+      ]),
       sec('COMO VOCÊ TRABALHA', 'Escolha a opção que descreve o seu trabalho hoje.', [
         F('tipo_trabalho', 'Tipo de trabalho', 'chips', { opcoes: TIPOS_TRABALHO, span: 3 }),
         F('imobiliaria_nome', 'Nome da imobiliária', 'texto', { span: 2, se: d => d.tipo_trabalho === IMOBILIARIA }),
@@ -290,7 +273,7 @@ window.CorretoresDados = (() => {
         // "Líder de vendas" saiu de propósito: liderança vem do módulo Líderes / promoção pela ADM.
         F('funcao', 'Função', 'chips', { opcoes: FUNCOES, span: 3 }),
         F('tem_lider_atual', 'Tem líder de equipe atualmente?', 'bool'),
-        F('veiculo', 'Veículo', 'chips', { opcoes: VEICULOS, span: 2 }),
+        F('veiculo', 'Veículo', 'chips', { opcoes: VEICULOS, span: 2, novaLinha: true }),
         F('veiculo_outro', 'Qual veículo?', 'texto', { se: d => d.veiculo === 'Outros' })
       ])
     ]),
@@ -298,21 +281,10 @@ window.CorretoresDados = (() => {
       'bancarios',
       'Bancários',
       'Dados bancários para comissões',
-      'A conta que vai receber as suas comissões. Os dados ficam protegidos e mascarados.',
+      '',
       [
-        sec('CONTA PARA COMISSÕES', 'Informe a conta que vai receber as comissões.', [
-          F('banco', 'Banco (código COMPE)', 'select', { opcoes: BANCOS, span: 2 }),
-          F('agencia', 'Agência', 'texto', { mask: 'num', ph: '0000' }),
-          F('conta', 'Conta com dígito', 'texto', { ph: '00000000-0' }),
-          F('tipo_conta', 'Tipo de conta', 'chips', { opcoes: ['Poupança', 'Corrente'] }),
-          F('favorecido', 'Nome do favorecido', 'texto', { span: 2 }),
-          F('titular_tipo', 'Documento do titular', 'chips', { opcoes: ['CPF', 'CNPJ'] }),
-          F('cpf_cnpj_titular', 'CPF ou CNPJ do titular', 'texto', {
-            mask: d => (d.titular_tipo === 'CNPJ' ? 'cnpj' : 'cpf'),
-            dica: 'Vem preenchido com o seu CPF.'
-          }),
-          F('pix', 'Chave Pix', 'texto', { req: false, span: 2, ph: 'CPF, e-mail, celular ou chave aleatória' })
-        ])
+        // Modelo padrão de dados bancários (kit): o mesmo em todas as roles.
+        sec('CONTA PARA COMISSÕES', 'Informe a conta que vai receber as comissões.', LS.bancarios.campos())
       ],
       { aviso: 'CR-19' }
     ),
@@ -337,20 +309,22 @@ window.CorretoresDados = (() => {
       'Formação',
       'Sua formação, cursos e idiomas.',
       [
+        // 1 item por linha (pedido do Roberto, 18/12/2026): 2º grau › faculdade › pós, cada formulário logo ao lado da escolha.
         sec('ESCOLARIDADE', 'Informe a sua formação.', [
-          F('segundo_grau', 'Concluiu o 2º grau?', 'bool'),
-          F('escola_nome', 'Nome da escola', 'texto', { span: 2, req: false, se: d => d.segundo_grau === 'Sim' }),
-          F('faculdade_situacao', 'Faculdade', 'chips', { opcoes: ['Completa', 'Incompleta', 'Não cursou'], req: false, span: 2 }),
-          F('faculdade_nome', 'Curso e faculdade', 'texto', { req: false, se: d => ['Completa', 'Incompleta'].includes(d.faculdade_situacao) }),
-          F('pos_graduacao', 'Tem pós-graduação?', 'bool'),
-          F('pos_tipo', 'Qual pós-graduação?', 'texto', { span: 2, req: false, se: d => d.pos_graduacao === 'Sim' })
-        ]),
+          F('segundo_grau', 'Concluiu o 2º grau?', 'bool', { novaLinha: true }),
+          F('escola_nome', 'Nome da escola', 'texto', { req: false, se: d => d.segundo_grau === 'Sim' }),
+          F('faculdade_situacao', 'Faculdade', 'chips', { opcoes: ['Completa', 'Incompleta', 'Não cursou'], req: false, novaLinha: true }),
+          F('faculdade_curso', 'Nome do curso', 'texto', { req: false, se: d => ['Completa', 'Incompleta'].includes(d.faculdade_situacao) }),
+          F('faculdade_nome', 'Nome da faculdade', 'texto', { req: false, se: d => ['Completa', 'Incompleta'].includes(d.faculdade_situacao) }),
+          F('pos_graduacao', 'Tem pós-graduação?', 'bool', { novaLinha: true }),
+          F('pos_tipo', 'Qual pós-graduação?', 'texto', { req: false, se: d => d.pos_graduacao === 'Sim' })
+        ], { fluxo: true }),
         sec('CURSOS E IDIOMAS', 'Marque os cursos imobiliários e os idiomas que você fala.', [
           F('cursos_imobiliarios', 'Cursos imobiliários', 'multi', { opcoes: CURSOS_IMOB, span: 3, req: false }),
           F('cursos_imob_outros', 'Quais outros cursos imobiliários?', 'texto', { span: 3, se: d => (d.cursos_imobiliarios || []).includes('Outros') }),
           F('outros_cursos', 'Outros cursos', 'area', { span: 3, linhas: 5, req: false }),
           F('idiomas', 'Idiomas', 'multi', { opcoes: IDIOMAS, span: 2 }),
-          F('idioma_outro', 'Qual idioma?', 'texto', { se: d => (d.idiomas || []).includes('Outro') })
+          F('idioma_outro', 'Qual idioma?', 'texto', { novaLinha: true, se: d => (d.idiomas || []).includes('Outro') })
         ])
       ],
       { aviso: 'CR-21' }
@@ -416,7 +390,7 @@ window.CorretoresDados = (() => {
         sec('DISPONIBILIDADE', 'Diga quantos dias por semana você trabalha.', [
           F('dias_semana', 'Dias de trabalho por semana', 'chips', { opcoes: ['1', '2', '3', '4', '5', '6', '7'], span: 3 }),
           F('trabalha_sabado', 'Trabalha aos sábados?', 'bool'),
-          F('trabalha_domingo_feriado', 'Trabalha aos domingos e feriados?', 'bool', { span: 2 })
+          F('trabalha_domingo_feriado', 'Trabalha aos domingos e feriados?', 'bool', { span: 2, novaLinha: true })
         ]),
         sec('COMUNICAÇÃO COM CLIENTES', 'Marque como você fala com os clientes.', [
           F('comunicacao_clientes', 'Comunicação com clientes', 'multi', { opcoes: COMUNICACAO, span: 3 })

@@ -65,33 +65,22 @@
   const etapaLiberada = i => i === 0 || (basicoFeito() && (i !== ANEXOS_I || !!meu() || contratoOk()));
   const resumoLiberado = () => !!meu() || (contratoOk() && V.completa(ANEXOS_I, R.d, usado));
 
-  // dados derivados: e-mail da conta e favorecido igual ao cadastro básico (até a pessoa pedir para editar)
-  const FAV = D.etapas[2].secoes[0].campos.find(c => c.id === 'favorecido_info');
+  // dados derivados: e-mail da conta. Favorecido e documento abrem com os dados do cadastro (valorPadrao do kit) e podem ser trocados;
+  // documento diferente do cadastro mostra o aviso do financeiro (campo favorecido_info).
   const favDiferente = d => d.cpf_cnpj && d.favorecido_cpf_cnpj && LS.dig(d.cpf_cnpj) !== LS.dig(d.favorecido_cpf_cnpj);
   const sincronizar = d => {
     d.email = sessao().email || d.email;
-    if (!d.favorecido_personalizado) {
-      d.favorecido_nome = d.nome_completo || '';
-      d.favorecido_cpf_cnpj = d.cpf_cnpj || '';
-    }
-    FAV.html =
-      '<div class="linha"><span class="sec-sub" style="margin:0">' +
-      (d.favorecido_personalizado ? 'Dados do favorecido editáveis.' : 'Preenchido com os dados do cadastro básico.') +
-      '</span>' +
-      '<button type="button" class="mini" data-act="' +
-      (d.favorecido_personalizado ? 'fav-restaurar' : 'fav-editar') +
-      '">' +
-      (d.favorecido_personalizado ? 'Usar os dados do cadastro básico' : 'Editar favorecido') +
-      '</button></div>' +
-      (favDiferente(d)
-        ? '<div class="aviso" style="margin-top:8px">O CPF/CNPJ do favorecido é diferente do cadastro. O financeiro da Love Sale precisa aprovar antes dos repasses.</div>'
-        : '');
+    // CPF travado da etapa 2: sempre o CPF do cadastro básico quando atua como pessoa física.
+    if (D.PF(d)) d.cpf_pessoa_fisica = d.cpf_cnpj || '';
   };
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)));
   C.ligar(
     () => R.d,
     (id, redesenhar, preenchidos = []) => {
-      if (id === 'tipo_pessoa') R.d.cpf_cnpj = '';
+      if (id === 'tipo_pessoa') {
+        R.d.cnpj = '';
+        delete R.d.cpf_pessoa_fisica;
+      }
       if (id === 'tipo_chave_pix') R.d.chave_pix = '';
       if (id === 'tem_estudio' && R.d.tem_estudio !== 'Sim') {
         delete R.d.estudio_endereco;
@@ -388,7 +377,7 @@
       );
     };
     return (
-      '<section class="secao"><div class="sec-t">RESUMO DOS ANEXOS ENVIADOS</div><div class="sec-sub">Confira os arquivos enviados nas etapas anteriores.</div><div class="fot-doc-lista">' +
+      '<section class="secao"><div class="sec-t">RESUMO DOS ANEXOS ENVIADOS</div><div class="fot-doc-lista">' +
       V.anexos(d).map(linha).join('') +
       '</div></section>'
     );
@@ -517,6 +506,8 @@
       const m = A.semSisant(R.d);
       return mostrarMsg(m, proxima);
     }
+    // Fim do Cadastro Básico: mensagem padrão + coração do fundador (uma vez), depois a etapa seguinte.
+    if (R.etapa === 0 && !meu() && !R.voltaResumo) return LS.cadastroBasico.boasVindas({ R, salvar: salvarR, papel: 'fotógrafo', depois: proxima });
     proxima();
   });
   // etapa 7: confere as etapas anteriores e abre o contrato com os dados do cadastro; o aceite fica gravado com o texto
@@ -875,6 +866,8 @@
   const EX = {
     nome_completo: 'Fotógrafo de Teste',
     data_nascimento: '14/03/1988',
+    estado_civil: 'Solteiro(a)',
+    nacionalidade: 'Brasileira',
     tipo_pessoa: 'Pessoa física (CPF)',
     whatsapp: '(13) 90000-0001',
     origem_cadastro: 'Google',
@@ -1029,14 +1022,14 @@
           v =
             f.tipo === 'checks'
               ? f.todos
-                ? f.opcoes.slice()
-                : f.opcoes.slice(0, 2)
+                ? C.ops(f, d).slice()
+                : C.ops(f, d).slice(0, 2)
               : f.tipo === 'multi'
                 ? C.ops(f, d).slice(0, 2)
                 : f.tipo === 'bool'
                   ? 'Sim'
                   : ['chips', 'select'].includes(f.tipo)
-                    ? f.opcoes[0]
+                    ? C.ops(f, d)[0]
                     : f.tipo === 'area'
                       ? 'Informação fictícia para teste.'
                       : f.mask === 'moeda'

@@ -19,8 +19,6 @@
   const sinc = () => {
     D.normalizar(R.d);
     R.d.email = sessao().email || R.d.email;
-    R.d.i_nome = R.d.nome_completo;
-    R.d.i_cpf = R.d.cpf;
     R.d.i_cidade = R.d.cidade_busca;
     cidadeBuscaAnterior = R.d.cidade_busca;
   };
@@ -252,7 +250,9 @@
     R = novo();
     A.estadoRascunho(email, S.CONV);
     const p = new URLSearchParams(location.search), corretor = API.corretores.find(c => c.id === p.get('corretor'));
-    R.d.origem_cadastro = corretor ? 'Corretor' : 'Redes sociais';
+    // Link ?corretor=: "Indicado pelo corretor" com o nome dele na lista suspensa do básico unificado (18/12/2026).
+    R.d.origem_cadastro = corretor ? LS.cadastroBasico.INDICADO_CORRETOR : '';
+    if (corretor) R.d.corretor_indicacao = corretor.nome || '';
     R.d.origem_link = R.d.origem_cadastro;
     R.d.corretor_indicador_id = corretor?.id || '';
     // ?ref=CRT-0000 / LID-0000 / ADM (ROLES-E-INTEGRACOES §3): origem = Convite + indicador_codigo travado.
@@ -347,6 +347,9 @@
       salvar();
       LS.ir('resumo');
     }
+    else if (R.etapa === 0 && !r)
+      // Fim do Cadastro Básico: mensagem padrão + coração do fundador (uma vez), depois a etapa seguinte.
+      LS.cadastroBasico.boasVindas({ R, salvar, papel: 'locatário', depois: () => irEtapa(1) });
     else
       irEtapa(R.etapa + 1);
   });

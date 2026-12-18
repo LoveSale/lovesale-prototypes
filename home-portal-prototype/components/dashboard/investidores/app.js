@@ -387,7 +387,6 @@
               avancar: R.volta || R.etapa === N - 1 ? 'Salvar e ver resumo' : 'Salvar e continuar →',
               corpo:
                 C.secoesVisiveis(e.secoes, R.d).map(s => C.secao(s, R.d, R.erros)).join('') +
-                (R.etapa === 0 ? aceites([D.aceites[0]]) : '') +
                 (R.etapa === OPC
                   ? '<p class="aviso">Prefere deixar para depois? <button type="button" class="link" data-act="inv-bancarios" data-v="pular">' +
                     'Pular os dados bancários e finalizar</button></p>'
@@ -471,6 +470,9 @@
       if (R.d.bancarios_opcao === 'preencher') irEtapa(OPC);
       else if (R.d.bancarios_opcao === 'pular') LS.ir('resumo');
       else UI.mensagemCadastro(avisoBancarios());
+    } else if (R.etapa === 0 && !meu()) {
+      // Fim do Cadastro Básico: mensagem padrão + coração do fundador (uma vez), depois a etapa seguinte.
+      LS.cadastroBasico.boasVindas({ R, salvar, papel: 'investidor', depois: () => irEtapa(1) });
     } else irEtapa(R.etapa + 1);
   });
   LS.acao('inv-bancarios', el => {
@@ -554,12 +556,11 @@
     const ex = API.exemplo(1);
     ex.whatsapp = API.whatsappTeste();
     ex.nome_completo = API.nomeTeste();
-    ex.email_confirmacao = sessao().email;
     let n = 0;
     do {
       ex.cpf = LS.cpfTeste(871235000 + n++);
     } while (API.usado(LS.dig(ex.cpf)));
-    for (const f of LS.rota() === 'resumo' ? D.aceites : V.campos(R.etapa).concat(R.etapa === 0 ? [D.aceites[0]] : [])) {
+    for (const f of LS.rota() === 'resumo' ? D.aceites : V.campos(R.etapa)) {
       if (!LS.vazio(R.d[f.id]) || C.travado(f, R.d) || !C.visivel(f, R.d)) continue;
       if (f.id === 'favorecido') R.d[f.id] = R.d.nome_completo;
       else if (f.req !== false && ex[f.id] !== undefined) R.d[f.id] = ex[f.id];
