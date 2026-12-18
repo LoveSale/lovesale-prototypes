@@ -25,46 +25,67 @@ function cvMigrar(db) {
 }
 // ----- carga dos modelos reais da planilha do Armando (js/1b): uma vez por navegador, sem mexer no que já existe -----
 // Cada modelo vira um contrato com número sequencial do sistema, status RASCUNHO e origem PLANILHA. O conteúdo é o texto
-// do PDF com as variáveis renomeadas pelo contexto (js/12); o texto como veio do PDF fica em "original".
+// do PDF com as variáveis renomeadas pelo contexto (js/12); o texto como veio do PDF fica em "original" (exceto quando o
+// modelo tem "semOriginal": aí o original fica só no Drive, pelo link).
 function cvDetectar(texto) {
   const r = cvDetectarVariaveis(texto); const detectadas = {};
   r.variaveis.forEach((v) => { detectadas[v.nome] = { originais: v.originais, vezes: v.vezes, conferir: v.conferir }; });
   return { conteudo: r.conteudo, detectadas, ignoradas: { caixas: r.caixas, emailsFixos: r.emailsFixos } };
 }
-// ajustes feitos só na cópia da prévia (ex.: dados fixos de pessoa → variáveis); o texto do PDF continua em "original"
-const cvTextoPrevia = (m) => (m.ajustesPrevia || []).reduce((t, [de, para]) => t.split(de).join(para), m.texto);
 function cvCarregarPlanilha(db) {
   if (!db || !db.cv || db.cv.planilha || typeof CV_PLANILHA_MODELOS === 'undefined') return db;
   const em = agoraTxt(); const cods = [];
   CV_PLANILHA_MODELOS.forEach((m) => { // o Contrato de Locação vem primeiro na lista (validou o fluxo), depois os demais
     const n = String(Math.max(0, ...Object.keys(db.ctrs).map(Number)) + 1).padStart(4, '0');
-    const det = cvDetectar(cvTextoPrevia(m)); const nv = Object.keys(det.detectadas).length;
+    const det = cvDetectar(m.texto); const nv = Object.keys(det.detectadas).length;
     const conferir = Object.values(det.detectadas).filter((v) => v.conferir).length;
     const dados = { ...dadosVazios(), modulo: m.modulo, titulo: m.titulo, resumo: m.resumo, feito_por: 'Armando (planilha)', conteudo: det.conteudo,
-      original: m.texto, canais: ['d4sign'], anexo: { nome: m.arquivo, tamanho: m.tamanho }, varsExtras: [], detectadas: det.detectadas, ignoradas: det.ignoradas,
-      planilha: { linha: m.linha, link: m.link, tipo: m.tipo, moduloPlanilha: m.moduloPlanilha, aviso: m.aviso || '', nota: m.nota || '' } };
+      original: m.semOriginal ? '' : m.texto, canais: ['d4sign'], anexo: { nome: m.arquivo, tamanho: m.tamanho }, varsExtras: [], detectadas: det.detectadas, ignoradas: det.ignoradas,
+      planilha: { linha: m.linha, link: m.link, tipo: m.tipo, moduloPlanilha: m.moduloPlanilha, aviso: m.aviso || '', nota: m.nota || '', semOriginal: !!m.semOriginal } };
     db.ctrs[n] = { cod: n, data_cadastro: hojeTxt(), status: 'RASCUNHO', origem: 'PLANILHA',
       eventos: [{ em, por: 'sistema', txt: `Carga da planilha de contratos (linha ${m.linha}, ${m.arquivo}): ${nv} variável(is) detectada(s)${conferir ? `, ${conferir} a conferir` : ''}. Vínculo com as tabelas do Diego pendente: fica como RASCUNHO.` }],
       versoes: [{ versao: 1, em, por: ADM_NOME, motivo: `Carga da planilha (linha ${m.linha})`, dados }] };
     cods.push(n);
   });
-  db.cv.ajustes = Object.fromEntries(CV_PLANILHA_MODELOS.filter((m) => m.ajustesPrevia).map((m) => [m.linha, em]));
+  db.cv.ajustes = Object.fromEntries(CV_PLANILHA_MODELOS.filter((m) => m.revisao).map((m) => [m.linha, m.revisao]));
   db.cv.planilha = { em, cods, pendentes: CV_PLANILHA_PENDENTES.map(({ linha, titulo, modulo, link, motivo }) => ({ linha, titulo, modulo, link, motivo })) };
   return db;
 }
-// navegador que já tinha a carga antiga: aplica os ajustes da prévia numa versão nova, só se o modelo não foi editado
+// trocas no conteúdo já com nomes (navegadores com carga antiga). Padrões sem dados pessoais: casam pela forma
+// (nome próprio + CRECI numérico, primeiro nome + [SOBRENOME…]) e não pelo nome. rev = revisão do ajuste.
+const CV_AJUSTES_PLANILHA = { 13: [
+  { rev: 1, desc: 'corretor 1 (nome e CRECI fixos)', de: /[A-ZÀ-Ý][a-zà-ÿ]+(?: (?:d[aeo]s? )?[A-ZÀ-Ý][a-zà-ÿ]+){1,4} \(CRECI \d{1,3}\.\d{3}\)/g, para: '[NOME DO CORRETOR 1] (CRECI [CRECI DO CORRETOR 1])' },
+  { rev: 1, desc: 'corretor 1 na assinatura (nome, CRECI e e-mail fixos)', de: /CORRETOR \(1\) Nome: [A-ZÀ-Ý][a-zà-ÿ]+(?: (?:d[aeo]s? )?[A-ZÀ-Ý][a-zà-ÿ]+){1,4} CRECI: \d{1,3}\.\d{3} \| E-mail: [\w.+-]+@lovesale\.com(?:\.br)?/g, para: 'CORRETOR (1) Nome: [NOME DO CORRETOR 1] CRECI: [CRECI DO CORRETOR 1] | E-mail: [E-MAIL DO CORRETOR 1]' },
+  { rev: 1, desc: 'corretor 2 na assinatura (primeiro nome fixo)', de: /CORRETOR \(2\) Nome: [A-ZÀ-Ý][a-zà-ÿ]+ \[SOBRENOME[^\]]*\] CRECI: \[[^\]]+\] \| E-mail: \[[^\]]+\]/g, para: 'CORRETOR (2) Nome: [NOME DO CORRETOR 2] CRECI: [CRECI DO CORRETOR 2] | E-mail: [E-MAIL DO CORRETOR 2]' },
+  { rev: 1, desc: 'corretor 2 (primeiro nome fixo)', de: /\b[A-ZÀ-Ý][a-zà-ÿ]+ \[SOBRENOME[^\]]*\] \(CRECI \[[^\]]+\]\)/g, para: '[NOME DO CORRETOR 2] (CRECI [CRECI DO CORRETOR 2])' },
+  { rev: 2, desc: 'corretor 3 com um só campo de nome', de: /\[CORRETOR 3\]/g, para: '[NOME DO CORRETOR 3]' },
+  { rev: 2, desc: 'item 13 com o valor por extenso calculado', de: /R\$ \[[^\]]+\] \(setecentos e cinquenta reais\)/g, para: 'R$ [VALOR DA TAXA DE AVALIAÇÃO] ([VALOR DA TAXA DE AVALIAÇÃO POR EXTENSO])' },
+] };
+// navegador que já tinha a carga antiga: aplica só as revisões que faltam, trocando os trechos no conteúdo ATUAL (o que o
+// usuário editou fica como está). Gera uma versão nova; trecho não encontrado (editado ou apagado) fica no histórico.
+// Revisão gravada antes como data (1ª correção, 18/12) conta como 1. Modelo "semOriginal": a cópia do PDF sai de todas as versões.
 function cvAjustarPlanilha(db) {
   if (!db || !db.cv || !db.cv.planilha || typeof CV_PLANILHA_MODELOS === 'undefined') return db;
   db.cv.ajustes = db.cv.ajustes || {};
-  CV_PLANILHA_MODELOS.filter((m) => m.ajustesPrevia && !db.cv.ajustes[m.linha]).forEach((m) => {
-    const em = agoraTxt(); db.cv.ajustes[m.linha] = em;
+  CV_PLANILHA_MODELOS.filter((m) => m.revisao).forEach((m) => {
+    const feito = db.cv.ajustes[m.linha]; const rev = typeof feito === 'number' ? feito : (feito ? 1 : 0);
+    if (rev >= m.revisao) return;
+    const em = agoraTxt(); db.cv.ajustes[m.linha] = m.revisao;
     const c = Object.values(db.ctrs).find((x) => x.origem === 'PLANILHA' && x.versoes[0].dados.planilha && x.versoes[0].dados.planilha.linha === m.linha);
     if (!c) return;
-    if (c.versoes.length > 1) { c.eventos.push({ em, por: 'sistema', txt: `Ajuste da prévia não aplicado: o modelo já foi editado. ${m.nota || ''}`.trim() }); return; }
-    const ant = c.versoes[0].dados; const det = cvDetectar(cvTextoPrevia(m));
-    const dados = { ...ant, conteudo: det.conteudo, detectadas: det.detectadas, ignoradas: det.ignoradas, planilha: { ...ant.planilha, aviso: m.aviso || '', nota: m.nota || '' } };
-    c.versoes.push({ versao: 2, em, por: 'sistema', motivo: 'Ajuste da prévia: dados fixos viram variáveis', dados });
-    c.eventos.push({ em, por: 'sistema', txt: `${m.nota || 'Ajuste da prévia aplicado.'} ${Object.keys(det.detectadas).length} variável(is) detectada(s).` });
+    if (m.semOriginal) c.versoes.forEach((v) => { v.dados.original = ''; if (v.dados.planilha) v.dados.planilha.semOriginal = true; });
+    const ant = versaoAtual(c).dados; let conteudo = ant.conteudo || ''; const feitos = []; const faltaram = [];
+    (CV_AJUSTES_PLANILHA[m.linha] || []).filter((a) => a.rev > rev).forEach((a) => {
+      const n = (conteudo.match(a.de) || []).length; if (n) { conteudo = conteudo.replace(a.de, a.para); feitos.push(a.desc); } else faltaram.push(a.desc);
+    });
+    const vs = varsDoTexto(conteudo); const detectadas = {};
+    vs.forEach((n) => { detectadas[n] = (ant.detectadas || {})[n] || { originais: [n], vezes: conteudo.split('[' + n + ']').length - 1, conferir: '' }; });
+    const planilha = { ...ant.planilha, aviso: m.aviso || '', nota: m.nota || '', semOriginal: !!m.semOriginal };
+    if (conteudo !== ant.conteudo) {
+      c.versoes.push({ versao: versaoAtual(c).versao + 1, em, por: 'sistema', motivo: `Ajuste da prévia (revisão ${m.revisao})`, dados: { ...ant, conteudo, detectadas, planilha } });
+    } else { ant.planilha = planilha; }
+    c.eventos.push({ em, por: 'sistema', txt: `Ajuste da prévia (revisão ${m.revisao}). ${feitos.length ? 'Aplicado: ' + feitos.join('; ') + '.' : 'Nenhum trecho alterado.'}`
+      + `${faltaram.length ? ' Não encontrado no texto atual (editado ou já ajustado), mantido como está: ' + faltaram.join('; ') + '.' : ''}${m.semOriginal ? ' A cópia do PDF saiu da prévia; o original continua no Drive.' : ''}` });
   });
   return db;
 }
@@ -75,7 +96,40 @@ cvMigrarTudo(DB); gravarDB();
 const cvNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
 const cvPalavras = (s) => cvNorm(s).split(' ');
 const cvEhEmail = (n) => /(^| )E ?MAIL( |$)/.test(cvNorm(n));
-const cvVarsDe = (d) => [...new Set([...varsDoTexto(d.conteudo), ...(d.escolhidas || []), ...(d.varsExtras || [])])];
+// variável calculada: [X POR EXTENSO] é gerada a partir de [X] (não vira campo a preencher)
+const CV_SUF_EXTENSO = ' POR EXTENSO';
+const cvBaseCalculada = (n, todas) => { if (!n.endsWith(CV_SUF_EXTENSO)) return ''; const b = n.slice(0, -CV_SUF_EXTENSO.length); return todas.includes(b) ? b : ''; };
+const cvTodasVars = (d) => [...new Set([...varsDoTexto(d.conteudo), ...(d.escolhidas || []), ...(d.varsExtras || [])])];
+const cvVarsDe = (d) => { const t = cvTodasVars(d); return t.filter((n) => !cvBaseCalculada(n, t)); };
+const cvCalculadas = (d) => { const t = cvTodasVars(d); return t.map((n) => [n, cvBaseCalculada(n, t)]).filter(([, b]) => b); };
+// valor em reais por extenso: aceita "750", "750,00", "1.234,56", "R$ 1234.5"; null se não for um número
+function cvNumeroReais(txt) {
+  let s = String(txt || '').replace(/R\$|\s/g, '');
+  if (!s) return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  const v = Math.round(Number(s) * 100); return Number.isFinite(v) && v < 1e15 ? v : null;
+}
+function cvExtensoInteiro(n) {
+  const U = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+  const D = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+  const C = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+  const ate999 = (x) => { if (x === 100) return 'cem'; const p = []; if (x >= 100) p.push(C[Math.floor(x / 100)]); const r = x % 100;
+    if (r) p.push(r < 20 ? U[r] : D[Math.floor(r / 10)] + (r % 10 ? ' e ' + U[r % 10] : '')); return p.join(' e '); };
+  if (n === 0) return 'zero';
+  const escalas = [['', ''], ['mil', 'mil'], ['milhão', 'milhões'], ['bilhão', 'bilhões'], ['trilhão', 'trilhões']];
+  const grupos = []; for (let x = n; x > 0; x = Math.floor(x / 1000)) grupos.push(x % 1000);
+  const partes = []; grupos.forEach((g, i) => { if (!g) return;
+    const txt = i === 1 && g === 1 ? 'mil' : ate999(g) + (i ? ' ' + escalas[i][g === 1 ? 0 : 1] : ''); partes.unshift({ g, txt }); });
+  return partes.map((p, k) => (k === 0 ? '' : (k === partes.length - 1 && (p.g < 100 || p.g % 100 === 0) ? ' e ' : ', ')) + p.txt).join('');
+}
+function cvExtensoReais(txt) {
+  const c = cvNumeroReais(txt); if (c === null) return null;
+  const r = Math.floor(c / 100); const ct = c % 100; const p = [];
+  if (r || !ct) p.push(cvExtensoInteiro(r) + (r % 1000000 === 0 && r ? ' de reais' : (r === 1 ? ' real' : ' reais')));
+  if (ct) p.push(cvExtensoInteiro(ct) + (ct === 1 ? ' centavo' : ' centavos'));
+  return p.join(' e ');
+}
 const cvTabela = (modulo) => CV_TABELAS[modulo] || CV_TABELA_GERAL;
 function cvSugestaoEmail(chave, vs) { return vs.some((n) => /_/.test(n) && n === n.toLowerCase()) ? 'email_' + chave.toLowerCase() : 'E-MAIL DO ' + chave; }
 function cvPartes(d) {
@@ -213,7 +267,8 @@ function cvFicha(cod, d, c) {
     <p class="cv-ficha-res"><small>Resumo</small>${d.resumo ? esc(d.resumo) : '<i>— cadastrado antes do campo Resumo (tarefa anterior)</i>'}</p>
     ${d.planilha ? `<p class="cv-origem">📊 Planilha de contratos · linha ${esc(d.planilha.linha)} · ${esc(d.planilha.tipo)} / ${esc(d.planilha.moduloPlanilha)} · 📄 ${esc(d.anexo ? d.anexo.nome : '')}${cvLinkSeguro(d.planilha.link) ? ` · <a href="${esc(cvLinkSeguro(d.planilha.link))}" target="_blank" rel="noopener noreferrer">abrir o documento original</a>` : ''}</p>${d.planilha.aviso ? `<p class="cv-origem cv-falta-txt">⚠ ${esc(d.planilha.aviso)}</p>` : ''}${d.planilha.nota ? `<p class="cv-origem">✔ ${esc(d.planilha.nota)}</p>` : ''}` : ''}
     <div class="cv-texto">${cvRealce(d.conteudo) || '<i>sem conteúdo</i>'}</div>
-    ${d.original ? `<details class="cv-orig"><summary>Texto original do documento (marcadores como vieram, antes de ganharem nome)</summary><div class="cv-texto">${cvRealce(d.original)}</div></details>` : ''}</div>`;
+    ${d.original ? `<details class="cv-orig"><summary>Texto original do documento (marcadores como vieram, antes de ganharem nome)</summary><div class="cv-texto">${cvRealce(d.original)}</div></details>`
+      : (d.planilha && d.planilha.semOriginal ? `<details class="cv-orig" open><summary>Texto original do documento</summary><p class="cv-mini">A cópia integral do PDF não fica na prévia. O original continua no Drive${cvLinkSeguro(d.planilha.link) ? `: <a href="${esc(cvLinkSeguro(d.planilha.link))}" target="_blank" rel="noopener noreferrer">abrir o documento original no Drive</a>` : '.'}</p></details>` : '')}</div>`;
 }
 function cvPrevia() {
   const r = S.rasc; const d = r.dados; S.pop = { t: 'cv-previa' };
@@ -305,6 +360,7 @@ function cvVarsHTML() {
   const cards = vs.map((n) => { const dt = cvDet(d, n);
     return `<div class="cv-var ${cvEhEmail(n) ? 'email' : ''} ${dt && dt.conferir ? 'conf' : ''}"><b>[${esc(n)}]</b><small>${esc(cvDescVar(n, d.modulo))}</small>${dt ? `<small class="cv-var-de">no documento: ${dt.originais.map((x) => '[' + esc(x) + ']').join(' ')}${dt.vezes > 1 ? ` · ${dt.vezes}×` : ''}</small>
       <span class="cv-var-st">${dt.conferir ? `<span class="cv-st conf">⚠ conferir · ${esc(dt.conferir)}</span>` : ''}<span class="cv-st pend">⏳ vínculo pendente · tabelas do Diego</span></span>` : ''}</div>`; }).join('')
+    + cvCalculadas(d).map(([n, b]) => `<div class="cv-var calc"><b>[${esc(n)}]</b><small>calculada automaticamente a partir de [${esc(b)}] · não precisa preencher</small></div>`).join('')
     + faltas.map((p) => `<div class="cv-var falta"><b>[${esc(p.sugestao)}]</b><small>falta · e-mail de ${esc(p.parte)} · obrigatório para o D4Sign</small><button class="g-bt" data-act="cv-var-add" data-cod="${cod}" data-nome="${esc(p.sugestao)}">+ Incluir</button></div>`).join('');
   return cvPagina('s-vars', '🔤', 'VARIÁVEIS DO CONTRATO', 'Escolha módulo, título e número · aparecem todas as variáveis necessárias',
     `${cvSeletor(cod)}
@@ -368,7 +424,9 @@ function cvExemplo(n) {
   return 'exemplo';
 }
 function cvPreenchido(texto, valores) {
-  return esc(texto || '').replace(/\[([^\[\]\n]{1,40})\]/g, (m, n) => { const k = n.trim(); return k in valores ? `<mark class="cv-v cheio" title="[${esc(k)}]">${esc(valores[k] || '—')}</mark>` : m; });
+  return esc(texto || '').replace(/\[([^\[\]\n]{1,40})\]/g, (m, n) => { const k = n.trim();
+    const b = cvBaseCalculada(k, Object.keys(valores)); if (b) { const e = cvExtensoReais(valores[b]); return `<mark class="cv-v cheio cv-calc" title="[${esc(k)}] · calculado de [${esc(b)}]">${esc(e || 'informe o valor em números')}</mark>`; }
+    return k in valores ? `<mark class="cv-v cheio" title="[${esc(k)}]">${esc(valores[k] || '—')}</mark>` : m; });
 }
 function cvTeste(cod) {
   const d = dadosAtuais(ctrPorCod(cod)); const vs = cvVarsDe(d); const valores = {}; vs.forEach((n) => { valores[n] = cvExemplo(n); });

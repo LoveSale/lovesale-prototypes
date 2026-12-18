@@ -113,6 +113,8 @@ mark.cv-v.email{background:#FFE08A;outline:1px solid #E0A800}
 .cv-st.conf{background:#FEE2E2;color:#991B1B}
 mark.cv-v.conf{background:#FEE2E2;outline:1px solid #F87171}
 mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
+/* variável calculada ([X POR EXTENSO] a partir de [X]) */
+.cv-var.calc{border:1px dashed #94A3B8;background:#F8FAFC}mark.cv-v.cheio.cv-calc{background:#E0F2FE;outline:1px dashed #7DD3FC}
 .cv-imp-l{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 #modal.cv-pop-larga .cv-caixa{width:min(1080px,calc(100vw - 24px))}
 .cv-teste{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:12px;align-items:start}
