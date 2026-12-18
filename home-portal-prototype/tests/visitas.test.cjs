@@ -171,8 +171,8 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   const cadastro = abrir('pedido');
   assert.match(cadastro, /class="ficha"/);
   assert.doesNotMatch(cadastro, /class="duo"/);
-  assert.match(cadastro, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PEDIDO');
-  assert.match(cadastro, /data-act="fluxo-voltar"/, 'Voltar usa a página anterior');
+  assert.doesNotMatch(cadastro, /Cadastro padrão de pedido de visita/, 'sem texto redundante no formulário');
+  assert.doesNotMatch(cadastro, /◀ VOLTAR|data-act="fluxo-voltar"/, 'sem Voltar dentro do formulário: só o do topo');
   assert.match(cadastro, /rodape tut-bts/, 'botões centralizados com classe do kit');
   assert.doesNotMatch(cadastro, /class="aviso"/, 'sem faixa de aviso fora do padrão');
   const arquivos = [];
@@ -200,7 +200,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.doesNotMatch(colunaAcoes, /gb-mais|data-act="g-mais"/, 'sem botão Mais: as ações ficam visíveis');
   assert.match(c02, /STATUS DA VISITA/);
   assert.equal((c02.match(/class="aviso"/g) || []).length, 1, 'único aviso é o STATUS DA VISITA do PDF');
-  assert.match(c02, /◀ VOLTAR/, 'Voltar ao lado de ENVIAR PARA COMPRADOR');
+  assert.doesNotMatch(c02, /◀ VOLTAR|data-act="fluxo-voltar"/, 'sem Voltar dentro da tela: só o do topo');
   assert.doesNotMatch(c02, /<div class="card"><button/, 'botões sem cartão vazio por baixo');
   // A descrição que estava no <small> agora é o texto do balão editável.
   const baloes = fs.readFileSync(path.resolve(DIR, '../../../lib/baloes-textos.js'), 'utf8');

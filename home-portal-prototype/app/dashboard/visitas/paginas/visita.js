@@ -88,7 +88,6 @@
               </div>
             </div>
             ${podeEditar ? `<div class="rodape tut-bts">
-              <button type="button" class="btn contorno" data-act="fluxo-voltar">◀ VOLTAR</button>
               <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}">📨 ENVIAR PARA COMPRADOR</button>
             </div>` : ""}
           </div>
