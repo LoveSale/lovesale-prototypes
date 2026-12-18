@@ -10,10 +10,13 @@
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
 
   // Os botões vêm do catálogo único (botoes.js), usado também pela C02.
+  // HTML direto: só "Abrir" é azul (prim); os demais ficam brancos, sem o
+  // marcador azul-claro de clique que o ADM aplica via gradeCliques.
   const acoesDe = (r, perfil) =>
-    window.BotoesVisitas.pedidos(perfil, r).map((a, i) => ADM.gbGrade({
-      ico: a.ico, txt: a.nome, act: a.act, id: r.id, prim: i === 0
-    })).join("");
+    window.BotoesVisitas.pedidos(perfil, r).map((a, i) =>
+      `<button type="button" class="gb${i === 0 ? " prim" : ""}" data-act="${esc(a.act)}" data-id="${esc(r.id)}" data-balao="${esc(a.balao)}">` +
+      `<span aria-hidden="true">${a.ico}</span>${esc(a.nome)}</button>`
+    ).join("");
 
   P.pedidos = function pedidos() {
     const comum = window.AppVisitas.comum;
