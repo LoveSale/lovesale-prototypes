@@ -42,9 +42,9 @@
       <small>Links</small>
     </button></div>`;
 
-  // Roteiro público. Alias antigos continuam funcionando para não quebrar links.
+  // Roteiro público. O C01 é o formulário da raiz (sem hash): não há rota #/pedido.
   const idDe = rota => {
-    if (rota === "" || rota === "pedido") return "pedido";
+    if (rota === "") return "pedido";
     if (rota === "pedidos" || rota === "corretor") return "pedidos";
     if (rota === "mensagens") return "mensagens";
     // Alias antigo: #/detalhes/V-... abre a mesma tela de visitação (#/visita).
@@ -95,6 +95,14 @@
       return this._tela || { id: "pedido", nome: NOMES.pedido };
     }
   };
+
+  // #/pedido não é uma tela: o C01 é o formulário da raiz. Links antigos
+  // com esse hash voltam para a raiz, sem apresentação própria.
+  const redirecionarPedido = () => {
+    if (LS.rota() === "pedido") history.replaceState(null, "", location.pathname + location.search);
+  };
+  redirecionarPedido();
+  window.addEventListener("hashchange", redirecionarPedido);
 
   window.AppVisitas = AppVisitas;
   LS.app = AppVisitas;
