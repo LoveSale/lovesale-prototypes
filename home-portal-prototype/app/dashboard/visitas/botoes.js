@@ -45,7 +45,8 @@
       if (r.status === 3) botoes.push(ACAO.finalizar, ACAO.cancelar);
       // Relatório liberado após a confirmação do proprietário (03/04), nunca em cancelada.
       if (r.status === 3 || r.status === 4) botoes.push(ACAO.resultado);
-      EXTRAS_CORRETOR.forEach(k => botoes.push(ACAO[k]));
+      // Enviar Maps ou análise de crédito só faz sentido antes do encerramento.
+      if (r.status <= 3) EXTRAS_CORRETOR.forEach(k => botoes.push(ACAO[k]));
       return botoes;
     }
     if (perfil === "proprietario") {
