@@ -71,7 +71,7 @@
     .sort((a, b) => Math.abs(a.preco - IMOVEL.preco) - Math.abs(b.preco - IMOVEL.preco))
     .map(i => i.codigo + " · R$ " + i.preco.toLocaleString("pt-BR"));
 
-  // Mensagens do padrão (V01 a V15). Variáveis entre [colchetes] são trocadas pelo dado real.
+  // Mensagens do padrão (V01 a V13.. Variáveis entre [colchetes] são trocadas pelo dado real.
   const MENSAGENS = {
     V01: { titulo: "PEDIDO DE VISITA ENVIADO (na tela)", para: "Usuário que pediu a visita", texto: "Seu pedido para visita foi enviado ao seu corretor. Favor aguardar mensagem de confirmação.\nAtt. Equipe Love Sale." },
     V02: { titulo: "NOVO PEDIDO DE VISITA", para: "Corretor captador · Líder de vendas · ADM Love Sale", texto: "Você recebeu um novo pedido de visita.\nImóvel: [imovel] · Dia: [dia] · Hora: [hora]\nAbra o grid de visitas para operar." },
@@ -85,9 +85,7 @@
     V10: { titulo: "LEMBRETE DE VISITA · 2 HORAS E 30 MINUTOS ANTES", para: "ADM · Líder · Corretor · Comprador · Vendedor", texto: "Lembrete: a visita ao imóvel [imovel] é hoje às [hora].\nAtt. Equipe Love Sale." },
     V11: { titulo: "CANCELAMENTO DA VISITA (RECUSADO)", para: "Líder de vendas · Comprador · Proprietário", texto: "Cancelamento da visita.\nImóvel: [imovel]\nComprador: [comprador]\nMotivo do cancelamento: [motivo]" },
     V12: { titulo: "RELATÓRIO ENVIADO (na tela)", para: "Corretor (na tela) · Líder · Vendedor · ADM", texto: "Esse relatório será enviado para o líder de vendas, o vendedor e a ADM Rede Love Sale.\nAtt. Equipe Love Sale." },
-    V13: { titulo: "IMÓVEIS SIMILARES", para: "Comprador", texto: "Separamos imóveis parecidos com o que você visitou: mesmo número de quartos, na mesma cidade e com preço próximo.\n[lista]\nCorretor: [corretor]" },
-    V14: { titulo: "QUERO PROPOSTA", para: "Líder · ADM · Corretor · Comprador", texto: "O comprador [comprador] quer fazer proposta no imóvel [imovel] depois da visita.\nO fluxo segue para o MÓDULO DE PROPOSTA.\n[ ABRIR NO GRID ] [ IR PARA PROPOSTA ]" },
-    V15: { titulo: "TEMOS COMPRADOR QUALIFICADO", para: "Área de trabalho de todos os corretores", texto: "Temos nosso corretor parceiro Love com comprador ANALISADO:\nCidade: [cidade]\nBairros: [bairros]\nValor máximo: [valor]\nTipo de imóvel: [tipo]\nQuantidade de dormitórios: [dormitórios]\nTipo de compra: [compra]\n[ Sim, tenho imóvel compatível na rede Love · vou enviar ]\n[ Sim, tenho imóvel compatível e irei cadastrar urgente na rede ]\n[ Não tenho esse tipo de imóvel ]" }
+    V13: { titulo: "IMÓVEIS SIMILARES", para: "Comprador", texto: "Separamos imóveis parecidos com o que você visitou: mesmo número de quartos, na mesma cidade e com preço próximo.\n[lista]\nCorretor: [corretor]" }
   };
   const mensagem = (codigo, dados = {}) => {
     const m = MENSAGENS[codigo];
@@ -115,22 +113,6 @@
       })
       .join("");
 
-  // Botões da tela de visitação do corretor (fluxo v9), na ordem do padrão.
-  // `resumo` é o texto curto que fica DENTRO do botão, sob o rótulo.
-  // `descricao` é a coluna "AO CLICAR" da tabela — referência do programador.
-  const BOTOES_CORRETOR = [
-    { n: 1, icone: "✅", nome: "CONFIRMAR", acao: "confirmar", resumo: "dia e hora da visita", descricao: "Confirma o dia e a hora da visita." },
-    { n: 3, icone: "💳", nome: "ANÁLISE DE CRÉDITO", acao: "credito", resumo: "envia o link ao comprador", descricao: "Envia o link da análise rápida de crédito." },
-    { n: 4, icone: "📍", nome: "MAPS AO COMPRADOR", acao: "maps", resumo: "envia a localização", descricao: "Envia a localização do imóvel." },
-    { n: 5, icone: "💬", nome: "QUERO FALAR", acao: "falar", resumo: "WhatsApp do corretor ou do proprietário", descricao: "WhatsApp do corretor ou do proprietário." },
-    { n: 6, icone: "✔️", nome: "CONFIRMADO", acao: "confirmado", resumo: "mensagem de visita confirmada", descricao: "Confirma a visita a todos." },
-    { n: 7, icone: "🚫", nome: "RECUSADO", acao: "recusado", resumo: "cancelar · motivo da recusa", descricao: "Cancela a visita com motivo." },
-    { n: 8, icone: "📋", nome: "CADASTRO COMPLETO", acao: "cadastro", resumo: "abre o cadastro do imóvel", descricao: "Abre o cadastro completo do imóvel." },
-    { n: 9, icone: "🔑", nome: "CHAVES", acao: "chaves", resumo: "abre o módulo chaves do imóvel", descricao: "Abre o módulo chaves do imóvel." },
-    { n: 10, icone: "📝", nome: "RESULTADO CORRETOR", acao: "resultado", resumo: "relatório depois da visita", descricao: "Relatório depois da visita." },
-    { n: 11, icone: "🏘️", nome: "IMÓVEIS SIMILARES", acao: "similares", resumo: "mesmos quartos · cidade · ±20%", descricao: "Busca imóveis com mesmos quartos, cidade e ±20% de preço." }
-  ];
-
   // Grids do módulo (seção 7 do script).
   const GRIDS = {
     P2: { nome: "PEDIDOS DE VISITA", para: "Corretor captador · Líder de vendas · ADM Love Sale" },
@@ -147,13 +129,6 @@
     "10-P": { nome: "QUERO PROPOSTA", para: "Zap de Líder · ADM · Corretor · Comprador → MÓDULO DE PROPOSTA" },
     "11-Q": { nome: "COMPRADOR QUALIFICADO", para: "Corretor que enviou · Líder · ADM" }
   };
-
-  const TERMOS = [
-    { n: 1, nome: "USO E CONSENTIMENTO DE DADOS (LGPD)", onde: "No login", texto: "Li e aceito o uso dos meus dados para atendimento pela Rede Love Sale." },
-    { n: 2, nome: "AGENDAMENTO DE VISITA", onde: "Ao final do cadastro C01", texto: "Autorizo o envio dos meus dados ao corretor e ao proprietário para agendar a visita." },
-    { n: 3, nome: "AUTORIZAÇÃO DE VISITAS PELO PROPRIETÁRIO", onde: "Mensagem V06", texto: "Autorizo visitas ao meu imóvel acompanhadas por corretor da Rede Love Sale." },
-    { n: 4, nome: "VISITA ACOMPANHADA (intermediação da rede)", onde: "Mensagem V09", texto: "Reconheço que conheci este imóvel pela Rede Love Sale e que a negociação será feita por ela." }
-  ];
 
   // Atalhos de teste exibidos no botão "Links" ao lado do Botão de Testes.
   // Caminhos relativos à raiz do portal; a tela monta a URL com LS.raiz.
@@ -222,6 +197,6 @@
 
   window.FluxoDados = {
     esc, fmtData, fmtHora, preencher, html, STATUS, status, IMOVEL, IMOVEIS_REDE, similares, MENSAGENS, mensagem,
-    BOTOES_CORRETOR, GRIDS, TERMOS, LINKS, SEED
+    GRIDS, LINKS, SEED
   };
 })();

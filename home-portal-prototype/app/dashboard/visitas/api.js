@@ -1,6 +1,6 @@
 /* Love Sale · Módulo de Visita ao Imóvel · regras e dados (padrão lib/api/<modulo>.js).
    Toda mudança de status passa por API.acoes e grava histórico (quem, quando, de qual para qual).
-   Mensagens V01 a V15 ficam em mensagens_padrao via LS.criarApi (B.registrarMensagem). */
+   Mensagens V01 a V13.ficam em mensagens_padrao via LS.criarApi (B.registrarMensagem). */
 (() => {
   "use strict";
 
@@ -211,16 +211,7 @@
 
     similares(id) {
       registrar("V13", id);
-      registrar("V15", id);
-      return { ok: true, aviso: "Grid 11 e 11-Q · Similares ao comprador e comprador qualificado aos corretores." };
-    },
-
-    // Botões 22/23/24 da mensagem V15 → respostas do grid 11-Q.
-    qualificado(id, resposta) {
-      if (!achar(id)) return { erro: "Visita não encontrada." };
-      registrarHistorico(id, "Corretor da rede", "Grid 11-Q · V15 · " + resposta);
-      registrar("V15", id, { texto: "Resposta de corretor da rede: " + resposta + " · Visita " + id });
-      return { ok: true, aviso: "Resposta registrada no grid 11-Q." };
+      return { ok: true, aviso: "Imóveis similares enviados ao comprador." };
     }
   };
 

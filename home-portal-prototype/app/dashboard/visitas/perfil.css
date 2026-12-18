@@ -32,3 +32,13 @@ body {
 .fc-comparacao.visitas-colunas.somente-leitura {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* O kit definiu --ls-acoes-max em 560/400/340px (robertof-s, 17/12). Aqui a
+   grade tem menos botões, então a coluna de ações pode ser menor: o nome do
+   comprador volta a caber em uma linha e a barra horizontal desaparece. */
+.visitas-grid {
+  --ls-acoes-max: 280px;
+}
+.visitas-grid .gpad {
+  overflow-x: hidden;
+}

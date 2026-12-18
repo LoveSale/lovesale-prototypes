@@ -275,38 +275,26 @@ test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
   assert.match(abrir('corretor', 'adm'), /data-act="fluxo-abrir-visita"/, 'ADM acompanha o grid com acesso de leitura');
 });
 
-test('repositório: limpeza manual (sem expiração automática) recria o SEED', t => {
+test('repositório: uma única operação restaura tudo (resetar)', t => {
   const { w } = modulo(t);
   const R = w.RepoPedidos;
-  const k = R.CHAVE_ACESSO;
   assert.equal(typeof R.resetar, 'function', 'resetar disponível no console');
-  // Marca antiga: a rotina manual apaga e gravar SEED + marca nova juntos.
-  w.localStorage.setItem(k, String(Date.now() - R.VALIDADE_MS - 1000));
-  assert.equal(R.expirarSeAntigo(), true);
-  assert.equal(R.listar().length, w.FluxoDados.SEED.length, 'SEED recarregado');
-  assert.ok(Date.now() - Number(w.localStorage.getItem(k)) < 5000, 'marca nova gravada');
-  // Marca recente: não apaga nada.
-  const id = R.listar()[0].id;
-  assert.equal(R.expirarSeAntigo(), false);
-  assert.ok(R.listar().some(r => r.id === id), 'pedidos preservados');
-});
-
-test('repositório: criar, salvar e restaurar pedidos no localStorage', t => {
-  const { w } = modulo(t);
-  const R = w.RepoPedidos;
+  assert.equal(R.reiniciar, undefined, 'sem operações parciais');
+  assert.equal(R.recarregarSeed, undefined);
+  assert.equal(R.expirarSeAntigo, undefined);
+  assert.equal(R.restaurar, undefined);
   const antes = R.listar().length;
-  const dados = { dia: '30/12/2026', hora: '10:00', pessoas: '2', motivo: 'Ver para comprar', credito: 'Estou comprando à vista' };
+  const dados = { dia: '30/12/2026', hora: ['10:00'], pessoas: '2', motivo: 'Para comprar', credito: 'Estou comprando à vista' };
   const criado = R.criar(dados);
   assert.equal(criado.erro, undefined);
   assert.equal(R.listar().length, antes + 1);
   const id = criado.id;
-  assert.equal(R.achar(id).status, 1);
-  assert.ok(w.localStorage.getItem(R.CHAVE), 'pedidos gravados no localStorage');
   R.salvar(id, r => { r.status = 2; });
   assert.equal(R.achar(id).status, 2);
-  const novos = R.restaurar();
-  assert.equal(novos.length, antes, 'restaurar volta aos exemplos');
-  assert.equal(R.achar(id), undefined);
+  const novos = R.resetar();
+  assert.equal(novos.length, w.FluxoDados.SEED.length, 'resetar volta aos exemplos');
+  assert.equal(R.achar(id), undefined, 'pedido criado foi apagado');
+  assert.deepEqual(Object.keys(w.localStorage).filter(k => k.startsWith(R.NS)), [R.CHAVE], 'só a chave de cadastros resta');
 });
 
 test('após CONFIRMAR, o captador abre a V06 como proprietário; SIM autoriza e avisa o comprador', t => {

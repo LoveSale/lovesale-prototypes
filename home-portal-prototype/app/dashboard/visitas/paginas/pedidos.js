@@ -41,9 +41,6 @@
       gpadT: perfil === "comprador" ? "MEUS PEDIDOS · " + comprador : "PEDIDOS DE VISITA · " + FD.GRIDS.P2.para,
       colunas: ["Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Status", "Ações"],
       linhas
-    })}${perfil === "comprador" ? `<div class="card"><div class="sec-t">PRECISANDO CONVERSAR?</div>
-      <p class="mp">Fale com o corretor captador ou com o proprietário sobre sua visita.</p>
-      <div class="rodape tut-bts"><button type="button" class="btn contorno" data-act="fluxo-modal-falar" data-id="${esc(pedidos[0]?.id || "")}">💬 QUERO FALAR</button></div>
-    </div>` : ""}</main>`;
+    })}</main>`;
   };
 })();

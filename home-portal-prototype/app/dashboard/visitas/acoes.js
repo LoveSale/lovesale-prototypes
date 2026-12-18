@@ -18,7 +18,7 @@
   const semPermissao = () => LS.toast("Somente o corretor captador opera a visita (Regra 1).");
 
   // Avisos de ação também usam a mensagem padrão do kit (carta .lsm-carta),
-  // com o mesmo desenho das mensagens V01 a V15.
+  // com o mesmo desenho das mensagens V01 a V13.
   const NOTIFICACAO = {
     confirmar: { titulo: "PEDIDO DE VISITA ENVIADO AO PROPRIETÁRIO", texto: "Pedido de visita enviado ao proprietário. Aguarde a confirmação da visitação.", codigo: "V06" },
     sim: { titulo: "VISITA CONFIRMADA", texto: "O proprietário confirmou a visita. V08 enviada ao corretor e ao comprador; V09 a todos.", codigo: "V09" },
@@ -159,14 +159,6 @@
   ["credito", "finalizar"].forEach(nome =>
     LS.acao("fluxo-" + nome, el => executar(nome, el.dataset.id)));
 
-  ["enviar", "cadastrar", "nao"].forEach(tipo => {
-    LS.acao("fluxo-v15-" + tipo, el => {
-      const ret = API.acoes.qualificado(el.dataset.id, tipo);
-      if (ret.erro) return LS.toast(ret.erro);
-      LS.toast(ret.aviso);
-    });
-  });
-
   LS.acao("fluxo-enviar-comprador", el => {
     if (!podeOperar()) return semPermissao();
     const ret = API.acoes.salvarCampos(el.dataset.id, A.formStateVisita);
@@ -199,7 +191,7 @@
     const ret = window.RepoPedidos.criar(A.formState);
     if (ret.erro) return LS.toast(ret.erro);
     A.visitaAtual = ret.id;
-    // Mensagem padrão do kit (carta .lsm-carta), igual às demais V01–V15.
+    // Mensagem padrão do kit (carta .lsm-carta), igual às demais V01–V13.
     A.mostrarMensagem("V01", ret.id, () => LS.ir("visita/" + ret.id));
   });
 

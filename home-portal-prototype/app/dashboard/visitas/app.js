@@ -58,7 +58,7 @@
     pedidos: "Grid P2 · Pedidos de visita",
     visita: "C02 · Tela de visitação",
     recusa: "C05 · Recusa do proprietário",
-    mensagens: "Mensagens V01 a V15"
+    mensagens: "Mensagens V01 a V13"
   };
 
   function visaoDoPerfil(id, perfil) {

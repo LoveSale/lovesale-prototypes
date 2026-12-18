@@ -44,20 +44,12 @@
       };
       const m = FD.mensagem(codigo, dados);
       if (!m) return;
-      const acoesV15 = codigo === "V15" && id ? {
-        "Sim, tenho imóvel compatível na rede Love · vou enviar": { act: "fluxo-v15-enviar", id },
-        "Sim, tenho imóvel compatível e irei cadastrar urgente na rede": { act: "fluxo-v15-cadastrar", id },
-        "Não tenho esse tipo de imóvel": { act: "fluxo-v15-nao", id }
-      } : {};
       // Mensagem padrão do kit: carta .lsm-carta, com título, traço, CTA,
       // assinatura e rodapé. O texto V já traz as variáveis preenchidas.
       LS.mensagem({
         titulo: "✅ " + m.titulo.replace(" (na tela)", ""),
         texto: m.texto,
         codigo,
-        acoesHTML: Object.entries(acoesV15).map(([rotulo, a]) =>
-          `<button type="button" class="btn contorno" data-act="${LS.esc(a.act)}" data-id="${LS.esc(a.id)}">${LS.esc(rotulo)}</button>`
-        ).join(""),
         depois
       });
     }
