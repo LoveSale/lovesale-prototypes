@@ -84,6 +84,46 @@ test('Área de trabalho: sem conta de cadastro, o título fica como antes', () =
   assert.equal(w.document.querySelector('.topo .um'), null);
 });
 
+test('Área de trabalho: Captação de imóveis só aparece para corretores e líderes', () => {
+  const conta = (ns, email) => ({
+    [ns + ':contas']: { [email]: { h: 'x', erros: 0 } },
+    [ns + ':sessao']: { email }
+  });
+  const captacao = w => w.document.querySelector('[data-area-captacao]');
+  const visivel = w => captacao(w).hidden === false;
+
+  assert.equal(visivel(pagina('app/area-trabalho/index.html', conta('ls-corretores-v1', 'corretor.exemplo@example.invalid')).w), true);
+  assert.equal(visivel(pagina('app/area-trabalho/index.html', conta('ls-lideres-v1', 'lider.exemplo@example.invalid')).w), true);
+  assert.equal(visivel(pagina('app/area-trabalho/index.html', advogada).w), false);
+  assert.equal(visivel(pagina('app/area-trabalho/index.html', conta('ls-fotografos-v1', 'foto.exemplo@example.invalid')).w), false);
+  assert.equal(visivel(pagina('app/area-trabalho/index.html').w), false);
+
+  // Entrar ou sair em outra aba atualiza a seção sem depender de recarregar.
+  const { w } = pagina('app/area-trabalho/index.html');
+  assert.equal(captacao(w).hidden, true);
+  Object.entries(conta('ls-corretores-v1', 'outro.exemplo@example.invalid')).forEach(([chave, valor]) =>
+    w.localStorage.setItem(chave, JSON.stringify(valor)));
+  w.dispatchEvent(new w.StorageEvent('storage', { key: 'ls-corretores-v1:sessao' }));
+  assert.equal(captacao(w).hidden, false);
+  w.localStorage.removeItem('ls-corretores-v1:sessao');
+  w.dispatchEvent(new w.StorageEvent('storage', { key: null }));
+  assert.equal(captacao(w).hidden, true);
+});
+
+test('Área de trabalho: sem as seções Administradoras de imóveis e Setores', () => {
+  const { w, erros } = pagina('app/area-trabalho/index.html', advogada);
+  const doc = w.document;
+  assert.equal(doc.getElementById('area-administradoras'), null);
+  assert.equal(doc.getElementById('area-setores'), null);
+  const texto = doc.body.textContent;
+  assert.ok(!texto.includes('Administradoras de imóveis'));
+  assert.ok(!texto.includes('Setores'));
+  assert.ok(!texto.includes('Rotina e setores'));
+  assert.ok(texto.includes('Minha rotina'));
+  assert.ok(texto.includes('Captação de imóveis'));
+  assert.deepEqual(erros, []);
+});
+
 test('modo protótipo: CPF, CNPJ e telefone aceitam quaisquer dígitos na quantidade oficial', () => {
   const { w } = pagina('app/area-trabalho/index.html');
   const v = w.LS.valido;

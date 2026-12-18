@@ -212,6 +212,11 @@
   font-weight: var(--ls-peso-titulo);
   line-height: 1.6;
 }
+/* Protocolo do cadastro: embaixo da logo, centralizado (Roberto, 17/12/2026). */
+.lsm-carta-destaque.lsm-carta-protocolo {
+  margin: -8px 0 22px;
+  text-align: center;
+}
 .lsm-carta-btn {
   display: block;
   width: 100%;

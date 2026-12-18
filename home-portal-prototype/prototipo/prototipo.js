@@ -14,10 +14,10 @@
     if (!app?.podeReiniciar?.()) return '';
     return '<div class="pt-pilha">' +
       '<button type="button" class="pt-fab cad-util reiniciar" data-act="pt-reiniciar" title="Reiniciar cadastro e voltar ao convite">' +
-        ICO.reiniciar + '<small>Reiniciar<br>cadastro</small></button>' +
+        ICO.reiniciar + '<small>Reiniciar</small></button>' +
         '<button type="button" class="pt-fab cad-util preencher" data-act="pt-preencher"' +
         (app.podePreencher?.() ? '' : ' disabled') + ' title="Preencher a parte atual com dados fictícios">' +
-        ICO.preencher + '<small>Preencher<br>essa parte</small></button></div>';
+        ICO.preencher + '<small>Preencher</small></button></div>';
   }
 
   window.addEventListener('ls:render', () => {

@@ -11,15 +11,15 @@ window.LocatariosMensagens = (() => {
       quando: 'Quando o locatário cria o login pelo link do corretor ou das redes sociais (Cód. 1).',
       titulo: 'Seja muito bem-vindo(a) à Rede Love Sale!',
       texto: 'Faça seu pedido de imóvel de locação e iremos iniciar o envio dos melhores imóveis dentro do seu perfil.',
-      destaque: 'Complete agora o seu cadastro básico: são 3 etapas curtas e tudo fica salvo sozinho.'
+      destaque: 'Complete agora o seu cadastro: são 6 etapas e tudo fica salvo sozinho.'
     },
     'LS-0202': {
       para: PL,
       dest: 'Locatário',
       tag: 'CADASTRO',
       icone: '📩',
-      pagina: 'Cadastro · Etapa 3 · Garantia',
-      quando: 'Quando o locatário conclui as 3 etapas do cadastro básico (Cód. 2).',
+      pagina: 'Resumo do cadastro · ENVIAR CADASTRO',
+      quando: 'Quando o locatário envia o cadastro completo, com as 6 etapas (Cód. 2).',
       titulo: 'Recebemos o seu cadastro de locatário',
       texto: 'Olá, {primeiro}! Recebemos o seu cadastro de locatário.',
       destaque: 'Em breve você irá receber os imóveis que estão disponíveis em nosso app e também pelo seu e-mail.'
@@ -29,7 +29,7 @@ window.LocatariosMensagens = (() => {
       dest: 'ADM',
       tag: 'CADASTRO',
       icone: '🔔',
-      pagina: 'Cadastro · Etapa 3 · Garantia (aviso para a equipe)',
+      pagina: 'Resumo do cadastro · ENVIAR CADASTRO (aviso para a equipe)',
       quando: 'Quando entra uma linha nova no grid Novos locatários (Cód. 3).',
       titulo: 'Novo locatário: {nome}',
       texto: '{cod} · {cidade} · até {valor}.\nComprometimento da renda: {percentual} · garantia: {garantia}.',
@@ -40,8 +40,8 @@ window.LocatariosMensagens = (() => {
       dest: 'Locatário (e-mail)',
       tag: 'AVISOS',
       icone: '✉️',
-      pagina: 'E-mail · cadastro básico não concluído',
-      quando: 'Uma vez por dia, por 3 dias, para quem não concluiu o cadastro básico (Cód. 4). Cada opção muda o status.',
+      pagina: 'E-mail · cadastro não concluído',
+      quando: 'Uma vez por dia, por 3 dias, para quem não concluiu o cadastro (Cód. 4). Cada opção muda o status.',
       titulo: 'Vários imóveis de locação estão esperando por você!',
       texto: 'Favor nos informar:\n1 · QUERO COMPLETAR MEU PEDIDO DE IMÓVEL\n' +
         '2 · NÃO TENHO INTERESSE EM LOCAR NO MOMENTO\n3 · QUERO RECEBER, SEM COMPROMISSO, OS NOVOS IMÓVEIS DE LOCAÇÃO DA MINHA CIDADE',
@@ -130,7 +130,7 @@ window.LocatariosMensagens = (() => {
       tag: 'CADASTRO',
       icone: '➡️',
       pagina: 'ADM · Grid 2 (botão "Aprovar")',
-      quando: 'Logo depois da aprovação, para o locatário completar os cadastros 4 a 6 (Cód. 12).',
+      quando: 'Só para cadastros antigos enviados com o básico: logo depois da aprovação, para completar os cadastros 4 a 6 (Cód. 12).',
       titulo: 'Continue o seu cadastro',
       texto: 'Para seguir com a locação, o seu corretor espera que você complete os demais cadastros.',
       destaque: 'QUERO CONTINUAR MEU CADASTRO AGORA: botão Meu cadastro.'

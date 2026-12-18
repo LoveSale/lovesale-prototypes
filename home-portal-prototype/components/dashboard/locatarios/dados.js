@@ -176,12 +176,12 @@ window.LocatariosDados = (() => {
   const MOTIVOS_OBJETIVOS = MOTIVOS_RECUSA.slice(0, 3);
   // Explicação do status mostrada à ADM ao clicar no selo.
   const STATUS_ADM = {
-    [ST.NOVO]: 'O cadastro básico foi recebido. Envie a consulta SPC para a fila.',
+    [ST.NOVO]: 'O cadastro foi recebido. Envie a consulta SPC para a fila.',
     [ST.VERIF]: 'A consulta SPC e a análise de renda estão em andamento.',
-    [ST.OK]: 'SPC e renda foram respondidos. A ADM pode decidir sobre o cadastro básico.',
+    [ST.OK]: 'SPC e renda foram respondidos. A ADM pode decidir sobre o cadastro.',
     [ST.FALTA]: 'Aguarde o locatário corrigir e reenviar o cadastro.',
     [ST.REC]: 'A ADM recusou ou inativou este cadastro. Ele pode ser reaberto pela ficha.',
-    [ST.AGU]: 'O cadastro básico foi aprovado. Escolha o corretor que fará o atendimento.',
+    [ST.AGU]: 'O cadastro foi aprovado. Escolha o corretor que fará o atendimento.',
     [ST.APROV]: 'O locatário está completando o perfil.',
     [ST.COMPLETO]: 'O perfil está completo. Confira a garantia antes de aprovar.',
     [ST.LOC]: 'O locatário está aprovado para escolher um imóvel dentro da validade.',

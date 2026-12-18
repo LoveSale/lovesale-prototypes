@@ -463,6 +463,8 @@
       ];
     }
     const r = meu();
+    if (r && rota === 'ver-cadastro')
+      return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d, false) })), 'area')];
     if (r && r.status !== 'promocao' && rota === 'mensagens') {
       const itens = mensagens(r);
       if (itens.some(m => !m.lida)) marcarLidas(r);

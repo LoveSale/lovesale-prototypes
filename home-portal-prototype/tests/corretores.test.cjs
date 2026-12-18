@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
-const { autenticarAdm } = require('./sessao-fixture.cjs');
+const { autenticarAdm, simularEntrada } = require('./sessao-fixture.cjs');
 const raiz = path.resolve(__dirname, '..'),
   erros = [];
 const tick = (ms = 25) => new Promise(resolve => setTimeout(resolve, ms));
@@ -21,6 +21,7 @@ function pagina(rel, armazenado = null, busca = '') {
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
   // copia o localStorage de outra página antes dos scripts (as páginas reais compartilham a origem)
   if (armazenado) for (const [k, v] of Object.entries(armazenado)) dom.window.localStorage.setItem(k, v);
+  simularEntrada(dom.window, rel);
   for (const s of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) dom.window.eval(fs.readFileSync(path.resolve(path.dirname(file), s[1]), 'utf8'));
   return dom;
 }
@@ -84,7 +85,7 @@ async function main() {
   assert.match(id, /^CRT-\d{4}$/);
   assert.equal(reg().status, 'convidado');
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-01'));
-  assert.ok(w.document.querySelector('.passo.bloq'), 'Meu Perfil travado até a aprovação');
+  assert.equal(w.document.querySelector('.passo.bloq'), null, 'cadastro completo de uma vez: nenhuma etapa travada (17/12/2026)');
   click(w, 'avancar');
   assert.ok(w.document.querySelector('.erro-geral'), 'básico vazio não avança');
   w.LS.app.preencher();
@@ -108,17 +109,45 @@ async function main() {
   assert.equal(w.document.querySelectorAll('.campo.trav .ast').length, 0);
   click(w, 'avancar');
   await tick();
-  assert.match(w.location.hash, /resumo-basico/);
-  click(w, 'cr-enviar-basico');
+  // Padrão de 17/12/2026: segue direto para as etapas 2 a 9, com os avisos CR-19 a CR-25, antes de enviar.
+  assert.match(w.location.hash, /cadastro\/profissional/);
+  assert.equal(reg().status, 'convidado', 'nada é enviado antes das 9 etapas');
+  const vistos = [];
+  for (let passo = 0; passo < 40 && !/resumo-cadastro/.test(w.location.hash); passo++) {
+    const aviso = w.document.querySelector('.lsm-cod b');
+    if (aviso) {
+      vistos.push(aviso.textContent);
+      click(w, 'lsm-fechar');
+      await tick();
+      continue;
+    }
+    if (/conhecimentos/.test(w.location.hash)) {
+      const ch = v => w.document.querySelector('[data-act="chip"][data-f="especialidades"][data-v="' + v + '"]').click();
+      ['Residencial', 'Comercial', 'Rural', 'Industrial'].forEach(ch);
+      assert.equal(rasc().especialidades.length, 3, 'a 4ª especialidade é bloqueada');
+    }
+    if (/bancarios/.test(w.location.hash)) assert.equal(rasc().cpf_cnpj_titular, rasc().cpf, 'Bancários com o CPF do corretor');
+    w.LS.app.preencher();
+    click(w, 'avancar');
+    await tick();
+  }
+  ['CR-19', 'CR-21', 'CR-22', 'CR-23', 'CR-24', 'CR-25'].forEach(c => assert.ok(vistos.includes(c), 'aviso ' + c));
+  assert.match(w.location.hash, /resumo-cadastro/);
+  assert.equal(w.document.querySelectorAll('.rs-bloco').length, 9, 'resumo com as 9 etapas');
+  click(w, 'cr-enviar-cadastro');
   await tick();
   assert.equal(w.location.hash, '#/area');
   assert.equal(reg().status, 'pendente');
+  assert.equal(reg().completo, true);
+  assert.equal(API.pct(reg().d), 100, 'perfil 100% já no envio');
+  assert.ok(reg().d.aceite_termos_rede && reg().aceiteRede?.versao, 'termos da rede aceitos no envio');
+  assert.match(w.document.querySelector('#app > .mensagem-cadastro').textContent, /Cadastro concluído/);
   assert.equal(API.st.ler('sessao', {}).reg, id, 'o mesmo registro do CONVIDADO');
   assert.ok(reg().autorizacao_spc_creci?.em);
   click(w, 'lsm-fechar');
   assert.ok(w.document.querySelector('.area-trabalho-pessoal .area-hero'));
   assert.match(w.document.querySelector('.statusbox').textContent, /NOVO CORRETOR – PENDENTE/);
-  assert.ok(w.document.querySelector('main [data-v="acompanhar"]'));
+  assert.ok(w.document.querySelector('main [data-v="ver-cadastro"]'));
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-02' && m.para === 'Corretor'));
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-02' && m.para === 'ADM interna'));
   assert.equal(A.enviarBasico(reg().d).ok, false, 'CPF/CRECI/e-mail não se repetem');
@@ -224,86 +253,29 @@ async function main() {
   assert.equal(A.liderDevolver('CRT-0025', 'LID-0002', 'Sem vaga no bairro.').ok, true);
   assert.equal(API.obter('CRT-0025').status, 'escolher_lider');
   assert.equal(API.ocupadas('LID-0002'), antesVagas);
-  // aceite do líder (Grid 5) → APROVADO – PERFIL INCOMPLETO (CR-09, CR-12, mural CR-11)
+  // aceite do líder (Grid 5) → cadastro completo vai direto para PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO (CR-09, mural CR-11 e CR-14)
   assert.equal(A.liderAceitar(id, 'LID-0002').ok, true);
-  assert.equal(reg().status, 'aprovado');
-  ['CR-09', 'CR-12'].forEach(c => assert.ok(API.mensagens().some(m => m.reg === id && m.cod === c && m.para === 'Corretor'), c));
+  assert.equal(reg().status, 'completo');
+  assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-09' && m.para === 'Corretor' && /conferir os seus documentos/.test(m.texto)));
+  assert.equal(API.mensagens().some(m => m.reg === id && m.cod === 'CR-12'), false, 'sem pedido para completar o perfil');
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-11' && m.para === 'Rede'));
-  // Rede Love Sale e sem líder: direto para o perfil
+  assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-14' && m.para === 'ADM interna'));
+  assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-14' && m.para === 'Líder' && m.lider === 'LID-0002'));
+  // Rede Love Sale e sem líder: direto para a conferência dos documentos
   assert.equal(A.aprovar('CRT-0024').ok, true);
   assert.equal(A.escolherLideranca('CRT-0024', { vinculo: 'SUBALTERNO_REDE' }).ok, true);
-  assert.equal(API.obter('CRT-0024').status, 'aprovado');
+  assert.equal(API.obter('CRT-0024').status, 'completo');
   assert.equal(API.nomeLider(API.obter('CRT-0024')), D.REDE.nome);
 
-  // ---------- 5. Meu Perfil: CR-09 › coração › escolha › Hub › 8.1 a 8.8 com avisos CR-19 a CR-25 ----------
-  w.LS.ir('perfil');
+  // ---------- 5. Primeira entrada depois da aprovação: CR-09 › coração › área (sem a escolha de completar o perfil) ----------
+  w.LS.ir('area');
   await tick(150); // a CR-09 abre 60 ms depois da tela
   click(w, 'lsm-fechar');
   click(w, 'cor-continuar');
-  click(w, 'esc-op', '[data-i="0"]');
   await tick();
-  assert.match(w.location.hash, /perfil/);
-  const cardsCadastro = [...w.document.querySelectorAll('.cf-etapas .rs-bloco')];
-  assert.equal(cardsCadastro.length, 9);
-  assert.equal(cardsCadastro[0].querySelector('button').textContent, 'Consultar');
-  assert.equal(cardsCadastro[8].querySelector('small').textContent, 'ETAPA 9 DE 9');
-  assert.doesNotMatch(w.document.querySelector('.passos-l').textContent, /8\.[1-8]/);
-  assert.match(w.document.body.textContent, /PENDENTE/);
-  assert.ok(w.document.querySelector('.um-btn'), 'menu da conta liberado depois da aprovação');
-  const itemCadastro = w.document.querySelector('.um-item[data-v="perfil"]');
-  assert.equal(itemCadastro.querySelector('.um-rot').textContent, 'Meu cadastro');
-  assert.equal(itemCadastro.querySelector('.um-dica').textContent, 'Termine seu cadastro para continuar.');
-  assert.ok(itemCadastro.classList.contains('tem'));
-  assert.equal(API.pct(reg().d), 0);
-  // 8.3 não trava o 8.4: salva com 1 documento só (card Incompleto, sem 100%)
-  const iDocs = D.etapas.findIndex(e => e.slug === 'documentos');
-  assert.equal(A.salvarEtapa(id, iDocs, { ...reg().d, doc_cpf_cnh: 'cnh.pdf', anexos: { doc_cpf_cnh: 'exemplo' } }).ok, true);
-  assert.equal(V.estadoCard(iDocs, reg().d, reg().salvos), 'incompleto');
-  click(w, 'cr-continuar');
-  await tick();
-  const tempoProfissao = w.document.querySelector('[data-f="tempo_profissao"]');
-  tempoProfissao.value = '6';
-  tempoProfissao.dispatchEvent(new w.Event('input', { bubbles: true }));
-  click(w, 'etapa', '[data-i="0"]');
-  await tick();
-  assert.match(w.location.hash, /cadastro\/basico/);
-  assert.match(w.document.querySelector('.passos-card .prog').textContent, /Etapa 1 de 9/);
-  assert.match(w.document.querySelector('.rs-bloco').textContent, new RegExp(reg().d.cpf.replace(/\./g, '\\.')));
-  assert.equal(w.document.querySelector('input[data-f="cpf"]'), null, 'Básico aprovado é somente para consulta');
-  click(w, 'cr-retomar-cadastro');
-  await tick();
-  assert.match(w.location.hash, /cadastro\/profissional/);
-  assert.equal(w.document.querySelector('[data-f="tempo_profissao"]').value, '6');
-  assert.match(w.document.querySelector('.passos-card .prog').textContent, /Etapa 2 de 9/);
-  const vistos = [];
-  for (let passo = 0; passo < 30 && !/resumo/.test(w.location.hash); passo++) {
-    const aviso = w.document.querySelector('.lsm-cod b');
-    if (aviso) {
-      vistos.push(aviso.textContent);
-      click(w, 'lsm-fechar');
-      await tick();
-      continue;
-    }
-    if (/conhecimentos/.test(w.location.hash)) {
-      const ch = v => w.document.querySelector('[data-act="chip"][data-f="especialidades"][data-v="' + v + '"]').click();
-      ['Residencial', 'Comercial', 'Rural', 'Industrial'].forEach(ch);
-      assert.equal(API.st.ler('rascunhos', {})[reg().d.email].d.especialidades.length, 3, 'a 4ª especialidade é bloqueada');
-    }
-    if (/bancarios/.test(w.location.hash)) assert.equal(API.st.ler('rascunhos', {})[reg().d.email].d.cpf_cnpj_titular, reg().d.cpf, '8.2 com o CPF do corretor');
-    w.LS.app.preencher();
-    click(w, 'cr-salvar-etapa');
-    await tick();
-  }
-  ['CR-19', 'CR-21', 'CR-22', 'CR-23', 'CR-24', 'CR-25', 'CR-17'].forEach(c => assert.ok(vistos.includes(c), 'aviso ' + c));
-  assert.equal(API.pct(reg().d), 100);
-  assert.ok(reg().d.aceite_termos_rede, '8.8 com aceite dos termos da rede');
-  assert.match(reg().hist.map(h => h[1]).join(' '), /Bancários salvo/);
-  click(w, 'cr-finalizar');
-  await tick();
-  assert.equal(reg().status, 'completo');
-  assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-26'));
-  assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-14' && m.para === 'ADM interna'));
-  assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-14' && m.para === 'Líder' && m.lider === 'LID-0002'));
+  assert.equal(w.document.querySelector('[data-act="esc-op"]'), null, 'sem a escolha do perfil');
+  assert.equal(w.location.hash, '#/area');
+  assert.ok(w.document.querySelector('.aviso-cadastro'), 'área com o aviso da conferência dos documentos');
   await fecharAvisos(w);
 
   // ---------- 6. Grid 7: documentos e "Aprovar início de trabalhos" (CR-18, RN-20) ----------
@@ -407,7 +379,7 @@ async function main() {
     assert.ok(tr.querySelector('.gb .ls-icone-zap'), 'Zap usa o ícone do kit, inclusive quando bloqueado');
   });
   const linha = cod => a.document.querySelector('[data-act="cr-abrir"][data-id="' + cod + '"]').closest('tr');
-  assert.match(linha('CRT-0021').cells[5].textContent, /Travado · corrigir básico/);
+  assert.match(linha('CRT-0021').cells[5].textContent, /Travado · corrigir cadastro/);
   click(a, 'cr-status', '[data-id="CRT-0021"]');
   assert.match(a.document.querySelector('#modal').textContent, /Armando \(ADM\)/);
   a.LS.fecharModal();

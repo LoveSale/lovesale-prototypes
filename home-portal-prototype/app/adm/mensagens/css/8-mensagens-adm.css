@@ -82,6 +82,8 @@ body{background:var(--fundo)}
 .h-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:14px}.h-txt>span{color:#3B4458}
 .h-mud em,.mud{font-style:normal;background:#FEF3C7;color:#7A4F00;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;margin-right:4px;display:inline-block}
 .h-txt details summary{cursor:pointer;color:var(--azul);font-weight:600;font-size:13px;margin-top:2px}.h-txt details .conteudo-lido{margin-top:8px}
+/* Histórico no celular (17/12/2026): selo e botões na 1ª linha; texto e cartão da versão em largura inteira abaixo (antes o cartão ficava com ~64 px) */
+@media (max-width:700px){.h-item{flex-wrap:wrap}.h-txt{order:3;flex-basis:100%}}
 .h-bts{display:flex;flex-direction:column;gap:8px}.h-bts .btn{height:40px;font-size:13px;white-space:nowrap}
 .h-ev{margin:0;padding-left:18px;line-height:1.9;font-size:13px;color:#3B4458}
 

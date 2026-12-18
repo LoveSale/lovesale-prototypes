@@ -251,6 +251,8 @@
               todos: true,
               span: 3,
               htmlOpcoes: {
+                // VER TERMO também nos termos de uso da rede (pedido do Roberto, 17/12/2026).
+                'Li e aceito os termos de uso da Rede Love Sale': LS.termos.rotulo('Li e aceito os termos de uso da Rede Love Sale', 'advogados', 'uso'),
                 ['Li e assino digitalmente o ' + TERMO + ' (sem vínculo empregatício)']: LS.termos.rotulo(
                   'Li e assino digitalmente o ' + TERMO + ' (sem vínculo empregatício)',
                   'advogados',
@@ -526,6 +528,17 @@
   const CNA_URL = 'https://cna.oab.org.br/';
   // Termos com "· VER TERMO" (16/12/2026): registrados no kit e catalogados no Controle de Termos.
   LS.termos.registrar('advogados', 'parceria', { titulo: TERMO, texto: TERMO_HTML });
+  LS.termos.registrar('advogados', 'uso', {
+    titulo: 'Termos de uso da Rede Love Sale',
+    texto: [
+      'TERMOS DE USO DA REDE LOVE SALE',
+      '1. O advogado parceiro usa o portal só para atender os clientes indicados pela rede e manter o seu perfil no Diretório Jurídico.',
+      '2. O acesso é pessoal: e-mail e senha não podem ser compartilhados.',
+      '3. As informações dos clientes e dos imóveis da rede são sigilosas e não podem ser usadas fora do atendimento.',
+      '4. A rede pode suspender o perfil em caso de uso indevido do portal ou de impedimento na OAB.',
+      'Texto fictício para demonstração da prévia.'
+    ].join('\n\n')
+  });
   LS.termos.registrar('advogados', 'lgpd', {
     titulo: 'Política de Privacidade (LGPD)',
     texto: [

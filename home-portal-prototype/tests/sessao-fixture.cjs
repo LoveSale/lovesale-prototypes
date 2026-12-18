@@ -24,4 +24,23 @@ function autenticarAdm(window) {
   window.localStorage.setItem(CHAVE, sessaoAdm());
 }
 
-module.exports = { autenticarAdm, sessaoAdm, CHAVE };
+// Uma conta por navegador (17/12/2026): quando o teste copia o localStorage de outra página antes dos scripts,
+// simula quem entrou por último. Na ADM, o gestor; numa página de cadastro com sessão, o usuário daquele cadastro.
+function simularEntrada(window, rel) {
+  const ls = window.localStorage;
+  ls.removeItem('ls-conta-ativa-v1');
+  const sessoes = [];
+  for (let i = 0; i < ls.length; i++) {
+    const k = ls.key(i);
+    if (!/:sessao$/.test(k)) continue;
+    try {
+      if (JSON.parse(ls.getItem(k))?.email) sessoes.push(k);
+    } catch (e) {
+      /* sessão ilegível: ignora */
+    }
+  }
+  if (String(rel).startsWith('dashboard-adm')) sessoes.forEach(k => ls.removeItem(k));
+  else if (sessoes.length) ls.removeItem(CHAVE);
+}
+
+module.exports = { autenticarAdm, sessaoAdm, simularEntrada, CHAVE };

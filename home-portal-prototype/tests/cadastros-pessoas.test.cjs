@@ -28,10 +28,10 @@ function pagina(rel, armazenado = {}) {
   return dom.window;
 }
 
-test('fontes 20% maiores nas oito telas de cadastro', () => {
+test('fontes 8% maiores nas oito telas de cadastro (20% de 16/12, menos 10% em 17/12)', () => {
   for (const m of CADASTROS) assert.match(ler('app/dashboard/' + m + '/index.html'), /<body [^>]*data-escala-cadastro/, m);
   const tokens = ler('styles/kit/tokens.css');
-  assert.match(tokens, /\[data-escala-cadastro\]\{[^}]*--ls-fonte-corpo:16\.8px/);
+  assert.match(tokens, /\[data-escala-cadastro\]\{[^}]*--ls-fonte-corpo:15.12px/);
   assert.match(tokens, /\[data-escala-cadastro\]\{[^}]*--ls-texto-m:var\(--ls-fonte-corpo\)/);
 });
 

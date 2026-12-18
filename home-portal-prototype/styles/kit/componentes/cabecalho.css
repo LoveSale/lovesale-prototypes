@@ -47,12 +47,16 @@
   align-items: flex-start;
   gap: 2px;
 }
+/* Fundo sólido: sem a faixa translúcida por cima do conteúdo ao rolar (pedido do Roberto, 17/12/2026). */
 .topo-voltar-linha {
   display: flex;
   padding: 8px 28px 0;
-  background: color-mix(in srgb, var(--ls-fundo) 82%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--ls-fundo);
+}
+/* Logo da navbar leva para a Home. */
+a.topo-marca {
+  cursor: pointer;
+  text-decoration: none;
 }
 .topo-voltar {
   display: inline-flex;

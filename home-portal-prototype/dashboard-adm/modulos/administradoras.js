@@ -73,7 +73,7 @@
       b('💬', 'Zap', 'zap') +
       b('📨', 'Convite', 'convite', regra('convite')) +
       b('🔎', 'Verificar CRECI/CNPJ', 'verificar', regra('verificar')) +
-      b('✅', 'Aprovar 1ª etapa', 'aprovar', regra('aprovar')) +
+      b('✅', 'Aprovar registros', 'aprovar', regra('aprovar')) +
       b('✏️', 'Pedir info', 'pedir', regra('pedirInfo')) +
       b('⏳', '+5 dias', 'prazo', regra('prazo')) +
       // Conferir docs só na ficha (16/12/2026): sem bloqueio; sem documentos, leva à seção de documentos.
@@ -168,7 +168,8 @@
   function ficha(r) {
     const d = r.d;
     const temCadastro = !!d.nome_completo;
-    const temPerfil = !!r.aprovado1 || [ST.PERFIL_INCOMPLETO, ST.AGUARDANDO_LIBERACAO, ST.ATIVA, ST.SUSPENSA, ST.RENOVACAO, ST.BLOQUEADA, ST.DESLIGADA].includes(r.status);
+    // Cadastro completo (padrão de 17/12/2026): o perfil chega junto com o envio.
+    const temPerfil = !!r.completo || !!r.aprovado1 || [ST.PERFIL_INCOMPLETO, ST.AGUARDANDO_LIBERACAO, ST.ATIVA, ST.SUSPENSA, ST.RENOVACAO, ST.BLOQUEADA, ST.DESLIGADA].includes(r.status);
     const indicacao = {
       avulsa: 'C01 · INDICAÇÃO',
       titulo: 'Indicação da administradora',
@@ -337,7 +338,7 @@
       [ST.INDICADA]: 'enviar o convite (AI-00)',
       [ST.PENDENTE]: 'verificar CRECI-J, CRECI físico e CNPJ (C11)',
       [ST.VERIFICACAO]: 'concluir a verificação (C11)',
-      [ST.VERIFICADA]: 'aprovar a primeira etapa',
+      [ST.VERIFICADA]: 'aprovar os registros',
       [ST.PERFIL_INCOMPLETO]: 'perfil vencido: dar mais 5 dias ou arquivar',
       [ST.AGUARDANDO_LIBERACAO]: 'conferir os 8 documentos e liberar',
       [ST.SUSPENSA]: 'tratar a suspensão',
@@ -505,11 +506,13 @@
     });
   });
   LS.acao(P + 'aprovar', el => LS.confirmar({
-    titulo: 'Você foi aprovado · 1ª etapa',
-    texto: 'Aprovar a primeira etapa de ' + esc(el.dataset.id) + '? A administradora recebe a AI-06 e tem 5 dias para completar o perfil.',
-    sim: 'Aprovar 1ª etapa',
+    titulo: 'Aprovar registros',
+    texto: API.obter(el.dataset.id)?.completo
+      ? 'Aprovar os registros de ' + esc(el.dataset.id) + '? O cadastro completo segue para a conferência dos 8 documentos.'
+      : 'Aprovar a primeira etapa de ' + esc(el.dataset.id) + '? A administradora recebe a AI-06 e tem 5 dias para completar o perfil.',
+    sim: 'Aprovar registros',
     cls: 'verde',
-    fn: () => concluir(A.aprovarPrimeiraEtapa(el.dataset.id), 'Primeira etapa aprovada.')
+    fn: () => concluir(A.aprovarPrimeiraEtapa(el.dataset.id), 'Registros aprovados.')
   }));
   LS.acao(P + 'pedir', el => pedirTexto('Falta informações (AI-04)', 'O que está faltando?', 'Pedir informações',
     itens => concluir(A.pedirInformacoes(el.dataset.id, itens), 'Pedido de informações enviado.')));

@@ -279,7 +279,6 @@
   color: var(--ls-branco);
   font-size: var(--ls-fonte-titulo);
   font-weight: var(--ls-peso-titulo);
-  animation: rs-guia-pulso 1.7s ease-in-out infinite;
 }
 .rs-guia-fim:hover {
   border-color: var(--ls-vermelho-alerta);

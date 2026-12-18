@@ -339,9 +339,9 @@
   width: 100%;
   max-width: 120px;
 }
+/* Hover sem mover o botão: o deslocamento fazia o botão tremer quando o mouse ficava na borda. */
 .gb:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(0.99);
+  filter: brightness(0.96);
 }
 .gb:active:not(:disabled) {
   transform: translateY(1px);
@@ -592,11 +592,11 @@
   color: var(--ls-branco);
 }
 
-/* Próxima ação de quem está vendo (LS.ui.gb({ destaque })): contorno amarelo pulsando + marca "!" */
+/* Próxima ação de quem está vendo (LS.ui.gb({ destaque })): contorno amarelo fixo + marca "!".
+   Sem pulso desde 17/12/2026 (pedido do Roberto: nenhum botão pisca, em nenhuma tela). */
 .gb.proxima {
   position: relative;
   box-shadow: 0 0 0 3px var(--ls-amarelo);
-  animation: ls-proxima 1.6s ease-in-out infinite;
 }
 .gb.proxima::after {
   content: "!";

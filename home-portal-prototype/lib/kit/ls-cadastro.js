@@ -262,18 +262,20 @@
   // O conjunto (cabeçalho + Voltar) é fixo no topo da janela para o Voltar não sumir ao rolar.
   // `voltar`: endereço do link (padrão: Home). Use '' para esconder a linha.
   // `tutorial`: false esconde o coração do Tutorial do módulo nas telas públicas (Login, Sobre Nós etc.).
-  UI.topo = ({ titulo, trilha = '', conta = '', nav = '', voltar = LS.raiz + 'index.html', rotuloVoltar = 'Voltar', tutorial = true }) => {
+  UI.topo = ({ titulo, trilha = '', conta = '', nav = '', voltar = LS.raiz + 'index.html', rotuloVoltar, tutorial = true }) => {
     const linhaVoltar = voltar
       ? '<div class="topo-voltar-linha"><a class="topo-voltar" href="' +
         esc(voltar) +
         '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>' +
-        esc(rotuloVoltar) + '</a></div>'
+        esc(rotuloVoltar || (new URL(voltar, location.href).href === LS.raiz + 'index.html' ? 'Voltar para home' : 'Voltar')) + '</a></div>'
       : '';
     return (
       '<div class="topo-fixo">' +
-      '<header class="topo"><div class="faixa"></div><div class="topo-in"><div class="topo-marca"><img src="' +
+      '<header class="topo"><div class="faixa"></div><div class="topo-in"><a class="topo-marca" href="' +
+      esc(LS.raiz + 'index.html') +
+      '"><img src="' +
       LS.asset('logo-h.png') +
-      '" alt="Love Sale – Rede de Negócios Imobiliários" class="logo"></div><div class="sep"></div>' +
+      '" alt="Love Sale – Rede de Negócios Imobiliários · ir para a Home" class="logo"></a><div class="sep"></div>' +
       '<div class="tit"><h1>' +
       esc(titulo) +
       '</h1><div class="trilha">' +
@@ -291,6 +293,7 @@
       '</div>'
     );
   };
+  // O topo usa o destino do link. Destinos internos continuam com o rótulo Voltar ou com o rótulo do módulo.
   UI.navUsuario = itens =>
     itens.length
       ? '<nav class="unav">' +
@@ -539,7 +542,8 @@
   // UI.cadastrosHome devolve só a lista (a amostra da Home no Design Kit usa a mesma função).
   UI.cadastrosHome = () => {
     const modulo = codigo => LS.modulos.lista.find(m => m.codigo === codigo);
-    const link = (rotulo, caminho) => '<a class="btn contorno" href="' + esc(LS.raiz + caminho) + '">' + esc(rotulo) + '</a>';
+    // ?novo=1: o cadastro abre do começo (LS.iniciarEntrada). O clique encerra a conta aberta neste navegador (ver abaixo).
+    const link = (rotulo, caminho) => '<a class="btn contorno" data-cadastro-novo href="' + esc(LS.raiz + caminho + '?novo=1') + '">' + esc(rotulo) + '</a>';
     // Comprador e locatário ainda não têm tela: os botões ficam na lista, sem destino.
     const semDestino = rotulo => '<button class="btn contorno" type="button">' + esc(rotulo) + '</button>';
     const itens = [
@@ -555,6 +559,11 @@
     return '<nav class="home-cadastros" aria-label="Cadastros da rede">' + itens.join('') + '</nav>';
   };
   LS.escolherCadastro = () => LS.modal({ titulo: 'Escolha seu cadastro', corpo: UI.cadastrosHome() });
+  // Uma conta por navegador (17/12/2026): escolher um cadastro encerra a conta aberta (ex.: o gestor logado na ADM
+  // que vai testar um cadastro) antes de abrir o cadastro novo.
+  document.addEventListener('click', ev => {
+    if (ev.target.closest?.('a[data-cadastro-novo]')) LS.contaUnica?.sairDeTudo();
+  }, true);
 
   // ---------- progresso do cadastro ----------
   // etapas: [{ nome, estado: 'ok' | 'atual' | '' | 'bloq', msg, contar }]; contar: false fica fora do "faltam".
@@ -1125,8 +1134,12 @@
     if (escolher) UI.continuarMensagemCadastro(() => escolher(+el.dataset.i));
   });
 
-  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro' }) => {
-    const atalhos = [[cadastro, rotulo, '📋'], ['mensagens', 'Minhas mensagens', '💬']];
+  // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'TODAS AS MENSAGENS (4)', '📨']] (Todas as Mensagens, 17/12/2026).
+  // antes: os mesmos cartões, mas no começo da rotina.
+  // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
+  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [] }) => {
+    const verFicha = ['acompanhar', 'acompanhamento'].includes(cadastro);
+    const atalhos = [...antes, [verFicha ? 'ver-cadastro' : cadastro, verFicha ? 'Ver cadastro' : rotulo, '📋'], ['mensagens', 'Minhas mensagens', '💬'], ...extras];
     const cards = atalhos.map(([rota, titulo, emoji]) =>
       '<button type="button" class="qcard area-card" data-act="ir" data-v="' + esc(rota) + '">' +
       '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong></button>'
@@ -1139,6 +1152,24 @@
       '<div class="area-grade rotina">' + cards + '</div></section>' +
       conteudo + '</main>';
   };
+
+  // ---------- Ver cadastro: a ficha do próprio cadastro, só para consulta (pedido do Roberto, 17/12/2026) ----------
+  // blocos: [{ titulo, campos }] ou as etapas do módulo (secoes → campos; seções de sugestão ficam de fora).
+  UI.blocosFicha = (etapas, d) =>
+    etapas
+      .map((e, i) =>
+        UI.resumoBloco({
+          i,
+          total: etapas.length,
+          titulo: e.titulo,
+          d,
+          editar: false,
+          campos: (e.campos || e.secoes.filter(sec => !sec.sugestao).flatMap(sec => sec.campos)).filter(f => LS.campos.visivel(f, d) && f.tipo !== 'info')
+        })
+      )
+      .join('');
+  UI.fichaCadastro = ({ codigo, corpo, texto = 'Dados que você enviou, só para consulta. Para alterar, fale com o suporte.' }) =>
+    '<div class="card form ficha-cadastro"><div class="form-top"><div><h2>Meu cadastro</h2><p>' + esc(texto) + '</p></div><span class="pill">' + esc(codigo) + '</span></div>' + corpo + '</div>';
 
   // ---------- links de convite (?ref=CODIGO) de quem pode convidar (ROLES-E-INTEGRACOES §3.3) ----------
   // Mostra só os módulos que o código pode convidar. O link leva apenas o código, nunca o nome de quem convida.

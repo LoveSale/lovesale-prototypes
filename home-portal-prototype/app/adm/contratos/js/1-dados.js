@@ -6,7 +6,8 @@
 // listas iguais às de Mensagens ADM (tabela de módulos e tabela de tipos de usuário). Não há ligação entre os módulos.
 const MODULOS = ['Imóveis', 'Correspondente bancário', 'Investidores', 'Corretores', 'Líder de vendas', 'Negociações',
   'Agendamento e visitações', 'Análise de crédito', 'Advogados', 'Cadastros', 'Financeiro', 'Jurídico', 'Marketing',
-  'Love Repasse de Imóveis']; // Love Repasse: exemplo do PDF "Contratos Digitáveis · Tela do site (v3)"
+  'Love Repasse de Imóveis', // Love Repasse: exemplo do PDF "Contratos Digitáveis · Tela do site (v3)"
+  'Captação', 'Vendas', 'Veículos', 'Locação']; // módulos da planilha de contratos do Armando (carga de 17/12/2026, js/1b)
 // campo 6: os 10 tipos do PDF v3 + Comprador, Vendedor, Locatário e Fiador (já pedidos pelo Armando em Mensagens · a confirmar)
 const DEST_PRINCIPAIS = ['Corretor captador', 'Corretor de venda', 'Líder de vendas', 'ADM interna'];
 const DEST_DEMAIS = ['Cliente', 'Investidor', 'Correspondente', 'Advogado', 'Escrevente', 'Administradora', 'Comprador', 'Vendedor', 'Locatário', 'Fiador'];
@@ -182,9 +183,11 @@ const CV_TABELA_GERAL = [['NOME DO CLIENTE', 'usuário · cliente'], ['CPF DO CL
 // partes reconhecidas pelo nome da variável (ex.: [E-MAIL DO VENDEDOR], [email_cliente]) · [palavra-chave, nome da parte]
 const CV_PARTES = [['VENDEDOR', 'Vendedor (cedente)'], ['COMPRADOR', 'Comprador (cessionário)'], ['CLIENTE', 'Cliente'], ['CORRETOR', 'Corretor'],
   ['INVESTIDOR', 'Investidor'], ['CORRESPONDENTE', 'Correspondente'], ['LOCADOR', 'Locador'], ['LOCATARIO', 'Locatário'], ['FIADOR', 'Fiador'],
-  ['PROPRIETARIO', 'Proprietário'], ['GESTOR', 'Rede Love Sale (gestor)']];
-// CARGA FINAL (PDF v3, pág. 8): depois de aprovado o módulo, incluir os contratos da planilha do Armando (módulo, título, número,
-// resumo, conteúdo e variáveis). Referência guardada: https://docs.google.com/spreadsheets/d/1frLrp7-SeU-zKPjOAf3JgOA_o5ix7a4l-mewvS7To7s/edit?gid=0#gid=0
+  ['PROPRIETARIO', 'Proprietário'], ['GESTOR', 'Rede Love Sale (gestor)'],
+  // partes dos modelos reais da planilha (carga de 17/12/2026)
+  ['LIDER', 'Líder'], ['PAGADOR', 'Pagador'], ['RECEBEDOR', 'Recebedor'], ['NOTIFICANTE', 'Notificante'], ['NOTIFICADO', 'Notificado']];
+// CARGA (PDF v3, pág. 8): os contratos da planilha do Armando (módulo, título, número, resumo, conteúdo e variáveis) entram
+// como RASCUNHO para a aprovação com os modelos reais: dados em js/1b-planilha-contratos.js, carga em js/11-site-v3.js.
 // Contrato de exemplo do PDF (Love Repasse · cessão de direitos). Texto FICTÍCIO, não é texto jurídico.
 function cvSeedRepasse(n) {
   const texto = (resumo) => ['CONTRATO DE CESSÃO DE DIREITOS Nº ' + n, '',

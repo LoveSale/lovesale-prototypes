@@ -219,7 +219,7 @@ test('ADM aprova no navegador B e o usuário vê o status novo no navegador A', 
     await sincronizar(usuario.w);
     await sincronizar(adm.w);
     const resultado = adm.w.ApiCorretores.acoes.aprovar(id);
-    assert.ok(resultado.ok, 'a ADM aprovou o cadastro básico');
+    assert.ok(resultado.ok, 'a ADM aprovou o cadastro');
     await sincronizar(adm.w);
     await sincronizar(usuario.w);
 
@@ -227,7 +227,7 @@ test('ADM aprova no navegador B e o usuário vê o status novo no navegador A', 
     usuario.w.location.hash = '#/acompanhar';
     usuario.w.LS.render();
     await tick(10);
-    assert.match(usuario.w.document.querySelector('#app')?.textContent || '', /CADASTRO BÁSICO APROVADO/);
+    assert.match(usuario.w.document.querySelector('#app')?.textContent || '', /CADASTRO APROVADO/, 'cadastro completo de uma vez (17/12/2026)');
     usuario.fechar();
     adm.fechar();
   } finally {

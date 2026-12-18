@@ -48,26 +48,26 @@
     const cpfMotivo = cpfPode ? ''
       : !r.d.autoriza_consulta_cpf_creci
         ? 'A consulta de CPF precisa da autorização do corretor. Use Pedir ajuste para solicitar a autorização.'
-        : st === 'convidado' ? 'O corretor ainda precisa enviar o cadastro básico.'
-          : st === 'falta' ? 'Aguarde o corretor enviar a correção do cadastro básico.'
+        : st === 'convidado' ? 'O corretor ainda precisa enviar o cadastro.'
+          : st === 'falta' ? 'Aguarde o corretor enviar a correção do cadastro.'
             : 'O SPC já foi registrado ou o cadastro não está em análise.';
     const creciPode = ['pendente', 'verificacao', 'verificado'].includes(st);
     const creciFeito = !!r.creciVer?.resultado;
     const creciMotivo = creciPode ? ''
-      : st === 'convidado' ? 'O corretor ainda precisa enviar o cadastro básico.'
-        : st === 'falta' ? 'Aguarde o corretor enviar a correção do cadastro básico.'
+      : st === 'convidado' ? 'O corretor ainda precisa enviar o cadastro.'
+        : st === 'falta' ? 'Aguarde o corretor enviar a correção do cadastro.'
           : 'O CRECI já foi consultado e o cadastro avançou.';
     // A ADM aprova direto com o CRECI ATIVO; o SPC é opcional (decisão de 11/12/2026).
     const emAnalise = ['pendente', 'verificacao', 'verificado'].includes(st);
     const aprovarPode = emAnalise && !API.motivoAprovacao(r);
     const aprovarMotivo = emAnalise ? API.motivoAprovacao(r)
-      : aposAprovar ? 'O cadastro básico já foi aprovado.'
-        : st === 'convidado' || st === 'falta' ? 'Aguarde o cadastro básico do corretor.'
+      : aposAprovar ? 'O cadastro já foi aprovado.'
+        : st === 'convidado' || st === 'falta' ? 'Aguarde o cadastro do corretor.'
           : 'Esta ação não se aplica ao status atual.';
     const liderPode = ['escolher_lider', 'aguardando_lider', 'aprovado', 'completo', 'ativo', 'inativo'].includes(st);
     const liderMotivo = liderPode ? ''
       : st === 'recusado' ? 'Reabra o cadastro antes de definir a liderança.'
-        : 'A liderança é escolhida depois da aprovação do cadastro básico.';
+        : 'A liderança é escolhida depois da aprovação do cadastro.';
     const liberarPode = st === 'completo' && docsOk;
     const liberarFeito = !!r.ativoEm || ['ativo', 'inativo'].includes(st);
     const liberarMotivo = st === 'completo' ? 'Confira e aprove todos os documentos antes de liberar o início dos trabalhos.'
@@ -174,7 +174,7 @@
     return s + ' · ' + c;
   };
   const statusGrade = r => {
-    if (r.status === 'falta' && r.faltaDe !== 'perfil') return { txt: 'Travado · corrigir básico', cor: 'vermelho' };
+    if (r.status === 'falta' && r.faltaDe !== 'perfil') return { txt: 'Travado · corrigir cadastro', cor: 'vermelho' };
     if (API.docsComErro(r).length && r.status === 'completo') return { txt: 'Travado · reenviar documento', cor: 'vermelho' };
     return D.ST[r.status] || { txt: r.status, cor: 'cinza' };
   };
@@ -221,7 +221,7 @@
           : r.status === 'ativo' ? 'Ativo na rede'
             : r.status === 'inativo' ? (r.antes ? 'Antes: ' + (D.ST[r.antes]?.txt || r.antes) : 'Inativo')
               : r.status === 'recusado' ? 'Cadastro encerrado'
-                : r.status === 'convidado' ? 'Aguardando cadastro básico'
+                : r.status === 'convidado' ? 'Aguardando cadastro'
                   : r.vinculo ? 'Liderança definida' : 'A definir';
     const atrasos = API.atrasos(r);
     const pequeno = detalhe + (atrasos.length ? ' · ' + atrasos.join(' · ') : '') +
@@ -342,7 +342,7 @@
         '<div class="fc-sec"><div class="fc-sec-t">VERIFICAÇÕES (SPC + CRECI EM PARALELO)</div><div class="aviso">' +
         esc(verificacoes(r)) +
         (r.spc?.pedido ? ' · pedido ' + esc(r.spc.pedido) : '') +
-        (r.status === 'convidado' ? ' · aguardando envio do cadastro básico' : r.d.autoriza_consulta_cpf_creci ? '' : ' · sem autorização de consulta registrada') +
+        (r.status === 'convidado' ? ' · aguardando envio do cadastro' : r.d.autoriza_consulta_cpf_creci ? '' : ' · sem autorização de consulta registrada') +
         '</div>' +
         '<div class="fc-sec-t">LIDERANÇA</div><p>' +
         (r.vinculo
@@ -416,7 +416,7 @@
       ...l.filter(r => r.status === 'pendente').map(r => r.id + ' · ' + API.nome(r) + ': consultar o CRECI e aprovar (SPC opcional)'),
       ...l.filter(r => r.status === 'verificacao' && r.creciVer?.status === 'aguardando').map(r => r.id + ' · ' + API.nome(r) + ': registrar o resultado do CRECI'),
       ...l.filter(r => r.status === 'verificado').map(r => {
-        const acao = API.motivoAprovacao(r) ? 'refazer a consulta do CRECI' : 'aprovar o cadastro básico';
+        const acao = API.motivoAprovacao(r) ? 'refazer a consulta do CRECI' : 'aprovar o cadastro';
         return r.id + ' · ' + API.nome(r) + ': ' + acao;
       }),
       ...l.filter(r => r.status === 'escolher_lider').map(r => r.id + ' · ' + API.nome(r) + ': escolher a liderança'),
@@ -670,7 +670,7 @@
         '<p class="mp">' +
         (r.status === 'aguardando_lider'
           ? 'Encaminhado a <b>' + esc(API.nomeLider(r)) + '</b> (' + esc(r.lider_id) + '). Restam ' + Math.ceil(API.prazoLider(r).resta) + ' h para o aceite.'
-          : 'A liderança é escolhida depois da aprovação do cadastro básico.') +
+          : 'A liderança é escolhida depois da aprovação do cadastro.') +
         (ind ? '<br>Convite: <b>' + esc(ind.codigo) + '</b> · ' + esc(ind.nome) : '') +
         '</p><ul class="hist">' +
         (ops.length
@@ -729,11 +729,11 @@
   };
   bind('aprovar', r =>
     LS.confirmar({
-      titulo: 'Aprovar cadastro básico',
-      texto: 'Aprovar o cadastro básico de <b>' + esc(API.nome(r)) + '</b>? ' + esc(verificacoes(r)) + '. A liderança é escolhida na próxima estação.',
+      titulo: 'Aprovar cadastro',
+      texto: 'Aprovar o cadastro de <b>' + esc(API.nome(r)) + '</b>? ' + esc(verificacoes(r)) + '. A liderança é escolhida na próxima estação.',
       sim: 'Aprovar',
       cls: 'verde',
-      fn: () => irParaEstacao(A.aprovar(r.id), 'Cadastro básico aprovado. Falta escolher a liderança.', 'lideranca')
+      fn: () => irParaEstacao(A.aprovar(r.id), 'Cadastro aprovado. Falta escolher a liderança.', 'lideranca')
     })
   );
   bind('escolher-lider', r =>
@@ -744,11 +744,12 @@
         '<div class="aviso"><b>' +
         esc(API.nome(r)) +
         '</b>.<br>Escolha a liderança. Ao indicar um líder, reserve a vaga por 48 h para o aceite. Com a Rede Love Sale ' +
-        'ou sem líder, o corretor pode preencher o perfil imediatamente.</div>',
+        'ou sem líder, ' + (r.completo ? 'o cadastro completo segue direto para a conferência dos documentos.' : 'o corretor pode preencher o perfil imediatamente.') + '</div>',
       fn: v =>
         executar(
           A.escolherLideranca(r.id, v),
-          v.vinculo === 'SUBALTERNO_LIDER' ? 'Corretor encaminhado ao líder.' : 'Liderança definida. O corretor já pode preencher o perfil.',
+          v.vinculo === 'SUBALTERNO_LIDER' ? 'Corretor encaminhado ao líder.'
+            : r.completo ? 'Liderança definida. O cadastro segue para a conferência dos documentos.' : 'Liderança definida. O corretor já pode preencher o perfil.',
           x => {
             if (x.status === 'aguardando_lider') {
               const lider = window.ApiLideres.sessaoLider().reg === x.lider_id;
@@ -796,7 +797,7 @@
       titulo: 'Pedir ajuste',
       intro:
         '<p class="mp">O corretor recebe este pedido e corrige ' +
-        (r.status === 'completo' ? 'o Meu Perfil (a vaga no líder continua reservada).' : 'o cadastro básico (as verificações são refeitas).') +
+        (r.status === 'completo' ? 'o Meu Perfil (a vaga no líder continua reservada).' : 'o cadastro (as verificações são refeitas).') +
         '</p>',
       defs: [{ id: 'cr_falta', l: 'O que falta ou precisa corrigir', tipo: 'area', span: 3, linhas: 3 }],
       botao: 'Enviar pedido',
@@ -865,7 +866,8 @@
   bind('doc-ok', (r, el) => {
     const k = el.dataset.k;
     if (!API.docsAConferir(r).includes(k)) return;
-    conferenciaAtual(r).est[k] = { st: 'ok' };
+    // O parecer leva a versão do arquivo conferido: a API recusa parecer sobre um anexo trocado depois.
+    conferenciaAtual(r).est[k] = { st: 'ok', ref: API.refDocumento(r, k), arquivo: r.d[k] };
     concluirConferencia(r);
   });
   bind('doc-erro', (r, el) => {
@@ -878,7 +880,7 @@
       botao: 'Recusar documento',
       cls: 'verm',
       fn: v => {
-        conferenciaAtual(r).est[k] = { st: 'erro', motivo: String(v.cr_doc_motivo || '').trim() };
+        conferenciaAtual(r).est[k] = { st: 'erro', motivo: String(v.cr_doc_motivo || '').trim(), ref: API.refDocumento(r, k), arquivo: r.d[k] };
         concluirConferencia(r);
       }
     });

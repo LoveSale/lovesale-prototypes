@@ -78,6 +78,16 @@
   box-shadow: var(--ls-sombra-alto);
   transform: translateY(-4px);
 }
+/* O cartão sobe 4 px no hover: esta faixa invisível cobre o espaço que fica embaixo, para o mouse na borda
+   não sair e voltar ao cartão sem parar (o cartão piscava). */
+.qcard:hover::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -6px;
+  left: 0;
+  height: 6px;
+}
 .aviso {
   background: var(--ls-amarelo-claro);
   border: 1px solid var(--ls-amarelo);

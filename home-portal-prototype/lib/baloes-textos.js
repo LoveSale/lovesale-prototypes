@@ -310,7 +310,12 @@ const areas = {
       "admi-dir-zap": "Abre o WhatsApp desta administradora.",
       "admi-dir-reportar": "Avisa a equipe sobre um problema com esta administradora.",
       "admi-dir-limpar": "Limpa os filtros do diretório.",
-      "reenviar": "Reenvia o que a equipe pediu para corrigir."
+      "reenviar": "Reenvia o que a equipe pediu para corrigir.",
+      "ir-ver-cadastro": "Mostra a ficha do seu cadastro, só para consulta.",
+      "anexo-tela-cheia": "Abre o arquivo ocupando a tela inteira, sem sair desta página. Esc ou Fechar volta.",
+      "tela-cheia-fechar": "Fecha a tela cheia e volta para a tela anterior.",
+      "tela-cheia-mais": "Aumenta a foto.",
+      "tela-cheia-menos": "Diminui a foto."
     }
   },
   "advogados": {
@@ -343,7 +348,34 @@ const areas = {
       "up-remover": "Tira o arquivo anexado para você escolher outro.",
       "ls-ver-termo": "Abre o texto completo deste termo.",
       "ver-termo": "Abre o texto completo deste termo.",
-      "recomecar": "Apaga o que foi preenchido neste aparelho e começa o cadastro de novo."
+      "recomecar": "Apaga o que foi preenchido neste aparelho e começa o cadastro de novo.",
+      "ir-todas-mensagens": "Abre TODAS AS MENSAGENS: mensagens, termos e contratos que você recebeu. O número mostra as não lidas.",
+      "tm-periodo": "Mostra só as mensagens do dia X até o dia Y.",
+      "tm-setor": "Mostra só as mensagens do setor que enviou (Jurídico, Contratos, ADM Rede, Financeiro, Tecnologia...).",
+      "tm-ref": "Mostra só as mensagens da referência que você escolher.",
+      "tm-ultimas10": "Traz para o topo as 10 mensagens mais recentes, mesmo as já lidas. Ao sair e voltar, a ordem padrão volta.",
+      "tm-suporte": "Abre o módulo de suporte da Rede Love Sale.",
+      "tm-voltar": "Volta para a sua área de serviço.",
+      "tm-aba": "Filtra o grid: todas, só as não lidas ou só termos e contratos.",
+      "tm-abrir": "Abre a mensagem numa janela por cima do grid.",
+      "tm-lido": "Marca a mensagem como lida: ela desce para o final da folha. Não vale como aceite de termo.",
+      "tm-ver-mais": "Carrega mais 50 mensagens no final da folha.",
+      "tm-limpar": "Tira os filtros e volta à ordem padrão.",
+      "tm-escolher": "Mostra só as mensagens desta opção.",
+      "mbotao-anterior": "Abre a mensagem anterior do grid.",
+      "mbotao-proxima": "Abre a próxima mensagem do grid.",
+      "mbotao-ja-li": "Marca como lida. A mensagem desce para o final da folha. Não vale como aceite.",
+      "mbotao-aceitar-termo": "Registra o seu aceite do termo ou contrato, com dia, hora e usuário. O aceite não pode ser desfeito.",
+      "mbotao-aceitar": "Confirma o aceite. Ficam gravados o dia, a hora e o seu usuário, e o aceite não pode ser desfeito.",
+      "mbotao-consultar": "Mostra só as mensagens do período escolhido.",
+      "mbotao-todo-o-periodo": "Tira o filtro de período.",
+      "mbotao-mostrar-todas": "Tira este filtro e mostra todas as mensagens.",
+      "tm-ler-doc": "Mostra o texto do termo ou contrato aqui mesmo, para você ler antes de aceitar.",
+      "ir-ver-cadastro": "Mostra a ficha do seu cadastro, só para consulta.",
+      "anexo-tela-cheia": "Abre o arquivo ocupando a tela inteira, sem sair desta página. Esc ou Fechar volta.",
+      "tela-cheia-fechar": "Fecha a tela cheia e volta para a tela anterior.",
+      "tela-cheia-mais": "Aumenta a foto.",
+      "tela-cheia-menos": "Diminui a foto."
     }
   },
   "correspondentes": {
@@ -379,7 +411,12 @@ const areas = {
       "recomecar": "Apaga o que foi preenchido neste aparelho e começa o cadastro de novo.",
       "aceitar-contrato": "Abre o contrato de parceria para você ler e aceitar.",
       "meu-hist": "Mostra o histórico do seu cadastro.",
-      "meu-ver": "Mostra os dados do seu cadastro."
+      "meu-ver": "Mostra os dados do seu cadastro.",
+      "ir-ver-cadastro": "Mostra a ficha do seu cadastro, só para consulta.",
+      "anexo-tela-cheia": "Abre o arquivo ocupando a tela inteira, sem sair desta página. Esc ou Fechar volta.",
+      "tela-cheia-fechar": "Fecha a tela cheia e volta para a tela anterior.",
+      "tela-cheia-mais": "Aumenta a foto.",
+      "tela-cheia-menos": "Diminui a foto."
     }
   },
   "corretores": {
@@ -424,7 +461,12 @@ const areas = {
       "cr-retomar-cadastro": "Retoma o cadastro de onde você parou.",
       "cr-salvar-etapa": "Salva esta etapa do perfil.",
       "cr-termo": "Abre o termo de uso dos seus dados.",
-      "cr-termo-rede": "Abre os termos de participação da Rede Love Sale."
+      "cr-termo-rede": "Abre os termos de participação da Rede Love Sale.",
+      "ir-ver-cadastro": "Mostra a ficha do seu cadastro, só para consulta.",
+      "anexo-tela-cheia": "Abre o arquivo ocupando a tela inteira, sem sair desta página. Esc ou Fechar volta.",
+      "tela-cheia-fechar": "Fecha a tela cheia e volta para a tela anterior.",
+      "tela-cheia-mais": "Aumenta a foto.",
+      "tela-cheia-menos": "Diminui a foto."
     }
   },
   "fotografos": {
@@ -466,7 +508,12 @@ const areas = {
       "ir-etapa": "Vai para esta etapa do cadastro.",
       "nao-interesse": "Avisa que você não tem interesse em continuar.",
       "portfolio-editar": "Abre o seu portfólio para você trocar as fotos.",
-      "portfolio-ver": "Mostra as fotos do seu portfólio."
+      "portfolio-ver": "Mostra as fotos do seu portfólio.",
+      "ir-ver-cadastro": "Mostra a ficha do seu cadastro, só para consulta.",
+      "anexo-tela-cheia": "Abre o arquivo ocupando a tela inteira, sem sair desta página. Esc ou Fechar volta.",
+      "tela-cheia-fechar": "Fecha a tela cheia e volta para a tela anterior.",
+      "tela-cheia-mais": "Aumenta a foto.",
+      "tela-cheia-menos": "Diminui a foto."
     }
   },
   "investidores": {
@@ -506,7 +553,12 @@ const areas = {
       "inv-sem-parceria": "Avisa que você prefere seguir sem a parceria.",
       "inv-solicitar-credito": "Pede a análise de crédito ao correspondente bancário.",
       "ir-dados": "Mostra os dados do seu cadastro.",
-      "ler-termo": "Abre o texto completo deste termo."
+      "ler-termo": "Abre o texto completo deste termo.",
+      "ir-ver-cadastro": "Mostra a ficha do seu cadastro, só para consulta.",
+      "anexo-tela-cheia": "Abre o arquivo ocupando a tela inteira, sem sair desta página. Esc ou Fechar volta.",
+      "tela-cheia-fechar": "Fecha a tela cheia e volta para a tela anterior.",
+      "tela-cheia-mais": "Aumenta a foto.",
+      "tela-cheia-menos": "Diminui a foto."
     }
   },
   "lideres": {
@@ -550,7 +602,12 @@ const areas = {
       "lid-reavaliar": "Abre a reavaliação deste corretor.",
       "lid-salvar-reavaliacao": "Salva a reavaliação do corretor.",
       "lid-termo": "Abre o termo de uso das suas informações.",
-      "lid-zap-cr": "Abre o WhatsApp deste corretor."
+      "lid-zap-cr": "Abre o WhatsApp deste corretor.",
+      "ir-ver-cadastro": "Mostra a ficha do seu cadastro, só para consulta.",
+      "anexo-tela-cheia": "Abre o arquivo ocupando a tela inteira, sem sair desta página. Esc ou Fechar volta.",
+      "tela-cheia-fechar": "Fecha a tela cheia e volta para a tela anterior.",
+      "tela-cheia-mais": "Aumenta a foto.",
+      "tela-cheia-menos": "Diminui a foto."
     }
   },
   "locatarios": {
@@ -587,7 +644,12 @@ const areas = {
       "loc-enviar-perfil": "Envia o seu perfil de locatário para a equipe.",
       "loc-rascunho": "Salva o que você preencheu para continuar depois.",
       "loc-retomar": "Retoma o cadastro de onde você parou.",
-      "loc-termo": "Abre o texto completo deste termo."
+      "loc-termo": "Abre o texto completo deste termo.",
+      "ir-ver-cadastro": "Mostra a ficha do seu cadastro, só para consulta.",
+      "anexo-tela-cheia": "Abre o arquivo ocupando a tela inteira, sem sair desta página. Esc ou Fechar volta.",
+      "tela-cheia-fechar": "Fecha a tela cheia e volta para a tela anterior.",
+      "tela-cheia-mais": "Aumenta a foto.",
+      "tela-cheia-menos": "Diminui a foto."
     }
   },
   "adm": {
@@ -735,7 +797,38 @@ const areas = {
       "loc-visita": "Registra a visita ao imóvel.",
       "loc-prorrogar": "Prorroga o prazo deste cadastro.",
       "loc-aceitar": "Aceita este cadastro para atendimento.",
-      "loc-corretor": "Mostra o corretor que atende este cadastro."
+      "loc-corretor": "Mostra o corretor que atende este cadastro.",
+      "mt-pin": "Confere a senha master e abre MENSAGENS DE TODOS.",
+      "mt-aba": "Filtra a lista de usuários por tipo ou por termo pendente.",
+      "mt-buscar": "Vai para a busca de usuário por nome, CPF ou tipo.",
+      "mt-setor": "Mostra só os usuários que receberam mensagens do setor escolhido.",
+      "mt-setor-escolher": "Filtra a lista por este setor.",
+      "mt-relatorio": "Mostra quem leu, quem aceitou e quem ainda não abriu cada mensagem, e o registro de acessos da ADM.",
+      "mt-limpar": "Tira o filtro de setor.",
+      "mt-ver": "Abre o grid de mensagens do usuário só para leitura. O acesso fica registrado (LGPD).",
+      "mt-reenviar": "Escolhe uma mensagem para reenviar: ela volta como não lida para o usuário.",
+      "mt-reenviar-msg": "Reenvia esta mensagem. O texto não muda.",
+      "mt-lembrete": "Envia ao usuário um lembrete dos termos que ainda esperam o aceite.",
+      "mbotao-enviar-lembrete": "Envia o lembrete agora.",
+      "mbotao-todos-os-setores": "Tira o filtro de setor.",
+      "tm-periodo": "Mostra só as mensagens do dia X até o dia Y.",
+      "tm-setor": "Mostra só as mensagens do setor que enviou.",
+      "tm-ref": "Mostra só as mensagens da referência escolhida.",
+      "tm-ultimas10": "Traz para o topo as 10 mensagens mais recentes, mesmo as já lidas.",
+      "tm-voltar": "Volta para a lista de usuários.",
+      "tm-aba": "Filtra o grid: todas, só as não lidas ou só termos e contratos.",
+      "tm-abrir": "Abre a mensagem só para leitura.",
+      "tm-ver-mais": "Carrega mais 50 mensagens no final da folha.",
+      "tm-limpar": "Tira os filtros e volta à ordem padrão.",
+      "tm-escolher": "Mostra só as mensagens desta opção.",
+      "mbotao-anterior": "Abre a mensagem anterior do grid.",
+      "mbotao-proxima": "Abre a próxima mensagem do grid.",
+      "tm-ler-doc": "Mostra o texto do termo ou contrato enviado ao usuário.",
+      "mt-reenvio-mais": "Mostra mais 30 mensagens deste usuário.",
+      "anexo-tela-cheia": "Abre o arquivo ocupando a tela inteira, sem sair desta página. Esc ou Fechar volta.",
+      "tela-cheia-fechar": "Fecha a tela cheia e volta para a tela anterior.",
+      "tela-cheia-mais": "Aumenta a foto.",
+      "tela-cheia-menos": "Diminui a foto."
     }
   },
   "mensagens-adm": {

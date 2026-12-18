@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
-const { autenticarAdm } = require('./sessao-fixture.cjs');
+const { autenticarAdm, simularEntrada } = require('./sessao-fixture.cjs');
 // Total de cadastros vem do catálogo: um módulo novo plugado não quebra este teste.
 const totalCadastros = require('../lib/modulos.js').lista.length;
 const raiz = path.resolve(__dirname, '..');
@@ -28,6 +28,7 @@ function pagina(rel, { query = '', antes = null } = {}) {
   dom.window.scrollTo = () => {};
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
   if (antes) antes(dom.window);
+  simularEntrada(dom.window, rel);
   for (const s of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) dom.window.eval(fs.readFileSync(path.resolve(path.dirname(arquivo), s[1]), 'utf8'));
   return dom;
 }
@@ -154,7 +155,7 @@ async function main() {
   const cartaVenda = w.document.querySelector('.mensagem-cadastro .lsm-carta');
   assert.ok(cartaVenda);
   assert.match(cartaVenda.textContent, /Após o envio do cadastro, o corretor responsável pela captação entrará em contato/);
-  assert.equal(cartaVenda.querySelectorAll('.lsm-carta-att').length, 1);
+  assert.equal(cartaVenda.querySelectorAll('.lsm-carta-att').length, 0, 'sem "Att: Equipe Love Sale" (Roberto, 17/12/2026)');
   mensagemBotao(w, 'Continuar');
   clicar(w, 'chip', '[data-f="imovel_para_venda"][data-v="Não"]');
   // Aviso da regra da Caixa: FGTS com finalidade sem Moradia (sem apagar o valor)
