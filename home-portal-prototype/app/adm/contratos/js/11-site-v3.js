@@ -31,25 +31,44 @@ function cvDetectar(texto) {
   r.variaveis.forEach((v) => { detectadas[v.nome] = { originais: v.originais, vezes: v.vezes, conferir: v.conferir }; });
   return { conteudo: r.conteudo, detectadas, ignoradas: { caixas: r.caixas, emailsFixos: r.emailsFixos } };
 }
+// ajustes feitos só na cópia da prévia (ex.: dados fixos de pessoa → variáveis); o texto do PDF continua em "original"
+const cvTextoPrevia = (m) => (m.ajustesPrevia || []).reduce((t, [de, para]) => t.split(de).join(para), m.texto);
 function cvCarregarPlanilha(db) {
   if (!db || !db.cv || db.cv.planilha || typeof CV_PLANILHA_MODELOS === 'undefined') return db;
   const em = agoraTxt(); const cods = [];
   CV_PLANILHA_MODELOS.forEach((m) => { // o Contrato de Locação vem primeiro na lista (validou o fluxo), depois os demais
     const n = String(Math.max(0, ...Object.keys(db.ctrs).map(Number)) + 1).padStart(4, '0');
-    const det = cvDetectar(m.texto); const nv = Object.keys(det.detectadas).length;
+    const det = cvDetectar(cvTextoPrevia(m)); const nv = Object.keys(det.detectadas).length;
     const conferir = Object.values(det.detectadas).filter((v) => v.conferir).length;
     const dados = { ...dadosVazios(), modulo: m.modulo, titulo: m.titulo, resumo: m.resumo, feito_por: 'Armando (planilha)', conteudo: det.conteudo,
       original: m.texto, canais: ['d4sign'], anexo: { nome: m.arquivo, tamanho: m.tamanho }, varsExtras: [], detectadas: det.detectadas, ignoradas: det.ignoradas,
-      planilha: { linha: m.linha, link: m.link, tipo: m.tipo, moduloPlanilha: m.moduloPlanilha, aviso: m.aviso || '' } };
+      planilha: { linha: m.linha, link: m.link, tipo: m.tipo, moduloPlanilha: m.moduloPlanilha, aviso: m.aviso || '', nota: m.nota || '' } };
     db.ctrs[n] = { cod: n, data_cadastro: hojeTxt(), status: 'RASCUNHO', origem: 'PLANILHA',
       eventos: [{ em, por: 'sistema', txt: `Carga da planilha de contratos (linha ${m.linha}, ${m.arquivo}): ${nv} variável(is) detectada(s)${conferir ? `, ${conferir} a conferir` : ''}. Vínculo com as tabelas do Diego pendente: fica como RASCUNHO.` }],
       versoes: [{ versao: 1, em, por: ADM_NOME, motivo: `Carga da planilha (linha ${m.linha})`, dados }] };
     cods.push(n);
   });
+  db.cv.ajustes = Object.fromEntries(CV_PLANILHA_MODELOS.filter((m) => m.ajustesPrevia).map((m) => [m.linha, em]));
   db.cv.planilha = { em, cods, pendentes: CV_PLANILHA_PENDENTES.map(({ linha, titulo, modulo, link, motivo }) => ({ linha, titulo, modulo, link, motivo })) };
   return db;
 }
-function cvMigrarTudo(db) { cvMigrar(db); cvCarregarPlanilha(db); return db; }
+// navegador que já tinha a carga antiga: aplica os ajustes da prévia numa versão nova, só se o modelo não foi editado
+function cvAjustarPlanilha(db) {
+  if (!db || !db.cv || !db.cv.planilha || typeof CV_PLANILHA_MODELOS === 'undefined') return db;
+  db.cv.ajustes = db.cv.ajustes || {};
+  CV_PLANILHA_MODELOS.filter((m) => m.ajustesPrevia && !db.cv.ajustes[m.linha]).forEach((m) => {
+    const em = agoraTxt(); db.cv.ajustes[m.linha] = em;
+    const c = Object.values(db.ctrs).find((x) => x.origem === 'PLANILHA' && x.versoes[0].dados.planilha && x.versoes[0].dados.planilha.linha === m.linha);
+    if (!c) return;
+    if (c.versoes.length > 1) { c.eventos.push({ em, por: 'sistema', txt: `Ajuste da prévia não aplicado: o modelo já foi editado. ${m.nota || ''}`.trim() }); return; }
+    const ant = c.versoes[0].dados; const det = cvDetectar(cvTextoPrevia(m));
+    const dados = { ...ant, conteudo: det.conteudo, detectadas: det.detectadas, ignoradas: det.ignoradas, planilha: { ...ant.planilha, aviso: m.aviso || '', nota: m.nota || '' } };
+    c.versoes.push({ versao: 2, em, por: 'sistema', motivo: 'Ajuste da prévia: dados fixos viram variáveis', dados });
+    c.eventos.push({ em, por: 'sistema', txt: `${m.nota || 'Ajuste da prévia aplicado.'} ${Object.keys(det.detectadas).length} variável(is) detectada(s).` });
+  });
+  return db;
+}
+function cvMigrarTudo(db) { cvMigrar(db); cvCarregarPlanilha(db); cvAjustarPlanilha(db); return db; }
 cvMigrarTudo(DB); gravarDB();
 
 // ----- variáveis, partes e e-mails -----
@@ -192,7 +211,7 @@ function cvFicha(cod, d, c) {
   return `<div class="cv-ficha"><div class="cv-ficha-top"><b>CONTRATO Nº ${esc(cod)}</b><span>${esc(d.modulo || '—')}</span>${c ? `<span>versão ${versaoAtual(c).versao}</span>` : '<span>ainda não salvo</span>'}</div>
     <h4>${esc(d.titulo || 'sem título')}</h4>
     <p class="cv-ficha-res"><small>Resumo</small>${d.resumo ? esc(d.resumo) : '<i>— cadastrado antes do campo Resumo (tarefa anterior)</i>'}</p>
-    ${d.planilha ? `<p class="cv-origem">📊 Planilha de contratos · linha ${esc(d.planilha.linha)} · ${esc(d.planilha.tipo)} / ${esc(d.planilha.moduloPlanilha)} · 📄 ${esc(d.anexo ? d.anexo.nome : '')}${cvLinkSeguro(d.planilha.link) ? ` · <a href="${esc(cvLinkSeguro(d.planilha.link))}" target="_blank" rel="noopener noreferrer">abrir o documento original</a>` : ''}</p>${d.planilha.aviso ? `<p class="cv-origem cv-falta-txt">⚠ ${esc(d.planilha.aviso)}</p>` : ''}` : ''}
+    ${d.planilha ? `<p class="cv-origem">📊 Planilha de contratos · linha ${esc(d.planilha.linha)} · ${esc(d.planilha.tipo)} / ${esc(d.planilha.moduloPlanilha)} · 📄 ${esc(d.anexo ? d.anexo.nome : '')}${cvLinkSeguro(d.planilha.link) ? ` · <a href="${esc(cvLinkSeguro(d.planilha.link))}" target="_blank" rel="noopener noreferrer">abrir o documento original</a>` : ''}</p>${d.planilha.aviso ? `<p class="cv-origem cv-falta-txt">⚠ ${esc(d.planilha.aviso)}</p>` : ''}${d.planilha.nota ? `<p class="cv-origem">✔ ${esc(d.planilha.nota)}</p>` : ''}` : ''}
     <div class="cv-texto">${cvRealce(d.conteudo) || '<i>sem conteúdo</i>'}</div>
     ${d.original ? `<details class="cv-orig"><summary>Texto original do documento (marcadores como vieram, antes de ganharem nome)</summary><div class="cv-texto">${cvRealce(d.original)}</div></details>` : ''}</div>`;
 }
