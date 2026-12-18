@@ -38,7 +38,6 @@
       desc: perfil === "comprador"
         ? "Seus pedidos de visita. Abra para ver os detalhes e acompanhe o status."
         : `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. O proprietário só recebe o pedido após a confirmação do captador.`,
-      gpadT: perfil === "comprador" ? "MEUS PEDIDOS · " + comprador : "PEDIDOS DE VISITA · " + FD.GRIDS.P2.para,
       colunas: ["Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Status", "Ações"],
       linhas
     })}</main>`;
