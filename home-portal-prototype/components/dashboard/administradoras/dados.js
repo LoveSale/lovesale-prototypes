@@ -119,79 +119,115 @@
     ])
   ];
 
-  // ---------- Cadastro inicial: C02, C03 e C04 (etapas 1.1 a 1.3) ----------
+  // ---------- Fluxo único do cadastro (Roberto, 18/12/2026): 7 etapas, sem repetir os dados da empresa ----------
+  // 1 Responsável (básico unificado) · 2 Empresa (dados, sede e contatos) · 3 Atuação, carteira e serviços ·
+  // 4 Condições e atendimento · 5 Documentos · 6 Ética e termo final. As etapas 5 e 6 ficam em "perfil" (regras da API).
+  // Repasse pela indicação (etapa Condições): a pergunta abre o termo pelo "· VER TERMO" (editável no Controle de Termos).
+  const REPASSE = 'Estaria disposto ao repasse pela indicação da administração no valor das 3 primeiras taxas de administração cobradas?';
+  LS.termos.registrar('administradoras', 'repasse', {
+    titulo: 'Termo de repasse pela indicação',
+    texto: [
+      'TERMO DE REPASSE PELA INDICAÇÃO · REDE LOVE SALE',
+      'Quando a Rede Love Sale indicar um imóvel que passe a ser administrado pela administradora, a administradora repassa à rede o valor das 3 (três) primeiras taxas de administração cobradas desse imóvel.',
+      'O repasse vale para cada imóvel indicado e é pago conforme as taxas forem recebidas do proprietário.',
+      'Responder "Não" nesta pergunta não impede o cadastro: a ADM Love Sale combina as condições diretamente com a administradora.'
+    ].join('\n\n')
+  });
   const etapas = [
-    {
-      slug: 'basico',
-      codigo: 'C02',
-      nome: 'Responsável',
-      titulo: 'Cadastro do responsável',
-      sub: 'Preencha os dados do representante legal da administradora.',
-      secoes: [
-        sec('PARTE 1 · RESPONSÁVEL', 'Preencha como está no seu documento.', [
-          f('nome_completo', 'Nome completo do responsável', 'texto', { span: 2 }),
-          f('cpf', 'CPF', 'texto', { mask: 'cpf' }),
-          f('whatsapp', 'WhatsApp', 'texto', { mask: 'tel' }),
-          f('email', 'E-mail', 'email', { travado: true, semQuebra: true }),
-          f('cidade', 'Cidade', 'select', { opcoes: CIDADES })
-        ]),
-        sec('PARTE 2 · ACEITES OBRIGATÓRIOS', 'Leia e marque os dois aceites. Eles ficam gravados com data, hora e versão.', [
-          // Padrão "· VER TERMO" (17/12/2026): termos catalogados no Controle de Termos pelo kit (LS.termos).
-          f('aceite_lgpd', 'Li e aceito a política de privacidade (LGPD)', 'aceite', {
-            span: 3,
-            html: LS.termos.rotulo('Li e aceito a política de privacidade (LGPD)', 'administradoras', 'lgpd')
-          }),
-          f('aceite_termos_rede', 'Li e aceito os termos da Rede Love Sale', 'aceite', {
-            span: 3,
-            html: LS.termos.rotulo('Li e aceito os termos da Rede Love Sale', 'administradoras', 'rede')
-          })
-        ])
-      ]
-    },
+    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles (responsável pela administradora).
+    // A cidade do responsável fica na etapa Empresa (Parte 3) e os termos da rede na etapa final.
+    LS.cadastroBasico.etapa({ modulo: 'administradoras' }, { codigo: 'C02', nome: 'Responsável', titulo: 'Cadastro básico Love Sale · responsável' }),
     {
       slug: 'administradora',
       codigo: 'C03',
-      nome: 'Administradora',
-      titulo: 'Cadastro da administradora',
-      sub: 'Informe os dados da empresa e onde ela atua.',
+      nome: 'Empresa',
+      titulo: 'Dados da administradora',
+      sub: 'Informe os dados da empresa, a sede e os contatos.',
       secoes: [
-        sec('PARTE 1 · EMPRESA', 'Preencha como está no cartão CNPJ e no CRECI.', [
+        sec('PARTE 1 · EMPRESA', '', [
           f('nome_fantasia', 'Nome fantasia', 'texto'),
           f('razao_social', 'Nome da empresa (razão social)', 'texto', { span: 2 }),
           f('cnpj', 'CNPJ da empresa', 'texto', { mask: 'cnpj' }),
           f('creci_j', 'CRECI jurídico (CRECI-J)', 'texto', { ph: 'Ex.: 00000-J' }),
-          f('creci_j_uf', 'UF do CRECI-J', 'select', { opcoes: UFS }),
-          f('creci_fisico', 'CRECI físico do responsável', 'texto', { ph: 'Ex.: 000000-F' })
+          f('creci_fisico', 'CRECI físico do responsável', 'texto', { ph: 'Ex.: 000000-F' }),
+          f('tempo_empresa', 'Tempo da empresa', 'texto', { ph: 'Ex.: 8 anos' })
         ]),
-        sec('PARTE 2 · ATUAÇÃO', 'Informe a sede, as cidades e o tipo de operação.', [
-          f('cidade_sede', 'Cidade da sede', 'select', { opcoes: CIDADES }),
-          f('qtd_imoveis', 'Quantidade de imóveis administrados', 'texto', { mask: 'num', ph: 'Ex.: 120' }),
-          f('tempo_empresa', 'Tempo da empresa', 'texto', { ph: 'Ex.: 8 anos' }),
-          f('cidades_atuacao', 'Em quais cidades administram imóveis? (até 5)', 'multi', { opcoes: CIDADES, max: 5, span: 3 }),
+        sec('PARTE 2 · SEDE', '', [
+          f('sede_cep', 'CEP da sede', 'texto', { mask: 'cep', enderecoCep: { prefixo: 'sede_', estado: 'uf' } }),
+          f('sede_logradouro', 'Rua', 'texto', { span: 2 }),
+          f('sede_numero', 'Número e complemento', 'texto', { ph: 'Ex.: 120, sala 4' }),
+          f('sede_bairro', 'Bairro', 'texto'),
+          f('sede_cidade', 'Cidade', 'texto'),
+          f('sede_uf', 'UF', 'select', { opcoes: UFS })
+        ]),
+        sec('PARTE 3 · CONTATOS E EQUIPE', '', [
+          // Cidade do responsável: veio da etapa de Atuação para cá (pedido do Roberto, 18/12/2026).
+          f('cidade', 'Cidade do responsável', 'select', { opcoes: CIDADES }),
+          f('telefone_fixo', 'Telefone fixo', 'texto', { mask: 'tel', ph: '(00) 0000-0000' }),
+          f('estado_civil', 'Estado civil do responsável', 'select', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'] }),
+          f('nacionalidade', 'Nacionalidade do responsável', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
+          f('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' }),
+          f('site', 'Site', 'texto', { ph: 'www.suaadministradora.com.br' }),
+          chips('pessoas', 'Quantas pessoas trabalham na administradora?', ['1 a 3', '4 a 10', 'Mais de 10'], { span: 3 }),
+          f('pessoas_obs', 'Obs.', 'texto', { req: false, span: 3 })
+        ])
+      ]
+    },
+    // A antiga etapa "Atuação, carteira e serviços" virou duas (pedido do Roberto, 18/12/2026: muitas opções numa tela só).
+    {
+      slug: 'atuacao',
+      codigo: 'C04',
+      nome: 'Atuação',
+      titulo: 'Atuação e carteira',
+      sub: 'Informe onde a administradora atua e a carteira de hoje.',
+      secoes: [
+        sec('PARTE 1 · ATUAÇÃO', '', [
+          f('cidades_atuacao', 'Em quais cidades administram imóveis? (até 5, ou todas)', 'multi', { opcoes: CIDADES, max: 5, todas: 'Todas as cidades', span: 3 }),
           f('tipo_operacao', 'Tipo de operação imobiliária', 'multi', { opcoes: OPERACOES, span: 3 })
+        ]),
+        sec('PARTE 2 · CARTEIRA ADMINISTRADA', '', [
+          f('qtd_residenciais', 'Imóveis residenciais administrados hoje', 'texto', { mask: 'num', ph: 'Ex.: 100' }),
+          f('qtd_comerciais', 'Imóveis comerciais administrados hoje', 'texto', { mask: 'num', ph: 'Ex.: 20' })
+        ])
+      ]
+    },
+    {
+      slug: 'servicos',
+      codigo: 'C04B',
+      nome: 'Serviços',
+      titulo: 'Serviços oferecidos',
+      sub: 'Marque os serviços que a administradora oferece.',
+      secoes: [
+        sec('PARTE 1 · SERVIÇOS', '', [
+          f('servicos', 'Serviços que a administradora oferece', 'multi', { opcoes: SERVICOS, span: 3 }),
+          f('servico_outro', 'Outro serviço', 'area', { span: 3, linhas: 2, se: d => (d.servicos || []).includes('Outro') })
         ])
       ]
     },
     {
       slug: 'condicoes',
-      codigo: 'C04',
+      codigo: 'C05',
       nome: 'Condições',
-      titulo: 'Cadastro 2 · Condições de administração',
-      sub: 'Informe as condições da administração mensal e da vistoria.',
+      titulo: 'Condições e atendimento',
+      sub: 'Informe as condições da administração, a vistoria e o atendimento à rede.',
       secoes: [
         sec('PARTE 1 · CONDIÇÕES DE ADMINISTRAÇÃO', 'Escolha uma opção em cada pergunta.', [
           chips('taxa_adm', 'Taxa de administração mensal cobrada', ['5%', '6%', '7%', '8%', '9%', '10%'], { span: 3 }),
           f('taxa_obs', 'Observação', 'texto', { req: false, span: 3, ph: 'Observação sobre a taxa (opcional)' }),
           f('advogado', 'Na administração mensal possui advogado incluído em caso de inadimplência?', 'bool', { span: 3 }),
           f('advogado_explique', 'Explique', 'area', { req: false, span: 3, linhas: 2 }),
-          f('repasse', 'Estaria disposto ao repasse pela indicação da administração no valor das 3 primeiras taxas de administração cobradas?', 'bool', { span: 3 }),
+          f('repasse', REPASSE, 'bool', { span: 3, lHtml: LS.termos.rotulo(REPASSE, 'administradoras', 'repasse') }),
           f('repasse_obs', 'Obs.', 'area', { req: false, span: 3, linhas: 2 })
         ]),
         sec('PARTE 2 · VISTORIA', 'Informe como é feita a vistoria e quem paga.', [
           chips('vistoria', 'Sobre vistoria de entrada e saída', ['a) Temos nosso próprio vistoriador', 'b) Usamos vistoriador externo'], { span: 3 }),
           f('vistoria_obs', 'Obs.', 'area', { req: false, span: 3, linhas: 2 }),
-          f('valor_vistoria', 'Qual o valor cobrado pela vistoria de entrada? (R$)', 'texto', { mask: 'moeda' }),
+          f('valor_vistoria', 'Valor da vistoria de entrada (R$)', 'texto', { mask: 'moeda' }),
           chips('quem_paga_vistoria', 'Quem deverá pagar?', ['Proprietário', 'Inquilino', 'Dividido entre os dois'], { span: 2 })
+        ]),
+        sec('PARTE 3 · ATENDIMENTO', '', [
+          chips('prazo_resposta', 'Prazo para responder uma indicação da rede', ['Até 2 h', 'Até 24 h', 'Até 48 h', 'Até 72 h'], { span: 3 }),
+          f('horarios', 'Dias e horários de atendimento (seg. a sábado)', 'area', { req: false, span: 3, linhas: 2, ph: 'Ex.: seg. a sex. das 9h às 18h; sáb. das 9h às 12h' })
         ])
       ]
     }
@@ -202,64 +238,12 @@
     f('autoriza_consulta', 'Autorizo a consulta do CRECI e do CNPJ', 'aceite', { span: 3 })
   ];
 
-  // ---------- Perfil da administradora: C05 a C10 (blocos 5.1 a 5.6) ----------
+  // ---------- Fluxo único (18/12/2026): as duas últimas etapas (documentos e termos) seguem como "perfil" na API ----------
   const perfil = [
     {
-      slug: 'empresa',
-      codigo: 'C05',
-      bloco: '5.1',
-      nome: 'Dados da empresa',
-      titulo: 'Dados da empresa',
-      sub: 'Informe o endereço da sede, os contatos e a equipe.',
-      secoes: [
-        sec('PARTE 1 · SEDE', 'Digite o CEP: rua, bairro e cidade aparecem preenchidos.', [
-          f('sede_cep', 'CEP da sede', 'texto', { mask: 'cep', enderecoCep: { prefixo: 'sede_', estado: 'uf' } }),
-          f('sede_logradouro', 'Rua', 'texto', { span: 2 }),
-          f('sede_numero', 'Número e complemento', 'texto', { ph: 'Ex.: 120, sala 4' }),
-          f('sede_bairro', 'Bairro', 'texto'),
-          f('sede_cidade', 'Cidade', 'texto'),
-          f('sede_uf', 'UF', 'select', { opcoes: UFS })
-        ]),
-        sec('PARTE 2 · CONTATOS E EQUIPE', 'Informe o telefone fixo, o site e o tamanho da equipe.', [
-          f('telefone_fixo', 'Telefone fixo', 'texto', { mask: 'tel', ph: '(00) 0000-0000' }),
-          f('site', 'Site', 'texto', { span: 2, ph: 'www.suaadministradora.com.br' }),
-          chips('pessoas', 'Quantas pessoas trabalham na administradora?', ['1 a 3', '4 a 10', 'Mais de 10'], { span: 3 }),
-          f('pessoas_obs', 'Obs.', 'texto', { req: false, span: 3 })
-        ])
-      ]
-    },
-    {
-      slug: 'servicos',
-      codigo: 'C06',
-      bloco: '5.2',
-      nome: 'Serviços',
-      titulo: 'Serviços que a administradora oferece',
-      sub: 'Marque os serviços. Eles viram filtros do Diretório de Administradoras.',
-      secoes: [
-        sec('PARTE 1 · SERVIÇOS', 'Marque todos os serviços que a administradora oferece.', [
-          f('servicos', 'Serviços', 'multi', { opcoes: SERVICOS, span: 3 }),
-          f('servico_outro', 'Outro serviço', 'area', { span: 3, linhas: 2, se: d => (d.servicos || []).includes('Outro') })
-        ])
-      ]
-    },
-    {
-      slug: 'carteira',
-      codigo: 'C07',
-      bloco: '5.3',
-      nome: 'Carteira',
-      titulo: 'Carteira administrada',
-      sub: 'Informe quantos imóveis a administradora administra hoje.',
-      secoes: [
-        sec('PARTE 1 · CARTEIRA', 'Use só números.', [
-          f('qtd_residenciais', 'Quantidade de imóveis residenciais administrados hoje', 'texto', { mask: 'num', span: 3 }),
-          f('qtd_comerciais', 'Quantidade de imóveis comerciais administrados hoje', 'texto', { mask: 'num', span: 3 })
-        ])
-      ]
-    },
-    {
       slug: 'documentos',
-      codigo: 'C08',
-      bloco: '5.4',
+      codigo: 'C06',
+      bloco: '5',
       nome: 'Documentos',
       titulo: 'Documentos anexos',
       sub: 'Anexe cada documento em PDF, JPG ou PNG de até 5 MB.',
@@ -279,28 +263,18 @@
       ]
     },
     {
-      slug: 'atendimento',
-      codigo: 'C09',
-      bloco: '5.5',
-      nome: 'Atendimento',
-      titulo: 'Atendimento e disponibilidade',
-      sub: 'Informe o prazo de resposta e os horários de atendimento.',
-      secoes: [
-        sec('PARTE 1 · ATENDIMENTO', 'Escolha o prazo e informe os horários.', [
-          chips('prazo_resposta', 'Prazo para responder uma indicação da rede', ['Até 2 h', 'Até 24 h', 'Até 48 h', 'Até 72 h'], { span: 3 }),
-          f('horarios', 'Dias e horários de atendimento (seg. a sábado)', 'area', { req: false, span: 3, linhas: 2, ph: 'Ex.: seg. a sex. das 9h às 18h; sáb. das 9h às 12h' })
-        ])
-      ]
-    },
-    {
       slug: 'etica',
-      codigo: 'C10',
-      bloco: '5.6',
+      codigo: 'C07',
+      bloco: '6',
       nome: 'Ética e termo',
       titulo: 'Ética e regularidade · Termo final',
       sub: 'Leia e marque as declarações. Elas ficam gravadas com data, hora e versão.',
       secoes: [
         sec('PARTE 1 · DECLARAÇÕES OBRIGATÓRIAS', 'Marque cada declaração como responsável legal.', [
+          f('aceite_termos_rede', 'Li e aceito os termos da Rede Love Sale', 'aceite', {
+            span: 3,
+            html: LS.termos.rotulo('Li e aceito os termos da Rede Love Sale', 'administradoras', 'rede')
+          }),
           f('decl_regulares', 'A empresa (CRECI jurídico) e o responsável (CRECI físico) estão regulares · Sim, declaro', 'aceite', { span: 3 }),
           f('decl_sem_processo', 'Não temos processo ético ativo no CRECI · Sim, declaro', 'aceite', { span: 3 }),
           f('caucao', 'Os valores de caução de depósito ficam em conta de aplicação em separado com os rendimentos da própria administradora?', 'bool', { req: false, span: 3 }),
@@ -324,6 +298,24 @@
       ]
     }
   ];
+
+  // Cadastros aprovados na 1ª etapa antes do fluxo único (18/12/2026) ainda não têm estes dados, que eram do perfil antigo:
+  // no perfil deles entra o bloco "Dados complementares" antes de Documentos e Termo. Mesmos campos das etapas 2 a 4.
+  const IDS_COMPLEMENTO = ['sede_cep', 'sede_logradouro', 'sede_numero', 'sede_bairro', 'sede_cidade', 'sede_uf', 'telefone_fixo', 'site',
+    'pessoas', 'pessoas_obs', 'qtd_residenciais', 'qtd_comerciais', 'servicos', 'servico_outro', 'prazo_resposta', 'horarios'];
+  const complemento = {
+    slug: 'complemento',
+    codigo: 'C05',
+    bloco: '5',
+    nome: 'Dados complementares',
+    titulo: 'Dados complementares da administradora',
+    sub: 'Sede, contatos, carteira, serviços e atendimento.',
+    secoes: etapas
+      .flatMap(e => e.secoes)
+      .map(secao => ({ ...secao, campos: secao.campos.filter(campo => IDS_COMPLEMENTO.includes(campo.id)) }))
+      .filter(secao => secao.campos.length)
+      .map((secao, i) => ({ ...secao, titulo: 'PARTE ' + (i + 1) + ' · ' + secao.titulo.replace(/^PARTE \d+ · /, '') }))
+  };
 
   // Texto do Termo 4 (variáveis entre colchetes preenchidas com os dados do cadastro).
   const TERMO_FINAL =
@@ -497,6 +489,7 @@
     etapas,
     aceitesEnvio,
     perfil,
+    complemento,
     TERMO_FINAL,
     TERMOS,
     verificacao,

@@ -17,8 +17,8 @@ function telaPin() {
       <p>Para responder pedidos de suporte, digite a senha master da ADM.</p></div>
       ${bloq ? `<p class="msg-erro" role="alert">Acesso bloqueado depois de ${PIN_TENTATIVAS} erros. Tente de novo em ${Math.ceil((st.bloqueadoAte - Date.now()) / 60000)} minuto(s). A ADM principal foi avisada (simulação).</p>` : `
       <label class="rot-campo" for="pin">Senha master <span class="ast">*</span></label>
-      <input class="campo${PIN_ERRO ? ' erro' : ''}" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="pin-dica${PIN_ERRO ? ' pin-erro' : ''}">
-      <small id="pin-dica" class="conta" style="text-align:left">PIN de 6 dígitos</small>
+      <input class="campo${PIN_ERRO ? ' erro' : ''}" id="pin" type="password" value="${PIN_DEMO}" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="pin-dica${PIN_ERRO ? ' pin-erro' : ''}">
+      <small id="pin-dica" class="conta" style="text-align:left">PIN de 6 dígitos · na prévia, o PIN de demonstração já vem preenchido: é só clicar no botão abaixo</small>
       ${PIN_ERRO ? `<p class="msg-erro" id="pin-erro" role="alert">${esc(PIN_ERRO)}</p>` : ''}
       <button type="button" class="bt-principal" data-act="pin-ok">ENTRAR</button>`}
       <p style="font-size:12px;color:var(--apoio)">Tentativas restantes: <b>${bloq ? 0 : PIN_TENTATIVAS - (st.erros || 0)}</b>. Sem uso por ${PIN_SESSAO_MIN} minutos, pede a senha de novo. A mesma senha vale para Mensagens, Termos e Contratos.</p>` });
@@ -67,8 +67,8 @@ function telaHub() {
   return cartao({ titulo: 'SUPORTE · RESPOSTAS NA ADM', sub: `Suporte · áreas de trabalho · perfil: ${esc(perfil().nome)}`, largo: true, voltar: RAIZ_PORTAL + 'dashboard-adm/index.html#/setor/suporte', p: 'ADM',
     corpo: `<div class="barra-grid"><span class="origem">Os grids ficam no grupo Suporte do menu ADM, logo abaixo de Marketing (reunião de 14/12/2026). Esta página reúne os atalhos. Números = pedidos em aberto.</span>${relogioBarra()}</div>
       <div class="hub">${cards.map(([g, href, t, d, n]) => `<div class="hub-card${pode(g) ? '' : ' restrito'}"><h3>${t}</h3><p>${d}</p><span class="num">${n}</span>
-        ${pode(g) ? `<a class="bt-acao cheio" href="${href}">Abrir</a>` : '<span class="pill fechado">sem acesso neste perfil</span>'}</div>`).join('')}
-        <div class="hub-card"><h3>Caixa de avisos (simulação)</h3><p>Mensagens SU-02, 05, 07, 09, 10 e 11 que o módulo Mensagens ADM enviaria. Nada sai de verdade.</p><span class="num">${avisosVisiveis().length}</span><a class="bt-acao cheio" href="#/adm/avisos">Abrir</a></div>
+        ${pode(g) ? `<a class="bt-acao cheio" href="${href}" data-balao="abrir-grid">Abrir</a>` : '<span class="pill fechado">sem acesso neste perfil</span>'}</div>`).join('')}
+        <div class="hub-card"><h3>Caixa de avisos (simulação)</h3><p>Mensagens SU-02, 05, 07, 09, 10 e 11 que o módulo Mensagens ADM enviaria. Nada sai de verdade.</p><span class="num">${avisosVisiveis().length}</span><a class="bt-acao cheio" href="#/adm/avisos" data-balao="abrir-avisos">Abrir</a></div>
       </div>
       <div class="barra-grid" style="margin-top:14px"><span class="origem">Dados fictícios, só neste navegador. "Restaurar exemplos" volta aos pedidos de exemplo (não mexe nos Testes do Armando).</span>
         <button type="button" class="bt-acao vermelho-b" data-act="restaurar">Restaurar exemplos</button></div>` });
@@ -126,7 +126,7 @@ function grid2() {
       <td data-l="Corretor">${esc(c.nome.split(' ')[0] + ' ' + (c.nome.split(' ')[1] || '').charAt(0) + '.')}</td>
       <td data-l="Aberto há">${tecnicoEmAberto(p) ? `${horasAberto(p)} h${atrasado(p) ? ' <span class="pill atraso">+48 h</span>' : ''}` : '—'}</td>
       <td data-l="Status">${pill(p.status, p)}</td>
-      <td data-l="Ações"><div class="acoes g-acoes"><a class="gb" href="#/adm/t8/${p.id}?ver=1"><span aria-hidden="true">📂</span>Abrir</a>${tecnicoEmAberto(p) ? `<a class="gb prim" href="#/adm/t8/${p.id}"><span aria-hidden="true">✉️</span>Responder</a>` : ''}</div></td></tr>`; });
+      <td data-l="Ações"><div class="acoes g-acoes"><a class="gb" href="#/adm/t8/${p.id}?ver=1" data-balao="abrir-pedido"><span aria-hidden="true">📂</span>Abrir</a>${tecnicoEmAberto(p) ? `<a class="gb prim" href="#/adm/t8/${p.id}"><span aria-hidden="true">✉️</span>Responder</a>` : ''}</div></td></tr>`; });
   return cartao({ titulo: 'SUPORTE TÉCNICO · GRID PADRÃO', sub: 'Suporte · grid 2 · menu: Suporte › Protocolos técnicos (T.I.)', largo: true, voltar: '#/adm', p: 'Grid 2',
     corpo: `<div class="barra-grid">${origemGrid('Opção 2 (tela 3) e envio do líder (tela 7)', 'Área de trabalho de tecnologia · grid que já existe (não criar grid novo)')}${relogioBarra()}</div>
       ${tabela(['Protocolo', 'Módulo', 'Corretor', 'Aberto há', 'Status', 'Ações'], linhas, 'Nenhum protocolo.')}` });
@@ -160,7 +160,7 @@ function grid34(tipo) {
     return `<tr><td data-l="Data">${dataCurta(p.criado_ts)}</td><td data-l="Corretor">${sug ? esc(c.nome.split(' ')[0] + ' ' + (c.nome.split(' ')[1] || '').charAt(0) + '.') : '(sigiloso)'}</td>
       ${sug ? `<td data-l="Área">${esc(p.campos.parte || '—')}</td><td data-l="Sugestão">${esc(resumo(p.campos.sugestao))}</td>` : `<td data-l="Relato">${esc(resumo(p.campos.relato, 30))}</td><td data-l="Retorno">${esc(p.campos.retorno)}</td>`}
       <td data-l="Situação">${pill(p.status, p)}</td>
-      <td data-l="Ações"><div class="acoes g-acoes"><a class="gb" href="#/adm/resp/${p.id}?ver=1"><span aria-hidden="true">${sug ? '🔎' : '📂'}</span>${sug ? 'Analisar' : 'Abrir'}</a>${aberto ? `<a class="gb prim" href="#/adm/resp/${p.id}"><span aria-hidden="true">✉️</span>Responder</a>` : ''}</div></td></tr>`; });
+      <td data-l="Ações"><div class="acoes g-acoes"><a class="gb" href="#/adm/resp/${p.id}?ver=1" data-balao="${sug ? 'analisar-sugestao' : 'abrir-denuncia'}"><span aria-hidden="true">${sug ? '🔎' : '📂'}</span>${sug ? 'Analisar' : 'Abrir'}</a>${aberto ? `<a class="gb prim" href="#/adm/resp/${p.id}"><span aria-hidden="true">✉️</span>Responder</a>` : ''}</div></td></tr>`; });
   return cartao({ titulo: sug ? 'SUGESTÕES DE MELHORIA' : 'OUVIDORIA · SIGILOSA', sub: `Suporte · grid ${sug ? 3 : 4} · ${sug ? 'gestor' : 'somente o principal gestor'}`, largo: true, voltar: '#/adm', p: sug ? 'Grid 3' : 'Grid 4',
     corpo: `<div class="barra-grid">${sug ? origemGrid('Opção 3 (tela 4)', 'Área de trabalho do gestor (e T.I. ??? · pendência 3)') : origemGrid('Opção 4 (tela 5)', 'Somente o principal gestor')}</div>
       ${tabela(sug ? ['Data', 'Corretor', 'Área', 'Sugestão', 'Situação', 'Ações'] : ['Data', 'Corretor', 'Relato', 'Retorno', 'Situação', 'Ações'], linhas, 'Nada por aqui.')}` });
@@ -189,7 +189,7 @@ function grid6() {
   const itens = S.pedidos.filter(atrasado).sort((a, b) => horasAberto(b) - horasAberto(a));
   const linhas = itens.map((p) => `<tr><td data-l="Protocolo"><b>${esc(p.protocolo)}</b></td><td data-l="Módulo">${esc(p.campos.modulo)}</td><td data-l="Responsável">T.I.</td>
     <td data-l="Atraso"><span class="pill atraso">${horasAberto(p) - PRAZO_TI_H} h</span></td><td data-l="Status">${pill(p.status, p)}</td>
-    <td data-l="Ações"><div class="acoes g-acoes"><button type="button" class="gb" data-act="cobrar" data-id="${p.id}"><span aria-hidden="true">🔔</span>Cobrar</button>${pode('grid2') ? `<a class="gb prim" href="#/adm/t8/${p.id}"><span aria-hidden="true">📂</span>Abrir</a>` : ''}</div></td></tr>`);
+    <td data-l="Ações"><div class="acoes g-acoes"><button type="button" class="gb" data-act="cobrar" data-id="${p.id}"><span aria-hidden="true">🔔</span>Cobrar</button>${pode('grid2') ? `<a class="gb prim" href="#/adm/t8/${p.id}" data-balao="abrir-pedido"><span aria-hidden="true">📂</span>Abrir</a>` : ''}</div></td></tr>`);
   return cartao({ titulo: 'PROTOCOLOS ATRASADOS', sub: 'Suporte · grid 6 · menu: Suporte › Protocolos atrasados (+48 h)', largo: true, voltar: '#/adm', p: 'Grid 6',
     corpo: `<div class="barra-grid">${origemGrid(`Protocolo com mais de ${PRAZO_TI_H} h (horas corridas, provisório)`, 'ADM interna · setor ???')}${relogioBarra()}</div>
       ${tabela(['Protocolo', 'Módulo', 'Responsável', 'Atraso', 'Status', 'Ações'], linhas, `Nenhum protocolo passou de ${PRAZO_TI_H} h. Use "Simular +24 h" para testar.`)}

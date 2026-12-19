@@ -79,9 +79,13 @@ window.ApiLideres = (() => {
       cpf,
       rg: 30 + n + '.' + (412 + n * 13) + '.' + (518 + n * 7) + '-' + (n % 9),
       data_nascimento: String(10 + (n % 18)).padStart(2, '0') + '/0' + (1 + (n % 9)) + '/' + (1972 + (n % 15)),
+      estado_civil: ['Solteiro(a)', 'Casado(a)', 'Divorciado(a)'][n % 3],
+      nacionalidade: 'Brasileira',
       whatsapp: '(13) 9' + (8100 + ((n * 211) % 1800)) + '-' + (1000 + ((n * 157) % 8900)),
       email: 'lider' + n + '@example.invalid',
-      email_confirmacao: 'lider' + n + '@example.invalid',
+      origem: 'Instagram',
+      aceite_lgpd: true,
+      aceite_whatsapp: true,
       creci_fisico: LS.mascara('creci', String(245118 - ((n * 1731) % 90000))),
       creci_fisico_uf: 'SP',
       vinculo: n % 2 ? 'Autônomo' : 'Imobiliária',
@@ -156,7 +160,7 @@ window.ApiLideres = (() => {
     aceite: { versao: D.TERMO.versao, em: LS.agora() },
     acessos: [],
     ciclos: [],
-    hist: [[LS.agora(), 'Líder: cadastro concluído (9 etapas) · EM ANÁLISE']],
+    hist: [[LS.agora(), 'Líder: cadastro concluído (10 etapas) · EM ANÁLISE']],
     ...extra
   });
   const semente = () => {
@@ -374,7 +378,7 @@ window.ApiLideres = (() => {
   const dadosDoCorretor = c => {
     const x = c.d,
       imob = /imobili/i.test(x.tipo_trabalho || ''),
-      banco = bancosCompe[String(x.banco || '').match(/^(\d{3})\s*·/)?.[1]] || D.BANCOS.find(b => b === x.banco) || '';
+      banco = D.BANCOS.find(b => b === x.banco) || D.BANCOS.find(b => b.endsWith('· ' + bancosCompe[String(x.banco || '').slice(0, 3)])) || '';
     const dias = [
       +(x.dias_semana || 0) > 0 ? 'Dias úteis' : '',
       x.trabalha_sabado === 'Sim' ? 'Sábado' : '',
@@ -385,9 +389,18 @@ window.ApiLideres = (() => {
       cpf: x.cpf,
       rg: x.rg || '',
       data_nascimento: x.data_nascimento,
+      estado_civil: x.estado_civil || '',
+      nacionalidade: x.nacionalidade || '',
+      nacionalidade_outra: x.nacionalidade_outra || '',
       whatsapp: x.whatsapp,
       email: x.email,
-      email_confirmacao: x.email,
+      origem: x.origem || '',
+      indicador_codigo: x.indicador_codigo || '',
+      origem_ref: !!x.origem_ref,
+      corretor_indicacao: x.corretor_indicacao || '',
+      observacoes_basico: x.observacoes_basico || '',
+      aceite_lgpd: x.aceite_lgpd === true,
+      aceite_whatsapp: x.aceite_whatsapp === true || x.aceite_contato === true,
       creci_fisico: x.creci_pf_numero,
       creci_fisico_uf: x.creci_pf_uf,
       vinculo: imob ? 'Imobiliária' : 'Autônomo',
@@ -414,13 +427,16 @@ window.ApiLideres = (() => {
       conta: x.conta || '',
       tipo_conta: x.tipo_conta === 'Poupança' ? 'Poupança' : x.tipo_conta ? 'Corrente' : '',
       pix: x.pix || '',
-      favorecido: x.nome_completo,
-      doc_favorecido: x.cpf,
+      favorecido: x.favorecido || x.nome_completo,
+      titular_tipo: x.titular_tipo || 'CPF',
+      doc_favorecido: x.cpf_cnpj_titular || x.cpf,
       ...documentosDoCorretor(c)
     };
   };
   // ---------- documentos (D1): convidado envia no Básico; promovido herda os do corretor, já com o parecer aprovado ----------
-  const nomeDoc = k => V.campos(0).find(f => f.id === k).l;
+  // Documentos na etapa Dados (cadastro básico unificado, 18/12/2026).
+  const camposDados = () => V.campos(D.etapas.findIndex(e => e.slug === 'dados'));
+  const nomeDoc = k => camposDados().find(f => f.id === k).l;
   const docsEnviados = r => {
     if (r.corretor_origem_id) return documentosDaPromocao(r);
     return D.DOCS.filter(k => r.d[k]).map(k => ({ chave: k, nome: nomeDoc(k), arquivo: r.d[k], ref: r.d.anexos?.[k] }));
@@ -434,7 +450,7 @@ window.ApiLideres = (() => {
     const mesmo = origem?.d[doc.chave] === doc.arquivo && (CR()?.refDocumento(origem, doc.chave) || '') === (doc.ref || '');
     return herdado?.st === 'ok' && mesmo ? { ...herdado, herdado: true } : null;
   };
-  const docsFaltando = r => r.corretor_origem_id ? [] : V.campos(0).filter(f => D.DOCS.includes(f.id) && LS.campos.visivel(f, r.d) && !r.d[f.id]);
+  const docsFaltando = r => r.corretor_origem_id ? [] : camposDados().filter(f => D.DOCS.includes(f.id) && LS.campos.visivel(f, r.d) && !r.d[f.id]);
   const docsAConferir = r => docsEnviados(r).filter(doc => parecerDoc(r, doc)?.st !== 'ok');
   const docsOk = r => !docsFaltando(r).length && !docsAConferir(r).length;
   const docsComErro = r => docsEnviados(r).filter(doc => parecerDoc(r, doc)?.st === 'erro');
@@ -444,7 +460,7 @@ window.ApiLideres = (() => {
     if (!r?.corretor_origem_id || r.status !== 'ajuste') return [];
     const creci = ['INATIVO', 'NÃO ENCONTRADO'].includes(r.creci?.resultado) ? V.camposCreci : [];
     const comErro = docsComErro(r).map(doc => doc.chave);
-    return [...creci, ...V.campos(0).filter(f => comErro.includes(f.id))];
+    return [...creci, ...camposDados().filter(f => comErro.includes(f.id))];
   };
   const dadosReaproveitados = d => {
     const campos = D.etapas.filter(e => D.REAPROVEITADAS.includes(e.slug))
@@ -507,11 +523,11 @@ window.ApiLideres = (() => {
   }
 
   const acoes = {
-    // RN-10: só com as 9 etapas completas o cadastro entra no grid (EM ANÁLISE).
+    // RN-10: só com as 10 etapas completas o cadastro entra no grid (EM ANÁLISE).
     concluir(d) {
       const contato = B.erroContato(d);
       if (contato) return erro(contato);
-      if (!completo(d)) return erro('Confira as 9 etapas e o termo de aceite.');
+      if (!completo(d)) return erro('Confira as 10 etapas e o termo de aceite.');
       const email = String(d.email || '').toLowerCase();
       if (!emailUsado(email) && convites().some(c => c.email === email && c.status === 'cancelado'))
         return erro('Este convite foi cancelado pela ADM.');
@@ -528,7 +544,7 @@ window.ApiLideres = (() => {
         aceite: { versao: D.TERMO.versao, em: LS.agora() },
         acessos: [],
         ciclos: [],
-        hist: [[LS.agora(), 'Líder: cadastro concluído (9 etapas) · termo aceito (' + D.TERMO.versao + ') · EM ANÁLISE']]
+        hist: [[LS.agora(), 'Líder: cadastro concluído (10 etapas) · termo aceito (' + D.TERMO.versao + ') · EM ANÁLISE']]
       };
       B.gravarLista([r, ...B.lista()]);
       mensagem(3, r);
@@ -547,7 +563,7 @@ window.ApiLideres = (() => {
       if (corrigiveis.length) {
         for (const campo of corrigiveis) delete fixos[campo.id];
         const dados = { ...d, ...fixos };
-        if (Object.keys(V.etapa(0, dados, (c, v) => usado(c, v, id), corrigiveis)).length) {
+        if (Object.keys(V.etapa(D.etapas.findIndex(e => e.slug === 'dados'), dados, (c, v) => usado(c, v, id), corrigiveis)).length) {
           return erro('Confira os campos pedidos no ajuste.');
         }
         const docs = corrigiveis.map(campo => campo.id).filter(k => D.DOCS.includes(k));
@@ -556,7 +572,7 @@ window.ApiLideres = (() => {
       if (r0 && docsComErro(r0).some(doc => d[doc.chave] === doc.arquivo && (d.anexos?.[doc.chave] || '') === (doc.ref || ''))) {
         return erro('Anexe uma nova versão de cada documento apontado.');
       }
-      if (!completo(d, id, !!r0?.corretor_origem_id)) return erro('Confira as 9 etapas e o termo de aceite.');
+      if (!completo(d, id, !!r0?.corretor_origem_id)) return erro('Confira as 10 etapas e o termo de aceite.');
       return mudar(
         id,
         r => r.status === 'ajuste',
@@ -851,7 +867,7 @@ window.ApiLideres = (() => {
       };
       return navigator.locks ? navigator.locks.request('ls-lideres-contas', gravar) : gravar();
     },
-    // Entrada aberta pelo site: cria a conta sem convite; o cadastro segue as 9 etapas normalmente.
+    // Entrada aberta pelo site: cria a conta sem convite; o cadastro segue as 10 etapas normalmente.
     async criarConta(email, senha) {
       email = String(email || '').trim().toLowerCase();
       if (!LS.valido.email(email) || typeof senha !== 'string' || senha.length < 8) return erro('Confira o e-mail e a senha.');

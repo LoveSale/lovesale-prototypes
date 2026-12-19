@@ -77,7 +77,7 @@ document.addEventListener('click', (ev) => {
     case 'notas': { const pg = btPagina(); MODAL = { tipo: 'notas', chave: pg.chave, rotulo: `${pg.area} · ${pg.rotulo}` }; render(); setTimeout(() => document.getElementById('nota-nova')?.focus(), 0); return; }
     case 'tutorial': location.hash = '#/tutorial'; return;
     case 'fechar-modal': MODAL = null; render(); return;
-    // a mensagem SU-04/SU-12 só fecha pelo próprio botão (um clique duplo no ENVIAR não a fecha antes de ser lida)
+    // a mensagem SU-04/SU-08/SU-12 só fecha pelo próprio botão (um clique duplo no ENVIAR não a fecha antes de ser lida)
     case 'fundo-modal': if (ev.target === el && MODAL && MODAL.tipo !== 'msg') { MODAL = null; render(); } return;
     case 'msg-ok': { const ir = MODAL && MODAL.ir; MODAL = null; if (ir) location.hash = ir; else render(); return; }
     case 'nota-add': { const i = document.getElementById('nota-nova'); const t = (i?.value || '').trim(); if (!t) { i?.focus(); toast('Escreva a nota antes de adicionar.'); return; }

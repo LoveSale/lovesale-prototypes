@@ -12,36 +12,26 @@
   const PJ = d => /CNPJ/.test(d.tipo_pessoa || '');
   const empresa = d => ['Empresa correspondente', 'Autônomo com CNPJ'].includes(d.forma_atuacao);
   const BANCOS = ['Caixa Econômica Federal', 'Itaú', 'Santander', 'Banco do Brasil', 'Bradesco', 'Outros'];
-  // Amostra para o protótipo; o sistema real carrega a lista oficial (código COMPE) do backend.
-  const BANCOS_PAGAMENTO = [
-    '001 · Banco do Brasil',
-    '104 · Caixa Econômica Federal',
-    '341 · Itaú',
-    '237 · Bradesco',
-    '033 · Santander',
-    '260 · Nubank',
-    '077 · Inter',
-    '336 · C6 Bank',
-    '756 · Sicoob',
-    '748 · Sicredi'
-  ];
+  // Bancos com código COMPE: lista padrão do kit (a mesma de Corretores e das outras roles).
+  const BANCOS_PAGAMENTO = LS.bancarios.BANCOS;
 
   const etapas = [
+    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. Dados pessoais e endereço seguem na etapa 2.
+    LS.cadastroBasico.etapa({ modulo: 'correspondentes', ids: { cpf: 'cpf_cnpj', whatsapp: 'telefone' } }),
     {
-      slug: 'basico',
-      nome: 'Básico',
-      titulo: 'Cadastro básico',
-      sub: 'Preencha seus dados para cadastrar-se na rede.',
+      slug: 'trabalho-atual',
+      nome: 'Dados e trabalho',
+      titulo: 'Dados pessoais e trabalho atual',
+      sub: 'Informe seus dados pessoais e sua atuação como correspondente.',
       secoes: [
-        sec('PARTE 1 · SEUS DADOS', 'Preencha como está no seu documento.', [
-          f('nome_completo', 'Nome completo', 'texto', { span: 2 }),
+        sec('PARTE 1 · DADOS PESSOAIS', '', [
           f('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
-          chips('tipo_pessoa', 'Você vai se cadastrar como', ['Pessoa física (CPF)', 'Pessoa jurídica (CNPJ)']),
-          f('cpf_cnpj', 'CPF ou CNPJ', 'texto', { mask: 'doc', se: d => !!d.tipo_pessoa }),
-          f('rg', 'RG', 'texto', { se: d => !PJ(d) }),
-          chips('estado_civil', 'Estado civil', ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'], { span: 3 })
+          f('rg', 'RG', 'texto'),
+          chips('estado_civil', 'Estado civil', ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'], { span: 3 }),
+          chips('nacionalidade', 'Nacionalidade', ['Brasileira', 'Estrangeira'], { span: 3, inline: true, larguras: [1, 1], largura: '341px' }),
+          f('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
         ]),
-        sec('PARTE 2 · ENDEREÇO COMERCIAL', 'Digite o CEP, confira e complete o endereço.', [
+        sec('PARTE 2 · ENDEREÇO', '', [
           f('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: { estado: 'uf' } }),
           f('logradouro', 'Rua ou avenida', 'texto', { span: 2 }),
           f('numero', 'Número', 'texto', { ph: '' }),
@@ -50,19 +40,7 @@
           f('cidade', 'Cidade', 'texto', { span: 2 }),
           f('uf', 'Estado', 'select', { opcoes: UFS })
         ]),
-        sec('PARTE 3 · CONTATO', 'Informe seu telefone e e-mail.', [
-          f('email', 'E-mail de login', 'email', { travado: true, span: 2, dica: 'É o e-mail da sua conta. Para trocar, fale com o suporte.' }),
-          f('telefone', 'WhatsApp com DDD', 'texto', { mask: 'tel' })
-        ])
-      ]
-    },
-    {
-      slug: 'trabalho-atual',
-      nome: 'Trabalho atual',
-      titulo: 'Trabalho atual',
-      sub: 'Informe sua atuação como correspondente.',
-      secoes: [
-        sec('PARTE 1 · EMPRESA E CREDENCIAMENTO', 'Informe sua forma de atuação e anexe o certificado.', [
+        sec('PARTE 3 · EMPRESA E CREDENCIAMENTO', 'Informe sua forma de atuação e anexe o certificado.', [
           chips('forma_atuacao', 'Como você atua?', ['Empresa correspondente', 'Autônomo com CNPJ', 'Autônomo com CPF'], { span: 3 }),
           f('empresa', 'Empresa', 'texto', { span: 2, se: empresa }),
           f('cnpj_empresa', 'CNPJ da empresa', 'texto', { mask: 'cnpj', se: empresa }),
@@ -78,11 +56,9 @@
             req: false,
             anexoLocal: true,
             dica: 'A ADM só verifica o cadastro com o certificado conferido.'
-          }),
-          // Por convite (?ref=CODIGO) fica travado com o código; entrada direta pelo site continua digitável.
-          f('quem_indicou', 'Quem indicou você para a rede?', 'texto', { span: 3, travado: d => !!d.origem_ref })
+          })
         ]),
-        sec('PARTE 2 · ENDEREÇO DA EMPRESA', 'Informe o CEP e o endereço da empresa.', [
+        sec('PARTE 4 · ENDEREÇO DA EMPRESA', 'Informe o CEP e o endereço da empresa.', [
           f('empresa_cep', 'CEP da empresa', 'texto', { mask: 'cep', enderecoCep: { prefixo: 'empresa_', estado: 'uf' }, se: empresa }),
           f('empresa_logradouro', 'Rua ou avenida', 'texto', { span: 2, se: empresa }),
           f('empresa_numero', 'Número', 'texto', { se: empresa, ph: '' }),
@@ -91,7 +67,7 @@
           f('empresa_cidade', 'Cidade', 'texto', { se: empresa, span: 2 }),
           f('empresa_uf', 'Estado', 'select', { se: empresa, opcoes: UFS })
         ]),
-        sec('PARTE 3 · ÁREA DE ATUAÇÃO', 'Informe as cidades onde atende e os serviços que realiza.', [
+        sec('PARTE 5 · ÁREA DE ATUAÇÃO', 'Informe as cidades onde atende e os serviços que realiza.', [
           f('cidade_moradia', 'Cidade de moradia'),
           f('cidades_atuacao', 'Cidades em que pode atuar', 'area', { span: 2, linhas: 3, ph: 'Ex.: Santos, São Vicente, Guarujá' }),
           bool('emite_itbi', 'Você emite guia de ITBI?'),
@@ -101,7 +77,7 @@
           f('obs_gov', 'Observações sobre escrituras via gov.br', 'texto', { req: false, se: d => d.escritura_gov === 'Sim', ph: '' }),
           bool('verifica_restricoes', 'Verifica restrições SPC, Serasa e internas dos bancos?', { span: 3 })
         ]),
-        sec('PARTE 4 · BANCOS E EQUIPE', 'Selecione os bancos e informe sua equipe.', [
+        sec('PARTE 6 · BANCOS E EQUIPE', 'Selecione os bancos e informe sua equipe.', [
           multi('bancos_correspondencia', 'Bancos em que faz correspondência bancária', BANCOS, { span: 3 }),
           f('outros_bancos', 'Quais outros bancos?', 'area', { span: 3, linhas: 2, se: d => (d.bancos_correspondencia || []).includes('Outros') }),
           chips('equipe', 'Possui assistentes ou trabalha sozinho(a)?', ['Sozinho(a)', 'Com assistentes'], { span: 3 }),
@@ -116,34 +92,29 @@
       sub: 'Informe seus dados bancários e Pix. Somente você, a ADM autorizada e o financeiro têm acesso.',
       aviso: 'A Rede Love Sale usará a conta informada para fazer os repasses devidos a você em futuras transações imobiliárias com financiamento bancário. Confira os dados bancários antes de continuar.',
       secoes: [
-        sec('PARTE 1 · CONTA BANCÁRIA', 'Informe os dados da conta conforme o banco. A conta precisa estar no seu nome ou no seu CNPJ.', [
-          f('banco', 'Banco', 'select', { opcoes: BANCOS_PAGAMENTO }),
-          f('agencia', 'Agência', 'texto', { mask: 'num', ph: LS.exemplos.agencia }),
-          f('numero_conta', 'Número da conta com dígito', 'texto', { ph: LS.exemplos.conta }),
-          chips('tipo_conta', 'Tipo de conta', ['Corrente', 'Poupança'], { span: 3 }),
-          f('favorecido_nome', 'Nome do favorecido', 'texto', { span: 2, travado: true, dica: 'Igual ao cadastro básico.' }),
-          f('favorecido_cpf_cnpj', 'CPF ou CNPJ do favorecido', 'texto', { travado: true })
-        ]),
-        sec('PARTE 2 · PIX', 'Informe o tipo e a chave Pix.', [
-          chips('tipo_chave_pix', 'Tipo da chave Pix', ['CPF', 'CNPJ', 'Telefone', 'E-mail', 'Aleatória'], { span: 3 }),
-          f('chave_pix', 'Chave Pix', 'texto', { span: 2, se: d => !!d.tipo_chave_pix, ph: '' })
-        ]),
-        sec('PARTE 3 · AUTORIZAÇÃO', 'Leia e marque a autorização obrigatória.', [
-          f('aceite_banco', 'Li e aceito o Termo de Uso dos Dados Bancários e Pix', 'aceite', { span: 3, termo: 'banco' })
-        ]),
+        // Modelo padrão de dados bancários (kit, igual a Corretores · 18/12/2026). RN-10: a conta fica no nome e no CPF/CNPJ do cadastro.
+        sec('PARTE 1 · CONTA BANCÁRIA', 'Informe os dados da conta conforme o banco. A conta precisa estar no seu nome ou no seu CNPJ.', LS.bancarios.campos({
+          ids: { conta: 'numero_conta', favorecido: 'favorecido_nome', documento: 'favorecido_cpf_cnpj', pix: 'chave_pix' },
+          cpf: 'cpf_cnpj',
+          travarDocumento: true,
+          travarFavorecido: true
+        })),
+        // A faixa amarela continua; o termo de aceite fica no final da etapa.
         {
-          ...sec('PARTE 4 · INFORMAÇÕES COMPLEMENTARES', 'Preencha as informações complementares.', [
+          ...sec('PARTE 2 · INFORMAÇÕES COMPLEMENTARES', 'Preencha as informações complementares.', [
             f('comprovante_bancario', 'Comprovante bancário (opcional)', 'upload', {
               camera: true,
               req: false,
               span: 3,
-              anexoLocal: true,
-              dica: 'Só você, a ADM e o financeiro veem este arquivo.'
+              anexoLocal: true
             }),
             bool('emite_nf', 'Você emite nota fiscal?', { req: false })
           ]),
           sugestao: true
-        }
+        },
+        sec('PARTE 3 · AUTORIZAÇÃO', 'Leia e marque a autorização obrigatória.', [
+          f('aceite_banco', 'Li e aceito o Termo de Uso dos Dados Bancários e Pix', 'aceite', { span: 3, termo: 'banco' })
+        ])
       ]
     },
     {
@@ -180,9 +151,8 @@
       texto: () => window.CorrespondentesTermos?.termos?.[chave]?.({}) || ''
     })
   );
-  // Aceites exigidos no resumo antes de ENVIAR CADASTRO (LGPD + os três já marcados nas etapas 3 e 4).
+  // Aceites conferidos no resumo antes de ENVIAR CADASTRO (os três marcados nas etapas 3 e 4; o LGPD fica no básico).
   const aceitesEnvio = [
-    f('aceite_lgpd', 'Li e aceito o Termo de Uso de Dados (LGPD)', 'aceite', { span: 3, termo: 'lgpd' }),
     etapas[2].secoes[2].campos[0],
     etapas[3].secoes[2].campos[0],
     etapas[3].secoes[2].campos[1]

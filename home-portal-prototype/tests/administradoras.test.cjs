@@ -53,13 +53,14 @@ function cadastroInicial(w, n = 1) {
     whatsapp: '(13) 99812-44' + String(10 + n).slice(-2),
     email: 'camila.' + n + '@example.invalid',
     cidade: 'Santos',
+    origem: 'Google',
     aceite_lgpd: true,
+    aceite_whatsapp: true,
     aceite_termos_rede: true,
     nome_fantasia: 'Enseada Administração ' + n,
     razao_social: 'Enseada Administração de Imóveis Ltda',
     cnpj: API.cnpjTeste(61230000 + n),
     creci_j: '31452-J',
-    creci_j_uf: 'SP',
     creci_fisico: '187204-F',
     cidade_sede: 'Santos',
     qtd_imoveis: '140',
@@ -75,6 +76,9 @@ function cadastroInicial(w, n = 1) {
     autoriza_consulta: true
   };
 }
+// Tira os campos das etapas finais (documentos e termo) para simular um rascunho na etapa 4.
+const semPerfil = (w, d) => Object.fromEntries(Object.entries(d).filter(([k]) =>
+  !w.AdministradorasDados.perfil.some(p => p.secoes.some(s => s.campos.some(c => c.id === k)))));
 const perfilCompleto = () => ({
   sede_cep: '11060-001',
   sede_logradouro: 'Avenida Conselheiro Nébias',
@@ -83,6 +87,8 @@ const perfilCompleto = () => ({
   sede_cidade: 'Santos',
   sede_uf: 'SP',
   telefone_fixo: '(13) 3221-4870',
+  estado_civil: 'Casado(a)',
+  nacionalidade: 'Brasileira',
   site: 'www.enseada.example.invalid',
   pessoas: '4 a 10',
   servicos: ['Locação residencial', 'Prestação de contas mensal'],
@@ -139,19 +145,34 @@ test('especificação: 12 cadastros, 14 status, mensagens AI-xx e anotações do
   assert.ok(D.MENSAGENS.every(m => m.quando && m.texto && ['usuario', 'ADM'].includes(m.para)));
   assert.match(D.MENSAGENS.find(m => m.id === 'AI-02').texto, /Muito obrigado - Adm$/);
   assert.match(D.DUPLICIDADE, /Att\. Equipe Love Sale\.$/);
-  igual(D.etapas.map(e => e.codigo), ['C02', 'C03', 'C04']);
-  igual(D.perfil.map(p => p.codigo + ' ' + p.bloco), ['C05 5.1', 'C06 5.2', 'C07 5.3', 'C08 5.4', 'C09 5.5', 'C10 5.6']);
+  // Fluxo único (18/12/2026): 7 etapas (Atuação e Serviços separadas), as duas últimas (documentos e termo) na parte "perfil" da API.
+  igual(D.etapas.map(e => e.codigo), ['C02', 'C03', 'C04', 'C04B', 'C05']);
+  igual(D.perfil.map(p => p.codigo + ' ' + p.slug), ['C06 documentos', 'C07 etica']);
   assert.ok(D.indicacao.length && D.verificacao.length && D.renovacao.length, 'C01, C11 e C12');
   const campos = secoes => secoes.flatMap(s => s.campos);
-  const c05 = campos(D.perfil[0].secoes);
-  assert.ok(!c05.some(f => /redes sociais/i.test(f.l)), 'C05 sem Redes Sociais (Armando)');
-  assert.ok(c05.some(f => f.id === 'pessoas_obs'), 'C05: Obs. de 1 linha');
-  const c08 = campos(D.perfil[3].secoes);
-  assert.equal(c08.filter(f => f.tipo === 'upload').length, 8, 'C08: 8 documentos');
-  assert.ok(c08.some(f => f.l === 'Carteira do CRECI jurídico'), 'C08: Carteira CRECI jurídico (Armando)');
-  const c04 = campos(D.etapas[2].secoes).map(f => f.id);
-  for (const id of ['taxa_obs', 'advogado_explique', 'repasse_obs', 'vistoria_obs']) assert.ok(c04.includes(id), 'C04: ' + id);
-  const c10 = campos(D.perfil[5].secoes).map(f => f.id);
+  // Empresa: dados, sede e contatos numa etapa só (sem preencher a empresa duas vezes).
+  const empresa = campos(D.etapas[1].secoes);
+  const idsEmpresa = empresa.map(f => f.id);
+  assert.ok(!idsEmpresa.includes('creci_j_uf'), 'CRECI-J sem UF');
+  assert.equal(idsEmpresa.indexOf('creci_fisico'), idsEmpresa.indexOf('creci_j') + 1, 'CRECI-J e CRECI-F lado a lado');
+  assert.ok(['sede_cep', 'telefone_fixo', 'site', 'pessoas_obs'].every(id => idsEmpresa.includes(id)), 'sede e contatos na etapa Empresa');
+  assert.equal(campos([D.etapas[1].secoes[2]])[0].id, 'cidade', 'Cidade do responsável na Parte 3 da etapa Empresa');
+  assert.ok(!empresa.some(f => /redes sociais/i.test(f.l)), 'sem Redes Sociais (Armando)');
+  // O "Como conheceu" tem duas versões do mesmo campo (livre e travada pelo convite), como em todas as roles.
+  const todos = D.etapas.concat(D.perfil).flatMap(e => campos(e.secoes).map(f => f.id)).filter(id => id !== 'origem');
+  assert.equal(todos.length, new Set(todos).size, 'nenhum campo repetido no fluxo');
+  assert.ok(!todos.includes('cidade_sede') && !todos.includes('qtd_imoveis'), 'cidade da sede e total de imóveis não são perguntados de novo');
+  const atuacao = campos(D.etapas[2].secoes);
+  assert.equal(atuacao.find(f => f.id === 'cidades_atuacao').todas, 'Todas as cidades', 'primeira opção das cidades é Todas');
+  assert.ok(!atuacao.some(f => ['cidade', 'servicos'].includes(f.id)), 'Atuação sem a cidade do responsável e sem os serviços');
+  assert.equal(campos(D.etapas[3].secoes).map(f => f.id).join(), 'servicos,servico_outro', 'Serviços numa etapa própria');
+  const docs = campos(D.perfil[0].secoes);
+  assert.equal(docs.filter(f => f.tipo === 'upload').length, 8, '8 documentos');
+  assert.ok(docs.some(f => f.l === 'Carteira do CRECI jurídico'), 'Carteira CRECI jurídico (Armando)');
+  const c04 = campos(D.etapas[4].secoes).map(f => f.id);
+  for (const id of ['taxa_obs', 'advogado_explique', 'repasse_obs', 'vistoria_obs', 'prazo_resposta']) assert.ok(c04.includes(id), 'Condições: ' + id);
+  assert.match(campos(D.etapas[4].secoes).find(f => f.id === 'repasse').lHtml, /VER TERMO/, 'repasse com VER TERMO');
+  const c10 = campos(D.perfil[1].secoes).map(f => f.id);
   for (const id of ['caucao', 'caucao_explique', 'decl_parceria', 'termo_final']) assert.ok(c10.includes(id), 'C10: ' + id);
   igual(D.TUTORIAL.map(s => s.titulo), ['Vantagens em ser parceiro', 'Como funciona passo a passo'], 'tutorial só itens 2 e 3');
   igual([...D.PERIODICIDADES], ['3 meses', '6 meses', '12 meses']);
@@ -198,12 +219,12 @@ test('regras: indicação → convite → cadastro → C11 → 1ª etapa → per
   assert.match(API.obter(ind.id).convite.link, /\?convite=ADMI-\d{4}$/);
   assert.equal(A.aceitarConvite(ind.id, 'camila.1@example.invalid').ok, true);
   const d = { ...cadastroInicial(w, 1), ...perfilCompleto() };
-  assert.equal(V.completa(1, { ...d, cidades_atuacao: ['Santos', 'São Vicente', 'Guarujá', 'Praia Grande', 'Bertioga', 'Cubatão'] }), false, '6ª cidade bloqueada');
+  assert.equal(V.completa(2, { ...d, cidades_atuacao: ['Santos', 'São Vicente', 'Guarujá', 'Praia Grande', 'Bertioga', 'Cubatão'] }), false, '6ª cidade bloqueada');
   const usado = API.lista().find(r => r.d.cnpj).d.cnpj;
   assert.match(A.enviarCadastro({ ...d, cnpj: usado }, ind.id).erro, /etapa 2/, 'CNPJ duplicado');
   assert.equal(API.cnpjUsado(usado, ''), 'Administradora já na rede.');
-  // Padrão de 17/12/2026: sem o perfil 5.1 a 5.6, o cadastro não é enviado.
-  assert.match(A.enviarCadastro(cadastroInicial(w, 1), ind.id).erro, /bloco 5\.1/, 'perfil obrigatório no envio');
+  // Padrão de 17/12/2026: sem as 6 etapas completas, o cadastro não é enviado.
+  assert.ok(A.enviarCadastro(cadastroInicial(w, 1), ind.id).erro, 'todas as etapas obrigatórias no envio');
   const envio = A.enviarCadastro(d, ind.id);
   assert.equal(envio.ok, true);
   assert.equal(envio.id, ind.id, 'o convite vira o cadastro');
@@ -341,12 +362,15 @@ test('telas do usuário: convite, Indicar, Diretório, perfil público sem docum
   w.location.hash = '#/perfil';
   w.LS.render();
   assert.ok(w.document.querySelector('.passos-card .barra'), 'barra de progresso');
-  assert.equal(w.document.querySelectorAll('.gadv tbody tr').length, 6);
+  // Perfil legado: Dados complementares + Documentos + Termo (18/12/2026).
+  assert.equal(w.document.querySelectorAll('.gadv tbody tr').length, w.AdministradorasDados.perfil.length + 1);
   assert.ok(w.document.querySelector('[data-act="admi-perfil-continuar"]'));
   w.document.querySelector('[data-act="admi-perfil-continuar"]').click();
   w.LS.render();
-  assert.match(w.location.hash, /#\/perfil\/empresa/, 'abre o primeiro bloco incompleto (5.1 parcial)');
+  assert.match(w.location.hash, /#\/perfil\/complemento/, 'abre o primeiro bloco incompleto (dados complementares)');
   assert.ok(w.document.querySelector('[data-f="telefone_fixo"]'));
+  assert.ok(w.document.querySelector('[data-f="qtd_residenciais"]'));
+  assert.ok(w.document.querySelector('[data-f="prazo_resposta"]'));
   igual(w.erros, []);
 });
 
@@ -478,7 +502,7 @@ test('C02: etapa 1 de 3 sem as dicas de e-mail e de CPF já cadastrado', t => {
   igual(w.erros, []);
 });
 
-test('cadastro completo de uma vez: C04 segue para o perfil 5.1 a 5.6 e o resumo mostra os 9 blocos (17/12/2026)', async t => {
+test('fluxo único: a etapa 5 segue para Documentos na mesma barra e o resumo mostra as 7 etapas (18/12/2026)', async t => {
   const u = pagina(t, USUARIO, '#/');
   const APIu = u.ApiAdministradoras;
   const ind = APIu.acoes.indicar({ ind_nome_fantasia: 'Gaivota Completa', ind_cidade: 'Santos', ind_whatsapp: '(13) 99711-2255' }, 'CRT-0003');
@@ -488,20 +512,57 @@ test('cadastro completo de uma vez: C04 segue para o perfil 5.1 a 5.6 e o resumo
   const armazenado = {
     ...copiar(u),
     [ns + ':sessao']: JSON.stringify({ email: 'camila.5@example.invalid', convite: ind.id }),
-    [ns + ':rascunho']: JSON.stringify({ d: cadastroInicial(u, 5), etapa: 2, erros: {}, voltaResumo: false })
+    [ns + ':rascunho']: JSON.stringify({ d: semPerfil(u, { ...cadastroInicial(u, 5), ...perfilCompleto() }), etapa: 4, erros: {}, voltaResumo: false })
   };
-  const w = pagina(t, USUARIO, '#/cadastro/' + u.AdministradorasDados.etapas[2].slug, { armazenado });
+  const w = pagina(t, USUARIO, '#/cadastro/' + u.AdministradorasDados.etapas[4].slug, { armazenado });
   const D = w.AdministradorasDados;
   w.LS.render();
-  assert.match(w.document.querySelector('[data-act="avancar"]').textContent, /perfil da administradora/);
+  assert.match(w.document.querySelector('.passos-card').textContent, /Documentos/, 'uma barra só com todas as etapas');
+  assert.match(w.document.body.textContent, /Etapa 5 de 7/);
+  assert.match(w.document.querySelector('[data-act="avancar"]').textContent, /Salvar e continuar/);
   w.document.querySelector('[data-act="avancar"]').click();
   await new Promise(r => setTimeout(r, 30));
-  assert.equal(w.location.hash, '#/perfil/' + D.perfil[0].slug, 'C04 abre o bloco 5.1 sem enviar');
+  assert.equal(w.location.hash, '#/perfil/' + D.perfil[0].slug, 'a etapa 5 abre Documentos sem enviar');
+  assert.match(w.document.body.textContent, /Etapa 6 de 7/);
   assert.equal(w.ApiAdministradoras.obter(ind.id).status, 'convidada', 'nada é enviado antes do perfil');
   w.location.hash = '#/resumo';
   await new Promise(r => setTimeout(r, 30));
   w.LS.render();
   assert.equal(w.document.querySelectorAll('.rs-bloco').length, D.etapas.length + D.perfil.length);
   assert.ok(w.document.querySelector('[data-act="enviar-cadastro"]').disabled, 'sem o perfil, o envio fica bloqueado');
+  assert.ok(w.document.querySelector('.rs-guia-fim'), 'balão com o coração 3D no resumo');
   igual(w.erros, []);
+});
+
+test('perfil legado (ADMI-0007): só vai para Aguardando liberação com os dados complementares preenchidos (18/12/2026)', t => {
+  const w = pagina(t, USUARIO, '#/');
+  const API = w.ApiAdministradoras;
+  const A = API.acoes;
+  const D = w.AdministradorasDados;
+  const r = API.obter('ADMI-0007');
+  assert.equal(r.status, 'perfil_incompleto');
+  assert.ok(!r.completo, 'aprovado na 1ª etapa antes do fluxo único');
+  const lista = w.ValidacaoAdministradoras.blocosPerfil(r);
+  assert.equal(lista[0].slug, 'complemento');
+  const p = perfilCompleto();
+  const docsETermo = Object.fromEntries(Object.entries(p).filter(([k]) =>
+    D.perfil.some(b => b.secoes.some(sec => sec.campos.some(c => c.id === k)))));
+  docsETermo.aceite_termos_rede = true;
+  // Só documentos e termo: não envia (faltam carteira e prazo de atendimento).
+  const sem = A.concluirPerfil('ADMI-0007', docsETermo);
+  assert.equal(sem.ok, false);
+  assert.match(sem.erro, /Dados complementares/);
+  assert.equal(API.obter('ADMI-0007').status, 'perfil_incompleto');
+  assert.ok(API.percentual(API.obter('ADMI-0007')) < 100, 'percentual não chega a 100% sem os dados complementares');
+  // Com os dados complementares, segue para a liberação da ADM.
+  // Editando a sede e a carteira no bloco legado, os dados derivados acompanham (cabeçalho e total da ADM).
+  assert.equal(A.salvarPerfil('ADMI-0007', { sede_cidade: 'Guarujá', qtd_residenciais: '18', qtd_comerciais: '24' }).ok, true);
+  assert.equal(API.obter('ADMI-0007').d.cidade_sede, 'Guarujá');
+  assert.equal(API.obter('ADMI-0007').d.qtd_imoveis, '42');
+  const com = A.concluirPerfil('ADMI-0007', { ...p, aceite_termos_rede: true, sede_cidade: 'Guarujá', qtd_residenciais: '18', qtd_comerciais: '24' });
+  assert.equal(com.ok, true, com.erro);
+  assert.equal(API.obter('ADMI-0007').status, 'aguardando_liberacao');
+  assert.equal(API.obter('ADMI-0007').d.cidade_sede, 'Guarujá', 'cabeçalho da ADM com a cidade editada');
+  assert.equal(API.obter('ADMI-0007').d.qtd_imoveis, '42', 'total = residenciais + comerciais');
+  assert.equal(API.cidade(API.obter('ADMI-0007')), 'Guarujá');
 });

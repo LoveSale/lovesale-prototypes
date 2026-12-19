@@ -77,7 +77,13 @@
         id === 'combo'
           ? '<th class="fot-combo-col"><span class="fot-combo-tag" tabindex="0" aria-label="Combo opcional: foto + vídeo + drone">🎁 Combo (opcional)<span class="fot-combo-tooltip" role="tooltip">Foto + vídeo + drone</span></span></th>'
           : '<th>' + esc(nome) + ' *</th>';
-      const titulo = l => (CATEGORIAS.find(([tipo]) => tipo === l.tipo) || [, ''])[1];
+      // A linha (X) mostra a quantidade escolhida no título (ex.: "Imóvel com 5 dormitórios"), como no resumo e no contrato.
+      const titulo = l =>
+        l.tipo === 'dx'
+          ? l.quartos
+            ? nomeCategoria(l)
+            : 'Imóvel com (X) dormitórios'
+          : (CATEGORIAS.find(([tipo]) => tipo === l.tipo) || [, ''])[1];
       // Linha (X): o fotógrafo escolhe a quantidade de dormitórios; sem escolha, a linha é opcional.
       const quartos = (l, i) =>
         '<label class="fot-quartos">Quantos dormitórios? <select class="inp ' +

@@ -77,7 +77,8 @@
     SC: ['Florianópolis', 'Balneário Camboriú', 'Joinville', 'Blumenau', 'Itajaí']
   };
   const cidadesDoEstado = uf => CIDADES_UF[uf] || (CAPITAIS[uf] ? [CAPITAIS[uf]] : []);
-  const BANCOS = ['Banco do Brasil', 'Caixa Econômica Federal', 'Itaú', 'Bradesco', 'Santander', 'Nubank', 'Inter', 'C6 Bank', 'Sicoob', 'Sicredi'];
+  // Bancos com código COMPE: lista padrão do kit (a mesma de Corretores e das outras roles).
+  const BANCOS = LS.bancarios.BANCOS;
   const CORRETORES = [
     'Mariana Lopes · Santos',
     'Carlos Henrique Dias · São Vicente',
@@ -96,8 +97,11 @@
   ];
   // Líderes de equipe da região (botão "Para líder" da ADM). Nomes fictícios.
   const NIVEIS = ['Básico', 'Intermediário', 'Profissional'];
+  const ESTADO_CIVIL = ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'];
+  const NACIONALIDADE = ['Brasileira', 'Estrangeira'];
   const SERV = s => d => (d.servicos || []).includes(s);
   const PJ = d => /CNPJ/.test(d.tipo_pessoa || '');
+  const PF = d => /CPF/.test(d.tipo_pessoa || '') && !PJ(d);
 
   // Termos (resumo da versão 1.0, aceitos por clique). O contrato completo fica em contrato.js.
   const T = {
@@ -109,7 +113,6 @@
     drone: 'Termo de Responsabilidade para Voos com Drone',
     banco: 'Autorização de Dados Bancários e Pix'
   };
-  const LGPD = 'Li e aceito a Política de Privacidade (LGPD)';
   const LGPD_URL = 'https://www.gov.br/fazenda/pt-br/acesso-a-informacao/acoes-e-programas/protecao-de-dados-pessoais/sobre-lgpd';
   const textoTermo = chave => () => {
     const K = window.FotografosContrato;
@@ -132,7 +135,6 @@
   const opcaoTermo = (prefixo, chave) => [prefixo + T[chave], termoLink(prefixo + T[chave], chave)];
   const checksTermos = lista => ({ opcoes: lista.map(x => x[0]), htmlOpcoes: Object.fromEntries(lista) });
 
-  const ACEITES_BASICO = [LGPD, 'Aceito receber avisos da Rede Love Sale por WhatsApp e e-mail'];
   const TERMOS_CONTRATO = [
     opcaoTermo('Li e aceito o ', 'uso'),
     opcaoTermo('Li e aceito o ', 'taxa'),
@@ -142,71 +144,36 @@
   ];
 
   const etapas = [
-    {
-      slug: 'basico',
-      nome: 'Básico',
-      titulo: 'Cadastro básico Love Sale',
-      sub: 'Preencha seus dados para cadastrar-se na rede.',
-      secoes: [
-        {
-          titulo: 'PARTE 1 · IDENTIFICAÇÃO',
-          sub: 'Preencha como está no seu documento.',
-          campos: [
-            f('nome_completo', 'Nome completo', 'texto', { span: 2 }),
-            f('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
-            f('tipo_pessoa', 'Você vai se cadastrar como', 'chips', { opcoes: ['Pessoa física (CPF)', 'Pessoa jurídica (CNPJ)'], span: 2 }),
-            f('cpf_cnpj', 'CPF ou CNPJ', 'texto', { mask: 'doc', se: d => !!d.tipo_pessoa })
-          ]
-        },
-        {
-          titulo: 'PARTE 2 · CONTATO',
-          sub: 'Informe seu telefone e e-mail.',
-          campos: [f('whatsapp', 'WhatsApp com DDD', 'texto', { mask: 'tel' }), f('email', 'E-mail', 'email', { span: 2, travado: true })]
-        },
-        {
-          titulo: 'PARTE 3 · FOTO DE PERFIL',
-          sub: 'Anexe sua foto de perfil.',
-          campos: [f('foto_perfil', 'Foto de perfil (JPG ou PNG até 5 MB)', 'upload', { span: 3, anexoLocal: true })]
-        },
-        {
-          titulo: 'PARTE 4 · INFORMAÇÕES COMPLEMENTARES',
-          sub: 'Preencha as informações complementares.',
-          campos: [
-            // Entrada aberta ou por convite (?ref=): o kit acrescenta "Convite / Indicação da rede" e o código travado de quem convidou.
-            ...LS.convite.campos({
-              id: 'origem_cadastro',
-              l: 'Como você conheceu a Love Sale?',
-              opcoes: ['Indicação de corretor', 'Google', 'Outro'],
-              span: 2,
-              req: true,
-              modulo: 'fotografos'
-            }),
-            f('horario_contato', 'Melhor horário para contato', 'chips', { opcoes: ['Manhã', 'Tarde', 'Noite'] }),
-            f('corretor_indicacao', 'Corretor que indicou', 'select', { opcoes: CORRETORES, span: 2, se: d => d.origem_cadastro === 'Indicação de corretor' })
-          ]
-        },
-        {
-          titulo: 'PARTE 5 · AUTORIZAÇÕES',
-          sub: 'Leia e marque as autorizações obrigatórias.',
-          campos: [
-            f('aceites', 'Autorizações', 'checks', {
-              todos: true,
-              span: 3,
-              opcoes: ACEITES_BASICO,
-              htmlOpcoes: { [LGPD]: LS.termos.rotulo(LGPD, 'fotografos', 'lgpd') }
-            })
-          ]
-        }
-      ]
-    },
+    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. Dados pessoais e foto seguem em Endereço.
+    LS.cadastroBasico.etapa({ modulo: 'fotografos', ids: { cpf: 'cpf_cnpj', origem: 'origem_cadastro' } }),
     {
       slug: 'endereco',
       nome: 'Endereço',
-      titulo: 'Cadastro de endereço',
-      sub: 'Informe seu endereço.',
+      titulo: 'Dados pessoais e endereço',
+      sub: 'Informe seus dados pessoais e seu endereço.',
       secoes: [
         {
-          titulo: 'PARTE 1 · ENDEREÇO COMPLETO',
+          titulo: 'PARTE 1 · DADOS PESSOAIS',
+          campos: [
+            f('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
+            f('estado_civil', 'Estado civil', 'select', { opcoes: ESTADO_CIVIL }),
+            f('nacionalidade', 'Nacionalidade', 'select', { opcoes: NACIONALIDADE, inline: true, larguras: [1, 1], largura: '341px' }),
+            f('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' }),
+            // "Você atua como" em linha única e o formulário do CPF/CNPJ logo ao lado (pedido do Roberto):
+            // com CPF, abre o CPF do cadastro básico travado; com CNPJ, abre o campo para preencher.
+            // larguras [2, 1]: com o campo aberto ao lado, os dois pills continuam lado a lado na mesma linha.
+            f('tipo_pessoa', 'Você atua como', 'chips', { opcoes: ['Pessoa física (CPF)', 'Pessoa jurídica (CNPJ)'], span: 3, inline: true, larguras: [2, 1] }),
+            f('cpf_pessoa_fisica', 'CPF', 'texto', { mask: 'cpf', travado: true, resumo: false, valorPadrao: d => d.cpf_cnpj, se: PF }),
+            f('cnpj', 'CNPJ', 'texto', { mask: 'cnpj', se: PJ }),
+            f('horario_contato', 'Melhor horário para contato', 'chips', { opcoes: ['Manhã', 'Tarde', 'Noite'], span: 2 })
+          ]
+        },
+        {
+          titulo: 'PARTE 2 · FOTO DE PERFIL',
+          campos: [f('foto_perfil', 'Foto de perfil (JPG ou PNG até 5 MB)', 'upload', { span: 3, anexoLocal: true })]
+        },
+        {
+          titulo: 'PARTE 3 · ENDEREÇO COMPLETO',
           sub: 'Digite o CEP, confira e complete o endereço.',
           campos: [
             f('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: {} }),
@@ -219,7 +186,7 @@
           ]
         },
         {
-          titulo: 'PARTE 2 · INFORMAÇÕES COMPLEMENTARES',
+          titulo: 'PARTE 4 · INFORMAÇÕES COMPLEMENTARES',
           sub: 'Anexe o comprovante e informe os dados complementares.',
           campos: [
             f('comprovante_residencia', 'Comprovante de residência', 'upload', { span: 2, camera: true, anexoLocal: true }),
@@ -243,33 +210,23 @@
         {
           titulo: 'PARTE 1 · CONTA BANCÁRIA',
           sub: 'Informe os dados da conta conforme o banco.',
+          // Modelo padrão de dados bancários (kit, igual a Corretores · 18/12/2026).
           campos: [
-            f('banco', 'Banco', 'select', { opcoes: BANCOS }),
-            f('agencia', 'Agência', 'texto', { mask: 'num', ph: '0000' }),
-            f('numero_conta', 'Número da conta com dígito', 'texto', { ph: '00000000-0' }),
-            f('tipo_conta', 'Tipo de conta', 'chips', { opcoes: ['Corrente', 'Poupança'], span: 3 }),
-            f('favorecido_info', '', 'info', { span: 3, html: '' }),
-            f('favorecido_nome', 'Nome do favorecido', 'texto', { span: 2, travado: d => !d.favorecido_personalizado, dica: 'Igual ao cadastro básico.' }),
-            f('favorecido_cpf_cnpj', 'CPF ou CNPJ do favorecido', 'texto', {
-              mask: d => (LS.dig(d.favorecido_cpf_cnpj).length > 11 ? 'cnpj' : 'cpf'),
-              travado: d => !d.favorecido_personalizado
+            ...LS.bancarios.campos({
+              ids: { conta: 'numero_conta', favorecido: 'favorecido_nome', documento: 'favorecido_cpf_cnpj', pix: 'chave_pix' },
+              cpf: 'cpf_cnpj'
+            }),
+            // Documento do titular diferente do cadastro: o financeiro aprova antes dos repasses.
+            f('favorecido_info', '', 'info', {
+              span: 3,
+              resumo: false,
+              texto: 'O CPF/CNPJ do favorecido é diferente do cadastro. O financeiro da Love Sale precisa aprovar antes dos repasses.',
+              se: d => !!LS.dig(d.cpf_cnpj) && !!LS.dig(d.favorecido_cpf_cnpj) && LS.dig(d.cpf_cnpj) !== LS.dig(d.favorecido_cpf_cnpj)
             })
           ]
         },
         {
-          titulo: 'PARTE 2 · PIX',
-          sub: 'Informe o tipo e a chave Pix.',
-          campos: [
-            f('tipo_chave_pix', 'Tipo da chave Pix', 'chips', { opcoes: ['CPF', 'CNPJ', 'Telefone', 'E-mail', 'Aleatória'], span: 2 }),
-            f('chave_pix', 'Chave Pix', 'texto', {
-              mask: d => ({ CPF: 'cpf', CNPJ: 'cnpj', Telefone: 'tel' })[d.tipo_chave_pix] || '',
-              ph: '',
-              se: d => !!d.tipo_chave_pix
-            })
-          ]
-        },
-        {
-          titulo: 'PARTE 3 · AUTORIZAÇÃO',
+          titulo: 'PARTE 2 · AUTORIZAÇÃO',
           sub: 'Leia e marque as autorizações obrigatórias.',
           campos: [
             f('aceite_banco', 'Autorização', 'checks', {
@@ -333,7 +290,6 @@
               anexoLocal: true,
               se: d => SERV('Drone')(d) && d.drone_sisant === 'Sim'
             }),
-            f('aceite_drone', 'Voos com drone', 'checks', { todos: true, span: 3, se: SERV('Drone'), ...checksTermos([opcaoTermo('Li e aceito o ', 'drone')]) })
           ]
         },
         {
@@ -444,9 +400,15 @@
           sub: 'Preencha as informações complementares.',
           campos: [
             f('autoriza_uso_portfolio', 'Autorizo o uso das minhas fotos de imóveis no portfólio da rede', 'bool', { span: 2 }),
-            f('canal_pedidos', 'Prefere receber os pedidos por', 'chips', { opcoes: ['App', 'WhatsApp', 'E-mail'] }),
+            f('canal_pedidos', 'Prefere receber os pedidos por', 'chips', { opcoes: ['App', 'WhatsApp', 'E-mail'], span: 3 }),
             f('selfie_documento', 'Selfie segurando o documento', 'upload', { span: 3, anexoLocal: true })
           ]
+        },
+        {
+          // Termo de voos com drone no final do formulário (pedido do Roberto): só aparece para quem faz drone.
+          titulo: 'PARTE 4 · VOOS COM DRONE',
+          sub: 'Leia e marque o aceite obrigatório para voos com drone.',
+          campos: [f('aceite_drone', 'Voos com drone', 'checks', { todos: true, span: 3, se: SERV('Drone'), ...checksTermos([opcaoTermo('Li e aceito o ', 'drone')]) })]
         }
       ]
     },
@@ -809,6 +771,9 @@
     CORRETORES,
     cidadesDoEstado,
     rotuloUF,
-    PJ
+    PJ,
+    PF,
+    ESTADO_CIVIL,
+    NACIONALIDADE
   });
 })();

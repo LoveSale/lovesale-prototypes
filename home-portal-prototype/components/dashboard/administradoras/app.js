@@ -21,6 +21,8 @@
   const MOD = LS.modulos.obter('administradoras');
   const N = D.etapas.length;
   const NP = D.perfil.length;
+  // Fluxo único (Roberto, 18/12/2026): quem ainda não enviou vê uma barra só com as 7 etapas.
+  const TOTAL = N + NP;
   const PAPEL = 'Administradora de Imóveis';
   const AREA_CORRETOR = LS.raiz + 'app/area-trabalho/index.html';
   const ROTA_PUBLICA = /^diretorio\/(ADMI-\d{4})$/;
@@ -82,6 +84,10 @@
   LS.termos.dados('administradoras', dadosAbertos);
   const sincronizar = d => {
     d.email = sessao().email || d.email;
+    // Fluxo único (18/12/2026): a cidade da sede vem do endereço e o total de imóveis vem da carteira (sem perguntar duas vezes).
+    if (d.sede_cidade) d.cidade_sede = d.sede_cidade;
+    if (!LS.vazio(d.qtd_residenciais) || !LS.vazio(d.qtd_comerciais))
+      d.qtd_imoveis = String((+LS.dig(d.qtd_residenciais) || 0) + (+LS.dig(d.qtd_comerciais) || 0));
   };
   C.ligar(dadosAbertos, (id, redesenhar) => {
     const rota = rotaAtual();
@@ -125,7 +131,7 @@
 
   // ---------- progresso ----------
   const pct = d => {
-    const req = D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos))
+    const req = D.etapas.concat(D.perfil).flatMap(e => e.secoes.flatMap(s => s.campos))
       .filter(campo => C.visivel(campo, d) && C.obrig(campo) && !C.travado(campo, d));
     const ok = req.filter(campo => !LS.vazio(d[campo.id])).length;
     return Math.min(99, Math.round(ok / Math.max(1, req.length) * 99));
@@ -134,13 +140,23 @@
     nome: e.nome,
     estado: i === atual ? 'atual' : V.completa(i, d, cnpjUsado) ? 'ok' : ''
   }));
-  const estadosBlocos = (d, atual) => D.perfil.map((p, i) => ({
-    nome: p.bloco + ' · ' + p.nome,
-    estado: i === atual ? 'atual' : V.blocoCompleto(i, d) ? 'ok' : ''
+  // Barra única do fluxo novo: as etapas e os dois últimos blocos (documentos e termo) em sequência.
+  const estadosFluxo = (d, atual) => D.etapas.map((e, i) => ({
+    nome: e.nome,
+    estado: i === atual ? 'atual' : V.completa(i, d, cnpjUsado) ? 'ok' : ''
+  })).concat(D.perfil.map((p, k) => ({
+    nome: p.nome,
+    estado: N + k === atual ? 'atual' : V.blocoCompleto(k, d) ? 'ok' : ''
+  })));
+  // Blocos do perfil do cadastro aberto (legado: Dados complementares + Documentos + Termo).
+  const blocosDe = r => V.blocosPerfil(r);
+  const estadosBlocos = (d, atual, lista = D.perfil) => lista.map((p, i) => ({
+    nome: p.nome,
+    estado: i === atual ? 'atual' : V.blocoDeCompleto(p, d) ? 'ok' : ''
   }));
-  const primeiroIncompleto = d => {
-    const i = D.perfil.findIndex((_, k) => !V.blocoCompleto(k, d));
-    return i < 0 ? NP - 1 : i;
+  const primeiroIncompleto = (d, lista = D.perfil) => {
+    const i = lista.findIndex(p => !V.blocoDeCompleto(p, d));
+    return i < 0 ? lista.length - 1 : i;
   };
 
   // ---------- cabeçalho e moldura ----------
@@ -216,8 +232,9 @@
     }
     if (r.status === ST.PERFIL_INCOMPLETO) {
       const bloco = /^perfil\/(.+)$/.exec(rota);
-      const i = bloco ? D.perfil.findIndex(p => p.slug === bloco[1]) : -1;
-      if (i >= 0) return ['perfil-' + D.perfil[i].slug, 'Perfil · ' + D.perfil[i].nome, telaBloco(i)];
+      const lista = blocosDe(r);
+      const i = bloco ? lista.findIndex(p => p.slug === bloco[1]) : -1;
+      if (i >= 0) return ['perfil-' + lista[i].slug, 'Perfil · ' + lista[i].nome, telaBloco(i)];
       return ['perfil', 'Perfil da administradora', telaPerfil()];
     }
     if (r.status === ST.ATIVA || EM_ANALISE.includes(r.status)) return ['area', 'Área de trabalho', telaArea()];
@@ -364,7 +381,7 @@
     })).join('');
     return pagina(topoCorretor(API.nome(r), 'Diretório · ' + r.id, voltar), colMain(
       '<div class="card form"><div class="form-top"><div><h2>' + esc(API.nome(r)) + '</h2>' +
-      '<p>CRECI-J ' + esc(r.d.creci_j) + '/' + esc(r.d.creci_j_uf) + ' · ' + esc(r.d.cidade_sede) + '</p></div>' + UI.selo('ATIVA', 'verde') + '</div>' +
+      '<p>CRECI-J ' + esc(r.d.creci_j) + ' · ' + esc(r.d.cidade_sede) + '</p></div>' + UI.selo('ATIVA', 'verde') + '</div>' +
       blocos +
       '<div class="rodape"><span class="salvo">A decisão de alugar e administrar é inteiramente da administradora.</span><div class="linha">' +
       '<a class="btn contorno" href="#/diretorio">← Voltar</a>' +
@@ -395,7 +412,7 @@
       titulo: convite ? 'Obrigado por aceitar o convite!' : 'Seja uma administradora parceira',
       texto: (convite ? 'A <b>' + esc(API.nome(convite)) + '</b> foi convidada pela Rede Love Sale. ' : '') +
         'Receba imóveis de locação indicados pelos corretores da rede. A decisão de alugar e administrar é sempre da sua administradora. ' +
-        'São ' + N + ' etapas iniciais e tudo fica salvo enquanto você preenche.',
+        'São ' + TOTAL + ' etapas e tudo fica salvo enquanto você preenche.',
       entrar: 'Se você já tem cadastro,'
     }))];
   }
@@ -407,15 +424,16 @@
     const e = D.etapas[i];
     sincronizar(R.d);
     const ultimo = i === N - 1;
-    let avancar = ultimo ? 'Continuar para o perfil da administradora →' : i === 0 ? 'Continuar para o cadastro da administradora →' : 'Continuar para o cadastro 2 →';
+    let avancar = 'Salvar e continuar →';
     if (R.voltaResumo) avancar = 'Salvar e voltar ao resumo';
     if (r) avancar = 'Salvar e voltar à correção';
     const status = r ? UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor, 'A ADM pediu: ' + (r.ajuste?.motivo || '')) : '';
-    return pagina(topo('Cadastro · ' + MOD.nome, 'Início · Cadastro · ' + e.codigo + ' · Etapa ' + (i + 1) + ' de ' + N),
-      colMain(UI.progresso({ etapas: estadosEtapas(R.d, i), atual: i, pct: pct(R.d) }) + status +
+    const total = r ? N : TOTAL;
+    return pagina(topo('Cadastro · ' + MOD.nome, 'Início · Cadastro · Etapa ' + (i + 1) + ' de ' + total),
+      colMain(UI.progresso({ etapas: r ? estadosEtapas(R.d, i) : estadosFluxo(R.d, i), atual: i, pct: pct(R.d) }) + status +
         UI.formEtapa({
           n: i + 1,
-          total: N,
+          total,
           titulo: e.titulo,
           sub: e.sub,
           nErros: Object.keys(R.erros).length,
@@ -432,8 +450,15 @@
   };
   // O mesmo componente de progresso serve ao cadastro inicial e ao perfil.
   LS.acao('etapa', el => {
+    // Fluxo novo: a barra única leva a qualquer etapa (as duas últimas ficam nas rotas do perfil).
+    if (!meu()) {
+      const i = +el.dataset.i;
+      if (i < N) return irEtapa(i);
+      salvarR();
+      return LS.ir('perfil/' + D.perfil[i - N].slug);
+    }
     if (/^perfil/.test(rotaAtual())) {
-      LS.ir('perfil/' + D.perfil[+el.dataset.i].slug);
+      LS.ir('perfil/' + blocosDe(meu())[+el.dataset.i].slug);
       return;
     }
     irEtapa(+el.dataset.i);
@@ -441,10 +466,11 @@
   LS.acao('voltar-etapa', () => {
     const rota = rotaAtual();
     if (/^perfil\//.test(rota)) {
-      const i = D.perfil.findIndex(p => 'perfil/' + p.slug === rota);
+      const lista = meu() ? blocosDe(meu()) : D.perfil;
+      const i = lista.findIndex(p => 'perfil/' + p.slug === rota);
       if (corrigindoCompleto()) return LS.ir('correcao');
       if (i <= 0 && !meu()) return irEtapa(N - 1);
-      LS.ir(i > 0 ? 'perfil/' + D.perfil[i - 1].slug : 'perfil');
+      LS.ir(i > 0 ? 'perfil/' + lista[i - 1].slug : 'perfil');
       return;
     }
     if (meu()) return LS.ir('correcao');
@@ -477,14 +503,16 @@
       LS.ir('perfil/' + D.perfil[0].slug);
       return;
     }
+    // Fim do Cadastro Básico: mensagem padrão + coração do fundador (uma vez), depois a etapa seguinte.
+    if (D.etapas[R.etapa].slug === 'basico') return LS.cadastroBasico.boasVindas({ R, salvar: salvarR, papel: 'administradora', depois: () => irEtapa(R.etapa + 1) });
     irEtapa(R.etapa + 1);
   });
 
   // ---------- resumo e envio ----------
   const blocosResumo = editar => D.etapas.map((e, i) => UI.resumoBloco({
     i,
-    total: N,
-    titulo: e.codigo + ' · ' + e.titulo,
+    total: meu() && !meu().completo ? N : TOTAL,
+    titulo: e.titulo,
     d: R.d,
     ok: V.completa(i, R.d, cnpjUsado),
     editar,
@@ -494,7 +522,7 @@
   const blocosPerfilResumo = editar => D.perfil.map((p, i) => UI.resumoBloco({
     i: N + i,
     total: N + NP,
-    titulo: p.codigo + ' · Bloco ' + p.bloco + ' · ' + p.nome,
+    titulo: p.titulo,
     d: R.d,
     ok: V.blocoCompleto(i, R.d),
     editar,
@@ -512,9 +540,11 @@
     const pronto = D.etapas.every((_, i) => V.completa(i, R.d, cnpjUsado)) && perfilPronto(R.d) && !Object.keys(V.aceites(R.d)).length;
     const bloqueio = pronto ? '' : ' disabled title="Complete as etapas, o perfil e marque a autorização"';
     return pagina(topo('Cadastro · ' + MOD.nome, 'Início · Cadastro · Resumo'),
-      colMain(UI.progresso({ etapas: estadosEtapas(R.d, -1), atual: N - 1, pct: pct(R.d) }) +
+      colMain(UI.progresso({ etapas: estadosFluxo(R.d, -1), atual: TOTAL - 1, pct: pct(R.d) }) +
         '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
         '<p>Confira tudo. Se precisar, clique em EDITAR no bloco que quer mudar.</p></div><span class="pill">Resumo</span></div>' +
+        // Balão padrão com o coração 3D: leva até o botão de envio (pedido do Roberto, 18/12/2026).
+        UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
         blocosResumo(true) + blocosPerfilResumo(true) + aceitesHTML() +
         '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
         '<button class="btn contorno" data-act="rs-editar" data-i="' + (N + NP - 1) + '">← Voltar</button>' +
@@ -539,7 +569,7 @@
     }
     const faltaPerfil = D.perfil.findIndex((_, i) => !V.blocoCompleto(i, R.d));
     if (faltaPerfil >= 0) {
-      LS.toast('Complete o bloco ' + D.perfil[faltaPerfil].bloco + ' · ' + D.perfil[faltaPerfil].nome + ' antes de enviar.');
+      LS.toast('Complete a etapa ' + (N + faltaPerfil + 1) + ' · ' + D.perfil[faltaPerfil].nome + ' antes de enviar.');
       LS.ir('perfil/' + D.perfil[faltaPerfil].slug);
       return;
     }
@@ -568,8 +598,8 @@
   // ---------- acompanhamento e correção ----------
   // Ver cadastro: as etapas e o perfil enviados, só para consulta, e o histórico do protocolo.
   function telaVerCadastro(r, meusDados = false) {
-    const etapas = D.etapas.map(e => ({ ...e, titulo: e.codigo + ' · ' + e.titulo }));
-    const perfil = D.perfil.map(p => ({ titulo: p.codigo + ' · Bloco ' + p.bloco + ' · ' + p.nome, campos: p.secoes.flatMap(sec => sec.campos) }));
+    const etapas = D.etapas.map(e => ({ ...e }));
+    const perfil = D.perfil.map(p => ({ titulo: p.titulo, campos: p.secoes.flatMap(sec => sec.campos) }));
     const temPerfil = r.completo || perfil.some(p => p.campos.some(campo => !LS.vazio(r.d[campo.id])));
     const titulo = meusDados ? 'Meus dados' : 'Meu cadastro';
     return pagina(topo(titulo + ' · ' + MOD.nome, 'Início · ' + titulo, meusDados ? 'meus-dados' : 'area'),
@@ -599,8 +629,8 @@
       R = { ...vazio(), d: { ...r.d }, reg: r.id, correcao: rodada, salvas: [] };
       salvarR();
     }
-    const etapas = D.etapas.map((e, i) => ({ i, titulo: e.codigo + ' · ' + e.titulo, ok: V.completa(i, R.d, cnpjUsado) }));
-    const perfil = r.completo ? D.perfil.map((p, k) => ({ i: N + k, titulo: p.codigo + ' · Bloco ' + p.bloco + ' · ' + p.nome, ok: V.blocoCompleto(k, R.d) })) : [];
+    const etapas = D.etapas.map((e, i) => ({ i, titulo: e.titulo, ok: V.completa(i, R.d, cnpjUsado) }));
+    const perfil = r.completo ? D.perfil.map((p, k) => ({ i: N + k, titulo: p.titulo, ok: V.blocoCompleto(k, R.d) })) : [];
     return { codigo: r.id, motivo: r.ajuste?.motivo || '', d: R.d, original: r.d, total: N + perfil.length, salvas: R.salvas || [], docs: [], etapas: [...etapas, ...perfil] };
   }
   function telaCorrecao() {
@@ -648,32 +678,36 @@
   function telaPerfil() {
     const r = meu();
     const d = r.d;
-    const proximo = primeiroIncompleto(d);
+    const lista = blocosDe(r);
+    const proximo = primeiroIncompleto(d, lista);
     const percentual = API.percentual(r);
-    const linhas = D.perfil.map((p, i) => {
-      const [txt, cor] = SITUACAO_BLOCO[V.estadoBloco(i, d)];
-      return '<tr>' + UI.cel('<span class="nm">' + esc(p.bloco + ' · ' + p.nome) + '</span>', esc(p.sub)) +
+    const estado = p => V.blocoDeCompleto(p, d) ? 'completo'
+      : p.secoes.some(sec => sec.campos.some(campo => C.visivel(campo, d) && !LS.vazio(d[campo.id]))) ? 'andamento' : 'nao_iniciado';
+    const linhas = lista.map((p, i) => {
+      const [txt, cor] = SITUACAO_BLOCO[estado(p)];
+      return '<tr>' + UI.cel('<span class="nm">' + esc(p.nome) + '</span>', esc(p.sub)) +
         '<td>' + UI.selo(txt, cor) + '</td>' +
         '<td class="acoes">' + UI.gb({ ico: '✏️', txt: 'Abrir', act: 'admi-perfil-bloco', id: p.slug, prim: i === proximo }) + '</td></tr>';
     }).join('');
     const docs = errosDocs(r);
     const avisoDocs = docs.length
       ? '<div class="aviso">A ADM apontou erro em: ' + esc(docs.map(([chave, doc]) => API.nomeDoc(chave) + ' (' + doc.motivo + ')').join('; ')) +
-        '. Troque o arquivo no bloco 5.4 e assine de novo.</div>'
+        '. Troque o arquivo em Documentos e assine de novo.</div>'
       : '';
     const prazo = r.perfilPrazo ? 'Complete até ' + API.dataBR(r.perfilPrazo) + '.' : '';
     return pagina(topo('Perfil · ' + API.nome(r), 'Início · Perfil da administradora', 'area'),
       colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor, prazo) + avisoDocs +
-        UI.progresso({ etapas: estadosBlocos(d, proximo), atual: proximo, pct: percentual, legendaAtual: 'próximo bloco' }) +
+        UI.progresso({ etapas: estadosBlocos(d, proximo, lista), atual: proximo, pct: percentual, legendaAtual: 'próximo bloco' }) +
         '<div class="card form"><div class="form-top"><div><h2>Perfil da administradora · ' + percentual + '%</h2>' +
-        '<p>Complete os 6 blocos. No último, assine os termos para enviar à liberação da ADM.</p></div>' +
+        '<p>Complete os ' + lista.length + ' blocos. No último, assine os termos para enviar à liberação da ADM.</p></div>' +
         '<button class="btn verm" data-act="admi-perfil-continuar">Continuar de onde parei</button></div>' +
         '<div class="gpad"><div class="gpad-t">BLOCOS DO PERFIL · ' + esc(r.id) + '</div><div class="tabwrap"><table class="gadv"><thead><tr>' +
         '<th>Bloco</th><th>Situação</th><th class="acoes">Ação</th></tr></thead><tbody>' + linhas + '</tbody></table></div></div></div>'));
   }
   LS.acao('admi-perfil-continuar', () => {
     const r = meu();
-    LS.ir('perfil/' + D.perfil[primeiroIncompleto(r.d)].slug);
+    const lista = blocosDe(r);
+    LS.ir('perfil/' + lista[primeiroIncompleto(r.d, lista)].slug);
   });
   LS.acao('admi-perfil-bloco', el => LS.ir('perfil/' + el.dataset.id));
 
@@ -690,8 +724,9 @@
       mem.errosPerfil = {};
       mem.blocoPerfil = i;
     }
-    const p = D.perfil[i];
-    const ultimo = i === NP - 1;
+    const lista = r ? blocosDe(r) : D.perfil;
+    const p = lista[i];
+    const ultimo = i === lista.length - 1;
     const docs = r && p.slug === 'documentos' ? errosDocs(r) : [];
     const avisoDocs = docs.length
       ? '<div class="aviso">Documentos com erro: ' + esc(docs.map(([chave, doc]) => API.nomeDoc(chave) + ' (' + doc.motivo + ')').join('; ')) + '.</div>'
@@ -699,13 +734,21 @@
     const avancar = r ? (ultimo ? 'ENVIAR CADASTRO' : 'Salvar e continuar →')
       : corrigindoCompleto() ? 'Salvar e voltar à correção'
       : R.voltaResumo ? 'Salvar e voltar ao resumo' : ultimo ? 'Continuar para o resumo →' : 'Salvar e continuar →';
-    return pagina(topo('Perfil · ' + (r ? API.nome(r) : R.d.nome_fantasia || MOD.nome), 'Início · Perfil · ' + p.codigo + ' · Bloco ' + p.bloco, 'area'),
-      colMain(UI.progresso({ etapas: estadosBlocos(d, i), atual: i, pct: V.percentualPerfil(d), legendaAtual: 'preenchendo agora' }) +
+    // Fluxo novo (sem cadastro enviado): mesma barra e mesma numeração das etapas anteriores.
+    const novo = !meu();
+    const cabecalho = novo
+      ? topo('Cadastro · ' + MOD.nome, 'Início · Cadastro · Etapa ' + (N + i + 1) + ' de ' + TOTAL)
+      : topo('Perfil · ' + (r ? API.nome(r) : R.d.nome_fantasia || MOD.nome), 'Início · Perfil · ' + p.nome, 'area');
+    const barra = novo
+      ? UI.progresso({ etapas: estadosFluxo(d, N + i), atual: N + i, pct: pct(d) })
+      : UI.progresso({ etapas: estadosBlocos(d, i, lista), atual: i, pct: V.percentualPerfil(d), legendaAtual: 'preenchendo agora' });
+    return pagina(cabecalho,
+      colMain(barra +
         avisoDocs +
         UI.formEtapa({
-          n: i + 1,
-          total: NP,
-          titulo: 'Bloco ' + p.bloco + ' · ' + p.titulo,
+          n: novo ? N + i + 1 : i + 1,
+          total: novo ? TOTAL : lista.length,
+          titulo: p.titulo,
           sub: p.sub,
           nErros: Object.keys(mem.errosPerfil).length,
           voltar: true,
@@ -740,21 +783,22 @@
       LS.ir('perfil/' + D.perfil[i + 1].slug);
       return;
     }
-    mem.errosPerfil = V.bloco(i, mem.perfil);
+    const lista = blocosDe(r);
+    mem.errosPerfil = V.blocoDe(lista[i], mem.perfil);
     API.acoes.salvarPerfil(r.id, mem.perfil);
     if (Object.keys(mem.errosPerfil).length) {
       LS.render();
       document.querySelector('.tem-erro')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    if (i < NP - 1) {
-      LS.ir('perfil/' + D.perfil[i + 1].slug);
+    if (i < lista.length - 1) {
+      LS.ir('perfil/' + lista[i + 1].slug);
       return;
     }
-    const falta = D.perfil.findIndex((_, k) => !V.blocoCompleto(k, mem.perfil));
-    if (falta >= 0) {
-      LS.toast('Complete o bloco ' + D.perfil[falta].bloco + ' · ' + D.perfil[falta].nome + ' antes de assinar.');
-      LS.ir('perfil/' + D.perfil[falta].slug);
+    const falta = lista.find(p => !V.blocoDeCompleto(p, mem.perfil));
+    if (falta) {
+      LS.toast('Complete ' + falta.nome + ' antes de assinar.');
+      LS.ir('perfil/' + falta.slug);
       return;
     }
     const res = API.acoes.concluirPerfil(r.id, mem.perfil);
@@ -873,12 +917,13 @@
     nome_completo: 'Camila Rezende Barros',
     whatsapp: '(13) 99812-4471',
     cidade: 'Santos',
+    origem: 'Google',
     aceite_lgpd: true,
+    aceite_whatsapp: true,
     aceite_termos_rede: true,
     nome_fantasia: 'Enseada Administração de Imóveis',
     razao_social: 'Enseada Administração de Imóveis Ltda',
     creci_j: '31452-J',
-    creci_j_uf: 'SP',
     creci_fisico: '187204-F',
     cidade_sede: 'Santos',
     qtd_imoveis: '140',
@@ -985,7 +1030,8 @@
       return;
     }
     if (/^perfil\//.test(rota) && mem.perfil) {
-      const n = preencherCampos(V.camposPerfil(mem.blocoPerfil), mem.perfil);
+      // Perfil legado: o índice segue a lista com os Dados complementares.
+      const n = preencherCampos(blocosDe(meu())[mem.blocoPerfil].secoes.flatMap(sec => sec.campos), mem.perfil);
       API.acoes.salvarPerfil(meu().id, mem.perfil);
       mem.errosPerfil = {};
       LS.render();

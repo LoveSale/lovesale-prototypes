@@ -1043,7 +1043,13 @@ const areas = {
       "trocar-perfil": "Troca o perfil da ADM da simulação.",
       "pin-ok": "Confere o PIN e abre a área da ADM.",
       "fechar-modal": "Fecha esta janela.",
-      "msg-ok": "Fecha a mensagem e segue."
+      "msg-ok": "Fecha a mensagem e segue.",
+      "abrir-grid": "Abre este grid do Suporte com os pedidos em aberto.",
+      "abrir-avisos": "Abre a caixa de avisos simulados do Suporte.",
+      "abrir-pedido": "Abre o pedido para ver o relato, os anexos e o histórico.",
+      "abrir-denuncia": "Abre a denúncia sigilosa para ver o relato e o histórico.",
+      "analisar-sugestao": "Abre a sugestão para analisar e responder.",
+      "voltar": "Volta para a tela anterior do Suporte."
     },
     "textos": {}
   }

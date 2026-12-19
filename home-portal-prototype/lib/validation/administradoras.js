@@ -41,6 +41,11 @@ window.ValidacaoAdministradoras = (() => {
   const camposPerfil = i => camposDe(D().perfil[i].secoes);
   const bloco = (i, d) => LS.campos.validar(camposPerfil(i), d, extra());
   const blocoCompleto = (i, d) => !Object.keys(bloco(i, d)).length;
+  // Mesma validação para um bloco qualquer (ex.: Dados complementares dos perfis legados).
+  const blocoDe = (p, d) => LS.campos.validar(camposDe(p.secoes), d, extra());
+  const blocoDeCompleto = (p, d) => !Object.keys(blocoDe(p, d)).length;
+  // Blocos do perfil do cadastro: o legado (sem envio completo) começa pelos Dados complementares.
+  const blocosPerfil = r => (r && !r.completo ? [D().complemento, ...D().perfil] : D().perfil);
 
   // Estado de cada bloco do perfil: completo, em andamento ou não iniciado.
   function estadoBloco(i, d) {
@@ -50,12 +55,12 @@ window.ValidacaoAdministradoras = (() => {
   }
 
   // Percentual do perfil: campos obrigatórios visíveis preenchidos nos 6 blocos.
-  function percentualPerfil(d) {
-    const obrigatorios = D().perfil
+  function percentualPerfil(d, lista = D().perfil) {
+    const obrigatorios = lista
       .flatMap(p => camposDe(p.secoes))
       .filter(f => LS.campos.visivel(f, d) && LS.campos.obrig(f));
     const ok = obrigatorios.filter(f => !LS.vazio(d[f.id])).length;
-    const todos = D().perfil.every((_, i) => blocoCompleto(i, d));
+    const todos = lista.every(p => blocoDeCompleto(p, d));
     if (todos) return 100;
     return Math.min(99, Math.round(ok / Math.max(1, obrigatorios.length) * 100));
   }
@@ -74,6 +79,9 @@ window.ValidacaoAdministradoras = (() => {
     camposPerfil,
     bloco,
     blocoCompleto,
+    blocoDe,
+    blocoDeCompleto,
+    blocosPerfil,
     estadoBloco,
     percentualPerfil,
     indicacao,

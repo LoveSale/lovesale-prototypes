@@ -106,6 +106,11 @@ body.com-moldura .previa-moldura .db-lateral {
   .testes-menu, .testes-painel { right: 16px; bottom: 84px; max-width: calc(100vw - 32px); }
   .testes-fab { right: 16px; bottom: 16px; }
   .conteudo-fab { right: 16px; bottom: 76px; }
+  /* 18/12/2026 · com um pop-up aberto, o botão Testes fica por cima do fundo escuro (BT-13) e cobria os botões do rodapé
+     do pop-up (Sim, enviar · Fechar). No celular, o pop-up passa a terminar acima do botão: os dois ficam tocáveis. */
+  #modal:not([hidden]) { box-sizing: border-box; padding-bottom: 80px; }
+  #modal:not([hidden]) .mcaixa, #modal:not([hidden]) .pop-caixa, #modal:not([hidden]) .senha-card,
+  #modal:not([hidden]) .cv-caixa { max-height: calc(100% - 12px); }
 }
 /* Suporte: o mesmo botão (amarelo, canto inferior direito); a etiqueta mostra a área (SITE ou ADM) */
 .bt-area { right: 22px; bottom: 22px; }

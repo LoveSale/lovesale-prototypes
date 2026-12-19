@@ -32,8 +32,8 @@ window.ApiAdvogados = (() => {
   const documentos = d => D().DOCS.filter(f => LS.campos.visivel(f, d));
   const SEMENTE = () => {
     const { NOVO, OK, APROV, COMPLETO, RENOV, ATIVO, REC, NAOREN } = ST();
-    const aceites = V().campos(0).find(f => f.id === 'aceites').opcoes;
-    const declaracoes = V().campos(6).find(f => f.id === 'declaracoes').opcoes;
+    const aceites = D().etapas.flatMap((_, i) => V().campos(i)).find(f => f.id === 'aceites').opcoes;
+    const declaracoes = D().etapas.flatMap((_, i) => V().campos(i)).find(f => f.id === 'declaracoes').opcoes;
     const regular = { sit: 'REGULAR', conf: true };
     const profissional = { forma_atuacao: 'Advogado autônomo', tempo_oab: '12', modo_atendimento: 'Online e presencial' };
     const formacao = { graduacao_instituicao: 'Universidade de Exemplo', graduacao_ano: '2013',
@@ -52,9 +52,11 @@ window.ApiAdvogados = (() => {
       const aprovado = enviado || status === APROV;
       const d = {
         nome, cpf: LS.cpfTeste(450120000 + n), data_nascimento: '14/03/1985',
+        estado_civil: ['Solteiro(a)', 'Casado(a)', 'União estável'][n % 3], nacionalidade: 'Brasileira',
         celular: '(' + (cidade === 'São Paulo' ? '11' : '13') + ') 99000-' + String(n).padStart(4, '0'),
         email: 'adv-' + n + '@example.invalid', estado: 'SP', cidade,
         oab_numero: '90' + String(n).padStart(4, '0'), oab_uf: 'SP', comarcas: [cidade], origem: 'Google', aceites,
+        aceite_lgpd: true, aceite_whatsapp: true,
         ...(enviado ? perfil : {}), ...dados
       };
       if (enviado) for (const f of documentos(d)) d[f.id] = ARQUIVOS_EXEMPLO[f.id];
@@ -296,7 +298,7 @@ window.ApiAdvogados = (() => {
   const oabOk = r => !!(r.oab?.sit === 'REGULAR' && r.oab.conf === true);
   const oabIrregular = r => !!r.oab?.sit && r.oab.sit !== 'REGULAR';
   // A consulta da OAB fica disponível enquanto o cadastro está em análise (básico, perfil ou documentos).
-  const podeConsultarOAB = r => !!r && !r.falta && [ST().NOVO, ST().VERIF, ST().OK, ST().APROV, ST().COMPLETO].includes(r.status);
+  const podeConsultarOAB = r => !!r && !r.falta && !!r.d?.oab_numero && [ST().NOVO, ST().VERIF, ST().OK, ST().APROV, ST().COMPLETO].includes(r.status);
   const docsEnviados = r => documentos(r.d).filter(f => r.d[f.id]);
   const docsComErro = r => documentos(r.d).filter(f => r.docs?.[f.id]?.st === 'erro');
   const documentosOk = r => perfilCompleto(r) && !r.falta && documentos(r.d).every(f => r.docs?.[f.id]?.st === 'ok');
@@ -307,12 +309,13 @@ window.ApiAdvogados = (() => {
     if (r.falta) return 'Aguarde o reenvio do cadastro corrigido.';
     if (!oabOk(r)) return 'A aprovação exige OAB regular e nome e foto conferidos.';
     if (!LS.valido.email(r.d.email)) return 'Cadastro básico com e-mail inválido. Peça ajuste ao advogado.';
-    const [campo, msg] = Object.entries(V().etapa(0, r.d, (tipo, valor) => usado(tipo, valor, r.id), true))[0] || [];
+    // Básico + Dados pessoais e OAB (a OAB saiu do básico unificado em 18/12/2026).
+    const [campo, msg] = [0, 1].flatMap(i => Object.entries(V().etapa(i, r.d, (tipo, valor) => usado(tipo, valor, r.id), true)))[0] || [];
     if (!campo) return '';
     const dig = LS.dig(campo === 'cpf' ? r.d.cpf : r.d.oab_numero);
     const outro = ['cpf', 'oab_numero'].includes(campo) && lista().find(x => x.id !== r.id && x.status !== ST().REC
       && LS.dig(campo === 'cpf' ? x.d.cpf : x.d.oab_numero) === dig);
-    const rotulo = V().campos(0).find(f => f.id === campo)?.l || campo;
+    const rotulo = D().etapas.flatMap((_, i) => V().campos(i)).find(f => f.id === campo)?.l || campo;
     return 'Cadastro básico · ' + rotulo + ': ' + msg + (outro ? ' (' + outro.id + ' · ' + outro.d.nome + ')' : '')
       + ' Peça ajuste ao advogado ou recuse o cadastro duplicado.';
   }
@@ -370,8 +373,9 @@ window.ApiAdvogados = (() => {
         }
         d = corrigido;
       }
-      d = { ...d, aceites: r.d.aceites };
-      if (!perfilCompleto({ id, d })) return erro('Conclua as oito etapas do perfil antes de enviar.');
+      // Os aceites do cadastro básico ficam como foram enviados.
+      d = { ...d, aceite_lgpd: r.d.aceite_lgpd, aceite_whatsapp: r.d.aceite_whatsapp };
+      if (!perfilCompleto({ id, d })) return erro('Conclua as nove etapas do perfil antes de enviar.');
       mudar(id, ST().COMPLETO, reenvio ? 'documentos corrigidos e reenviados' : 'perfil completo enviado (8 etapas)', x => {
         x.d = d;
         x.pct = 100;
@@ -420,7 +424,7 @@ window.ApiAdvogados = (() => {
     },
     conferirDocumentos(id, resultado = {}) {
       const r = obter(id);
-      if (r?.status !== ST().COMPLETO || r.falta || !perfilCompleto(r)) return erro('Aguarde o envio do perfil com as oito etapas completas.');
+      if (r?.status !== ST().COMPLETO || r.falta || !perfilCompleto(r)) return erro('Aguarde o envio do perfil com as nove etapas completas.');
       const ds = documentos(r.d);
       if (!resultado || Object.keys(resultado).length !== ds.length || !ds.every(f => {
         const v = resultado[f.id];
@@ -437,7 +441,7 @@ window.ApiAdvogados = (() => {
     liberar(id) {
       const r = obter(id);
       if (r?.status !== ST().COMPLETO || !r.aprovado || !oabOk(r) || !documentosOk(r))
-        return erro('Conclua as oito etapas e confira todos os documentos antes de liberar.');
+        return erro('Conclua as nove etapas e confira todos os documentos antes de liberar.');
       return ativar(id, 'ADM · documentos conferidos');
     },
     // Contrato de parceria (no lugar de Liberar): a ADM escreve o contrato (até 10 linhas), que fica guardado no
@@ -446,7 +450,7 @@ window.ApiAdvogados = (() => {
     gerarContrato(id, texto) {
       const r = obter(id);
       if (r?.status !== ST().COMPLETO || !r.aprovado || r.falta || !oabOk(r) || !documentosOk(r))
-        return erro('Conclua as oito etapas, a consulta da OAB e a conferência dos documentos antes de gerar o contrato.');
+        return erro('Conclua as nove etapas, a consulta da OAB e a conferência dos documentos antes de gerar o contrato.');
       const limpo = String(texto || '').replace(/\r/g, '').trim();
       if (!limpo) return erro('Escreva o contrato antes de gerar.');
       if (limpo.split('\n').length > LINHAS_CONTRATO) return erro('O contrato tem no máximo ' + LINHAS_CONTRATO + ' linhas.');

@@ -31,15 +31,20 @@
   C.mascaraDe = (f, d) => (typeof f.mask === 'function' ? f.mask(d) : f.mask === 'doc' ? (/CNPJ/.test(d.tipo_pessoa || '') ? 'cnpj' : 'cpf') : f.mask);
   C.exemplo = (f, d) => (f.ph != null ? f.ph : LS.exemplos[C.mascaraDe(f, d)] || (f.tipo === 'email' ? LS.exemplos.email : ''));
 
+  // lHtml: rótulo já escapado com link (ex.: "· VER TERMO" de LS.termos.rotulo); sem ele, o rótulo é o texto de f.l.
   const rot = (f, extra = '', travado = false) =>
-    '<div class="rot">' + esc(f.l) + (C.obrig(f) && !travado ? '&nbsp;<span class="ast">*</span>' : '') + extra + '</div>';
+    '<div class="rot">' + (f.lHtml || esc(f.l)) + (C.obrig(f) && !travado ? '&nbsp;<span class="ast">*</span>' : '') + extra + '</div>';
   const erroHTML = msg => (msg ? '<div class="erro">' + esc(msg) + '</div>' : '');
   const dicaHTML = f => (f.dica ? '<small class="up-dica">' + esc(f.dica) + '</small>' : '');
-  const estilo = f => ' style="grid-column: span ' + (f.span || 1) + '"';
+  // novaLinha: o campo começa na linha de baixo (1ª coluna), sem dividir a linha com o campo anterior.
+  // largura: limita a largura do campo dentro das colunas (ex.: '70%').
+  const estilo = f => ' style="grid-column: ' + (f.novaLinha ? '1 / ' : '') + 'span ' + (f.span || 1) + (f.largura ? '; max-width: ' + f.largura : '') + '"';
   const classeInp = (v, err) => 'inp ' + (err ? 'err' : LS.vazio(v) ? 'vazio' : 'ok');
 
   C.html = (f, d, erros = {}) => {
     if (!C.visivel(f, d)) return '';
+    // valorPadrao(d): o campo vazio já abre preenchido (ex.: favorecido = nome do cadastro). A pessoa pode trocar.
+    if (f.valorPadrao && d && LS.vazio(d[f.id])) d[f.id] = f.valorPadrao(d) || '';
     if (typeof f.span === 'function') f = { ...f, span: f.span(d) };
     if (C.tipos[f.tipo]) return C.tipos[f.tipo].html(f, d, erros);
     const v = d[f.id],
@@ -288,9 +293,57 @@
     }
   };
 
-  // Seção do formulário: título em vermelho (PARTE n · …), descrição curta no imperativo e grade de 3 colunas.
+  // Seção do formulário: título em vermelho (PARTE n · …) e grade de 3 colunas, sem texto cinza de apoio abaixo do título.
+  // `info` fica só para aviso operacional da ADM (prazo, sugestão); o `sub` dos cadastros não aparece mais.
+  // `fluxo`: 1 item por linha (campo marcado com novaLinha abre a linha) e o campo condicional logo ao lado da escolha.
+  // Pergunta Sim/Não que abre campo (padrão de 18/12/2026): a pergunta fica sozinha na linha e o campo aberto vem logo
+  // ao lado dos botões Sim/Não. Só vale para Sim/Não; múltipla escolha continua como está. Um campo de outra pergunta
+  // só abre ao lado quando marcado com `inline: true` (ex.: "Você atua como" em Fotógrafos, pedido do Roberto).
+  // `larguras: [trigger, aberto...]` troca a proporção da linha quando os pills da pergunta são largos demais
+  // para a coluna padrão (ex.: tipo_pessoa em Fotógrafos fica com 2 colunas e o CPF/CNPJ aberto com 1).
+  const simNao = f => f.tipo === 'bool' || (f.tipo === 'chips' && String(f.opcoes) === 'Sim,Não');
+  const abreAoLado = f => simNao(f) || !!f.inline;
+  const abre = (g, f, d) => {
+    try {
+      if (!g.se) return false;
+      const ops = f.tipo === 'bool' ? ['Sim', 'Não'] : C.ops(f, d);
+      return ops.some(opcao => g.se({ ...d, [f.id]: opcao })) && ops.some(opcao => !g.se({ ...d, [f.id]: opcao }));
+    } catch (e) {
+      return false;
+    }
+  };
+  C.linhasSimNao = (todos, visiveis, d) => {
+    const saida = [],
+      usados = new Set();
+    let quebrar = false;
+    for (const f of visiveis) {
+      if (usados.has(f)) continue;
+      const abertos = abreAoLado(f) && todos.some(g => abre(g, f, d)) ? visiveis.filter(g => g !== f && abre(g, f, d)) : null;
+      if (!abertos) {
+        saida.push(quebrar ? { ...f, novaLinha: true } : f);
+        quebrar = false;
+        continue;
+      }
+      abertos.forEach(g => usados.add(g));
+      const personalizada = Array.isArray(f.larguras) && f.larguras.length === abertos.length + 1 ? f.larguras : null;
+      const larguras = personalizada
+        ? personalizada.slice(1)
+        : abertos.length === 1
+          ? [2]
+          : abertos.length === 2
+            ? [1, 1]
+            : abertos.map(g => g.span || 1);
+      saida.push(
+        { ...f, novaLinha: true, span: personalizada ? personalizada[0] : abertos.length ? 1 : 3 },
+        ...abertos.map((g, i) => ({ ...g, novaLinha: false, span: larguras[i] }))
+      );
+      quebrar = true;
+    }
+    return saida;
+  };
   C.secao = (s, d, erros) => {
-    const campos = s.campos.filter(f => C.visivel(f, d));
+    const visiveis = s.campos.filter(f => C.visivel(f, d));
+    const campos = s.fluxo ? visiveis : C.linhasSimNao(s.campos, visiveis, d || {});
     if (!campos.length) return '';
     return (
       '<section class="secao' +
@@ -298,9 +351,9 @@
       '"><div class="sec-t">' +
       esc(s.titulo) +
       '</div>' +
-      (s.sub ? '<div class="sec-sub">' + esc(s.sub) + '</div>' : '') +
-      '<div class="campos tres">' +
-      campos.map(f => C.html(f, d, erros)).join('') +
+      (s.info ? '<div class="sec-sub">' + esc(s.info) + '</div>' : '') +
+      '<div class="campos ' + (s.fluxo ? 'fluxo' : 'tres') + '">' +
+      campos.map((f, i) => (s.fluxo && f.novaLinha && i ? '<div class="campo-quebra"></div>' : '') + C.html(f, d, erros)).join('') +
       '</div></section>'
     );
   };

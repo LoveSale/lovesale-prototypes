@@ -10,7 +10,6 @@ window.ValidacaoInvestidores = (() => {
     if (i === D.OPCIONAL && d.bancarios_opcao !== 'preencher') return {};
     const e = LS.campos.validar(campos(i), d, (f, v, all) => {
       if (f.id === 'cpf' && usado(LS.dig(v))) return 'Este CPF já tem cadastro de investidor.';
-      if (f.id === 'email_confirmacao' && v.trim().toLowerCase() !== String(all.email || '').trim().toLowerCase()) return 'Os e-mails precisam ser iguais.';
       if (f.id === 'nome_completo' && String(v).trim().split(/\s+/).length < 2) return 'Informe nome e sobrenome.';
       if (f.id === 'data_nascimento' && LS.valido.data(v) && idade(v) < 18) return 'O investidor precisa ter 18 anos ou mais.';
       if (f.id === 'cidades_investimento' && !cidadesOk(v, f.opcoes)) return 'Escolha de 1 a 3 cidades ou todas.';

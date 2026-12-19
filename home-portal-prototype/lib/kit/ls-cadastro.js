@@ -239,6 +239,219 @@
     catalogado: (modulo, chave) => termoCatalogado(origemTermo(modulo, chave)),
     enviarCatalogo
   });
+
+  // ---------- Cadastro básico unificado (Roberto, 18/12/2026) ----------
+  // A primeira etapa é igual em todas as roles de cadastro de pessoas: nome, CPF, WhatsApp, e-mail travado,
+  // como conheceu (com lista suspensa dos corretores ATIVOS), observações em 2 linhas, aceite LGPD e aceite de WhatsApp.
+  // ids: troca o id de um campo para manter os dados antigos do módulo (ex.: { whatsapp: 'celular' } em Advogados).
+  const INDICADO_CORRETOR = 'Indicado pelo corretor';
+  const ORIGENS_BASICO = ['Instagram', 'Facebook', 'Google', INDICADO_CORRETOR, 'Outro'];
+  // Amostra fictícia usada só quando a base de Corretores ainda não foi aberta neste navegador.
+  const CORRETORES_AMOSTRA = [
+    'Mariana Lopes · Santos',
+    'Carlos Henrique Dias · São Vicente',
+    'Patrícia Moura · Guarujá',
+    'Rafael Nunes · Praia Grande',
+    'Juliana Freitas · Santos',
+    'Eduardo Ramos · Cubatão'
+  ];
+  const IDS_BASICO = {
+    nome: 'nome_completo',
+    cpf: 'cpf',
+    whatsapp: 'whatsapp',
+    email: 'email',
+    origem: 'origem',
+    corretor: 'corretor_indicacao',
+    observacoes: 'observacoes_basico',
+    lgpd: 'aceite_lgpd',
+    aceiteWhatsapp: 'aceite_whatsapp'
+  };
+  const TEXTO_LGPD_BASICO = [
+    'POLÍTICA DE PRIVACIDADE (LGPD) · REDE LOVE SALE',
+    'A Rede Love Sale trata os dados informados neste cadastro somente para analisar, aprovar e manter a sua participação na rede.',
+    'Os dados não são vendidos nem repassados a terceiros fora da rede. O acesso fica restrito às pessoas que cuidam do seu cadastro.',
+    'Você pode pedir a correção ou a exclusão dos seus dados a qualquer momento pelo suporte da Rede Love Sale.'
+  ].join('\n\n');
+  const nomeCorretor = r => {
+    const nome = String(r?.d?.nome_completo || r?.d?.nome || '').trim();
+    const cidade = String(r?.d?.cidade || '').trim();
+    return nome ? nome + (cidade ? ' · ' + cidade : '') : '';
+  };
+  const corretoresAtivos = () => {
+    let lista = null,
+      semBase = false;
+    try {
+      lista = window.ApiCorretores?.ativos?.() || null;
+    } catch (e) {
+      lista = null;
+    }
+    if (!lista) {
+      const salvos = LS.store('ls-corretores-v1').ler('cadastros', null);
+      semBase = !Array.isArray(salvos);
+      lista = semBase ? [] : salvos.filter(r => r.status === 'ativo');
+    }
+    const nomes = [...new Set(lista.map(nomeCorretor).filter(Boolean))];
+    // A amostra só entra quando a base de Corretores ainda não existe neste navegador. Base sem ATIVOS: lista vazia.
+    return (semBase ? CORRETORES_AMOSTRA.slice() : nomes).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  };
+  const secoesBasico = ({ modulo, ids = {}, lgpd = 'lgpd', act = 'ls-ver-termo' } = {}) => {
+    const id = { ...IDS_BASICO, ...ids };
+    if (!termosRegistrados.has(origemTermo(modulo, lgpd)))
+      LS.termos.registrar(modulo, lgpd, { titulo: 'Política de Privacidade (LGPD)', texto: TEXTO_LGPD_BASICO });
+    // Cadastros antigos guardam outra resposta (ex.: "Redes sociais"): ela continua como opção para não invalidar o registro.
+    const comoConheceu = LS.convite.campos({ id: id.origem, opcoes: ORIGENS_BASICO, req: true, modulo, semOpcaoConvite: true }).map(campo =>
+      campo.tipo === 'chips' && campo.id === id.origem
+        ? { ...campo, opcoesDe: d => (d[id.origem] && !campo.opcoes.includes(d[id.origem]) ? [...campo.opcoes, d[id.origem]] : campo.opcoes) }
+        : campo
+    );
+    const rotuloLgpd = 'Li e aceito a Política de Privacidade (LGPD)';
+    return [
+      {
+        titulo: 'PARTE 1 · SEUS DADOS',
+        campos: [
+          { id: id.nome, l: 'Nome completo', tipo: 'texto', span: 2 },
+          { id: id.cpf, l: 'CPF', tipo: 'texto', mask: 'cpf' },
+          { id: id.whatsapp, l: 'WhatsApp com DDD', tipo: 'texto', mask: 'tel' },
+          { id: id.email, l: 'E-mail', tipo: 'email', travado: true, semQuebra: true, span: 2 }
+        ]
+      },
+      {
+        titulo: 'PARTE 2 · COMO CONHECEU A REDE LOVE SALE',
+        campos: [
+          ...comoConheceu,
+          {
+            id: id.corretor,
+            l: 'Corretor que indicou',
+            tipo: 'select',
+            span: 2,
+            largura: '70%',
+            opcoesDe: d => [...new Set([...corretoresAtivos(), ...(d[id.corretor] ? [d[id.corretor]] : [])])],
+            se: d => !d.origem_ref && d[id.origem] === INDICADO_CORRETOR
+          },
+          { id: id.observacoes, l: 'Observações', tipo: 'area', linhas: 2, req: false, span: 3, ph: 'Opcional' }
+        ]
+      },
+      {
+        titulo: 'PARTE 3 · TERMOS',
+        campos: [
+          { id: id.lgpd, l: rotuloLgpd, tipo: 'aceite', span: 3, html: LS.termos.rotulo(rotuloLgpd, modulo, lgpd, { act }) },
+          { id: id.aceiteWhatsapp, l: 'Aceito receber no meu WhatsApp os avisos e as atualizações da Rede Love Sale.', tipo: 'aceite', span: 3 }
+        ]
+      }
+    ];
+  };
+  // ---------- dados bancários padrão (modelo de Corretores · todas as roles, 18/12/2026) ----------
+  // ids: nomes dos campos no módulo (ex.: { conta: 'numero_conta' }). req: false deixa a etapa opcional (o Pix já é opcional).
+  // nome/cpf: campos do cadastro que preenchem o favorecido e o documento do titular.
+  // travarDocumento: conta só no CPF/CNPJ do cadastro (regra do módulo). travarFavorecido: nome do favorecido fixo também.
+  const BANCOS_COMPE = Object.freeze([
+    '001 · Banco do Brasil',
+    '104 · Caixa Econômica Federal',
+    '341 · Itaú Unibanco',
+    '237 · Bradesco',
+    '033 · Santander',
+    '260 · Nubank',
+    '077 · Banco Inter',
+    '336 · C6 Bank',
+    '756 · Sicoob',
+    '748 · Sicredi'
+  ]);
+  const IDS_BANCARIOS = Object.freeze({
+    banco: 'banco',
+    agencia: 'agencia',
+    conta: 'conta',
+    tipoConta: 'tipo_conta',
+    favorecido: 'favorecido',
+    titularTipo: 'titular_tipo',
+    documento: 'cpf_cnpj_titular',
+    pix: 'pix'
+  });
+  LS.bancarios = Object.freeze({
+    BANCOS: BANCOS_COMPE,
+    IDS: IDS_BANCARIOS,
+    campos: ({ ids = {}, req = true, nome = 'nome_completo', cpf = 'cpf', travarDocumento = false, travarFavorecido = false } = {}) => {
+      const id = { ...IDS_BANCARIOS, ...ids };
+      const opcional = req ? {} : { req: false };
+      const fixo = travarDocumento ? { travado: true } : {};
+      const fixoNome = travarFavorecido ? { travado: true } : {};
+      return [
+        {
+          id: id.banco,
+          l: 'Banco (código COMPE)',
+          tipo: 'select',
+          span: 2,
+          opcoes: BANCOS_COMPE.slice(),
+          opcoesDe: d => (d[id.banco] && !BANCOS_COMPE.includes(d[id.banco]) ? [...BANCOS_COMPE, d[id.banco]] : BANCOS_COMPE.slice()),
+          ...opcional
+        },
+        { id: id.agencia, l: 'Agência', tipo: 'texto', mask: 'num', ph: '0000', ...opcional },
+        { id: id.conta, l: 'Conta com dígito', tipo: 'texto', ph: '00000000-0', ...opcional },
+        { id: id.tipoConta, l: 'Tipo de conta', tipo: 'chips', opcoes: ['Poupança', 'Corrente'], ...opcional },
+        { id: id.favorecido, l: 'Nome do favorecido', tipo: 'texto', span: 2, valorPadrao: d => d[nome], ...opcional, ...fixoNome },
+        { id: id.titularTipo, l: 'Documento do titular', tipo: 'chips', opcoes: ['CPF', 'CNPJ'], valorPadrao: d => (LS.dig(d[cpf]).length > 11 ? 'CNPJ' : 'CPF'), ...opcional, ...fixo },
+        {
+          id: id.documento,
+          l: 'CPF ou CNPJ do titular',
+          tipo: 'texto',
+          mask: d => (d[id.titularTipo] === 'CNPJ' ? 'cnpj' : 'cpf'),
+          valorPadrao: d => d[cpf],
+          ...opcional,
+          ...fixo
+        },
+        { id: id.pix, l: 'Chave Pix', tipo: 'texto', req: false, span: 2, ph: 'CPF, e-mail, celular ou chave aleatória' }
+      ];
+    }
+  });
+  // Coração do fundador padrão do Cadastro Básico (o módulo pode trocar o texto).
+  const CORACAO_BASICO = Object.freeze({
+    titulo: 'FICAMOS MUITO CONTENTES\nCOM SUA PRESENÇA!',
+    texto: [
+      '*Aqui você terá* amigos e parceiros em toda a rede.',
+      '*Terá apoio direto* da equipe Love Sale em cada etapa do seu cadastro.',
+      '*Seja bem-vindo à nossa* rede de negócios imobiliários.'
+    ].join('\n'),
+    codigo: 'Coração do fundador · Cadastro básico'
+  });
+  LS.cadastroBasico = Object.freeze({
+    INDICADO_CORRETOR,
+    ORIGENS: ORIGENS_BASICO,
+    IDS: Object.freeze({ ...IDS_BASICO }),
+    corretoresAtivos,
+    secoes: secoesBasico,
+    // Etapa pronta: { slug: 'basico', nome: 'Básico', titulo, sub, secoes }. extra: codigo, aviso… do módulo.
+    etapa: (opcoes = {}, extra = {}) => ({
+      slug: 'basico',
+      nome: 'Básico',
+      titulo: 'Cadastro básico Love Sale',
+      sub: 'Preencha seus dados para cadastrar-se na rede.',
+      ...extra,
+      secoes: secoesBasico(opcoes)
+    }),
+    // ids dos campos do básico no módulo (para tirar repetições das outras etapas e montar a ficha).
+    ids: (ids = {}) => Object.values({ ...IDS_BASICO, ...ids }).concat('origem_outro', 'indicador_codigo'),
+    // Fim do Cadastro Básico (todas as roles · 18/12/2026): mensagem padrão › coração do fundador › depois().
+    // Aparece uma vez por rascunho (R.boasVindasBasico). coracao: { titulo, texto, codigo } próprio do módulo (opcional).
+    boasVindas: ({ R, salvar = () => {}, papel = '', coracao, depois }) => {
+      if (R.boasVindasBasico) return depois();
+      R.boasVindasBasico = true;
+      salvar();
+      const primeiro = String(R.d?.[IDS_BASICO.nome] || R.d?.nome || '').trim().split(/\s+/)[0];
+      const c = { ...CORACAO_BASICO, ...(coracao || {}) };
+      UI.mensagemCadastro({
+        titulo: 'Recebemos seu cadastro básico',
+        texto:
+          (primeiro ? 'Olá, ' + primeiro + '! ' : '') +
+          'Recebemos seu cadastro básico na Rede Love Sale.\n\nAgora é só completar o seu cadastro' +
+          (papel ? ' de ' + papel : '') +
+          '.',
+        codigo: 'Cadastro básico',
+        depois: () => UI.coracao({ titulo: c.titulo, texto: c.texto, codigo: c.codigo, depois })
+      });
+    },
+    // Registro enviado antes do básico unificado: tira os aceites que a pessoa nunca viu (sem aceite retroativo).
+    semAceiteRetroativo: (campos, d = {}) =>
+      campos.filter(f => !['aceite_lgpd', 'aceite_whatsapp'].includes(f.id) || Object.hasOwn(d, f.id))
+  });
   // VER TERMO: termo editado no Controle de Termos abre o texto editado (antes da ação original do cadastro).
   document.addEventListener(
     'click',
@@ -624,9 +837,9 @@
     n +
     ' · ' +
     esc(titulo) +
-    '</h2><p>' +
-    esc(sub || '') +
-    '</p></div><span class="pill">Etapa ' +
+    '</h2>' +
+    (sub ? '<p>' + esc(sub) + '</p>' : '') +
+    '</div><span class="pill">Etapa ' +
     n +
     ' de ' +
     total +
@@ -803,7 +1016,7 @@
       e.i +
       '">✏️ CORRIGIR</button></div></div></section>';
     const secao = (titulo, sub, corpo) =>
-      '<section class="secao"><div class="sec-t">' + titulo + '</div><div class="sec-sub">' + sub + '</div>' + corpo + '</section>';
+      '<section class="secao"><div class="sec-t">' + titulo + '</div>' + corpo + '</section>';
     const partes = [
       docs.length ? ['DOCUMENTOS PARA REENVIAR', 'Anexe de novo somente os documentos abaixo.', docs.map(docHTML).join('')] : null,
       etapas.length ? ['ETAPAS PARA CORRIGIR', 'Abra a etapa, corrija e salve.', '<div class="cf-etapas">' + etapas.map(etapaHTML).join('') + '</div>'] : null

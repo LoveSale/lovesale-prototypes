@@ -49,7 +49,7 @@ mark.cv-v.email{background:#FFE08A;outline:1px solid #E0A800}
 .cv-var.email{background:#FFFBEA;border:2px solid var(--amarelo)}
 .cv-var.falta{background:#FEF2F2;border:2px dashed #DC2626}.cv-var.falta small{color:#991B1B;font-weight:600}
 .cv-nota{border:2px solid #DC2626;border-radius:12px;overflow:hidden}
-.cv-nota b{display:block;background:var(--azul);color:#fff;font-size:12.5px;letter-spacing:.04em;padding:8px 14px;text-align:center}
+.cv-nota > b{display:block;background:var(--azul);color:#fff;font-size:12.5px;letter-spacing:.04em;padding:8px 14px;text-align:center}
 .cv-nota p{margin:0;background:#FDECEC;padding:10px 14px;font-size:13px;color:var(--texto)}
 .cv-aviso-verm{background:#FEE2E2;border:1px solid #F5A3A3;border-radius:10px;padding:10px 14px;font-size:13px;color:#7F1D1D}
 .cv-falta-txt{color:#B91C1C}
@@ -123,3 +123,6 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-teste-campos .inp{height:34px;font-size:13px}
 .cv-teste-txt{max-height:56vh;border:1px solid #D5DCE8;border-radius:10px}
 @media (max-width:760px){.cv-teste{grid-template-columns:1fr}.cv-teste-campos,.cv-teste-txt{max-height:34vh}}
+/* instrução do Testar preenchimento: "ao lado" com duas colunas, "abaixo dos campos" com uma (mesmo corte de 760px) */
+.cv-so-estreito{display:none}
+@media (max-width:760px){.cv-so-largo{display:none}.cv-so-estreito{display:inline}}

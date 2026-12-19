@@ -51,7 +51,9 @@ window.ApiAdministradoras = (() => {
     whatsapp: '(13) 99' + String(6200000 + n * 173).slice(0, 3) + '-' + String(3100 + n * 197).slice(0, 4),
     email: nome.split(' ')[0].toLowerCase() + '.adm' + n + '@example.invalid',
     cidade,
+    origem: 'Google',
     aceite_lgpd: true,
+    aceite_whatsapp: true,
     aceite_termos_rede: true
   });
   const empresa = (n, fantasia, sede, cidades, operacoes) => ({
@@ -62,7 +64,6 @@ window.ApiAdministradoras = (() => {
     razao_social: fantasia + ' Administração de Imóveis Ltda',
     cnpj: cnpjTeste(41870000 + n * 37),
     creci_j: String(28000 + n * 41) + '-J',
-    creci_j_uf: 'SP',
     creci_fisico: String(151000 + n * 97) + '-F',
     cidade_sede: sede,
     cidades_atuacao: cidades,
@@ -85,6 +86,8 @@ window.ApiAdministradoras = (() => {
     sede_cidade: 'Santos',
     sede_uf: 'SP',
     telefone_fixo: '(13) 3' + String(2240000 + n * 211).slice(0, 3) + '-' + String(5100 + n * 37).slice(0, 4),
+    estado_civil: ['Solteiro(a)', 'Casado(a)', 'União estável'][n % 3],
+    nacionalidade: 'Brasileira',
     site: 'www.administradora' + n + '.example.invalid',
     pessoas: ['1 a 3', '4 a 10', 'Mais de 10'][n % 3],
     servicos: ['Locação residencial', 'Cobrança e repasse de aluguéis', 'Vistoria de entrada e de saída', 'Prestação de contas mensal']
@@ -247,7 +250,15 @@ window.ApiAdministradoras = (() => {
   const nome = r => r.d.nome_fantasia || r.d.ind_nome_fantasia || r.id;
   const cidade = r => r.d.cidade_sede || r.d.ind_cidade || '';
   const telefone = r => r.d.whatsapp || r.d.ind_whatsapp || '';
-  const percentual = r => V.percentualPerfil(r.d);
+  const percentual = r => V.percentualPerfil(r.d, V.blocosPerfil(r));
+  // Fluxo único (18/12/2026): a cidade da sede vem do endereço (CEP) e o total de imóveis é a soma da carteira.
+  // Vale no envio completo, na correção e no perfil legado (Dados complementares).
+  const derivados = d => {
+    if (d.sede_cidade) d.cidade_sede = d.sede_cidade;
+    if (!LS.vazio(d.qtd_residenciais) || !LS.vazio(d.qtd_comerciais))
+      d.qtd_imoveis = String((+LS.dig(d.qtd_residenciais) || 0) + (+LS.dig(d.qtd_comerciais) || 0));
+    return d;
+  };
   const reportesAbertos = r => (r.reportes || []).filter(x => x.st === 'aberto');
   const prazoVencido = r => !!r.perfilPrazo && new Date(r.perfilPrazo) <= agora();
   const indicadorNome = cod => {
@@ -514,7 +525,7 @@ window.ApiAdministradoras = (() => {
       if (falta >= 0) return resultado(null, 'Complete a etapa ' + (falta + 1) + ' antes de enviar.');
       const faltaPerfil = D.perfil.findIndex((_, i) => !V.blocoCompleto(i, d));
       if (faltaPerfil >= 0)
-        return resultado(null, 'Complete o bloco ' + D.perfil[faltaPerfil].bloco + ' · ' + D.perfil[faltaPerfil].nome + ' antes de enviar.');
+        return resultado(null, 'Complete a etapa ' + (D.etapas.length + faltaPerfil + 1) + ' · ' + D.perfil[faltaPerfil].nome + ' antes de enviar.');
       if (Object.keys(V.aceites(d)).length) return resultado(null, 'Marque a autorização de consulta do CRECI e do CNPJ.');
       const lista = base.lista();
       let r = conviteId ? lista.find(x => x.id === conviteId && x.status === ST.CONVIDADA) : null;
@@ -536,7 +547,7 @@ window.ApiAdministradoras = (() => {
         base.historico(r, 'Cadastro aberto pelo site');
         lista.unshift(r);
       }
-      r.d = { ...r.d, ...d };
+      r.d = derivados({ ...r.d, ...d });
       r.completo = true;
       registrarTermos(r, ['Termo 1', 'Termo 2', 'Autorização', 'Termo 3', 'Termo 4', 'Termo 5']);
       mudarStatus(r, ST.PENDENTE, r.d.nome_completo + ' (responsável)', 'Cadastro completo enviado (C02 a C04 e perfil 5.1 a 5.6)');
@@ -552,10 +563,10 @@ window.ApiAdministradoras = (() => {
         if (!r.completo) return '';
         const dados = { ...r.d, ...d };
         const falta = D.perfil.findIndex((_, i) => !V.blocoCompleto(i, dados));
-        return falta >= 0 ? 'Complete o bloco ' + D.perfil[falta].bloco + ' · ' + D.perfil[falta].nome + ' antes de reenviar.' : '';
+        return falta >= 0 ? 'Complete a etapa ' + (D.etapas.length + falta + 1) + ' · ' + D.perfil[falta].nome + ' antes de reenviar.' : '';
       };
       return mudar(id, regra, r => {
-        r.d = { ...r.d, ...d };
+        r.d = derivados({ ...r.d, ...d });
         delete r.ajuste;
         mudarStatus(r, ST.PENDENTE, r.d.nome_completo + ' (responsável)', 'Cadastro reenviado com as informações pedidas');
       });
@@ -670,7 +681,7 @@ window.ApiAdministradoras = (() => {
     // Perfil (C05 a C10): salvamento automático a cada alteração.
     salvarPerfil(id, d) {
       return mudar(id, r => (r.status === ST.PERFIL_INCOMPLETO ? '' : 'O perfil só pode ser editado enquanto está incompleto.'), r => {
-        r.d = { ...r.d, ...d };
+        r.d = derivados({ ...r.d, ...d });
       });
     },
     // "Assinar e concluir": perfil 100% → PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO + AI-10.
@@ -678,11 +689,13 @@ window.ApiAdministradoras = (() => {
       const regra = r => {
         if (r.status !== ST.PERFIL_INCOMPLETO) return 'O perfil não está aberto para conclusão.';
         const dados = { ...r.d, ...d };
-        const falta = D.perfil.findIndex((_, i) => !V.blocoCompleto(i, dados));
-        return falta >= 0 ? 'Complete o bloco ' + D.perfil[falta].bloco + ' · ' + D.perfil[falta].nome + ' antes de assinar.' : '';
+        // Perfil legado: também exige os Dados complementares (sede, carteira, atendimento…).
+        const blocos = V.blocosPerfil(r);
+        const falta = blocos.find(p => !V.blocoDeCompleto(p, dados));
+        return falta ? 'Complete ' + falta.nome + ' antes de assinar.' : '';
       };
       const res = mudar(id, regra, r => {
-        r.d = { ...r.d, ...d };
+        r.d = derivados({ ...r.d, ...d });
         r.docs = Object.fromEntries(Object.entries(r.docs || {}).filter(([, doc]) => doc.st === 'ok'));
         registrarTermos(r, ['Termo 3', 'Termo 4', 'Termo 5']);
         delete r.perfilPrazo;

@@ -305,17 +305,18 @@
       const campo = r.corretor_origem_id && (f.id === 'rg' || f.tipo === 'upload') ? { ...f, req: false } : f;
       return ADM.valorFicha(campo, d);
     };
+    const ix = slug => D.etapas.findIndex(e => e.slug === slug);
     const extra = {
-      0:
+      [ix('dados')]:
         '<div class="fc-sec"><div class="aviso">Consulta do CRECI: ' +
         (consulta ? esc(consulta.resultado || consulta.fisico) + ' · ' + esc(consulta.por || r.por || 'ADM') + ' · ' + esc(consulta.em)
           : 'ainda não consultado.') +
         (consulta?.anexo ? ' · ' + detalhe(r.id, 'comprovante-creci', '👁 Abrir comprovante', 'fc-abrir') : '') + '</div></div>',
-      3: r.corretor_origem_id ? '' :
+      [ix('bancarios')]: r.corretor_origem_id ? '' :
         '<div class="fc-sec"><button class="btn contorno" data-act="lid-bancarios" data-id="' +
         esc(r.id) +
         '">Abrir como ADM financeira (simulação · o acesso fica registrado)</button></div>',
-      7: r.ciclos?.length
+      [ix('emocionais')]: r.ciclos?.length
         ? '<div class="fc-sec"><div class="fc-sec-t">CICLOS ANTERIORES (NOTAS NUNCA SÃO APAGADAS)</div><ul class="hist">' +
           r.ciclos
             .map(
@@ -386,7 +387,7 @@
       extra: extra[i] || ''
     }));
     if (conferindo)
-      etapas[0].extra = (etapas[0].extra || '') + '<div class="fc-sec"><div class="aviso">' +
+      etapas[ix('dados')].extra = (etapas[ix('dados')].extra || '') + '<div class="fc-sec"><div class="aviso">' +
         'Confira um documento por linha e use <b>Confirmar</b> ou <b>Recusar</b>. Já revisados: <b>' +
         revisados + ' de ' + pendentesDocs.length + '</b>.</div></div>';
     return ADM.ficha({
@@ -616,7 +617,7 @@
       titulo: 'Convidar líder',
       intro:
         '<p class="mp">O convite gera um link pessoal de uso único, válido por 7 dias para este e-mail. A pessoa cria a conta ' +
-        'e preenche as 9 etapas de líder.</p>',
+        'e preenche as 10 etapas de líder.</p>',
       defs: [
         { id: 'lid_cv_nome', l: 'Nome completo', tipo: 'texto', span: 2 },
         { id: 'lid_cv_zap', l: 'WhatsApp com DDD', tipo: 'texto', mask: 'tel', req: false },
@@ -801,7 +802,7 @@
     LS.modal({
       titulo: 'Dados bancários · ADM financeira (simulação)',
       corpo:
-        V.campos(3)
+        V.campos(D.etapas.findIndex(e => e.slug === 'bancarios'))
           .map(f => '<p><b>' + esc(f.l) + ':</b> ' + esc(r.d[f.id] || '—') + '</p>')
           .join('') + '<p class="aviso">Dados fictícios. No sistema real este acesso exige o perfil ADM financeira no servidor.</p>'
     });

@@ -30,8 +30,8 @@ function entradaHTML() {
         <p>Para entrar na área de trabalho da ADM, digite a senha master (PIN da prévia). Ela vale também para os outros módulos.</p>
         ${bloq ? `<div class="erro-geral" role="alert">Acesso bloqueado depois de ${ENTRADA_TENTATIVAS} erros. Tente de novo em ${Math.ceil(((st.bloqueadoAte || 0) - Date.now()) / 60000)} minuto(s). A ADM principal foi avisada (simulação).</div>` : `
         <label class="senha-rot" for="ent-pin">Senha master <span class="ast">*</span></label>
-        <div class="senha-campo"><input id="ent-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="ent-dica${ENTRADA_ERRO ? ' ent-erro' : ''}"><button class="senha-olho" data-act="ent-olho" aria-label="Mostrar senha">👁️</button></div>
-        <small id="ent-dica" class="ent-dica">PIN de 6 dígitos</small>
+        <div class="senha-campo"><input id="ent-pin" type="password" value="${PIN_DEMO}" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="ent-dica${ENTRADA_ERRO ? ' ent-erro' : ''}"><button class="senha-olho" data-act="ent-olho" aria-label="Mostrar senha">👁️</button></div>
+        <small id="ent-dica" class="ent-dica">PIN de 6 dígitos · na prévia, o PIN de demonstração já vem preenchido: é só clicar no botão abaixo</small>
         ${erro}<button class="senha-bt" data-act="ent-ok">CONTINUAR</button>`}
         <p class="senha-pe">Tentativas restantes: <b>${bloq ? 0 : rest}</b> - após ${ENTRADA_TENTATIVAS} erros o acesso fica bloqueado por ${ENTRADA_BLOQUEIO_MIN} minutos e a ADM principal é avisada.<br>Sem uso por ${ENTRADA_SESSAO_MIN} minutos, o módulo pede a senha de novo.</p>
       </div>

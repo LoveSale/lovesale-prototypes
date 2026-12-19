@@ -32,11 +32,16 @@ const escolher = async (w, f, v) => {
   acao(w, 'dd-op', '[data-f="' + f + '"][data-v="' + v + '"]');
   await tick();
 };
-const responder = async (w, f, v) => {
-  acao(w, 'chip', '[data-f="' + f + '"][data-v="' + v + '"]');
+// Botões "Adicionar outra cidade" e "Remover cidade n" (pedido do Roberto, 18/12/2026: sem a pergunta Sim/Não).
+const adicionar = async (w, n) => {
+  acao(w, 'cr-mais-cidade', '[data-n="' + n + '"]');
   await tick();
 };
-const perguntaCidade = (w, n) => w.document.querySelector('[data-f="mais_cidade_' + n + '"]');
+const remover = async (w, n) => {
+  acao(w, 'cr-remover-cidade', '[data-n="' + n + '"]');
+  await tick();
+};
+const perguntaCidade = (w, n) => w.document.querySelector('[data-act="cr-mais-cidade"][data-n="' + n + '"]');
 
 async function main() {
   const dom = pagina('app/dashboard/corretores/index.html'),
@@ -49,6 +54,17 @@ async function main() {
   acao(w, 'aceitar-convite');
   await tick();
   assert.match(w.location.hash, /cadastro\/basico/);
+  // Cadastro básico unificado (18/12/2026): a área de atuação fica na etapa Profissional.
+  w.LS.app.preencher();
+  acao(w, 'avancar');
+  await tick();
+  // Fim do Cadastro Básico: mensagem padrão › coração do fundador › etapa seguinte.
+  assert.match(w.document.body.textContent, /Recebemos seu cadastro básico/);
+  acao(w, 'lsm-fechar');
+  assert.match(w.document.body.textContent, /FICAMOS MUITO CONTENTES/);
+  acao(w, 'cor-continuar');
+  await tick();
+  assert.match(w.location.hash, /cadastro\/profissional/);
   const id = API.st.ler('sessao', {}).reg;
   const rasc = () => API.st.ler('rascunhos', {})[API.obter(id).d.email].d;
 
@@ -60,17 +76,18 @@ async function main() {
   assert.equal(perguntaCidade(w, 2), null, 'sem pergunta com bairros vazios');
   acao(w, 'cr-bairro-todos', '[data-f="bairros_desejados"]');
   await tick();
-  assert.ok(perguntaCidade(w, 2), 'pergunta da 2ª cidade após os bairros');
+  assert.ok(perguntaCidade(w, 2), 'botão da 2ª cidade após os bairros');
+  assert.match(perguntaCidade(w, 2).textContent, /Adicionar outra cidade/);
+  assert.doesNotMatch(w.document.body.textContent, /Deseja adicionar uma nova cidade/);
   assert.equal(campo(w, 'estado_desejado_2'), null, 'a 2ª cidade ainda não aparece');
 
-  // "Não" mantém só uma cidade
-  await responder(w, 'mais_cidade_2', 'Não');
-  assert.equal(campo(w, 'estado_desejado_2'), null);
+  // sem clicar no botão fica só uma cidade
   assert.equal(perguntaCidade(w, 3), null);
 
-  // "Sim" abre a 2ª cidade com seletor de bairros próprio
-  await responder(w, 'mais_cidade_2', 'Sim');
+  // o botão abre a 2ª cidade com seletor de bairros próprio
+  await adicionar(w, 2);
   assert.ok(campo(w, 'estado_desejado_2'), 'estado da 2ª cidade');
+  assert.equal(perguntaCidade(w, 2), null, 'o botão da 2ª some depois de aberta');
   await escolher(w, 'estado_desejado_2', 'RJ');
   await escolher(w, 'cidade_desejada_2', 'Niterói');
   assert.equal(perguntaCidade(w, 3), null, 'sem pergunta da 3ª antes de escolher bairros');
@@ -85,20 +102,21 @@ async function main() {
   assert.equal(rasc().cidade_desejada, 'Campinas');
 
   // com a 2ª completa aparece a pergunta da 3ª; "Sim" abre a 3ª
-  assert.ok(perguntaCidade(w, 3), 'pergunta da 3ª cidade após a 2ª completa');
-  await responder(w, 'mais_cidade_3', 'Sim');
+  assert.ok(perguntaCidade(w, 3), 'botão da 3ª cidade após a 2ª completa');
+  await adicionar(w, 3);
   assert.ok(campo(w, 'estado_desejado_3'), 'estado da 3ª cidade');
 
-  // trocar o estado da 2ª limpa só a 2ª; "Não" na 2ª apaga a 3ª também
+  // trocar o estado da 2ª limpa só a 2ª; remover a 2ª apaga a 3ª também
   await escolher(w, 'estado_desejado_2', 'MG');
   assert.equal(rasc().cidade_desejada_2, '', 'trocar o estado limpa a cidade da 2ª');
   assert.equal(JSON.stringify(rasc().bairros_desejados_2), '[]', 'e os bairros dela');
   assert.equal(rasc().cidade_desejada, 'Campinas', 'a 1ª cidade não muda');
-  await responder(w, 'mais_cidade_2', 'Não');
-  assert.equal(rasc().mais_cidade_3, '', 'Não na 2ª apaga a pergunta da 3ª');
+  await remover(w, 2);
+  assert.equal(rasc().mais_cidade_3, '', 'remover a 2ª apaga a 3ª');
+  assert.equal(rasc().estado_desejado_2, '', 'e a própria 2ª');
   assert.equal(rasc().estado_desejado_3, '', 'e a 3ª cidade');
   assert.equal(campo(w, 'estado_desejado_3'), null);
-  console.log('OK · Corretores: 1 a 3 cidades de atuação, pergunta após cada cidade e bairros por cidade.');
+  console.log('OK · Corretores: 1 a 3 cidades de atuação, botão Adicionar outra cidade e bairros por cidade.');
 }
 
 main().catch(e => {

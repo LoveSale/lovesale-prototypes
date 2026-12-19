@@ -55,24 +55,15 @@ window.InvestidoresDados = (() => {
   const semMoradia = d => !(d.finalidades || []).some(f => f === 'Moradia' || f === 'Morar e depois colocar à venda');
   const BANCARIOS_DEPOIS = 'Você pode finalizar agora e informar seus dados bancários depois, quando for necessário.';
   const etapas = [
-    etapa('basico', 'Básico', [
-      sec('IDENTIFICAÇÃO E CONTATO', 'Preencha como está no seu documento.', [
-        F('nome_completo', 'Nome completo', 'texto', { span: 2 }),
-        F('cpf', 'CPF', 'texto', { mask: 'cpf' }),
-        F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
-        F('whatsapp', 'WhatsApp com DDD', 'texto', { mask: 'tel' }),
-        F('email', 'E-mail', 'email', {
-          travado: true,
-          semQuebra: true,
-          span: d => (String(d.email || '').length > 70 ? 3 : String(d.email || '').length > 28 ? 2 : 1)
-        }),
-        // só serve na hora de digitar: não aparece no resumo, em Meus dados nem na ficha
-        F('email_confirmacao', 'Confirmar e-mail', 'email', { resumo: false }),
-        // origem + indicador_codigo: por ?ref= o código vem travado (só o código); direto pelo site é opcional.
-        ...LS.convite.campos({ id: 'origem', opcoes: ['Instagram', 'Facebook', 'Google', 'Outro'], modulo: 'investidores' })
-      ])
-    ]),
+    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. A data de nascimento segue em Atividade.
+    LS.cadastroBasico.etapa({ modulo: 'investidores', act: 'ler-termo' }),
     etapa('atividade', 'Atividade', [
+      sec('DADOS PESSOAIS', '', [
+        F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
+        F('estado_civil', 'Estado civil', 'select', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'] }),
+        F('nacionalidade', 'Nacionalidade', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
+        F('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
+      ]),
       sec('ATIVIDADE ATUAL', 'Informe o que você faz hoje.', [
         F('trabalho_atual', 'Trabalho atual?'),
         F('tempo_servico', 'Tempo de serviço?'),
@@ -158,13 +149,8 @@ window.InvestidoresDados = (() => {
             'Seus dados bancários são tratados conforme a Lei nº 13.709/2018, com acesso restrito e registrado, e não são repassados ' +
             'para propaganda de terceiros. Você pode pedir a correção ou a exclusão a qualquer momento.</div>'
         }),
-        F('banco', 'Banco', 'select', { opcoes: BANCOS }),
-        F('agencia', 'Agência', 'texto', { mask: 'num', ph: '0000' }),
-        F('conta', 'Conta com dígito', 'texto', { ph: '00000-0' }),
-        F('tipo_conta', 'Tipo de conta', 'chips', { opcoes: ['Corrente', 'Poupança'] }),
-        F('pix', 'Chave PIX'),
-        F('favorecido', 'Favorecido da conta'),
-        F('cpf_cnpj_favorecido', 'CPF do favorecido', 'texto', { mask: 'cpf', travado: true })
+        // Modelo padrão de dados bancários (kit, igual a Corretores). A conta fica no CPF do investidor.
+        ...LS.bancarios.campos({ ids: { documento: 'cpf_cnpj_favorecido' }, travarDocumento: true })
       ])
     ])
   ];
@@ -174,12 +160,8 @@ window.InvestidoresDados = (() => {
     titulo: 'Termo de tratamento dos dados pessoais (LGPD)',
     texto: () => window.InvestidoresTermo?.html?.({}) || ''
   });
+  // Aceites do resumo (o aceite LGPD fica no cadastro básico unificado desde 18/12/2026).
   const aceites = [
-    F('aceite_lgpd', 'Li e concordo com o tratamento dos meus dados pessoais pela Rede Love Sale.', 'aceite', {
-      span: 3,
-      // Padrão "· VER TERMO" (16/12/2026); o texto (termo.js) é catalogado no Controle de Termos pelo kit.
-      html: LS.termos.rotulo('Li e concordo com o tratamento dos meus dados pessoais pela Rede Love Sale', 'investidores', 'lgpd', { act: 'ler-termo' })
-    }),
     F('autorizou_consulta', 'Autorizo o envio do meu nome e CPF ao correspondente bancário para análise de crédito.', 'aceite', {
       req: false,
       span: 3,

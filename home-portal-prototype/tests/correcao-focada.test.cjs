@@ -133,14 +133,14 @@ test('advogados · o rascunho sobrevive à navegação e arquivo igual ao recusa
   assert.ok(p.reenviar().disabled, 'remover o novo arquivo trava de novo');
 });
 
-test('advogados · ajuste do básico mostra só a etapa 1 e mantém o perfil bloqueado', async t => {
+test('advogados · ajuste do básico mostra Básico e Profissional (OAB) e mantém o perfil bloqueado', async t => {
   const p = await abrir(t, 'advogados', 'ADV-0115');
   const antes = p.r();
-  conferirTela(p, antes.falta, { etapas: [0] });
-  await p.ir('cadastro/profissional');
+  conferirTela(p, antes.falta, { etapas: [0, 1] });
+  await p.ir('cadastro/formacao');
   assert.ok(p.$('.cf-banner'));
   await conferirResumo(p);
-  await corrigirEtapa(p, 0, () => p.digitar('oab_numero', '201789'));
+  await corrigirEtapa(p, 1, () => p.digitar('oab_numero', '201789'));
   await enviar(p);
   assert.equal(p.r().status, p.w.AdvogadosDados.ST.APROV, 'o básico corrigido segue direto para o perfil');
   assert.equal(p.r().falta, '');
@@ -218,7 +218,7 @@ test('corretores · falta de informações no cadastro completo abre as 9 etapas
   const p = await abrir(t, 'corretores', 'CRT-0021');
   conferirTela(p, p.r().motivo, { etapas: [0, 1, 2, 3, 4, 5, 6, 7, 8] });
   await conferirResumo(p);
-  await corrigirEtapa(p, 0, () => p.digitar('numero', '4321'));
+  await corrigirEtapa(p, 1, () => p.digitar('numero', '4321'));
   await enviar(p);
   assert.equal(p.r().status, 'pendente');
   assert.equal(p.r().d.numero, '4321');
@@ -276,11 +276,11 @@ test('corretores · ajuste do perfil sem documento recusado', async t => {
   assert.equal(p.r().d.agencia, '4321');
 });
 
-test('líderes · ajuste geral mostra as nove etapas e volta para a análise', async t => {
+test('líderes · ajuste geral mostra as dez etapas e volta para a análise', async t => {
   const p = await abrir(t, 'lideres', 'LID-0003');
-  conferirTela(p, p.r().motivo, { etapas: [0, 1, 2, 3, 4, 5, 6, 7, 8] });
+  conferirTela(p, p.r().motivo, { etapas: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] });
   await conferirResumo(p);
-  await corrigirEtapa(p, 0, () => p.digitar('numero', '765'));
+  await corrigirEtapa(p, 1, () => p.digitar('numero', '765'));
   await enviar(p);
   assert.equal(p.r().status, 'analise');
   assert.equal(p.r().d.numero, '765');

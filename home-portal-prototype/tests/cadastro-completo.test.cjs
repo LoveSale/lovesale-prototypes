@@ -53,7 +53,7 @@ test('Administradoras: o envio exige o perfil 5.1 a 5.6 e a aprovação segue pa
     nome_fantasia: 'Administradora Completa Fictícia', autoriza_consulta: true };
   for (const campo of w.AdministradorasDados.aceitesEnvio) d[campo.id] = true;
   const semPerfil = Object.fromEntries(Object.entries(d).filter(([k]) => !w.AdministradorasDados.perfil.some(p => p.secoes.some(s => s.campos.some(f => f.id === k)))));
-  assert.match(A.enviarCadastro(semPerfil).erro || '', /bloco 5\.1/, 'sem o perfil, não envia');
+  assert.match(A.enviarCadastro(semPerfil).erro || '', /etapa 6/, 'sem documentos e termo, não envia (7 etapas desde 18/12/2026)');
   const ret = A.enviarCadastro(d);
   assert.equal(ret.ok, true, ret.erro);
   assert.equal(API.obter(ret.id).completo, true);
@@ -117,9 +117,9 @@ test('Administradoras: Pedir informações em cadastro completo abre os 9 blocos
   w.LS.render();
   const D = w.AdministradorasDados;
   assert.equal(w.document.querySelectorAll('.rs-bloco').length, D.etapas.length + D.perfil.length);
-  w.document.querySelectorAll('[data-act="cf-etapa"]')[D.etapas.length + 3].click();
+  w.document.querySelectorAll('[data-act="cf-etapa"]')[D.etapas.length].click();
   await new Promise(res => setTimeout(res, 30));
-  assert.equal(w.location.hash, '#/perfil/' + D.perfil[3].slug, 'bloco de documentos aberto para correção');
+  assert.equal(w.location.hash, '#/perfil/' + D.perfil[0].slug, 'etapa de documentos aberta para correção');
   w.document.querySelector('[data-act="admi-perfil-avancar"]').click();
   await new Promise(res => setTimeout(res, 30));
   assert.equal(w.location.hash, '#/correcao');

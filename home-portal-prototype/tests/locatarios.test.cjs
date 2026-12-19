@@ -38,14 +38,19 @@ async function main() {
   assert.equal(w.LS.mascara('rg', '457218903'), '45.721.890-3');
   assert.match(w.location.hash, /locatario/);
   click(w, 'avancar');
-  assert.match(w.document.body.textContent, /RL-08/);
-  assert.match(w.document.body.textContent, /Renda do titular/);
-  assert.match(w.document.body.textContent, /Renda do cônjuge ou parceiro\(a\)/);
-  assert.doesNotMatch(w.document.body.textContent, /Profissão do marido|Profissão da esposa/);
+  assert.ok(w.document.querySelector('.tem-erro'), 'básico vazio não avança');
   for (const slug of ['locatario', 'imovel', 'garantia']) {
     assert.match(w.location.hash, new RegExp(slug));
+    if (slug === 'imovel') {
+      // Cadastro básico unificado (18/12/2026): renda e moradores ficam na etapa Imóvel.
+      click(w, 'avancar');
+      assert.match(w.document.body.textContent, /RL-08/);
+      assert.match(w.document.body.textContent, /Renda do titular/);
+      assert.match(w.document.body.textContent, /Renda do cônjuge ou parceiro\(a\)/);
+      assert.doesNotMatch(w.document.body.textContent, /Profissão do marido|Profissão da esposa/);
+    }
     w.LS.app.preencher();
-    if (slug === 'locatario') {
+    if (slug === 'imovel') {
       assert.ok(w.document.querySelector('.linha [data-act="loc-mor-add"]'));
       click(w, 'loc-mor-add');
       assert.equal(w.document.querySelectorAll('.linha-repetivel').length, 2);
@@ -68,10 +73,20 @@ async function main() {
     if (slug === 'garantia') {
       const titulos = [...w.document.querySelectorAll('.sec-t')].map(x => x.textContent);
       assert.ok(titulos.some(x => x.startsWith('PARTE 2 · INFORMAÇÕES')));
-      assert.ok(!titulos.some(x => x.startsWith('PARTE 3')));
+      // Os aceites da rede e do SPC vieram do básico (cadastro básico unificado, 18/12/2026).
+      assert.ok(titulos.some(x => x.startsWith('PARTE 3 · ACEITES')));
+      assert.ok(!titulos.some(x => x.startsWith('PARTE 4')));
     }
     click(w, 'avancar');
     await tick();
+    if (slug === 'locatario') {
+      // Fim do Cadastro Básico (18/12/2026): mensagem padrão › coração do fundador › etapa seguinte.
+      assert.match(w.document.body.textContent, /Recebemos seu cadastro básico/);
+      click(w, 'lsm-fechar');
+      assert.match(w.document.body.textContent, /FICAMOS MUITO CONTENTES/);
+      click(w, 'cor-continuar');
+      await tick();
+    }
   }
   // Padrão de 17/12/2026: sem parada no básico, o locatário segue direto para as etapas 4 a 6.
   assert.equal(API.st.ler('sessao', {}).reg, undefined, 'nada é enviado antes das seis etapas');
@@ -141,7 +156,7 @@ async function main() {
   assert.equal(A.proposta(id, 'IMV-0350').ok, false);
   assert.equal(A.aceitar(id).ok, true);
   assert.equal(A.proposta(id, 'IMV-0350').ok, true);
-  assert.ok(V.etapa(0, { ...reg().d, autoriza_consulta_spc: false }).autoriza_consulta_spc);
+  assert.ok(V.etapa(2, { ...reg().d, autoriza_consulta_spc: false }).autoriza_consulta_spc, 'autorização SPC em Garantia');
   assert.equal(A.enviarBasico(reg().d).ok, false);
   assert.ok(V.etapa(1, { ...reg().d, cidade_busca: 'Campinas' }).cidade_busca);
   const adm = pagina('dashboard-adm/index.html'), a = adm.window;

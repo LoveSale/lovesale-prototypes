@@ -90,6 +90,12 @@ async function main() {
   w.LS.app.preencher();
   clicar(w, 'avancar');
   await tick();
+  // Fim do Cadastro Básico (18/12/2026): mensagem padrão › coração do fundador › etapa seguinte (uma vez só).
+  assert.match(w.document.body.textContent, /Recebemos seu cadastro básico/);
+  clicar(w, 'lsm-fechar');
+  assert.match(w.document.body.textContent, /FICAMOS MUITO CONTENTES/);
+  clicar(w, 'cor-continuar');
+  await tick();
   assert.match(w.location.hash, /atividade/);
   assert.ok(w.document.querySelector('[data-f="cidades_investimento"]'));
   assert.ok(w.document.querySelector('[data-f="cidades_investimento"][data-v="Qualquer cidade aonde leilão seja lucrativo."]'));
@@ -177,11 +183,13 @@ async function main() {
   assert.match(w.location.hash, /resumo/);
   assert.equal(rascunho().d.bancarios_opcao, 'pular');
   assert.match(w.document.body.textContent, /Não informados agora \(opcional\)/);
-  assert.equal(w.document.querySelectorAll('[data-act="ler-termo"]').length, 1);
+  // O aceite LGPD fica no cadastro básico unificado (18/12/2026); o resumo traz só os aceites do envio.
+  assert.equal(w.document.querySelectorAll('[data-act="ler-termo"]').length, 0);
   assert.ok(w.document.querySelector('.rs-guia-fim img').src.includes('coracao-3d-clean-fofo.gif'));
   w.LS.app.preencher();
   // Os aceites opcionais começam desmarcados, inclusive após o preenchimento de demonstração.
-  assert.equal(w.document.querySelector('[data-f="aceite_lgpd"]').checked, true);
+  assert.equal(w.document.querySelector('[data-f="aceite_lgpd"]'), null);
+  assert.equal(rascunho().d.aceite_lgpd, true);
   assert.equal(w.document.querySelector('[data-f="autorizou_consulta"]').checked, false);
   assert.equal(w.document.querySelector('[data-f="autoriza_oportunidades"]').checked, false);
   w.document.querySelector('[data-f="autorizou_consulta"]').click();
@@ -356,9 +364,11 @@ async function main() {
     cidades_outra: 'Recife' }).cidades_investimento, undefined, 'opções especiais da Etapa 2');
   assert.equal(V.campos(2).some(f => f.id === 'leilao_bancos'), false, 'campo removido da Busca');
   assert.ok(V.etapa(2, { ...r.d, cidades_compra: [] }).cidades_compra);
-  assert.ok(V.etapa(0, { ...r.d, data_nascimento: '01/01/2015' }).data_nascimento, 'menor de 18');
+  assert.ok(V.etapa(1, { ...r.d, data_nascimento: '01/01/2015' }).data_nascimento, 'menor de 18 (data em Atividade desde 18/12/2026)');
   igual(V.etapa(D.OPCIONAL, { bancarios_opcao: 'pular' }), {}, 'bancários pulados não validam');
-  assert.ok(V.etapa(D.OPCIONAL, { ...API.exemplo(1), bancarios_opcao: 'preencher', pix: '' }).pix, 'preenchendo, PIX obrigatório');
+  // Modelo padrão de dados bancários (Corretores, 18/12/2026): a chave Pix é opcional; banco e conta continuam obrigatórios.
+  assert.equal(V.etapa(D.OPCIONAL, { ...API.exemplo(1), bancarios_opcao: 'preencher', pix: '' }).pix, undefined, 'preenchendo, PIX opcional');
+  assert.ok(V.etapa(D.OPCIONAL, { ...API.exemplo(1), bancarios_opcao: 'preencher', conta: '' }).conta, 'preenchendo, conta obrigatória');
 
   // ---------- 9. Acompanhamento / Minha área / Meus dados ----------
   w.LS.ir('area');
@@ -392,6 +402,11 @@ async function main() {
     w.LS.app.preencher();
     clicar(w, 'avancar');
     await tick();
+    if (slug === 'basico') {
+      clicar(w, 'lsm-fechar');
+      clicar(w, 'cor-continuar');
+      await tick();
+    }
   }
   assert.match(w.document.querySelector('.mensagem-cadastro').textContent, /informar seus dados bancários depois, quando for necessário/);
   mensagemBotao(w, 'Quero preencher agora');
@@ -402,6 +417,10 @@ async function main() {
   clicar(w, 'avancar');
   assert.ok(w.document.querySelector('.tem-erro'), 'preenchendo, os campos são obrigatórios');
   w.LS.app.preencher();
+  // Chave Pix é opcional no modelo padrão: o Preencher não a completa, então o teste informa uma.
+  const pixInp = w.document.querySelector('[data-f="pix"]');
+  pixInp.value = 'investidor.teste@example.invalid';
+  pixInp.dispatchEvent(new w.Event('input', { bubbles: true }));
   clicar(w, 'avancar');
   await tick();
   assert.match(w.location.hash, /resumo/);

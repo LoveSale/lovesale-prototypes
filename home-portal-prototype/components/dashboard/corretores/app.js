@@ -64,22 +64,29 @@
         R.d['todos_bairros' + s] = false;
         R.d['bairro_add' + s] = '';
       }
-      // responder "Não" para adicionar outra cidade apaga a cidade seguinte
-      const pergunta = /^mais_cidade_([23])$/.exec(id || '');
-      if (redesenhar && pergunta && R.d[id] === 'Não') {
-        const n = Number(pergunta[1]);
-        for (const k of [n, n + 1]) {
-          const s = '_' + k;
-          if (k > n) R.d['mais_cidade_' + k] = '';
-          for (const campo of ['estado_desejado', 'cidade_desejada', 'bairro_add', 'bairros_desejados', 'todos_bairros'])
-            R.d[campo + s] = campo === 'bairros_desejados' ? [] : campo === 'todos_bairros' ? false : '';
-        }
-      }
       salvar();
     }
     if (redesenhar) LS.render();
   };
   C.ligar(() => aberto().d, mudou);
+  // Cidades de atuação: "Adicionar outra cidade" abre a próxima (até 3); "Remover cidade n" apaga essa e a seguinte.
+  LS.acao('cr-mais-cidade', el => {
+    aberto().d['mais_cidade_' + el.dataset.n] = 'Sim';
+    salvar();
+    LS.render();
+  });
+  LS.acao('cr-remover-cidade', el => {
+    const d = aberto().d,
+      n = Number(el.dataset.n);
+    for (const k of [n, n + 1]) {
+      const s = '_' + k;
+      d['mais_cidade_' + k] = '';
+      for (const campo of ['estado_desejado', 'cidade_desejada', 'bairro_add', 'bairros_desejados', 'todos_bairros'])
+        d[campo + s] = campo === 'bairros_desejados' ? [] : campo === 'todos_bairros' ? false : '';
+    }
+    salvar();
+    LS.render();
+  });
   K.ligar(() => aberto().d, mudou);
 
   // ---------- peças de tela ----------
@@ -129,7 +136,8 @@
   const pagina = (titulo, miolo, rota = '') => '<div class="principal cheia">' + topo(titulo, rota) + miolo + '</div>';
   const main = h => '<main class="conteudo"><div class="col-main conteudo-centro">' + h + '</div></main>';
   const usadoPorOutro = (c, v) => API.usado(c, v, meu()?.id);
-  const completa = (i, d = R.d) => (i === 0 ? !Object.keys(V.etapa(0, d, usadoPorOutro)).length : V.completa(i, d));
+  // CPF (Básico) e CRECI (Profissional) não podem repetir outro corretor.
+  const completa = (i, d = R.d) => (i <= 1 ? !Object.keys(V.etapa(i, d, usadoPorOutro)).length : V.completa(i, d));
   const statusbox = r =>
     UI.statusbox(
       D.ST[r.status].txt + (fasePerfil(r) ? ' · ' + API.pct(r.d) + '%' : ''),
@@ -336,8 +344,8 @@
       const descricao = i === 0 ? 'Confira o cadastro básico aprovado.' : e.sub;
       return (
         '<section class="rs-bloco"><div class="rs-top"><div><small>ETAPA ' + (i + 1) + ' DE ' + N + '</small><h3>' + esc(e.titulo) +
-        '</h3></div>' + UI.selo(txt, cor) + '</div><p class="sec-sub">' + esc(descricao) +
-        '</p><button type="button" class="btn ' + (i === prox ? 'azul' : 'contorno') +
+        '</h3></div>' + UI.selo(txt, cor) + '</div>' + (descricao ? '<p class="sec-sub">' + esc(descricao) + '</p>' : '') +
+        '<button type="button" class="btn ' + (i === prox ? 'azul' : 'contorno') +
         ' rs-editar" data-act="cr-abrir-etapa" data-id="' + i + '" aria-label="' + esc(acao + ' ' + e.titulo) + '">' + acao + '</button></section>'
       );
     });
@@ -814,7 +822,7 @@
   // Cadastro completo: valida a etapa aberta e segue para a próxima, para o resumo ou de volta à correção.
   LS.acao('avancar', async () => {
     const i = R.etapa || 0;
-    R.erros = i === 0 ? V.etapa(0, R.d, usadoPorOutro) : V.etapa(i, R.d);
+    R.erros = i <= 1 ? V.etapa(i, R.d, usadoPorOutro) : V.etapa(i, R.d);
     // Documentos (pedido do Roberto, 17/12/2026): o cadastro completo só é enviado com os documentos obrigatórios.
     // Sem anexo, a etapa não avança: cada documento que falta fica com a borda vermelha. Antes a tela abria o aviso
     // da etapa seguinte (CR-21) e voltava para os Documentos, sem explicar o motivo.
@@ -838,6 +846,8 @@
       salvar();
       return LS.ir('resumo-cadastro');
     }
+    // Fim do Cadastro Básico: mensagem padrão + coração do fundador (uma vez), depois a etapa seguinte.
+    if (i === 0 && (!meu() || meu().status === 'convidado')) return LS.cadastroBasico.boasVindas({ R, salvar, papel: 'corretor', coracao: D.CORACAO, depois: () => abrirNovo(1) });
     abrirNovo(i + 1);
   });
   // ENVIAR CADASTRO: as 9 etapas, os documentos e os termos de uma vez (CR-02).
@@ -855,6 +865,7 @@
   });
   const enviarBasico = () => {
     if (!completa(0)) return LS.ir('cadastro/basico');
+    if (!completa(1)) return LS.ir('cadastro/profissional');
     const r = meu(),
       reenvio = r && r.status === 'falta';
     const executar = () => {
@@ -1060,7 +1071,7 @@
       }
     }
     // bairros da cidade escolhida (até 3), se a pessoa não marcou todos
-    if (R.etapa === 0 && R.d.cidade_desejada && !R.d.todos_bairros && !(R.d.bairros_desejados || []).length)
+    if (R.etapa === 1 && R.d.cidade_desejada && !R.d.todos_bairros && !(R.d.bairros_desejados || []).length)
       R.d.bairros_desejados = D.bairrosDaCidade(R.d.cidade_desejada).slice(0, 3);
     R.erros = {};
     salvar();

@@ -35,7 +35,7 @@
   };
   const UFS = Object.keys(UF_NOMES);
   const rotuloUF = v => (v ? v + ' · ' + (UF_NOMES[v] || '') : '');
-  // Amostras do protótipo; no sistema real vêm das tabelas de cidades/comarcas e da lista de corretores ATIVOS.
+  // Amostras do protótipo; no sistema real vêm das tabelas de cidades e comarcas.
   // Por enquanto o cadastro atende somente São Paulo (SP) e cidades do litoral paulista.
   const CIDADES = ['Santos', 'São Vicente', 'Guarujá', 'Praia Grande', 'Cubatão', 'Bertioga', 'Mongaguá', 'Itanhaém', 'Peruíbe'];
   const ESTADOS = ['SP'];
@@ -52,16 +52,6 @@
     'São Paulo',
     'Osasco',
     'Campinas'
-  ];
-  const CORRETORES = [
-    'Mariana Lopes · Santos',
-    'Carlos Henrique Dias · São Vicente',
-    'Patrícia Moura · Guarujá',
-    'Rafael Nunes · Praia Grande',
-    'Juliana Freitas · Santos',
-    'Eduardo Ramos · Cubatão',
-    'Beatriz Antunes · Bertioga',
-    'Gustavo Pires · Santos'
   ];
   const ESPECIALIDADES = [
     'Todas ações do ramo imobiliário',
@@ -88,53 +78,32 @@
   const escritorio = d => d.forma_atuacao && d.forma_atuacao !== 'Advogado autônomo';
 
   const etapas = [
+    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. OAB, comarcas e dados pessoais seguem em Profissional.
+    LS.cadastroBasico.etapa({ modulo: 'advogados', ids: { nome: 'nome', whatsapp: 'celular', corretor: 'indicador' } }),
     {
-      slug: 'basico',
-      nome: 'Básico',
-      titulo: 'Cadastro básico Love Sale',
-      sub: 'Preencha seus dados para cadastrar-se na rede.',
+      slug: 'oab',
+      nome: 'OAB',
+      titulo: 'Dados pessoais e OAB',
+      sub: 'Informe sua OAB e as comarcas onde atende. A equipe confere sua inscrição no CNA.',
       secoes: [
         {
-          titulo: 'PARTE 1 · SEUS DADOS',
-          sub: 'Preencha como está no seu documento.',
+          titulo: 'DADOS PESSOAIS',
           campos: [
-            f('nome', 'Nome completo', 'texto', { span: 2 }),
-            f('cpf', 'CPF', 'texto', { mask: 'cpf' }),
             f('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
-            f('celular', 'WhatsApp', 'texto', { mask: 'tel' }),
-            f('email', 'E-mail', 'email', { travado: true }),
             f('estado', 'Estado', 'select', { opcoes: ESTADOS, rotulo: rotuloUF }),
-            f('cidade', 'Cidade', 'select', { opcoes: CIDADES })
+            f('cidade', 'Cidade', 'select', { opcoes: CIDADES }),
+            f('estado_civil', 'Estado civil', 'select', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'] }),
+            f('nacionalidade', 'Nacionalidade', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
+            f('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
           ]
         },
         {
-          titulo: 'PARTE 2 · OAB E COMARCAS DE ATENDIMENTO',
-          sub: 'Informe sua OAB e as comarcas onde atende. A equipe confere sua inscrição no CNA.',
+          titulo: 'OAB E COMARCAS DE ATENDIMENTO',
           campos: [
             f('oab_numero', 'Número da OAB', 'texto', { ph: 'Ex.: 123.456' }),
             f('oab_uf', 'UF da OAB (seccional)', 'select', { opcoes: UFS, rotulo: rotuloUF }),
-            f('comarcas', 'Comarcas onde atende (até 5, ou todas)', 'multi', { opcoes: COMARCAS, max: 5, todas: 'Todas as comarcas', span: 3 })
-          ]
-        },
-        {
-          titulo: 'PARTE 3 · COMO CONHECEU E AUTORIZAÇÕES',
-          campos: [
-            // Entrada aberta ou por convite (?ref=): o kit acrescenta "Convite / Indicação da rede" e o código travado de quem convidou.
-            ...LS.convite.campos({ id: 'origem', opcoes: ['Instagram', 'Facebook', 'Google', 'Indicação de corretor', 'Outro'], modulo: 'advogados' }),
-            f('indicador', 'Corretor que indicou', 'select', { opcoes: CORRETORES, span: 2, se: d => d.origem === 'Indicação de corretor' }),
-            f('aceites', 'Autorizações', 'checks', {
-              todos: true,
-              span: 3,
-              htmlOpcoes: {
-                // Padrão "· VER TERMO" (16/12/2026): o link fica só em VER TERMO.
-                'Li e aceito a Política de Privacidade (LGPD)': LS.termos.rotulo('Li e aceito a Política de Privacidade (LGPD)', 'advogados', 'lgpd')
-              },
-              opcoes: [
-                'Li e aceito a Política de Privacidade (LGPD)',
-                'Aceito receber avisos da Rede Love Sale por WhatsApp e e-mail',
-                ACEITE_CONSULTA_CADASTRAL
-              ]
-            })
+            f('comarcas', 'Comarcas onde atende (até 5, ou todas)', 'multi', { opcoes: COMARCAS, max: 5, todas: 'Todas as comarcas', span: 3 }),
+            f('aceites', 'Autorização de consulta', 'checks', { span: 3, opcoes: [ACEITE_CONSULTA_CADASTRAL] })
           ]
         }
       ]
@@ -298,7 +267,7 @@
       ]
     }
   ];
-  const DOCS = etapas[7].secoes[0].campos;
+  const DOCS = etapas.find(e => e.slug === 'documentos').secoes[0].campos;
 
   // Status (Grids). Cor por significado.
   const ST = {

@@ -30,7 +30,7 @@ function cartao({ tela, titulo, sub, corpo, voltar, p, largo, semDuo }) {
     <div class="corpo">
       ${semDuo ? '' : `<div class="duo"><button type="button" class="bt-contorno" data-act="sobre">ℹ️ SOBRE O MÓDULO</button><button type="button" class="bt-contorno" data-act="notas">📝 NOTAS E CORREÇÃO</button></div>`}
       ${corpo}
-      <div class="pe">${voltar ? `<a href="${voltar}" data-voltar>‹ VOLTAR</a>` : '<span></span>'}<span>${p || ''}</span></div>
+      <div class="pe">${voltar ? `<a href="${voltar}" data-voltar data-balao="voltar">‹ VOLTAR</a>` : '<span></span>'}<span>${p || ''}</span></div>
     </div></div></div></main>`;
 }
 const info = () => `<div class="info">${TXT_INFO}</div>`;
@@ -84,7 +84,8 @@ const DESTINOS = {
   sugestao: { k: 't4', rota: '#/t4', tipo: 'sugestao', icone: '💡', nome: 'Sugestões de melhorias', linha: 'vai ao gestor', titulo: 'ENVIAR SUGESTÃO DE MELHORIA',
     msg: 'Obrigado pelas sugestões de melhorias. Seu pedido será encaminhado diretamente ao gestor para análise. Att. Equipe Love Sale.' },
   ouvidoria: { k: 't5', rota: '#/t5', tipo: 'ouvidoria', icone: '🔒', nome: 'Denúncia de condutas', linha: 'só o principal gestor', titulo: 'DENÚNCIA DE CONDUTAS · SIGILOSA',
-    msg: 'Recebemos sua denúncia de conduta antiética. Ela será lida somente pelo principal gestor da rede, com total sigilo sobre sua identidade. Você terá retorno pelo zap ou e-mail que escolher. Obrigado por ajudar a manter a Rede Love Sale séria e confiável. Armando Ferrari Neto · Gestor da Rede Love Sale.' },
+    // 18/12/2026: antes do envio, o texto explica o sigilo; o "Recebemos sua denúncia" (SU-08) só aparece depois de ENVIAR
+    msg: 'Sua denúncia de conduta antiética será lida somente pelo principal gestor da rede, com total sigilo sobre sua identidade. Você terá retorno pelo zap ou e-mail que escolher. Confira o relato e clique em ENVIAR.' },
 };
 const DESTINO_DA_ROTA = { t2: 'lider', t3: 'tecnico', t4: 'sugestao', t5: 'ouvidoria' };
 let PROX_ERROS = null; // erros da tela inicial que devem aparecer depois da troca de rota (hashchange limpa ERROS)
@@ -254,6 +255,7 @@ function enviarDestino(d) {
   if (AVISO_COTA) toast('Atenção: o navegador ficou sem espaço para guardar os anexos desta prévia.');
   const msg = k === 't3'
     ? { tipo: 'msg', codigo: 'SU-04', texto: msgTexto('SU-04', { 'SUP-0000': p.protocolo }), botao: 'ACOMPANHAR PEDIDO', ir: '#/meus?p=' + p.id }
+    : k === 't5' ? { tipo: 'msg', codigo: 'SU-08', texto: msgTexto('SU-08'), botao: 'OK', ir: '#/meus?p=' + p.id } // denúncia: "Recebemos sua denúncia…" já enviada
     : { tipo: 'msg', codigo: 'SU-12', texto: msgTexto('SU-12'), botao: 'OK', ir: '#/meus?p=' + p.id };
   ENVIANDO = false;
   location.hash = '#/t1'; // fecha a janela do destino; a mensagem SU aparece por cima da tela inicial já limpa

@@ -23,7 +23,8 @@ function modulo(t, rota = '#/correspondentes/pendentes', pagina = 'dashboard-adm
 }
 
 test('cadastro de correspondentes consulta os dois CEPs e salva apenas a resposta atual', async t => {
-  const { w, api } = modulo(t, '#/cadastro/basico', 'app/dashboard/correspondentes');
+  // Endereço residencial saiu do básico unificado (18/12/2026) e fica na etapa 2, junto com o da empresa.
+  const { w, api } = modulo(t, '#/cadastro/trabalho-atual', 'app/dashboard/correspondentes');
   api.st.gravar('sessao', { email: 'cep@example.invalid' });
   const consultas = new Map();
   w.fetch = url => new Promise(resolve => consultas.set(url, resolve));
@@ -53,8 +54,6 @@ test('cadastro de correspondentes consulta os dois CEPs e salva apenas a respost
   assert.equal(dados().cidade, 'São Paulo');
   assert.equal(dados().uf, 'SP');
 
-  w.LS.ir('cadastro/trabalho-atual');
-  w.LS.render();
   w.document.querySelector('[data-f="forma_atuacao"][data-v="Empresa correspondente"]').click();
   digitar('empresa_cep', '11060002');
   await responder('11060002', { erro: true });

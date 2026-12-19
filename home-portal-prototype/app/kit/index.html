@@ -378,7 +378,7 @@
     const esc = LS.esc;
     // Páginas próprias do catálogo, selecionadas pelo parâmetro secao.
     const secaoPedida = new URLSearchParams(location.search).get('secao');
-    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao', 'testes', 'todas-mensagens'].includes(secaoPedida);
+    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao', 'testes', 'todas-mensagens', 'cadastro-basico'].includes(secaoPedida);
     const noGuiaLogin = secaoPedida === 'login-padrao';
     const titulosSecao = {
       grade: ['Botões do GRID', 'Design Kit · Como implementar o GRID de botões no módulo'],
@@ -386,7 +386,8 @@
       senhas: ['Sistema de senhas', 'Design Kit · Login do portal e botão do Google'],
       'login-padrao': ['Login padrão', 'Design Kit · Guia de implementação'],
       testes: ['Botão de Testes', 'Design Kit · Como instalar o botão Testes em um módulo'],
-      'todas-mensagens': ['Todas as Mensagens', 'Design Kit · Como plugar o botão TODAS AS MENSAGENS na sua role']
+      'todas-mensagens': ['Todas as Mensagens', 'Design Kit · Como plugar o botão TODAS AS MENSAGENS na sua role'],
+      'cadastro-basico': ['Cadastro básico', 'Design Kit · Como usar o cadastro básico unificado na sua role']
     };
 
     // ---------- dados fictícios das amostras ----------
@@ -1337,6 +1338,35 @@
           '<script src="../../../prototipo/edicao-testes.js"><\/script>\n' +
           '<script src="../../../prototipo/botao-testes.js"><\/script>'),
 
+        // Cadastro básico unificado (pedido do Roberto, 18/12/2026): guia para os programadores das roles.
+        sec('cadastro-basico', 'Cadastro básico: a primeira etapa igual em todas as roles',
+          'Toda role de cadastro de pessoas começa pelo mesmo básico: nome, CPF, WhatsApp, e-mail travado (vem da conta), ' +
+          'como conheceu a Rede Love Sale (com a lista suspensa só dos corretores ATIVOS em "Indicado pelo corretor"), ' +
+          'observações em 2 linhas (opcional) e só os aceites da Política de Privacidade (LGPD) e do WhatsApp.',
+          '<ol class="mp">' +
+            '<li>Em <code>components/dashboard/&lt;role&gt;/dados.js</code>, a primeira etapa é ' +
+              '<code>LS.cadastroBasico.etapa({ modulo: \'&lt;role&gt;\' })</code>. Não monte os campos do básico à mão.</li>' +
+            '<li>Se a role já guardava os dados com outros nomes, passe <code>ids</code> para não perder o que está salvo. ' +
+              'Ex.: Advogados usa <code>ids: { nome: \'nome\', whatsapp: \'celular\', corretor: \'indicador\' }</code>.</li>' +
+            '<li>O termo LGPD da role vai em <code>lgpd: \'&lt;chave&gt;\'</code> (registrado com <code>LS.termos.registrar</code>). ' +
+              'Sem termo próprio, o kit registra um texto padrão no Controle de Termos.</li>' +
+            '<li>Nome, CPF, WhatsApp, e-mail e como conheceu <strong>não se repetem</strong> nas etapas seguintes. ' +
+              'Só os dados bancários podem repetir titular e favorecido.</li>' +
+            '<li>O que a role pedia no básico antigo (endereço, CRECI, OAB, documentos…) vai para a etapa 2 ou para a etapa do assunto.</li>' +
+            '<li>Cadastros enviados antes do básico unificado não ganham aceite retroativo: ' +
+              'use <code>LS.cadastroBasico.semAceiteRetroativo(campos, d)</code> na validação de registros já enviados.</li>' +
+            '<li>Modelo de teste: <code>tests/cadastro-basico.test.cjs</code> (mesmos campos e nada repetido nas outras etapas).</li>' +
+          '</ol>' +
+          '<div class="vt-linha">' +
+            '<a class="btn contorno" href="../../app/dashboard/advogados/index.html">Abrir exemplo em Advogados</a>' +
+            '<a class="btn contorno" href="../../app/dashboard/fotografos/index.html">Abrir exemplo em Fotógrafos</a>' +
+          '</div>',
+          '// components/dashboard/<role>/dados.js\n' +
+          'const etapas = [\n' +
+          "  LS.cadastroBasico.etapa({ modulo: 'fotografos', ids: { cpf: 'cpf_cnpj', origem: 'origem_cadastro' } }),\n" +
+          "  { slug: 'endereco', nome: 'Endereço', titulo: 'Dados pessoais e endereço', secoes: [ /* o que saiu do básico */ ] }\n" +
+          '];'),
+
         // Todas as Mensagens (job v3, 17/12/2026): script de conexão para os programadores ("ADM + PROGRAMADORES AQUI").
         sec('todas-mensagens', 'Todas as Mensagens: como plugar na sua role',
           'Grid padrão com as mensagens, os termos e os contratos de cada usuário, com o botão TODAS AS MENSAGENS (N) na área de serviço. ' +
@@ -1709,6 +1739,8 @@
               '<a class="btn azul" href="index.html?secao=testes">Botão de Testes</a>') +
             acesso('Todas as Mensagens', 'Script de conexão do botão TODAS AS MENSAGENS (N) e do grid de mensagens, termos e contratos na sua role.',
               '<a class="btn azul" href="index.html?secao=todas-mensagens">Todas as Mensagens</a>') +
+            acesso('Cadastro básico', 'Como usar a primeira etapa igual em todas as roles: dados, como conheceu, observações e termos.',
+              '<a class="btn azul" href="index.html?secao=cadastro-basico">Cadastro básico</a>') +
             acesso('MENU ADM', 'Como registrar o módulo e montar o quadro e os botões da ADM.',
               '<a class="btn azul" href="index.html?secao=adm">MENU ADM</a>') +
             acesso('Controle APIs', 'Planilha de controle das APIs do portal.',
@@ -1727,7 +1759,7 @@
           '<a class="btn azul" href="index.html?secao=senhas">Sistema de senhas</a>')
       ];
 
-      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao', 'todas-mensagens'];
+      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao', 'todas-mensagens', 'cadastro-basico'];
       const secoesRaiz = secoes.filter(secao => !naPaginaPropria.some(id => secao.includes('id="' + id + '"')));
       if (secaoValida) {
         // Botões do GRID leva também o Popover Mais ações (botão Mais... das linhas do GRID).
@@ -1737,7 +1769,8 @@
           senhas: [],
           'login-padrao': ['login-padrao'],
           testes: ['testes'],
-          'todas-mensagens': ['todas-mensagens']
+          'todas-mensagens': ['todas-mensagens'],
+          'cadastro-basico': ['cadastro-basico']
         }[secaoPedida];
         const guiaSecao = { grade: guiaGrade, adm: guiaAdm, senhas: guiaSenhas }[secaoPedida] || '';
         const conteudo = alvos.map(alvo => secoes.find(secao => secao.includes('id="' + alvo + '"')) || '').join('');

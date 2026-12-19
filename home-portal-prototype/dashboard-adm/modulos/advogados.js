@@ -107,7 +107,7 @@
         : 'Este advogado já é parceiro ativo no Diretório Jurídico: não há contrato novo para gerar agora.';
     if ([ST.REC, ST.NAOREN].includes(r.status)) return 'Cadastro recusado ou encerrado: reabra o cadastro antes de gerar um contrato.';
     if (r.falta) return 'Aguarde o advogado concluir o ajuste solicitado.';
-    if (r.status !== ST.COMPLETO) return 'O contrato é gerado depois que o advogado completar as oito etapas do perfil.';
+    if (r.status !== ST.COMPLETO) return 'O contrato é gerado depois que o advogado completar as nove etapas do perfil.';
     if (!A.oabOk(r)) return 'Registre a consulta regular da OAB antes de gerar o contrato.';
     return 'Confira e aprove todos os documentos antes de gerar o contrato.';
   };
@@ -569,7 +569,7 @@
       [ST.VERIF]: ['O cadastro básico está em análise.', 'Conclua a consulta no CNA.'],
       [ST.OK]: ['O cadastro básico está na etapa de conferência da OAB.', 'Registre a situação da inscrição no CNA.'],
       [ST.APROV]: ['O advogado concluiu o cadastro básico e já está preenchendo o perfil.', 'Consulte a OAB e acompanhe o preenchimento do perfil.'],
-      [ST.COMPLETO]: ['O advogado enviou as oito etapas do perfil.', 'Confira os documentos e libere o perfil após aprovar todos.'],
+      [ST.COMPLETO]: ['O advogado enviou as nove etapas do perfil.', 'Confira os documentos e libere o perfil após aprovar todos.'],
       [ST.ATIVO]: ['O advogado está disponível no Diretório Jurídico.', 'Acompanhe a vigência da parceria para a próxima renovação.'],
       [ST.RENOV]: ['A parceria aguarda uma decisão de renovação.', 'Renove por seis meses ou encerre a parceria.'],
       [ST.REC]: ['A ADM recusou o cadastro.', 'Consulte o motivo registrado e mantenha a ficha como histórico.'],
