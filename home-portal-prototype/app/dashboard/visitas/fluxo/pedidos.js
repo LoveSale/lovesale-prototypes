@@ -37,7 +37,7 @@
       titulo: perfil === "comprador" ? "MEUS PEDIDOS DE VISITA" : "Pedidos de visitas",
       desc: perfil === "comprador"
         ? "Seus pedidos de visita. Abra para ver os detalhes e acompanhe o status."
-        : `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. O proprietário só recebe o pedido após a confirmação do captador.`,
+        : `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. O pedido chega ao corretor e ao proprietário ao mesmo tempo; a visita fica confirmada quando os dois aprovam.`,
       colunas: ["Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Status", "Ações"],
       linhas
     })}</main>`;

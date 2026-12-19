@@ -20,22 +20,14 @@
   const preencher = (texto, dados) =>
     String(texto || "").replace(/\[([a-z_áéíóúâêôãõç]+)\]/g, (_, chave) => (dados[chave] != null ? dados[chave] : "____"));
 
-  // Status em ordem, com a cor do padrão (classes de selos do Design Kit).
-  // Status e opções vêm dos maps de dados de teste (com fallback se não carregados).
-  const MAPS = window.MapsVisitas || {};
+  // Status e opções vêm de records/maps.js, carregado antes deste arquivo.
+  const MAPS = window.MapsVisitas;
   // Data dos exemplos derivada do map (data de teste + deslocamento em dias).
   const diaTeste = (offset = 0) => {
-    const [d, m, a] = String(MAPS.dataTeste || "20/12/2026").split("/").map(Number);
+    const [d, m, a] = String(MAPS.dataTeste).split("/").map(Number);
     return new Date(a, m - 1, d + offset).toLocaleDateString("pt-BR");
   };
-  const STATUS = MAPS.STATUS || [
-    { n: 1, nome: "AGUARDANDO CORRETOR", cor: "s-amarelo" },
-    { n: 2, nome: "AGUARDANDO PROPRIETÁRIO", cor: "s-amarelo" },
-    { n: 3, nome: "VISITA CONFIRMADA", cor: "s-verde" },
-    { n: 4, nome: "VISITA REALIZADA", cor: "s-azul" },
-    { n: 5, nome: "VISITA CANCELADA PELO CORRETOR", cor: "s-vermelho" },
-    { n: 6, nome: "VISITA CANCELADA PELO PROPRIETÁRIO", cor: "s-vermelho" }
-  ];
+  const STATUS = MAPS.STATUS;
   const status = (n) => STATUS.find((s) => s.n === n) || STATUS[0];
 
   // Imóvel de exemplo, usado na ficha e nos pedidos (dados fictícios).
@@ -47,7 +39,7 @@
     cidade: "Santos",
     quartos: 2,
     preco: 850000,
-    horarios: MAPS.opcoes?.horarios || ["09:00", "10:00", "11:00", "14:00", "15:00", "16:00"],
+    horarios: MAPS.opcoes.horarios,
     maps: "https://www.google.com/maps/search/?api=1&query=Av.+Ana+Costa+482+Gonzaga+Santos",
     corretor: "Mariana Alves Ribeiro",
     corretorCodigo: "CRT-0001",
@@ -92,6 +84,17 @@
     return m ? { codigo, titulo: m.titulo, para: m.para, texto: preencher(m.texto, dados) } : null;
   };
 
+  // Dados usados quando ainda não há um pedido (cartas exibidas na tela).
+  // Um só lugar: antes repetido em api.js, estado.js e modais.js.
+  const dadosPadrao = () => ({
+    imovel: IMOVEL.codigo, dia: "—", hora: "—", comprador: "—",
+    corretor: IMOVEL.corretor, maps: IMOVEL.maps,
+    link: "https://exemplo.invalid/analise-rapida-credito",
+    lista: similares().join("\n"), cidade: IMOVEL.cidade, bairros: IMOVEL.bairro,
+    valor: "R$ 900.000", tipo: "Apartamento", quartos: IMOVEL.quartos,
+    "dormitórios": IMOVEL.quartos, compra: "financiado"
+  });
+
   // Texto padrão para a tela: variáveis [chave] preenchidas em negrito, chaves
   // sem dado mantidas em negrito entre colchetes (placeholders) e ações do
   // texto (ex.: [ VER DETALHES ]) ligadas a data-act do kit.
@@ -116,8 +119,8 @@
   // Grids do módulo (seção 7 do script).
   const GRIDS = {
     P2: { nome: "PEDIDOS DE VISITA", para: "Corretor captador · Líder de vendas · ADM Love Sale" },
-    1: { nome: "CONFIRMAR", para: "Comprador · Vendedor (V06 automático) · Líder · ADM" },
-    2: { nome: "AGUARDANDO PROPRIETÁRIO", para: "Proprietário · Corretor captador · Líder · ADM" },
+    1: { nome: "PEDIDO PENDENTE", para: "Corretor captador · Proprietário · Líder · ADM" },
+    2: { nome: "VISITA CONFIRMADA", para: "Corretor captador · Proprietário · Comprador · Líder · ADM" },
     "2-S": { nome: "RESPOSTA DO PROPRIETÁRIO = SIM", para: "Corretor captador · Líder · ADM" },
     "2-N": { nome: "RESPOSTA DO PROPRIETÁRIO = NÃO", para: "Corretor captador · Líder · ADM" },
     3: { nome: "ANÁLISE DE CRÉDITO", para: "Comprador (link) · Corretor · Líder · ADM" },
@@ -135,7 +138,7 @@
   const LINKS = [
     { nome: "Módulo · C01", caminho: "app/dashboard/visitas/index.html", desc: "Entrada do usuário: onde o pedido de visita é feito." },
     { nome: "Grid P2", caminho: "app/dashboard/visitas/index.html?perfil=corretor#/corretor", desc: "Todos os pedidos de visita para operar." },
-    { nome: "C02 · tela do corretor", caminho: "app/dashboard/visitas/index.html?perfil=corretor#/visita/V-0004", desc: "Confirma, autoriza, envia crédito/Maps e relatório." },
+    { nome: "C02 · tela do corretor", caminho: "app/dashboard/visitas/index.html?perfil=corretor#/visita/V-0004", desc: "Confirma, envia crédito/Maps e registra como foi a visita." },
     { nome: "Entrada ADM", caminho: "app/dashboard/visitas/index.html?via=adm#/visita/V-0004", desc: "Visão da ADM: acompanha, não opera (Regra 1)." },
     { nome: "V06 · proprietário", caminho: "app/dashboard/visitas/index.html#/proprietario/V-0003", desc: "Pedido ao dono do imóvel: SIM ou NÃO." },
     { nome: "Recusa · C05", caminho: "app/dashboard/visitas/index.html#/recusa/V-0003", desc: "Motivo da recusa do proprietário." },
@@ -145,20 +148,34 @@
   // Pedidos de exemplo para o grid (dados fictícios).
   const SEED = [
     {
+      id: "V-0006", imovel: "IM-0345", comprador: "Beatriz Lima Souza",
+      dia: diaTeste(3), hora: "16:00", pessoas: 2, acompanhantes: "",
+      motivo: MAPS.opcoes?.motivos?.[1], credito: MAPS.opcoes?.credito?.[1],
+      maps: false, observacao: "",
+      status: 1, confirmadoCorretor: false, confirmadoProprietario: false,
+      historico: [["18/12/2026 09:12", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"]]
+    },
+    {
       id: "V-0005", imovel: "IM-0345", comprador: "Fernanda Rocha Martins",
       dia: diaTeste(2), hora: "10:00", pessoas: 2, acompanhantes: "Marido",
       motivo: MAPS.opcoes?.motivos?.[0], credito: MAPS.opcoes?.credito?.[1],
       maps: false, observacao: "Chegar 10 minutos antes.",
-      status: 1, historico: [["18/12/2026 09:12", "Sistema · Pedido enviado → status 01"]]
+      status: 1, confirmadoCorretor: true, confirmadoProprietario: false,
+      historico: [
+        ["18/12/2026 09:12", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["18/12/2026 10:20", "Corretor captador · Confirmou o pedido de visita"]
+      ]
     },
     {
       id: "V-0004", imovel: "IM-0345", comprador: "Rafael Dias Moreira",
       dia: diaTeste(1), hora: "14:00", pessoas: 1, acompanhantes: "",
       motivo: MAPS.opcoes?.motivos?.[2], credito: MAPS.opcoes?.credito?.[2],
       maps: false, observacao: "",
-      status: 2, historico: [
-        ["17/12/2026 16:40", "Sistema · Pedido enviado → status 01"],
-        ["17/12/2026 17:05", "Corretor captador · Dia e hora confirmados → status 02"]
+      status: 2, confirmadoCorretor: true, confirmadoProprietario: true,
+      historico: [
+        ["17/12/2026 16:40", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["17/12/2026 17:05", "Corretor captador · Confirmou o pedido de visita"],
+        ["17/12/2026 17:40", "Proprietário · Confirmou o pedido de visita → status 02"]
       ]
     },
     {
@@ -166,9 +183,11 @@
       dia: diaTeste(0), hora: "11:00", pessoas: 3, acompanhantes: "Filha e mãe",
       motivo: MAPS.opcoes?.motivos?.[0], credito: MAPS.opcoes?.credito?.[0],
       maps: false, observacao: "Visitou e gostou do imóvel.",
-      status: 2, historico: [
-        ["16/12/2026 11:00", "Sistema · Pedido enviado → status 01"],
-        ["16/12/2026 12:10", "Corretor captador · Visitação confirmada; pedido enviado ao proprietário → status 02"]
+      status: 3, confirmadoCorretor: true, confirmadoProprietario: true,
+      historico: [
+        ["16/12/2026 11:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["16/12/2026 12:10", "Corretor e proprietário · Visita confirmada → status 02"],
+        ["17/12/2026 15:30", "Corretor captador · Visita realizada → status 03"]
       ]
     },
     {
@@ -176,27 +195,30 @@
       dia: diaTeste(-1), hora: "15:00", pessoas: 2, acompanhantes: "Esposa",
       motivo: MAPS.opcoes?.motivos?.[0], credito: MAPS.opcoes?.credito?.[0],
       maps: true, observacao: "",
-      status: 3, historico: [
-        ["15/12/2026 08:30", "Sistema · Pedido enviado → status 01"],
-        ["17/12/2026 10:00", "Proprietário · Visita confirmada → status 03"]
+      status: 4, confirmadoCorretor: false, confirmadoProprietario: false,
+      recusaMotivo: "Dia ocupado", recusadoPor: "Proprietário",
+      historico: [
+        ["15/12/2026 08:30", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["15/12/2026 10:00", "Proprietário · Pedido recusado (Dia ocupado) → status 04"]
       ]
     },
     {
       id: "V-0001", imovel: "IM-0345", comprador: "Larissa Campos Almeida",
       dia: diaTeste(-8), hora: "09:00", pessoas: 2, acompanhantes: "Irmã",
       motivo: MAPS.opcoes?.motivos?.[0], credito: MAPS.opcoes?.credito?.[2],
-      maps: true, observacao: "Visitou e gostou.",
-      status: 4,
-      relatorio: { nota: 5, gostou: ["Localização", "Tamanho"], interesse: "visitar de novo", preco: "justo", decisor: "Sim", limpeza: 5 },
+      maps: true, observacao: "",
+      status: 5, confirmadoCorretor: true, confirmadoProprietario: true,
+      cancelamentoMotivo: "Imóvel em reforma", canceladoPor: "Corretor captador",
       historico: [
-        ["10/12/2026 13:20", "Sistema · Pedido enviado → status 01"],
-        ["12/12/2026 11:30", "Corretor captador · Visita realizada → status 04"]
+        ["10/12/2026 13:20", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["11/12/2026 11:30", "Corretor e proprietário · Visita confirmada → status 02"],
+        ["12/12/2026 11:30", "Corretor captador · Visita cancelada (Imóvel em reforma) → status 05"]
       ]
     }
   ];
 
   window.FluxoDados = {
-    esc, fmtData, fmtHora, preencher, html, STATUS, status, IMOVEL, IMOVEIS_REDE, similares, MENSAGENS, mensagem,
-    GRIDS, LINKS, SEED
+    html, status, IMOVEL, similares, MENSAGENS, mensagem,
+    dadosPadrao, GRIDS, LINKS, SEED
   };
 })();

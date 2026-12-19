@@ -46,8 +46,8 @@
     const opcoes = TODOS.map(p =>
       `<option value="${p}"${p === perfilAtual ? " selected" : ""}>${esc(ROTULO[p])}</option>`
     ).join("");
-    return `<label class="perfil-sel">Ver como:
-      <select id="visitas-cargo" data-act="visitas-perfil" aria-label="Cargo de teste">${opcoes}</select>
+    return `<label>Ver como:
+      <select class="inp" id="visitas-cargo" data-act="visitas-perfil" aria-label="Cargo de teste">${opcoes}</select>
     </label>`;
   }
 

@@ -30,11 +30,7 @@
 
   function registrar(codigo, id, extras) {
     const r = id ? achar(id) : null;
-    const m = FD.mensagem(codigo, r ? FT_dados(r) : Object.assign({
-      imovel: FD.IMOVEL.codigo, dia: "—", hora: "—", comprador: "—", corretor: FD.IMOVEL.corretor,
-      maps: FD.IMOVEL.maps, cidade: FD.IMOVEL.cidade, bairros: FD.IMOVEL.bairro,
-      quartos: FD.IMOVEL.quartos, tipo: "Apartamento", valor: "R$ 900.000", compra: "financiado"
-    }, extras || {}));
+    const m = FD.mensagem(codigo, r ? FT_dados(r) : Object.assign(FD.dadosPadrao(), extras || {}));
     if (!m) return null;
     // Extras de uma ação específica substituem o texto ou o destinatário padrão.
     if (extras && extras.texto) m.texto = extras.texto;
@@ -63,13 +59,10 @@
     pedido(d) {
       if (!LS.valido.data(d.dia || "") || !d.hora || (Array.isArray(d.hora) && !d.hora.length) || !d.pessoas)
         return { erro: "Preencha data (dd/mm/aaaa), horário e número de pessoas." };
-      // Não aceitar visita em data passada (script v2 · sugestão C01).
+      // Não aceitar visita hoje nem em data passada (script v2 · sugestão C01).
       {
-        const [dia, mes, ano] = String(d.dia).split("/").map(Number);
-        const escolhida = new Date(ano, mes - 1, dia);
-        const hoje = new Date();
-        hoje.setHours(0, 0, 0, 0);
-        if (escolhida < hoje) return { erro: "Escolha uma data a partir de hoje." };
+        const erro = window.ValidacaoVisitas.erroData(d.dia);
+        if (erro) return { erro };
       }
       // Cada envio do C01 cria um pedido novo (status 01). Pedidos anteriores
       // do mesmo comprador não impedem nem são reaproveitados.
@@ -79,29 +72,46 @@
         comprador, dia: d.dia, hora: Array.isArray(d.hora) ? d.hora.slice() : [d.hora].filter(Boolean), pessoas: Number(d.pessoas),
         acompanhantes: d.acompanhantes || "", motivo: d.motivo || "", credito: d.credito || "",
         maps: d.maps === true || d.maps === "Sim", observacao: d.observacao || "",
-        status: 1, historico: [[LS.agora(), "Sistema · Pedido enviado → status 01"]]
+        status: 1, confirmadoCorretor: false, confirmadoProprietario: false,
+      historico: [[LS.agora(), "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"]]
       };
       const l = B.lista();
       l.unshift(r);
       B.gravarLista(l);
-      registrar("V02", r.id);
-      return { ok: true, id: r.id, aviso: "Pedido enviado. Aguarde a confirmação do corretor." };
+      registrar("V02", r.id); // ao corretor
+      registrar("V02", r.id, { para: "Proprietário", texto: "Você recebeu um novo pedido de visita ao seu imóvel.\nImóvel: " + r.imovel + " · Dia: " + r.dia + " · Hora: " + (Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora) + "\nConfirme ou recuse a visita." });
+      return { ok: true, id: r.id, aviso: "Pedido enviado ao corretor e ao proprietário." };
     },
 
-    confirmar(id) {
+    // Confirmação: corretor e proprietário confirmam no pedido pendente (01).
+    // Só quando os dois confirmarem a visita passa a confirmada (02).
+    confirmar(id, quem = "Corretor captador") {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 1) return { erro: "Só é possível confirmar um pedido aguardando o corretor." };
-      mudar(id, 2, "Corretor captador", "Visitação confirmada → status 02");
-      registrar("V06", id); // automático ao proprietário
-      registrarHistorico(id, "Corretor captador", "Pedido enviado ao proprietário");
-      return { ok: true, aviso: "Pedido de visita enviado ao proprietário." };
+      if (r.status !== 1) return { erro: "Só é possível confirmar um pedido pendente." };
+      const chave = quem === "Proprietário" ? "confirmadoProprietario" : "confirmadoCorretor";
+      if (r[chave]) return { erro: quem + " já confirmou este pedido." };
+      B.atualizar(id, x => { x[chave] = true; });
+      registrarHistorico(id, quem, "Confirmou o pedido de visita");
+      const atual = achar(id);
+      if (atual.confirmadoCorretor && atual.confirmadoProprietario) {
+        mudar(id, 2, "Corretor e proprietário", "Visita confirmada pelos dois → status 02");
+        registrar("V08", id); // ao corretor
+        registrar("V08", id, {
+          para: "Comprador",
+          texto: "Sua visita está confirmada.\nImóvel: " + r.imovel + " · Dia: " + r.dia + " · Hora: " + (Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora) + "\nAté logo!"
+        });
+        registrar("V09", id); // confirmação a todos
+        return { ok: true, confirmada: true, aviso: "Visita confirmada pelo corretor e pelo proprietário." };
+      }
+      return { ok: true, confirmada: false, aviso: quem + " confirmou. Aguardando a confirmação da outra parte." };
     },
 
     credito(id) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status >= 4) return { erro: "A visita já foi encerrada." };
+      // Válido em qualquer status de pedido, inclusive recusado/cancelado:
+      // o comprador ainda pode precisar da análise para a próxima visita.
       if (r.analiseCredito) {
         registrar("V05", id);
         registrarHistorico(id, "Corretor captador", "Lembrete V05 enviado (análise ainda não feita)");
@@ -115,60 +125,47 @@
     finalizar(id) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 3) return { erro: "Só é possível finalizar uma visita confirmada." };
-      mudar(id, 4, "Corretor captador", "Visita realizada → status 04");
+      if (r.status !== 2) return { erro: "Só é possível finalizar uma visita confirmada." };
+      mudar(id, 3, "Corretor captador", "Visita realizada → status 03");
       registrar("V09", id);
       return { ok: true, aviso: "Visita realizada. V09 enviada a todos." };
     },
 
-    sim(id) {
+    // Recusa no pedido pendente (01): qualquer uma das partes recusa → 04.
+    recusar(id, motivo, quem = "Corretor captador") {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 2) return { erro: "O proprietário só responde enquanto aguarda a visitação." };
-      B.atualizar(id, x => { x.aprovadoProprietario = true; });
-      mudar(id, 3, "Proprietário", "Visita confirmada pelo proprietário → status 03");
-      registrar("V08", id); // ao corretor
-      registrar("V08", id, {
-        para: "Comprador",
-        texto: "O proprietário autorizou a visita ao seu imóvel.\nDia: " + r.dia + " · Hora: " + (Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora) +
-          "\nSua visita está confirmada. Até logo!"
-      });
-      registrar("V09", id); // confirmação a todos
-      return { ok: true, aviso: "Visita confirmada. V08 ao corretor e ao comprador; V09 a todos." };
+      if (r.status !== 1) return { erro: "Só é possível recusar um pedido pendente." };
+      if (!motivo) return { erro: "Informe o motivo da recusa." };
+      B.atualizar(id, x => { x.recusaMotivo = motivo; x.recusadoPor = quem; });
+      mudar(id, 4, quem, "Pedido recusado pelo " + quem + " → status 04");
+      registrar("V07", id, { texto: "Pedido recusado por " + quem + ".\nMotivo: " + motivo });
+      return { ok: true, aviso: "Pedido recusado. Motivo e responsável registrados." };
     },
 
-    nao(id, motivo) {
+    // Cancelamento depois de confirmada (02): qualquer uma das partes cancela → 05.
+    cancelar(id, motivo, quem = "Corretor captador") {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 2) return { erro: "A visita não está aguardando a resposta do proprietário." };
-      if (!motivo) return { erro: "Explique o motivo da recusa." };
-      B.atualizar(id, x => { x.recusaMotivo = motivo; });
-      mudar(id, 6, "Proprietário", "Visita cancelada pelo proprietário → status 06");
-      registrar("V07", id);
-      return { ok: true, aviso: "Visita cancelada pelo proprietário." };
-    },
-
-    // Cancelamento pelo corretor ou pelo comprador → status 05.
-    cancelamento(id, motivo, quem = "Corretor captador") {
-      const r = achar(id);
-      if (!r) return { erro: "Visita não encontrada." };
-      if (r.status >= 4) return { erro: "Não é possível cancelar uma visita realizada ou já cancelada." };
+      if (r.status !== 2) return { erro: "Só é possível cancelar uma visita confirmada." };
       if (!motivo) return { erro: "Informe o motivo do cancelamento." };
       B.atualizar(id, x => { x.cancelamentoMotivo = motivo; x.canceladoPor = quem; });
       mudar(id, 5, quem, "Visita cancelada pelo " + quem + " → status 05");
-      registrar("V11", id);
-      return { ok: true, aviso: "Visita cancelada. V11 enviada a todos." };
+      registrar("V11", id, { texto: "Visita cancelada por " + quem + ".\nMotivo: " + motivo });
+      return { ok: true, aviso: "Visita cancelada. Motivo e responsável registrados." };
     },
 
-    // Resultado da visita: preenchido pelo comprador quando a visita é realizada.
-    // Por enquanto só sinaliza que ele respondeu; as respostas não são guardadas.
+    // C07 · Como foi a visita: relatório preenchido pelo corretor na visita
+    // realizada (03). As respostas ficam no pedido e o botão some após o envio.
     relatorio(id, dados) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 4 || r.resultadoEnviado) return { erro: "O resultado só é liberado para visitas realizadas." };
-      B.atualizar(id, x => { x.resultadoEnviado = true; });
+      if (r.status !== 3 || r.resultadoCorretorEnviado)
+        return { erro: "O relatório só é liberado para visitas realizadas." };
+      B.atualizar(id, x => { x.relatorioCorretor = dados; x.resultadoCorretorEnviado = true; });
+      registrarHistorico(id, "Corretor captador", "Relatório 'Como foi a visita' enviado");
       registrar("V12", id);
-      return { ok: true, aviso: "Resultado da visita enviado." };
+      return { ok: true, aviso: "Relatório enviado ao líder, vendedor e ADM." };
     },
 
     "enviar-comprador"(id) {
@@ -201,7 +198,7 @@
       if (!destinatarios || !destinatarios.length) return { erro: "Marque pelo menos um destinatário." };
       const r = achar(id);
       if (r) {
-        if (r.status >= 4) return { erro: "A visita já foi encerrada." };
+        if (r.status >= 3) return { erro: "A visita já foi encerrada." };
         B.atualizar(id, x => { x.maps = true; });
         registrarHistorico(id, "Corretor captador", "Localização enviada aos marcados");
       }
@@ -215,5 +212,5 @@
     }
   };
 
-  window.ApiVisitas = Object.assign({}, B, { acoes, achar, mudar, registrar, dados: FT_dados });
+  window.ApiVisitas = Object.assign({}, B, { acoes, achar, dados: FT_dados });
 })();

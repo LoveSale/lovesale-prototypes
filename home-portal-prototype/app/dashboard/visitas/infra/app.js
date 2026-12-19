@@ -9,8 +9,6 @@
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
   const PERFIL = window.PerfilVisitas;
-  const OPERADORES = ["corretor", "lider", "adm"];
-  const TODOS = PERFIL.TODOS;
   const RAIZ = LS.raiz;
 
   const topo = (titulo, voltar) => {
@@ -68,7 +66,7 @@
 
   const AppVisitas = {
     modulo: { codigo: "visitas", nome: "Visitas", sigla: "VIS" },
-    comum: { OPERADORES, TODOS, topo, barra, RAIZ },
+    comum: { topo, barra, RAIZ },
     _tela: null,
 
     render(rota) {

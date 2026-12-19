@@ -6,6 +6,8 @@
   const FD = window.FluxoDados;
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
+  const V = window.ValidacaoVisitas;
+  const extra = id => V.EXTRAS.find(f => f.id === id);
 
   P.recusa = function recusa(id) {
     const comum = window.AppVisitas.comum;
@@ -15,8 +17,8 @@
     return comum.topo("Recusa da visita") + comum.barra() + `<main class="conteudo">
       <form class="card form" data-forma="recusa"><div class="form-top"><h2>Recusa da visita</h2>${LS.ui.selo(r.id, "azul")}</div>
         <p class="mp">${esc(FD.MENSAGENS.V07.texto.split("\n")[0])}</p>
-        ${C.html({ id: "motivoRecusa", l: "Motivo (clique em uma opção)", tipo: "chips", opcoes: ["Dia ocupado", "Imóvel em reforma", "Proprietário ausente", "Outro motivo"], req: true }, a.formState)}
-        ${C.html({ id: "textoRecusa", l: "19. Favor explicar a recusa (3 linhas)", tipo: "area", linhas: 3, req: true }, a.formState)}
+        ${C.html({ ...extra("motivoRecusa"), l: "Motivo (clique em uma opção)" }, a.formState)}
+        ${C.html({ ...extra("textoRecusa"), l: "19. Favor explicar a recusa (3 linhas)", linhas: 3 }, a.formState)}
         <div class="rodape tut-bts">
           <button type="button" class="btn verm" data-act="fluxo-enviar-recusa" data-id="${esc(r.id)}">📨 ENVIAR RECUSA</button>
         </div></form></main>`;

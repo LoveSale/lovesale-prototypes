@@ -11,17 +11,12 @@
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
 
   // Um único renderizador para as ações da C02, alimentado pelo catálogo
-  // botoes.js (o mesmo usado no grid). Botão 3D largo do kit (.tool3d),
-  // ícone e texto lado a lado; descrição fica no balão editável.
-  const botaoAcao = (a, r) => {
-    const extras = a.bloqueio
-      ? `data-act="g-bloq" data-acao="${esc(a.act)}" data-id="${esc(r.id)}" data-motivo="${esc(a.bloqueio)}" aria-disabled="true"`
-      : `data-act="${esc(a.act)}" data-id="${esc(r.id)}"`;
-    return `<div class="campo"><button type="button" class="tool3d w100" data-balao="${esc(a.balao)}" ${extras}>
-      <span class="tool3d-icone" aria-hidden="true">${a.ico}</span>
-      <span class="tool3d-rotulo">${esc(a.nome)}</span>
+  // botoes.js (o mesmo usado no grid). Usa só botões do kit (.btn grande
+  // w100), com ícone e texto lado a lado; descrição fica no balão editável.
+  const botaoAcao = (a, r) =>
+    `<div class="campo"><button type="button" class="btn grande w100 contorno" data-balao="${esc(a.balao)}" data-act="${esc(a.act)}" data-id="${esc(r.id)}">
+      <span aria-hidden="true">${a.ico}</span>&nbsp; ${esc(a.nome)}
     </button></div>`;
-  };
 
   const cartoes = (r, perfil) => {
     const acoes = window.BotoesVisitas.visita(perfil, r);
@@ -45,7 +40,7 @@
 
     if (a.formStateVisitaId !== r.id) {
       a.formStateVisita = {
-        perfil: "Comprador", dia: r.dia, hora: Array.isArray(r.hora) ? r.hora.slice() : [r.hora], pessoas: String(r.pessoas),
+        dia: r.dia, hora: Array.isArray(r.hora) ? r.hora.slice() : [r.hora], pessoas: String(r.pessoas),
         acompanhantes: r.acompanhantes || "", motivo: r.motivo, credito: r.credito,
         maps: r.maps ? "Sim" : "Não", observacao: r.observacao || ""
       };

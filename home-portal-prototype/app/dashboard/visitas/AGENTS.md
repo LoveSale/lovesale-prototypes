@@ -1,0 +1,320 @@
+# Módulo Visita ao Imóvel — guia para agentes e desenvolvedores
+
+Este diretório é um **módulo autocontido** do protótipo Home/ADM da Love Sale.
+Ele roda sozinho em `index.html`, usa o Design Kit do projeto e não depende de
+build, framework, servidor de aplicação nem variáveis de ambiente.
+
+> Regra de ouro: **tudo que é específico de visitas fica aqui**. Se precisa de
+> algo genérico (botão, campo, carta de mensagem, selo, grade), use o kit.
+
+---
+
+## 1. Como rodar e testar
+
+```bash
+cd home-portal-prototype
+npm run serve -- --port 8000     # sobe o site estático em http://127.0.0.1:8000
+npm test                          # suíte completa (tests/*.test.cjs)
+npm run verify                    # gate de dev (lint/checagens do kit)
+```
+
+- URL do módulo: `http://127.0.0.1:8000/app/dashboard/visitas/index.html`
+- Base pública (Vercel): `https://lovesale-home-portal-prototype.vercel.app/app/dashboard/visitas/index.html`
+- Demo: `armando@lovesale.com` / `amor121212` (tela "Entrar para pedir a visita").
+
+O `vercel.json` declara `framework: null`, `buildCommand: ""` e
+`outputDirectory: "."`: **emular a produção é só servir arquivos estáticos**.
+O script `scripts/serve-local.mjs` já replica os headers do `vercel.json`, então
+o que você vê localmente é o que vai para o Vercel. Trabalhe local, acumule
+mudanças e só faça push/squash quando estiver validado.
+
+### Branch
+Trabalhe em `modulo/visitas`. Não publicar na `main` sem confirmação; o fluxo
+acordado é **squash merge no final**. Ao integrar mudanças de outros devs, use
+merge (nunca force).
+
+---
+
+## 2. Arquitetura (ordem de carregamento em `index.html`)
+
+O kit carrega **antes** do módulo. Essa ordem importa: os scripts do módulo
+podem chamar `LS.*` e registrar listeners que rodam depois dos do kit.
+
+### Kit (fora da pasta)
+| Arquivo | Para que serve |
+|---|---|
+| `lib/modulos.js` | Catálogo de módulos/navegação. |
+| `lib/kit/ls-base.js` | `LS.esc`, `LS.dig`, `LS.mascara`, `LS.valido`, `LS.toast`, `LS.mensagem`, ações da grade e o "Mais...". |
+| `lib/kit/ls-campos.js` | `LS.campos`: render de campos (`C.html`), validação (`C.validar`) e o handler global de `input` que aplica máscaras. |
+| `lib/kit/ls-cadastro.js` | `LS.ui.topo`, `LS.ui.selo`, tutorial, cartões. |
+| `lib/kit/ls-api.js` | `LS.criarApi` (localStorage com namespace), `registrarMensagem`. |
+| `lib/baloes-textos.js` | Textos editáveis dos balões por área (`body[data-testes="visitas"]`). |
+| `lib/kit/ls-baloes.js` | Liga `data-balao` aos textos. |
+| `lib/auth/*` | Sessão de demonstração (`armando@lovesale.com`). |
+| `dashboard-adm/componentes-adm.js` | `ADM.grade`: monta o grid com `.gpad > .gpad-t + table.gadv`. |
+| `prototipo/*` | Menu Testes, sincronização entre abas, edição de balões. |
+
+### Módulo (dentro da pasta) — organizado por domínio
+
+| Pasta | Arquivo | Responsabilidade |
+|---|---|---|
+| `dados/records/` | `maps.js` | **Fonte única** de status, opções de formulário e data de teste. Carregado primeiro. |
+| `dados/records/` | `dados.js` | Dados puros: `STATUS`, `IMOVEL`, `MENSAGENS` V01–V13, `GRIDS`, `LINKS`, `SEED`. |
+| `dados/` | `repositorio.js` | Acesso ao localStorage. Uma única operação de restauração: `RepoPedidos.resetar()`. |
+| `infra/` | `botoes.js` | **Catálogo único** de ações/botões e regras de disponibilidade por perfil/status. |
+| `infra/` | `validacao.js` | Definições dos campos, validação e a regra de data (`erroData`). |
+| `infra/` | `api.js` | Regras de negócio e transições de status. Toda mudança passa por `ApiVisitas.acoes`. |
+| `infra/` | `app.js` | Router `LS.app`: `render(rota)` / `tela()`, títulos e barra de atalhos. |
+| `infra/` | `estado.js` | **Estado do fio**: `formState`, `formStateVisita`, perfil, visita atual, mensagens; correção do caret e validação da data (blur + debounce). |
+| `infra/` | `acoes.js` | Liga `data-act` → `ApiVisitas.acoes` → mensagem/navegação. |
+| `infra/` | `adm-visitas.js` | Integração com a ADM. |
+| `fluxo/` | `pedido.js` | C01 — formulário de pedido (raiz, sem hash). |
+| `fluxo/` | `pedidos.js` | Grid P2 — `#/pedidos` (e alias `#/corretor`). |
+| `fluxo/` | `visita.js` | Tela de visitação — `#/visita/V-XXXX` (alias `#/detalhes`, `#/proprietario`). |
+| `fluxo/` | `recusa.js` | Tela de recusa/cancelamento com motivo — `#/recusa/V-XXXX`. |
+| `ui/` | `mensagens.js` | `#/mensagens` — histórico e padrões V01–V13. |
+| `ui/` | `modais.js` | Configuração dos modais (Zap, Maps, resultado, similares). |
+| `ui/` | `perfil.js` | Seletor "Ver como" no topo (`<select class="inp">`) e persistência do cargo. |
+
+**Regra de ouro sobre CSS: o módulo não tem CSS local nem CSS inline.** Tudo
+usa classes do kit (`.btn`, `.gb`, `.tool3d`, `.ficha`, `.info`, `.selo`,
+`.lsm-carta`, `.inp`, `.inp-trav`). Se faltar um ajuste visual, ele vai para o
+kit — não se cria `perfil.css`, `botoes.css`, `links.css` etc. daqui.
+
+**Fundo:** o `body` do kit (`base.css`) já define `background: var(--ls-fundo)`.
+O módulo **não carrega `landing.css`** (folha da Home), seguindo o guia do
+programador do kit: só `kit.css`, `estilo-adm.css` e `testes.css`. Por isso não
+há dois tons de fundo, nenhuma alteração no kit e nenhum CSS local. Os cartões
+brancos seguem com `var(--ls-branco)`.
+
+Os botões da C02 usam `.btn grande w100 contorno` do kit (`botoes.css` +
+`base.css`), com ícone e texto lado a lado — **não** `.tool3d`, que é peça da
+Home e fica só no `landing.css`.
+
+**Data do pedido:** a regra fica em `infra/validacao.js` (`erroData`) e é
+reusada por `estado.js` (feedback no campo) e `api.js` (envio). Data válida é
+**posterior a hoje** — hoje e datas passadas são recusadas; datas impossíveis
+também. No campo, o erro aparece ao parar de digitar (debounce de 400 ms) e ao
+perder o foco (`focusout`). A máscara do kit joga o caret para o fim ao trocar
+`el.value`; `estado.js` registra `beforeinput`/`input` para recolocá-lo: ao
+**digitar**, avança um algarismo; ao **backspace**, recua uma posição lógica
+(inclusive sobre uma barra); ao **Delete**, mantém a posição.
+
+---
+
+## 3. Rotas e telas
+
+| Rota | Tela | `LS.app.tela().id` |
+|---|---|---|
+| (sem hash) | C01 · Pedido de visita | `pedido` |
+| `#/pedidos` | Grid P2 · Pedidos de visitas | `pedidos` |
+| `#/corretor` | alias de `#/pedidos` | `pedidos` |
+| `#/visita/V-0005` | Visita ao imóvel | `visita` |
+| `#/detalhes/V-0005`, `#/proprietario/V-0005` | aliases de `#/visita` | `visita` |
+| `#/recusa/V-0005` | Recusa/cancelamento | `recusa` |
+| `#/mensagens` | Mensagens padrão | `mensagens` |
+
+`#/pedido` não é tela: o formulário é a raiz. Links antigos com esse hash são
+redirecionados para a raiz (`app.js`).
+
+O `document.title` vem de `ls-base.js`: `'Love Sale · ' + LS.app.tela().nome`.
+Os nomes ficam em `NOMES` (`app.js`) e **não** incluem códigos como C01/Grid P2:
+são "Pedido de visita", "Pedidos de visitas", "Visita ao imóvel", "Recusa da
+visita" e "Mensagens".
+
+---
+
+## 4. Status e fluxo (5 estados)
+
+Fonte: `records/maps.js` → `STATUS`, reutilizado por `dados.js`.
+
+| # | Nome | Classe do selo | Significado |
+|---|---|---|---|
+| 1 | Pedido pendente | `s-amarelo` | Pedido enviado ao corretor **e** ao proprietário ao mesmo tempo. |
+| 2 | Visita confirmada | `s-verde` | Corretor **e** proprietário confirmaram. |
+| 3 | Visita realizada | `s-azul` | Corretor finalizou a visita. |
+| 4 | Pedido recusado | `s-vermelho` | Alguém recusou ainda no pedido pendente. |
+| 5 | Visita cancelada | `s-vermelho` | Alguém cancelou depois de confirmada. |
+
+### Regras (`api.js`)
+- `pedido(d)` valida data/horário/pessoas, cria registro no status 1 e envia
+  **duas V02** (corretor e proprietário).
+- `confirmar(id, quem)`: corretor e proprietário confirmam; grava
+  `confirmadoCorretor` / `confirmadoProprietario`. **Só quando os dois
+  confirmam** muda para 2 e envia V08 ao corretor e ao comprador + V09 a todos.
+- `recusar(id, motivo, quem)`: no status 1 → 4. Grava `recusaMotivo` e
+  `recusadoPor`.
+- `cancelar(id, motivo, quem)`: no status 2 → 5. Grava `cancelamentoMotivo` e
+  `canceladoPor`.
+- `finalizar(id)`: 2 → 3, envia V09.
+- `relatorio(id, dados)`: **C07 · Como foi a visita**, só no status 3 e só do
+  corretor; grava `relatorioCorretor` (notas, interesse, preço), marca
+  `resultadoCorretorEnviado` (o botão some) e envia V12.
+- `maps(id, destinatarios)` e `credito(id)` registram mensagens sem mudar status
+  (exceto a marcação de `analiseCredito`). `credito` não tem bloqueio por status:
+  funciona inclusive em pedido recusado/cancelado.
+- `sim`, `nao` e `cancelamento` são aliases de compatibilidade para
+  `confirmar`, `recusar` e `cancelar`.
+
+**Recusa × cancelamento:** a diferença é *quando* acontece, não o cargo. Recusa
+= pedido pendente (01 → 04); cancelamento = visita confirmada (02 → 05). O
+registro sempre traz **motivo e quem enviou**. Não existem mais status por cargo.
+
+**Rótulo no pedido pendente:** quem já confirmou vê **Cancelar** (desiste da
+própria confirmação); quem ainda não confirmou vê **Recusar**. A ação real
+continua seguindo o status: no 01 ainda é recusa (→ 04), no 02 é cancelamento
+(→ 05). Depois que os dois confirmam, os dois veem Cancelar.
+
+---
+
+## 5. Perfis ("Se não pode, não vê")
+
+Perfis em `perfil.js`: `comprador`, `corretor`, `lider`, `proprietario`, `adm`.
+
+- O seletor "Ver como" fica no topo e **não muda a URL**: persiste em
+  `localStorage('ls-visitas-v1:perfil-teste')`.
+- **ADM e líder**: só leitura. Veem o grid, a C02 e os quatro botões padrão;
+  nenhum botão de operação. Na C02, o formulário aparece em coluna única e os
+  campos usam `.inp-trav`.
+- **Corretor e proprietário**: confirmam/recusam no pedido pendente; cancelam
+  na visita confirmada. O corretor ainda finaliza, envia crédito/chaves.
+- **Comprador**: pede a visita e vê "Imóveis similares" (V13). O relatório
+  "Como foi a visita" (C07) é do corretor, não do comprador.
+- O botão AUTORIZAR não existe mais: `CONFIRMAR` dos dois substitui a autorização.
+
+---
+
+## 6. Botões (`botoes.js`)
+
+### Catálogo
+| Ação | `data-act` | Rótulo | O que faz |
+|---|---|---|---|
+| `pedido` | `fluxo-abrir-visita` | Pedido | Abre a tela de visitação do pedido. |
+| `imovel` | `fluxo-abrir-imovel` | Imóvel | Abre a página do imóvel (em construção no protótipo: mostra aviso). |
+| `maps` | `fluxo-abrir-maps` | Maps | Abre o Google Maps com o endereço do imóvel, em nova aba, **para qualquer perfil**. |
+| `zap` | `fluxo-modal-zap` | Zap | Abre o modal com Vendedor, Líder e Proprietário. |
+| `confirmar` | `fluxo-confirmar` | Confirmar visitação | Registra a confirmação de quem clicou. |
+| `recusar` | `fluxo-recusar` | Recusar pedido | Vai para `#/recusa` (pedido pendente → status 4). |
+| `cancelar` | `fluxo-cancelar` | Cancelar visita | Vai para `#/recusa` (visita confirmada → status 5). |
+| `credito` | `fluxo-credito` | Análise de crédito | Do corretor em **todos** os status de pedido (inclusive recusado/cancelado); envia V04 (ou lembra com V05). |
+| `chaves` | `fluxo-chaves` | Chaves | Abre modal do módulo de chaves (simulado). |
+| `finalizar` | `fluxo-finalizar` | Finalizar visita | 2 → 3 e envia V09. |
+| `resultado` | `fluxo-modal-resultado` | Como foi a visita | C07 · relatório do corretor no status 3; grava respostas e envia V12. |
+| `similares` | `fluxo-modal-similares` | Imóveis similares | Sugestão para o comprador (V13), sem mudar status. |
+
+### Ordem (contrato)
+1. **Quatro botões padrão, sempre, nessa ordem:** Pedido → Imóvel → Maps → Zap.
+2. Depois vêm as ações específicas do perfil/status.
+3. **Recusar/Cancelar sempre por último.**
+
+O grid usa o token `--ls-acoes-max` do kit (sem override local). Confira:
+nome do comprador legível, sem barra horizontal e sem botões cortados. Se os
+botões caírem no "Mais...", a correção vai no kit — não se cria CSS no módulo.
+
+Na C02, o botão "Pedido" é removido (levaria à própria tela).
+
+### Modal Zap
+Sempre com os mesmos três botões: **Falar com Vendedor**, **Falar com Líder**,
+**Falar com Proprietário**. Não há botão "Fechar": o ✕ do cabeçalho do modal
+serve para isso. O botão correspondente ao perfil logado usa a classe
+`contorno` e **não faz nada** (não faz sentido falar consigo). Os demais mostram
+um toast de WhatsApp simulado.
+
+---
+
+## 7. Mensagens padrão (`dados.js` → `MENSAGENS`)
+
+V01 a V13. Todas as mensagens do fluxo usam a carta padrão do kit
+(`LS.mensagem` → `.lsm-carta`) com título, texto, código e rodapé.
+
+| Cód | Uso típico |
+|---|---|
+| V01 | Pedido enviado ao comprador / dados enviados a ele. |
+| V02 | Novo pedido — enviado ao corretor **e** ao proprietário. |
+| V03 | Localização/Maps. |
+| V04 · V05 | Link de análise de crédito e lembrete. |
+| V06 | Pedido de visita ao proprietário (registro histórico). |
+| V07 | Recusa do pedido (motivo + quem). |
+| V08 | Visita aprovada — ao corretor e ao comprador. |
+| V09 | Confirmação/visita realizada a todos. |
+| V10 | Lembrete 2h30 antes. |
+| V11 | Cancelamento da visita (motivo + quem). |
+| V12 | Relatório enviado. |
+| V13 | Imóveis similares ao comprador. |
+
+Ao registrar via `ApiVisitas.registrar`, o texto passa por `FluxoDados.mensagem`
+e variáveis como `[imovel]`, `[dia]`, `[hora]` são preenchidas.
+
+---
+
+## 8. Formulário e validação
+
+- Campos definidos em `infra/validacao.js` com `LS.campos.definir`.
+- Data é campo `texto` com `mask: "data"` (`dd/mm/aaaa`) — **o kit não tem
+  `type="date"`**. O valor padrão é **o próximo dia** (`infra/estado.js`).
+- O handler global do kit (`ls-campos.js`) aplica máscara com `el.value = novo`,
+  o que move o caret. `infra/estado.js` registra `beforeinput`/`input` extras
+  para **preservar o ponteiro** após a barra inserida.
+- A regra "posterior a hoje" vive em `erroData` (`infra/validacao.js`) e é
+  reusada no campo (`valida`), no envio (`api.js` → `pedido`) e no feedback
+  imediato: `infra/estado.js` valida ao parar de digitar (debounce) e ao
+  perder o foco, mostrando `.erro` no próprio campo.
+- Horários: `tipo: "multi"` com `max: 3`, gravados como array e exibidos
+  juntos com " · ".
+- Motivos, crédito e qualidade usam `chips`; `maps` é booleano.
+
+---
+
+## 9. Dados de teste e limpeza
+
+- `dados/records/maps.js` → `dataTeste` (base das datas do SEED) e `opcoes`.
+- `dados/records/dados.js` → `SEED` (6 registros cobrindo os 5 status) e `IMOVEL` (endereço e
+  URL do Google Maps usada pelo botão Maps).
+- Namespace do localStorage: `ls-visitas-v1:`; chave de cadastros:
+  `ls-visitas-v1:cadastros`.
+- Abas diferentes sincronizam via evento `storage`.
+- **Limpeza manual**, no console do navegador:
+  ```js
+  RepoPedidos.resetar()
+  ```
+  Inspecionar chaves:
+  ```js
+  Object.keys(localStorage).filter(k => k.startsWith('ls-visitas-v1'))
+  ```
+  Não há expiração automática nem outras operações de restauração.
+
+---
+
+## 10. Convenções e armadilhas
+
+- **Não modifique `home-portal-prototype/README.md`.**
+- Um botão novo: adicione em `ACAO` (`infra/botoes.js`), defina em `ui/modais.js`
+  se abrir modal, ligue o `data-act` em `infra/acoes.js`, a regra em `infra/api.js`
+  e o texto do balão em `lib/baloes-textos.js` (área `visitas`). Atualize os testes.
+- `ADM.grade` sempre gera `.gpad > .gpad-t + table.gadv`. A faixa `.gpad-t`
+  ("GRID PADRÃO LOVE SALE") aparece — o módulo não tem CSS local para escondê-la.
+- Não use `ADM.gbGrade`: o kit marca botões com `.gb.feito` e confunde cliques.
+  Os botões do grid são gerados diretamente em `fluxo/pedidos.js`.
+- Todos os `data-act` de botões do grid e da C02 devem ter `data-balao`.
+- Sem CSS inline (`style=`/`onclick=`) — os testes verificam isso.
+- Sem títulos `.sec-t` redundantes no formulário e sem botão "Voltar" interno
+  (só o do topo).
+- Nome do comprador na tabela: sem código de pedido/imóvel.
+- Ao mexer em status, atualize **todos**: `dados/records/maps.js`, fallback em
+  `dados/records/dados.js`, `infra/api.js`, `infra/botoes.js`, SEED e
+  `tests/visitas.test.cjs`.
+
+---
+
+## 11. Checklist antes de integrar
+
+```bash
+cd home-portal-prototype
+npm test                 # 248/248
+npm run verify           # gate sem erros
+npm run serve -- --port 8000
+# conferir no navegador: ordem dos botões, Zap, Maps, recusa/cancelamento
+```
+
+Só então fazer `git add -A`, commit na `modulo/visitas` e, com autorização,
+squash merge na `main`. Nunca forçar push.

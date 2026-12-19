@@ -6,25 +6,27 @@
   const LS = window.LS;
   const C = LS.campos;
   const FD = window.FluxoDados;
-  const OPCOES = (window.MapsVisitas && window.MapsVisitas.opcoes) || {
-    motivos: ["Para comprar", "Para alugar", "Conhecer imóveis no mercado"],
-    credito: ["Tenho definitivamente crédito em banco", "Preciso de análise de crédito", "Estou comprando à vista"]
-  };
+  const OPCOES = window.MapsVisitas.opcoes;
   const OPCOES_QUALIDADES = ["Localização", "Tamanho", "Acabamento", "Preço", "Condomínio", "Lazer"];
   const NOTAS = ["1", "2", "3", "4", "5"];
+
+  // Data da visita: só a partir de amanhã (hoje e passadas são inválidas).
+  function erroData(v) {
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(String(v || ""))) return "";
+    const [d, m, a] = String(v).split("/").map(Number);
+    const escolhida = new Date(a, m - 1, d);
+    if (escolhida.getFullYear() !== a || escolhida.getMonth() !== m - 1 || escolhida.getDate() !== d)
+      return "Data inexistente.";
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    return escolhida <= hoje ? "Escolha uma data posterior a hoje." : "";
+  }
 
   const CAMPOS_PEDIDO = [
     {
       id: "dia", l: "Qual data pretende visitar?", tipo: "texto", mask: "data", req: true, ph: "dd/mm/aaaa",
-      // Script v2 · sugestão C01: mostrar/aceitar só datas futuras.
-      valida(v) {
-        if (!LS.valido.data(v)) return "";
-        const [d, m, a] = String(v).split("/").map(Number);
-        const escolhida = new Date(a, m - 1, d);
-        const hoje = new Date();
-        hoje.setHours(0, 0, 0, 0);
-        return escolhida < hoje ? "Escolha uma data a partir de hoje." : "";
-      }
+      // Script v2 · sugestão C01: aceitar só datas posteriores a hoje.
+      valida: erroData
     },
     { id: "hora", l: "Quais os horários disponíveis nesse dia?", tipo: "multi", opcoes: FD.IMOVEL.horarios, max: 3, req: true },
     { id: "pessoas", l: "Quantas pessoas irão na visita?", tipo: "texto", mask: "num", req: true, ph: "____" },
@@ -48,10 +50,9 @@
   ];
 
   const EXTRAS = [
-    { id: "envPara", l: "Enviar para", tipo: "multi", opcoes: ["Comprador", "Líder", "Vendedor"], req: false },
-    { id: "motivoRecusa", l: "Motivo", tipo: "chips", opcoes: ["Dia ocupado", "Imóvel em reforma", "Proprietário ausente", "Outro motivo"] },
-    { id: "textoRecusa", l: "Recusa", tipo: "area" },
-    { id: "cancelamentoMotivo", l: "Cancelamento", tipo: "area" }
+    { id: "envPara", l: "Enviar para", tipo: "multi", opcoes: OPCOES.destinatarios, req: false },
+    { id: "motivoRecusa", l: "Motivo", tipo: "chips", opcoes: OPCOES.recusa },
+    { id: "textoRecusa", l: "Recusa", tipo: "area" }
   ];
 
   C.definir(CAMPOS_PEDIDO.concat(CAMPOS_RELATORIO, EXTRAS));
@@ -59,6 +60,8 @@
   window.ValidacaoVisitas = {
     CAMPOS_PEDIDO,
     CAMPOS_RELATORIO,
+    EXTRAS,
+    erroData,
     validar(d) { return C.validar(CAMPOS_PEDIDO, d); }
   };
 })();

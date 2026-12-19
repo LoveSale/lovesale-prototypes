@@ -5,49 +5,47 @@
   "use strict";
   const LS = window.LS;
   const UI = LS.ui;
-  const C = LS.campos;
   const API = window.ApiVisitas;
   const FT = window.PaginasVisitas;
   const FD = window.FluxoDados;
   const V = window.ValidacaoVisitas;
   const A = window.FluxoApp;
 
-  const OPERAR = ["confirmar", "credito", "finalizar", "maps",
-    "recusado", "resultado", "similares", "salvarCampos", "enviar-comprador"];
+  // Ações que passam por executar(): confirmar é de corretor e proprietário;
+  // as demais, só do corretor. Maps/Zap/resultado/similares têm seus próprios
+  // handlers e verificam o perfil lá.
+  const OPERAR = ["confirmar", "credito", "finalizar", "enviar-comprador"];
   const podeOperar = () => A.perfil === "corretor";
   const semPermissao = () => LS.toast("Somente o corretor captador opera a visita (Regra 1).");
 
   // Avisos de ação também usam a mensagem padrão do kit (carta .lsm-carta),
   // com o mesmo desenho das mensagens V01 a V13.
   const NOTIFICACAO = {
-    confirmar: { titulo: "PEDIDO DE VISITA ENVIADO AO PROPRIETÁRIO", texto: "Pedido de visita enviado ao proprietário. Aguarde a confirmação da visitação.", codigo: "V06" },
-    sim: { titulo: "VISITA CONFIRMADA", texto: "O proprietário confirmou a visita. V08 enviada ao corretor e ao comprador; V09 a todos.", codigo: "V09" },
-    finalizar: { titulo: "VISITA REALIZADA", texto: "A visita foi finalizada e registrada como realizada.", codigo: "V09" },
+    confirmar: { titulo: "CONFIRMAÇÃO REGISTRADA", texto: "Sua confirmação foi registrada.", codigo: "V08" },
     "enviar-comprador": { titulo: "DADOS ENVIADOS AO COMPRADOR", texto: "Os dados da visita foram enviados ao comprador (V01).", codigo: "V01" }
   };
 
   function executar(nome, id, extra) {
-    if (OPERAR.includes(nome) && !podeOperar()) return semPermissao();
-    if ((nome === "sim" || nome === "nao") && A.perfil !== "proprietario")
-      return LS.toast("Somente o proprietário responde ao pedido de visita.");
+    // Confirmar é de corretor e proprietário; os demais são só do corretor.
+    const permitido = nome === "confirmar"
+      ? ["corretor", "proprietario"].includes(A.perfil)
+      : !OPERAR.includes(nome) || podeOperar();
+    if (!permitido) return semPermissao();
     const fn = API.acoes[nome];
     if (!fn) return LS.toast("Ação não encontrada: " + nome);
     const ret = fn(id, extra);
     if (ret.erro) return LS.toast(ret.erro);
     LS.render();
     if (NOTIFICACAO[nome]) {
-      // O V06 é simulado: a carta abre a tela do proprietário para responder.
-      const acoesHTML = nome === "confirmar" && id
-        ? '<button type="button" class="btn contorno" data-act="fluxo-ver-proprietario" data-id="' + LS.esc(id) + '">Ver como proprietário</button>'
-        : "";
       LS.mensagem({
         titulo: "✅ " + NOTIFICACAO[nome].titulo,
-        texto: NOTIFICACAO[nome].texto +
-          (acoesHTML ? "\nSimulação: no sistema real a V06 chega por WhatsApp. Aqui, abra a tela do proprietário para responder." : ""),
+        texto: NOTIFICACAO[nome].texto + (ret.confirmada ? "\nCorretor e proprietário confirmaram: visita confirmada." : ""),
         codigo: NOTIFICACAO[nome].codigo,
-        acoesHTML,
         botao: "Ok, entendi"
       });
+    } else if (nome === "confirmar") {
+      // Confirmação parcial: aviso simples; a carta só quando os dois confirmam.
+      LS.toast(ret.aviso);
     } else if (nome === "credito") A.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
     else if (nome === "finalizar") A.mostrarMensagem("V09", id);
     else LS.toast(ret.aviso);
@@ -77,11 +75,6 @@
     });
   }
 
-  LS.acao("fluxo-quero-visitar", el => {
-    if (!LS.auth?.atual?.()) return abrirLogin();
-    LS.ir(el.dataset.v);
-  });
-
   LS.acao("fluxo-login", async () => {
     const email = document.getElementById("l_email")?.value.trim() || "";
     const senha = document.getElementById("l_senha")?.value || "";
@@ -99,17 +92,6 @@
     LS.ir("pedido");
   });
 
-  LS.acao("fluxo-ir", el => LS.ir(el.dataset.v));
-  LS.acao("fluxo-voltar", () => {
-    const rota = LS.rota();
-    const raiz = LS.raiz + "index.html";
-    if (rota === "" || rota === "pedido") return location.href = raiz;
-    if (["corretor", "lider", "adm"].includes(A.perfil)) return LS.ir("pedidos");
-    LS.toast("Em produção, este botão voltaria à página do anúncio do imóvel.");
-    sessionStorage.setItem("ls-visitas-aviso-voltar", "1");
-    setTimeout(() => { location.href = raiz; }, 1200);
-  });
-
   LS.acao("visitas-links", () => {
     const itens = FD.LINKS.map(l =>
       `<li><a href="${LS.esc(LS.raiz + l.caminho)}" target="_blank" rel="noopener noreferrer">${LS.esc(l.nome)}</a> — ${LS.esc(l.desc)}</li>`
@@ -121,43 +103,33 @@
     });
   });
 
-  // Navegação do menu da conta (padrão das outras páginas do portal).
-  const sairPara = caminho => () => { location.href = LS.raiz + caminho; };
-  LS.acao("visitas-home", sairPara("index.html"));
-  LS.acao("visitas-adm", sairPara("dashboard-adm/index.html"));
-  LS.acao("visitas-kit", sairPara("app/kit/index.html"));
-
   LS.acao("fluxo-abrir-visita", el => {
     A.visitaAtual = el.dataset.id;
     LS.ir("visita/" + el.dataset.id);
   });
-  // Confirmação do proprietário: V08 ao corretor/comprador e V09 a todos.
-  LS.acao("fluxo-confirmar-proprietario", el => executar("sim", el.dataset.id));
   // Recusa/cancelamento: abre a tela de recusa para registrar o motivo.
   LS.acao("fluxo-recusar", el => LS.ir("recusa/" + el.dataset.id));
   LS.acao("fluxo-cancelar", el => LS.ir("recusa/" + el.dataset.id));
-  LS.acao("fluxo-ver-detalhes", el => LS.ir("visita/" + el.dataset.id));
   LS.acao("fluxo-abrir-imovel", () => LS.toast("A página do imóvel está em construção neste protótipo."));
-  LS.acao("fluxo-cadastro", () => LS.toast("O cadastro completo do imóvel fica no módulo do imóvel."));
   LS.acao("fluxo-chaves", () => LS.modal({
     titulo: "🔑 Chaves do imóvel · IM-0345",
     corpo: '<p class="mp">Módulo chaves do imóvel (simulado neste protótipo).</p>',
     botoes: [{ txt: "Fechar", cls: "contorno" }]
   }));
 
-  LS.acao("fluxo-ver-proprietario", el => {
-    window.PerfilVisitas.salvar("proprietario");
-    A.perfil = "proprietario";
-    LS.fecharModal();
-    LS.ir("visita/" + el.dataset.id);
-  });
-
   LS.acao("fluxo-confirmar", el => {
-    if (A.perfil === "proprietario") return executar("sim", el.dataset.id);
-    return executar("confirmar", el.dataset.id);
+    const quem = A.perfil === "proprietario" ? "Proprietário" : "Corretor captador";
+    executar("confirmar", el.dataset.id, quem);
   });
   ["credito", "finalizar"].forEach(nome =>
     LS.acao("fluxo-" + nome, el => executar(nome, el.dataset.id)));
+
+  // Maps abre a localização do imóvel no Google Maps para qualquer perfil.
+  LS.acao("fluxo-abrir-maps", () => {
+    const url = FD.IMOVEL.maps || ("https://www.google.com/maps/search/?api=1&query=" +
+      encodeURIComponent(FD.IMOVEL.endereco));
+    window.open(url, "_blank", "noopener,noreferrer");
+  });
 
   LS.acao("fluxo-enviar-comprador", el => {
     if (!podeOperar()) return semPermissao();
@@ -166,12 +138,14 @@
     return executar("enviar-comprador", el.dataset.id);
   });
 
-  ["maps", "recusado", "resultado", "falar", "similares"].forEach(tipo => {
+  ["resultado", "zap", "similares"].forEach(tipo => {
     LS.acao("fluxo-modal-" + tipo, el => {
-      // FALAR, IMÓVEIS SIMILARES e RESULTADO DA VISITA são do comprador.
-      if (["falar", "similares", "resultado"].includes(tipo)) {
-        if (A.perfil !== "comprador") return LS.toast("Somente o comprador usa esta ação.");
-      } else if (!podeOperar()) return semPermissao();
+      // ZAP é de todos; imóveis similares são do comprador; o relatório
+      // "Como foi a visita" (C07) voltou a ser do corretor captador.
+      if (tipo === "similares" && A.perfil !== "comprador")
+        return LS.toast("Somente o comprador usa esta ação.");
+      if (tipo === "resultado" && A.perfil !== "corretor")
+        return semPermissao();
       const cfg = FT.modal(tipo, el.dataset.id || "");
       if (cfg) LS.modal({ titulo: cfg.titulo, corpo: cfg.corpo, botoes: cfg.botoes, classe: cfg.classe || "" });
     });
@@ -196,14 +170,17 @@
   });
 
   LS.acao("fluxo-enviar-recusa", el => {
-    const motivo = `${A.formState.motivoRecusa} — ${A.formState.textoRecusa || ""}`.trim();
-    const perfil = A.perfil;
-    const ret = perfil === "proprietario"
-      ? API.acoes.nao(el.dataset.id, motivo)
-      : API.acoes.cancelamento(el.dataset.id, motivo, perfil === "comprador" ? "Comprador" : "Corretor captador");
+    const motivo = [A.formState.motivoRecusa, A.formState.textoRecusa || ""].filter(Boolean).join(" — ");
+    const quem = A.perfil === "proprietario" ? "Proprietário"
+      : A.perfil === "comprador" ? "Comprador" : "Corretor captador";
+    const r = API.achar(el.dataset.id);
+    // Pedido pendente (01) → recusado; visita confirmada (02) → cancelada.
+    const ret = r && r.status === 1
+      ? API.acoes.recusar(el.dataset.id, motivo, quem)
+      : API.acoes.cancelar(el.dataset.id, motivo, quem);
     if (ret.erro) return LS.toast(ret.erro);
     LS.ir("visita/" + el.dataset.id);
-    A.mostrarMensagem("V07", el.dataset.id);
+    A.mostrarMensagem(r && r.status === 1 ? "V07" : "V11", el.dataset.id);
   });
 
   LS.acao("tutorial", () => UI.tutorial({
@@ -211,9 +188,9 @@
     abas: ["Visitas · fluxo"],
     ativa: 0,
     secoes: [
-      { titulo: "Para que serve", itens: ["Pedir a visita de um imóvel pelo botão QUERO VISITAR.", "Levar o pedido ao corretor captador, ao líder e à ADM.", "Registrar o resultado depois da visita."] },
-      { titulo: "Vantagens", itens: ["Confirmação em duas pontas, análise de crédito antes da visita e lembrete 2 horas antes.", "Imóveis similares e relatório do corretor para negociar preço."] },
-      { titulo: "Regras em resumo", itens: ["Só o corretor captador opera a visita.", "O dono responde SIM/NÃO depois da confirmação do captador.", "Cancelamento e recusa exigem motivo."] }
+      { titulo: "Para que serve", itens: ["Pedir a visita de um imóvel pelo botão QUERO VISITAR.", "Enviar o pedido ao corretor e ao proprietário ao mesmo tempo.", "Registrar o resultado depois da visita."] },
+      { titulo: "Vantagens", itens: ["Confirmação em duas pontas: corretor e proprietário aprovam.", "Maps e Zap disponíveis para todos os perfis.", "O corretor registra como foi a visita (C07); o comprador vê imóveis similares."] },
+      { titulo: "Regras em resumo", itens: ["Pedido pendente até os dois confirmarem.", "Recusar no pedido gera Pedido recusado; cancelar depois de confirmada gera Visita cancelada.", "Recusa e cancelamento registram motivo e quem enviou."] }
     ]
   }));
 

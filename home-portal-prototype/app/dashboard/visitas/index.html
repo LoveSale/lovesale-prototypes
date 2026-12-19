@@ -8,14 +8,13 @@
     <link rel="icon" type="image/png" sizes="192x192" href="../../../public/assets/icone-aba.png" />
     <link rel="apple-touch-icon" href="../../../public/assets/icone-aba.png" />
 
-    <!-- Só CSS do kit/portal: as duas colunas do cadastro usam .ficha (estilo-adm.css). -->
+    <!-- Só CSS do kit e do portal (conforme o guia do programador do kit):
+         kit.css, estilo-adm.css e testes.css. Sem CSS da Home e sem CSS local.
+         Os botões da C02 usam .btn do kit. -->
     <link rel="stylesheet" href="../../../styles/kit/kit.css" />
-    <link rel="stylesheet" href="../../../styles/home/landing.css" />
     <link rel="stylesheet" href="../../../dashboard-adm/estilo-adm.css" />
     <link rel="stylesheet" href="../../../prototipo/testes.css" />
     <link rel="stylesheet" href="../../../prototipo/prototipo.css" />
-    <!-- Único CSS local: o kit não tem classe para o seletor de cargo do topo. -->
-    <link rel="stylesheet" href="./perfil.css" />
   </head>
   <body data-testes="visitas">
     <div id="app"></div>
@@ -36,24 +35,27 @@
     <script src="../../../dashboard-adm/componentes-adm.js"></script>
     <script src="../../../prototipo/prototipo.js"></script>
 
-    <!-- Módulo autocontido: dados, validação, regras, páginas, router e fio moram aqui. -->
-    <script src="./records/maps.js"></script>
-    <script src="./dados.js"></script>
-    <script src="./botoes.js"></script>
-    <script src="./validacao.js"></script>
-    <script src="./api.js"></script>
-    <script src="./repositorio.js"></script>
-    <script src="./paginas/pedido.js"></script>
-    <script src="./paginas/pedidos.js"></script>
-    <script src="./paginas/visita.js"></script>
-    <script src="./paginas/recusa.js"></script>
-    <script src="./paginas/mensagens.js"></script>
-    <script src="./paginas/modais.js"></script>
-    <script src="./perfil.js"></script>
-    <script src="./app.js"></script>
-    <script src="./adm-visitas.js"></script>
-    <script src="./fluxo-app.js"></script>
-    <script src="./acoes.js"></script>
+    <!-- Módulo autocontido, organizado por domínio.
+         dados/: fontes de verdade e persistência (maps, dados, repositório).
+         infra/: regras e infraestrutura (botoes, validacao, api, app, estado, acoes).
+         fluxo/: telas do percurso (pedido, pedidos, visita, recusa).
+         ui/: perfil, modais e mensagens. -->
+    <script src="./dados/records/maps.js"></script>
+    <script src="./dados/records/dados.js"></script>
+    <script src="./infra/botoes.js"></script>
+    <script src="./infra/validacao.js"></script>
+    <script src="./infra/api.js"></script>
+    <script src="./dados/repositorio.js"></script>
+    <script src="./ui/perfil.js"></script>
+    <script src="./fluxo/pedido.js"></script>
+    <script src="./fluxo/pedidos.js"></script>
+    <script src="./fluxo/visita.js"></script>
+    <script src="./fluxo/recusa.js"></script>
+    <script src="./ui/mensagens.js"></script>
+    <script src="./ui/modais.js"></script>
+    <script src="./infra/app.js"></script>
+    <script src="./infra/estado.js"></script>
+    <script src="./infra/acoes.js"></script>
 
     <!-- Botão de Testes padrão, depois do app. -->
     <script src="../../../prototipo/versoes-testes.js"></script>
