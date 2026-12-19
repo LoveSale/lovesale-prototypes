@@ -213,6 +213,14 @@ botões caírem no "Mais...", a correção vai no kit — não se cria CSS no m�
 
 Na C02, o botão "Pedido" é removido (levaria à própria tela).
 
+### Atalhos da pilha (parte de baixo)
+
+O antigo botão "Links" (que abria um modal) foi removido. Em seu lugar,
+`infra/app.js` renderiza dois `.pt-fab` do kit na `.pt-pilha`:
+`visitas-ir-pedidos` (`#/pedidos`) e `visitas-ir-formulario` (raiz `index.html`).
+Eles **só navegam**: não leem nem alteram o cargo — o seletor "Ver como" é que
+define o perfil e pode ser trocado antes ou depois de testar.
+
 ### Modal Zap
 Sempre com os mesmos três botões: **Falar com Vendedor**, **Falar com Líder**,
 **Falar com Proprietário**. Não há botão "Fechar": o ✕ do cabeçalho do modal

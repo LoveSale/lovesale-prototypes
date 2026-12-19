@@ -33,12 +33,20 @@
       <a class="btn contorno" href="${esc(RAIZ)}app/kit/index.html">📘 DESIGN KIT</a>
     </div></div></div>`;
 
-  // Pilha padrão do kit: mantém Links acima do botão de Testes, sem CSS local.
-  const fabLinks = () =>
-    `<div class="pt-pilha"><button type="button" class="pt-fab" data-act="visitas-links" title="Links de teste" aria-label="Abrir links de teste">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.01"></path></svg>
-      <small>Links</small>
-    </button></div>`;
+  // Pilha padrão do kit, sem CSS local: dois atalhos de navegação no lugar do
+  // antigo botão Links. Nenhum deles mexe no cargo ("Ver como"): servem só para
+  // ir ao grid ou ao formulário e depois testar com o cargo escolhido.
+  const fabNavegacao = () =>
+    `<div class="pt-pilha">
+      <button type="button" class="pt-fab" data-act="visitas-ir-pedidos" title="Ir para os pedidos de visita" aria-label="Ir para os pedidos de visita">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        <small>Pedidos</small>
+      </button>
+      <button type="button" class="pt-fab" data-act="visitas-ir-formulario" title="Ir para o formulário de pedido" aria-label="Ir para o formulário de pedido">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        <small>Pedido</small>
+      </button>
+    </div>`;
 
   // Roteiro público. O C01 é o formulário da raiz (sem hash): não há rota #/pedido.
   const idDe = rota => {
@@ -86,7 +94,7 @@
           ? NOMES[id] + " · " + rota.split("/")[1]
           : (NOMES[id] || NOMES.pedido)
       };
-      return '<div class="principal">' + html + "</div>" + fabLinks();
+      return '<div class="principal">' + html + "</div>" + fabNavegacao();
     },
 
     tela() {

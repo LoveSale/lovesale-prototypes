@@ -133,18 +133,6 @@
     "11-Q": { nome: "COMPRADOR QUALIFICADO", para: "Corretor que enviou · Líder · ADM" }
   };
 
-  // Atalhos de teste exibidos no botão "Links" ao lado do Botão de Testes.
-  // Caminhos relativos à raiz do portal; a tela monta a URL com LS.raiz.
-  const LINKS = [
-    { nome: "Módulo · C01", caminho: "app/dashboard/visitas/index.html", desc: "Entrada do usuário: onde o pedido de visita é feito." },
-    { nome: "Grid P2", caminho: "app/dashboard/visitas/index.html?perfil=corretor#/corretor", desc: "Todos os pedidos de visita para operar." },
-    { nome: "C02 · tela do corretor", caminho: "app/dashboard/visitas/index.html?perfil=corretor#/visita/V-0004", desc: "Confirma, envia crédito/Maps e registra como foi a visita." },
-    { nome: "Entrada ADM", caminho: "app/dashboard/visitas/index.html?via=adm#/visita/V-0004", desc: "Visão da ADM: acompanha, não opera (Regra 1)." },
-    { nome: "V06 · proprietário", caminho: "app/dashboard/visitas/index.html#/proprietario/V-0003", desc: "Pedido ao dono do imóvel: SIM ou NÃO." },
-    { nome: "Recusa · C05", caminho: "app/dashboard/visitas/index.html#/recusa/V-0003", desc: "Motivo da recusa do proprietário." },
-    { nome: "Testes do módulo", caminho: "testes/index.html?m=visitas", desc: "Testes gravados pelo gestor em cada tela." }
-  ];
-
   // Pedidos de exemplo para o grid (dados fictícios).
   const SEED = [
     {
@@ -219,6 +207,6 @@
 
   window.FluxoDados = {
     html, status, IMOVEL, similares, MENSAGENS, mensagem,
-    dadosPadrao, GRIDS, LINKS, SEED
+    dadosPadrao, GRIDS, SEED
   };
 })();

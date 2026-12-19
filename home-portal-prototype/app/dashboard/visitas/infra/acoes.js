@@ -92,16 +92,10 @@
     LS.ir("pedido");
   });
 
-  LS.acao("visitas-links", () => {
-    const itens = FD.LINKS.map(l =>
-      `<li><a href="${LS.esc(LS.raiz + l.caminho)}" target="_blank" rel="noopener noreferrer">${LS.esc(l.nome)}</a> — ${LS.esc(l.desc)}</li>`
-    ).join("");
-    LS.modal({
-      titulo: "🔗 Links de teste",
-      corpo: '<p class="mp">Atalhos para as telas do módulo. Cada link abre em outra aba.</p><ul class="hist">' + itens + "</ul>",
-      botoes: [{ txt: "Fechar", cls: "contorno" }]
-    });
-  });
+  // Atalhos da pilha: só navegam. O cargo vem do seletor "Ver como" existente
+  // e não é alterado por eles — o teste troca o cargo depois, se quiser.
+  LS.acao("visitas-ir-pedidos", () => LS.ir("pedidos"));
+  LS.acao("visitas-ir-formulario", () => { location.href = LS.raiz + "index.html"; });
 
   LS.acao("fluxo-abrir-visita", el => {
     A.visitaAtual = el.dataset.id;

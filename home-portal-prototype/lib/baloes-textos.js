@@ -241,7 +241,6 @@ const areas = {
     "travado": false,
     "textos": {
       "voltar-topo": "Sai do módulo de visitas e volta para a tela anterior.",
-      "visitas-links": "Abre os atalhos para as telas do módulo de visitas.",
       "fluxo-abrir-visita": "Abre o pedido e a tela de visitação.",
       "fluxo-abrir-imovel": "Abre a página do imóvel (em construção neste protótipo).",
       "fluxo-abrir-maps": "Abre a localização do imóvel no Google Maps.",

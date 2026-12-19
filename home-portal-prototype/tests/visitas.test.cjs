@@ -255,9 +255,12 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.match(area, /"fluxo-confirmar": "Confirma a visita\./, 'descrição virou texto do balão');
   assert.match(area, /"fluxo-abrir-maps"/, 'texto do botão Maps');
   assert.match(area, /"fluxo-modal-similares"/, 'um texto por botão de ação');
-  assert.match(cadastro, /data-act="visitas-links"/, 'botão Links em todas as páginas');
-  assert.match(cadastro, /class="pt-pilha"/, 'Links empilhado pelo padrão do kit, sem CSS local');
-  assert.equal((c02.match(/data-act="visitas-links"/g) || []).length, 1);
+  assert.match(cadastro, /data-act="visitas-ir-pedidos"/, 'atalho para o grid em todas as páginas');
+  assert.match(cadastro, /data-act="visitas-ir-formulario"/, 'atalho para o formulário em todas as páginas');
+  assert.doesNotMatch(cadastro, /data-act="visitas-links"/, 'botão Links removido');
+  assert.match(cadastro, /class="pt-pilha"/, 'atalhos empilhados pelo padrão do kit, sem CSS local');
+  assert.equal((c02.match(/data-act="visitas-ir-pedidos"/g) || []).length, 1);
+  assert.equal((c02.match(/data-act="visitas-ir-formulario"/g) || []).length, 1);
 });
 
 test('data da visita: só posterior a hoje, com erro ao parar de digitar e ao sair do campo', t => {
@@ -403,15 +406,18 @@ test('ADM: setor Visitas de Imóveis mostra só o módulo e os testes', t => {
   assert.doesNotMatch(setor, /#\/corretor|#\/visita|#\/detalhes|#\/proprietario/, 'sem atalhos internos no setor');
 });
 
-test('botão Links abre modal com atalhos e descrição curta', t => {
+test('atalhos da pilha navegam sem mudar o cargo', t => {
   const { w, abrir } = modulo(t);
-  abrir('pedido');
-  assert.equal(w.FluxoDados.LINKS.length, 7);
-  w.LS.acoes['visitas-links']();
-  const corpo = w.document.getElementById('modal').innerHTML;
-  assert.match(corpo, /Links de teste/);
-  assert.match(corpo, /target="_blank"/);
-  assert.match(corpo, /pedido de visita é feito/, 'cada link tem o que é');
+  abrir('pedido', 'proprietario');
+  assert.equal(w.FluxoApp.perfil, 'proprietario');
+
+  w.LS.acoes['visitas-ir-pedidos']();
+  assert.equal(w.LS.rota(), 'pedidos', 'vai ao grid de pedidos');
+  assert.equal(w.FluxoApp.perfil, 'proprietario', 'cargo não muda');
+
+  // O atalho do formulário usa location.href; no jsdom ele navega para a URL.
+  w.LS.acoes['visitas-ir-formulario']();
+  assert.equal(w.FluxoApp.perfil, 'proprietario', 'cargo não muda ao ir ao formulário');
 });
 
 test('Maps: destinatários mudam no modal da C02 e o envio usa essa escolha', t => {
