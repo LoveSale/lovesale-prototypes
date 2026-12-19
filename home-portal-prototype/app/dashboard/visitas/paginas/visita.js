@@ -60,7 +60,7 @@
     };
     const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
 
-    return comum.topo("C02 · Tela de visitação · " + r.id) + comum.barra() + `<main class="conteudo">
+    return comum.topo("Visita ao imóvel · " + r.id) + comum.barra() + `<main class="conteudo">
       <div class="fc-comparacao visitas-colunas${["corretor", "proprietario", "comprador"].includes(perfil) ? "" : " somente-leitura"}">
         ${cartoes(r, perfil)}
         <div>

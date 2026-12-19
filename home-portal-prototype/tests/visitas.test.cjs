@@ -46,9 +46,9 @@ test('app.js segue LS.app: render(rota), tela() e título da página', t => {
   const pedido = abrir('pedido');
   assert.match(pedido, /Ver como:/, 'seletor de cargo no topo');
   assert.match(pedido, /id="visitas-cargo"/, 'select do cargo');
-  assert.match(pedido, /C01 · Pedido de visita|PET.*PEDIDO|🏠 PEDIDO DE VISITA/);
+  assert.match(pedido, /Pedido de visita|🏠 PEDIDO DE VISITA/);
   assert.deepEqual(w.LS.app.tela().id, 'pedido');
-  assert.equal(w.document.title, 'Love Sale · C01 · Pedido de visita');
+  assert.equal(w.document.title, 'Love Sale · Pedido de visita');
 
   // C01 abre com o próximo dia no campo de data; as demais escolhas vêm em branco.
   const amanha = new Date();
@@ -68,8 +68,8 @@ test('app.js segue LS.app: render(rota), tela() e título da página', t => {
 
   const visita = abrir('visita/V-0005', 'corretor');
   assert.match(visita, /ÁREA DE SERVIÇO/);
-  assert.deepEqual({ ...w.LS.app.tela() }, { id: 'visita', nome: 'C02 · Tela de visitação · V-0005' });
-  assert.equal(w.document.title, 'Love Sale · C02 · Tela de visitação · V-0005');
+  assert.deepEqual({ ...w.LS.app.tela() }, { id: 'visita', nome: 'Visita ao imóvel · V-0005' });
+  assert.equal(w.document.title, 'Love Sale · Visita ao imóvel · V-0005');
 });
 
 test('tabela de rotas abre as telas do fluxo sem undefined', t => {
@@ -77,14 +77,14 @@ test('tabela de rotas abre as telas do fluxo sem undefined', t => {
   const cases = [
     ['', 'comprador', /PEDIDO DE VISITA/],
     ['pedido', 'comprador', /PEDIDO DE VISITA/],
-    ['mensagens', 'comprador', /Mensagens padrão/],
-    ['pedidos', 'corretor', /GRID P2/],
-    ['corretor', 'corretor', /GRID P2/],
+    ['mensagens', 'comprador', /Mensagens/],
+    ['pedidos', 'corretor', /Pedidos de visitas/],
+    ['corretor', 'corretor', /Pedidos de visitas/],
     ['visita/V-0005', 'corretor', /ÁREA DE SERVIÇO/],
     ['visita/V-0003', 'proprietario', /RESPOSTA DO PROPRIETÁRIO/],
     ['proprietario/V-0003', 'proprietario', /RESPOSTA DO PROPRIETÁRIO/],
     ['detalhes/V-0003', 'proprietario', /RESPOSTA DO PROPRIETÁRIO/],
-    ['recusa/V-0003', 'proprietario', /Cadastro C05 · Recusa do proprietário/],
+    ['recusa/V-0003', 'proprietario', /Recusa da visita/],
     ['visita/V-9999', 'corretor', /Visita não encontrada/]
   ];
   for (const [rota, perfil, esperado] of cases) {

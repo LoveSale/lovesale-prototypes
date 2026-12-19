@@ -54,11 +54,11 @@
   };
 
   const NOMES = {
-    pedido: "C01 · Pedido de visita",
-    pedidos: "Grid P2 · Pedidos de visita",
-    visita: "C02 · Tela de visitação",
-    recusa: "C05 · Recusa do proprietário",
-    mensagens: "Mensagens V01 a V13"
+    pedido: "Pedido de visita",
+    pedidos: "Pedidos de visitas",
+    visita: "Visita ao imóvel",
+    recusa: "Recusa da visita",
+    mensagens: "Mensagens"
   };
 
   function visaoDoPerfil(id, perfil) {
