@@ -69,6 +69,8 @@
   };
   const sincronizar = d => {
     d.email = sessao().email || d.email;
+    // Rascunho antigo com "Todas..." e outras marcadas: fica só a exclusiva (as demais voltam desmarcadas).
+    if (Array.isArray(d.especialidades) && d.especialidades.includes(D.ESPECIALIDADES[0])) d.especialidades = [D.ESPECIALIDADES[0]];
   };
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)));
   C.ligar(
@@ -375,7 +377,7 @@
       LS.ir('cadastro/' + D.etapas[R.etapa].slug);
     }
   });
-  LS.acao('ver-termo', () => LS.modal({ titulo: D.TERMO, corpo: '<div class="termo">' + D.TERMO_HTML + '</div>' }));
+  LS.acao('ver-termo', () => LS.termos.abrir('advogados', 'parceria'));
   LS.acao('avancar', async (el) => {
     // Só o botão da própria etapa avança o cadastro; pop-ups de anexo nunca disparam o envio.
     const modal = document.getElementById('modal');

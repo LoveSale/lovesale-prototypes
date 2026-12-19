@@ -23,6 +23,8 @@
     erroConta = {},
     erroLogin = '',
     categoria = 'TODAS';
+  // O VER TERMO preenche os campos [NOME_INVESTIDOR] e [CPF_INVESTIDOR] com os dados abertos do cadastro.
+  LS.termos.dados('investidores', () => ({ NOME_INVESTIDOR: R.d.nome_completo || '', CPF_INVESTIDOR: R.d.cpf || '' }));
   const salvar = () => {
     if (!sessao().email) return;
     const rs = rascunhos();
@@ -511,7 +513,9 @@
     R.volta = true;
     irEtapa(+el.dataset.i);
   });
-  LS.acao('ler-termo', () => LS.modal({ titulo: 'Termo LGPD – demonstração', largo: true, corpo: T.html(R.d) }));
+  LS.acao('ler-termo', () => {
+    if (!LS.termos.abrir('investidores', 'lgpd')) LS.modal({ titulo: 'Termo LGPD – demonstração', largo: true, corpo: T.html(R.d) });
+  });
   LS.acao('enviar-cadastro', () => {
     sinc();
     const falta = D.etapas.findIndex((_, i) => !completa(i));

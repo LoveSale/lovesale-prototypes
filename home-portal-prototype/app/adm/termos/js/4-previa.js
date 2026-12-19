@@ -5,7 +5,8 @@
 // a caixa "LI E ACEITO O TERMO" desativada (como o destinatário verá); ela não registra aceite.
 // Padrão visual v4 ("5 MENSAGENS PADRÃO LOVE SALE – MODELOS v4.pdf"), o mesmo cartão de Mensagens: título do termo em
 // negrito azul-escuro, separador vermelho, texto em preto e negrito com parágrafos e linhas em branco preservados,
-// logo, "Att: Equipe Love Sale" centralizado logo abaixo, "CONTROLE DE TERMOS" à esquerda e o código (e a versão) à direita.
+// "Att: Equipe Love Sale" no corpo acima da logo, logo centralizada, protocolo (quando houver) abaixo da logo,
+// "CONTROLE DE TERMOS" à esquerda e o código (e a versão) à direita.
 // Termos é administrativo: sem De / Para, canais, destinatários ou botões de aceite e assinatura.
 // "Onde será usado" é dado do cadastro: fica fora do cartão, na linha de informação acima dele.
 // Linha acima do cartão (fora dele, como em Mensagens): módulo e quem recebe, só para conferência ("Enviar por" saiu em 07/12/2026).
@@ -14,9 +15,16 @@ function previaInfoTermo(d) {
   if (cadastroAntigo(d)) return `<div class="pv-info tm-onde"><span>📌 Onde será usado: <b>${esc(d.finalidade || '—')}</b></span></div>`;
   return `<div class="pv-info tm-onde"><span>🗂️ Módulo: <b>${esc(d.modulo || '—')}</b></span><span>👥 ${esc((d.destinatarios || []).join(', ') || 'sem destinatário')}</span><span class="pv-nada">Seleção guardada só para avaliação · nada é enviado e nenhum aceite é coletado</span></div>`;
 }
-// Logotipo e, logo abaixo, a assinatura centralizada (17/12/2026): uma vez só (também no catálogo Mensagens padrão, js/4b), antes do rodapé com o módulo e o código.
-const v4MarcaHTML = () => `<div class="v4-logo"><img src="${LOGO_H}" alt="Love Sale"><span>Rede de negócios imobiliários</span></div>
-      <p class="v4-att">Att: Equipe Love Sale</p>`;
+// Logotipo / assinatura. Nos termos o Att fica no corpo acima da logo e abaixo da logo só entra o protocolo (se houver).
+// v4MarcaHTML continua sendo a marca das mensagens padrão (js/4b), com o Att centralizado abaixo da logo.
+const v4LogoHTML = () => `<div class="v4-logo"><img src="${LOGO_H}" alt="Love Sale"><span>Rede de negócios imobiliários</span></div>`;
+const v4AttHTML = (centro = false) => `<p class="v4-att${centro ? ' v4-att-centro' : ''}">Att: Equipe Love Sale</p>`;
+const v4MarcaHTML = () => `${v4LogoHTML()}
+      ${v4AttHTML(true)}`;
+const v4ProtocoloHTML = (dados) => {
+  const protocolo = String(dados?.protocolo || dados?.etiqueta || '').trim();
+  return protocolo ? `<p class="v4-protocolo">${esc(protocolo)}</p>` : '';
+};
 function previaTermo(dados, cod, versao) {
   const linhas = linhasHTML(dados.conteudo, esc, 'strong');
   while (linhas.length && !semNegrito(linhas[linhas.length - 1]).trim()) linhas.pop();
@@ -27,7 +35,9 @@ function previaTermo(dados, cod, versao) {
     <article class="v4-card" aria-label="Termo no padrão visual Love Sale">
       <h4 class="v4-tit">${esc(dados.titulo || 'sem título ainda')}</h4><span class="v4-sep" aria-hidden="true"></span>
       <div class="v4-corpo">${corpo}</div>
-      ${v4MarcaHTML()}
+      ${v4AttHTML()}
+      ${v4LogoHTML()}
+      ${v4ProtocoloHTML(dados)}
       <div class="v4-pe"><span>${esc(NOME_MODULO.toUpperCase())}</span><span>${codTxt}</span></div>
     </article>
     ${aceiteDestinatarioHTML()}

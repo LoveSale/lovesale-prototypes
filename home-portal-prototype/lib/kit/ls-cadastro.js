@@ -145,6 +145,33 @@
     const banco = lerJsonTermos(CHAVE_TERMOS_DB, null);
     return Object.values(banco?.termos || {}).find(t => t?.origem === origem) || null;
   };
+  // Catálogo-base compartilhado (lib/termos-cadastros.js): códigos e textos oficiais dos 8 cadastros.
+  const termoBase = origem => (Array.isArray(window.TERMOS_CADASTROS) ? window.TERMOS_CADASTROS : []).find(t => t && t.origem === origem) || null;
+  // Registro oficial do termo: o que está no Controle de Termos prevalece; sem banco local, usa o catálogo-base.
+  const registroTermo = origem => {
+    const salvo = termoCatalogado(origem);
+    if (salvo) return salvo;
+    const base = termoBase(origem);
+    if (!base) return null;
+    return {
+      cod: base.codigo || '',
+      origem: base.origem,
+      sintetico: true,
+      versoes: [
+        {
+          versao: 1,
+          dados: {
+            modulo: base.modulo || 'Cadastros',
+            titulo: base.titulo || 'Termo',
+            feito_por: base.feito_por || 'Equipe Love Sale',
+            destinatarios: Array.isArray(base.destinatarios) ? base.destinatarios : [],
+            conteudo: base.conteudo || '',
+            protocolo: base.protocolo || ''
+          }
+        }
+      ]
+    };
+  };
   let catalogoAgendado = false;
   function enviarCatalogo() {
     catalogoAgendado = false;
@@ -192,23 +219,99 @@
   // Dados da tela aberta, por cadastro (LS.termos.dados): os campos [chave] do termo saem preenchidos no VER TERMO,
   // como no formulário (ex.: [razao_social] e [cnpj] em Administradoras · 17/12/2026). Sem valor, o campo fica como está.
   const provedoresDados = new Map();
-  const preencherCampos = (texto, modulo) => {
+  const preencherCampos = (texto, modulo, dados = null) => {
     let valores = {};
-    try {
-      valores = provedoresDados.get(modulo)?.() || {};
-    } catch (e) {
-      valores = {};
+    if (dados && typeof dados === 'object') valores = dados;
+    else {
+      try {
+        valores = provedoresDados.get(modulo)?.() || {};
+      } catch (e) {
+        valores = {};
+      }
     }
-    return String(texto || '').replace(/\[([a-z_]+)\]/g, (trecho, chave) => {
+    return String(texto || '').replace(/\[([A-Za-z0-9_]+)\]/g, (trecho, chave) => {
       const valor = valores[chave];
       return valor != null && String(valor).trim() ? String(valor) : trecho;
     });
   };
+  // Cartão padrão dos termos (mesmo visual da prévia do Controle de Termos e da imagem aprovada pelo Roberto).
+  // Att: Equipe Love Sale fica no corpo, acima da logo; abaixo da logo só entra o protocolo, quando o termo tiver.
+  const paragrafosCartaoTermo = texto => {
+    const linhas = String(texto || '').replace(/\r\n?/g, '\n').split('\n');
+    while (linhas.length && !linhas[linhas.length - 1].trim()) linhas.pop();
+    return linhas
+      .map(linha => {
+        const t = linha.trim();
+        if (!t) return '<p class="v4-vazio" aria-hidden="true"></p>';
+        const formatada = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+        const comRotulo = !t.includes('**')
+          ? formatada.replace(/^([A-ZÀ-Ú][^.:;\n]{2,36}:)(\s+.+)$/, '<b>$1</b>$2')
+          : formatada;
+        return '<p>' + comRotulo + '</p>';
+      })
+      .join('');
+  };
+  const cartaoTermoHTML = ({ titulo, conteudo, codigo = '', versao = '', protocolo = '', fechar = false }) => {
+    const codTxt = codigo ? 'COD ' + esc(codigo) + (versao !== '' && versao != null ? ' · V' + esc(versao) : '') : '';
+    const card =
+      '<article class="v4-card"' +
+      (fechar ? ' role="dialog" aria-modal="true" aria-label="' + esc(titulo || 'Termo') + '"' : ' aria-label="Termo no padrão visual Love Sale"') +
+      '>' +
+      '<h4 class="v4-tit">' + esc(titulo || 'Termo') + '</h4><span class="v4-sep" aria-hidden="true"></span>' +
+      '<div class="v4-corpo">' + paragrafosCartaoTermo(conteudo) + '</div>' +
+      '<p class="v4-att">Att: Equipe Love Sale</p>' +
+      '<div class="v4-logo"><img src="' + LS.asset('logo-h.png') + '" alt="Love Sale"><span>Rede de negócios imobiliários</span></div>' +
+      (protocolo ? '<p class="v4-protocolo">' + esc(protocolo) + '</p>' : '') +
+      '<div class="v4-pe"><span>CONTROLE DE TERMOS</span><span>' + codTxt + '</span></div>' +
+      (fechar ? '<button type="button" class="v4-x" data-act="mfechar" aria-label="Fechar">✕</button>' : '') +
+      '</article>';
+    return fechar ? card : '<div class="ls-termo-moldura">' + card + '</div>';
+  };
+  function abrirTermo(modulo, chave) {
+    const origem = origemTermo(modulo, chave);
+    const registro = registroTermo(origem);
+    const reserva = termosRegistrados.get(origem);
+    const dados = registro?.versoes?.[registro.versoes.length - 1]?.dados;
+    let titulo = dados?.titulo || reserva?.titulo || 'Termo';
+    let conteudo = dados?.conteudo;
+    if (conteudo == null || !String(conteudo).trim()) {
+      const original = typeof reserva?.texto === 'function' ? reserva.texto() : reserva?.texto;
+      conteudo = textoSimples(original);
+      if (!String(conteudo).trim()) return false;
+    }
+    titulo = preencherCampos(titulo, modulo);
+    const protocolo = dados?.protocolo || registro?.protocolo || '';
+    const versao = registro?.versoes?.length ? registro.versoes[registro.versoes.length - 1].versao : '';
+    const m = document.getElementById('modal');
+    if (!m) return false;
+    const topo = document.querySelector('.topo-fixo, .topo');
+    const limiteTopo = topo?.getBoundingClientRect().bottom;
+    const cartao = LS.modal({
+      classe: 'ls-termo-modal',
+      semMoldura: true,
+      corpo: cartaoTermoHTML({
+        titulo,
+        conteudo: preencherCampos(conteudo, modulo),
+        codigo: registro?.cod || '',
+        versao,
+        protocolo: preencherCampos(protocolo, modulo),
+        fechar: true
+      })
+    });
+    if (limiteTopo > 0) cartao.style.setProperty('--ls-termo-topo', limiteTopo + 'px');
+    cartao.addEventListener('keydown', ev => {
+      if (ev.key === 'Tab') ev.preventDefault();
+    });
+    return true;
+  }
+  // Mantém a chamada antiga (registro do Controle de Termos + reserva do cadastro) usando o cartão padrão.
   function abrirTermoCatalogo(registro, reserva) {
-    const dados = registro?.versoes?.at(-1)?.dados;
-    const titulo = reserva?.titulo || dados?.titulo || 'Termo';
-    const texto = dados?.conteudo ?? textoSimples(typeof reserva?.texto === 'function' ? reserva.texto() : reserva?.texto);
-    LS.modal({ titulo, largo: true, corpo: conteudoTermoHTML(preencherCampos(texto, reserva?.modulo)) });
+    const origem = registro?.origem || (reserva ? origemTermo(reserva.modulo, reserva.chave) : '');
+    const partes = origem.split(':');
+    const modulo = partes[1] || reserva?.modulo;
+    const chave = partes[2] || reserva?.chave;
+    if (modulo && chave) return abrirTermo(modulo, chave);
+    return false;
   }
   LS.termos = Object.freeze({
     // modulo: código do cadastro (lib/modulos.js) · chave: nome curto do termo · texto: HTML ou texto, ou função que o devolve.
@@ -235,8 +338,35 @@
     dados(modulo, fn) {
       provedoresDados.set(modulo, fn);
     },
-    editado: (modulo, chave) => (termoCatalogado(origemTermo(modulo, chave))?.versoes?.length || 0) > 1,
-    catalogado: (modulo, chave) => termoCatalogado(origemTermo(modulo, chave)),
+    abrir: (modulo, chave) => abrirTermo(modulo, chave),
+    cartao: cartaoTermoHTML,
+    // Texto oficial do termo (Controle de Termos ou catálogo-base) com os campos [chave] preenchidos.
+    conteudo(modulo, chave, dados = null) {
+      const origem = origemTermo(modulo, chave);
+      const registro = registroTermo(origem);
+      const reserva = termosRegistrados.get(origem);
+      const dadosRegistro = registro?.versoes?.[registro.versoes.length - 1]?.dados;
+      let texto = dadosRegistro?.conteudo;
+      if (texto == null || !String(texto).trim()) {
+        const original = typeof reserva?.texto === 'function' ? reserva.texto() : reserva?.texto;
+        texto = textoSimples(original);
+      }
+      return preencherCampos(texto, modulo, dados);
+    },
+    editado: (modulo, chave) => (registroTermo(origemTermo(modulo, chave))?.versoes?.length || 0) > 1,
+    catalogado: (modulo, chave) => registroTermo(origemTermo(modulo, chave)),
+    // Código e versão oficiais do termo no catálogo (ex.: { codigo: '0013', versao: 2, rotulo: 'COD 0013 · V2' }).
+    referencia(modulo, chave) {
+      const registro = registroTermo(origemTermo(modulo, chave));
+      if (!registro) return { codigo: '', versao: '', rotulo: '' };
+      const codigo = String(registro.cod || '').trim();
+      const versoes = Array.isArray(registro.versoes) ? registro.versoes : [];
+      const versao = versoes.length ? versoes[versoes.length - 1].versao : '';
+      const rotulo = codigo && versao !== '' && versao != null
+        ? 'COD ' + codigo + ' · V' + versao
+        : codigo ? 'COD ' + codigo : versao !== '' && versao != null ? 'V' + versao : '';
+      return { codigo, versao, rotulo };
+    },
     enviarCatalogo
   });
 
@@ -452,20 +582,16 @@
     semAceiteRetroativo: (campos, d = {}) =>
       campos.filter(f => !['aceite_lgpd', 'aceite_whatsapp'].includes(f.id) || Object.hasOwn(d, f.id))
   });
-  // VER TERMO: termo editado no Controle de Termos abre o texto editado (antes da ação original do cadastro).
+  // VER TERMO: todo termo abre no cartão padrão com o texto oficial do Controle de Termos (ou do catálogo-base).
   document.addEventListener(
     'click',
     ev => {
       const botao = ev.target.closest?.('[data-termo]');
       if (!botao) return;
       const [modulo, chave] = botao.dataset.termo.split(':');
-      const registro = termoCatalogado(origemTermo(modulo, chave));
-      const reserva = termosRegistrados.get(origemTermo(modulo, chave));
-      const editado = (registro?.versoes?.length || 0) > 1;
-      if (!editado && botao.dataset.act !== 'ls-ver-termo') return;
+      if (!abrirTermo(modulo, chave)) return;
       ev.preventDefault();
       ev.stopPropagation();
-      abrirTermoCatalogo(registro, reserva);
     },
     true
   );

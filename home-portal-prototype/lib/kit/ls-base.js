@@ -639,13 +639,20 @@
   // botoes: [{ txt, cls:'verm'|'azul'|'verde'|'contorno'…, fn(caixa) → false mantém aberto }]
   let botoesAtuais = [];
   let focoModal;
-  LS.modal = ({ titulo, corpo, botoes = [{ txt: 'Fechar', cls: 'contorno' }], largo = false, classe = '' }) => {
+  LS.modal = ({ titulo, corpo, botoes = [{ txt: 'Fechar', cls: 'contorno' }], largo = false, classe = '', semMoldura = false }) => {
     const m = document.getElementById('modal');
     botoesAtuais = botoes;
     if (m.hidden) focoModal = document.activeElement;
     m.className = classe;
+    const fundo = '<div class="mfundo" data-act="mfechar"></div>';
+    if (semMoldura) {
+      m.innerHTML = fundo + corpo;
+      m.hidden = false;
+      m.querySelector('button[data-act="mfechar"]')?.focus();
+      return m.querySelector('[role="dialog"]');
+    }
     m.innerHTML =
-      '<div class="mfundo" data-act="mfechar"></div><div class="mcaixa' +
+      fundo + '<div class="mcaixa' +
       (largo ? ' mc-largo' : '') +
       '" role="dialog" aria-modal="true" aria-label="' +
       LS.esc(titulo) +

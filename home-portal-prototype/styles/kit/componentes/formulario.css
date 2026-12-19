@@ -216,6 +216,14 @@ textarea.inp:focus {
   cursor: pointer;
   line-height: 1.4;
 }
+/* Opção bloqueada pela exclusiva marcada (ex.: "Todas..." em Advogados): cinza, sem clique. */
+.ck.desabilitada {
+  color: var(--ls-cinza-bloqueado-texto);
+  cursor: not-allowed;
+}
+.ck.desabilitada input {
+  cursor: not-allowed;
+}
 .ck input,
 .tab input {
   width: 18px;

@@ -7,10 +7,11 @@
   const D = window.AdministradorasDados;
   const esc = LS.esc;
 
-  // Termo editado no Controle de Termos (17/12/2026): o texto editado substitui o do módulo na tela e na ficha.
+  // Texto oficial do Controle de Termos (versão mais recente) substitui o do módulo na tela e na ficha.
   const textoBase = () => {
-    if (!LS.termos?.editado('administradoras', 'final')) return D.TERMO_FINAL;
-    return LS.termos.catalogado('administradoras', 'final').versoes.at(-1).dados.conteudo || D.TERMO_FINAL;
+    const registro = LS.termos?.catalogado?.('administradoras', 'final');
+    const versao = registro?.versoes?.[registro.versoes.length - 1];
+    return versao?.dados?.conteudo || D.TERMO_FINAL;
   };
   const textoTermo = d => {
     const valores = {
