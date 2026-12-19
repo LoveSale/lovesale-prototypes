@@ -50,12 +50,16 @@ test('app.js segue LS.app: render(rota), tela() e título da página', t => {
   assert.deepEqual(w.LS.app.tela().id, 'pedido');
   assert.equal(w.document.title, 'Love Sale · C01 · Pedido de visita');
 
-  // C01 é formulário em branco: as escolhas de motivo/crédito não vêm pré-marcadas.
-  for (const id of ['dia', 'hora', 'pessoas', 'motivo', 'credito']) {
+  // C01 abre com o próximo dia no campo de data; as demais escolhas vêm em branco.
+  const amanha = new Date();
+  amanha.setDate(amanha.getDate() + 1);
+  assert.equal(w.FluxoApp.formState.dia,
+    [amanha.getDate(), amanha.getMonth() + 1, amanha.getFullYear()]
+      .map((n, i) => String(n).padStart(i === 2 ? 4 : 2, '0')).join('/'), 'dia começa com amanhã');
+  for (const id of ['hora', 'pessoas', 'motivo', 'credito']) {
     assert.ok(w.LS.vazio(w.FluxoApp.formState[id]), id + ' começa vazio');
   }
   assert.deepEqual({ ...w.ValidacaoVisitas.validar(w.FluxoApp.formState) }, {
-    dia: 'Preencha este campo.',
     hora: 'Escolha uma opção.',
     pessoas: 'Preencha este campo.',
     motivo: 'Escolha uma opção.',

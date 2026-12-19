@@ -8,9 +8,17 @@
   const API = window.ApiVisitas;
   const FD = window.FluxoDados;
 
+  // Valor padrão do campo de data: o próximo dia (amanhã), já no padrão
+  // dd/mm/aaaa usado pela máscara do kit. Evita que o formulário abra com uma
+  // data passada e dá ao comprador um ponto de partida válido.
+  const amanha = new Date();
+  amanha.setDate(amanha.getDate() + 1);
+  const dataPadrao = [amanha.getDate(), amanha.getMonth() + 1, amanha.getFullYear()]
+    .map((n, i) => String(n).padStart(i === 2 ? 4 : 2, "0")).join("/");
+
   const formState = {
     perfil: "Comprador",
-    dia: "", hora: [], pessoas: "", acompanhantes: "", motivo: "", credito: "",
+    dia: dataPadrao, hora: [], pessoas: "", acompanhantes: "", motivo: "", credito: "",
     maps: "", observacao: "", termo2: false,
     motivoRecusa: "Dia ocupado", textoRecusa: "", cancelamentoMotivo: "",
     envPara: [], notaImovel: "", gostou: [], naoGostou: [], interesse: "",
@@ -67,6 +75,68 @@
   C.ligar(camposAtuais, (id, redesenhar) => {
     if (redesenhar) LS.render();
   });
+
+  // O kit aplica a máscara com `el.value = novo` (ls-campos.js), o que joga o
+  // ponteiro de edição para o fim. No campo de data isso é visível: ao digitar
+  // "0102", a barra inserida faz o caret saltar. Guardamos em `beforeinput`
+  // quantos algarismos havia antes e, depois da formatação, repositionamos o
+  // caret logo após o último algarismo digitado (o padrão de preservação de
+  // foco que o próprio kit usa em ls-todas-mensagens.js:288).
+  let caretAntes = null;
+  document.addEventListener("beforeinput", ev => {
+    const el = ev.target;
+    if (!el?.dataset?.f) return;
+    const f = (window.ValidacaoVisitas?.CAMPOS_PEDIDO || []).find(x => x.id === el.dataset.f)
+      || (window.ValidacaoVisitas?.CAMPOS_RELATORIO || []).find(x => x.id === el.dataset.f);
+    if (!f || C.mascaraDe(f, formState) !== "data") return;
+    caretAntes = (el.value.match(/\d/g) || []).length;
+  }, true);
+  document.addEventListener("input", ev => {
+    const el = ev.target;
+    if (!el?.dataset?.f || caretAntes == null) return;
+    const f = (window.ValidacaoVisitas?.CAMPOS_PEDIDO || []).find(x => x.id === el.dataset.f)
+      || (window.ValidacaoVisitas?.CAMPOS_RELATORIO || []).find(x => x.id === el.dataset.f);
+    if (!f || C.mascaraDe(f, formState) !== "data") return;
+    const digits = (el.value.match(/\d/g) || []).length;
+    // Reposiciona após o último algarismo: percorre o valor já formatado e
+    // para no enésimo dígito, ignorando as barras inseridas pela máscara.
+    let visto = 0, pos = el.value.length;
+    for (let i = 0; i < el.value.length; i++) {
+      if (/\d/.test(el.value[i]) && ++visto === digits) { pos = i + 1; break; }
+    }
+    try { el.setSelectionRange(pos, pos); } catch (_) { /* texto sem suporte */ }
+    caretAntes = null;
+    validarDataEnquantoDigita(el, f);
+  });
+
+  // Data passada: mostra o erro no próprio campo enquanto o usuário digita,
+  // sem esperar o ENVIAR PEDIDO. Só atua quando a data está completa (8 algarismos).
+  function validarDataEnquantoDigita(el, f) {
+    const valor = el.value;
+    const campo = el.closest(".campo");
+    let erroEl = campo?.querySelector(".erro");
+    let msg = "";
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(valor)) {
+      const [d, m, a] = valor.split("/").map(Number);
+      const escolhida = new Date(a, m - 1, d);
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      if (escolhida < hoje || escolhida.getMonth() !== m - 1 || escolhida.getDate() !== d)
+        msg = "Escolha uma data a partir de hoje.";
+    }
+    if (msg) {
+      if (!erroEl) {
+        erroEl = document.createElement("div");
+        erroEl.className = "erro";
+        campo?.appendChild(erroEl);
+      }
+      erroEl.textContent = msg;
+      el.classList.add("err");
+    } else if (erroEl) {
+      erroEl.remove();
+      el.classList.remove("err");
+    }
+  }
 
   // O modal é HTML estático: espelhar a seleção nas chips após cada clique.
   document.addEventListener("click", ev => {
