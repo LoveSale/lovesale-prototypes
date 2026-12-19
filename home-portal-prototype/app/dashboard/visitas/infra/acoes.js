@@ -19,7 +19,7 @@
   const semPermissao = () => LS.toast("Somente o corretor captador opera a visita (Regra 1).");
 
   // Avisos de ação também usam a mensagem padrão do kit (carta .lsm-carta),
-  // com o mesmo desenho das mensagens V01 a V13.
+  // com o mesmo desenho das mensagens padrão.
   const NOTIFICACAO = {
     confirmar: { titulo: "CONFIRMAÇÃO REGISTRADA", texto: "Sua confirmação foi registrada.", codigo: "V08" },
     "enviar-comprador": { titulo: "DADOS ENVIADOS AO COMPRADOR", texto: "Os dados da visita foram enviados ao comprador (V01).", codigo: "V01" }
@@ -95,12 +95,11 @@
   // Atalhos da pilha: só navegam. O cargo vem do seletor "Ver como" existente
   // e não é alterado por eles — o teste troca o cargo depois, se quiser.
   LS.acao("visitas-ir-pedidos", () => LS.ir("pedidos"));
-  LS.acao("visitas-ir-formulario", () => { location.href = LS.raiz + "index.html"; });
-
-  LS.acao("fluxo-abrir-visita", el => {
-    A.visitaAtual = el.dataset.id;
-    LS.ir("visita/" + el.dataset.id);
+  LS.acao("visitas-ir-formulario", () => {
+    location.href = LS.raiz + "app/dashboard/visitas/index.html";
   });
+
+  LS.acao("fluxo-abrir-visita", el => LS.ir("visita/" + el.dataset.id));
   // Recusa/cancelamento: abre a tela de recusa para registrar o motivo.
   LS.acao("fluxo-recusar", el => LS.ir("recusa/" + el.dataset.id));
   LS.acao("fluxo-cancelar", el => LS.ir("recusa/" + el.dataset.id));
@@ -158,8 +157,7 @@
     // um antigo: cada envio é um pedido distante com seu próprio código.
     const ret = window.RepoPedidos.criar(A.formState);
     if (ret.erro) return LS.toast(ret.erro);
-    A.visitaAtual = ret.id;
-    // Mensagem padrão do kit (carta .lsm-carta), igual às demais V01–V13.
+    // Mensagem padrão do kit (carta .lsm-carta), igual às demais mensagens.
     A.mostrarMensagem("V01", ret.id, () => LS.ir("visita/" + ret.id));
   });
 

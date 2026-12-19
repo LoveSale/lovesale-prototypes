@@ -5,7 +5,6 @@
   const UI = LS.ui;
   const ADM = LS.adm;
   const FD = window.FluxoDados;
-  const API = window.ApiVisitas;
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
 
@@ -33,7 +32,7 @@
         <td>${UI.selo(st.nome, st.cor.replace(/^s-/, ""))}</td>
         <td class="acoes">${acoesDe(r, perfil)}</td></tr>`;
     });
-    return comum.topo("Pedidos de visitas") + comum.barra() + `<main class="conteudo visitas-grid${perfil === "comprador" ? " visitas-grid-comprador" : ""}">${ADM.grade({
+    return comum.topo("Pedidos de visitas") + comum.barra() + `<main class="conteudo">${ADM.grade({
       titulo: perfil === "comprador" ? "MEUS PEDIDOS DE VISITA" : "Pedidos de visitas",
       desc: perfil === "comprador"
         ? "Seus pedidos de visita. Abra para ver os detalhes e acompanhe o status."

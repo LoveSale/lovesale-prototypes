@@ -72,5 +72,5 @@
     return doGrid.filter(b => b.id !== ACAO.pedido.id);
   }
 
-  window.BotoesVisitas = { ACAO, pedidos, visita, PADRAO };
+  window.BotoesVisitas = { pedidos, visita };
 })();

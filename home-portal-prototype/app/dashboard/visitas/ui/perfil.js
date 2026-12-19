@@ -61,5 +61,5 @@
     LS.render();
   });
 
-  window.PerfilVisitas = { TODOS, ROTULO, CHAVE, inferido, atual, salvar, seletor };
+  window.PerfilVisitas = { TODOS, ROTULO, atual, salvar, seletor };
 })();

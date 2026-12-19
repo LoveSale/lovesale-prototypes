@@ -1,6 +1,6 @@
 /* Love Sale · Módulo de Visita ao Imóvel · regras e dados (padrão lib/api/<modulo>.js).
    Toda mudança de status passa por API.acoes e grava histórico (quem, quando, de qual para qual).
-   Mensagens V01 a V13.ficam em mensagens_padrao via LS.criarApi (B.registrarMensagem). */
+   Mensagens padrão ficam em mensagens_padrao via LS.criarApi (B.registrarMensagem). */
 (() => {
   "use strict";
 
@@ -12,7 +12,7 @@
 
   // atualiza registro + histórico de uma vez (quem, quando, de qual para qual)
   function mudar(id, n, quem, texto) {
-    return B.atualizar(id, r => {
+    B.atualizar(id, r => {
       const de = r.status;
       r.status = n;
       r.historico = r.historico || [];
@@ -22,7 +22,7 @@
 
   // registra um passo no histórico sem mudar o status (reenvio de mensagem)
   function registrarHistorico(id, quem, texto) {
-    return B.atualizar(id, r => {
+    B.atualizar(id, r => {
       r.historico = r.historico || [];
       r.historico.push([LS.agora(), quem + " · " + texto]);
     });
@@ -35,7 +35,7 @@
     // Extras de uma ação específica substituem o texto ou o destinatário padrão.
     if (extras && extras.texto) m.texto = extras.texto;
     if (extras && extras.para) m.para = extras.para;
-    return B.registrarMensagem({
+    B.registrarMensagem({
       cod: codigo, tag: "VISITA", titulo: m.titulo, para: m.para, texto: m.texto,
       reg: id || "", visita: id || ""
     });

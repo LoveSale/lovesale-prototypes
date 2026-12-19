@@ -33,9 +33,5 @@
     return listar();
   }
 
-  window.RepoPedidos = {
-    NS, CHAVE,
-    listar, achar, criar, salvar,
-    resetar
-  };
+  window.RepoPedidos = { NS, CHAVE, listar, achar, criar, salvar, resetar };
 })();

@@ -7,16 +7,6 @@
 
   const esc = (v) =>
     String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const fmtData = (iso) => {
-    if (!iso) return "";
-    const d = new Date(iso);
-    return isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  };
-  const fmtHora = (iso) => {
-    if (!iso) return "";
-    const d = new Date(iso);
-    return isNaN(d) ? "" : d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-  };
   const preencher = (texto, dados) =>
     String(texto || "").replace(/\[([a-z_áéíóúâêôãõç]+)\]/g, (_, chave) => (dados[chave] != null ? dados[chave] : "____"));
 
@@ -63,18 +53,17 @@
     .sort((a, b) => Math.abs(a.preco - IMOVEL.preco) - Math.abs(b.preco - IMOVEL.preco))
     .map(i => i.codigo + " · R$ " + i.preco.toLocaleString("pt-BR"));
 
-  // Mensagens do padrão (V01 a V13.. Variáveis entre [colchetes] são trocadas pelo dado real.
+  // Mensagens do padrão usadas no protótipo. Variáveis entre [colchetes] são
+  // trocadas pelo dado real.
   const MENSAGENS = {
     V01: { titulo: "PEDIDO DE VISITA ENVIADO (na tela)", para: "Usuário que pediu a visita", texto: "Seu pedido para visita foi enviado ao seu corretor. Favor aguardar mensagem de confirmação.\nAtt. Equipe Love Sale." },
     V02: { titulo: "NOVO PEDIDO DE VISITA", para: "Corretor captador · Líder de vendas · ADM Love Sale", texto: "Você recebeu um novo pedido de visita.\nImóvel: [imovel] · Dia: [dia] · Hora: [hora]\nAbra o grid de visitas para operar." },
     V03: { titulo: "LOCALIZAÇÃO DO IMÓVEL (Maps)", para: "Os marcados em Enviar para", texto: "Segue o local do imóvel para visitação.\nImóvel: [imovel]\nDia: [dia]\nHora: [hora]\n📍 [maps]" },
     V04: { titulo: "ANÁLISE RÁPIDA DE CRÉDITO", para: "Comprador", texto: "Prezado comprador, Sr(a). [comprador].\nPara evitar perda de tempo na visitação, é necessário fazer a sua análise rápida de crédito.\nFavor responder às perguntas e saberemos se você possui algum impedimento de crédito que não conheça.\nIsso auxilia o corretor na seleção de imóveis e a ajudá-lo com qualquer impedimento que tenha na aquisição do crédito imobiliário.\nSegue o link da análise rápida: [link]\nCorretor: [corretor]" },
     V05: { titulo: "LEMBRETE · ANÁLISE DE CRÉDITO NÃO FEITA", para: "Comprador", texto: "Verificamos que sua análise rápida de crédito ainda não foi feita. Estou enviando um link para saber se teremos impedimentos de crédito ou não.\nLink: [link]" },
-    V06: { titulo: "PEDIDO DE VISITA AO IMÓVEL", para: "Vendedor / proprietário", texto: "Pedido de visita ao imóvel.\nSeu corretor possui um cliente e deseja aprovar a visita.\nDia: [dia] · Hora: [hora]\n[ VER DETALHES ]\n1) Confirma o dia para a visita? [ SIM ] [ NÃO ]" },
     V07: { titulo: "RECUSA DA VISITA", para: "Proprietário (tela) → grid do corretor", texto: "Favor explicar a recusa (3 linhas):\n[recusa]\n[ ENVIAR RECUSA ]" },
     V08: { titulo: "VISITA APROVADA PELO PROPRIETÁRIO", para: "Corretor captador", texto: "O proprietário confirmou o dia da visita.\nDia: [dia] · Hora: [hora]\nAperte CONFIRMADO na sua área de serviço." },
     V09: { titulo: "VISITA CONFIRMADA", para: "ADM · Líder · Corretor · Comprador · Vendedor", texto: "A visita foi confirmada pelo corretor.\nDia: [dia]\nHora: [hora]\nComprador: [comprador]\nNossa rede irá lembrá-los 2 horas antes da visita.\nAtt. Equipe Love Sale." },
-    V10: { titulo: "LEMBRETE DE VISITA · 2 HORAS E 30 MINUTOS ANTES", para: "ADM · Líder · Corretor · Comprador · Vendedor", texto: "Lembrete: a visita ao imóvel [imovel] é hoje às [hora].\nAtt. Equipe Love Sale." },
     V11: { titulo: "CANCELAMENTO DA VISITA (RECUSADO)", para: "Líder de vendas · Comprador · Proprietário", texto: "Cancelamento da visita.\nImóvel: [imovel]\nComprador: [comprador]\nMotivo do cancelamento: [motivo]" },
     V12: { titulo: "RELATÓRIO ENVIADO (na tela)", para: "Corretor (na tela) · Líder · Vendedor · ADM", texto: "Esse relatório será enviado para o líder de vendas, o vendedor e a ADM Rede Love Sale.\nAtt. Equipe Love Sale." },
     V13: { titulo: "IMÓVEIS SIMILARES", para: "Comprador", texto: "Separamos imóveis parecidos com o que você visitou: mesmo número de quartos, na mesma cidade e com preço próximo.\n[lista]\nCorretor: [corretor]" }
@@ -95,42 +84,24 @@
     "dormitórios": IMOVEL.quartos, compra: "financiado"
   });
 
-  // Texto padrão para a tela: variáveis [chave] preenchidas em negrito, chaves
-  // sem dado mantidas em negrito entre colchetes (placeholders) e ações do
-  // texto (ex.: [ VER DETALHES ]) ligadas a data-act do kit.
-  const html = (texto, dados = {}, acoes = {}, omitir = []) =>
+  // Texto padrão para a tela: variáveis [chave] preenchidas em negrito; chaves
+  // sem dado ficam em negrito entre colchetes (placeholders).
+  const html = (texto, dados = {}) =>
     String(texto || "")
       .split(/(\[[^\]]+\])/g)
       .map(parte => {
         const achado = /^\[([^\]]+)\]$/.exec(parte);
         if (!achado) return esc(parte).replace(/\n/g, "<br>");
         const chave = achado[1].trim();
-        if (omitir.includes(chave)) return "";
-        if (acoes[chave]) {
-          const a = acoes[chave];
-          return `<button type="button" class="link" data-act="${esc(a.act)}" data-id="${esc(a.id || "")}">${esc(chave)}</button>`;
-        }
         if (/^[a-z_áéíóúâêôãõç]+$/.test(chave) && dados[chave] != null && dados[chave] !== "")
           return "<strong>" + esc(dados[chave]).replace(/\n/g, "<br>") + "</strong>";
         return "<strong>[" + esc(chave) + "]</strong>";
       })
       .join("");
 
-  // Grids do módulo (seção 7 do script).
+  // Grid P2 (seção 7 do script): usado no cabeçalho do grid de pedidos.
   const GRIDS = {
-    P2: { nome: "PEDIDOS DE VISITA", para: "Corretor captador · Líder de vendas · ADM Love Sale" },
-    1: { nome: "PEDIDO PENDENTE", para: "Corretor captador · Proprietário · Líder · ADM" },
-    2: { nome: "VISITA CONFIRMADA", para: "Corretor captador · Proprietário · Comprador · Líder · ADM" },
-    "2-S": { nome: "RESPOSTA DO PROPRIETÁRIO = SIM", para: "Corretor captador · Líder · ADM" },
-    "2-N": { nome: "RESPOSTA DO PROPRIETÁRIO = NÃO", para: "Corretor captador · Líder · ADM" },
-    3: { nome: "ANÁLISE DE CRÉDITO", para: "Comprador (link) · Corretor · Líder · ADM" },
-    4: { nome: "MAPS AO COMPRADOR", para: "Comprador · Líder · Vendedor (os marcados)" },
-    6: { nome: "CONFIRMADO", para: "ADM · Líder · Corretor · Comprador · Vendedor" },
-    7: { nome: "RECUSADO", para: "Líder · Comprador · Proprietário · ADM" },
-    10: { nome: "RESULTADO CORRETOR", para: "Líder · Vendedor · ADM" },
-    11: { nome: "IMÓVEIS SIMILARES", para: "Corretor (para enviar ao comprador)" },
-    "10-P": { nome: "QUERO PROPOSTA", para: "Zap de Líder · ADM · Corretor · Comprador → MÓDULO DE PROPOSTA" },
-    "11-Q": { nome: "COMPRADOR QUALIFICADO", para: "Corretor que enviou · Líder · ADM" }
+    P2: { nome: "PEDIDOS DE VISITA", para: "Corretor captador · Líder de vendas · ADM Love Sale" }
   };
 
   // Pedidos de exemplo para o grid (dados fictícios).

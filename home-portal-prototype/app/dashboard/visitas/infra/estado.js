@@ -30,7 +30,6 @@
 
   let erros = {};
   let perfil = window.PerfilVisitas.atual();
-  let visitaAtual = "";
 
   window.FluxoApp = {
     formState,
@@ -42,8 +41,6 @@
     set erros(v) { erros = v || {}; },
     get perfil() { return perfil; },
     set perfil(v) { perfil = v; },
-    get visitaAtual() { return visitaAtual; },
-    set visitaAtual(v) { visitaAtual = v; },
 
     mostrarMensagem(codigo, id, depois) {
       const r = id ? API.achar(id) : null;
@@ -72,7 +69,7 @@
   };
   function formStateVisitaAtual() { return window.FluxoApp.formStateVisita; }
 
-  C.ligar(camposAtuais, (id, redesenhar) => {
+  C.ligar(camposAtuais, (_id, redesenhar) => {
     if (redesenhar) LS.render();
   });
 

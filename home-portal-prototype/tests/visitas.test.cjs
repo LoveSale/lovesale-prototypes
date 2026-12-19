@@ -238,7 +238,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.equal(zap.botoes.map(b => b.txt).join(' | '),
     'Falar com Vendedor | Falar com Líder | Falar com Proprietário',
     'Zap tem só os três contatos: Fechar já está no topo do modal');
-  assert.match(c02, /class="fc-comparacao visitas-colunas"/, 'coluna esquerda mais curta');
+  assert.match(c02, /class="fc-comparacao"/, 'colunas do kit, sem classes locais');
   assert.match(c02, /<button[^>]*class="btn grande w100 contorno"[^>]*data-balao="[^"]+"[^>]*>\s*<span aria-hidden="true">[^<]+<\/span>&nbsp; [^<]+<\/button>/, 'botão largo do kit (.btn): ícone e texto lado a lado, sem descrição dentro');
   assert.doesNotMatch(c02, /tool3d|landing\.css/, 'C02 não usa peças da Home');
   const colunaAcoes = c02.match(/AÇÕES · CORRETOR<\/div>\s*<div class="campos">([\s\S]*?)<\/div><\/div>/)?.[1] || '';
@@ -415,7 +415,10 @@ test('atalhos da pilha navegam sem mudar o cargo', t => {
   assert.equal(w.LS.rota(), 'pedidos', 'vai ao grid de pedidos');
   assert.equal(w.FluxoApp.perfil, 'proprietario', 'cargo não muda');
 
-  // O atalho do formulário usa location.href; no jsdom ele navega para a URL.
+  // O atalho do formulário leva ao index do próprio módulo (C01), não à Home.
+  const codigoAcoes = fs.readFileSync(path.join(DIR, 'infra/acoes.js'), 'utf8');
+  assert.match(codigoAcoes, /LS\.raiz \+ "app\/dashboard\/visitas\/index\.html"/, 'action aponta ao index do módulo');
+  assert.doesNotMatch(codigoAcoes, /visitas-ir-formulario[^\n]*LS\.raiz \+ "index\.html"/, 'não aponta à Home');
   w.LS.acoes['visitas-ir-formulario']();
   assert.equal(w.FluxoApp.perfil, 'proprietario', 'cargo não muda ao ir ao formulário');
 });
@@ -443,7 +446,7 @@ test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
     assert.doesNotMatch(corpo, /class="inp"/, perfil + ': nenhum campo editável');
     assert.doesNotMatch(html, /data-act="g-bloq"|data-act="fluxo-(confirmar|autorizar|credito|recusar|cancelar|finalizar|enviar-comprador)/, perfil + ': nenhum botão de operação');
     assert.match(html, /STATUS DA VISITA/, perfil + ': vê só o status');
-    assert.match(html, /somente-leitura/, perfil + ': coluna de ações removida');
+    assert.doesNotMatch(html, /AÇÕES · CORRETOR|AÇÕES · PROPRIETÁRIO|AÇÕES · COMPRADOR/, perfil + ': sem cartão de operações');
   }
   for (const perfil of ['corretor', 'adm']) {
     const grade = abrir('corretor', perfil);

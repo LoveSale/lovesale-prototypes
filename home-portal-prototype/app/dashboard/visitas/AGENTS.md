@@ -153,8 +153,6 @@ Fonte: `records/maps.js` → `STATUS`, reutilizado por `dados.js`.
 - `maps(id, destinatarios)` e `credito(id)` registram mensagens sem mudar status
   (exceto a marcação de `analiseCredito`). `credito` não tem bloqueio por status:
   funciona inclusive em pedido recusado/cancelado.
-- `sim`, `nao` e `cancelamento` são aliases de compatibilidade para
-  `confirmar`, `recusar` e `cancelar`.
 
 **Recusa × cancelamento:** a diferença é *quando* acontece, não o cargo. Recusa
 = pedido pendente (01 → 04); cancelamento = visita confirmada (02 → 05). O
@@ -217,7 +215,8 @@ Na C02, o botão "Pedido" é removido (levaria à própria tela).
 
 O antigo botão "Links" (que abria um modal) foi removido. Em seu lugar,
 `infra/app.js` renderiza dois `.pt-fab` do kit na `.pt-pilha`:
-`visitas-ir-pedidos` (`#/pedidos`) e `visitas-ir-formulario` (raiz `index.html`).
+`visitas-ir-pedidos` (`#/pedidos`) e `visitas-ir-formulario`
+(`app/dashboard/visitas/index.html` — o C01 do próprio módulo, **não** a Home).
 Eles **só navegam**: não leem nem alteram o cargo — o seletor "Ver como" é que
 define o perfil e pode ser trocado antes ou depois de testar.
 
@@ -232,7 +231,8 @@ um toast de WhatsApp simulado.
 
 ## 7. Mensagens padrão (`dados.js` → `MENSAGENS`)
 
-V01 a V13. Todas as mensagens do fluxo usam a carta padrão do kit
+V01 a V13 do script, com V06 e V10 fora do código (nunca enviadas no protótipo).
+As mensagens do fluxo usam a carta padrão do kit
 (`LS.mensagem` → `.lsm-carta`) com título, texto, código e rodapé.
 
 | Cód | Uso típico |
@@ -241,11 +241,9 @@ V01 a V13. Todas as mensagens do fluxo usam a carta padrão do kit
 | V02 | Novo pedido — enviado ao corretor **e** ao proprietário. |
 | V03 | Localização/Maps. |
 | V04 · V05 | Link de análise de crédito e lembrete. |
-| V06 | Pedido de visita ao proprietário (registro histórico). |
 | V07 | Recusa do pedido (motivo + quem). |
 | V08 | Visita aprovada — ao corretor e ao comprador. |
 | V09 | Confirmação/visita realizada a todos. |
-| V10 | Lembrete 2h30 antes. |
 | V11 | Cancelamento da visita (motivo + quem). |
 | V12 | Relatório enviado. |
 | V13 | Imóveis similares ao comprador. |

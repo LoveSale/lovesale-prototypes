@@ -5,7 +5,6 @@
   "use strict";
   const LS = window.LS;
   const C = LS.campos;
-  const UI = LS.ui;
   const FD = window.FluxoDados;
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
@@ -25,7 +24,7 @@
     const titulo = perfil === "proprietario"
       ? "RESPOSTA DO PROPRIETÁRIO"
       : "AÇÕES · " + (window.PerfilVisitas.ROTULO[perfil] || perfil).toUpperCase();
-    return `<div class="card hub-card visitas-acoes"><div class="sec-t">${titulo}</div>
+    return `<div class="card hub-card"><div class="sec-t">${titulo}</div>
       <div class="campos">${html}</div></div>`;
   };
 
@@ -56,7 +55,7 @@
     const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
 
     return comum.topo("Visita ao imóvel · " + r.id) + comum.barra() + `<main class="conteudo">
-      <div class="fc-comparacao visitas-colunas${["corretor", "proprietario", "comprador"].includes(perfil) ? "" : " somente-leitura"}">
+      <div class="fc-comparacao">
         ${cartoes(r, perfil)}
         <div>
           <div class="card hub-card">
@@ -83,7 +82,7 @@
               </div>
             </div>
             ${podeEditar ? `<div class="rodape tut-bts">
-              <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}">📨 ENVIAR PARA COMPRADOR</button>
+              <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}" data-balao="fluxo-enviar-comprador">📨 ENVIAR PARA COMPRADOR</button>
             </div>` : ""}
           </div>
           ${r.recusaMotivo ? `<div class="card"><div class="sec-t">RECUSA DO PROPRIETÁRIO · GRID 2-N</div><p class="mp">${esc(r.recusaMotivo)}</p></div>` : ""}
