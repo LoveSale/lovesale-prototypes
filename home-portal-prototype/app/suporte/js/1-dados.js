@@ -138,8 +138,17 @@ function exemplo() {
   return st;
 }
 function carregar() {
-  try { const st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (st && st.v === VERSAO_DADOS && Array.isArray(st.pedidos)) { S = st; return; } } catch (e) {}
+  try { const st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (st && st.v === VERSAO_DADOS && Array.isArray(st.pedidos)) { S = st; regularizarStatusExternos(); return; } } catch (e) {}
   exemplo(); salvar();
+}
+// Pedidos vindos da área de trabalho (corretor_id "papel:reg") que ficaram como ABERTO em sugestão ou denúncia viram NOVA:
+// a ADM só responde NOVA ou EM ANÁLISE. Mesma regra de lib/api/suporte-area.js, para valer também quando a ADM abre primeiro.
+function regularizarStatusExternos() {
+  let mudou = false;
+  S.pedidos.forEach((p) => {
+    if ((p.tipo === 'sugestao' || p.tipo === 'ouvidoria') && p.status === 'ABERTO' && !p.respostas.length && String(p.corretor_id).includes(':')) { p.status = 'NOVA'; mudou = true; }
+  });
+  if (mudou) salvar();
 }
 let AVISO_COTA = false;
 function salvar() {
@@ -153,7 +162,8 @@ const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':
 const dois = (n) => String(n).padStart(2, '0');
 function dataHora(ts) { const d = new Date(ts); return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()} ${dois(d.getHours())}:${dois(d.getMinutes())}`; }
 function dataCurta(ts) { const d = new Date(ts); return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}`; }
-const corretor = (id) => CORRETORES[id] || { nome: '?', cidade: '?', lider: '' };
+// usuários de outras áreas de trabalho (ex.: Advogados) entram em S.usuarios pelo envio do Suporte da área de trabalho (lib/api/suporte-area.js)
+const corretor = (id) => CORRETORES[id] || (S && S.usuarios && S.usuarios[id]) || { nome: '?', cidade: '?', lider: '' };
 const liderDe = (cid) => LIDERES[corretor(cid).lider] || null;
 const pedido = (id) => S.pedidos.find((p) => p.id === id);
 const resumo = (txt, n = 42) => { const s = String(txt || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };

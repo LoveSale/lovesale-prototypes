@@ -1473,23 +1473,79 @@
     if (escolher) UI.continuarMensagemCadastro(() => escolher(+el.dataset.i));
   });
 
-  // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'TODAS AS MENSAGENS (4)', '📨']] (Todas as Mensagens, 17/12/2026).
-  // antes: os mesmos cartões, mas no começo da rotina.
+  // Área de trabalho ÚNICA (19/12/2026): a mesma de todas as roles, no cadastro básico e na Home (app/area-trabalho/).
+  // "Minha rotina" vale para qualquer usuário com conta; os atalhos próprios de cada role entram na frente dela.
+  const ROTINA = [
+    ['Agenda pessoal', '📅', ''],
+    ['Contas a pagar', '💳', ''],
+    ['Visitas do dia', '🏠', 'app/dashboard/visitas/index.html'],
+    ['Indicações', '🤝', ''],
+    ['Reunião', '👥', '']
+  ];
+  UI.rotinaCards = () =>
+    ROTINA.map(([titulo, emoji, destino]) => {
+      const miolo = '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>Abrir</small>';
+      return destino
+        ? '<a class="qcard area-card" href="' + esc(LS.raiz + destino) + '">' + miolo + '</a>'
+        : '<button type="button" class="qcard area-card" data-act="area-em-breve" data-item="' + esc(titulo) + '">' + miolo + '</button>';
+    }).join('');
+  LS.acao('area-em-breve', el => LS.toast('Em breve: ' + (el.dataset.item || 'atalho') + '.'));
+  // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'TODAS AS MENSAGENS', '📨', 4]] (Todas as Mensagens, 17/12/2026).
+  // antes: os mesmos cartões, mas no começo da rotina. O 4º item (opcional) é o contador do sino no canto superior direito.
   // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
-  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [] }) => {
+  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true }) => {
     const verFicha = ['acompanhar', 'acompanhamento'].includes(cadastro);
-    const atalhos = [...antes, [verFicha ? 'ver-cadastro' : cadastro, verFicha ? 'Ver cadastro' : rotulo, '📋'], ['mensagens', 'Minhas mensagens', '💬'], ...extras];
-    const cards = atalhos.map(([rota, titulo, emoji]) =>
+    const atalhos = [...antes, [verFicha ? 'ver-cadastro' : cadastro, verFicha ? 'Ver cadastro' : rotulo, '📋'], ...(mensagens ? [['mensagens', 'Minhas mensagens', '💬']] : []), ...extras];
+    const cards = atalhos.map(([rota, titulo, emoji, sino]) =>
       '<button type="button" class="qcard area-card" data-act="ir" data-v="' + esc(rota) + '">' +
-      '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong></button>'
+      (sino > 0 ? '<span class="area-card-sino" aria-label="' + sino + (sino === 1 ? ' não lida' : ' não lidas') + '"><span aria-hidden="true">🔔</span> ' + sino + '</span>' : '') +
+      '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>Abrir</small></button>'
     ).join('');
+    // Captação de imóveis é atalho de corretores e líderes de venda apenas.
+    const captacao = /[/]dashboard[/](corretores|lideres)[/]/.test(location.pathname)
+      ? '<section class="area-secao" aria-labelledby="area-captacao"><h2 class="area-secao-titulo" id="area-captacao">Captação de imóveis</h2><div class="area-grade">' +
+        '<a class="qcard area-card" href="' + esc(LS.raiz + 'app/dashboard/lojas/index.html') + '"><span class="area-card-emoji" aria-hidden="true">🏘️</span><strong>Minhas captações</strong><small>Ver o que captei</small></a></div></section>'
+      : '';
     return '<main class="site area-conteudo area-trabalho-pessoal">' +
       '<section class="area-hero" aria-labelledby="area-titulo"><p class="kicker">' + esc(cargo) + '</p>' +
       '<h1 id="area-titulo">Área de trabalho</h1><p>Olá, ' + esc(usuario) + '.</p></section>' +
       aviso +
+      captacao +
       '<section class="area-secao" aria-labelledby="area-rotina"><h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>' +
-      '<div class="area-grade rotina">' + cards + '</div></section>' +
+      '<div class="area-grade rotina">' + cards + UI.rotinaCards() + '</div></section>' +
       conteudo + '</main>';
+  };
+
+  // Quem criou a conta mas ainda não enviou o cadastro (só o Básico feito) também tem Área de trabalho, com Minha rotina e o
+  // atalho "Continuar cadastro" (19/12/2026). O LS.render chama esta função; devolve '' quando não é o caso.
+  const TELAS_PROPRIAS = /correc|corrigir|recus|acompanhar|enviado|ver-cadastro|mensagens|meus-dados|resumo|perfil-enviado/;
+  UI.areaDoBasico = (app, html, rota) => {
+    if (rota !== 'area' || html.includes('area-trabalho-pessoal') || !html.includes('class="card form"')) return '';
+    const modulo = app.modulo;
+    if (!modulo?.ns || TELAS_PROPRIAS.test(app.tela?.().id || '')) return '';
+    const sessao = LS.store(modulo.ns).ler('sessao', {}) || {};
+    if (!sessao.email) return '';
+    const SINGULAR = { corretores: 'Corretor', administradoras: 'Administradora de imóveis' };
+    const papel = LS.contaCadastro?.papeis?.[modulo.codigo] || SINGULAR[modulo.codigo] || modulo.nome;
+    const nome = LS.contaCadastro?.atual?.()?.nome || sessao.email;
+    app._tela = { id: 'area', nome: 'Área de trabalho' };
+    return (
+      '<div class="principal cheia">' +
+      UI.topo({
+        titulo: 'Área de trabalho · ' + papel,
+        trilha: 'Início · Área de trabalho',
+        conta: UI.menuConta({ nome, papel, itens: [{ act: 'ir', extra: 'data-v="cadastro"', icone: 'ficha', rotulo: 'Continuar cadastro' }] })
+      }) +
+      UI.areaTrabalho({
+        usuario: nome,
+        cargo: papel,
+        cadastro: 'cadastro',
+        rotulo: 'Continuar cadastro',
+        mensagens: false,
+        aviso: '<div class="card form"><button type="button" class="btn azul" data-act="ir" data-v="cadastro">Continuar meu cadastro</button></div>'
+      }) +
+      '</div>'
+    );
   };
 
   // ---------- Ver cadastro: a ficha do próprio cadastro, só para consulta (pedido do Roberto, 17/12/2026) ----------

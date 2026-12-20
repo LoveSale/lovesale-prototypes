@@ -1,0 +1,233 @@
+/* Love Sale · Design Kit · Suporte na área de trabalho (ls-suporte-area.js)
+   Página do botão SUPORTE de Todas as Mensagens. Tudo na tela, sem pop-up de opções:
+   1) clica no atendimento (coluna ENVIAR PARA); 2) PASSO 1 · marca as opções, em cima; 3) PASSO 2 · assunto e descrição, embaixo;
+   4) ENVIAR MENSAGEM abre o pop-up padrão de mensagem enviada, com o protocolo abaixo da logo.
+   MEUS PEDIDOS: um bloco por atendimento, cada um em linha própria. Clicar num pedido abre o detalhe (RESPOSTAS e HISTÓRICO).
+   Montada só com peças do kit (.tm-*, .chip, .inp, .btn, .gadv, .selo, LS.mensagem) e tokens --ls-*.
+   As regras ficam em lib/api/suporte-area.js (window.ApiSuporteArea), carregado antes deste arquivo.
+   Para plugar numa role: UI.suporteArea({ papel, reg, usuario, voltar }) na rota 'suporte' do módulo. */
+(() => {
+  'use strict';
+  const LS = window.LS;
+  const UI = (LS.ui = LS.ui || {});
+  const esc = LS.esc;
+  const API = () => window.ApiSuporteArea;
+
+  // ---------- estado da tela (só na memória: ao sair e voltar, começa limpo) ----------
+  const vazio = () => ({ aba: 'novo', tipo: 'lider', opcao: '', assunto: '', texto: '', anexos: [], pedido: '', erro: '', campo: '' });
+  let estado = vazio();
+  let ctx = null;
+  let naTela = false;
+  window.addEventListener('ls:render', () => {
+    if (document.querySelector('#app .sa-layout')) return;
+    if (naTela) estado = vazio();
+    naTela = false;
+  });
+  const limparErro = () => Object.assign(estado, { erro: '', campo: '' });
+
+  // ---------- peças ----------
+  const corStatus = st => (/RESPOND/.test(st) ? 's-verde' : /FECHAD/.test(st) ? 's-cinza' : 's-azul');
+  const seloStatus = (st, p) => '<span class="selo ' + corStatus(st) + '">' + esc(st) + '</span>' + (p && p.reaberto && !/FECHAD/.test(st) ? ' <span class="selo s-amarelo">reaberto</span>' : '');
+  const erroDe = campo => (estado.campo === campo ? '<div class="erro" role="alert">' + esc(estado.erro) + '</div>' : '');
+
+  function passoOpcoes(a) {
+    const chips = a.opcoes
+      .map(o => '<button type="button" class="chip' + (estado.opcao === o ? ' on' : '') + '" data-act="sa-opcao" data-v="' + esc(o) + '" aria-pressed="' + (estado.opcao === o) + '">' + esc(o) + '</button>')
+      .join('');
+    const lider = estado.tipo === 'lider'
+      ? '<div class="campo trav"><label>Seu líder de vendas</label><div class="inp-trav">🔒 Sem líder cadastrado: o pedido vai à ADM</div></div>'
+      : '';
+    return lider + '<div class="campo"><label>' + esc(a.pergunta) + ' <span class="ast">*</span></label><div class="chips">' + chips + '</div>' + erroDe('opcao') + '</div>';
+  }
+  function anexoHTML(a) {
+    if (!a.anexo) return '';
+    const L = API().LIM;
+    const dica = a.anexo === 'print' ? 'Opcional · só imagem (print da tela) · até ' + L.prints + ' arquivos · até ' + L.printMB + ' MB cada' : 'Opcional · imagem, PDF, Word ou texto · até ' + L.provas + ' arquivos · até ' + L.provaMB + ' MB cada';
+    const lista = estado.anexos.length
+      ? '<div class="sa-anexos">' + estado.anexos.map((x, i) => '<span class="selo s-azul">📄 ' + esc(x.nome) + ' <button type="button" class="sa-tirar" data-act="sa-tirar" data-i="' + i + '" aria-label="Tirar ' + esc(x.nome) + '">✕</button></span>').join('') + '</div>'
+      : '';
+    return '<div class="sa-anexar"><label class="btn contorno" for="sa-arquivo">📎 Anexar documento</label>' +
+      '<input class="sa-arquivo" type="file" id="sa-arquivo" data-sa-anexo="1" multiple accept="' + (a.anexo === 'print' ? 'image/*' : 'image/*,.pdf,.doc,.docx,.txt') + '">' +
+      '<small>' + esc(dica) + '</small>' + erroDe('anexos') + lista + '</div>';
+  }
+  function telaNovo(a) {
+    const A = API();
+    return '<section class="sa-cartao"><header class="sa-cartao-cab"><h2>' + a.ico + ' Atendimento: ' + esc(a.nome) + '</h2><span class="pill">Passo 1 · Opções</span></header>' +
+      '<div class="sa-cartao-corpo">' + passoOpcoes(a) + '</div>' +
+      '<header class="sa-cartao-cab sa-cab-2"><h2>Escreva sua mensagem</h2><span class="pill">Passo 2 · Pedido</span></header>' +
+      '<div class="sa-cartao-corpo">' +
+      '<div class="campo"><label for="sa-assunto">Assunto <span class="ast">*</span></label>' +
+      '<input class="inp" id="sa-assunto" data-sa-campo="assunto" maxlength="' + A.MAX_ASSUNTO + '" autocomplete="off" placeholder="Ex.: Dúvida sobre comissão ou erro no aplicativo" value="' + esc(estado.assunto) + '">' + erroDe('assunto') + '</div>' +
+      '<div class="campo"><label for="sa-texto">Descreva seu pedido <span class="ast">*</span></label>' +
+      '<textarea class="inp" id="sa-texto" data-sa-campo="texto" rows="7" maxlength="' + A.MAX_TEXTO + '" placeholder="Escreva aqui os detalhes do seu pedido...">' + esc(estado.texto) + '</textarea>' +
+      '<small class="sa-conta" id="sa-conta">' + estado.texto.length + '/' + A.MAX_TEXTO + '</small>' + erroDe('texto') + '</div>' +
+      anexoHTML(a) +
+      (estado.campo === 'gravar' ? '<div class="erro" role="alert">' + esc(estado.erro) + '</div>' : '') +
+      '<div class="sa-acoes"><button type="button" class="btn contorno" data-act="sa-limpar">✕ Limpar</button>' +
+      '<button type="button" class="btn azul grande" data-act="sa-enviar">📨 Enviar mensagem</button></div>' +
+      '<p class="sa-nota">Protótipo: o pedido fica só neste navegador (simulação)' + (a.sigilo ? '. Na denúncia, só o principal gestor vê quem enviou.' : '.') + '</p>' +
+      '</div></section>';
+  }
+
+  function blocoPedidos(tipo) {
+    const A = API();
+    const a = A.atendimento(tipo);
+    const lista = A.listar(ctx.papel, ctx.reg).filter(p => p.tipo === tipo);
+    const novas = A.idsComRespostaNova(ctx.papel, ctx.reg);
+    const tecnico = tipo === 'tecnico';
+    const corpo = lista.length
+      ? lista.map(p => {
+          const resolver = A.podeResolver(p)
+            ? '<span class="sa-resolveu"><small>Resolveu?</small>' +
+              UI.gbGrade({ ico: '✓', txt: 'SIM', act: 'sa-resolveu', id: p.id + '|1' }) +
+              UI.gbGrade({ ico: '↺', txt: 'NÃO', act: 'sa-resolveu', id: p.id + '|0' }) + '</span>'
+            : '';
+          return '<tr><td class="tm-c-cod">' + esc(tecnico ? p.protocolo : p.quando || A.dataHora(p.criado_ts)) + '</td>' +
+            '<td>' + esc(p.campos.assunto) + (novas.has(p.id) ? ' <span class="selo s-vermelho">resposta nova</span>' : '') + '</td>' +
+            '<td>' + seloStatus(p.status, p) + '</td>' +
+            '<td class="acoes"><div class="g-acoes">' + UI.gbGrade({ ico: p.respostas.length ? '✉' : '👁', txt: p.respostas.length ? 'Ver resposta' : 'Abrir', act: 'sa-abrir', id: p.id, prim: true }) + resolver + '</div></td></tr>';
+        }).join('')
+      : '<tr><td colspan="4"><div class="tc-vazio"><b>Nenhum pedido enviado ainda.</b></div></td></tr>';
+    return '<section class="sa-bloco"><h3>' + a.ico + ' ' + esc(a.nome.toUpperCase()) + '</h3><div class="tabwrap"><table class="gadv sa-grade"><thead><tr><th>' + (tecnico ? 'Protocolo' : 'Data') +
+      '</th><th>Assunto</th><th>Status</th><th class="acoes">Ação</th></tr></thead><tbody>' + corpo + '</tbody></table></div></section>';
+  }
+  const telaMeus = () => ['lider', 'tecnico', 'sugestao', 'ouvidoria'].map(blocoPedidos).join('');
+
+  function telaDetalhe() {
+    const A = API();
+    const p = A.obter(ctx.papel, ctx.reg, estado.pedido);
+    if (!p) return '<p class="mp">Pedido não encontrado.</p><button type="button" class="btn azul" data-act="sa-meus">← Voltar a Meus Pedidos</button>';
+    A.marcarLidos(ctx.papel, ctx.reg, p.id);
+    const a = A.atendimento(p.tipo);
+    const c = p.campos;
+    const cartao = (rotulo, valor) => '<div class="sa-meta"><small>' + esc(rotulo) + '</small><b>' + esc(valor) + '</b></div>';
+    const anexos = p.anexos.length ? p.anexos.map(x => x.nome).join(', ') : 'Sem anexos';
+    const metas = { lider: [['Resposta por', c.resposta_por]], tecnico: [['Módulo', c.modulo], ['Celular e versão do app', (c.aparelho || '') + ' · ' + (c.versao || '')]], sugestao: [['Parte da rede', c.parte]], ouvidoria: [['Retorno preferido', c.retorno]] }[p.tipo];
+    if (a.anexo) metas.push([p.tipo === 'ouvidoria' ? 'Anexos (sigilosos)' : 'Anexos', anexos]);
+    const rotuloTexto = { lider: 'Pedido', tecnico: 'Descrição do problema', sugestao: 'Sugestão', ouvidoria: 'Relato' }[p.tipo];
+    const respostas = p.respostas.length
+      ? p.respostas.map(r => '<div class="sa-resposta"><div><b>' + esc(r.papel) + ' · ' + esc(r.quem) + '</b><small>' + esc(A.dataHora(r.ts)) + '</small></div><p>' + esc(r.texto) + '</p></div>').join('')
+      : '<p class="mp">Ainda sem resposta. Quando a ADM responder, ela aparece aqui.</p>';
+    const resolver = A.podeResolver(p)
+      ? '<div class="sa-resolveu"><b>Resolveu?</b><button type="button" class="btn contorno" data-act="sa-resolveu" data-id="' + esc(p.id) + '" data-sim="1">SIM</button>' +
+        '<button type="button" class="btn contorno" data-act="sa-resolveu" data-id="' + esc(p.id) + '" data-sim="0">NÃO</button></div>'
+      : '';
+    const hist = p.historico.map(h => '<li><b>' + esc(A.dataHora(h.ts)) + '</b> · ' + esc(h.quem) + ' · ' + esc(h.acao) + '</li>').join('');
+    return '<section class="sa-cartao"><div class="sa-det-topo"><div><h2>' + esc(c.assunto) + '</h2><p>' + esc(p.protocolo || p.id) + ' · ' + esc(a.longo) + ' · Aberto em ' + esc(A.dataHora(p.criado_ts)) + '</p></div>' + seloStatus(p.status, p) + '</div>' +
+      '<div class="sa-cartao-corpo"><div class="sa-metas">' + metas.map(([r, v]) => cartao(r, v)).join('') + '</div>' +
+      '<div class="sa-meta sa-meta-texto"><small>' + esc(rotuloTexto) + '</small><b>' + esc(c[a.textoCampo]) + '</b></div></div></section>' +
+      '<section class="sa-cartao"><header class="sa-cartao-cab"><h2>✉ Respostas</h2></header><div class="sa-cartao-corpo">' + respostas + resolver + '</div></section>' +
+      '<section class="sa-cartao"><header class="sa-cartao-cab"><h2>🕘 Histórico</h2></header><div class="sa-cartao-corpo"><ul class="sa-hist">' + hist + '</ul></div></section>' +
+      '<div><button type="button" class="btn contorno" data-act="sa-meus">← Voltar a Meus Pedidos</button></div>';
+  }
+
+  // ---------- tela ----------
+  UI.suporteArea = ({ papel, reg, usuario = '', voltar = { act: 'ir', v: 'area' }, voltarSub = 'para Todas as mensagens' }) => {
+    ctx = { papel, reg, usuario, voltar };
+    naTela = true;
+    const A = API();
+    const novas = A.naoLidas(papel, reg);
+    const noNovo = estado.aba === 'novo';
+    const botoes = Object.entries(A.ATENDIMENTOS).map(([tipo, a]) =>
+      UI.tmBotaoLado({ ico: a.ico, titulo: a.nome, sub: a.sub, act: 'sa-tipo', v: tipo, on: noNovo && estado.tipo === tipo })
+    );
+    const lado = UI.tmLado('ENVIAR PARA', [
+      ...botoes,
+      UI.tmBotaoLado({ ico: '📋', titulo: 'Meus pedidos', sub: novas ? novas + (novas === 1 ? ' resposta nova' : ' respostas novas') : '', act: 'sa-meus', on: !noNovo }),
+      UI.tmBotaoLado({ ico: '◀', titulo: 'Voltar', sub: voltarSub, act: 'sa-voltar', v: voltar.v, voltar: true })
+    ]);
+    const extra = '<button type="button" class="pill sa-pill-bt' + (noNovo ? ' on' : '') + '" data-act="sa-novo">Novo pedido</button>' +
+      '<button type="button" class="pill sa-pill-bt' + (noNovo ? '' : ' on') + '" data-act="sa-meus">Meus pedidos' + (novas ? ' · ' + novas + (novas === 1 ? ' nova' : ' novas') : '') + '</button>';
+    const miolo = estado.aba === 'detalhe' ? telaDetalhe() : estado.aba === 'meus' ? telaMeus() : telaNovo(A.atendimento(estado.tipo));
+    return '<main class="conteudo tm"><div class="tm-container">' +
+      UI.tmFaixa({ titulo: 'SUPORTE LOVE SALE', sub: usuario, extra }) +
+      '<div class="tm-layout sa-layout">' + lado + '<section class="tm-main sa-main">' + miolo + '</section></div></div></main>';
+  };
+
+  // ---------- ações ----------
+  LS.acao('sa-tipo', el => {
+    if (estado.aba === 'novo' && estado.tipo === el.dataset.v) return;
+    estado = { ...vazio(), tipo: el.dataset.v };
+    LS.render();
+  });
+  LS.acao('sa-novo', () => {
+    estado.aba = 'novo';
+    limparErro();
+    LS.render();
+  });
+  LS.acao('sa-meus', () => {
+    estado.aba = 'meus';
+    limparErro();
+    LS.render();
+  });
+  LS.acao('sa-abrir', el => {
+    estado.aba = 'detalhe';
+    estado.pedido = el.dataset.id;
+    LS.render();
+  });
+  LS.acao('sa-opcao', el => {
+    estado.opcao = el.dataset.v;
+    limparErro();
+    LS.render();
+  });
+  LS.acao('sa-limpar', () => {
+    estado = { ...vazio(), tipo: estado.tipo };
+    LS.render();
+  });
+  LS.acao('sa-tirar', el => {
+    estado.anexos.splice(Number(el.dataset.i), 1);
+    LS.render();
+  });
+  LS.acao('sa-voltar', el => LS.ir(el.dataset.v || ''));
+  LS.acao('sa-resolveu', el => {
+    const [id, simGrade] = String(el.dataset.id || '').split('|');
+    const sim = (el.dataset.sim ?? simGrade) === '1';
+    const r = API().resolveu(ctx.papel, ctx.reg, id, sim);
+    LS.toast(r.erro || (sim ? 'Obrigado! Pedido fechado.' : 'Pedido reaberto. A ADM vai ver de novo.'));
+    LS.render();
+  });
+  // Guarda o que a pessoa digita sem redesenhar a tela (o foco não se perde).
+  document.addEventListener('input', ev => {
+    const nome = ev.target.dataset?.saCampo;
+    if (!nome) return;
+    estado[nome] = ev.target.value;
+    if (nome === 'texto') {
+      const conta = document.getElementById('sa-conta');
+      if (conta) conta.textContent = estado.texto.length + '/' + API().MAX_TEXTO;
+    }
+    if (estado.campo === nome) {
+      limparErro();
+      ev.target.closest('.campo')?.querySelector('.erro')?.remove();
+    }
+  });
+  document.addEventListener('change', ev => {
+    if (!ev.target.dataset?.saAnexo) return;
+    const arquivos = Array.from(ev.target.files || []);
+    ev.target.value = '';
+    if (!arquivos.length) return;
+    const r = API().validarAnexos(estado.tipo, arquivos, estado.anexos);
+    estado.anexos.push(...r.aceitos);
+    if (r.recusados.length) Object.assign(estado, { campo: 'anexos', erro: 'Não anexado: ' + r.recusados.join(' · ') });
+    else limparErro();
+    LS.render();
+  });
+  LS.acao('sa-enviar', () => {
+    const r = API().enviar(ctx.papel, ctx.reg, { tipo: estado.tipo, opcao: estado.opcao, assunto: estado.assunto, texto: estado.texto, nome: ctx.usuario, anexos: estado.anexos });
+    if (r.erro) {
+      // Falha (campo vazio ou gravação): nada de "enviada"; o texto digitado continua na tela.
+      Object.assign(estado, { erro: r.erro, campo: r.campo });
+      LS.render();
+      document.getElementById(r.campo === 'texto' ? 'sa-texto' : 'sa-assunto')?.focus();
+      return;
+    }
+    const a = API().atendimento(r.pedido.tipo);
+    const texto = a.sigilo
+      ? 'Denúncia registrada. Só o principal gestor vê a sua identidade. A resposta aparece em Meus pedidos.'
+      : a === API().atendimento('lider')
+        ? 'Pedido registrado. Você não tem líder vinculado, então ele foi para a ADM. A resposta aparece em Meus pedidos.'
+        : 'Pedido registrado. Quando a ADM responder, a resposta aparece em Meus pedidos.';
+    estado = { ...vazio(), aba: 'meus' };
+    LS.render();
+    LS.mensagem({ titulo: 'MENSAGEM ENVIADA!', texto, destaque: 'PEDIDO ENVIADO · Protocolo ' + (r.pedido.protocolo || r.pedido.id), codigo: 'SUP' });
+  });
+})();

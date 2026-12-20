@@ -204,6 +204,7 @@
     }
     if (r && rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens(r)];
     if (r && rota === 'todas-mensagens') return ['todas-mensagens', 'Todas as mensagens', telaTodasMensagens(r)];
+    if (r && rota === 'suporte') return ['suporte', 'Suporte', telaSuporte(r)];
     if (r && rota === 'ver-cadastro') return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];
     if (r && r.status === ST.REC) return ['recusado', 'Cadastro recusado', telaRecusado(r)];
     if (r && !r.aprovado && !r.falta) {
@@ -567,7 +568,7 @@
         aviso,
         cadastro: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'acompanhar' : 'meus-dados',
         rotulo: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'Acompanhar cadastro' : 'Meus dados',
-        antes: TM.oculto ? [] : [['todas-mensagens', rotuloTodas(r), '📨']],
+        antes: TM.oculto ? [] : [cardTodas(r)],
         conteudo: UI.statusbox(r.status, D.COR[r.status])
       })
     );
@@ -623,9 +624,9 @@
   // Mensagens, termos e contratos do advogado num grid só (kit: UI.todasMensagens; regras: lib/api/todas-mensagens.js).
   // As mensagens do cadastro (LS-01xx) também entram, sem duplicar. Cada advogado só vê as próprias (LGPD).
   const TM = window.ApiTodasMensagens;
-  const rotuloTodas = r => {
+  const cardTodas = r => {
     TM.importar('advogados', r.id, msgsUsuario(r));
-    return UI.rotuloTodasMensagens('advogados', r.id);
+    return ['todas-mensagens', 'TODAS AS MENSAGENS', '📨', TM.naoLidas('advogados', r.id)];
   };
   function telaTodasMensagens(r) {
     TM.importar('advogados', r.id, msgsUsuario(r));
@@ -633,6 +634,13 @@
     return pagina(
       topoUsuario('Todas as mensagens', 'Início · Área de trabalho · Todas as mensagens', 'area'),
       UI.todasMensagens({ papel: 'advogados', reg: r.id, usuario: r.d.nome || r.d.email, voltar: { act: 'ir', v: 'area' } })
+    );
+  }
+  // Suporte dentro da área de trabalho (botão SUPORTE de Todas as mensagens): fluxo em passos na tela, sem pop-up de opções.
+  function telaSuporte(r) {
+    return pagina(
+      topoUsuario('Suporte', 'Início · Área de trabalho · Suporte', 'area'),
+      UI.suporteArea({ papel: 'advogados', reg: r.id, usuario: r.d.nome || r.d.email, voltar: { act: 'ir', v: 'todas-mensagens' } })
     );
   }
   LS.acao('msg-cat', el => {

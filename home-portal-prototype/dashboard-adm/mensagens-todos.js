@@ -15,7 +15,7 @@
   const esc = LS.esc;
   const API = window.ApiTodasMensagens;
   const ROTA = 'mensagens-de-todos';
-  const estado = { aba: 'todos', busca: '', setor: '', erroPin: '' };
+  const estado = { aba: 'todos', busca: '', setores: [], erroPin: '' };
 
   // Usuários de cada role liberada. Fase 1: Advogados (cadastros do módulo, dados fictícios).
   const FONTES = {
@@ -46,20 +46,20 @@
     const bloqueado = API.pin.bloqueado();
     const conteudo = '<section class="card tm-pin" aria-label="Senha master">' +
       '<div class="tm-pin-ico" aria-hidden="true">🔐</div><h2>Senha master</h2>' +
-      '<p class="mp">MENSAGENS DE TODOS mostra mensagens de todos os usuários da rede. Para entrar, digite a senha master da ADM (PIN da prévia). Ela vale também para os outros módulos da ADM.</p>' +
       (bloqueado
-        ? '<div class="erro-geral" role="alert">Acesso bloqueado depois de 3 erros. Tente de novo em 15 minutos.</div>'
-        : '<input class="inp" id="mt-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Senha master (6 dígitos)" placeholder="••••••">' +
+        ? '<div class="erro-geral" role="alert">Acesso bloqueado depois de 3 erros. Tente de novo em 15 minutos.</div>' +
+          '<div class="tm-pin-acoes"><button type="button" class="btn contorno grande" data-act="adm-setor" data-v="tecnologia">Voltar</button></div>'
+        : '<input class="inp" id="mt-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Senha master (6 dígitos)" value="' + esc(API.pin.valorDemonstracao) + '">' +
           (estado.erroPin ? '<div class="erro" role="alert">' + esc(estado.erroPin) + '</div>' : '') +
-          '<button type="button" class="btn azul grande" data-act="mt-pin">Entrar</button>') +
-      '<p class="mp"><small>Tentativas restantes: ' + (bloqueado ? 0 : API.pin.restantes()) + '. Sem uso por 15 minutos, a senha é pedida de novo.</small></p></section>';
-    return tela('mensagens-de-todos-pin', 'Mensagens de todos · senha master', conteudo);
+          '<div class="tm-pin-acoes"><button type="button" class="btn contorno grande" data-act="adm-setor" data-v="tecnologia">Voltar</button>' +
+          '<button type="button" class="btn azul grande" data-act="mt-pin">Entrar</button></div>') +
+      '</section>';
+    return tela('mensagens-de-todos-pin', 'Mensagens de todos', conteudo);
   }
   function conferirPin() {
     const campo = document.getElementById('mt-pin');
     const r = API.pin.conferir(campo ? campo.value.trim() : '');
     estado.erroPin = r.erro || '';
-    if (r.ok) LS.toast('Senha master confirmada (simulação).');
     LS.render();
     document.getElementById('mt-pin')?.focus();
   }
@@ -81,7 +81,7 @@
     return linhas.filter(u => {
       if (estado.aba === 'pendente' && !u.termosPendentes) return false;
       if (!['todos', 'pendente'].includes(estado.aba) && u.papel !== estado.aba) return false;
-      if (estado.setor && !u.setores.includes(estado.setor)) return false;
+      if (estado.setores.length && !estado.setores.some(setor => u.setores.includes(setor))) return false;
       if (!busca) return true;
       return normal([u.nome, u.reg, u.tipo].join(' ')).includes(busca) || (digitos.length >= 3 && LS.dig(u.cpf).includes(digitos));
     });
@@ -90,7 +90,7 @@
     const todas = API.resumoUsuarios(usuarios()).sort((a, b) => b.termosPendentes - a.termosPendentes || b.naoLidas - a.naoLidas || a.nome.localeCompare(b.nome, 'pt-BR'));
     const linhas = filtrar(todas);
     const contagem = v => (v === 'todos' ? todas.length : v === 'pendente' ? todas.filter(u => u.termosPendentes).length : todas.filter(u => u.papel === v).length);
-    const chips = ABAS.map(([v, txt]) => '<button type="button" class="chip' + (estado.aba === v ? ' on' : '') + '" data-act="mt-aba" data-v="' + v + '">' + esc(txt) + ' (' + contagem(v) + ')</button>').join('');
+    const chips = ABAS.map(([v, txt]) => '<button type="button" class="chip' + (estado.aba === v ? ' on' : '') + '" data-act="mt-aba" data-v="' + v + '" aria-pressed="' + (estado.aba === v) + '">' + esc(txt) + ' (' + contagem(v) + ')</button>').join('');
     const busca = '<label class="tm-busca"><span aria-hidden="true">🔎</span><input data-mt-busca="1" value="' + esc(estado.busca) + '" placeholder="Buscar usuário: nome, CPF ou tipo" aria-label="Buscar usuário: nome, CPF ou tipo"></label>';
     const fechado = ['corretores', 'correspondentes'].includes(estado.aba) && !API.liberado(estado.aba);
     const vazio = fechado
@@ -105,29 +105,27 @@
           '<td class="tm-c-num">' + num(u.termosPendentes, 'tp') + '</td>' +
           '<td class="tm-c-acesso">' + esc(u.ultimoAcesso || 'Ainda não abriu') + '</td>' +
           '<td class="acoes"><div class="g-acoes">' +
-          UI.gbGrade({ ico: '👁', txt: 'Ver mensagens', act: 'mt-ver', id: u.papel + '|' + u.reg, prim: true }) +
-          UI.gbGrade({ ico: '🔁', txt: 'Reenviar', act: 'mt-reenviar', id: u.papel + '|' + u.reg, motivo: u.mensagens ? '' : 'Este usuário ainda não tem mensagens.' }) +
+          UI.gbGrade({ ico: '👁', txt: 'Ver msgs', act: 'mt-ver', id: u.papel + '|' + u.reg, prim: true }) +
+          UI.gbGrade({ ico: '↻', txt: 'Reenviar', act: 'mt-reenviar', id: u.papel + '|' + u.reg, motivo: u.mensagens ? '' : 'Este usuário ainda não tem mensagens.' }) +
           UI.gbGrade({ ico: '⏰', txt: 'Lembrete', act: 'mt-lembrete', id: u.papel + '|' + u.reg, motivo: u.termosPendentes ? '' : 'Nenhum termo pendente para lembrar.' }) +
           '</div></td></tr>').join('')
       : '<tr><td colspan="7"><div class="tc-vazio"><b>' + esc(vazio) + '</b></div></td></tr>';
     const lado = UI.tmLado('MENSAGENS DE TODOS · ADM', [
-      UI.tmBotaoLado({ ico: '🔎', titulo: 'Buscar usuário', sub: 'nome, CPF ou tipo', act: 'mt-buscar', on: !!estado.busca }),
-      UI.tmBotaoLado({ ico: '✍️', titulo: 'Termos pendentes', sub: 'quem ainda não aceitou', act: 'mt-aba', v: 'pendente', on: estado.aba === 'pendente' }),
-      UI.tmBotaoLado({ ico: '🏢', titulo: 'Por setor que enviou', sub: 'filtrar o envio', act: 'mt-setor', on: !!estado.setor }),
-      UI.tmBotaoLado({ ico: '📊', titulo: 'Relatório', sub: 'lidas · aceitas · não abertas', act: 'mt-relatorio' }),
+      UI.tmBotaoLado({ ico: '✍️', titulo: 'Termos pendentes', act: 'mt-termos-pendentes', on: estado.aba === 'pendente', alternavel: true }),
+      UI.tmSetoresDropdown('mt-setores', estado.setores),
+      UI.tmBotaoLado({ ico: '📊', titulo: 'Relatório', act: 'mt-relatorio' }),
       UI.tmBotaoLado({ ico: '◀', titulo: 'Voltar', sub: 'para a ADM', act: 'adm-setor', v: 'tecnologia', voltar: true })
     ]);
-    const filtroSetor = estado.setor
-      ? '<div class="tm-emuso" role="status"><span>Setor que enviou: ' + esc(estado.setor) + '</span><button type="button" class="btn contorno" data-act="mt-limpar">Limpar filtro</button></div>'
+    const filtroSetor = estado.setores.length
+      ? '<div class="tm-emuso" role="status"><span>Setores: ' + esc(estado.setores.join(', ')) + '</span><button type="button" class="btn contorno" data-act="mt-limpar">Limpar filtro</button></div>'
       : '';
-    const conteudo = '<div class="tm-layout tm-adm">' + lado + '<section class="tm-main">' +
-      UI.tmFaixa({ titulo: 'MENSAGENS DE TODOS', sub: 'somente leitura · acesso com senha master', pill: todas.length === 1 ? '1 usuário' : todas.length + ' usuários' }) +
-      '<div class="tm-filtros chips">' + chips + busca + '</div>' + filtroSetor +
+    const conteudo = '<div class="tm-container">' +
+      UI.tmFaixa({ titulo: 'MENSAGENS DE TODOS', pills: [todas.length === 1 ? '1 usuário' : todas.length + ' usuários'] }) +
+      '<div class="tm-layout tm-adm">' + lado + '<section class="tm-main">' +
+      '<div class="tm-filtros chips">' + busca + chips + '</div>' + filtroSetor +
       '<div class="gpad"><table class="gadv tm-grade"><thead><tr><th>Usuário</th><th>Tipo</th><th class="tm-c-num">Mensagens</th><th class="tm-c-num">Não lidas</th><th class="tm-c-num">Termos pendentes</th><th>Último acesso</th><th class="acoes">Ação</th></tr></thead><tbody>' +
       corpo + '</tbody></table></div>' +
-      '<div class="tm-somente-leitura" role="note">👁 Ao clicar em <b>Ver mensagens</b>, a ADM vê o mesmo grid do usuário, <b>só para leitura</b>: não marca "Já li" nem aceita termo por ele. ' +
-      'Cada acesso fica registrado (quem da ADM abriu, de qual usuário, dia e hora). Fase 1: só Advogados; as outras roles entram depois do OK do gestor.</div>' +
-      '</section></div>';
+      '</section></div></div>';
     return tela('mensagens-de-todos', 'Mensagens de todos', conteudo);
   }
 
@@ -150,11 +148,15 @@
     LS.render();
   });
   function limparSetor() {
-    estado.setor = '';
+    estado.setores = [];
     LS.render();
   }
   LS.acao('mt-limpar', limparSetor);
-  LS.acao('mt-buscar', () => document.querySelector('[data-mt-busca]')?.focus());
+  LS.acao('mt-termos-pendentes', () => {
+    estado.aba = estado.aba === 'pendente' ? 'todos' : 'pendente';
+    LS.render();
+    document.querySelector('[data-act="mt-termos-pendentes"]')?.focus();
+  });
   LS.acao('mt-ver', el => {
     const [papel, reg] = separar(el.dataset.id);
     UI.todasMensagensReiniciar();
@@ -219,20 +221,8 @@
     LS.toast(r.erro || 'Mensagem reenviada.');
     LS.render();
   });
-  LS.acao('mt-setor', () => {
-    const opcoes = API.SETORES.map(s => '<button type="button" class="chip' + (estado.setor === s.nome ? ' on' : '') + '" data-act="mt-setor-escolher" data-v="' + esc(s.nome) + '">' + esc(s.nome) + '</button>').join('');
-    LS.modal({
-      titulo: 'Por setor que enviou',
-      corpo: '<p class="mp">Mostra só os usuários que receberam mensagens do setor escolhido.</p><div class="chips tm-opcoes">' + opcoes + '</div>',
-      botoes: [
-        { txt: 'Todos os setores', cls: 'contorno', fn: limparSetor },
-        { txt: 'Fechar', cls: 'contorno' }
-      ]
-    });
-  });
-  LS.acao('mt-setor-escolher', el => {
-    estado.setor = el.dataset.v;
-    LS.fecharModal();
+  UI.tmAoMudarSetores('mt-setores', setores => {
+    estado.setores = setores;
     LS.render();
   });
   LS.acao('mt-relatorio', () => {

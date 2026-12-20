@@ -612,7 +612,9 @@
     const maisAberto = balao && ancoraBalao?.dataset.act === 'g-mais' ? acoesOcultas[Number(ancoraBalao.dataset.mais)]?.cod || '' : '';
     fecharBalao();
     const mensagem = LS.ui?.telaMensagemCadastro?.();
-    el.innerHTML = mensagem || app.render(LS.rota());
+    const html = mensagem || app.render(LS.rota());
+    // Área de trabalho para quem só tem a conta/cadastro básico em andamento (lib/kit/ls-cadastro.js · UI.areaDoBasico).
+    el.innerHTML = mensagem || LS.ui?.areaDoBasico?.(app, html, LS.rota()) || html;
     acoesOcultas.length = 0;
     agruparAcoes(el);
     el.querySelectorAll('.db-lateral, [data-manter-rolagem]').forEach((caixa, i) => {
