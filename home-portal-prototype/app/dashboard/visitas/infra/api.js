@@ -122,6 +122,16 @@
       return { ok: true, aviso: "Grid 3 · Link de análise rápida enviado (V04)." };
     },
 
+    // Finalizar: o corretor avisa que a visita foi realizada (2 → 3).
+    finalizar(id) {
+      const r = achar(id);
+      if (!r) return { erro: "Visita não encontrada." };
+      if (r.status !== 2) return { erro: "Só é possível finalizar uma visita confirmada." };
+      mudar(id, 3, "Corretor captador", "Visita realizada → status 03");
+      registrar("V09", id);
+      return { ok: true, aviso: "Visita realizada. V09 enviada a todos." };
+    },
+
     // Recusa no pedido pendente (01): qualquer uma das partes recusa → 04.
     recusar(id, motivo, quem = "Corretor captador") {
       const r = achar(id);

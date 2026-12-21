@@ -248,6 +248,7 @@ const areas = {
       "fluxo-confirmar": "Confirma a visita. Corretor e proprietário confirmam; quando os dois confirmam, a visita fica confirmada.",
       "fluxo-recusar": "Recusa o pedido pendente e registra o motivo e quem recusou.",
       "fluxo-cancelar": "Cancela a visita confirmada e registra o motivo e quem cancelou.",
+      "fluxo-finalizar": "Finaliza a visita confirmada: o corretor avisa que ela foi realizada.",
       "fluxo-credito": "Envia ao comprador o link da análise rápida de crédito.",
       "fluxo-chaves": "Abre o módulo de chaves do imóvel (simulado neste protótipo).",
       "fluxo-modal-resultado": "Abre o C07 · Avaliar visita: o comprador registra notas, interesse e preço. O envio finaliza a visita e o botão some do pedido.",

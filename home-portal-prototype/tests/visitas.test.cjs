@@ -108,8 +108,9 @@ test('cada cargo vê a mesma C02 com ações conforme o cargo', t => {
   assert.match(dono, /RESPOSTA DO PROPRIETÁRIO/);
   assert.match(dono, /data-act="fluxo-confirmar"/, 'status 01: dono confirma');
   assert.match(dono, /data-act="fluxo-recusar"/);
-  // Pedido confirmado (02): corretor cancela, comprador avalia.
+  // Pedido confirmado (02): corretor finaliza e cancela; comprador avalia.
   const confirmada = abrir('visita/V-0004', 'corretor');
+  assert.match(confirmada, /data-act="fluxo-finalizar"/, 'corretor finaliza a visita confirmada');
   assert.match(confirmada, /data-act="fluxo-cancelar"/);
   assert.doesNotMatch(confirmada, /data-act="fluxo-modal-resultado"/, 'corretor não avalia');
   const adm = abrir('visita/V-0006', 'adm');
@@ -544,4 +545,10 @@ test('corretor e proprietário confirmam: só com os dois a visita fica confirma
   const aoComprador = msgs.find(m => m.para === 'Comprador');
   assert.ok(aoComprador, 'uma V08 é destinada ao comprador');
   assert.match(aoComprador.texto, /visita está confirmada/, 'texto da V08 faz sentido para o comprador');
+
+  // Corretor finaliza: 2 → 3 e V09 a todos.
+  w.FluxoApp.perfil = 'corretor';
+  w.LS.acoes['fluxo-finalizar']({ dataset: { id } });
+  assert.equal(w.ApiVisitas.achar(id).status, 3, 'visita realizada');
+  assert.ok(w.ApiVisitas.mensagens().some(m => m.cod === 'V09' && m.reg === id), 'V09 enviada');
 });

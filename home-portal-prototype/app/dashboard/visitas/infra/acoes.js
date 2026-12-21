@@ -14,7 +14,7 @@
   // Ações que passam por executar(): confirmar é de corretor e proprietário;
   // as demais, só do corretor. Maps/Zap/resultado/similares têm seus próprios
   // handlers e verificam o perfil lá.
-  const OPERAR = ["confirmar", "credito", "enviar-comprador"];
+  const OPERAR = ["confirmar", "credito", "finalizar", "enviar-comprador"];
   const podeOperar = () => A.perfil === "corretor";
   const semPermissao = () => LS.toast("Somente o corretor captador opera a visita (Regra 1).");
 
@@ -114,6 +114,7 @@
     executar("confirmar", el.dataset.id, quem);
   });
   LS.acao("fluxo-credito", el => executar("credito", el.dataset.id));
+  LS.acao("fluxo-finalizar", el => executar("finalizar", el.dataset.id));
 
   // Maps abre a localização do imóvel no Google Maps para qualquer perfil.
   LS.acao("fluxo-abrir-maps", () => {

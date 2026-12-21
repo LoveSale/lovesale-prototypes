@@ -146,6 +146,8 @@ Fonte: `records/maps.js` → `STATUS`, reutilizado por `dados.js`.
   `recusadoPor`.
 - `cancelar(id, motivo, quem)`: no status 2 → 5. Grava `cancelamentoMotivo` e
   `canceladoPor`.
+- `finalizar(id)`: 2 → 3, envia V09. Do corretor na visita confirmada: ele
+  avisa que a visita foi realizada. Não é atalho do modal C07.
 - `relatorio(id, dados)`: **C07 · Avaliar visita**, do comprador em todo pedido.
   No status 2 finaliza (→ 3, V09) e grava `relatorioComprador`; no 3 só grava
   as respostas; antes da confirmação avisa e não faz nada. Envia V12. Depois
@@ -196,6 +198,7 @@ Perfis em `perfil.js`: `comprador`, `corretor`, `lider`, `proprietario`, `adm`.
 | `confirmar` | `fluxo-confirmar` | Confirmar visitação | Registra a confirmação de quem clicou. |
 | `recusar` | `fluxo-recusar` | Recusar pedido | Vai para `#/recusa` (pedido pendente → status 4). |
 | `cancelar` | `fluxo-cancelar` | Cancelar visita | Vai para `#/recusa` (visita confirmada → status 5). |
+| `finalizar` | `fluxo-finalizar` | Finalizar visita | Do corretor na visita confirmada (2 → 3); avisa que ela foi realizada (V09). |
 | `credito` | `fluxo-credito` | Análise de crédito | Do corretor em **todos** os status de pedido (inclusive recusado/cancelado); envia V04 (ou lembra com V05). |
 | `chaves` | `fluxo-chaves` | Chaves | Do corretor em **todos** os status; abre modal do módulo de chaves (simulado). |
 | `resultado` | `fluxo-modal-resultado` | Avaliar visita | C07 · relatório do comprador em todo pedido; grava respostas, envia V12 e finaliza (2→3). Some após o envio. |

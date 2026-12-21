@@ -14,6 +14,7 @@
     confirmar:    { id: "confirmar", ico: "✅", nome: "Confirmar visitação", act: "fluxo-confirmar", balao: "fluxo-confirmar" },
     recusar:      { id: "recusar", ico: "🚫", nome: "Recusar pedido", act: "fluxo-recusar", balao: "fluxo-recusar" },
     cancelar:     { id: "cancelar", ico: "🚫", nome: "Cancelar visita", act: "fluxo-cancelar", balao: "fluxo-cancelar" },
+    finalizar:    { id: "finalizar", ico: "🏁", nome: "Finalizar visita", act: "fluxo-finalizar", balao: "fluxo-finalizar" },
     credito:      { id: "credito", ico: "💳", nome: "Análise de crédito", act: "fluxo-credito", balao: "fluxo-credito" },
     chaves:       { id: "chaves", ico: "🔑", nome: "Chaves", act: "fluxo-chaves", balao: "fluxo-chaves" },
     resultado:    { id: "resultado", ico: "📝", nome: "Avaliar visita", act: "fluxo-modal-resultado", balao: "fluxo-modal-resultado" },
@@ -48,7 +49,7 @@
         if (!r.confirmadoCorretor) botoes.push(ACAO.confirmar);
         botoes.push(desistir(r.confirmadoCorretor));
       }
-      if (r.status === 2) botoes.push(ACAO.cancelar);
+      if (r.status === 2) botoes.push(ACAO.finalizar, ACAO.cancelar);
       return botoes;
     }
     if (perfil === "proprietario") {
