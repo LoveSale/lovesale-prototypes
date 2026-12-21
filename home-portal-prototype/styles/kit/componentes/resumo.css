@@ -252,8 +252,9 @@
   height: 4px;
   background: var(--ls-vermelho);
 }
+/* Balão guia pronto para enviar: azul (pedido do Roberto, 21/12/2026). */
 .rs-guia-fim.rs-guia-pronto::before {
-  background: var(--ls-verde);
+  background: var(--ls-azul);
 }
 .rs-guia-fim .rs-guia-coracao {
   display: flex;
@@ -291,7 +292,7 @@
   line-height: 1.3;
 }
 .rs-guia-fim.rs-guia-pronto .rs-guia-tit {
-  color: var(--ls-verde-texto);
+  color: var(--ls-azul);
 }
 .rs-guia-fim .rs-guia-sub {
   display: block;
@@ -352,14 +353,14 @@
   font-weight: var(--ls-peso-titulo);
 }
 .rs-guia-fim.rs-guia-pronto .rs-guia-seta {
-  background: var(--ls-verde);
+  background: var(--ls-azul);
 }
 .rs-guia-fim:hover {
   border-color: var(--ls-azul-borda);
   box-shadow: var(--ls-sombra-modal);
 }
 .rs-guia-fim.rs-guia-pronto:hover {
-  border-color: var(--ls-verde);
+  border-color: var(--ls-azul);
 }
 @media (min-width: 1500px) {
   .rs-guia-fim {
