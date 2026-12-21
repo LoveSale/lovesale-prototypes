@@ -35,7 +35,9 @@ function cvDetectar(texto) {
 // importação no Cadastrar contrato (21/12/2026): lacunas do Word viram variáveis (js/13) e os colchetes ganham nome pelo
 // contexto com as regras de importação (js/12). A carga da planilha continua usando só cvDetectar (sem mudança).
 function cvDetectarImportacao(texto) {
-  const lac = cvLacunas(texto); const r = cvDetectarVariaveis(lac.texto, { importacao: true });
+  // 23/12/2026 · valores já preenchidos no documento viram lacunas (js/13 · cvValoresDoc) e voltam como valor do campo
+  const pre = cvValoresDoc(texto); const lac = cvLacunas(pre.texto);
+  const doDoc = {}; if (lac.marcas.length === pre.slots.length) pre.slots.forEach((v, i) => { if (v !== null) (doDoc[lac.marcas[i]] = doDoc[lac.marcas[i]] || []).push(v); }); const r = cvDetectarVariaveis(lac.texto, { importacao: true });
   const doWord = Object.fromEntries(lac.variaveis.map((v) => [v.nome, v])); let conteudo = r.conteudo; const detectadas = {};
   r.variaveis.forEach((v) => { const w = doWord[v.nome];
     detectadas[v.nome] = w ? { originais: w.originais, vezes: v.vezes, conferir: w.conferir || v.conferir || '', contexto: w.contexto || '', lacuna: true }
@@ -45,16 +47,41 @@ function cvDetectarImportacao(texto) {
   Object.keys(detectadas).forEach((n) => { const b = n.replace(/ \(EXTENSO\)$/, ''); if (b === n || !conteudo.includes('R$ [' + b + ']')) return;
     const novo = b + CV_SUF_EXTENSO; if (novo.length > 40 || detectadas[novo]) return;
     conteudo = conteudo.split('[' + n + ']').join('[' + novo + ']'); detectadas[novo] = detectadas[n]; delete detectadas[n]; });
-  return { conteudo, detectadas, ignoradas: { caixas: r.caixas, emailsFixos: r.emailsFixos } };
+  // valores: do documento (por nome, já com o rename do extenso) e os que o modelo traz no próprio marcador ([6], [cento e vinte])
+  const valores = {}; const nomeFinal = (n) => detectadas[n] ? n : detectadas[n.replace(/ \(EXTENSO\)$/, '') + CV_SUF_EXTENSO] ? n.replace(/ \(EXTENSO\)$/, '') + CV_SUF_EXTENSO : n;
+  Object.entries(doDoc).forEach(([n0, vs]) => { const n = nomeFinal(n0); const v = detectadas[n]; if (!v) return;
+    const unicos = []; vs.forEach((x) => { const t = String(x).replace(/\s+/g, ' ').trim(); if (t && !unicos.some((u) => u.toLowerCase() === t.toLowerCase())) unicos.push(t); });
+    v.doc = unicos; v.docVezes = vs.length;
+    if (unicos.length > 1) { v.opcoes = unicos; v.conferir = 'O documento traz valores diferentes para este campo: escolha qual vale'; }
+    else if (unicos.length) { valores[n] = unicos[0]; if (/^sem rótulo|^lacuna sem rótulo/.test(v.conferir || '')) v.conferir = ''; } });
+  cvEmailsDoMarcador(detectadas, valores);
+  Object.entries(detectadas).forEach(([n, v]) => { if (v.lacuna || valores[n] || v.opcoes || v.originais.length !== 1) return;
+    const o = String(v.originais[0]).trim(); if (cvValorDoModelo(o)) { valores[n] = o; v.doc = [o]; v.doModelo = true; } });
+  return { conteudo, detectadas, valores, ignoradas: { caixas: r.caixas, emailsFixos: r.emailsFixos } };
+}
+// valor já escrito dentro do marcador do modelo: número ("6", "120") ou número por extenso ("seis por cento", "cento e vinte")
+const CV_EXT_PAL = /^(um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos|mil|e|por|cento|reais|real|dias?|meses|m[eê]s|anos?)$/i;
+const CV_NUM_PAL = /^(um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos|mil)$/i;
+const cvValorDoModelo = (o) => /^\d+(?:[.,]\d+)*%?$/.test(o) || o.split(/\s+/).every((w) => CV_EXT_PAL.test(w)) && o.split(/\s+/).some((w) => CV_NUM_PAL.test(w));
+  // endereço concreto num marcador com alternativa genérica ("[armando@lovesale.com.br / e-mail profissional]"): valor inicial editável;
+  // dois endereços concretos diferentes para o mesmo campo (no marcador ou no documento): pede revisão
+function cvEmailsDoMarcador(detectadas, valores) {
+  Object.entries(detectadas).forEach(([n, v]) => { if (v.lacuna) return;
+    const doMarcador = v.originais.map((o) => { const m = String(o).match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/); return m && m[0] !== String(o).trim() ? m[0] : ''; }).filter(Boolean);
+    if (!doMarcador.length) return;
+    const cand = []; [...(v.doc || []), ...doMarcador].forEach((x) => { if (!cand.some((c) => c.toLowerCase() === x.toLowerCase())) cand.push(x); });
+    if (cand.length > 1) { delete valores[n]; v.opcoes = cand; v.doc = cand; v.conferir = 'O documento traz valores diferentes para este campo: escolha qual vale'; }
+    else { valores[n] = cand[0]; v.doc = cand; v.doModelo = !(v.docVezes > 0); v.nota = 'o modelo sugere este endereço ou outro (“' + v.originais.find((o) => /@/.test(o)) + '”): troque se for outro'; } });
+  return valores;
 }
 // 23/12/2026 · "Precisa de confirmação" só quando há decisão real a tomar:
-// - e-mail misto ("[armando@lovesale.com.br / e-mail profissional]"): já sabemos de quem é; vira um campo único, vazio,
-//   que a pessoa preenche na revisão (o valor vale para todos os trechos; o marcador fica no modelo);
+// - e-mail misto ("[armando@lovesale.com.br / e-mail profissional]"): já sabemos de quem é; sem "a conferir". O endereço concreto
+//   vira o valor inicial editável (cvDetectarImportacao) e vale para todos os trechos; o marcador fica no modelo;
 // - lacuna sem rótulo sugerida pela ordem da tabela da mesma parte não pede confirmação (o nome segue a tabela).
 function cvDecisoes(det) {
   Object.entries(det).forEach(([n, v]) => {
     const fixo = cvEhEmail(n) && v.originais.map((o) => (String(o).match(/[\w.+-]+@lovesale\.com(\.br)?/i) || [])[0]).find(Boolean);
-    if (fixo && v.conferir) { v.campo = 'email'; v.conferir = ''; v.nota = 'o modelo trazia “' + v.originais[0] + '”: digite o e-mail que deve aparecer'; }
+    if (fixo && v.conferir) { v.campo = 'email'; v.conferir = ''; }
     else if (/^sem rótulo: sugerido pela ordem/.test(v.conferir || '')) { v.conferir = ''; v.nota = 'nome pela ordem da tabela da mesma parte'; }
   });
   return det;
@@ -297,30 +324,43 @@ function cvImpHTML(r) {
 // revisão das sugestões: marcador original, trecho, nome sugerido (editável) e o que precisa conferir
 function cvRevisaoHTML(r) {
   if (!r.det) return '';
-  const peso = (v) => (v.conferir ? 2 : v.campo ? 1 : 0); // decisões e campos a preencher ficam no topo
-  const vs = Object.entries(r.det.detectadas).sort((a, b) => peso(b[1]) - peso(a[1])); const conf = vs.filter(([, v]) => v.conferir).length;
-  const nomes = vs.map(([n]) => n);
+  const vals = r.det.valores || {}; const todas = Object.keys(r.det.detectadas); const nomes = todas;
+  const calc = (n) => cvBaseCalculada(n, todas);
+  const vs = Object.entries(r.det.detectadas);
+  const revisar = vs.filter(([n, v]) => v.conferir || (!calc(n) && !String(vals[n] || '').trim()));
+  const prontos = vs.filter(([n, v]) => !v.conferir && (calc(n) || String(vals[n] || '').trim()));
+  revisar.sort((a, b) => (b[1].conferir ? 1 : 0) - (a[1].conferir ? 1 : 0));
+  const conf = vs.filter(([, v]) => v.conferir).length;
   const detalhes = (n, v) => `<details class="cv-rev-det"><summary>Ver detalhes</summary>
+      ${v.doc && v.doc.length ? `<div class="cv-rev-c"><small>${v.doModelo ? 'valor que veio no modelo' : 'valor no documento'}</small>${v.doc.map((x) => esc(x)).join(' · ')}</div>` : ''}
       <div class="cv-rev-o"><small>marcador no documento</small>${v.originais.map((o) => `<code>${esc(cvOrigTxt(v, o))}</code>`).join(' ')}</div>
       <div class="cv-rev-x2"><small>ocorrências</small>${v.vezes > 1 ? `aparece ${v.vezes} vezes no contrato · um campo só preenche todas` : 'aparece 1 vez no contrato'}</div>
-      ${v.contexto ? `<div class="cv-rev-c"><small>trecho</small>…${esc(v.contexto)}</div>` : ''}${v.nota ? `<div class="cv-rev-c"><small>como o nome foi escolhido</small>${esc(v.nota)}</div>` : ''}
-      ${`<label class="cv-rev-n"><small>nome da variável no sistema · mude só se estiver errado</small><input class="inp" data-cvren="${esc(n)}" value="${esc(n)}" maxlength="40"></label>`}</details>`;
-  const vals = r.det.valores || {};
-  const campoHTML = (n, v) => { const val = vals[n] || ''; const x = v.vezes > 1 ? `nos ${v.vezes} trechos` : 'no trecho';
-    return `<label class="cv-rev-campo"><input class="inp" aria-label="${esc(cvRotuloClaro(n, nomes))}" type="email" inputmode="email" autocomplete="off" data-cvimpval="${esc(n)}" value="${esc(val)}" placeholder="digite o e-mail" maxlength="120" aria-describedby="cv-cmp-${cvNorm(n).replace(/ /g, "-")}"${val && !CV_RX_EMAIL.test(val.trim()) ? ' aria-invalid="true"' : ''}></label>
-      <small class="cv-mini" id="cv-cmp-${cvNorm(n).replace(/ /g, "-")}">O que você digitar aparece ${x} do contrato. Confira em <button type="button" class="link" data-act="cv-previa">PRÉ-VISUALIZAR</button>. Pode deixar vazio e preencher depois em VARIÁVEIS.</small>`; };
-  return `<details class="cv-rev" open><summary>🔎 Revisar os campos do contrato · ${vs.length} campo(s)${conf ? ` · <b class="cv-falta-txt">${conf} precisa(m) de confirmação</b>` : ''}</summary>
-    <p class="cv-mini">${conf ? '<b>Comece pelo que precisa de confirmação (logo abaixo).</b> ' : ''}Cada campo é um dado que o contrato pede. Quando o mesmo dado aparece em mais de um trecho, ele vira um campo só. Os detalhes técnicos ficam em “Ver detalhes”.</p>
-    <div class="cv-rev-l">${vs.map(([n, v]) => `<div class="cv-rev-i ${v.conferir ? 'conf' : ''} ${v.campo ? 'esc' : ''}">
-      <div class="cv-rev-tit"><b>${esc(cvRotuloClaro(n, nomes))}</b>${v.campo ? ' <span class="cv-st ok">preencha aqui</span>' : ''}${v.conferir ? ' <span class="cv-st conf">⚠ Precisa de confirmação</span>' : v.confirmado ? ' <span class="cv-st ok">✔ confirmado</span>' : ''}</div>
-      ${v.campo ? campoHTML(n, v) : v.conferir ? `<p class="cv-rev-q">${esc(cvPergunta(v.conferir))}</p><button type="button" class="btn contorno cv-rev-ok" data-act="cv-rev-ok" data-n="${esc(n)}">✔ ESTÁ CERTO</button><small class="cv-mini">Se não estiver, mude o nome em “Ver detalhes”.</small>` : ''}
-      ${detalhes(n, v)}</div>`).join('')}</div></details>`;
+      ${v.contexto ? `<div class="cv-rev-c"><small>trecho</small>…${esc(v.contexto)}</div>` : ''}${v.nota ? `<div class="cv-rev-c"><small>observação</small>${esc(v.nota)}</div>` : ''}
+      <label class="cv-rev-n"><small>nome da variável no sistema · mude só se estiver errado</small><input class="inp" data-cvren="${esc(n)}" value="${esc(n)}" maxlength="40"></label></details>`;
+  const campo = (n, v) => { if (calc(n)) return `<p class="cv-mini cv-rev-calc">Calculado automaticamente a partir de ${esc(cvRotuloClaro(calc(n), nomes))}.</p>`;
+    const val = vals[n] || ''; const mail = cvEhEmail(n); const id = 'cv-cmp-' + cvNorm(n).replace(/ /g, '-');
+    return `<label class="cv-rev-campo"><input class="inp" ${mail ? 'type="email" inputmode="email"' : 'type="text"'} autocomplete="off" data-cvimpval="${esc(n)}" value="${esc(val)}" placeholder="${v.opcoes ? 'escolha acima ou digite' : 'vazio · preencha aqui'}" maxlength="200" aria-label="${esc(cvRotuloClaro(n, nomes))}"${mail && val && !CV_RX_EMAIL.test(val.trim()) ? ' aria-invalid="true"' : ''}></label>`; };
+  const opcoes = (n, v) => `<fieldset class="cv-esc"><legend>Qual valor vale para este campo?</legend>${v.opcoes.map((o) => `<label class="cv-esc-op ${vals[n] === o ? 'on' : ''}"><input type="radio" name="op-${esc(n)}" data-cvop="${esc(n)}" value="${esc(o)}" ${vals[n] === o ? 'checked' : ''}><span><b>${esc(o)}</b></span></label>`).join('')}</fieldset>`;
+  const item = (n, v) => `<div class="cv-rev-i ${v.conferir ? 'conf' : ''}">
+      <div class="cv-rev-tit"><b>${esc(cvRotuloClaro(n, nomes))}</b>${v.conferir ? ' <span class="cv-st conf">⚠ Precisa de confirmação</span>' : v.confirmado ? ' <span class="cv-st ok">✔ confirmado</span>' : ''}${!v.conferir && !calc(n) && !String(vals[n] || '').trim() ? ' <span class="cv-st pend">falta preencher</span>' : ''}</div>
+      ${v.opcoes && v.conferir ? `<p class="cv-rev-q">O documento traz ${v.opcoes.length} valores diferentes.</p>${opcoes(n, v)}` : v.conferir ? `<p class="cv-rev-q">${esc(cvPergunta(v.conferir))}</p><button type="button" class="btn contorno cv-rev-ok" data-act="cv-rev-ok" data-n="${esc(n)}">✔ ESTÁ CERTO</button>` : ''}
+      ${campo(n, v)}${detalhes(n, v)}</div>`;
+  return `<details class="cv-rev" open><summary>🔎 Revisar os campos do contrato · ${vs.length} campo(s)${prontos.length ? ` · ${prontos.length} já preenchido(s)` : ''}${conf ? ` · <b class="cv-falta-txt">${conf} precisa(m) de confirmação</b>` : ''}</summary>
+    <p class="cv-mini">Cada campo é um dado do contrato e vale para todos os trechos em que aparece. Os valores ficam guardados no rascunho e podem ser mudados aqui ou depois em VARIÁVEIS; o texto do modelo continua com os marcadores. Confira em <button type="button" class="link" data-act="cv-previa">PRÉ-VISUALIZAR</button>.</p>
+    ${revisar.length ? `<h4 class="cv-rev-gr">Para revisar agora · ${revisar.length}</h4><div class="cv-rev-l">${revisar.map(([n, v]) => item(n, v)).join('')}</div>` : '<p class="cv-esc-ok">✔ Nada pendente: todos os campos vieram preenchidos do documento.</p>'}
+    ${prontos.length ? `<h4 class="cv-rev-gr ok">Já preenchidos pelo documento · ${prontos.length}</h4><div class="cv-rev-l">${prontos.map(([n, v]) => item(n, v)).join('')}</div>` : ''}</details>`;
 }
 // texto da decisão em forma de pergunta
 function cvPergunta(c) {
   if (/^data sem rótulo/.test(c)) return 'Qual data é esta? Confira o trecho em “Ver detalhes”.';
   if (/^sem a parte/.test(c)) return 'De quem é este dado (locador, comprador…)? O trecho não diz.';
   return c.charAt(0).toUpperCase() + c.slice(1);
+}
+// conflito: a pessoa escolhe qual dos valores do documento vale
+function cvImpOpcao(n, valor) {
+  const r = S.rasc; const v = r && r.det && r.det.detectadas[n]; if (!v) return;
+  r.det.valores = r.det.valores || {}; r.det.valores[n] = valor; v.conferir = ''; v.confirmado = true; r.det.revisado = (r.det.revisado || 0) + 1;
+  salvarTela(); render(); toast(`${cvRotuloClaro(n)}: ${valor}`);
 }
 // valor digitado na revisão (e-mail do corretor): guardado no rascunho; a prévia mostra nos trechos; ao salvar vai para VARIÁVEIS
 function cvImpValor(n, valor, el) {
@@ -353,11 +393,11 @@ async function cvImportarArquivo(f) {
 // antes = o campo 5 antes da primeira importação (o LIMPAR volta para ele); texto colado conta como importado
 function cvAplicarImportacao(txt, arquivo, antes) {
   const r = S.rasc; const det = cvDetectarImportacao(txt);
-  r.det = { ...det, original: txt, arquivo, antes: r.det ? r.det.antes : antes !== undefined ? antes : r.dados.conteudo, base: det.conteudo, revisado: 0 };
+  r.det = { ...det, valores: { ...det.valores }, valoresDoc: { ...det.valores }, original: txt, arquivo, antes: r.det ? r.det.antes : antes !== undefined ? antes : r.dados.conteudo, base: det.conteudo, revisado: 0 };
   r.dados.conteudo = det.conteudo; delete r.erros.imp; delete r.erros.conteudo;
   salvarTela(); render();
-  const conf = Object.values(det.detectadas).filter((v) => v.conferir).length;
-  toast(`${arquivo.nome}: ${Object.keys(det.detectadas).length} campo(s) encontrado(s)${conf ? `, ${conf} precisa(m) de confirmação` : ''}. Revise abaixo dos botões.`);
+  const conf = Object.values(det.detectadas).filter((v) => v.conferir).length; const ja = Object.keys(det.valores).length;
+  toast(`${arquivo.nome}: ${Object.keys(det.detectadas).length} campo(s)${ja ? `, ${ja} com valor do documento` : ''}${conf ? `, ${conf} precisa(m) de confirmação` : ''}. Revise abaixo dos botões.`);
 }
 function cvImportarTexto() {
   const r = S.rasc; if (!r || !r.v3) return; const txt = r.dados.conteudo;
@@ -365,11 +405,12 @@ function cvImportarTexto() {
   cvAplicarImportacao(cvLimparTexto(txt), { nome: 'texto colado no campo 5', tamanho: txt.length }, '');
 }
 // alterações feitas depois da importação: texto do campo 5 editado ou variáveis revisadas (renomeadas/confirmadas)
-const cvImpAlterado = (r) => !!(r && r.det && (r.det.revisado || Object.keys(r.det.valores || {}).length || (r.det.base !== undefined && r.dados.conteudo !== r.det.base)));
+const cvImpValMudou = (r) => JSON.stringify(r.det.valores || {}) !== JSON.stringify(r.det.valoresDoc || {});
+const cvImpAlterado = (r) => !!(r && r.det && (r.det.revisado || cvImpValMudou(r) || (r.det.base !== undefined && r.dados.conteudo !== r.det.base)));
 let CV_TROCA_OK = false;
 function cvAvisoTroca() {
-  const r = S.rasc; const ed = r.det.base !== undefined && r.dados.conteudo !== r.det.base; const rv = r.det.revisado || 0; const dg = Object.keys(r.det.valores || {}).length;
-  modal('Trocar o arquivo?', `<p class="mp">Você já mexeu nesta importação de <b>${esc(r.det.arquivo.nome)}</b>:</p><ul class="cv-lista">${ed ? '<li>editou o texto do campo 5</li>' : ''}${rv ? `<li>revisou ${rv} variável(is) (nome trocado ou confirmado)</li>` : ''}${dg ? `<li>preencheu ${dg} campo(s) na revisão (ex.: e-mail do corretor)</li>` : ''}</ul>
+  const r = S.rasc; const ed = r.det.base !== undefined && r.dados.conteudo !== r.det.base; const rv = r.det.revisado || 0; const dg = cvImpValMudou(r) ? 1 : 0;
+  modal('Trocar o arquivo?', `<p class="mp">Você já mexeu nesta importação de <b>${esc(r.det.arquivo.nome)}</b>:</p><ul class="cv-lista">${ed ? '<li>editou o texto do campo 5</li>' : ''}${rv ? `<li>revisou ${rv} variável(is) (nome trocado ou confirmado)</li>` : ''}${dg ? '<li>preencheu ou mudou valores na revisão</li>' : ''}</ul>
     <p class="mp">Se escolher outro arquivo, <b>essas alterações serão substituídas</b> pelo conteúdo do novo arquivo. Módulo, título e resumo ficam como estão.</p>`,
     [{ n: '📁 Escolher outro arquivo', cls: 'verm', fn: () => { fecharModal(); CV_TROCA_OK = true; const i = document.getElementById('cv-imp-arq'); if (i) i.click(); CV_TROCA_OK = false; return false; } }], 'Manter o que fiz');
 }
@@ -428,7 +469,7 @@ function cvSalvar(confirmado) {
   }
   const r = S.rasc; const ed = r.modo === 'editar';
   const c = gravarContrato({ cod: ed ? r.cod : '', dados, motivo: ed ? 'Edição' : r.det ? `Importado de ${r.det.arquivo.nome}` : 'Criação', origem: !ed && r.det ? 'IMPORTADO' : undefined });
-  if (r.det && r.det.valores) Object.entries(r.det.valores).forEach(([n, v]) => { if (dados.conteudo.includes('[' + n + ']')) cvGuardarValor(c.cod, n, v); });
+  if (r.det && r.det.valores) Object.keys(r.det.detectadas).forEach((n) => { if (dados.conteudo.includes('[' + n + ']') && (r.det.valores[n] !== undefined || (r.det.valoresDoc || {})[n] !== undefined || cvValores(c.cod)[n] !== undefined)) cvGuardarValor(c.cod, n, r.det.valores[n] || ''); });
   fecharModal(); S.rasc = null; S.destaque = c.cod; S.view = { t: 's-todos' }; salvarTela(); render(); window.scrollTo(0, 0);
   toast(`Contrato ${c.cod} ${ed ? 'salvo (versão ' + versaoAtual(c).versao + ')' : 'salvo como RASCUNHO'}.${cvConferir(dados).length ? ` ${cvConferir(dados).length} variável(is) a conferir em VARIÁVEIS.` : ''}${cvFaltaEmail(dados) ? ' Complete os e-mails das partes em VARIÁVEIS.' : ''}`);
 }
@@ -784,6 +825,7 @@ document.addEventListener('input', (ev) => {
   salvarTela();
 });
 document.addEventListener('change', (ev) => {
+  if (ev.target.dataset && ev.target.dataset.cvop) { cvImpOpcao(ev.target.dataset.cvop, ev.target.value); return; }
   const id = ev.target.id; const v = ev.target.value;
   const ti = ev.target.dataset && ev.target.dataset.cvimp;
   if (ti) { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; cvImportarArquivo(f); return; }
