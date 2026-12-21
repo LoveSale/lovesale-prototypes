@@ -565,9 +565,10 @@
       ex.cpf = LS.cpfTeste(871235000 + n++);
     } while (API.usado(LS.dig(ex.cpf)));
     for (const f of LS.rota() === 'resumo' ? D.aceites : V.campos(R.etapa)) {
-      if (!LS.vazio(R.d[f.id]) || C.travado(f, R.d) || !C.visivel(f, R.d)) continue;
-      if (f.id === 'favorecido') R.d[f.id] = R.d.nome_completo;
+      if (!C.precisaPreencher(f, R.d) || C.travado(f, R.d) || !C.visivel(f, R.d)) continue;
+      if (f.id === 'favorecido' || f.id === 'nome_completo') R.d[f.id] = C.completarNome(R.d[f.id], f.id === 'favorecido' ? R.d.nome_completo : ex.nome_completo);
       else if (f.req !== false && ex[f.id] !== undefined) R.d[f.id] = ex[f.id];
+      else if (f.req !== false && f.tipo !== 'info') R.d[f.id] = C.valorPadrao(f, R.d);
     }
     sinc();
     R.erros = {};

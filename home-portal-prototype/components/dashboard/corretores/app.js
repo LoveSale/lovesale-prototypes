@@ -1067,11 +1067,15 @@
     ex.cpf_cnpj_titular = R.d.cpf || ex.cpf;
     ex.favorecido = R.d.nome_completo || ex.nome_completo;
     for (const f of V.campos(R.etapa)) {
-      if (!LS.vazio(R.d[f.id]) || C.travado(f, R.d) || !C.visivel(f, R.d) || f.tipo === 'info') continue;
+      if (!C.precisaPreencher(f, R.d) || C.travado(f, R.d) || !C.visivel(f, R.d) || f.tipo === 'info') continue;
       if (f.req === false && !f.docObrig) continue;
-      if (ex[f.id] !== undefined && ex[f.id] !== '') {
+      if (f.id === 'nome_completo' || f.id === 'favorecido') {
+        R.d[f.id] = C.completarNome(R.d[f.id], ex[f.id]);
+      } else if (ex[f.id] !== undefined && ex[f.id] !== '') {
         R.d[f.id] = JSON.parse(JSON.stringify(ex[f.id]));
         if (D.DOCS.includes(f.id)) (R.d.anexos ||= {})[f.id] = 'exemplo';
+      } else {
+        R.d[f.id] = C.valorPadrao(f, R.d);
       }
     }
     // bairros da cidade escolhida (até 3), se a pessoa não marcou todos

@@ -26,9 +26,8 @@
       const erro = erros[f.id];
       const marcado = d[f.id] ? ' checked' : '';
       return '<div class="campo' + (erro ? ' tem-erro' : '') + '" style="grid-column: span ' + (f.span || 3) + '">' +
-        '<div class="aviso">' + esc(textoTermo(d)) + '</div>' +
         '<div class="checks um"><label class="ck"><input type="checkbox" data-f="' + esc(f.id) + '"' + marcado + '> ' +
-        '<span>' + LS.termos.rotulo(f.l, 'administradoras', 'final') + ' <span class="ast">*</span></span></label></div>' +
+        '<span>' + esc(f.l) + ' <span class="ast">*</span></span></label></div>' +
         (erro ? '<div class="erro">' + esc(erro) + '</div>' : '') +
         '</div>';
     },

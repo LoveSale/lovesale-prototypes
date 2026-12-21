@@ -136,7 +136,7 @@
   const etapas = [
     // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles (responsável pela administradora).
     // A cidade do responsável fica na etapa Empresa (Parte 3) e os termos da rede na etapa final.
-    LS.cadastroBasico.etapa({ modulo: 'administradoras' }, { codigo: 'C02', nome: 'Responsável', titulo: 'Cadastro básico Love Sale · responsável' }),
+    LS.cadastroBasico.etapa({ modulo: 'administradoras' }, { codigo: 'C02', nome: 'Cadastro básico', titulo: 'Cadastro básico Love Sale' }),
     {
       slug: 'administradora',
       codigo: 'C03',
@@ -155,7 +155,7 @@
         sec('PARTE 2 · SEDE', '', [
           f('sede_cep', 'CEP da sede', 'texto', { mask: 'cep', enderecoCep: { prefixo: 'sede_', estado: 'uf' } }),
           f('sede_logradouro', 'Rua', 'texto', { span: 2 }),
-          f('sede_numero', 'Número e complemento', 'texto', { ph: 'Ex.: 120, sala 4' }),
+          f('sede_numero', 'Número e complemento', 'texto'),
           f('sede_bairro', 'Bairro', 'texto'),
           f('sede_cidade', 'Cidade', 'texto'),
           f('sede_uf', 'UF', 'select', { opcoes: UFS })
@@ -183,7 +183,7 @@
       secoes: [
         sec('PARTE 1 · ATUAÇÃO', '', [
           f('cidades_atuacao', 'Em quais cidades administram imóveis? (até 5, ou todas)', 'multi', { opcoes: CIDADES, max: 5, todas: 'Todas as cidades', span: 3 }),
-          f('tipo_operacao', 'Tipo de operação imobiliária', 'multi', { opcoes: OPERACOES, span: 3 })
+          f('tipo_operacao', 'Tipos das Operações', 'multi', { opcoes: OPERACOES, span: 3 })
         ]),
         sec('PARTE 2 · CARTEIRA ADMINISTRADA', '', [
           f('qtd_residenciais', 'Imóveis residenciais administrados hoje', 'texto', { mask: 'num', ph: 'Ex.: 100' }),
@@ -217,7 +217,10 @@
           f('advogado', 'Na administração mensal possui advogado incluído em caso de inadimplência?', 'bool', { span: 3 }),
           f('advogado_explique', 'Explique', 'area', { req: false, span: 3, linhas: 2 }),
           f('repasse', REPASSE, 'bool', { span: 3, lHtml: LS.termos.rotulo(REPASSE, 'administradoras', 'repasse') }),
-          f('repasse_obs', 'Obs.', 'area', { req: false, span: 3, linhas: 2 })
+          f('repasse_obs', 'Obs.', 'area', { req: false, span: 3, linhas: 2 }),
+          f('caucao', 'Os valores de caução de depósito ficam em conta de aplicação em separado com os rendimentos da própria administradora?', 'bool', { req: false, span: 3 }),
+          f('caucao_explique', 'Explique', 'area', { req: false, span: 3, linhas: 2 }),
+          f('seguro_rc', 'Possui seguro de responsabilidade civil profissional?', 'bool', { req: false, span: 3 })
         ]),
         sec('PARTE 2 · VISTORIA', 'Informe como é feita a vistoria e quem paga.', [
           chips('vistoria', 'Sobre vistoria de entrada e saída', ['a) Temos nosso próprio vistoriador', 'b) Usamos vistoriador externo'], { span: 3 }),
@@ -227,7 +230,8 @@
         ]),
         sec('PARTE 3 · ATENDIMENTO', '', [
           chips('prazo_resposta', 'Prazo para responder uma indicação da rede', ['Até 2 h', 'Até 24 h', 'Até 48 h', 'Até 72 h'], { span: 3 }),
-          f('horarios', 'Dias e horários de atendimento (seg. a sábado)', 'area', { req: false, span: 3, linhas: 2, ph: 'Ex.: seg. a sex. das 9h às 18h; sáb. das 9h às 12h' })
+          f('dias_atendimento', 'Dias de atendimento', 'multi', { req: false, opcoes: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'], span: 3 }),
+          f('horario_atendimento', 'Horário de atendimento', 'texto', { req: false, span: 3, ph: 'Ex.: das 9h às 18h' })
         ])
       ]
     }
@@ -266,7 +270,7 @@
       slug: 'etica',
       codigo: 'C07',
       bloco: '6',
-      nome: 'Ética e termo',
+      nome: 'Ética e Termos',
       titulo: 'Ética e regularidade · Termo final',
       sub: 'Leia e marque as declarações. Elas ficam gravadas com data, hora e versão.',
       secoes: [
@@ -277,8 +281,6 @@
           }),
           f('decl_regulares', 'A empresa (CRECI jurídico) e o responsável (CRECI físico) estão regulares · Sim, declaro', 'aceite', { span: 3 }),
           f('decl_sem_processo', 'Não temos processo ético ativo no CRECI · Sim, declaro', 'aceite', { span: 3 }),
-          f('caucao', 'Os valores de caução de depósito ficam em conta de aplicação em separado com os rendimentos da própria administradora?', 'bool', { req: false, span: 3 }),
-          f('caucao_explique', 'Explique', 'area', { req: false, span: 3, linhas: 2 }),
           f('decl_prestacao', 'Faço prestação de contas mensal ao proprietário · Sim, declaro', 'aceite', { span: 3 }),
           f('decl_nao_abordar', 'Não irei em hipótese nenhuma abordar os clientes dos corretores da rede para outros negócios sem o corretor captador · Sim, declaro', 'aceite', { span: 3 }),
           f('decl_decisao', 'A decisão de administrar o imóvel será inteiramente de responsabilidade da minha administradora · Sim, declaro', 'aceite', { span: 3 }),
@@ -289,11 +291,10 @@
               'administradoras',
               'parceria'
             )
-          }),
-          f('seguro_rc', 'Possui seguro de responsabilidade civil profissional?', 'bool', { req: false, span: 3 })
+          })
         ]),
         sec('PARTE 2 · TERMO DE DECLARAÇÃO FINAL', 'Leia o termo com atenção antes de assinar.', [
-          f('termo_final', 'Li e concordo com o termo de declaração', 'admiTermoFinal', { span: 3 })
+          f('termo_final', 'Li e concordo com todos os termos e declarações acima', 'admiTermoFinal', { span: 3 })
         ])
       ]
     }
@@ -302,7 +303,7 @@
   // Cadastros aprovados na 1ª etapa antes do fluxo único (18/12/2026) ainda não têm estes dados, que eram do perfil antigo:
   // no perfil deles entra o bloco "Dados complementares" antes de Documentos e Termo. Mesmos campos das etapas 2 a 4.
   const IDS_COMPLEMENTO = ['sede_cep', 'sede_logradouro', 'sede_numero', 'sede_bairro', 'sede_cidade', 'sede_uf', 'telefone_fixo', 'site',
-    'pessoas', 'pessoas_obs', 'qtd_residenciais', 'qtd_comerciais', 'servicos', 'servico_outro', 'prazo_resposta', 'horarios'];
+    'pessoas', 'pessoas_obs', 'qtd_residenciais', 'qtd_comerciais', 'servicos', 'servico_outro', 'prazo_resposta', 'dias_atendimento', 'horario_atendimento', 'horarios'];
   const complemento = {
     slug: 'complemento',
     codigo: 'C05',

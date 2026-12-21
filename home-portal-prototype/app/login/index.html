@@ -8,6 +8,7 @@
     <link rel="apple-touch-icon" href="../../public/assets/icone-aba.png" />
     <link rel="stylesheet" href="../../styles/kit/kit.css" />
     <link rel="stylesheet" href="../../prototipo/testes.css" />
+    <link rel="stylesheet" href="entrar-rapido.css" /> <!-- PROTÓTIPO: login rápido -->
     <script src="../../lib/modulos.js" defer></script>
     <script src="../../lib/kit/ls-base.js" defer></script>
     <script src="../../lib/kit/ls-cadastro.js" defer></script>
@@ -15,6 +16,8 @@
     <script src="../../lib/auth/sha256.js" defer></script>
     <script src="../../lib/auth/sessao.js" defer></script>
     <script src="login.js" defer></script>
+    <script src="../../prototipo/contas-demo.js" defer></script> <!-- PROTÓTIPO: roles do login rápido -->
+    <script src="entrar-rapido.js" defer></script> <!-- PROTÓTIPO: login rápido -->
     <!-- Botão "Continuar com o Google" (Google Identity Services) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="../../prototipo/versoes-testes.js" defer></script>
@@ -30,7 +33,10 @@
       data-trilha="Rede Love Sale · Acesso ao portal"
       data-voltar="../../index.html"
     ></div>
-    <div id="login"></div>
+    <div class="lr-pagina">
+      <div id="login"></div>
+      <aside id="entrar-rapido" class="lr-painel" aria-label="Login rápido da prévia"></aside>
+    </div>
     <noscript><p>Ative o JavaScript para entrar. <a href="../../index.html">Voltar para a Home</a></p></noscript>
     <div id="modal" hidden></div>
     <div id="toast" role="status" hidden></div>

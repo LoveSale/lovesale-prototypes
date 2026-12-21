@@ -138,7 +138,8 @@ test('FIFO pela data de cadastro e termos de Administradoras no catálogo (17/12
   for (const chave of ['lgpd', 'rede', 'parceria', 'final']) {
     assert.ok(fila.some(t => t.origem === 'cadastro:administradoras:' + chave), 'administradoras ' + chave);
   }
-  assert.equal(new Set(fila.map(t => t.origem.split(':')[1])).size, 8, 'os oito cadastros no catálogo');
+  // Compradores (job v11, 20/12/2026) também registra LGPD e Declaração na mesma fila do Controle de Termos.
+  assert.equal(new Set(fila.map(t => t.origem.split(':')[1])).size, 9, 'os oito cadastros e Compradores no catálogo');
 });
 
 test('VER TERMO preenche [razao_social] e [cnpj] com os dados da tela, como o formulário (17/12/2026)', () => {

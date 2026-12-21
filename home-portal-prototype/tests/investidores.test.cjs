@@ -445,7 +445,7 @@ async function main() {
   assert.equal(a.LS.adm.modulos().length, totalCadastros);
   a.LS.ir('setor/cadastros');
   await tick();
-  assert.equal(a.document.querySelectorAll('.dbq').length, totalCadastros + 1, 'todos os cadastros e Dependências');
+  assert.equal(a.document.querySelectorAll('.dbq').length, totalCadastros + 2, 'Compradores, todos os cadastros e Dependências');
   a.LS.ir('catalogo-mensagens');
   await tick();
   assert.equal(a.document.querySelectorAll('.dbq').length, totalCadastros);

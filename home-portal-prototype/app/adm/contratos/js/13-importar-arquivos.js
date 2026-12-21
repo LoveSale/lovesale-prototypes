@@ -352,6 +352,8 @@ async function cvLerDocx(buf) { return cvDocxTexto(cvDocxBlocos(await cvZipArqui
 // ---------------------------------------------------------------- LACUNAS ----------------------------------------------------------------
 const CVL_LACUNA = /_{3,}(?:\s*\/\s*_{2,}\s*\/\s*_{2,})?/g; // "_____" ou data "__/__/____"
 const CVL_ASSINATURA = /^\s*_{25,}\s*$/;                        // linha só de sublinhado longa = assinatura (fica como está)
+// linha que fica como está: assinatura (sublinhado longo) ou rubrica
+const cvlPula = (s) => CVL_ASSINATURA.test(s) || /RUBRICA/i.test(s) && !/[A-Za-z]{3,}\s*_{3,}.*_{3,}/.test(s.replace(/RUBRICAS?:?/i, ''));
 const cvlNorm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 // parte citada num trecho: CONTRATADO 1/2, CONTRATANTE (e as partes dos contratos imobiliários, pelo js/12)
 function cvlParte(txt) {
@@ -401,7 +403,7 @@ function cvDocxTexto(blocos) {
 }
 // troca as lacunas por variáveis com nome sugerido. Devolve o texto e a lista { nome, original, contexto, conferir, vezes }.
 function cvLacunas(texto) {
-  const linhas = String(texto || '').split('\n'); const vars = {}; let n = 0;
+  const linhas = String(texto || '').split('\n'); const vars = {}; let n = 0; const marcas = []; // marcas: nome de cada lacuna, na ordem
   const ordemTab = {}; // parte → campos da tabela da parte, em ordem (para lacunas sem rótulo: "____, ____, ____")
   let secao = ''; // título de tabela / cabeçalho com parte
   // 1ª passada: tabelas "Rótulo: ____" por seção
@@ -419,11 +421,12 @@ function cvLacunas(texto) {
     const s = l.trim();
     if (!s) return l;
     if (!/_{3,}/.test(s) && !/:/.test(s) && s === s.toUpperCase() && s.length <= 80) { const p = cvlParte(s); secao = p || (/CONTRATO|DADOS/.test(cvlNorm(s)) ? '' : secao); if (p) { parteTitulo = p; tituloEm = i; } else if (i - tituloEm === 1 && parteTitulo) { secao = parteTitulo; tituloEm = i; } else if (s.length > 3) secao = ''; return l; }
-    if (CVL_ASSINATURA.test(s) || /RUBRICA/i.test(s) && !/[A-Za-z]{3,}\s*_{3,}.*_{3,}/.test(s.replace(/RUBRICAS?:?/i, ''))) return l;
+    if (cvlPula(s)) return l;
     if (!/_{3,}/.test(s)) return l;
     // parte do parágrafo: citada na linha, ou "doravante denominado … CONTRATADO 1" nas linhas seguintes, ou título logo acima
     let parteP = '';
-    for (let k = i; k < Math.min(linhas.length, i + 4); k++) { const mm = cvlNorm(linhas[k]).match(/DORAVANTE DENOMINAD[OA]\s+(?:SIMPLESMENTE\s+)?(CONTRATAD[OA]\s*\d|CONTRATANTE)/); if (mm) { parteP = cvlParte(mm[1]); break; } if (k > i && /DORAVANTE/i.test(linhas[k - 1]) ) break; }
+    // linha de quadro ("Rótulo: ____") dentro de uma seção com parte: vale a seção, não o "doravante" de um parágrafo logo abaixo
+    if (!(secao && /^[^:]{2,45}:/.test(s))) for (let k = i; k < Math.min(linhas.length, i + 4); k++) { const mm = cvlNorm(linhas[k]).match(/DORAVANTE DENOMINAD[OA]\s+(?:SIMPLESMENTE\s+)?(CONTRATAD[OA]\s*\d|CONTRATANTE)/); if (mm) { parteP = cvlParte(mm[1]); break; } if (k > i && /DORAVANTE/i.test(linhas[k - 1]) ) break; }
     if (!parteP && i - tituloEm <= 3) parteP = parteTitulo;
     const usados = new Set(); const achados = [];
     let fim = 0; for (const m of l.matchAll(CVL_LACUNA)) { achados.push({ ini: m.index, fim: m.index + m[0].length, txt: m[0], antes: l.slice(fim, m.index) }); fim = m.index + m[0].length; }
@@ -458,12 +461,83 @@ function cvLacunas(texto) {
       const ctx = (l.slice(Math.max(0, a.ini - 40), a.ini) + '▢' + l.slice(a.fim, a.fim + 40)).replace(/_{3,}(\s*\/\s*_{2,}\s*\/\s*_{2,})?/g, '___').trim(); // ▢ = onde está a lacuna
       const rotOrig = a.antes.trim().split(/[,;]/).pop().trim(); const corte = rotOrig.length > 32 ? rotOrig.slice(rotOrig.indexOf(' ', rotOrig.length - 32) + 1) : rotOrig;
       const original = corte ? ((corte.length < rotOrig.length ? '… ' : '') + corte + ' ' + a.txt.replace(/_{6,}/g, '_____')).trim() : 'lacuna sem rótulo ' + a.txt.replace(/_{6,}/g, '_____');
-      registrar(a.nome, original, ctx, a.conferir || '');
+      registrar(a.nome, original, ctx, a.conferir || ''); marcas.push(a.nome);
       out += l.slice(ult, a.ini) + '[' + a.nome + ']'; ult = a.fim;
     });
     return out + l.slice(ult);
   });
-  return { texto: saida.join('\n'), variaveis: Object.values(vars) };
+  return { texto: saida.join('\n'), variaveis: Object.values(vars), marcas };
 }
 
-if (typeof module !== 'undefined') module.exports = { cvLerPdf, cvDocxBlocos, cvDocxTexto, cvLacunas, cvZipArquivo, cvlParte };
+// ------------------------------------------------- VALORES JÁ PREENCHIDOS (23/12/2026) -------------------------------------------------
+// Documento já preenchido: cada valor reconhecido (rótulo, quadro, seção da parte) vira lacuna; o cvLacunas dá o nome pelo contexto e o
+// valor volta para o campo (slots, na mesma ordem das lacunas). Seções "(dados fixos)" e as partes delas ficam como estão.
+const CVV_CPF = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, CVV_CNPJ = /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g, CVV_MAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+const CVV_DATA = /^\d{1,2}\/\d{1,2}\/\d{2,4}$/;
+const CVV_PROTEGE = /(\u0003\d+D?\u0004|\[[^\]\n]*\])/; // já ligado ou marcador do modelo ([…]): não mexe
+const cvvVazio = (v) => !v || /_{3,}|^\[.*\]$|^[-–—.\s]*$|^N\/?A$/i.test(v.trim());
+// valor que identifica sozinho a pessoa (pode ser ligado em qualquer trecho): documento, e-mail, telefone, nome com 2+ palavras, endereço, valor
+const cvvForte = (v) => /^\d{3}\.\d{3}\.\d{3}-\d{2}$|^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$|@|^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/.test(v) || /\d/.test(v) && v.length >= 6
+  || /^[A-ZÀ-Ú][a-zà-ú]+(\s+(d[aeo]s?|[A-ZÀ-Ú][a-zà-ú]+))+$/.test(v) || v.length >= 18;
+const cvvEsc = (v) => v.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+function cvValoresDoc(texto) {
+  const linhas = String(texto || '').split('\n'); const fixas = new Set(); const secaoDe = []; const fixaLinha = [];
+  // seções: título curto sem ":" (maiúsculas ou "(dados fixos)"); a parte do título vale até o próximo título
+  let secao = '', secFixa = false;
+  linhas.forEach((l, i) => { const s = l.trim();
+    if (s && !/_{3,}/.test(s) && !/:/.test(s) && s.length <= 80 && (s === s.toUpperCase() || /dados fixos/i.test(s))) {
+      const p = cvlParte(s); const fx = /FIXO/i.test(cvlNorm(s)); if (p && fx) fixas.add(p);
+      if (p) { secao = p; secFixa = fx; } else if (s.length > 3 && !/^(CONTRATANTE|CONTRATAD)/.test(cvlNorm(s))) { secao = ''; secFixa = false; } }
+    secaoDe[i] = secao; fixaLinha[i] = secFixa; });
+  const parteDa = (i) => { // parte do parágrafo: "doravante denominado … X" nas próximas linhas, parte citada na linha, ou a seção
+    if (secaoDe[i] && /^[^:]{2,45}:/.test(linhas[i].trim())) return secaoDe[i]; // linha de quadro: a seção manda
+    for (let k = i; k < Math.min(linhas.length, i + 4); k++) { const mm = cvlNorm(linhas[k]).match(/DORAVANTE DENOMINAD[OA]S?\s+(?:SIMPLESMENTE\s+)?([A-Z]+(?:\s*\(?\d\)?)?)/); if (mm) return cvlParte(mm[1]) || ''; if (k > i && /DORAVANTE/i.test(linhas[k])) break; }
+    return cvlParte(linhas[i]) || secaoDe[i] || ''; };
+  const ehFixa = (i, p) => fixaLinha[i] || (p && fixas.has(p));
+  const vals = []; const tok = (v, data) => { vals.push(v); return '\u0003' + (vals.length - 1) + (data ? 'D' : '') + '\u0004'; };
+  const conhecidos = []; // { v, parte, forte }
+  const out = linhas.map((l, i) => {
+    if (!l.trim() || cvlPula(l.trim())) return l; const parte = parteDa(i); if (ehFixa(i, parte)) return l;
+    // 1. "Rótulo: valor" (também "CPF: x | E-mail: y")
+    return l.split(' | ').map((seg) => {
+      const m = seg.match(/^(\s*)([^:]{2,60}):\s*(.+?)\s*$/); if (!m || cvvVazio(m[3].replace(/[.;]$/, '')) || /\[|\u0003/.test(m[3]) || m[3].length > 120) return seg;
+      const rot = m[2]; const pRot = cvlParte(rot); if (pRot && fixas.has(pRot)) return seg;
+      const v = m[3].replace(/[.;]$/, ''); const fim = m[3].slice(v.length);
+      const contrato = cvlCampoContrato(rot, rot); const pessoal = cvlCampo(rot); const data = CVV_DATA.test(v);
+      if (!contrato && !(pessoal && (pRot || parte)) && !(data && /DATA|INICIO|ENTREGA|VENCIMENTO/.test(cvlNorm(rot)))) return seg;
+      const rs = v.match(/^R\$\s*(.+)$/); const valor = rs ? rs[1] : v;
+      conhecidos.push({ v: valor, parte: pRot || parte, forte: cvvForte(valor) || !!rs || data });
+      return `${m[1]}${rot}: ${rs ? 'R$ ' : ''}${tok(valor, data)}${fim}`;
+    }).join(' | ');
+  });
+  conhecidos.sort((a, b) => b.v.length - a.v.length);
+  const final = out.map((l, i) => {
+    if (!l.trim() || cvlPula(l.trim())) return l; const parte = parteDa(i); if (ehFixa(i, parte)) return l;
+    let t = l;
+    // 2. o mesmo dado em outros trechos: valor forte em qualquer trecho; os demais só no parágrafo da mesma parte
+    // (fracos como "brasileiro" ou "programador" só no parágrafo de qualificação: mesma parte e já com um dado forte ligado na linha)
+    const ligar = (c) => {
+      t = t.split(CVV_PROTEGE).map((pd) => (/^[\u0003[]/.test(pd) ? pd : pd.replace(new RegExp('(^|[^\\w@.\\-À-ú])' + cvvEsc(c.v) + '(?![\\w@À-ú]|[.,]\\d)', 'g'), (x, a) => a + tok(c.v, CVV_DATA.test(c.v))))).join(''); };
+    conhecidos.filter((c) => c.forte).forEach(ligar);
+    if (//.test(t)) conhecidos.filter((c) => !c.forte && c.parte === parte).forEach(ligar);
+    // 3. CPF, CNPJ e e-mail no parágrafo de uma parte (não fixa)
+    if (parte) [CVV_CPF, CVV_CNPJ, CVV_MAIL].forEach((rx) => { t = t.split(CVV_PROTEGE).map((pd) => (/^[\u0003[]/.test(pd) ? pd : pd.replace(rx, (x) => tok(x)))).join(''); });
+    // 4. valores em R$ da mesma frase de um valor reconhecido; extenso entre parênteses logo depois
+    if (/R\$\s*\u0003/.test(t)) t = t.replace(/R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/g, (x, n) => 'R$ ' + tok(n));
+    t = t.replace(/(R\$\s*\u0003\d+\u0004\s*)\(([^()_\u0003]{3,80})\)/g, (x, a, ext) => a + '(' + tok(ext.trim()) + ')');
+    // 5. data da assinatura por extenso: "Cidade, 4 de janeiro de 2027."
+    const dt = t.match(/^(\s*[A-ZÀ-Ú][\wÀ-ú .\/-]{1,40},\s*)(\d{1,2}) de ([a-zç]+) de (\d{4})(\.?\s*)$/);
+    if (dt && /^(janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)$/i.test(dt[3])) t = dt[1] + tok(dt[2]) + ' de ' + tok(dt[3]) + ' de ' + tok(dt[4]) + dt[5];
+    return t;
+  });
+  // troca os marcadores por lacunas e anota a ordem (mesma ordem em que o cvLacunas encontra as lacunas)
+  const slots = []; const saida = final.map((l) => {
+    const pula = cvlPula(l.replace(/\u0003\d+D?\u0004/g, '_______________').trim());
+    return l.replace(/\u0003(\d+)(D?)\u0004|_{3,}(?:\s*\/\s*_{2,}\s*\/\s*_{2,})?/g, (x, id, d) => {
+      if (id === undefined) { if (!pula) slots.push(null); return x; }
+      if (!pula) slots.push(vals[+id]); return d ? '____/____/______' : '_______________'; });
+  }).join('\n');
+  return { texto: saida, slots, total: vals.length };
+}
+
+if (typeof module !== 'undefined') module.exports = { cvLerPdf, cvDocxBlocos, cvDocxTexto, cvLacunas, cvValoresDoc, cvZipArquivo, cvlParte };

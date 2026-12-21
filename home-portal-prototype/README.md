@@ -24,7 +24,7 @@ index.html                  Home (ponto de entrada)
 app/
   login/                    Login do portal
   sobre-nos/                Sobre Nós
-  captar-imovel/            Escolha do tipo de imóvel para captar (entrada do cadastro de Lojas Comerciais)
+  captar-imovel/            Escolha do tipo de imóvel para captar (entrada do cadastro de Lojas Comerciais); acesso por conta em lib/auth/captacao.js
   area-trabalho/            Rotina pessoal, Minhas captações e atalhos para os setores da ADM
   dashboard/<modulo>/       Página do usuário de cada cadastro (inclui lojas e visitas)
   kit/                      Design Kit, Termos de aceitação, guia rápido e amostra da Home

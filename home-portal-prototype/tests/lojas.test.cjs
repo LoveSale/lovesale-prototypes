@@ -4,21 +4,25 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const { JSDOM, VirtualConsole } = require('jsdom');
-const { autenticarAdm } = require('./sessao-fixture.cjs');
+const { autenticarAdm, entrarNaCaptacao, contaDaRota, PESSOAS } = require('./sessao-fixture.cjs');
 
 const semErros = e => assert.deepEqual(Object.keys(e), [], JSON.stringify(e));
 
 const DIR = path.resolve(__dirname, '../app/dashboard/lojas');
 
-function modulo(t) {
+// conta: quem está logado; sem ela, cada rota abre com a conta certa (ADM nas grades, corretora CRT-0001 no resto).
+function modulo(t, rota = '', conta) {
   const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
-  const dom = new JSDOM(html, { url: 'http://localhost/app/dashboard/lojas/index.html', runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
+  const dom = new JSDOM(html, { url: 'http://localhost/app/dashboard/lojas/index.html' + (rota && '#/' + rota), runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
   t.after(() => dom.window.close());
+  entrarNaCaptacao(dom.window, conta ?? 'CRT-0001');
   for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) {
     dom.window.eval(fs.readFileSync(path.resolve(DIR, src), 'utf8'));
   }
   const w = dom.window;
   const abrir = rota => {
+    const quem = conta === undefined ? contaDaRota(rota) : undefined;
+    if (quem !== undefined) entrarNaCaptacao(w, quem);
     w.history.replaceState(null, '', '#/' + rota);
     w.LS.render();
     return w.document.getElementById('app').innerHTML;
@@ -295,7 +299,7 @@ test('exclusividade travada ou liberada: não dá para confirmar a COD 5 e a tel
   assert.match(abrir('imovel/LJ-0098/inicial'), /data-act="lj-cod5"/);
 
   api.acoes.destravar('LJ-0102');
-  assert.match(status('LJ-0102'), /exclusividade de Carlos Mendes/);
+  assert.match(status('LJ-0102'), /exclusividade de Mariana Alves Ribeiro/);
   api.acoes.adiantarRelogio(73);
   api.acoes.liberar('LJ-0102');
   assert.equal(status('LJ-0102'), 'Exclusividade liberada pela ADM');
@@ -380,12 +384,8 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
     abrir(rota);
     return w.document.querySelector('.topo-voltar').href;
   };
-  for (const rota of ['', 'mensagens', 'imovel/LJ-0101/inicial', 'imovel/LJ-0101/final']) {
-    assert.equal(voltar(rota), w.LS.raiz + 'app/area-trabalho/index.html', rota);
-  }
-  for (const rota of ['adm/1', 'adm/mensagens']) {
-    assert.equal(voltar(rota), w.LS.raiz + 'dashboard-adm/index.html#/setor/clientes-e-negocios', rota);
-  }
+  assert.equal(voltar(''), w.LS.raiz + 'app/area-trabalho/index.html');
+  assert.equal(voltar('adm/1'), w.LS.raiz + 'dashboard-adm/index.html#/setor/clientes-e-negocios');
 
   const total = api.lista().length;
   assert.equal(voltar('nova'), w.LS.raiz + 'app/captar-imovel/index.html');
@@ -536,8 +536,8 @@ test('cadastro 2: "Sim. Copiar link" gera e copia o link com o nome do corretor,
   assert.equal(botao().textContent, 'Sim. Copiar link');
   botao().click();
   await new Promise(r => setTimeout(r));
-  assert.match(copiados[0], /#\/vendedor\/carlos-mendes-/);
-  assert.match(w.document.getElementById('app').textContent, /Link com o nome de Carlos Mendes/);
+  assert.match(copiados[0], /#\/vendedor\/mariana-alves-ribeiro-/);
+  assert.match(w.document.getElementById('app').textContent, /Link com o nome de Mariana Alves Ribeiro/);
   w.document.querySelector('[data-act="lj-link-copiar"]').click();
   await new Promise(r => setTimeout(r));
   assert.equal(copiados[1], copiados[0]);
@@ -547,7 +547,7 @@ test('cadastro 2: "Sim. Copiar link" gera e copia o link com o nome do corretor,
 test('opcionais: continuar sem preencher deixa a bolinha clara; Meus Anúncios não entra na conta', t => {
   const { api, abrir, D, w } = modulo(t);
   const doc = w.document;
-  assert.equal(D.etapas[D.cad('chaves') - 2].slug, 'anuncios', 'vem antes das chaves');
+  assert.equal(D.etapas.at(-1).slug, 'anuncios', 'é o último cadastro');
   const { id } = api.acoes.criar();
   api.acoes.salvar(id, 'inicial', endereco(D));
   api.acoes.salvar(id, 'proprietarios', doisDonos(D, w));
@@ -598,8 +598,19 @@ test('grade das captações: mesmas colunas no corretor e na ADM, Abrir leva ao 
   }
   abrir('');
   assert.equal(doc.querySelectorAll('main .card').length, 1, 'só a grade');
-  doc.querySelector('[data-act="lj-mais"]').click();
-  assert.equal(doc.querySelectorAll('#modal.lj-modal-acoes .lj-grupo').length, 4);
+  // o modal traz só o que não está na linha, seja qual for a largura da tela
+  const linha = () => doc.querySelector('.g-acoes');
+  const valores = raiz => [...raiz.querySelectorAll('[data-v]')].map(b => b.dataset.v);
+  const abrirModal = () => {
+    linha().querySelector('[data-act="lj-mais"]').click();
+    return valores(doc.querySelector('#modal.lj-modal-acoes'));
+  };
+  const todas = valores(linha());
+  assert.deepEqual(todas.slice(0, 2), ['exclusiva', 'SPC'], 'os primeiros ficam na linha também na tela menor');
+  assert.deepEqual(abrirModal(), []);
+  assert.match(doc.getElementById('modal').textContent, /já estão na linha/);
+  [...linha().querySelectorAll('[data-v]')].slice(3).forEach(b => b.remove());
+  assert.deepEqual(abrirModal().sort(), todas.slice(3).sort());
   for (const [codigo, slug] of [['LJ-0101', 'inicial'], ['LJ-0095', 'inicial']]) {
     abrir('adm/1');
     doc.querySelector('[data-act="lj-abrir"][data-id="' + codigo + '"]').click();
@@ -625,26 +636,22 @@ test('fotos: até 3 da fachada e 20 do imóvel; foto antiga de anúncio externo 
   assert.match(doc.getElementById('app').textContent, /Fachada: no máximo 3/);
 });
 
-test('documentos do proprietário vêm antes dos do imóvel, e as certidões podem ser enviadas juntas', t => {
-  const { api, abrir, w } = modulo(t);
+test('documentos do proprietário vêm antes dos do imóvel, com CNH, inventário e procuração; certidões só uma a uma', t => {
+  const { api, abrir, D, w } = modulo(t);
   const doc = w.document;
   const anexos = abrir('imovel/LJ-0102/anexos');
   const titulos = [...doc.querySelectorAll('.sec-t')].map(x => x.textContent);
   assert.deepEqual(titulos.slice(0, 2), ['PARTE 1 · DOCUMENTOS DO PROPRIETÁRIO', 'PARTE 2 · DOCUMENTOS DO IMÓVEL']);
   assert.doesNotMatch(anexos, /Prévia: o arquivo não sai/);
   assert.doesNotMatch(abrir('imovel/LJ-0102/certidoes'), /prazo de validade; elas|é obrigatória para enviar/);
-  assert.match(doc.querySelector('[data-act="lj-lote"][data-v="pessoais"]').textContent, /todas as certidões dos proprietários em um só local/);
-  const entrada = doc.querySelector('input[data-lj-lote="imovel"]');
-  Object.defineProperty(entrada, 'files', { value: [new w.File(['x'], 'todas.pdf', { type: 'application/pdf' }), new w.File(['x'], 'v.exe', { type: '' })] });
-  entrada.dispatchEvent(new w.Event('change', { bubbles: true }));
-  const d = api.st.ler('rascunhos', {})['LJ-0102:certidoes'];
-  assert.equal([...d.lotes.imovel].map(a => a.nome).join(), 'todas.pdf');
-  assert.match(doc.getElementById('app').textContent, /Certidões enviadas juntas: 1 arquivo/);
-  api.acoes.salvar('LJ-0102', 'certidoes', { ...d, termo4: true });
-  const doImovel = [...api.grades.documentos()].filter(l => l.codigo === 'LJ-0102' && l.slug === 'certidoes' && l.pessoa === '—');
-  assert.ok(doImovel.length && doImovel.every(l => l.ok), 'a ADM vê as certidões do imóvel como recebidas');
-  doc.querySelector('[data-act="lj-lote-remover"]').click();
-  assert.equal(api.st.ler('rascunhos', {})['LJ-0102:certidoes'].lotes.imovel.length, 0);
+  assert.ok(!doc.querySelector('[data-act="lj-lote"]'));
+  assert.doesNotMatch(doc.getElementById('app').textContent, /em um só local/);
+  for (const nome of ['CNH', 'Inventário', 'Procuração pública']) {
+    assert.ok(anexos.includes(nome), nome);
+    assert.ok(api.grades.documentos().some(l => l.codigo === 'LJ-0102' && l.documento === nome && !l.ok), 'pendente na ADM: ' + nome);
+  }
+  assert.match(anexos, /Documentos do\(s\) proprietário\(s\) e do imóvel/);
+  assert.match(D.MENSAGENS[10].linhas[1], /CNH.*inventário e procuração pública/, 'a lista enviada ao vendedor pede os mesmos documentos');
 });
 
 test('Enter vai ao próximo campo, não marca opções, não quebra texto longo e termina no botão principal', t => {
@@ -693,4 +700,296 @@ test('Enter vai ao próximo campo, não marca opções, não quebra texto longo 
   doc.activeElement.click();
   assert.ok(doc.activeElement.matches('.dd-btn.ok'));
   assert.equal(foco(), lista);
+});
+
+// ---------- ajustes de 21/12/2026 ----------
+test('cadastro 3: tipo de garagem aparece ao digitar as vagas, sem tirar o foco, e "Outros" abre um texto', t => {
+  const { api, abrir, D, V, w } = modulo(t);
+  const doc = w.document;
+  for (const [vagas, tem] of [['', false], ['0', false], ['0 vagas', false], ['não', false], ['Nenhuma', false], ['sem vaga', false],
+    ['1', true], ['10', true], ['2 cobertas e 1 descoberta', true]]) assert.equal(D.temVaga({ vagas }), tem, vagas);
+  const { id } = api.acoes.criar();
+  api.acoes.salvar(id, 'inicial', endereco(D));
+  api.acoes.salvar(id, 'proprietarios', doisDonos(D, w));
+  abrir('imovel/' + id + '/especificacoes');
+  const vagas = doc.querySelector('[data-f="vagas"]');
+  const garagem = () => [...doc.querySelectorAll('[data-f="tipo_garagem"]')].map(b => b.textContent);
+  assert.deepEqual(garagem(), []);
+  vagas.focus();
+  digitar(w, vagas, '2');
+  digitar(w, vagas, '2 cobertas');
+  assert.deepEqual(garagem(), ['Demarcada', 'Livre', 'Quem chega primeiro'], 'uma vez só');
+  assert.equal(doc.activeElement, vagas);
+  digitar(w, vagas, '0');
+  assert.deepEqual(garagem(), []);
+  digitar(w, vagas, '2');
+  doc.querySelector('[data-f="tipo_garagem"][data-v="Livre"]').click();
+  assert.ok(!doc.querySelector('[data-f="itens_outros"]'));
+  doc.querySelector('[data-f="itens"][data-v="Outros"]').click();
+  assert.ok(doc.querySelector('[data-f="itens_outros"]'));
+  const d = { termo10: true, termo11: true, _tipo_loja: D.RUA, area_priv: '80 m²', frente: '3 metros', situacao: 'Vaga', vagas: '2', tipo_garagem: 'Livre', itens: ['Outros'] };
+  assert.deepEqual(Object.keys(V.etapa('especificacoes', d)), ['itens_outros']);
+  api.acoes.salvar(id, 'especificacoes', { ...d, itens_outros: 'Câmeras' });
+  assert.match(abrir('imovel/' + id + '/final'), /80 m² · 2 vagas \(Livre\)/);
+});
+
+test('cadastro 3: o fim do contrato de aluguel não pode ser antes de hoje', t => {
+  const { api, D, V } = modulo(t);
+  const data = dias => {
+    const x = new Date(api.agora());
+    x.setDate(x.getDate() + dias);
+    return [String(x.getDate()).padStart(2, '0'), String(x.getMonth() + 1).padStart(2, '0'), x.getFullYear()].join('/');
+  };
+  const erro = (fim, situacao = 'Alugada') => V.etapa('especificacoes', { _tipo_loja: D.RUA, situacao, fim_contrato: fim }).fim_contrato;
+  assert.match(erro(data(-1)), /anterior a hoje/);
+  assert.equal(erro(data(0)), undefined);
+  assert.equal(erro(data(400)), undefined);
+  assert.equal(erro(''), undefined, 'continua opcional');
+  assert.equal(erro(data(-1), 'Vaga'), undefined, 'só vale para loja alugada');
+  assert.ok(V.campos('especificacoes', {}).some(f => f.id === 'garantia_atual' && f.se({ situacao: 'Alugada' }) && !f.se({ situacao: 'Vaga' })));
+});
+
+test('COD 17 abre pelo botão "Ver sobre comissões", também com o cadastro travado, e não repete no campo', t => {
+  const { abrir, w } = modulo(t);
+  const doc = w.document;
+  const cod = () => doc.querySelector('#modal:not([hidden]) .lsm-cod b')?.textContent;
+  abrir('imovel/LJ-0101/financeiro');
+  assert.ok(doc.querySelector('fieldset.lj-trava'), 'cadastro salvo');
+  // o .click() do jsdom ignora até links dentro de fieldset travado; no navegador o clique vale
+  doc.querySelector('[data-act="lj-ver-comissoes"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(cod(), '0017');
+  doc.querySelector('#modal .lsm-carta-btn').click();
+  assert.equal(cod(), undefined);
+  doc.querySelector('[data-act="lj-editar-etapa"]').click();
+  doc.querySelector('[data-f="bonus"]').focus();
+  assert.equal(cod(), undefined);
+  const html = abrir('imovel/LJ-0101/financeiro');
+  assert.ok(html.indexOf('data-f="valor_entrada"') < html.indexOf('data-f="obs_venda"') && html.indexOf('data-f="obs_venda"') < html.indexOf('data-f="aceita_veiculo"'));
+});
+
+test('Meus Anúncios é o último: as certidões levam até ele e ele envia o cadastro', async t => {
+  const { api, abrir, w } = modulo(t);
+  const doc = w.document;
+  w.scrollTo = () => {};
+  const salvar = async slug => {
+    abrir('imovel/LJ-0102/' + slug);
+    w.LS.app.preencher();
+    const texto = doc.querySelector('[data-act="lj-salvar"]').textContent;
+    doc.querySelector('[data-act="lj-salvar"]').click();
+    await new Promise(r => setTimeout(r, 20));
+    return texto;
+  };
+  assert.match(await salvar('certidoes'), /CONTINUAR PARA O CADASTRO 11/);
+  assert.equal(w.location.hash, '#/imovel/LJ-0102/anuncios');
+  assert.ok(!api.obter('LJ-0102').finalizadoEm);
+  // salvo antes da mudança de ordem (era o cadastro 4): o botão do cadastro travado também envia
+  api.acoes.salvar('LJ-0102', 'anuncios', { canais: ['Faça meu anúncio automático no Instagram'] });
+  abrir('imovel/LJ-0102/anuncios');
+  const enviar = doc.querySelector('[data-act="lj-seguir"]');
+  assert.match(enviar.textContent, /ENVIAR CADASTRO DO IMÓVEL/);
+  enviar.click();
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(w.location.hash, '#/imovel/LJ-0102/final');
+  assert.ok(api.obter('LJ-0102').finalizadoEm);
+});
+
+test('garantia "Outros" pede o texto e aparece no cadastro de locação', t => {
+  const { api, D, V } = modulo(t);
+  const d = { finalidade: D.FIN.AMBOS, garantias: ['Fiadores', 'Outros'] };
+  assert.deepEqual(Object.keys(V.etapa('financeiro', d)), ['garantias_outros']);
+  semErros(V.etapa('financeiro', { ...d, finalidade: D.FIN.VENDA }));
+  const loja = api.acoes.salvar('LJ-0095', 'financeiro', { ...d, garantias_outros: 'Título de capitalização' }).loja;
+  assert.equal(api.espelhoLocacao(loja).find(c => /Garantia/.test(c.rotulo)).valor, 'Fiadores, Título de capitalização');
+});
+
+test('dívida sem situação, planilha sem contagem e sem o botão de rever a locação', t => {
+  const { api, abrir } = modulo(t);
+  api.acoes.salvar('LJ-0102', 'dividas', { existe: 'Sim', n: 1, tipos: ['Outra'], d1_tipo: 'Outra', d1_valor: 'R$ 10,00' });
+  const html = abrir('imovel/LJ-0102/dividas');
+  assert.doesNotMatch(html, /70\. Situação|d1_situacao/);
+  assert.match(html, /grid-column: span 3"><div class="rot">68\. Detalhes/);
+  assert.match(abrir('imovel/LJ-0102/fotos'), /ANEXAR PLANILHA<\/button>/);
+  for (const tela of ['anuncios', 'certidoes', 'final']) assert.doesNotMatch(abrir('imovel/LJ-0095/' + tela), /REVER CADASTRO DE LOCAÇÃO/, tela);
+});
+
+test('grade da ADM: "Venda exclusiva" abre o módulo Contratos Digitáveis; para o corretor continua a COD 6', t => {
+  const { abrir, w } = modulo(t);
+  const doc = w.document;
+  const abertos = [];
+  w.open = url => abertos.push(url);
+  const bt = () => doc.querySelector('.g-acoes [data-v="exclusiva"]');
+  abrir('adm/1');
+  assert.match(bt().textContent, /Venda exclusiva/);
+  bt().click();
+  assert.deepEqual(abertos, [w.LS.raiz + 'app/adm/contratos/index.html']);
+  assert.ok(fs.existsSync(path.resolve(__dirname, '../app/adm/contratos/index.html')));
+  assert.match(doc.querySelector('.g-acoes [data-v="credito"]').textContent, /Análise de crédito/);
+  assert.ok(doc.querySelector('tbody .lj-tipo'));
+  abrir('');
+  bt().click();
+  assert.equal(doc.querySelector('#modal .lsm-cod b').textContent, '0006');
+  assert.equal(abertos.length, 1);
+});
+
+test('Voltar: as telas internas voltam para a lista de onde o imóvel foi aberto', t => {
+  const topoDe = w => {
+    const a = w.document.querySelector('.topo-voltar');
+    return a && [a.getAttribute('href'), a.textContent.replace(/^\W+/, '').trim()];
+  };
+  // vendedor e proprietário abrem pelo link do zap, sem conta: funciona e não mostra saída para as telas internas
+  for (const rota of ['confirmacao/seed-c-0098', 'vendedor/seed-link-0103']) {
+    const { w } = modulo(t, rota, '');
+    assert.equal(topoDe(w), null, rota);
+    assert.doesNotMatch(w.document.getElementById('app').textContent, /Entre para captar|não encontrad/i, rota);
+  }
+
+  for (const [conta, lista, hash, rotulo] of [['CRT-0001', '', '#/', 'Minhas captações'], ['ADM', 'adm/5', '#/adm/5', 'ADM · Locação'], ['ADM', '', '#/adm/1', 'ADM · Captações']]) {
+    const { abrir, w } = modulo(t, '', conta);
+    const voltar = (tela, act) => {
+      abrir(lista);
+      abrir(tela);
+      w.document.querySelector('main [data-act="' + act + '"]').click();
+      return w.location.hash;
+    };
+    for (const tela of ['imovel/LJ-0101/inicial', 'imovel/LJ-0101/financeiro', 'imovel/LJ-0101/final', 'imovel/NADA', 'confirmacao/nao-existe', 'vendedor/nao-existe']) {
+      abrir(lista);
+      abrir(tela);
+      assert.deepEqual(topoDe(w), [hash, rotulo], conta + ' ' + lista + ' > ' + tela);
+    }
+    for (const [tela, act] of [['imovel/LJ-0101/inicial', 'voltar-etapa'], ['imovel/LJ-0101/final', 'lj-voltar'], ['imovel/NADA', 'lj-voltar']]) {
+      assert.equal(voltar(tela, act), hash, conta + ' ' + lista + ' > ' + tela);
+    }
+    assert.equal(voltar('imovel/LJ-0101/proprietarios', 'voltar-etapa'), '#/imovel/LJ-0101/inicial', 'entre cadastros, volta um passo');
+    if (conta === 'ADM') {
+      assert.equal(voltar('imovel/LJ-0095/locacao', 'lj-voltar'), hash);
+      assert.equal(voltar('adm/mensagens', 'lj-voltar'), hash);
+    }
+  }
+  // a lista lembrada era da ADM: ao trocar para a corretora, o Voltar vai para as captações dela
+  const { abrir, w } = modulo(t, '', 'ADM');
+  abrir('adm/8');
+  entrarNaCaptacao(w, 'CRT-0001');
+  abrir('imovel/LJ-0101/final');
+  assert.deepEqual(topoDe(w), ['#/', 'Minhas captações']);
+});
+
+// ---------- contas do "Quem sou eu" (21/12/2026) ----------
+const codigosDe = tabela => [...(tabela?.querySelectorAll('tbody tr td:first-child') || [])].map(td => td.textContent);
+const gradeDe = (w, id) => w.document.querySelector('table[data-lj-grade="' + id + '"]');
+const textoDe = w => w.document.getElementById('app').textContent;
+
+test('contas: cada um vê as próprias captações, o líder também as da equipe e a ADM, todas', t => {
+  for (const [conta, minhas, equipe] of [['CRT-0001', ['LJ-0103', 'LJ-0102', 'LJ-0101'], null], ['CRT-0002', ['LJ-0098'], null],
+    ['LID-0001', null, ['LJ-0103', 'LJ-0102', 'LJ-0101', 'LJ-0098']], ['LID-0002', ['LJ-0095'], null]]) {
+    const { w } = modulo(t, '', conta);
+    if (minhas) assert.deepEqual(codigosDe(gradeDe(w, 'minhas')), minhas, conta);
+    if (equipe) assert.deepEqual(codigosDe(gradeDe(w, 'equipe')), equipe, conta);
+    assert.equal(!!gradeDe(w, 'equipe') || /Captações da minha equipe/.test(textoDe(w)), conta.startsWith('LID'), conta);
+    assert.match(w.document.querySelector('.um-nome').textContent, new RegExp(PESSOAS[conta][0] + '.*' + conta));
+  }
+  const { w } = modulo(t, '', 'ADM');
+  assert.equal(codigosDe(gradeDe(w, 'g1')).length, 5, 'a ADM cai direto na grade de todas');
+  const lider = [...gradeDe(w, 'g1').querySelectorAll('tbody tr')].map(tr => tr.children[8].textContent);
+  assert.deepEqual([...new Set(lider)].sort(), ['Marcelo Tavares Lima', 'Renata Lopes Andrade'], 'o líder vem do cadastro do corretor');
+});
+
+test('contas: telas de outra conta mostram o cartão de acesso, sem dados do imóvel', t => {
+  for (const [conta, rota, titulo] of [
+    ['', '', /Entre para captar imóveis/], ['', 'adm/1', /Entre para captar imóveis/], ['', 'imovel/LJ-0101/proprietarios', /Entre para captar/],
+    ['ADV-0105', '', /Captação só para corretores e líderes/], ['ADV-0105', 'adm/1', /Você está como Advogado/],
+    ['CRT-0001', 'adm/1', /Grades só para a ADM/], ['CRT-0001', 'adm/mensagens', /Grades só para a ADM/], ['LID-0001', 'adm/11', /Grades só para a ADM/],
+    ['CRT-0001', 'imovel/LJ-0098/proprietarios', /Captação de outro corretor/], ['LID-0001', 'imovel/LJ-0095/final', /Captação de outro corretor/],
+    ['CRT-0018', 'nova', /ainda não libera a captação/], ['ADM', 'nova', /A ADM acompanha as captações/]
+  ]) {
+    const { w } = modulo(t, rota, conta);
+    const onde = (conta || 'visitante') + ' > ' + rota;
+    assert.match(textoDe(w), titulo, onde);
+    assert.doesNotMatch(textoDe(w), /fictíci/, onde);
+    assert.ok(!w.document.querySelector('.gadv, .card.form'), onde);
+  }
+});
+
+test('contas: líder consulta a equipe sem alterar; corretor não ativo também só consulta', t => {
+  const { abrir, api, w } = modulo(t, '', 'LID-0001');
+  const doc = w.document;
+  assert.deepEqual([...gradeDe(w, 'equipe').querySelector('.g-acoes').children].map(b => b.dataset.act), ['lj-abrir']);
+  const antes = JSON.stringify(api.lista());
+  for (const e of w.LojasDados.etapas) {
+    abrir('imovel/LJ-0102/' + e.slug);
+    assert.ok(!doc.querySelector('[data-act="lj-salvar"], [data-act="lj-editar-etapa"], [data-act="lj-cod5"]'), e.slug);
+    assert.ok(doc.querySelector('fieldset.lj-trava[disabled]'), e.slug);
+    assert.match(textoDe(w), /Só consulta: captação de Mariana Alves Ribeiro/);
+  }
+  doc.querySelector('[data-act="lj-seguir"]').click();
+  assert.equal(w.location.hash, '#/imovel/LJ-0102/final', 'no último cadastro vai para a tela final, sem enviar');
+  assert.equal(JSON.stringify(api.lista()), antes);
+  assert.equal(w.LS.app.podePreencher(), false);
+
+  const inativa = modulo(t, '', 'CRT-0018');
+  assert.match(textoDe(inativa.w), /ainda não está ativo na rede/);
+  assert.equal(inativa.api.podeEditar(inativa.w.LS.captacao.conta(), { captadorId: 'CRT-0018' }), false);
+});
+
+test('contas: a captação nova sai no nome de quem está logado e as mensagens são só dele', t => {
+  const { abrir, api, w } = modulo(t, 'nova', 'LID-0001');
+  w.document.querySelector('#app [data-act="lj-carta-pagina"][data-i="0"]').click();
+  const nova = api.lista()[0];
+  assert.deepEqual([nova.captadorId, nova.captador], ['LID-0001', 'Marcelo Tavares Lima']);
+  abrir('');
+  assert.deepEqual(codigosDe(gradeDe(w, 'minhas')), [nova.id]);
+  api.acoes.avisarPrazo('LJ-0098');
+  for (const [conta, vezes] of [['LID-0001', 0], ['CRT-0001', 0], ['CRT-0002', 1]]) {
+    entrarNaCaptacao(w, conta);
+    abrir('mensagens');
+    assert.equal((textoDe(w).match(/imóvel LJ-0098/g) || []).length > 0, vezes > 0, conta);
+  }
+});
+
+test('contas: captações guardadas antes, só com o nome antigo, passam para as contas demo', t => {
+  const { api, w } = modulo(t);
+  const antigas = api.lista().map(({ captadorId, ...l }) => {
+    const nome = ['LJ-0095', 'LJ-0098'].includes(l.id) ? 'Renata Silva' : 'Carlos Mendes';
+    return { ...l, captador: nome, historico: [{ em: l.criadoEm, por: nome, texto: 'Captação criada' }] };
+  });
+  w.localStorage.setItem('ls-lojas-v1:cadastros', JSON.stringify(antigas));
+  w.eval(fs.readFileSync(path.resolve(__dirname, '../lib/api/lojas.js'), 'utf8'));
+  const donos = Object.fromEntries(w.ApiLojas.lista().map(l => [l.id, l.captadorId + ' ' + l.captador + ' ' + l.historico[0].por]));
+  assert.equal(donos['LJ-0101'], 'CRT-0001 Mariana Alves Ribeiro Mariana Alves Ribeiro');
+  assert.equal(donos['LJ-0098'], 'CRT-0002 Rafael Martins Vieira Rafael Martins Vieira');
+  assert.equal(donos['LJ-0095'], 'LID-0002 Renata Lopes Andrade Renata Lopes Andrade');
+});
+
+test('contas: os captadores de exemplo existem na semente de Corretores e Líderes e podem captar', t => {
+  const html = fs.readFileSync(path.resolve(__dirname, '../dashboard-adm/index.html'), 'utf8');
+  const dom = new JSDOM(html, { url: 'http://localhost/dashboard-adm/index.html', runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
+  t.after(() => dom.window.close());
+  for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) {
+    dom.window.eval(fs.readFileSync(path.resolve(__dirname, '../dashboard-adm', src), 'utf8'));
+  }
+  const { D } = modulo(t);
+  for (const c of Object.values(D.CAPTADORES)) {
+    const r = dom.window[c.id.startsWith('CRT') ? 'ApiCorretores' : 'ApiLideres'].obter(c.id);
+    assert.equal(r?.d.nome_completo, c.nome, c.id);
+    assert.ok(['ativo', 'verificado'].includes(r.status), c.id);
+    if (c.id.startsWith('CRT')) assert.equal(r.lider_id, c.lider, c.id);
+  }
+});
+
+test('Captar Imóvel: corretor ativo e líder escolhem o tipo na própria página; os outros veem o cartão de acesso', t => {
+  const rel = 'app/captar-imovel/index.html';
+  const arquivo = path.resolve(__dirname, '..', rel);
+  const html = fs.readFileSync(arquivo, 'utf8');
+  for (const [conta, texto] of [['CRT-0001', null], ['LID-0002', null], ['', /Entre para captar imóveis/], ['ADM', /A ADM acompanha/],
+    ['CRT-0018', /ainda não libera a captação/], ['ADV-0105', /Captação só para corretores e líderes/]]) {
+    const dom = new JSDOM(html, { url: 'http://localhost/' + rel, runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
+    t.after(() => dom.window.close());
+    entrarNaCaptacao(dom.window, conta);
+    for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) {
+      dom.window.eval(fs.readFileSync(path.resolve(path.dirname(arquivo), src), 'utf8'));
+    }
+    const doc = dom.window.document;
+    assert.equal(doc.documentElement.dataset.areaDestino, undefined, 'não manda quem tem conta para a Área de trabalho');
+    assert.equal(!!doc.querySelector('.captar-tipo'), !texto, conta);
+    if (texto) assert.match(doc.querySelector('main').textContent, texto, conta);
+  }
 });

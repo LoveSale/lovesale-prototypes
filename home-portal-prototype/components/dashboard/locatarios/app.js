@@ -418,9 +418,12 @@
     do {
       ex.cpf = LS.cpfTeste(478639000 + n++);
     } while (API.usado(LS.dig(ex.cpf), meu()?.id));
-    for (const f of V.campos(R.etapa))
-      if (LS.vazio(R.d[f.id]) && C.visivel(f, R.d) && !C.travado(f, R.d) && ex[f.id] !== undefined)
-        R.d[f.id] = ex[f.id];
+    for (const f of V.campos(R.etapa)) {
+      if (!C.precisaPreencher(f, R.d) || !C.visivel(f, R.d) || C.travado(f, R.d) || f.tipo === 'info') continue;
+      if (f.id === 'nome_completo' || f.id === 'nome') R.d[f.id] = C.completarNome(R.d[f.id], ex[f.id]);
+      else if (ex[f.id] !== undefined) R.d[f.id] = ex[f.id];
+      else if (f.req !== false) R.d[f.id] = C.valorPadrao(f, R.d);
+    }
     sinc();
     R.erros = {};
     salvar();

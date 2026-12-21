@@ -980,14 +980,16 @@
     while (API.usado('creci', LS.dig(ex.creci_fisico) + '/SP', meu()?.id));
     const lista = LS.rota() === 'resumo' ? [D.aceite] : LS.rota() === 'reavaliacao' ? [4, 6, 7].flatMap(i => V.campos(i)) : V.campos(R.etapa);
     for (const f of lista) {
-      const vazio = LS.vazio(alvo.d[f.id]) || (typeof alvo.d[f.id] === 'object' && !Array.isArray(alvo.d[f.id]) && !Object.keys(alvo.d[f.id]).length);
-      if (!vazio || C.travado(f, alvo.d) || !C.visivel(f, alvo.d) || f.req === false) continue;
+      const vazio = C.precisaPreencher(f, alvo.d) || (typeof alvo.d[f.id] === 'object' && !Array.isArray(alvo.d[f.id]) && !Object.keys(alvo.d[f.id]).length);
+      if (!vazio || C.travado(f, alvo.d) || !C.visivel(f, alvo.d) || f.req === false || f.tipo === 'info') continue;
       if (f.tipo === 'upload') {
         alvo.d[f.id] = ex[f.id] || 'creci_pj_exemplo.pdf';
         (alvo.d.anexos ||= {})[f.id] = 'exemplo';
         continue;
       }
-      if (ex[f.id] !== undefined && ex[f.id] !== '') alvo.d[f.id] = JSON.parse(JSON.stringify(ex[f.id]));
+      if (f.id === 'nome_completo' || f.id === 'favorecido') alvo.d[f.id] = C.completarNome(alvo.d[f.id], ex[f.id]);
+      else if (ex[f.id] !== undefined && ex[f.id] !== '') alvo.d[f.id] = JSON.parse(JSON.stringify(ex[f.id]));
+      else alvo.d[f.id] = C.valorPadrao(f, alvo.d);
     }
     if (alvo === R) sinc(R.d);
     alvo.erros = {};

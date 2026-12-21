@@ -15,6 +15,24 @@
   // ---------- relógio da prévia ----------
   const base = LS.criarApi({ ns: 'ls-lojas-v1', prefixo: 'LJ', semente: () => semente(agora()) });
   const st = base.st;
+  // Captações guardadas antes das contas demo (21/12/2026) só tinham o nome do captador: passam para a conta equivalente.
+  (function ligarCaptadores() {
+    const antigas = st.ler('cadastros', null);
+    if (!antigas?.some(l => !l.captadorId)) return;
+    antigas.filter(l => !l.captadorId).forEach(l => {
+      const antes = l.captador;
+      const c = D.CAPTADORES[antes !== 'Renata Silva' ? 'CRT-0001' : l.id === 'LJ-0095' ? 'LID-0002' : 'CRT-0002'];
+      const trocar = (lista, campo) => (lista || []).forEach(x => {
+        if (x[campo] === antes) x[campo] = c.nome;
+      });
+      l.captadorId = c.id;
+      l.captador = c.nome;
+      trocar(l.historico, 'por');
+      trocar(l.aceites, 'aceitoPor');
+      trocar(l.pedidos, 'pedidoPor');
+    });
+    base.gravarLista(antigas);
+  })();
   const deslocamento = () => +st.ler('relogio', 0) || 0;
   const agora = () => Date.now() + deslocamento();
   const iso = (ms = agora()) => new Date(ms).toISOString();
@@ -47,10 +65,31 @@
   const dividas = d8 =>
     Array.from({ length: +d8.n || 0 }, (_, k) => {
       const p = 'd' + (k + 1) + '_';
-      return { tipo: d8[p + 'tipo'] || '', credor: d8[p + 'credor'] || '', valor: d8[p + 'valor'] || '', situacao: d8[p + 'situacao'] || '' };
+      return { tipo: d8[p + 'tipo'] || '', credor: d8[p + 'credor'] || '', valor: d8[p + 'valor'] || '' };
     });
   const exigeConjuge = civil => D.CASADOS.includes(civil);
   const viaLink = loja => loja.dados.proprietarios.por_link === D.POR_LINK.SIM;
+
+  // ---------- quem vê e quem mexe (conta: LS.captacao.conta()) ----------
+  // O líder vem do cadastro do corretor: se a ADM trocar o corretor de equipe, as captações vão junto.
+  const cadastroDe = id => {
+    const ns = { CRT: 'ls-corretores-v1', LID: 'ls-lideres-v1' }[String(id).split('-')[0]];
+    return ns ? LS.store(ns).ler('cadastros', []).find(r => r.id === id) : null;
+  };
+  const liderId = loja => {
+    if (String(loja.captadorId).startsWith('LID-')) return loja.captadorId;
+    const r = cadastroDe(loja.captadorId);
+    return r ? r.lider_id || '' : D.CAPTADORES[loja.captadorId]?.lider || '';
+  };
+  function nomeLider(loja) {
+    const lider = liderId(loja);
+    if (lider === 'REDE') return 'Rede Love Sale';
+    return cadastroDe(lider)?.d?.nome_completo || D.CAPTADORES[lider]?.nome || '—';
+  }
+  const ehDele = (conta, loja) => !!conta?.id && loja.captadorId === conta.id;
+  const daEquipe = (conta, loja) => conta?.tipo === 'lider' && !!conta.id && !ehDele(conta, loja) && liderId(loja) === conta.id;
+  const podeVer = (conta, loja) => !!conta?.adm || ehDele(conta, loja) || daEquipe(conta, loja);
+  const podeEditar = (conta, loja) => !!conta?.adm || (!!conta?.captar && ehDele(conta, loja));
 
   // ---------- leitura das regras ----------
   const salva = (loja, slug) => loja.etapasSalvas.includes(slug);
@@ -158,12 +197,12 @@
       campo('19. Área construída térreo', m2(e3.area_priv), 'especificacoes'),
       campo('21. Frente / testada', e3.frente ? D.metros(e3.frente) : '', 'especificacoes'),
       campo('25. Banheiros', e3.banheiros, 'especificacoes'),
-      campo('26. Vagas de garagem', e3.vagas, 'especificacoes')
+      campo('26. Vagas de garagem', [e3.vagas, D.temVaga(e3) && e3.tipo_garagem].filter(Boolean).join(' · '), 'especificacoes')
     ];
     if (inicial.tipo_loja === D.SHOPPING) campos.push(campo('42. Condomínio mensal', centavos(e3.condominio) ? e3.condominio : '', 'especificacoes'));
     campos.push(
       campo('63. Aluguel pedido / mês', centavos(e6.aluguel) ? e6.aluguel : '', 'financeiro'),
-      campo('64. Garantia aceita', (e6.garantias || []).join(', '), 'financeiro'),
+      campo('64. Garantia aceita', (e6.garantias || []).map(g => (g === D.OUTROS && e6.garantias_outros ? e6.garantias_outros : g)).join(', '), 'financeiro'),
       campo('Fachada (foto)', (fotos.fotos || []).some(x => x.cat === 'FACHADA') ? 'Anexada' : '', 'fotos'),
       { rotulo: 'Comissão de locação', valor: 'A definir pelo gestor', faltando: true, slug: '' }
     );
@@ -197,7 +236,7 @@
   }
   function novaLoja(codigo, captador, criadoEm) {
     return {
-      id: codigo, captador, criadoEm, atualizadoEm: criadoEm, dados: dadosVazios(), etapasSalvas: [], prazoInicio: null,
+      id: codigo, captador: captador.nome, captadorId: captador.id, criadoEm, atualizadoEm: criadoEm, dados: dadosVazios(), etapasSalvas: [], prazoInicio: null,
       exclusividade: null, exclusividadeTravada: false, liberadaEm: null, finalizadoEm: null, linkVendedor: null,
       confirmacoes: [], pedidos: [], aceites: [], notificacoes: [], historico: []
     };
@@ -219,10 +258,11 @@
   }
 
   const acoes = {
-    criar(captador = D.CORRETOR) {
+    // captador: { id, nome } da conta que está captando.
+    criar(captador = D.CAPTADORES['CRT-0001']) {
       const codigo = base.proximoCodigo();
       const loja = novaLoja(codigo, captador, iso());
-      hist(loja, captador, 'Captação criada');
+      hist(loja, captador.nome, 'Captação criada');
       return base.gravarLista([loja, ...base.lista()]) ? loja : null;
     },
     // Rascunho: guarda o que já foi digitado sem marcar o cadastro como salvo (sair no meio não perde nada).
@@ -374,13 +414,13 @@
     return aluguel ? moeda(aluguel) + ' / mês' : '—';
   };
   const grades = {
-    captacoes: (captador = null, ms = agora()) =>
+    captacoes: (filtro = () => true, ms = agora()) =>
       lista()
-        .filter(l => !captador || l.captador === captador)
+        .filter(filtro)
         .map(l => ({
           codigo: l.id, tipo: tipoCurto(l), cidade: l.dados.inicial.cidade_uf || '—', bairro: l.dados.inicial.bairro || '—',
           endereco: ruaNumero(l.dados.inicial) || '—', proprietario: nomeVendedor(l) || '—', status: situacaoRede(l, ms).txt, pct: percentual(l),
-          lider: D.LIDERES[l.captador] || '—', captador: l.captador, travada: l.exclusividadeTravada, querComprar: querComprar(l), enviado: !!l.finalizadoEm
+          lider: nomeLider(l), captador: l.captador, captadorId: l.captadorId, travada: l.exclusividadeTravada, querComprar: querComprar(l), enviado: !!l.finalizadoEm
         }))
         .sort((a, b) => b.codigo.localeCompare(a.codigo)),
     prazo: (ms = agora()) =>
@@ -418,14 +458,14 @@
     documentos: () =>
       lista().filter(l => salva(l, 'proprietarios')).flatMap(l => {
         const { anexos } = l.dados.anexos;
-        const { pessoais, imovel, lotes } = l.dados.certidoes;
+        const { pessoais, imovel } = l.dados.certidoes;
         const linhas = [...D.DOCUMENTOS_PROPRIETARIO, ...D.DOCUMENTOS_IMOVEL].map(([k, txt]) => ({
           codigo: l.id, documento: txt, pessoa: '—', ok: !!anexos[k], slug: 'anexos'
         }));
         pessoasCertidoes(l.dados.proprietarios).forEach(p => D.CERTIDOES_PESSOAIS.forEach(([k, txt]) =>
-          linhas.push({ codigo: l.id, documento: txt, pessoa: p.nome, ok: !!pessoais[p.id + ':' + k] || !!lotes?.pessoais?.length, slug: 'certidoes' })));
+          linhas.push({ codigo: l.id, documento: txt, pessoa: p.nome, ok: !!pessoais[p.id + ':' + k], slug: 'certidoes' })));
         D.CERTIDOES_IMOVEL.forEach(([k, txt]) => linhas.push({
-          codigo: l.id, documento: txt, pessoa: '—', ok: !!imovel[k] || !!lotes?.imovel?.length, slug: 'certidoes'
+          codigo: l.id, documento: txt, pessoa: '—', ok: !!imovel[k], slug: 'certidoes'
         }));
         return linhas;
       }),
@@ -472,7 +512,7 @@
       respondidaEm: resposta ? h(respondidaHa) : null
     });
 
-    const a = loja('LJ-0101', D.CORRETOR, 200);
+    const a = loja('LJ-0101', D.CAPTADORES['CRT-0001'], 200);
     a.dados.inicial = { tipo_loja: D.RUA, cep: '11060-000', numero: '210', rua: 'Av. Ana Costa', bairro: 'Gonzaga', cidade_uf: 'Santos / SP' };
     a.dados.proprietarios = { ...donos('João Pereira (fictício)', 101), destino: [D.COMPRA_OUTRO] };
     a.dados.especificacoes = {
@@ -495,7 +535,7 @@
     }));
     a.aceites = [1, 2, 4].map(termo => ({ termo, versao: 'v1', aceitoEm: h(188), aceitoPor: D.CORRETOR }));
 
-    const b = loja('LJ-0102', D.CORRETOR, 32);
+    const b = loja('LJ-0102', D.CAPTADORES['CRT-0001'], 32);
     b.dados.inicial = {
       tipo_loja: D.SHOPPING, cep: '11045-907', numero: '214', rua: 'Av. Afonso Pena (Praiamar Shopping)', bairro: 'Aparecida', cidade_uf: 'Santos / SP'
     };
@@ -512,7 +552,7 @@
     b.exclusividadeTravada = true;
     b.confirmacoes = [conf('seed-c-0102', 'Ana Lima (fictícia)', 31, 'NAO_PROPRIETARIO', 30)];
 
-    const c = loja('LJ-0098', 'Renata Silva', 90);
+    const c = loja('LJ-0098', D.CAPTADORES['CRT-0002'], 90);
     c.dados.inicial = { tipo_loja: D.RUA, cep: '11010-001', numero: '45', rua: 'Rua XV de Novembro', bairro: 'Centro', cidade_uf: 'Santos / SP' };
     c.dados.proprietarios = donos('Paulo Souza (fictício)', 103);
     c.dados.especificacoes = { area_priv: '60 m²', frente: '4 metros', situacao: 'Alugada', aluguel_atual: 'R$ 5.000,00' };
@@ -520,7 +560,7 @@
     c.prazoInicio = h(80);
     c.confirmacoes = [conf('seed-c-0098', 'Paulo Souza (fictício)', 85, null)];
 
-    const d = loja('LJ-0095', 'Renata Silva', 400);
+    const d = loja('LJ-0095', D.CAPTADORES['LID-0002'], 400);
     d.dados.inicial = {
       tipo_loja: D.SHOPPING, cep: '11045-907', numero: '118', rua: 'Av. Afonso Pena (Praiamar Shopping)', bairro: 'Aparecida', cidade_uf: 'Santos / SP'
     };
@@ -540,7 +580,7 @@
     d.exclusividade = { tipo: 'REDE', dias: 0, confirmadoEm: h(390) };
     d.finalizadoEm = h(380);
 
-    const e = loja('LJ-0103', D.CORRETOR, 6);
+    const e = loja('LJ-0103', D.CAPTADORES['CRT-0001'], 6);
     e.dados.inicial = { tipo_loja: D.RUA, cep: '11055-000', numero: '1500', rua: 'Av. Conselheiro Nébias', bairro: 'Boqueirão', cidade_uf: 'Santos / SP' };
     e.dados.proprietarios = { n: 0, destino: [], por_link: D.POR_LINK.SIM };
     e.etapasSalvas = ['inicial'];
@@ -558,7 +598,7 @@
   window.ApiLojas = Object.freeze({
     st, lista, obter: base.obter, mensagens: base.mensagens, marcarLidas: base.marcarLidas,
     agora, iso, quando, deslocamento, centavos, moeda, dadosVazios, vazioEtapa, proprietarios, dividas, exigeConjuge, viaLink,
-    salva, preenchida, nomeVendedor, querComprar,
+    salva, preenchida, nomeVendedor, querComprar, ehDele, daEquipe, podeVer, podeEditar,
     pendenciasObrigatorias, obrigatoriasCompletas, podeDefinirExclusividade, completo, percentual, acessivel, horasRestantes,
     situacaoPrazo, ROTULO_PRAZO, precisaAvisoPrazo, situacaoRede, finalidade, espelhoLocacaoAtivo, rotuloFinalidade, tipoCurto, enderecoCompleto,
     duplicada, totalDividas, dividasPassamEntrada, pessoasCertidoes, linkExpirado, precisaReenvio, termoAceito, contato,

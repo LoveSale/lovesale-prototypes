@@ -686,13 +686,15 @@
       '</div></div>'
     );
   };
-  UI.itemNotificacoes = (num, rota) => ({
+  // destino: rota da tela de mensagens da role. Com Todas as Mensagens liberada, passe 'todas-mensagens'
+  // (pedido do Roberto, 21/12/2026: o item leva para Todas as Mensagens, não para o antigo Minhas mensagens).
+  UI.itemNotificacoes = (num, rota, destino = 'mensagens') => ({
     act: 'ir',
-    extra: 'data-v="mensagens"',
+    extra: 'data-v="' + destino + '"',
     icone: 'balao',
     rotulo: 'Mensagens / Notificações',
     num,
-    on: rota === 'mensagens'
+    on: rota === destino
   });
   UI.menuAcompanhamento = ({ nome, papel, naoLidas, rota, acompanhamento = 'acompanhar', area = false }) =>
     UI.menuConta({
@@ -883,10 +885,12 @@
     const modulo = codigo => LS.modulos.lista.find(m => m.codigo === codigo);
     // ?novo=1: o cadastro abre do começo (LS.iniciarEntrada). O clique encerra a conta aberta neste navegador (ver abaixo).
     const link = (rotulo, caminho) => '<a class="btn contorno" data-cadastro-novo href="' + esc(LS.raiz + caminho + '?novo=1') + '">' + esc(rotulo) + '</a>';
-    // Comprador e locatário ainda não têm tela: os botões ficam na lista, sem destino.
+    // "Quero alugar imóvel" ainda não tem tela: o botão fica na lista, sem destino.
     const semDestino = rotulo => '<button class="btn contorno" type="button">' + esc(rotulo) + '</button>';
+    // Compradores (job v11, 20/12/2026): fora do catálogo; abre o login rápido pelo WhatsApp do cadastro do comprador.
+    const comprador = '<a class="btn contorno" href="' + esc(LS.raiz + 'app/dashboard/compradores/index.html#/') + '">Quero comprar imóvel</a>';
     const itens = [
-      semDestino('Quero comprar imóvel'),
+      comprador,
       semDestino('Quero alugar imóvel'),
       link('Sou corretor', modulo('corretores').caminho),
       link('Sou corretor líder de vendas', modulo('lideres').caminho)
@@ -1041,38 +1045,89 @@
       .join('') +
     '</div></section>';
 
-  // Guia compartilhado do resumo: apenas navega até a ação final, nunca envia sozinho.
+  // Guia compartilhado do resumo: fica no lado esquerdo da tela, lista apenas pendências reais
+  // (campos obrigatórios faltando) e, quando completo, permanece visível apontando para o envio.
+  const pendenciasResumo = () => {
+    const itens = [];
+    document.querySelectorAll('.rs-bloco').forEach(bloco => {
+      const titulo = bloco.querySelector('h3')?.textContent?.trim() || 'Etapa';
+      const incompleto = bloco.classList.contains('falta') || Boolean(bloco.querySelector('.fc-tag.erro'));
+      const faltando = [...bloco.querySelectorAll('.rs-l')]
+        .filter(el => Boolean(el.querySelector('.fc-vazio')))
+        .map(el => el.querySelector('small')?.textContent?.trim())
+        .filter(Boolean);
+      if (faltando.length) {
+        faltando.forEach(campo => itens.push({ titulo, campo, el: bloco }));
+      } else if (incompleto) {
+        itens.push({ titulo, campo: 'Etapa incompleta', el: bloco });
+      }
+    });
+    return itens;
+  };
   UI.guiaResumo = ({ titulo = 'Falta só concluir seu cadastro!', botao = 'ENVIAR CADASTRO' } = {}) =>
     '<button type="button" class="rs-guia-fim" data-act="rs-guia-fim" aria-label="Ir para o botão ' +
     esc(botao) +
     '"><span class="rs-guia-coracao" aria-hidden="true"><img src="' +
     LS.asset('coracao-3d-clean-fofo.gif') +
-    '" alt=""><span class="rs-guia-coracao-estatico">♥</span></span><span><b>' +
+    '" alt=""><span class="rs-guia-coracao-estatico">♥</span></span><span class="rs-guia-txt"><span class="rs-guia-tit">' +
     esc(titulo) +
-    '</b><small>Desça até o botão ' +
+    '</span><small class="rs-guia-sub">Desça até o botão ' +
     esc(botao) +
-    '</small></span><span class="rs-guia-seta" aria-hidden="true">↓</span></button>';
+    '</small><span class="rs-guia-lista" hidden></span></span><span class="rs-guia-seta" aria-hidden="true">↓</span></button>';
   // Guia scroll: nome oficial do balão com o coração 3D (11/12/2026). UI.guiaResumo continua valendo.
   UI.guiaScroll = UI.guiaResumo;
   let observadorGuia = null;
+  let alvoGuia = null;
+  const atualizarGuiaResumo = () => {
+    const guia = document.querySelector('.rs-guia-fim'),
+      bt = document.querySelector('.rs-enviar');
+    if (!guia || !bt) return;
+    const itens = pendenciasResumo();
+    const lista = guia.querySelector('.rs-guia-lista');
+    const sub = guia.querySelector('.rs-guia-sub');
+    const tit = guia.querySelector('.rs-guia-tit');
+    const seta = guia.querySelector('.rs-guia-seta');
+    const r = bt.getBoundingClientRect();
+    const vendoEnviar = r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+    guia.hidden = false;
+    if (itens.length) {
+      alvoGuia = itens[0].el;
+      guia.classList.remove('rs-guia-pronto');
+      if (tit) tit.textContent = itens.length === 1 ? 'Falta 1 item para concluir!' : 'Faltam ' + itens.length + ' itens para concluir!';
+      if (sub) sub.textContent = 'Clique para ir ao primeiro campo pendente:';
+      if (lista) {
+        const visiveis = itens.slice(0, 4).map(it => '<span class="rs-guia-item"><span class="rs-guia-etapa">' + esc(it.titulo) + ':</span> ' + esc(it.campo) + '</span>').join('');
+        const resto = itens.length > 4 ? '<span class="rs-guia-item rs-guia-mais">+ ' + (itens.length - 4) + ' pendência(s)</span>' : '';
+        lista.innerHTML = visiveis + resto;
+        lista.hidden = false;
+      }
+      if (seta) seta.textContent = '↑';
+    } else {
+      alvoGuia = bt;
+      guia.classList.add('rs-guia-pronto');
+      if (tit) tit.textContent = vendoEnviar ? 'Tudo pronto para enviar!' : 'Falta só concluir seu cadastro!';
+      if (sub) sub.textContent = vendoEnviar ? 'Clique no botão ENVIAR CADASTRO ao lado' : 'Desça até o botão ENVIAR CADASTRO';
+      if (lista) {
+        lista.innerHTML = '';
+        lista.hidden = true;
+      }
+      if (seta) seta.textContent = vendoEnviar ? '→' : '↓';
+    }
+  };
   window.addEventListener('ls:render', () => {
     observadorGuia?.disconnect();
     const guia = document.querySelector('.rs-guia-fim'),
       bt = document.querySelector('.rs-enviar');
     if (!guia || !bt) return;
-    const r = bt.getBoundingClientRect();
-    guia.hidden = r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+    atualizarGuiaResumo();
     if (!window.IntersectionObserver) return;
-    observadorGuia = new IntersectionObserver(
-      es =>
-        es.forEach(e => {
-          guia.hidden = e.isIntersecting && e.intersectionRatio >= 0.85;
-        }),
-      { threshold: [0, 0.85, 1] }
-    );
+    observadorGuia = new IntersectionObserver(() => atualizarGuiaResumo(), { threshold: [0, 0.85, 1] });
     observadorGuia.observe(bt);
   });
-  LS.acao('rs-guia-fim', () => document.querySelector('.rs-enviar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  document.addEventListener('change', () => {
+    if (document.querySelector('.rs-guia-fim')) atualizarGuiaResumo();
+  });
+  LS.acao('rs-guia-fim', () => (alvoGuia || document.querySelector('.rs-enviar'))?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
 
   // ---------- Tela de Correção Focada (ajuste pedido ou documento reprovado pela ADM) ----------
   // Só desenha e confere a tela; a regra de reenvio continua em lib/api/<modulo>.js. O módulo registra cf-etapa e cf-reenviar e monta:
@@ -1513,7 +1568,29 @@
       captacao +
       '<section class="area-secao" aria-labelledby="area-rotina"><h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>' +
       '<div class="area-grade rotina">' + cards + UI.rotinaCards() + '</div></section>' +
+      UI.areaCompradores() +
       conteudo + '</main>';
+  };
+  // Compradores (job v11, pedido do Roberto em 20/12/2026): "Convidar comprador" e "Quero lembrar" na área de trabalho de todas as roles;
+  // o grid "Meus compradores" na do corretor e o da equipe na do líder. O convite leva o código de quem convidou (?por=modulo:REG).
+  UI.areaCompradores = () => {
+    const codigo = /[/]dashboard[/]([a-z0-9]+)[/]/.exec(location.pathname)?.[1] || '';
+    const modulo = LS.modulos?.obter(codigo);
+    if (!modulo) return '';
+    const reg = (LS.store(modulo.ns).ler('sessao', {}) || {}).reg || '';
+    const pagina = LS.raiz + 'app/dashboard/compradores/index.html#/';
+    const card = (href, emoji, titulo, sub) =>
+      '<a class="qcard area-card" href="' + esc(href) + '"><span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' +
+      esc(titulo) + '</strong><small>' + esc(sub) + '</small></a>';
+    const por = reg ? '?por=' + encodeURIComponent(codigo + ':' + reg) : '';
+    const cards = [
+      card(pagina + 'link' + por, '🔗', 'Convidar comprador', 'Enviar o link pelo zap'),
+      card(pagina + 'lembrar' + por, '⏰', 'Quero lembrar', 'Data para iniciar com o comprador')
+    ];
+    if (codigo === 'corretores') cards.push(card(pagina + 'meus', '👥', 'Meus compradores', 'Grid do corretor'));
+    if (codigo === 'lideres') cards.push(card(pagina + 'lider', '🧭', 'Compradores da equipe', 'Grid do líder'));
+    return '<section class="area-secao" aria-labelledby="area-compradores"><h2 class="area-secao-titulo" id="area-compradores">Compradores</h2>' +
+      '<div class="area-grade">' + cards.join('') + '</div></section>';
   };
 
   // Quem criou a conta mas ainda não enviou o cadastro (só o Básico feito) também tem Área de trabalho, com Minha rotina e o

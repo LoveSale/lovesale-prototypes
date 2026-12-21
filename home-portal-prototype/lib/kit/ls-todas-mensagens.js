@@ -35,16 +35,18 @@
     return '<span class="selo s-' + s.cor + ' tm-setor">' + esc(s.nome) + '</span>';
   };
   // Botão da coluna da esquerda: ícone, título e explicação curta.
-  UI.tmBotaoLado = ({ ico, titulo, sub = '', act, v = '', on = false, href = '', voltar = false, alternavel = false }) => {
-    const miolo = '<span class="tm-lado-ico" aria-hidden="true">' + ico + '</span><span><b>' + esc(titulo) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>';
-    const cls = 'tm-lado-bt' + (on ? ' on' : '') + (voltar ? ' tm-voltar' : '');
+  // alerta: número de respostas novas; o botão ganha destaque e um contador para ser visto na hora.
+  UI.tmBotaoLado = ({ ico, titulo, sub = '', act, v = '', on = false, href = '', voltar = false, alternavel = false, alerta = 0 }) => {
+    const contador = alerta ? '<span class="tm-lado-num" aria-label="' + alerta + (alerta === 1 ? ' resposta nova' : ' respostas novas') + '">' + alerta + '</span>' : '';
+    const miolo = '<span class="tm-lado-ico" aria-hidden="true">' + ico + '</span><span><b>' + esc(titulo) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + contador;
+    const cls = 'tm-lado-bt' + (on ? ' on' : '') + (voltar ? ' tm-voltar' : '') + (alerta ? ' tm-lado-alerta' : '');
     if (href) return '<a class="' + cls + '" href="' + esc(href) + '" data-balao="' + esc(act) + '">' + miolo + '</a>';
     return '<button type="button" class="' + cls + '" data-act="' + esc(act) + '"' + (v ? ' data-v="' + esc(v) + '"' : '') +
       (alternavel ? ' aria-pressed="' + on + '"' : '') + '>' + miolo + '</button>';
   };
   UI.tmLado = (titulo, botoes) =>
     '<aside class="tm-lado" aria-label="' + esc(titulo || 'Consultas') + '">' + botoes.join('') + '</aside>';
-  // Dropdown de múltipla escolha da coluna lateral (setor, referência): primeira opção marca/desmarca todos.
+  // Dropdown de múltipla escolha da coluna lateral (setor, palavra chave): primeira opção marca/desmarca todos.
   const TODOS = '__todos__';
   UI.tmDropdown = ({ id, rotulo, ico, opcoes, selecionados }) => {
     const titulo = '<span class="tm-lado-ico" aria-hidden="true">' + ico + '</span><span><b>' + esc(rotulo) + '</b></span>';
@@ -69,7 +71,7 @@
   UI.tmReferenciasDropdown = (id, selecionados, referencias) =>
     UI.tmDropdown({
       id,
-      rotulo: 'Consultar por referência',
+      rotulo: 'Consultar por palavra chave',
       ico: '🏷️',
       opcoes: referencias.map(r => ({ v: r.v, rotulo: esc(r.v) + ' <span class="cnt">' + r.n + '</span>' })),
       selecionados
@@ -150,6 +152,13 @@
     return '<div class="tm-emuso" role="status"><span>' + t.map(esc).join(' · ') + '</span><button type="button" class="btn contorno" data-act="tm-limpar">Limpar filtros</button></div>';
   }
 
+  // Botão SUPORTE: com resposta nova da ADM, fica em destaque e mostra quantas chegaram.
+  const botaoSuporte = (papel, reg, rota) => {
+    const novas = window.ApiSuporteArea?.naoLidas?.(papel, reg) || 0;
+    const sub = novas ? (novas === 1 ? '1 pedido respondido' : novas + ' pedidos respondidos') : 'fale com o suporte da rede';
+    return UI.tmBotaoLado({ ico: '🛟', titulo: 'Suporte', sub, act: 'tm-suporte', v: rota, alerta: novas });
+  };
+
   // ---------- tela ----------
   // somenteLeitura: visão da ADM (não marca "Já li" nem aceita). lado: botões próprios no lugar dos do usuário.
   UI.todasMensagens = ({ papel, reg, usuario = '', voltar = { act: 'ir', v: 'area' }, voltarSub = 'para minha área de serviço', suporteRota = 'suporte', somenteLeitura = false, aviso = '' }) => {
@@ -168,7 +177,7 @@
       UI.tmSetoresDropdown('tm-setores', filtro.setor),
       UI.tmReferenciasDropdown('tm-refs', filtro.ref, referencias),
       UI.tmBotaoLado({ ico: '🔝', titulo: 'Últimas 10 no topo', sub: 'traz as 10 mais recentes', act: 'tm-ultimas10', on: filtro.ultimas10 }),
-      somenteLeitura ? '' : UI.tmBotaoLado({ ico: '🛟', titulo: 'Suporte', sub: 'fale com o suporte da rede', act: 'tm-suporte', v: suporteRota }),
+      somenteLeitura ? '' : botaoSuporte(papel, reg, suporteRota),
       UI.tmBotaoLado({ ico: '◀', titulo: 'Voltar', sub: voltarSub, voltar: true, act: voltarAttr.act || 'tm-voltar', v: voltarAttr.v || '', href: voltarAttr.href || '' })
     ]);
     const pills = [
@@ -193,6 +202,16 @@
   };
 
   // ---------- janela de leitura ----------
+  // Termo da mensagem aberta, para a tela cheia do Ver termo.
+  let termoAberto = null;
+  // Cartão do termo na versão oficial vigente e a referência que o aceite precisa confirmar.
+  function cartaoTermo(m) {
+    const oficial = API().termoOficial ? API().termoOficial(m.termo) : { codigo: '', versao: '', rotulo: '', conteudo: '' };
+    const doc = typeof LS.termos?.cartao === 'function'
+      ? LS.termos.cartao({ titulo: m.termo.arquivo, conteudo: oficial.conteudo || API().conteudoTermo(m, ctx.usuario), codigo: oficial.codigo, versao: oficial.versao })
+      : '<b>' + esc(m.termo.arquivo) + '</b>' + UI.formatar(API().conteudoTermo(m, ctx.usuario));
+    return { doc, esperado: { codigo: oficial.codigo, versao: oficial.versao, referencia: oficial.rotulo } };
+  }
   function abrirMensagem(id) {
     const i = navegacao.indexOf(id);
     if (i < 0) return;
@@ -203,27 +222,18 @@
     const para = m.para.reg ? ctx.usuario || m.para.reg : API().PAPEIS[ctx.papel].todos;
     const oficialTermo = m.termo && API().termoOficial ? API().termoOficial(m.termo) : { codigo: '', versao: '', rotulo: '', conteudo: '' };
     const esperadoTermo = m.termo ? { codigo: oficialTermo.codigo, versao: oficialTermo.versao, referencia: oficialTermo.rotulo } : null;
-    const precisaLerNova = !!(m.termo && !m.aceite && m.leituraPendente && (!oficialTermo.rotulo || m.leituraPendente === oficialTermo.rotulo || m.leituraPendente === 'nova'));
+    // Qualquer pendência de leitura vale para a versão vigente (mesmo que outra versão tenha saído no meio).
+    const precisaLerNova = !!(m.termo && !m.aceite && m.leituraPendente);
     const avisoNovaVersao = precisaLerNova
       ? '<div class="tm-aviso-nova-versao" role="alert">Este termo foi atualizado para <b>' + esc(oficialTermo.rotulo || 'uma nova versão') + '</b>. Clique em <b>Ver termo</b> para ler a nova versão antes de aceitar.</div>'
       : '';
-    const docConteudo = m.termo
-      ? typeof LS.termos?.cartao === 'function'
-        ? LS.termos.cartao({
-            titulo: m.termo.arquivo,
-            conteudo: oficialTermo.conteudo || API().conteudoTermo(m, ctx.usuario),
-            codigo: oficialTermo.codigo,
-            versao: oficialTermo.versao
-          })
-        : '<b>' + esc(m.termo.arquivo) + '</b>' + UI.formatar(API().conteudoTermo(m, ctx.usuario))
-      : '';
+    const docConteudo = m.termo ? cartaoTermo(m).doc : '';
     const anexo = m.termo
       ? '<div class="tm-anexo"><span>📄 <b>' + esc(m.termo.arquivo) + '</b>' + (m.termo.prazo && !m.aceite ? '<small>Aceite até ' + esc(m.termo.prazo) + '</small>' : '') + '</span>' +
-        '<span class="tm-anexo-acoes"><button type="button" class="btn contorno" data-act="tm-ler-doc" data-id="' + esc(m.id) + '" data-ref="' + esc(oficialTermo.rotulo || '') + '" aria-expanded="false" aria-controls="tm-doc">👁 Ver termo</button>' +
+        '<span class="tm-anexo-acoes"><button type="button" class="btn contorno" data-act="tm-ler-doc" data-id="' + esc(m.id) + '" data-ref="' + esc(oficialTermo.rotulo || '') + '" aria-haspopup="dialog">👁 Ver termo</button>' +
         (m.aceite
           ? '<span class="selo s-verde">' + (m.termo.tipo === 'contrato' ? 'Assinado' : 'aceito') + ' ✓ · ' + esc(m.aceite.em) + '</span>'
           : '<span class="selo tm-selo-pendente">' + (ro ? 'Aguardando aceite do usuário' : 'Aguardando aceite') + '</span>') + '</span></div>' +
-        '<div class="tm-doc" id="tm-doc" hidden>' + docConteudo + '</div>' +
         (m.aceite ? '<p class="tm-aceite-info">Aceite registrado em ' + esc(m.aceite.em) + ' por ' + esc(m.aceite.por) + '. O aceite não pode ser desfeito.</p>' : '')
       : '';
     const acaoMsg = m.acao?.rotulo
@@ -245,28 +255,38 @@
     };
     const botoes = [{ txt: '◀ Anterior', cls: 'contorno', desligado: i === 0, fn: i > 0 ? ir(i - 1) : null }];
     const pendenteAgora = () => !!API().listar(ctx.papel, ctx.reg).todas.find(x => x.id === m.id)?.leituraPendente;
-    if (m.termo && !m.aceite && !ro) botoes.push({ txt: '✍ Aceitar termo', cls: 'amarelo', desligado: precisaLerNova, fn: () => (pendenteAgora() ? false : confirmarAceite(m, esperadoTermo)) });
+    if (m.termo && !m.aceite && !ro) botoes.push({ txt: '✍ Aceitar termo', cls: 'amarelo', desligado: precisaLerNova, fn: () => {
+      // Saiu versão nova enquanto a janela estava aberta: reabre a mensagem com o aviso, em vez de um clique sem efeito.
+      if (pendenteAgora()) return void setTimeout(() => abrirMensagem(m.id), 0);
+      return confirmarAceite(m, esperadoTermo);
+    } });
     if (!ro) botoes.push({ txt: m.lida ? '✓ Já lida' : '☑ Já li', cls: 'verde', desligado: m.lida, fn: () => jaLi(m) });
     botoes.push({ txt: 'Próxima ▶', cls: 'contorno', desligado: i >= navegacao.length - 1, fn: i < navegacao.length - 1 ? ir(i + 1) : null });
+    termoAberto = m.termo ? { m, doc: docConteudo, esperado: esperadoTermo } : null;
     LS.modal({ titulo: codigo(m) + ' · ' + m.titulo, corpo, botoes, largo: true, classe: 'tm-modal' });
   }
-  // Abre e fecha o texto do termo ou contrato dentro da janela, sem sair da mensagem.
+  // Ver termo (pedido do Roberto, 21/12/2026): o termo abre em tela cheia para ler bem, com o aceite nessa mesma tela
+  // e o botão Voltar, que retorna direto para a mensagem.
   LS.acao('tm-ler-doc', el => {
-    const caixa = el.closest('.mcaixa');
-    const doc = caixa?.querySelector('.tm-doc');
-    if (!doc) return;
-    doc.hidden = !doc.hidden;
-    el.setAttribute('aria-expanded', String(!doc.hidden));
-    el.textContent = doc.hidden ? el.textContent.replace('Ocultar', '👁 Ver') : el.textContent.replace('👁 Ver', 'Ocultar');
-    if (!doc.hidden) {
-      if (el.dataset.id) {
-        API().registrarLeituraTermo?.(ctx.papel, ctx.reg, el.dataset.id, el.dataset.ref || '');
-        caixa.querySelector('.tm-aviso-nova-versao')?.remove();
-        const btnAceite = [...caixa.querySelectorAll('.mpe .btn')].find(b => /Aceitar termo/.test(b.textContent));
-        if (btnAceite) btnAceite.disabled = false;
-      }
-      doc.scrollIntoView({ block: 'nearest' });
-    }
+    const t = termoAberto;
+    if (!t || t.m.id !== el.dataset.id) return;
+    // Sempre a versão vigente no momento do clique (o catálogo pode ter mudado desde que a mensagem abriu).
+    const vigente = cartaoTermo(t.m);
+    t.doc = vigente.doc;
+    t.esperado = vigente.esperado;
+    API().registrarLeituraTermo?.(ctx.papel, ctx.reg, t.m.id, vigente.esperado.referencia || '');
+    const pendente = !t.m.aceite && !ctx.somenteLeitura;
+    const situacao = t.m.aceite
+      ? '<p class="tm-termo-cheio-info"><span class="selo s-verde">' + (t.m.termo.tipo === 'contrato' ? 'Assinado' : 'aceito') + ' ✓ · ' + esc(t.m.aceite.em) + '</span></p>'
+      : pendente
+        ? '<p class="tm-termo-cheio-info">Leu até o fim? Clique em <b>Aceitar termo</b> aqui embaixo. Ficam gravados o dia, a hora e o seu usuário.</p>'
+        : '';
+    const voltar = { txt: '◀ Voltar para a mensagem', cls: 'contorno', fn: () => {
+      setTimeout(() => abrirMensagem(t.m.id), 0);
+    } };
+    const botoes = [voltar];
+    if (pendente) botoes.push({ txt: '✍ Aceitar termo', cls: 'amarelo', fn: () => confirmarAceite(t.m, t.esperado) });
+    LS.modal({ titulo: '📄 ' + t.m.termo.arquivo, corpo: '<div class="tm-doc" id="tm-doc">' + t.doc + '</div>' + situacao, botoes, largo: true, classe: 'tm-termo-cheio' });
   });
   function jaLi(m) {
     const r = API().marcarLida(ctx.papel, ctx.reg, m.id, true);
@@ -317,8 +337,8 @@
   LS.acao('tm-ref', () => {
     const n = contar(todasDoUsuario(), 'ref');
     escolher({
-      titulo: 'Consultar por referência',
-      texto: 'Escolha a referência. O grid mostra só as mensagens dela.',
+      titulo: 'Consultar por palavra chave',
+      texto: 'Escolha a palavra chave. O grid mostra só as mensagens dela.',
       campo: 'ref',
       atual: filtro.ref[0] || '',
       opcoes: Object.keys(n).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(r => ({ v: r, html: esc(r) + ' <span class="cnt">' + n[r] + '</span>' }))

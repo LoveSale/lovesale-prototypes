@@ -11,6 +11,10 @@
   background: var(--ls-amarelo);
   color: var(--ls-azul-escuro);
 }
+.tm-pills .sa-pill-bt.sa-pill-alerta {
+  background: var(--ls-vermelho);
+  color: var(--ls-branco);
+}
 .sa-main {
   display: flex;
   flex-direction: column;
@@ -100,12 +104,68 @@
   font-size: var(--ls-fonte-compacta);
   font-weight: var(--ls-peso-forte);
 }
+/* Meus pedidos (pedido do Roberto, 21/12/2026): colunas com largura própria, sem amontoar.
+   "Resposta nova" fica na coluna Status, embaixo do status; a linha respondida ganha fundo e faixa vermelha. */
+.sa-grade {
+  table-layout: fixed;
+  width: 100%;
+}
 .sa-grade td {
   vertical-align: middle;
+  padding: 14px 12px;
+}
+.gadv.sa-grade .sa-c-data {
+  width: 150px;
+  white-space: nowrap;
+}
+/* Quebra só entre palavras (correção do item 50: "mensage / m" em 1920×1080). */
+.gadv.sa-grade .sa-c-assunto {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+}
+.gadv.sa-grade .sa-c-status {
+  width: 170px;
+}
+.gadv.sa-grade .sa-c-acao {
+  width: 230px;
+}
+.sa-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.sa-acao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.sa-grade tr.sa-nova td {
+  background: var(--ls-vermelho-claro);
+}
+.sa-grade tr.sa-nova td:first-child {
+  box-shadow: inset 4px 0 0 var(--ls-vermelho);
+}
+.sa-grade tr.sa-nova .sa-c-assunto {
+  font-weight: var(--ls-peso-forte);
+}
+.sa-selo-nova {
+  white-space: nowrap;
 }
 .sa-resolveu {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.sa-resolveu small {
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-azul-escuro);
+}
+.sa-resolveu .g-acoes {
+  display: flex;
   gap: 6px;
 }
 .sa-det-topo {

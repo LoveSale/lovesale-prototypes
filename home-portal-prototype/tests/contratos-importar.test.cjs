@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const js = (n) => fs.readFileSync(path.join(__dirname, '..', 'app/adm/contratos/js', n), 'utf8');
 const ctx = { module: { exports: {} }, console, DecompressionStream, Response, Blob, TextDecoder, DataView, Uint8Array };
 vm.createContext(ctx);
-vm.runInContext(js('12-variaveis-contexto.js') + ';\n' + js('13-importar-arquivos.js') + ';\nthis.E = { cvDetectarVariaveis, cvLacunas, cvLerPdf, cvDocxBlocos, cvDocxTexto };', ctx);
+vm.runInContext(js('12-variaveis-contexto.js') + ';\n' + js('13-importar-arquivos.js') + ';\nthis.E = { cvDetectarVariaveis, cvLacunas, cvLerPdf, cvDocxBlocos, cvDocxTexto, cvValoresDoc };', ctx);
 const E = ctx.E;
 
 // PDF mínimo sem compressão, com texto (Helvetica) ou só imagem
@@ -108,4 +108,74 @@ test('PDF com tabela de bordas finas: linha vira "Rótulo: valor" e célula vazi
 test('Word: título da parte em duas linhas mantém a parte nas linhas da tabela', () => {
   const r = E.cvLacunas(['CONTRATADO 2 · LÍDER DE', 'TECNOLOGIA · PROGRAMADOR SÊNIOR', 'E-mail: _______________'].join('\n'));
   assert.equal(r.variaveis.map((v) => v.nome).join(' | '), 'E-MAIL DO CONTRATADO 2');
+});
+
+// 23/12/2026 · revisão padronizada: nomes claros e "Precisa de confirmação" só com decisão real (funções de js/11, isoladas)
+const js11 = js('11-site-v3.js'); const trecho = js11.slice(js11.indexOf('function cvDecisoes'), js11.indexOf('// marcador como veio no documento'));
+const R = vm.createContext({ cvEhEmail: (n) => /E-?MAIL/.test(n) }); vm.runInContext(trecho + ';this.F = { cvDecisoes, cvRotuloClaro };', R);
+
+test('nomes claros: sem "completo", siglas mantidas e número só quando há mais de uma pessoa', () => {
+  const todos = ['NOME COMPLETO DO PROPRIETÁRIO 1', 'NOME COMPLETO DO PROPRIETÁRIO 2', 'CPF DO CORRETOR 1', 'E-MAIL DO CORRETOR', 'VALOR DE VENDA AUTORIZADO (EXTENSO)'];
+  assert.equal(R.F.cvRotuloClaro(todos[0], todos), 'Nome do proprietário 1');
+  assert.equal(R.F.cvRotuloClaro('CPF DO CORRETOR 1', todos), 'CPF do corretor');
+  assert.equal(R.F.cvRotuloClaro('E-MAIL DO CORRETOR', todos), 'E-mail do corretor');
+  assert.equal(R.F.cvRotuloClaro(todos[4], todos), 'Valor de venda autorizado por extenso');
+});
+
+test('e-mail misto da Love Sale vira campo único vazio, sem "a conferir"; lacuna pela ordem da tabela também não; data sem rótulo continua', () => {
+  const det = { 'E-MAIL DO CORRETOR': { originais: ['armando@lovesale.com.br / e-mail profissional', 'E-mail'], vezes: 2, conferir: 'e-mail fixo da Love Sale ou do profissional: confirmar' },
+    'E-MAIL DO PROPRIETÁRIO 1': { originais: ['E-mail de Contato', 'E-mail'], vezes: 2, conferir: '' },
+    'NACIONALIDADE DO CONTRATADO 1': { originais: ['___'], vezes: 2, conferir: 'sem rótulo: sugerido pela ordem da tabela da parte' },
+    DATA: { originais: ['___'], vezes: 1, conferir: 'data sem rótulo: confirmar qual data' } };
+  R.F.cvDecisoes(det);
+  assert.equal(det['E-MAIL DO CORRETOR'].campo, 'email');
+  assert.equal(det['E-MAIL DO CORRETOR'].conferir, '');
+  assert.equal(det['E-MAIL DO PROPRIETÁRIO 1'].campo, undefined);   // e-mail dos proprietários continua campo normal
+  assert.equal(det['NACIONALIDADE DO CONTRATADO 1'].conferir, '');
+  assert.ok(det.DATA.conferir);
+});
+
+// 23/12/2026 · documento já preenchido: valores voltam para os campos; dados fixos e marcadores do modelo ficam como estão
+test('valores preenchidos: um campo por dado da pessoa, pessoas separadas, conflito apontado e dados fixos preservados', () => {
+  const txt = ['CONTRATANTE (dados fixos)', 'Razão social: EMPRESA EXEMPLO LTDA', 'CPF: 123.456.789-09',
+    'CONTRATADO 1', 'Nome completo: Beltrano Exemplo', 'Profissão: programador', 'CPF: 111.222.333-44', 'E-mail: _______________',
+    'CONTRATADO 2', 'Nome completo: Ciclano Exemplo', 'CPF: 555.666.777-88',
+    'Beltrano Exemplo, programador, portador do CPF de número 111.222.333-45, residente na cidade.', 'doravante denominado simplesmente CONTRATADO 1 (programador do módulo);',
+    'Ciclano Exemplo, programador sênior, portador do CPF de número 555.666.777-88.', 'doravante denominado simplesmente CONTRATADO 2.',
+    'Contato do corretor: [armando@lovesale.com.br / e-mail profissional]'].join('\n');
+  const pre = E.cvValoresDoc(txt); const lac = E.cvLacunas(pre.texto);
+  assert.equal(lac.marcas.length, pre.slots.length);
+  const por = {}; pre.slots.forEach((v, i) => { if (v !== null) (por[lac.marcas[i]] = por[lac.marcas[i]] || []).push(v); });
+  assert.equal([...new Set(por['CPF DO CONTRATADO 1'])].join(' / '), '111.222.333-44 / 111.222.333-45');   // dois valores: conflito
+  assert.equal(por['CPF DO CONTRATADO 2'].join(' / '), '555.666.777-88 / 555.666.777-88');                // mesma pessoa: um campo
+  assert.equal(por['NOME COMPLETO DO CONTRATADO 1'].length, 2);
+  assert.equal(por['PROFISSÃO DO CONTRATADO 1'].length, 2);                                               // tabela + parágrafo de qualificação
+  assert.ok(!por['E-MAIL DO CONTRATADO 1']);                                                              // campo vazio continua vazio
+  assert.match(lac.texto, /CONTRATADO 1 \(programador do módulo\)/);                                     // texto fixo da cláusula
+  assert.match(lac.texto, /\[NOME COMPLETO DO CONTRATADO 2\], programador sênior/);                       // "programador" é do 1, não do 2
+  assert.match(lac.texto, /Razão social: EMPRESA EXEMPLO LTDA\nCPF: 123\.456\.789-09/);                  // seção (dados fixos)
+  assert.match(lac.texto, /\[armando@lovesale\.com\.br \/ e-mail profissional\]/);                       // marcador do modelo intacto
+});
+
+test('valor que o modelo traz no marcador: números e extenso viram valor; rótulos como [Mês] não', () => {
+  const tre = js11.slice(js11.indexOf('const CV_EXT_PAL'), js11.indexOf('// 23/12/2026 · "Precisa de confirmação" só quando'));
+  const M = vm.createContext({}); vm.runInContext(tre + ';this.f = cvValorDoModelo;', M);
+  assert.deepEqual(['6', '120', 'seis por cento', 'cento e vinte', 'Mês', 'Número', 'dias'].map((o) => M.f(o)), [true, true, true, true, false, false, false]);
+});
+
+test('e-mail concreto num marcador com alternativa genérica vira valor inicial; dois endereços diferentes pedem revisão', () => {
+  const tre = js11.slice(js11.indexOf('const CV_EXT_PAL'), js11.indexOf('// 23/12/2026 · "Precisa de confirmação" só quando'));
+  const M = vm.createContext({}); vm.runInContext(tre + ';this.f = cvEmailsDoMarcador;', M);
+  const det = { 'E-MAIL DO CORRETOR': { originais: ['armando@lovesale.com.br / e-mail profissional', 'E-mail'], vezes: 2, conferir: '' },
+    'E-MAIL DO PROPRIETÁRIO 1': { originais: ['E-mail de Contato', 'E-mail'], vezes: 2, conferir: '' },
+    'E-MAIL DO PARCEIRO': { originais: ['parceiro@email.com'], vezes: 1, conferir: '' },
+    'E-MAIL DO GERENTE': { originais: ['gerente@lovesale.com.br / e-mail do gerente', 'outro@lovesale.com.br / e-mail pessoal'], vezes: 2, conferir: '' } };
+  const v = M.f(det, {});
+  assert.equal(v['E-MAIL DO CORRETOR'], 'armando@lovesale.com.br');
+  assert.equal(det['E-MAIL DO CORRETOR'].conferir, '');
+  assert.equal(v['E-MAIL DO PROPRIETÁRIO 1'], undefined);   // sem endereço concreto: continua vazio
+  assert.equal(v['E-MAIL DO PARCEIRO'], undefined);          // só o exemplo, sem alternativa: não vira valor
+  assert.equal(v['E-MAIL DO GERENTE'], undefined);           // dois endereços concretos: revisão
+  assert.equal(det['E-MAIL DO GERENTE'].opcoes.join(' | '), 'gerente@lovesale.com.br | outro@lovesale.com.br');
+  assert.ok(det['E-MAIL DO GERENTE'].conferir);
 });

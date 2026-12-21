@@ -10,6 +10,8 @@
   const estado = {};
   let hashAnterior = '';
   ADM.estado = cod => (estado[cod] = estado[cod] || { aba: {}, busca: '', msgCat: 'TODAS', msgPadrao: '' });
+  // Funções que devolvem quadros extras para o começo de Pessoas & contratação › Cadastros.
+  ADM.quadrosCadastrosAntes = [];
   ADM.registrar = m => {
     if (!LS.modulos.obter(m.codigo) || modulos.some(item => item.codigo === m.codigo)) {
       throw new Error('Registro de cadastro inválido na ADM: ' + m.codigo);
@@ -149,6 +151,8 @@
       linha: m.linha(),
       pendencias: LS.pendenciasCadastro(m.codigo).length
     }));
+    // Quadros fora do catálogo de cadastros, antes dos cadastros (ex.: Compradores, dashboard-adm/compradores-adm.js).
+    itens.unshift(...ADM.quadrosCadastrosAntes.map(quadro => quadro()));
     itens.push({
       tit: 'Dependências',
       icone: 'documento',

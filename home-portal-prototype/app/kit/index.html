@@ -378,7 +378,7 @@
     const esc = LS.esc;
     // Páginas próprias do catálogo, selecionadas pelo parâmetro secao.
     const secaoPedida = new URLSearchParams(location.search).get('secao');
-    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao', 'testes', 'todas-mensagens', 'cadastro-basico'].includes(secaoPedida);
+    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao', 'testes', 'contas-demo', 'todas-mensagens', 'cadastro-basico'].includes(secaoPedida);
     const noGuiaLogin = secaoPedida === 'login-padrao';
     const titulosSecao = {
       grade: ['Botões do GRID', 'Design Kit · Como implementar o GRID de botões no módulo'],
@@ -386,6 +386,7 @@
       senhas: ['Sistema de senhas', 'Design Kit · Login do portal e botão do Google'],
       'login-padrao': ['Login padrão', 'Design Kit · Guia de implementação'],
       testes: ['Botão de Testes', 'Design Kit · Como instalar o botão Testes em um módulo'],
+      'contas-demo': ['Contas demo · Quem sou eu', 'Design Kit · Como criar a conta demo de um cadastro novo'],
       'todas-mensagens': ['Todas as Mensagens', 'Design Kit · Como plugar o botão TODAS AS MENSAGENS na sua role'],
       'cadastro-basico': ['Cadastro básico', 'Design Kit · Como usar o cadastro básico unificado na sua role']
     };
@@ -1338,6 +1339,29 @@
           '<script src="../../../prototipo/edicao-testes.js"><\/script>\n' +
           '<script src="../../../prototipo/botao-testes.js"><\/script>'),
 
+        // Contas demo (pedido do Roberto, 21/12/2026): todo cadastro novo ganha uma conta demo completa no "Quem sou eu".
+        sec('contas-demo', 'Como criar a conta demo de um cadastro novo',
+          'O botão Quem sou eu fica acima do Testes, em toda página que carrega o botão Testes. Ele troca a conta do navegador ' +
+          'para qualquer role, ADM inclusa, sem criar conta e sem senha. Todo cadastro novo precisa ter a sua conta demo completa.',
+          '<ol class="mp">' +
+            '<li>Na semente de <code>lib/api/&lt;módulo&gt;.js</code>, deixe um registro na situação mais avançada (ativo, com o perfil ' +
+              'e os documentos completos) e um registro em cada situação do fluxo. Use só dados fictícios, com e-mail ' +
+              '<code>@example.invalid</code>.</li>' +
+            '<li>Acrescente a role em <code>PAPEIS</code> de <code>prototipo/contas-demo.js</code>: <code>codigo</code>, <code>nome</code>, ' +
+              '<code>ico</code>, <code>sub</code> e <code>demo</code> com o código do registro completo. Se a conta precisar de cenários ' +
+              'de outras roles para mostrar todas as telas, crie a regra na API do módulo e chame em <code>preparar</code>.</li>' +
+            '<li>Cadastro de <code>lib/modulos.js</code> já carrega sozinho na página Quem sou eu. Role fora do catálogo informa ' +
+              '<code>ns</code>, <code>api</code>, <code>scripts</code>, <code>sessao</code> e <code>destino</code>, como Compradores.</li>' +
+            '<li>Rode <code>npm test</code>: <code>tests/contas-demo.test.cjs</code> falha se um cadastro do catálogo ficar sem conta demo. ' +
+              'Depois abra <strong>Quem sou eu → Todas as situações de cada role</strong> e entre em cada conta.</li>' +
+          '</ol>' +
+          '<div class="vt-linha">' +
+            '<a class="btn contorno" href="../../prototipo/entrar-como.html">Abrir Quem sou eu</a>' +
+          '</div>',
+          '// prototipo/contas-demo.js · PAPEIS\n' +
+          "{ codigo: 'meu-modulo', nome: 'Minha role', ico: '🏷️', demo: 'MEU-0001', sub: 'Ativo, com o perfil completo',\n" +
+          '  preparar: r => window.ApiMeuModulo.acoes.cenariosDemo(r.id) }'),
+
         // Cadastro básico unificado (pedido do Roberto, 18/12/2026): guia para os programadores das roles.
         sec('cadastro-basico', 'Cadastro básico: a primeira etapa igual em todas as roles',
           'Toda role de cadastro de pessoas começa pelo mesmo básico: nome, CPF, WhatsApp, e-mail travado (vem da conta), ' +
@@ -1737,6 +1761,8 @@
               '<a class="btn azul" href="index.html?secao=grade">Botões do GRID</a>') +
             acesso('Botão de Testes', 'Como instalar o botão flutuante Testes e registrar testes por tela no módulo.',
               '<a class="btn azul" href="index.html?secao=testes">Botão de Testes</a>') +
+            acesso('Contas demo', 'Como criar a conta demo completa de um cadastro novo no botão Quem sou eu.',
+              '<a class="btn azul" href="index.html?secao=contas-demo">Contas demo</a>') +
             acesso('Todas as Mensagens', 'Script de conexão do botão TODAS AS MENSAGENS (N) e do grid de mensagens, termos e contratos na sua role.',
               '<a class="btn azul" href="index.html?secao=todas-mensagens">Todas as Mensagens</a>') +
             acesso('Cadastro básico', 'Como usar a primeira etapa igual em todas as roles: dados, como conheceu, observações e termos.',
@@ -1759,7 +1785,7 @@
           '<a class="btn azul" href="index.html?secao=senhas">Sistema de senhas</a>')
       ];
 
-      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao', 'todas-mensagens', 'cadastro-basico'];
+      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao', 'contas-demo', 'todas-mensagens', 'cadastro-basico'];
       const secoesRaiz = secoes.filter(secao => !naPaginaPropria.some(id => secao.includes('id="' + id + '"')));
       if (secaoValida) {
         // Botões do GRID leva também o Popover Mais ações (botão Mais... das linhas do GRID).
@@ -1769,6 +1795,7 @@
           senhas: [],
           'login-padrao': ['login-padrao'],
           testes: ['testes'],
+          'contas-demo': ['contas-demo'],
           'todas-mensagens': ['todas-mensagens'],
           'cadastro-basico': ['cadastro-basico']
         }[secaoPedida];

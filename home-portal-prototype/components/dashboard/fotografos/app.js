@@ -1006,8 +1006,9 @@
           }
           continue;
         }
-        if (!LS.vazio(d[f.id]) || f.req === false) continue;
+        if (!C.precisaPreencher(f, d) || f.req === false) continue;
         let v = EX[f.id];
+        if (f.id === 'nome') v = C.completarNome(d[f.id], v);
         if (f.id === 'whatsapp') v = API.whatsappTeste();
         if (f.id === 'cpf_cnpj') {
           let k = 0;
@@ -1020,23 +1021,7 @@
           v = 'EXEMPLO-' + f.id + '.png';
           (d.anexos ||= {})[f.id] = 'exemplo';
         }
-        if (v === undefined)
-          v =
-            f.tipo === 'checks'
-              ? f.todos
-                ? C.ops(f, d).slice()
-                : C.ops(f, d).slice(0, 2)
-              : f.tipo === 'multi'
-                ? C.ops(f, d).slice(0, 2)
-                : f.tipo === 'bool'
-                  ? 'Sim'
-                  : ['chips', 'select'].includes(f.tipo)
-                    ? C.ops(f, d)[0]
-                    : f.tipo === 'area'
-                      ? 'Informação fictícia para teste.'
-                      : f.mask === 'moeda'
-                        ? 'R$ 50,00'
-                        : 'Exemplo';
+        if (v === undefined) v = C.valorPadrao(f, d);
         d[f.id] = v;
         n++;
       }

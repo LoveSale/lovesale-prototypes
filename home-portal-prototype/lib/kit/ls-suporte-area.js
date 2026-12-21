@@ -78,18 +78,20 @@
     const corpo = lista.length
       ? lista.map(p => {
           const resolver = A.podeResolver(p)
-            ? '<span class="sa-resolveu"><small>Resolveu?</small>' +
+            ? '<div class="sa-resolveu"><small>Resolveu?</small><div class="g-acoes">' +
               UI.gbGrade({ ico: '✓', txt: 'SIM', act: 'sa-resolveu', id: p.id + '|1' }) +
-              UI.gbGrade({ ico: '↺', txt: 'NÃO', act: 'sa-resolveu', id: p.id + '|0' }) + '</span>'
+              UI.gbGrade({ ico: '↺', txt: 'NÃO', act: 'sa-resolveu', id: p.id + '|0' }) + '</div></div>'
             : '';
-          return '<tr><td class="tm-c-cod">' + esc(tecnico ? p.protocolo : p.quando || A.dataHora(p.criado_ts)) + '</td>' +
-            '<td>' + esc(p.campos.assunto) + (novas.has(p.id) ? ' <span class="selo s-vermelho">resposta nova</span>' : '') + '</td>' +
-            '<td>' + seloStatus(p.status, p) + '</td>' +
-            '<td class="acoes"><div class="g-acoes">' + UI.gbGrade({ ico: p.respostas.length ? '✉' : '👁', txt: p.respostas.length ? 'Ver resposta' : 'Abrir', act: 'sa-abrir', id: p.id, prim: true }) + resolver + '</div></td></tr>';
+          const nova = novas.has(p.id);
+          // "Resposta nova" fica na coluna Status, embaixo do status, e a linha inteira ganha destaque (assunto livre).
+          return '<tr' + (nova ? ' class="sa-nova"' : '') + '><td class="sa-c-data">' + esc(tecnico ? p.protocolo : p.quando || A.dataHora(p.criado_ts)) + '</td>' +
+            '<td class="sa-c-assunto">' + esc(p.campos.assunto) + '</td>' +
+            '<td class="sa-c-status"><div class="sa-status">' + seloStatus(p.status, p) + (nova ? '<span class="selo s-vermelho sa-selo-nova">🔔 Resposta nova</span>' : '') + '</div></td>' +
+            '<td class="acoes sa-c-acao"><div class="sa-acao">' + UI.gbGrade({ ico: p.respostas.length ? '✉' : '👁', txt: p.respostas.length ? 'Ver resposta' : 'Abrir', act: 'sa-abrir', id: p.id, prim: true }) + resolver + '</div></td></tr>';
         }).join('')
       : '<tr><td colspan="4"><div class="tc-vazio"><b>Nenhum pedido enviado ainda.</b></div></td></tr>';
-    return '<section class="sa-bloco"><h3>' + a.ico + ' ' + esc(a.nome.toUpperCase()) + '</h3><div class="tabwrap"><table class="gadv sa-grade"><thead><tr><th>' + (tecnico ? 'Protocolo' : 'Data') +
-      '</th><th>Assunto</th><th>Status</th><th class="acoes">Ação</th></tr></thead><tbody>' + corpo + '</tbody></table></div></section>';
+    return '<section class="sa-bloco"><h3>' + a.ico + ' ' + esc(a.nome.toUpperCase()) + '</h3><div class="tabwrap"><table class="gadv sa-grade"><thead><tr><th class="sa-c-data">' + (tecnico ? 'Protocolo' : 'Data') +
+      '</th><th class="sa-c-assunto">Assunto</th><th class="sa-c-status">Status</th><th class="acoes sa-c-acao">Ação</th></tr></thead><tbody>' + corpo + '</tbody></table></div></section>';
   }
   const telaMeus = () => ['lider', 'tecnico', 'sugestao', 'ouvidoria'].map(blocoPedidos).join('');
 
@@ -133,11 +135,11 @@
     );
     const lado = UI.tmLado('ENVIAR PARA', [
       ...botoes,
-      UI.tmBotaoLado({ ico: '📋', titulo: 'Meus pedidos', sub: novas ? novas + (novas === 1 ? ' resposta nova' : ' respostas novas') : '', act: 'sa-meus', on: !noNovo }),
+      UI.tmBotaoLado({ ico: '📋', titulo: 'Meus pedidos', sub: novas ? (novas === 1 ? '1 pedido respondido' : novas + ' pedidos respondidos') : '', act: 'sa-meus', on: !noNovo, alerta: novas }),
       UI.tmBotaoLado({ ico: '◀', titulo: 'Voltar', sub: voltarSub, act: 'sa-voltar', v: voltar.v, voltar: true })
     ]);
     const extra = '<button type="button" class="pill sa-pill-bt' + (noNovo ? ' on' : '') + '" data-act="sa-novo">Novo pedido</button>' +
-      '<button type="button" class="pill sa-pill-bt' + (noNovo ? '' : ' on') + '" data-act="sa-meus">Meus pedidos' + (novas ? ' · ' + novas + (novas === 1 ? ' nova' : ' novas') : '') + '</button>';
+      '<button type="button" class="pill sa-pill-bt' + (noNovo ? '' : ' on') + (novas ? ' sa-pill-alerta' : '') + '" data-act="sa-meus">Meus pedidos' + (novas ? ' · 🔔 ' + novas + (novas === 1 ? ' resposta nova' : ' respostas novas') : '') + '</button>';
     const miolo = estado.aba === 'detalhe' ? telaDetalhe() : estado.aba === 'meus' ? telaMeus() : telaNovo(A.atendimento(estado.tipo));
     return '<main class="conteudo tm"><div class="tm-container">' +
       UI.tmFaixa({ titulo: 'SUPORTE LOVE SALE', sub: usuario, extra }) +
