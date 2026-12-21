@@ -34,6 +34,17 @@
   width: auto;
 }
 
+/* Cadastro financeiro: campo 62 com o botão das comissões na frente da pergunta */
+.lj-rot-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.lj-rot-linha .rot {
+  margin: 0;
+}
+
 /* Situação do imóvel (código, rede, %, prazo) acima do cadastro */
 .lj-situacao {
   display: flex;
@@ -234,6 +245,9 @@ fieldset.lj-trava:disabled {
   font-size: var(--ls-fonte-corpo);
   line-height: 1.5;
 }
+.lj-opcao + .lj-termo {
+  margin-top: 16px; /* separa as opções dos termos de aceite */
+}
 .lj-termo input {
   margin-top: 4px;
 }
@@ -276,6 +290,12 @@ fieldset.lj-trava:disabled {
   display: grid;
   gap: 12px;
 }
+.lj-total .azulbox {
+  font-size: var(--ls-fonte-subtitulo);
+}
+.lj-total .azulbox b {
+  font-size: var(--ls-fonte-titulo-g);
+}
 
 /* Grade: linha urgente (COD 15 "Não sou proprietário", prazo vencido) */
 .gadv tr.lj-urgente td {
@@ -315,6 +335,15 @@ fieldset.lj-trava:disabled {
 .lj-captacoes .gadv td:first-child {
   white-space: nowrap;
 }
+.lj-tipo {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: var(--ls-raio-pp);
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+  font-weight: var(--ls-peso-forte);
+  line-height: 1.25;
+}
 .lj-captacoes .g-acoes {
   display: flex;
 }
@@ -327,6 +356,26 @@ fieldset.lj-trava:disabled {
   color: var(--ls-azul);
   font-size: var(--ls-fonte-legenda);
   font-weight: var(--ls-peso-forte);
+}
+
+/* Notebook: colunas mais justas, para Venda exclusiva e SPC caberem na linha junto com Abrir e Editar */
+@media (max-width: 1500px) {
+  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas']) :is(th, td) {
+    padding-inline: 5px;
+  }
+  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas']) th {
+    font-size: var(--ls-fonte-legenda);
+    letter-spacing: 0;
+  }
+  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas']) td b {
+    font-size: var(--ls-fonte-pequena);
+  }
+  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas']) .g-acoes .gb {
+    margin: 1px;
+  }
+  .lj-tipo {
+    padding: 4px 6px;
+  }
 }
 
 /* MAIS INFORMAÇÕES: cada grupo em uma linha só */

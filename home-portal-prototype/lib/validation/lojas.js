@@ -72,6 +72,16 @@ window.ValidacaoLojas = (() => {
     valor: (f, v, d) => esc(textoComissao(d))
   };
 
+  // ---------- tipo próprio: bônus de comissão, com o botão que abre a COD 17 ----------
+  // O botão é um link com papel de botão: continua funcionando no cadastro já salvo, em que os campos ficam travados.
+  C.tipos['lj-bonus'] = {
+    html: (f, d) => '<div class="campo" style="grid-column: span ' + f.span + '"><div class="lj-rot-linha"><label class="rot" for="lj-bonus">' + esc(f.l) +
+      '</label><a class="btn contorno mini" role="button" tabindex="0" data-act="lj-ver-comissoes">Ver sobre comissões</a></div>' +
+      '<textarea id="lj-bonus" class="inp ' + (LS.vazio(d[f.id]) ? 'vazio' : 'ok') + '" data-f="' + f.id + '" rows="' + f.linhas + '">' +
+      esc(d[f.id] || '') + '</textarea></div>',
+    valor: (f, v) => esc(v || '—')
+  };
+
   // ---------- seções de cada cadastro ----------
   // d: dados do cadastro aberto. ctx: { vendedor, total } (modo vendedor esconde a pergunta do link).
   function secoes(slug, d, ctx = {}) {

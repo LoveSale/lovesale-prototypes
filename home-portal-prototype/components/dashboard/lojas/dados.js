@@ -31,38 +31,41 @@
   const CASADOS = ['Casado(a)', 'União estável'];
   const COMPRA_OUTRO = 'Compra de outro imóvel'; // destino do capital que vira oportunidade de negócio
   const FIN = { VENDA: 'Venda', LOCACAO: 'Locação', AMBOS: 'Venda ou locação, o que acontecer primeiro' };
+  const OUTROS = 'Outros'; // abre um campo de texto
   const OPCOES = {
     tipoLoja: [RUA, SHOPPING],
     porLink: [POR_LINK.SIM, POR_LINK.NAO],
     quantidade: ['1', '2', '3', '4 ou mais'],
     estadoCivil: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'],
     destino: ['Bolsa', COMPRA_OUTRO, 'Aplicações financeiras', 'Compra de imóvel de leilão mais barato', 'Comprar apto ou casa para alugar'],
-    itens: ['Vitrine', 'Porta de enrolar', 'Copa / cozinha', 'Ar-condicionado', 'Depósito'],
+    itens: ['Vitrine', 'Porta de enrolar', 'Copa / cozinha', 'Ar-condicionado', 'Depósito', OUTROS],
+    tipoGaragem: ['Demarcada', 'Livre', 'Quem chega primeiro'],
     energia: ['Monofásica', 'Bifásica', 'Trifásica', 'Não sei'],
     situacao: ['Vaga', 'Alugada', 'Uso do proprietário'],
+    garantiaAtual: ['Fiador', 'Depósito de caução', 'Seguro fiança'],
     localRua: ['Esquina', 'Meio de quadra'],
     movimento: ['Alto', 'Médio', 'Baixo'],
     estacionamento: ['Sim', 'Não', 'Zona azul'],
+    acessibilidade: ['Rampa', 'Calçada rebaixada', 'Ambos', 'Nenhum'],
     localShopping: ['Corredor principal', 'Praça de alimentação', 'Perto de loja âncora', 'Outra'],
     chaves: ['Proprietário', 'Corretor captador', 'Amigo(a) próximo', 'Box de entrada com senha', 'Portaria eletrônica'],
     documentacao: ['Escritura registrada', 'Contrato de compra e venda', 'Só posse', 'Inventário concluído', 'Inventário em aberto'],
     finalidade: [FIN.VENDA, FIN.LOCACAO, FIN.AMBOS],
-    garantias: ['Seguro fiança', 'Fiadores', '3 meses de caução'],
+    garantias: ['Seguro fiança', 'Fiadores', '3 meses de caução', OUTROS],
     existeDivida: ['Não', 'Sim', 'Não sei'],
     tiposDivida: ['IPTU atrasado', 'Condomínio atrasado', 'Financiamento / hipoteca', 'Penhora judicial', 'Taxas (água, prefeitura)', 'Outra'],
-    anuncios: ['Faça meu anúncio automático no Instagram', 'Faça meu anúncio automático no Facebook'],
-    situacaoDivida: ['Em dia (parcelando)', 'Atrasada', 'Em cobrança judicial']
+    anuncios: ['Faça meu anúncio automático no Instagram', 'Faça meu anúncio automático no Facebook']
   };
 
   const CATEGORIAS_FOTO = [
     { v: 'FACHADA', txt: 'Fachada', ico: '🏢', max: 3 },
     { v: 'IMOVEL', txt: 'Fotos do imóvel', ico: '📷', max: 20 },
-    { v: 'PLANILHA', txt: 'Anexar fotos em planilha', ico: '📊', max: 3 }
+    { v: 'PLANILHA', txt: 'Anexar planilha', ico: '📊', max: 3 }
   ];
-  const DOCUMENTOS_PROPRIETARIO = [['RG', 'RG', '🪪'], ['CPF', 'CPF', '🪪']];
+  const DOCUMENTOS_PROPRIETARIO = [['RG', 'RG', '🪪'], ['CPF', 'CPF', '🪪'], ['CNH', 'CNH', '🪪']];
   const DOCUMENTOS_IMOVEL = [
     ['MATRICULA', 'Matrícula', '📄'], ['ESCRITURA', 'Escritura', '📜'], ['CONTRATO', 'Contrato particular', '📝'],
-    ['IPTU', 'IPTU', '🏛️'], ['CONDOMINIO', 'Condomínio', '🏢']
+    ['IPTU', 'IPTU', '🏛️'], ['CONDOMINIO', 'Condomínio', '🏢'], ['INVENTARIO', 'Inventário', '📚'], ['PROCURACAO', 'Procuração pública', '✍️']
   ];
   const CERTIDOES_PESSOAIS = [
     ['CIVEL', 'Distribuidor cível (estadual)', '⚖️'], ['FEDERAL', 'Justiça Federal', '🏛️'], ['CNDT', 'Justiça do Trabalho (CNDT)', '👷'],
@@ -108,13 +111,24 @@
     return n + (n === '1' ? ' metro' : ' metros');
   }
   const medida = v => (METROS.test(String(v).trim()) ? '' : 'Use só o número, ex.: 3 ou 3,50.');
+  // Data de hoje em diante. Usa o relógio da prévia (API.agora), que a ADM pode adiantar.
+  function naoPassou(v) {
+    const [dia, mes, ano] = String(v).split('/').map(Number);
+    const hoje = new Date(window.ApiLojas ? window.ApiLojas.agora() : Date.now());
+    return new Date(ano, mes - 1, dia) < new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) ? 'A data não pode ser anterior a hoje.' : '';
+  }
+  // Campo 26 é livre ("2 cobertas"): vazio, zero, "não" ou "nenhuma" é loja sem vaga.
+  const temVaga = d => {
+    const v = String(d.vagas || '').trim();
+    return !!v && !/^(0+(\D|$)|n[aã]o|nenhum|zero|sem\b)/i.test(v);
+  };
   // CPF ou CNPJ no mesmo campo: até 11 dígitos é CPF; a partir do 12º vira CNPJ.
   const cpfOuCnpj = id => d => (LS.dig(d[id]).length > 11 ? 'cnpj' : 'cpf');
 
   // ---------- termos (versão gravada em cada aceite) ----------
   const TERMOS = {
     1: { titulo: 'Captação exclusiva na rede', quem: 'Corretor captador',
-      texto: 'Estou ciente e concordo que o imóvel será minha captação exclusiva quando estiver na rede.' },
+      texto: 'Estou ciente e concordo que o imóvel será minha captação exclusiva quando estiver na rede disponível a todos os corretores.' },
     2: { titulo: 'Prazo somente com minha equipe', quem: 'Corretor captador',
       texto: 'Entendo, pelas regras da Love Sale, que durante o prazo escolhido qualquer outro corretor poderá cadastrar e conseguir a ' +
         'exclusividade na rede.' },
@@ -158,8 +172,7 @@
     return [
       f(p + 'tipo', 'Tipo da dívida', 'select', { opcoes: OPCOES.tiposDivida }),
       op(p + 'valor', '69. Valor aproximado', 'texto', { mask: 'moeda' }),
-      op(p + 'credor', '68. Detalhes da dívida', 'texto', { ph: 'Ex.: Prefeitura de Santos, 3 parcelas' }),
-      op(p + 'situacao', '70. Situação', 'chips', { span: 3, opcoes: OPCOES.situacaoDivida })
+      op(p + 'credor', '68. Detalhes da dívida', 'texto', { span: 3, ph: 'Ex.: Prefeitura de Santos, 3 parcelas' })
     ];
   };
 
@@ -195,17 +208,22 @@
       secoes: [
         sec('PARTE 1 · DADOS DA LOJA', 'Medidas, estrutura e situação atual.', [
           f('area_priv', '19. Área construída térreo (m²)', 'texto', { ph: 'Ex.: 80', valida: areaPositiva }),
-          f('frente', '21. Frente / testada da loja', 'texto', { ph: 'Ex.: 6 metros', valida: medida }),
+          f('frente', '21. Frente / testada da loja (m)', 'texto', { ph: 'Ex.: 6', valida: medida }),
           op('pe_direito', '22. Pé-direito', 'texto', { ph: 'Ex.: 4,50 metros', valida: medida }),
           op('mezanino', '23. Tem mezanino?', 'bool'),
           f('area_mezanino', '24. Se sim: área do mezanino (m²)', 'texto', { ph: 'Ex.: 30', valida: area, se: d => d.mezanino === 'Sim' }),
           op('banheiros', '25. Banheiros (qtd.)', 'texto', { mask: 'num', ph: 'Ex.: 2', valida: inteiro }),
           op('vagas', '26. Vagas de garagem próprias', 'texto', { ph: 'Ex.: 2 cobertas e 1 descoberta' }),
+          op('tipo_garagem', 'Tipo de garagem', 'chips', { span: 3, opcoes: OPCOES.tipoGaragem, se: temVaga }),
           op('itens', '27. A loja tem', 'multi', { span: 3, opcoes: OPCOES.itens }),
+          f('itens_outros', 'Outros: o que mais a loja tem?', 'texto', {
+            span: 3, ph: 'Ex.: câmera de segurança, elevador de carga', se: d => (d.itens || []).includes(OUTROS)
+          }),
           op('energia', '28. Energia', 'chips', { span: 3, opcoes: OPCOES.energia }),
           f('situacao', '29. Situação atual da loja', 'chips', { span: 3, opcoes: OPCOES.situacao }),
           f('aluguel_atual', '30. Aluguel atual mensal', 'texto', { mask: 'moeda', se: d => d.situacao === 'Alugada' }),
-          op('fim_contrato', '30. Fim do contrato de aluguel', 'texto', { mask: 'data', se: d => d.situacao === 'Alugada' }),
+          op('fim_contrato', '30. Fim do contrato de aluguel', 'texto', { mask: 'data', valida: naoPassou, se: d => d.situacao === 'Alugada' }),
+          op('garantia_atual', '30. Tipo de garantia da locação', 'chips', { span: 3, opcoes: OPCOES.garantiaAtual, se: d => d.situacao === 'Alugada' }),
           op('ponto', '31. Tem venda de ponto (luvas)?', 'bool'),
           f('valor_ponto', '32. Valor do ponto', 'texto', { mask: 'moeda', se: d => d.ponto === 'Sim' }),
           op('ponto_pagamento', 'Descreva a forma de pagamento do ponto', 'area', {
@@ -215,10 +233,13 @@
         sec('PARTE 2 · SE FOR LOJA DE RUA', '', [
           op('local_rua', '33. Localização', 'chips', { span: 3, opcoes: OPCOES.localRua, se: ehRua }),
           op('movimento', '34. Movimento de pedestres', 'chips', { span: 3, opcoes: OPCOES.movimento, se: ehRua }),
-          op('estacionamento', '35. Estacionamento em frente?', 'chips', { opcoes: OPCOES.estacionamento, se: ehRua }),
+          op('estacionamento', '35. Estacionamento em frente à loja?', 'chips', { opcoes: OPCOES.estacionamento, se: ehRua }),
           op('estacionamento_obs', 'Detalhes do estacionamento (clientes)', 'texto', { span: 2, ph: 'Ex.: 3 vagas na calçada, rotativo até 18h', se: ehRua }),
-          op('acessibilidade', '36. Acessibilidade (rampa / calçada rebaixada)?', 'bool', { span: 3, se: ehRua }),
-          op('ancoras', '37. Comércios fortes perto (âncoras)', 'texto', { span: 3, ph: 'Ex.: supermercado, banco, farmácia', se: ehRua })
+          op('acessibilidade', '36. Acessibilidade: o que existe na entrada da loja?', 'chips', {
+            span: 3, opcoes: OPCOES.acessibilidade, se: ehRua,
+            dica: 'Rampa: vence o degrau entre a calçada e a loja. Calçada rebaixada: a guia desce até o nível da rua.'
+          }),
+          op('ancoras', '37. Comércios fortes próximos da loja? (âncoras)', 'texto', { span: 3, ph: 'Ex.: supermercado, banco, farmácia', se: ehRua })
         ]),
         sec('PARTE 2 · SE FOR LOJA DE SHOPPING', 'Dados do shopping e custos mensais.', [
           op('shopping', '38. Nome do shopping', 'texto', { ph: 'Ex.: Praiamar Shopping', se: ehShopping }),
@@ -233,13 +254,6 @@
         sec('PARTE 3 · OBSERVAÇÕES', '', [op('obs', '46. Observações gerais', 'area', { span: 3, linhas: 4 })]),
         sec('PARTE 4 · DECLARAÇÕES', '', [termoNaTela(10), termoNaTela(11)])
       ]
-    },
-    {
-      // construcao: aparece para navegar e escolher, mas não entra na porcentagem nem no prazo de 72 horas
-      slug: 'anuncios', nome: 'Meus Anúncios', titulo: 'Meus Anúncios', sub: '🚧 Em construção Armando', obrigatoria: false, construcao: true,
-      secoes: [sec('PARTE 1 · ANÚNCIOS AUTOMÁTICOS', 'Escolha um ou os dois.', [
-        op('canais', 'Onde você quer anunciar este imóvel?', 'multi', { span: 3, opcoes: OPCOES.anuncios })
-      ])]
     },
     {
       slug: 'chaves', nome: 'Chaves', titulo: 'Local das chaves', sub: 'Onde ficam as chaves do imóvel', obrigatoria: false,
@@ -270,26 +284,37 @@
           op('finalidade', '54. Imóvel para', 'chips', { span: 3, opcoes: OPCOES.finalidade, redesenhar: true }),
           op('valor_venda', '55. Valor de venda', 'texto', { mask: 'moeda', se: temVenda }),
           op('valor_entrada', '56. Valor de entrada', 'texto', { mask: 'moeda', se: temVenda }),
+          op('obs_venda', 'Observações da venda', 'area', { span: 3, linhas: 3, ph: 'Ex.: aceita parcelar a entrada em 3 vezes', se: temVenda }),
           op('aceita_veiculo', '57. Estuda carro ou moto como parte do pagamento?', 'bool', { span: 3, se: temVenda }),
           op('valor_veiculo', '58. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_veiculo === 'Sim' }),
           op('aceita_imovel', '59. Estuda imóvel como parte do pagamento?', 'bool', { span: 3, se: temVenda }),
           op('valor_imovel', '60. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_imovel === 'Sim' }),
           f('comissao', '61. Comissão fechada com os proprietários', 'lj-comissao', { se: temVenda }),
-          op('bonus', '62. Existe bônus de comissão?', 'area', { span: 3, linhas: 2, se: temVenda })
+          op('bonus', '62. Existe bônus de comissão?', 'lj-bonus', { span: 3, linhas: 2, se: temVenda })
         ]),
         sec('PARTE 2 · LOCAÇÃO', 'Aparece quando o imóvel também é para locação.', [
           op('aluguel', '63. Aluguel pedido / mês', 'texto', { mask: 'moeda', se: temLocacao }),
-          op('garantias', '64. Garantia aceita', 'multi', { span: 3, opcoes: OPCOES.garantias, se: temLocacao })
+          op('garantias', '64. Garantia aceita', 'multi', { span: 3, opcoes: OPCOES.garantias, se: temLocacao }),
+          f('garantias_outros', 'Outros: qual garantia?', 'texto', {
+            span: 3, ph: 'Ex.: título de capitalização', se: d => temLocacao(d) && (d.garantias || []).includes(OUTROS)
+          })
         ]),
         sec('PARTE 3 · OBSERVAÇÕES', '', [op('obs', '65. Observações gerais', 'area', { span: 3, linhas: 4 })])
       ]
     },
     { slug: 'fotos', nome: 'Fotos', titulo: 'Fotos do imóvel', sub: 'Somente anexar fotos', obrigatoria: false, secoes: [] },
     { slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre o imóvel', obrigatoria: false, secoes: [] },
-    { slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do imóvel', sub: 'Documentos e observações gerais', obrigatoria: false, secoes: [] },
+    { slug: 'anexos', nome: 'Anexos', titulo: 'Documentos do(s) proprietário(s) e do imóvel', sub: 'Documentos e observações gerais', obrigatoria: false, secoes: [] },
     {
       slug: 'certidoes', nome: 'Certidões', titulo: 'Certidões negativas para venda',
       sub: 'Certidões pessoais dos proprietários e certidões do imóvel', obrigatoria: false, secoes: []
+    },
+    {
+      // construcao: aparece para navegar e escolher, mas não entra na porcentagem nem no prazo de 72 horas
+      slug: 'anuncios', nome: 'Meus Anúncios', titulo: 'Meus Anúncios', sub: '🚧 Em construção Armando', obrigatoria: false, construcao: true,
+      secoes: [sec('PARTE 1 · ANÚNCIOS AUTOMÁTICOS', 'Escolha um ou os dois.', [
+        op('canais', 'Onde você quer anunciar este imóvel?', 'multi', { span: 3, opcoes: OPCOES.anuncios })
+      ])]
     }
   ];
   const cad = slug => etapas.findIndex(e => e.slug === slug) + 1; // número do cadastro na ordem atual
@@ -319,7 +344,7 @@
       'Favor rever o cadastro de locação.',
       '1. Esse imóvel será anunciado na rede com o status de vendas bem como o status de locação.',
       '2. Se você não deseja isso, favor retornar ao campo 54 e clicar na opção correta.'
-    ], ['REVER CADASTRO DE LOCAÇÃO'], { quando: 'Ao clicar em REVER CADASTRO DE LOCAÇÃO (campo 54 = venda ou locação)' }),
+    ], ['REVER CADASTRO DE LOCAÇÃO'], { quando: 'Sem uso: o botão REVER CADASTRO DE LOCAÇÃO foi retirado em 21/12/2026' }),
     4: m('Corretor!', DE_ADM, AO_CORRETOR, [
       '1. Para garantir sua captação exclusiva não será necessário fazer o cadastro ' + cad('anexos') + ' e ' + cad('certidoes') + '.',
       '2. Faça isso ao longo do processo de vendas.'
@@ -351,7 +376,7 @@
     ], ['INICIAR CADASTRO'], { quando: 'Quando o vendedor abre o link do botão 📲', assinatura: 'Muito obrigado – Corretor exclusivo [nome do corretor]' }),
     10: m('Lista de documentações do seu imóvel', DO_CORRETOR, AO_VENDEDOR, [
       'Para agilizar a venda, separe os documentos abaixo:',
-      '1. Documentos do imóvel: matrícula, RG, CPF, escritura, contrato particular, IPTU e condomínio.',
+      '1. Documentos do imóvel: matrícula, RG, CPF, CNH, escritura, contrato particular, IPTU, condomínio, inventário e procuração pública (se houver).',
       '2. Certidões pessoais de cada proprietário e cônjuge: distribuidor cível, Justiça Federal, Justiça do Trabalho (CNDT), ' +
         'protestos, Receita Federal / PGFN e execuções fiscais.',
       '3. Certidões do imóvel: matrícula com negativa de ônus, negativa de débitos de IPTU, quitação de condomínio e débitos de água / luz.'
@@ -385,7 +410,7 @@
       'A Rede Love Sale trabalha com o valor de ' + COMISSAO + '% sobre o valor da venda para fins de comissão geral.',
       'Entretanto, comissões acima dessa porcentagem poderão ser feitas entre corretores e vendedores, de comum acordo.',
       'Não temos restrições sobre isso, sendo as tratativas de responsabilidade única dos corretores envolvidos na transação de venda ou locação.'
-    ], ['CONTINUAR'], { quando: 'Ao entrar no campo 62 (bônus de comissão) do cadastro ' + cad('financeiro'), assinatura: 'Rede Love Sale' })
+    ], ['CONTINUAR'], { quando: 'No botão VER SOBRE COMISSÕES ou ao entrar no campo 62 (bônus de comissão) do cadastro ' + cad('financeiro'), assinatura: 'Rede Love Sale' })
   };
   const ORDEM_MENSAGENS = [1, 14, 15, 2, 5, 16, 7, 17, 8, 4, 3, 6, 9, 10, 11, 12, 13];
 
@@ -398,10 +423,10 @@
     ] },
     { titulo: 'Análises', botoes: [
       ['matricula', '📄 Analisar matrícula', 'Matrícula'], ['m2', '💲 $ M2', '$ M2', 'obra'], ['preco_area', '📍 Preço da área', 'Preço área', 'obra'],
-      ['credito', '💳 Análise de crédito do comprador', 'Crédito']
+      ['credito', '💳 Análise de crédito do comprador', 'Análise de crédito']
     ] },
     { titulo: 'Documentos e contratos', botoes: [
-      ['certidoes_rede', '🧾 Pedir certidões para rede', 'Certidões', 'obra'], ['SPC', '🔎 SPC e Serasa dos proprietários', 'SPC Serasa', 'final'],
+      ['certidoes_rede', '🧾 Pedir certidões para rede', 'Certidões', 'obra'], ['SPC', '🔎 SPC e Serasa dos proprietários', 'SPC e Serasa', 'final'],
       ['CONTRATO', '🖋 Contrato de exclusividade', 'Contrato', 'final']
     ] },
     { titulo: 'Anúncios', botoes: [
@@ -428,9 +453,9 @@
 
   window.LojasDados = Object.freeze({
     CORRETOR, LIDERES, ADM, PRAZO_HORAS, COMISSAO, DIAS_LINK, HORAS_REENVIO, HORAS_AVISO, DIAS_EQUIPE, DADOS_LIVRES,
-    RUA, SHOPPING, POR_LINK, rotuloPorLink, CASADOS, COMPRA_OUTRO, FIN, OPCOES, CATEGORIAS_FOTO,
+    OUTROS, RUA, SHOPPING, POR_LINK, rotuloPorLink, CASADOS, COMPRA_OUTRO, FIN, OPCOES, CATEGORIAS_FOTO,
     DOCUMENTOS_PROPRIETARIO, DOCUMENTOS_IMOVEL, CERTIDOES_PESSOAIS, CERTIDOES_IMOVEL,
     RESPOSTAS_COD15, PEDIDOS, etapas, OBRIGATORIAS, proprietario, divida, TERMOS, MENSAGENS, ORDEM_MENSAGENS, MAIS_INFO, TUTORIAL,
-    temVenda, temLocacao, metros, metrosQuadrados, cad
+    temVenda, temLocacao, temVaga, metros, metrosQuadrados, cad
   });
 })();

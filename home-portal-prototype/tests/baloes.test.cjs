@@ -91,6 +91,8 @@ test('todo botão das telas tem balão, e o mesmo texto vale para botões iguais
   }
   ir('');
   for (const v of ['link', 'lista', 'exclusiva', 'matricula', 'SPC', 'CONTRATO', 'INSTAGRAM']) {
+    // tela estreita: as ações saem da linha e vão para o modal
+    doc.querySelectorAll('.g-acoes .gb[data-v]').forEach(b => b.remove());
     $('[data-act="lj-mais"][data-id="LJ-0101"]').click();
     conferir('MAIS INFORMAÇÕES');
     $('#modal [data-act="lj-mi"][data-v="' + v + '"]').click();
@@ -109,8 +111,8 @@ test('todo botão das telas tem balão, e o mesmo texto vale para botões iguais
 test('o balão aparece ao passar o mouse, some ao sair e explica também as opções do formulário', t => {
   const { $, passar, sair, ir } = abrir(t, LOJAS);
   const botao = $('[data-act="lj-mais"]');
-  assert.match(passar(botao), /todas as ações deste imóvel/);
-  assert.match(botao.getAttribute('aria-description'), /todas as ações/);
+  assert.match(passar(botao), /outras ações deste imóvel/);
+  assert.match(botao.getAttribute('aria-description'), /outras ações/);
   sair(botao);
   assert.ok($('#ls-dica').hidden);
   assert.ok(!botao.hasAttribute('data-dica'));
@@ -118,7 +120,7 @@ test('o balão aparece ao passar o mouse, some ao sair e explica também as opç
   assert.match(passar($('.chip')), /A loja fica na rua/);
   ir('imovel/LJ-0102/anuncios');
   assert.equal(passar($('.chip')), 'Em construção Armando');
-  assert.equal(passar($('.passo[data-i="3"]')), 'Em construção Armando');
+  assert.equal(passar($('.passo[data-i="10"]')), 'Em construção Armando');
   const captar = abrir(t, CAPTAR);
   for (const el of captar.doc.querySelectorAll('.captar-tipo')) assert.ok(captar.passar(el), el.textContent);
 });

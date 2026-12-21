@@ -47,7 +47,7 @@
   const dividas = d8 =>
     Array.from({ length: +d8.n || 0 }, (_, k) => {
       const p = 'd' + (k + 1) + '_';
-      return { tipo: d8[p + 'tipo'] || '', credor: d8[p + 'credor'] || '', valor: d8[p + 'valor'] || '', situacao: d8[p + 'situacao'] || '' };
+      return { tipo: d8[p + 'tipo'] || '', credor: d8[p + 'credor'] || '', valor: d8[p + 'valor'] || '' };
     });
   const exigeConjuge = civil => D.CASADOS.includes(civil);
   const viaLink = loja => loja.dados.proprietarios.por_link === D.POR_LINK.SIM;
@@ -158,12 +158,12 @@
       campo('19. Área construída térreo', m2(e3.area_priv), 'especificacoes'),
       campo('21. Frente / testada', e3.frente ? D.metros(e3.frente) : '', 'especificacoes'),
       campo('25. Banheiros', e3.banheiros, 'especificacoes'),
-      campo('26. Vagas de garagem', e3.vagas, 'especificacoes')
+      campo('26. Vagas de garagem', [e3.vagas, D.temVaga(e3) && e3.tipo_garagem].filter(Boolean).join(' · '), 'especificacoes')
     ];
     if (inicial.tipo_loja === D.SHOPPING) campos.push(campo('42. Condomínio mensal', centavos(e3.condominio) ? e3.condominio : '', 'especificacoes'));
     campos.push(
       campo('63. Aluguel pedido / mês', centavos(e6.aluguel) ? e6.aluguel : '', 'financeiro'),
-      campo('64. Garantia aceita', (e6.garantias || []).join(', '), 'financeiro'),
+      campo('64. Garantia aceita', (e6.garantias || []).map(g => (g === D.OUTROS && e6.garantias_outros ? e6.garantias_outros : g)).join(', '), 'financeiro'),
       campo('Fachada (foto)', (fotos.fotos || []).some(x => x.cat === 'FACHADA') ? 'Anexada' : '', 'fotos'),
       { rotulo: 'Comissão de locação', valor: 'A definir pelo gestor', faltando: true, slug: '' }
     );
@@ -418,14 +418,14 @@
     documentos: () =>
       lista().filter(l => salva(l, 'proprietarios')).flatMap(l => {
         const { anexos } = l.dados.anexos;
-        const { pessoais, imovel, lotes } = l.dados.certidoes;
+        const { pessoais, imovel } = l.dados.certidoes;
         const linhas = [...D.DOCUMENTOS_PROPRIETARIO, ...D.DOCUMENTOS_IMOVEL].map(([k, txt]) => ({
           codigo: l.id, documento: txt, pessoa: '—', ok: !!anexos[k], slug: 'anexos'
         }));
         pessoasCertidoes(l.dados.proprietarios).forEach(p => D.CERTIDOES_PESSOAIS.forEach(([k, txt]) =>
-          linhas.push({ codigo: l.id, documento: txt, pessoa: p.nome, ok: !!pessoais[p.id + ':' + k] || !!lotes?.pessoais?.length, slug: 'certidoes' })));
+          linhas.push({ codigo: l.id, documento: txt, pessoa: p.nome, ok: !!pessoais[p.id + ':' + k], slug: 'certidoes' })));
         D.CERTIDOES_IMOVEL.forEach(([k, txt]) => linhas.push({
-          codigo: l.id, documento: txt, pessoa: '—', ok: !!imovel[k] || !!lotes?.imovel?.length, slug: 'certidoes'
+          codigo: l.id, documento: txt, pessoa: '—', ok: !!imovel[k], slug: 'certidoes'
         }));
         return linhas;
       }),
