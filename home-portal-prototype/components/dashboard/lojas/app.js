@@ -1382,8 +1382,6 @@
     const compradores = API.grades.captacoes().filter(l => l.querComprar);
     const horas = Math.round(API.deslocamento() / 3600000);
     return pagina(topoAdm('Rede Love ADM · Clientes e negócios · Captação de imóveis'), '<main class="conteudo lj-captacoes"><div class="col-main">' +
-      '<div class="aviso azulbox">Prévia da ADM interna do módulo (dados fictícios, guardados só neste navegador). Na versão real, só a ADM ' +
-      'logada vê estas grades.</div>' +
       (urgentes ? '<div class="errbox" role="alert">' + selo('URGENTE', 'vermelho') + ' ' + urgentes + ' captação(ões) com resposta "Não sou ' +
         'proprietário" e exclusividade travada. Veja o grid 11.</div>' : '') +
       (compradores.length ? '<div class="aviso azulbox" role="status">🏠 <b>Nova oportunidade de negócio:</b> o proprietário quer comprar outro imóvel com ' +
