@@ -1,0 +1,58 @@
+/* Login rápido da prévia: painel ao lado do cartão Entrar. Cores, fontes e raios só por tokens (styles/kit/tokens.css). */
+/* Cartão Entrar sempre no centro da tela; o login rápido fica na coluna da direita, encostado na borda. */
+.lr-pagina {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 640px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.lr-pagina > #login {
+  grid-column: 2;
+  min-width: 0;
+}
+.lr-painel {
+  grid-column: 3;
+  justify-self: end;
+  width: 300px;
+  max-width: 100%;
+  padding-top: 32px;
+  margin-right: 72px; /* espaço para os botões flutuantes Quem sou eu e Testes */
+}
+/* Tela estreita: sem espaço ao lado, o login rápido desce para baixo do cartão. */
+@media (max-width: 1420px) {
+  .lr-pagina {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lr-pagina > #login,
+  .lr-painel {
+    grid-column: 1;
+  }
+  .lr-painel {
+    justify-self: center;
+    margin-right: 0;
+    padding: 0 0 32px;
+  }
+}
+.lr-card h2 {
+  margin: 0 0 6px;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-media);
+}
+.lr-botoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.lr-bt {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  text-align: left;
+  white-space: normal;
+}

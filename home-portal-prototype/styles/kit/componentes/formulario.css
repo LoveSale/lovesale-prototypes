@@ -76,8 +76,10 @@
   flex: 1 1 240px;
   margin-bottom: 14px;
 }
+/* Grupo de chips mais largo que o cartão quebra linha em vez de vazar (QAVisual, Compradores v11, 20/12/2026). */
 .campos.fluxo > .campo:has(> .chips) {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  max-width: 100%;
 }
 .campos.fluxo > .campo-quebra {
   flex-basis: 100%;

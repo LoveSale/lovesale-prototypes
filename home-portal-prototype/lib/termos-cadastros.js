@@ -1,4 +1,4 @@
-/* Love Sale · catálogo-base dos termos dos 8 cadastros de pessoas.
+/* Love Sale · catálogo-base dos termos dos 8 cadastros de pessoas e do módulo Compradores (job v11).
    Fonte única dos textos oficiais catalogados no Controle de Termos (Tecnologia → Controle de Termos) e da
    prévia usada pelo VER TERMO dos cadastros antes de o gestor editar. Dados fictícios de demonstração. */
 window.TERMOS_CADASTROS = Object.freeze([
@@ -300,5 +300,27 @@ window.TERMOS_CADASTROS = Object.freeze([
       "Administradora"
     ],
     "conteudo": "Declaro, como representante legal da [razao_social], CNPJ [cnpj], que todas as informações e documentos enviados nos cadastros da Rede Love Sale são verdadeiros, completos e atualizados, e que respondo de forma única e exclusiva por eles, inclusive civil e criminalmente, comprometendo-me a comunicar qualquer alteração em até 5 dias."
+  },
+  {
+    "codigo": "0032",
+    "origem": "cadastro:compradores:lgpd",
+    "titulo": "Compradores · Autorização de uso de dados (LGPD)",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Comprador"
+    ],
+    "conteudo": "AUTORIZAÇÃO DE USO DE DADOS (LGPD)\n\nAutorizo a Rede Love Sale a usar os meus dados só para me atender na compra do imóvel: contato pelo WhatsApp, e-mail ou ligação, busca de imóveis compatíveis e envio ao corretor e ao líder de vendas que vão me atender.\n\nCada corretor vê só os compradores dele. Posso pedir acesso, correção ou exclusão dos meus dados a qualquer momento (Lei 13.709/2018).\n\nTexto a confirmar pelo jurídico da rede. Texto fictício para demonstração da prévia."
+  },
+  {
+    "codigo": "0033",
+    "origem": "cadastro:compradores:declaracao",
+    "titulo": "Compradores · Declaração do perfil financeiro",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Comprador"
+    ],
+    "conteudo": "DECLARAÇÃO\n\nDeclaro que as informações do meu perfil financeiro são verdadeiras e que vou avisar o meu corretor se alguma delas mudar.\n\nTexto fictício para demonstração da prévia."
   }
 ]);

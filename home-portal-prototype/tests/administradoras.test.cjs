@@ -170,10 +170,17 @@ test('especificação: 12 cadastros, 14 status, mensagens AI-xx e anotações do
   assert.equal(docs.filter(f => f.tipo === 'upload').length, 8, '8 documentos');
   assert.ok(docs.some(f => f.l === 'Carteira do CRECI jurídico'), 'Carteira CRECI jurídico (Armando)');
   const c04 = campos(D.etapas[4].secoes).map(f => f.id);
-  for (const id of ['taxa_obs', 'advogado_explique', 'repasse_obs', 'vistoria_obs', 'prazo_resposta']) assert.ok(c04.includes(id), 'Condições: ' + id);
+  for (const id of ['taxa_obs', 'advogado_explique', 'repasse_obs', 'vistoria_obs', 'prazo_resposta', 'caucao', 'caucao_explique', 'seguro_rc', 'dias_atendimento', 'horario_atendimento'])
+    assert.ok(c04.includes(id), 'Condições: ' + id);
   assert.match(campos(D.etapas[4].secoes).find(f => f.id === 'repasse').lHtml, /VER TERMO/, 'repasse com VER TERMO');
+  assert.equal(D.etapas[0].nome, 'Cadastro básico', 'etapa 1 padronizada para Cadastro básico');
+  assert.equal(campos(D.etapas[1].secoes).find(f => f.id === 'sede_numero').ph, undefined, 'sem placeholder Ex.: 120, sala 4');
+  assert.equal(campos(D.etapas[2].secoes).find(f => f.id === 'tipo_operacao').l, 'Tipos das Operações', 'Tipos das Operações');
+  assert.equal(D.perfil[1].nome, 'Ética e Termos', 'etapa 7 renomeada para Ética e Termos');
   const c10 = campos(D.perfil[1].secoes).map(f => f.id);
-  for (const id of ['caucao', 'caucao_explique', 'decl_parceria', 'termo_final']) assert.ok(c10.includes(id), 'C10: ' + id);
+  for (const id of ['decl_parceria', 'termo_final']) assert.ok(c10.includes(id), 'C10: ' + id);
+  assert.ok(!c10.includes('caucao') && !c10.includes('seguro_rc'), 'perguntas Sim/Não movidas para Condições');
+  assert.equal(campos(D.perfil[1].secoes).find(f => f.id === 'termo_final').l, 'Li e concordo com todos os termos e declarações acima');
   igual(D.TUTORIAL.map(s => s.titulo), ['Vantagens em ser parceiro', 'Como funciona passo a passo'], 'tutorial só itens 2 e 3');
   igual([...D.PERIODICIDADES], ['3 meses', '6 meses', '12 meses']);
   igual(D.aceitesEnvio.map(f => f.id), ['autoriza_consulta'], 'autorização ao final do cadastro');

@@ -1,0 +1,702 @@
+/* Compradores (job v11) · telas do comprador e dos grids do líder e do corretor, só com peças do Design Kit.
+   Rotas:
+     #/                      Login rápido pelo WhatsApp (?por=modulo:REG quando veio do convite)
+     #/link?por=modulo:REG   CONVIDAR COMPRADOR (área de trabalho de todas as roles): imagem 1080 × 1080 com o nome de quem convida
+     #/lembrar?por=modulo:REG QUERO LEMBRAR (Tela 0, área de trabalho de todas as roles): lembretes de quem convida
+     #/c/<CMP-0000>/<tela>   MEU CADASTRO: basico (1) · pedido (1.1) · resumo (1.2) · enviado (1.3) · detalhar (1.4)
+                             · vender (1.5) · imovel (2) · escolha (2.1) · financeiro (3) · permuta
+     #/c/<CMP-0000>/area     Área de trabalho do comprador: Meus favoritos · Falar com meu corretor (também no menu da conta)
+     #/meus · #/lider        Tela 4 · grid do corretor e do líder logados (o da ADM fica em Cadastros › Compradores, #/compradores)
+   Regras em lib/api/compradores.js. Dados fictícios. */
+(() => {
+  'use strict';
+
+  const LS = window.LS;
+  const UI = LS.ui;
+  const C = LS.campos;
+  const esc = LS.esc;
+  const D = window.CompradoresDados;
+  const API = window.ApiCompradores;
+  const G = window.CompradoresGrade;
+  const MOD = { codigo: D.MODULO, nome: D.NOME, sigla: D.SIGLA };
+  const AREA = LS.raiz + 'app/area-trabalho/index.html';
+
+  // ---------- formulário aberto ----------
+  let F = null; // { id, slug, d, erros }
+  const clone = o => JSON.parse(JSON.stringify(o || {}));
+  function abrirForm(r, slug) {
+    if (!F || F.id !== r.id || F.slug !== slug) F = { id: r.id, slug, d: clone(r.d), erros: {} };
+    F.d.whatsapp = r.whatsapp;
+    C.definir(D.camposDe(slug));
+    return F;
+  }
+  C.ligar(
+    () => F?.d || null,
+    (id, redesenhar) => {
+      if (!F) return;
+      if (id) delete F.erros[id];
+      if (F.id && D.FORMULARIOS[F.slug]) API.acoes.rascunho(F.id, F.slug, F.d);
+      if (redesenhar) LS.render();
+    }
+  );
+
+  // Quem convidou (?por=modulo:REG): vem do botão Convidar comprador da área de trabalho.
+  const porDoLink = () => new URLSearchParams(location.hash.split('?')[1] || '').get('por') || '';
+
+  // ---------- peças ----------
+  const pagina = (topo, miolo) => '<div class="principal cheia">' + topo + '<main class="conteudo"><div class="col-main">' + miolo + '</div></main></div>';
+  // Menu da conta do comprador (nome dele no topo): área de trabalho, cadastro, favoritos, corretor e sair.
+  function contaComprador(r) {
+    if (!r) return '';
+    const ir = (tela, icone, rotulo) => ({ act: 'ir', extra: 'data-v="c/' + esc(r.id) + '/' + tela + '"', icone, rotulo });
+    return UI.menuConta({
+      nome: API.nome(r),
+      papel: 'Comprador',
+      itens: [
+        ir('area', 'ficha', 'Área de trabalho'),
+        ir('basico', 'pessoa', 'Meu cadastro'),
+        ir('favoritos', 'certo', 'Meus favoritos'),
+        ir('corretor', 'balao', 'Falar com meu corretor')
+      ]
+    });
+  }
+  const topoCadastro = (trilha, r = null, titulo = 'Cadastro do comprador') =>
+    UI.topo({ titulo, trilha: 'Início › Compradores › ' + trilha, voltar: LS.raiz + 'index.html', conta: contaComprador(r) });
+  const botao = (txt, act, { cls = 'contorno', v = '', id = '' } = {}) =>
+    '<button type="button" class="btn ' + cls + '" data-act="' + act + '"' +
+    (v ? ' data-v="' + esc(v) + '"' : '') +
+    (id ? ' data-id="' + esc(id) + '"' : '') +
+    '>' + txt + '</button>';
+  // Menu MEU CADASTRO, com o botão da tela aberta destacado.
+  function menu(r, ativo) {
+    const salva = v => (r?.salvas?.[v] ? ' ✓' : '');
+    const botoes = D.MENU.map(m =>
+      UI.tmBotaoLado({ ico: m.ico, titulo: m.titulo + salva(m.v), sub: m.sub, act: 'cmp-menu', v: m.v, on: m.v === ativo })
+    );
+    return UI.tmLado('Meu cadastro', botoes);
+  }
+  // A tela aberta pelo menu e as mensagens que abrem no lugar do conteúdo.
+  function casca(r, ativo, trilha, conteudo) {
+    const equipe = r && API.sessao()?.id !== r.id
+      ? '<div class="aviso azulbox" role="note">Visão da equipe: você está completando o cadastro de <b>' + esc(API.nome(r)) + '</b> (' +
+        esc(r.id) + ') pelo telefone.</div>'
+      : '';
+    // Menu da conta só para o próprio comprador; a equipe completando pelo telefone não vê a conta dele.
+    return pagina(
+      topoCadastro(trilha, equipe ? null : r),
+      '<div class="tm-container">' + equipe + '<div class="tm-layout">' + menu(r, ativo) + '<div class="tm-main">' + conteudo + '</div></div></div>'
+    );
+  }
+  const cabecalhoForm = (r, titulo, sub) =>
+    '<div class="form-top"><div><h2>' + esc(titulo) + '</h2>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div>' +
+    '<span class="pill">Login rápido · ' + esc(r?.whatsapp || '[WhatsApp do comprador]') + '</span></div>';
+  function telaForm(r, slug, { botaoTxt = 'CONTINUAR ➜', topo = '' } = {}) {
+    const f = abrirForm(r, slug);
+    const form = D.FORMULARIOS[slug];
+    const nErros = Object.keys(f.erros).length;
+    return casca(
+      r,
+      slug,
+      form.nome,
+      '<div class="card form">' + cabecalhoForm(r, form.titulo, form.sub) + topo +
+        (nErros ? '<div class="erro-geral">Faltam ' + nErros + (nErros === 1 ? ' item' : ' itens') + '. Veja os campos em vermelho.</div>' : '') +
+        C.secoesVisiveis(form.secoes, f.d).map(s => C.secao(s, f.d, f.erros)).join('') +
+        '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
+        botao(esc(botaoTxt), 'cmp-continuar', { cls: 'verm' }) + '</div></div></div>'
+    );
+  }
+  // Mensagem no Template Canônico (carta), aberta no lugar do conteúdo. opcoes: rádios dentro da carta.
+  function carta(r, cod, { opcoes = null, marcada = '', botaoTxt, act, extra = '' } = {}) {
+    const m = D.MENSAGENS[cod];
+    const radios = opcoes
+      ? '<div class="lider-lista">' +
+        opcoes
+          .map(([v, txt]) =>
+            '<label class="opt lider-op"><input type="radio" name="cmp-op" value="' + esc(v) + '"' + (v === marcada ? ' checked' : '') + '>' +
+            '<span><b>' + esc(txt) + '</b></span></label>')
+          .join('') +
+        '</div>'
+      : '';
+    return (
+      LS.mensagemHTML({
+        titulo: m.titulo,
+        texto: m.texto,
+        botao: '',
+        tela: true,
+        rodape: D.RODAPE(cod),
+        acoesHTML: radios + '<button type="button" class="lsm-carta-btn" data-act="' + act + '">👉 ' + esc(botaoTxt || m.botao) + '</button>' + extra
+      }) +
+      '<p class="mp"><small>' + esc(D.DE_PARA(r ? API.nome(r) : '')) + ' · ' + esc(D.COMO_ENVIAR) + '</small></p>'
+    );
+  }
+
+  // ---------- Login rápido ([TELA-PUB-02]) ----------
+  let login = { login_whatsapp: '' };
+  const CAMPO_LOGIN = { id: 'login_whatsapp', l: 'Seu WhatsApp com DDD', tipo: 'texto', mask: 'tel', span: 1 };
+  function telaLogin() {
+    F = { id: '', slug: 'login', d: login, erros: F?.slug === 'login' ? F.erros : {} };
+    C.definir([CAMPO_LOGIN]);
+    const por = API.convidante(porDoLink());
+    const s = API.sessao();
+    const aberto = s && API.obter(s.id);
+    const conteudo =
+      '<div class="card form cmp-login">' +
+      '<div class="form-top"><div><h2>Vamos encontrar seu imóvel?</h2><p>Login rápido pelo WhatsApp: ele vira o seu acesso e já abre o cadastro.</p></div></div>' +
+      (por ? '<div class="aviso azulbox">Enviado por <b>' + esc(por.nome) + '</b> · ' + esc(por.papel) + ' Love Sale</div>' : '') +
+      C.secao({ titulo: 'LOGIN RÁPIDO', fluxo: true, campos: [CAMPO_LOGIN] }, login, F.erros) +
+      '<div class="rodape"><span class="salvo">O mesmo WhatsApp abre sempre o mesmo cadastro.</span><div class="linha">' +
+      (aberto ? botao('Continuar como ' + esc(API.nome(aberto)), 'ir', { v: 'c/' + aberto.id + '/area' }) : '') +
+      botao('CONTINUAR ➜', 'cmp-login', { cls: 'verm' }) + '</div></div></div>';
+    return pagina(UI.topo({ titulo: 'Compradores', trilha: 'Rede Love Sale · login rápido do comprador', voltar: LS.raiz + 'index.html' }), conteudo);
+  }
+  LS.acao('cmp-login', () => {
+    const ret = API.acoes.loginRapido(login.login_whatsapp, { por: porDoLink() });
+    if (!ret.ok) {
+      F.erros = { login_whatsapp: ret.erro };
+      return LS.render();
+    }
+    login = { login_whatsapp: '' };
+    F = null;
+    LS.toast(ret.novo ? 'Cadastro aberto. Ele já está no grid da ADM.' : 'Bem-vindo de volta! Abrimos o seu cadastro.');
+    LS.ir('c/' + ret.r.id + '/' + (ret.novo ? 'basico' : proximaTela(ret.r)));
+  });
+  // Primeira tela que ainda falta, na ordem do CONTINUAR.
+  function proximaTela(r) {
+    if (!r.salvas?.basico) return 'basico';
+    if (!r.caminho) return 'pedido';
+    if (r.caminho === 'resumo') return 'resumo';
+    if (!r.salvas?.imovel) return 'imovel';
+    if (!r.salvas?.financeiro) return 'financeiro';
+    return 'area';
+  }
+
+  // ---------- CONVIDAR COMPRADOR (área de trabalho de todas as roles · imagem 1080 × 1080) ----------
+  let envio = { link_whatsapp: '' };
+  const CAMPO_LINK = { id: 'link_whatsapp', l: 'WhatsApp do comprador', tipo: 'texto', mask: 'tel', span: 1 };
+  const assinatura = quem => (quem ? 'Enviado por ' + quem.nome + ' · ' + quem.papel + ' Love Sale' : 'Enviado pela Rede Love Sale');
+  // Volta para a área de trabalho de quem convidou (a mesma do botão Convidar comprador).
+  const areaDe = quem => (quem && LS.modulos.obter(quem.modulo) ? LS.raiz + LS.modulos.obter(quem.modulo).caminho + '#/area' : AREA);
+  function telaLink() {
+    const quem = API.convidante(porDoLink());
+    F = { id: '', slug: 'link', d: envio, erros: F?.slug === 'link' ? F.erros : {} };
+    C.definir([CAMPO_LINK]);
+    const link = API.linkCadastro(porDoLink());
+    const conteudo =
+      '<div class="card form"><div class="form-top"><div><h2>Convidar comprador</h2><p>Envia ao WhatsApp do comprador o link do cadastro com a imagem abaixo ' +
+      '(1080 × 1080 px, quadrada, abre inteira no zap). CONTINUAR abre o login rápido e, em seguida, o cadastro básico.</p></div></div>' +
+      '<div class="cmp-link"><canvas class="cmp-imagem" width="1080" height="1080" data-assinatura="' + esc(assinatura(quem)) + '" role="img" ' +
+      'aria-label="Imagem do convite: logo Love Sale, Vamos encontrar seu imóvel?, botão CONTINUAR e ' + esc(assinatura(quem)) + '"></canvas>' +
+      '<div>' +
+      C.secao({ titulo: 'ENVIAR PELO ZAP', campos: [{ ...CAMPO_LINK, span: 3 }] }, envio, F.erros) +
+      '<p class="mp">' +
+      (quem ? 'Quem convida: <b>' + esc(quem.nome) + '</b> (' + esc(quem.id) + ' · ' + esc(quem.papel) + ')' : 'Entre na sua conta para o convite levar o seu nome.') +
+      '</p>' +
+      '<p class="mp quebra-tudo"><small>' + esc(link) + '</small></p>' +
+      '<p class="cmp-acoes-ficha">' + botao('📲 Enviar pelo zap', 'cmp-link-zap', { cls: 'verm' }) + botao('⬇ Baixar imagem', 'cmp-link-baixar') +
+      botao('Copiar link', 'cmp-copiar', { v: link }) + botao('Abrir como comprador', 'cmp-link-abrir') + '</p>' +
+      '</div></div></div>';
+    const topo = UI.topo({
+      titulo: 'Convidar comprador',
+      trilha: 'Início › Área de trabalho › Convidar comprador',
+      voltar: areaDe(quem),
+      rotuloVoltar: 'Área de trabalho'
+    });
+    return pagina(topo, conteudo);
+  }
+  // ---------- QUERO LEMBRAR (Tela 0 · botão da área de trabalho das roles) ----------
+  let lembrete = {};
+  function telaLembrar() {
+    const quem = API.convidante(porDoLink());
+    const form = D.FORMULARIOS.lembrar;
+    F = { id: '', slug: 'lembrar', d: lembrete, erros: F?.slug === 'lembrar' && !F.id ? F.erros : {} };
+    C.definir(D.camposDe('lembrar'));
+    const nErros = Object.keys(F.erros).length;
+    const meus = quem ? API.meusLembretes(porDoLink()).slice().reverse() : [];
+    const lista = meus.length
+      ? '<div class="tabwrap"><table class="gadv"><thead><tr><th>Comprador</th><th>Iniciar em</th><th>Observações</th></tr></thead><tbody>' +
+        meus.map(x => '<tr>' + UI.cel(esc(x.nome)) + UI.cel(esc(x.data)) + '<td>' + esc(x.obs || '—') + '</td></tr>').join('') +
+        '</tbody></table></div>'
+      : '<p class="mp">Nenhum lembrete ainda.</p>';
+    const conteudo =
+      '<div class="card form"><div class="form-top"><div><h2>' + esc(form.titulo) + '</h2><p>' + esc(form.sub) + '</p></div></div>' +
+      (quem ? '' : '<div class="aviso azulbox" role="note">Entre na sua conta para salvar os seus lembretes.</div>') +
+      (nErros ? '<div class="erro-geral">Faltam ' + nErros + (nErros === 1 ? ' item' : ' itens') + '. Veja os campos em vermelho.</div>' : '') +
+      C.secoesVisiveis(form.secoes, F.d).map(sec => C.secao(sec, F.d, F.erros)).join('') +
+      '<div class="rodape"><span></span><div class="linha">' + botao('💾 SALVAR', 'cmp-lembrar-salvar', { cls: 'verm' }) + '</div></div></div>' +
+      '<section class="card"><h3>Meus lembretes</h3>' + lista + '</section>';
+    const topo = UI.topo({
+      titulo: 'Quero lembrar',
+      trilha: 'Início › Área de trabalho › Quero lembrar',
+      voltar: areaDe(quem),
+      rotuloVoltar: 'Área de trabalho'
+    });
+    return pagina(topo, conteudo);
+  }
+  LS.acao('cmp-lembrar-salvar', () => {
+    const ret = API.acoes.lembrar(porDoLink(), lembrete);
+    if (!ret.ok) {
+      F.erros = ret.erros || {};
+      LS.render();
+      return LS.toast(ret.erro);
+    }
+    lembrete = {};
+    F = null;
+    LS.render();
+    LS.toast('Lembrete salvo para ' + ret.item.data + '.');
+  });
+
+  // Desenha a imagem do zap no canvas (logo, frase, botão CONTINUAR e o corretor). Cores do kit (LS.cor).
+  function desenharImagem() {
+    const cv = document.querySelector('canvas.cmp-imagem');
+    if (!cv || /jsdom/i.test(navigator.userAgent)) return;
+    const g = cv.getContext('2d');
+    if (!g) return;
+    const cor = t => LS.cor('--ls-' + t);
+    const fonte = getComputedStyle(document.body).fontFamily || 'Poppins, sans-serif';
+    g.fillStyle = cor('branco');
+    g.fillRect(0, 0, 1080, 1080);
+    const faixa = g.createLinearGradient(0, 0, 1080, 0);
+    faixa.addColorStop(0, cor('azul'));
+    faixa.addColorStop(1, cor('vermelho'));
+    g.fillStyle = faixa;
+    g.fillRect(0, 0, 1080, 28);
+    g.fillRect(0, 1052, 1080, 28);
+    g.textAlign = 'center';
+    g.fillStyle = cor('azul-escuro');
+    g.font = '800 84px ' + fonte;
+    g.fillText('Vamos encontrar', 540, 560);
+    g.fillText('seu imóvel?', 540, 660);
+    g.fillStyle = cor('vermelho');
+    g.beginPath();
+    g.roundRect(340, 730, 400, 110, 55);
+    g.fill();
+    g.fillStyle = cor('branco');
+    g.font = '800 48px ' + fonte;
+    g.fillText('CONTINUAR ➜', 540, 802);
+    g.fillStyle = cor('texto-suave');
+    g.font = '500 34px ' + fonte;
+    g.fillText(cv.dataset.assinatura, 540, 940);
+    const logo = new Image();
+    logo.onload = () => {
+      const w = 640;
+      const h = (logo.height / logo.width) * w;
+      g.drawImage(logo, 540 - w / 2, 120, w, h);
+    };
+    logo.src = LS.asset('logo-h.png');
+  }
+  window.addEventListener('ls:render', desenharImagem);
+  LS.acao('cmp-link-zap', () => {
+    const quem = API.convidante(porDoLink());
+    if (!LS.valido.tel(envio.link_whatsapp)) {
+      F.erros = { link_whatsapp: 'Informe o WhatsApp do comprador com DDD.' };
+      return LS.render();
+    }
+    const texto = API.textoLink(quem, API.linkCadastro(porDoLink()));
+    LS.modal({
+      titulo: 'Enviar link pelo zap',
+      corpo: '<div class="aviso azulbox">' + esc(texto) + '</div><p class="mp">Junto com a mensagem, anexe a imagem (botão Baixar imagem).</p>' +
+        '<p class="mp"><a class="btn verde" href="' + esc(API.linkZap(envio.link_whatsapp, texto)) + '" target="_blank" rel="noopener">💬 Abrir o WhatsApp</a></p>',
+      botoes: [{ txt: 'Fechar', cls: 'contorno' }]
+    });
+  });
+  LS.acao('cmp-link-baixar', () => {
+    const cv = document.querySelector('canvas.cmp-imagem');
+    if (!cv?.toBlob) return LS.toast('Este navegador não gera a imagem.');
+    cv.toBlob(blob => {
+      if (!blob) return LS.toast('Não foi possível gerar a imagem.');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'love-sale-link-comprador-1080.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, 'image/png');
+  });
+  LS.acao('cmp-link-abrir', () => {
+    API.acoes.sair();
+    LS.ir(porDoLink() ? '?por=' + encodeURIComponent(porDoLink()) : '');
+  });
+  LS.acao('cmp-copiar', el => {
+    try {
+      navigator.clipboard.writeText(el.dataset.v);
+      LS.toast('Link copiado.');
+    } catch (e) {
+      LS.toast(el.dataset.v);
+    }
+  });
+  // "Sair da conta" do menu da conta (peça do kit): encerra a sessão do comprador neste navegador.
+  LS.acao('sair', () => {
+    API.acoes.sair();
+    F = null;
+    LS.ir('');
+    LS.toast('Você saiu da sua conta de comprador.');
+  });
+
+  // ---------- Tela 1.1 a 1.5 e 2.1 ----------
+  const valorOp = () => document.querySelector('input[name="cmp-op"]:checked')?.value || '';
+  function telaPedido(r) {
+    return casca(r, 'resumo', 'Resumo pedido de compra', carta(r, 'P1.1', {
+      opcoes: [['resumo', D.OP_RESUMO], ['completo', D.OP_COMPLETO]],
+      marcada: r.caminho || '',
+      act: 'cmp-p11'
+    }));
+  }
+  LS.acao('cmp-p11', () => {
+    const v = valorOp();
+    if (!v) return LS.toast('Escolha uma opção.');
+    const r = atual();
+    const ret = API.acoes.escolherCaminho(r.id, v);
+    if (!ret.ok) return LS.toast(ret.erro);
+    LS.ir('c/' + r.id + '/' + (v === 'resumo' ? 'resumo' : 'detalhar'));
+  });
+  function telaResumo(r) {
+    const f = abrirForm(r, 'resumo');
+    return casca(r, 'resumo', 'Resumo pedido de compra',
+      '<div class="card form">' + cabecalhoForm(r, 'Resumo do pedido de compra', 'Escreva do seu jeito. Não segue para os outros cadastros: para aqui.') +
+      D.FORMULARIOS.resumo.secoes.map(s => C.secao(s, f.d, f.erros)).join('') +
+      '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
+      botao('← Voltar', 'ir', { v: 'c/' + r.id + '/pedido' }) +
+      botao('📲 ENVIAR AO MEU CORRETOR', 'cmp-enviar-resumo', { cls: 'verm' }) + '</div></div></div>' +
+      '<p class="mp"><small>' + esc(D.RODAPE('P1.2').esquerda + ' · ' + D.RODAPE('P1.2').direita) + ' · ' + esc(D.DE_PARA(API.nome(r))) + '</small></p>');
+  }
+  LS.acao('cmp-enviar-resumo', () => {
+    const ret = API.acoes.enviarResumo(F.id, F.d.resumo_texto);
+    if (!ret.ok) {
+      F.erros = ret.erros || {};
+      return LS.render();
+    }
+    LS.ir('c/' + F.id + '/enviado');
+  });
+  const telaEnviado = r => casca(r, 'resumo', 'Resumo enviado', carta(r, 'P1.3', { act: 'cmp-p13' }));
+  LS.acao('cmp-p13', () => LS.ir('c/' + atual().id + '/area'));
+  const telaDetalhar = r =>
+    casca(r, 'imovel', 'Vamos detalhar o seu pedido', carta(r, 'P1.4', {
+      act: 'cmp-p14',
+      extra: '<p class="mp"><button type="button" class="link" data-act="cmp-vender">Preciso vender meu imóvel primeiro</button></p>'
+    }));
+  LS.acao('cmp-p14', () => LS.ir('c/' + atual().id + '/imovel'));
+  LS.acao('cmp-vender', () => {
+    const r = atual();
+    const ret = API.acoes.precisaVender(r.id);
+    if (!ret.ok) return LS.toast(ret.erro);
+    LS.ir('c/' + r.id + '/vender');
+  });
+  const telaVender = r => casca(r, 'imovel', 'Vamos ajudar na sua venda', carta(r, 'P1.5', { act: 'cmp-p14' }));
+  function telaEscolha(r) {
+    return casca(r, 'financeiro', 'Antes do perfil financeiro', carta(r, 'P2.1', {
+      opcoes: [['perfil', D.OP_PERFIL], ['analise', D.OP_ANALISE]],
+      marcada: r.escolhaFinanceiro || '',
+      act: 'cmp-p21'
+    }));
+  }
+  LS.acao('cmp-p21', () => {
+    const v = valorOp();
+    if (!v) return LS.toast('Escolha uma opção.');
+    const r = atual();
+    const ret = API.acoes.escolherFinanceiro(r.id, v);
+    if (!ret.ok) return LS.toast(ret.erro);
+    if (v === 'perfil') return LS.ir('c/' + r.id + '/financeiro');
+    abrirAnaliseCredito(r);
+  });
+  // O módulo de análise de crédito ainda não existe no portal: a prévia avisa e registra o movimento "Quer simulação".
+  function abrirAnaliseCredito(r) {
+    LS.modal({
+      titulo: 'Análise de crédito',
+      corpo: '<p class="mp">O seu pedido de análise foi registrado e o seu corretor já foi avisado. O módulo de análise de crédito entra no portal em breve.</p>',
+      botoes: [
+        { txt: 'Enviar meu perfil financeiro', cls: 'azul', fn: () => LS.ir('c/' + r.id + '/financeiro') },
+        { txt: 'Fechar', cls: 'contorno' }
+      ]
+    });
+  }
+
+  // ---------- CONTINUAR (salva e abre o próximo) ----------
+  const DEPOIS = { basico: 'pedido', imovel: 'escolha', financeiro: 'area', permuta: 'permuta' };
+  LS.acao('cmp-continuar', () => {
+    if (!F || !D.FORMULARIOS[F.slug]) return;
+    const ret = API.acoes.salvar(F.id, F.slug, F.d);
+    if (!ret.ok) {
+      F.erros = ret.erros || {};
+      LS.render();
+      document.querySelector('.tem-erro')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return LS.toast(ret.erro);
+    }
+    const slug = F.slug;
+    const r = ret.r;
+    F = null;
+    LS.toast(D.FORMULARIOS[slug].nome + ' salvo. Ele já está no grid da ADM.');
+    if (slug === 'financeiro' && r.d.simulacao_agora === D.SIMULACAO_SIM) {
+      LS.ir('c/' + r.id + '/area', () => abrirAnaliseCredito(r));
+      return;
+    }
+    LS.ir('c/' + r.id + '/' + DEPOIS[slug]);
+  });
+
+  // ---------- Perfil financeiro: valor máximo da compra no topo ----------
+  function telaFinanceiro(r) {
+    const max = API.valorMaximo(r);
+    const topo = '<div class="aviso azulbox"><b>VALOR MÁXIMO DA COMPRA</b> (do cadastro do imóvel desejado): ' +
+      (max ? 'até <b>' + esc(max) + '</b>' : 'preencha o imóvel desejado') + ' · CONTINUAR salva tudo.</div>';
+    return telaForm(r, 'financeiro', { topo });
+  }
+
+  // ---------- Área de trabalho do comprador (Meus favoritos e Falar com meu corretor; os mesmos atalhos do menu da conta) ----------
+  const paginaComprador = (r, trilha, titulo, miolo) =>
+    pagina(topoCadastro(trilha, r, titulo), '<p class="cmp-acoes-ficha">' + botao('← Área de trabalho', 'ir', { v: 'c/' + r.id + '/area' }) + '</p>' + miolo);
+  function telaArea(r) {
+    const proxima = proximaTela(r);
+    const completo = proxima === 'area';
+    const topo = UI.topo({ titulo: 'Área de trabalho · Comprador', trilha: 'Início › Compradores › Área de trabalho', conta: contaComprador(r) });
+    return '<div class="principal cheia">' + topo +
+      UI.areaTrabalho({
+        usuario: API.nome(r),
+        cargo: 'Comprador',
+        cadastro: 'c/' + r.id + '/' + (completo ? 'basico' : proxima),
+        rotulo: completo ? 'Meu cadastro' : 'Continuar meu cadastro',
+        mensagens: false,
+        antes: [['c/' + r.id + '/favoritos', 'Meus favoritos', '⭐'], ['c/' + r.id + '/corretor', 'Falar com meu corretor', '💬']]
+      }) + '</div>';
+  }
+
+  // ---------- Meus favoritos (imóveis recebidos no zap: abrir, favoritar, quero visita, quero simulação) ----------
+  function telaFavoritos(r) {
+    const recebidos = (r.recebidos || []).map(API.imovel).filter(Boolean);
+    const fav = new Set(r.favoritos || []);
+    recebidos.sort((a, b) => fav.has(b.id) - fav.has(a.id));
+    const linhas = recebidos.map(i =>
+      '<tr>' + UI.cel(esc(i.titulo), esc(i.id + ' · ' + i.cidade)) + UI.cel(esc(i.valor)) +
+      '<td>' + (fav.has(i.id) ? UI.selo('Favorito', 'amarelo') : '') + '</td>' +
+      '<td class="acoes"><div class="g-acoes">' +
+      UI.gb({ ico: '👁', txt: 'Abrir', act: 'cmp-im-abrir', id: i.id, prim: true }) +
+      UI.gb({ ico: '⭐', txt: fav.has(i.id) ? 'Tirar favorito' : 'Favoritar', act: 'cmp-im-favoritar', id: i.id }) +
+      UI.gb({ ico: '📅', txt: 'Quero visita', act: 'cmp-im-visita', id: i.id }) +
+      UI.gb({ ico: '🧮', txt: 'Quero simulação primeiro', act: 'cmp-im-simulacao', id: i.id }) +
+      '</div></td></tr>'
+    );
+    return paginaComprador(r, 'Meus favoritos', 'Meus favoritos',
+      '<div class="card"><div class="form-top"><div><h2>Meus favoritos</h2><p>Os imóveis da rede que o seu corretor enviou pelo WhatsApp. ' +
+      'Cada escolha sua avisa o seu corretor.</p></div><span class="pill">' + fav.size + ' favorito(s)</span></div>' +
+      '<div class="gpad"><div class="tabwrap"><table class="gadv"><thead><tr>' +
+      '<th>Imóvel</th><th>Valor</th><th>Situação</th><th class="acoes">Ações</th></tr></thead><tbody>' +
+      (linhas.length ? linhas.join('') : '<tr><td colspan="4"><div class="tc-vazio"><b>O seu corretor ainda não enviou imóveis.</b><br>' +
+        'Com o cadastro completo, o sistema separa os imóveis disponíveis e envia cada novo imóvel captado.</div></td></tr>') +
+      '</tbody></table></div></div></div>');
+  }
+  const movimento = (tipo, ok) => el => {
+    const r = atual();
+    const ret = API.acoes.movimento(r.id, tipo, el.dataset.id);
+    if (!ret.ok) return LS.toast(ret.erro);
+    LS.toast(tipo === 'favoritou' && ret.favorito === false ? 'Tirado dos favoritos.' : ok);
+    LS.render();
+  };
+  LS.acao('cmp-im-favoritar', movimento('favoritou', 'Favoritado. O seu corretor foi avisado.'));
+  LS.acao('cmp-im-visita', el => {
+    movimento('visita', 'Pedido de visita enviado ao seu corretor.')(el);
+    LS.modal({
+      titulo: 'Quero visita',
+      corpo: '<p class="mp">O seu corretor recebeu o pedido de visita. O agendamento segue no módulo de visitas.</p>' +
+        '<p class="mp"><a class="btn azul" href="' + esc(LS.raiz + 'app/dashboard/visitas/index.html') + '">🏠 Abrir o módulo de visitas</a></p>',
+      botoes: [{ txt: 'Fechar', cls: 'contorno' }]
+    });
+  });
+  LS.acao('cmp-im-simulacao', el => {
+    movimento('simulacao', 'Pedido de simulação enviado ao seu corretor.')(el);
+    abrirAnaliseCredito(atual());
+  });
+  LS.acao('cmp-im-abrir', el => {
+    const i = API.imovel(el.dataset.id);
+    if (!i) return;
+    LS.modal({
+      titulo: i.titulo,
+      corpo: '<p class="mp"><b>Código:</b> ' + esc(i.id) + '</p><p class="mp"><b>Cidade:</b> ' + esc(i.cidade) + '</p><p class="mp"><b>Tipo:</b> ' + esc(i.tipo) +
+        '</p><p class="mp"><b>Valor:</b> ' + esc(i.valor) + '</p>',
+      botoes: [{ txt: 'Fechar', cls: 'contorno' }]
+    });
+  });
+
+  // ---------- Falar com meu corretor ----------
+  function telaCorretor(r) {
+    const c = r.corretor;
+    const l = r.lider;
+    return paginaComprador(r, 'Falar com meu corretor', 'Falar com meu corretor',
+      '<div class="card"><div class="form-top"><div><h2>Falar com meu corretor</h2><p>O seu corretor Love Sale fala com você pelo ' +
+      esc(r.d?.atendimento || 'WhatsApp') + (r.d?.horario ? ', no horário ' + esc(r.d.horario.toLowerCase()) : '') + '.</p></div></div>' +
+      (c ? '<p class="mp">Seu corretor: <b>' + esc(c.nome) + '</b> (' + esc(c.id) + ')</p>'
+        : '<div class="aviso azulbox">A Rede Love Sale está escolhendo o seu corretor' + (l ? ' com o líder ' + esc(l.nome) : '') +
+          '. Ele fala com você em breve.</div>') +
+      '<p class="cmp-acoes-ficha"><a class="btn azul" href="' + esc(LS.raiz + 'app/suporte/') + '">🛟 Suporte Love Sale</a></p></div>');
+  }
+
+  // ---------- grids do corretor e do líder (Tela 4) ----------
+  // Abre na área de trabalho do corretor (Meus compradores) e do líder (Compradores da equipe), com a conta logada no cadastro.
+  function telaGrade(papel) {
+    const p = papel === 'lider' ? API.liderLogado() : API.corretorLogado();
+    const modulo = LS.modulos.obter(papel === 'lider' ? 'lideres' : 'corretores');
+    const area = LS.raiz + modulo.caminho + '#/area';
+    const rotulo = papel === 'lider' ? 'líder de vendas' : 'corretor de vendas';
+    const topo = UI.topo({
+      titulo: papel === 'lider' ? 'Compradores da equipe' : 'Meus compradores',
+      trilha: 'Início › Área de trabalho › ' + (p ? p.nome + ' · ' + rotulo : rotulo),
+      voltar: area,
+      rotuloVoltar: 'Área de trabalho'
+    });
+    if (!p) {
+      return pagina(topo, '<div class="card"><div class="aviso azulbox" role="note">Entre na sua conta de ' + rotulo + ' para ver os seus compradores.</div>' +
+        '<p class="cmp-acoes-ficha"><a class="btn azul" href="' + esc(area) + '">Ir para a área de trabalho</a></p></div>');
+    }
+    return pagina(topo, G.tela({ perfil: { papel, id: p.id, nome: p.nome }, voltar: { href: area, sub: 'área de trabalho' } }));
+  }
+
+  // ---------- roteador ----------
+  const atual = () => API.obter(LS.rota().split('/')[1]);
+  const TELAS = {
+    basico: r => telaForm(r, 'basico'),
+    pedido: telaPedido,
+    resumo: telaResumo,
+    enviado: telaEnviado,
+    detalhar: telaDetalhar,
+    vender: telaVender,
+    imovel: r => telaForm(r, 'imovel'),
+    escolha: telaEscolha,
+    financeiro: telaFinanceiro,
+    permuta: r => telaForm(r, 'permuta', { botaoTxt: '💾 SALVAR' }),
+    favoritos: telaFavoritos,
+    corretor: telaCorretor,
+    area: telaArea
+  };
+  const NOMES = {
+    pedido: 'Prezado comprador',
+    enviado: 'Resumo enviado',
+    detalhar: 'Vamos detalhar o seu pedido',
+    vender: 'Vamos ajudar na sua venda',
+    escolha: 'Antes do perfil financeiro',
+    area: 'Área de trabalho',
+    favoritos: 'Meus favoritos',
+    corretor: 'Falar com meu corretor'
+  };
+  function rotear(rota) {
+    const p = rota.split('/');
+    if (p[0] !== 'c' && !['', 'link', 'lembrar'].includes(p[0])) F = null;
+    if (p[0] === 'meus') return ['meus', 'Meus compradores', telaGrade('corretor')];
+    if (p[0] === 'lider') return ['lider', 'Compradores da equipe', telaGrade('lider')];
+    if (p[0] === 'link') return ['link', 'Convidar comprador', telaLink()];
+    if (p[0] === 'lembrar') return ['lembrar', 'Quero lembrar', telaLembrar()];
+    if (p[0] === 'c') {
+      const r = API.obter(p[1]);
+      if (!r) {
+        return ['nao-encontrado', 'Comprador não encontrado', pagina(topoCadastro('Cadastro'),
+          '<div class="card"><div class="errbox">Comprador ' + esc(p[1] || '') + ' não encontrado neste navegador.</div><p class="cmp-acoes-ficha">' +
+          botao('← Login rápido', 'ir', { v: '' }) + '</p></div>')];
+      }
+      const tela = TELAS[p[2]] ? p[2] : proximaTela(r);
+      if (F && (F.id !== r.id || F.slug !== tela)) F = null;
+      const nome = D.FORMULARIOS[tela]?.nome || NOMES[tela] || D.MENU.find(m => m.v === tela)?.titulo || 'Cadastro';
+      return ['cadastro-' + tela, nome + ' · ' + r.id, TELAS[tela](r)];
+    }
+    return ['login', 'Login rápido do comprador', telaLogin()];
+  }
+  LS.acao('cmp-menu', el => {
+    const v = el.dataset.v;
+    const r = atual() || API.obter(API.sessao()?.id || '');
+    if (!r) return LS.toast('Faça o login rápido do comprador primeiro.');
+    // RESUMO PEDIDO DE COMPRA abre a Tela 1.1 (ou o resumo, se já escolheu só passar o resumo).
+    const destino = v === 'resumo' ? (r.caminho === 'resumo' ? 'resumo' : 'pedido') : v;
+    LS.ir('c/' + r.id + '/' + destino);
+  });
+  LS.acao('ir', el => LS.ir(el.dataset.v || ''));
+  LS.acao('tutorial', () => UI.tutorial({ subtitulo: MOD.nome + ' · primeira página do módulo', secoes: D.TUTORIAL }));
+
+  // ---------- "Preencher essa parte" (dados fictícios) ----------
+  function preencher() {
+    if (!F) return LS.toast('Abra um cadastro para preencher.');
+    const n = String(Date.now() % 900 + 100);
+    const valores = {
+      login: { login_whatsapp: '(13) 90000-' + n.padStart(4, '0') },
+      link: { link_whatsapp: '(13) 90000-' + n.padStart(4, '0') },
+      lembrar: {
+        lembrar_nome: 'Cláudia Ferraz Monteiro',
+        lembrar_data: new Date(Date.now() + 3 * 86400000).toLocaleDateString('pt-BR'),
+        lembrar_obs: 'Quer começar depois das férias.'
+      },
+      basico: {
+        nome_completo: 'Cláudia Ferraz Monteiro',
+        email: 'claudia.ferraz@example.invalid',
+        cpf: LS.cpfTeste(+n * 13),
+        cidade_compra: 'Santos',
+        origem: 'Instagram',
+        horario: 'Tarde',
+        atendimento: 'WhatsApp',
+        aceite_lgpd: true
+      },
+      resumo: { resumo_texto: 'Apartamento de 2 dormitórios em Santos, perto da praia, até R$ 600 mil, para mudar em até 6 meses.' },
+      imovel: {
+        tipo_imovel: 'Apartamento',
+        finalidade: 'Morar',
+        nao_pode_faltar: 'Varanda e vaga coberta.',
+        cidades_interesse: 'Santos, São Vicente',
+        bairros: 'Gonzaga, Embaré',
+        valor_de: 'R$ 400.000,00',
+        valor_ate: 'R$ 600.000,00',
+        dormitorios: '2',
+        banheiros: '2',
+        vagas: '1',
+        area_minima: '60',
+        andar: 'Do 4º ao 7º andar',
+        elevador: 'Sim',
+        lazer: ['Piscina'],
+        estado: 'Usado',
+        animais: 'Sim',
+        perto_de: ['Praia'],
+        prazo: 'Até 6 meses',
+        ja_viu: 'Não'
+      },
+      financeiro: {
+        forma_pagamento: 'Financiamento',
+        renda: 'R$ 12.000,00',
+        tipo_trabalho: 'CLT',
+        entrada: 'R$ 100.000,00',
+        fgts: 'R$ 20.000,00',
+        bem_troca: 'Não',
+        simulacao_agora: 'Depois',
+        aceite_declaracao: true
+      },
+      permuta: { permuta_tipo: 'Apartamento', permuta_cidade: 'São Vicente', permuta_bairro: 'Itararé', permuta_valor: 'R$ 280.000,00', permuta_quitado: 'Sim' }
+    }[F.slug] || {};
+    for (const [k, v] of Object.entries(valores)) if (LS.vazio(F.d[k])) F.d[k] = v;
+    F.erros = {};
+    if (F.id && D.FORMULARIOS[F.slug]) API.acoes.rascunho(F.id, F.slug, F.d);
+    LS.render();
+    LS.toast('Dados fictícios preenchidos. Confira e continue.');
+  }
+
+  LS.app = {
+    modulo: MOD,
+    _tela: null,
+    render(rota) {
+      const [id, nome, html] = rotear(rota);
+      this._tela = { id, nome };
+      return html;
+    },
+    tela() {
+      return this._tela;
+    },
+    podePreencher: () => !!F,
+    podeReiniciar: () => true,
+    preencher,
+    reiniciar() {
+      API.acoes.recomecar();
+      F = null;
+      LS.ir('');
+      LS.toast('Prévia reiniciada com os compradores de exemplo.');
+    }
+  };
+  // O botão flutuante do protótipo fala em "voltar ao convite"; aqui ele recomeça a prévia do módulo.
+  LS.acao('pt-reiniciar', () => LS.confirmar({
+    titulo: 'Recomeçar a prévia',
+    texto: 'Os compradores cadastrados neste navegador serão apagados e os de exemplo voltam.',
+    sim: 'Recomeçar',
+    fn: () => LS.app.reiniciar()
+  }), { substituir: true });
+  // Outra aba gravou (ex.: a ADM enviou ao líder): redesenha com a base nova.
+  API.st.aoAlterarEmOutraAba(['cadastros'], () => LS.render());
+  LS.render();
+})();

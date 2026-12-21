@@ -1,0 +1,405 @@
+/* Compradores · Tela 4 · grid compartilhado (ADM NOVOS COMPRADORES · Líder · Corretor / Meus compradores).
+   O mesmo grid nas três visões, atualizado na hora (mesma base). Montado só com peças do kit:
+   botões à esquerda (.tm-lado-bt), grade .gadv com as ações numa linha (.g-acoes + "+ Mais..." do kit), LS.modal e lider-lista.
+   - Movimentos do comprador: botões automáticos com contorno amarelo (LS.ui.gb destaque).
+   - Ações: Abrir · Zap · Análise / crédito · SPC p/ corresp. · Já fiz contato · Resumo do contato · Imóveis compatíveis.
+   - Balões "como funciona": lib/baloes-textos.js (áreas compradores e adm).
+   Uso: CompradoresGrade.tela({ perfil, voltar }) na rota da página. perfil: { papel: 'adm'|'lider'|'corretor', id, nome }.
+   Regras em lib/api/compradores.js (ApiCompradores). */
+(() => {
+  'use strict';
+
+  const LS = window.LS;
+  const UI = LS.ui;
+  const esc = LS.esc;
+  const D = window.CompradoresDados;
+  const API = window.ApiCompradores;
+
+  // Visão aberta e filtro (só na memória: ao recarregar, o grid volta sem filtro).
+  let perfilAtual = { papel: 'adm' };
+  const filtros = {};
+  const filtro = () => (filtros[chavePerfil(perfilAtual)] = filtros[chavePerfil(perfilAtual)] || {});
+  const chavePerfil = p => p.papel + ':' + (p.id || '');
+  const quem = () => (perfilAtual.papel === 'adm' ? 'ADM interna' : perfilAtual.nome || perfilAtual.id || '');
+  const titulos = { adm: 'Novos compradores', lider: 'Meus compradores · líder', corretor: 'Meus compradores' };
+  const SUB_FAIXA = { adm: 'A ADM e o líder veem os mesmos botões, atualizados na hora.', equipe: 'Cada corretor vê só os compradores dele.' };
+  const CORES_ETAPA = { [D.ETAPAS.LOGIN]: 'cinza', [D.ETAPAS.BASICO]: 'amarelo', [D.ETAPAS.IMOVEL]: 'azul', [D.ETAPAS.COMPLETO]: 'verde' };
+  const ico = t => '<span aria-hidden="true">' + t + '</span>';
+  const resultado = (ret, ok) => {
+    if (!ret.ok) LS.toast(ret.erro);
+    else if (ok) LS.toast(ok);
+    LS.render();
+    return ret.ok;
+  };
+
+  // ---------- botões à esquerda ----------
+  function lado({ voltar }) {
+    const p = perfilAtual.papel;
+    const f = filtro();
+    const nFiltro = ['cidade', 'origem', 'etapa'].filter(k => f[k]).length;
+    const bt = UI.tmBotaoLado;
+    const botoes = [
+      p === 'adm'
+        ? bt({ ico: '🆕', titulo: 'Novos compradores', sub: 'grid da ADM', act: 'cmp-todos', on: !nFiltro })
+        : bt({ ico: '👥', titulo: 'Meus compradores', sub: p === 'lider' ? 'enviados a você pela ADM' : 'só os seus (LGPD)', act: 'cmp-todos', on: !nFiltro }),
+      p === 'adm' ? bt({ ico: '🧭', titulo: 'Líder', sub: 'ADM envia ao líder da cidade', act: 'cmp-lider' }) : '',
+      p === 'lider' ? bt({ ico: '👥', titulo: 'Liderados', sub: 'líder envia ao corretor', act: 'cmp-liderados' }) : '',
+      bt({ ico: '🔎', titulo: 'Filtrar', sub: nFiltro ? nFiltro + ' filtro(s) ligado(s)' : 'cidade · origem · etapa', act: 'cmp-filtrar', on: !!nFiltro }),
+      bt({ ico: '🛟', titulo: 'Suporte', sub: '[TELA-PUB-04]', act: 'cmp-suporte', href: LS.raiz + 'app/suporte/' }),
+      bt({ ico: '◀', titulo: 'Voltar', sub: voltar.sub, act: 'cmp-voltar', href: voltar.href, voltar: true })
+    ];
+    return UI.tmLado('Compradores', botoes.filter(Boolean));
+  }
+
+  // ---------- linhas ----------
+  function celMovimentos(r) {
+    const movs = API.movimentos(r);
+    if (!movs.length) return '<td><small>—</small></td>';
+    return (
+      '<td><div class="cmp-movs">' +
+      movs
+        .map(m => {
+          const info = D.MOVIMENTOS[m.tipo];
+          return UI.gb({ ico: info.ico, txt: info.txt + (m.n > 1 ? ' · ' + m.n : ''), act: 'cmp-mov', id: r.id, valor: m.tipo, destaque: info.balao });
+        })
+        .join('') +
+      '</div></td>'
+    );
+  }
+  const acoesLinha = r =>
+    D.ACOES.map(a =>
+      UI.gbGrade({ ico: a.ico, txt: a.txt, act: a.act, id: r.id, prim: a.act === 'cmp-abrir', motivo: API.bloqueio(r, a.act), feito: API.feito(r, a.act) })
+    );
+  function linha(r) {
+    const origem = API.origem(r);
+    const indicou = r.d?.indicou_nome ? ' · indicou ' + r.d.indicou_nome : '';
+    const etapa = API.etapa(r);
+    const resp =
+      perfilAtual.papel === 'corretor'
+        ? ''
+        : UI.cel(esc(r.lider?.nome || 'Sem líder'), esc(r.corretor?.nome ? 'Corretor: ' + r.corretor.nome : 'Sem corretor'));
+    return (
+      '<tr data-cmp="' + esc(r.id) + '">' +
+      UI.cel(esc(API.nome(r)), esc([r.id, API.cidade(r), origem + indicou].filter(Boolean).join(' · '))) +
+      '<td>' + UI.selo(etapa, CORES_ETAPA[etapa]) + '<small>' + esc(API.quando(r.criadoEm)) + '</small></td>' +
+      celMovimentos(r) +
+      resp +
+      '<td class="acoes"><div class="g-acoes">' + acoesLinha(r).join('') + '</div></td></tr>'
+    );
+  }
+
+  // ---------- tela ----------
+  function tela({ perfil, voltar }) {
+    perfilAtual = perfil;
+    const f = filtro();
+    const linhas = API.grade(perfil, f);
+    const total = API.grade(perfil).length;
+    const colunas = ['Comprador', 'Etapa', 'Movimentos do comprador', ...(perfil.papel === 'corretor' ? [] : ['Líder · corretor']), 'Ações'];
+    const ligados = ['cidade', 'origem', 'etapa'].filter(k => f[k]).map(k => f[k]);
+    const semLider = perfil.papel === 'adm' ? API.semLider24h() : [];
+    const pills = [
+      linhas.length + (linhas.length === total ? '' : ' de ' + total) + ' comprador(es)',
+      ...(perfil.papel === 'adm' ? [API.chegaramHoje() + ' chegaram hoje'] : [])
+    ];
+    const avisos =
+      (semLider.length
+        ? '<div class="errbox" role="alert">⏰ ' + semLider.length + ' comprador(es) sem líder há mais de 24 horas: ' +
+          semLider.map(r => esc(API.nome(r)) + ' (' + esc(r.id) + ')').join(', ') + '. Use o botão LÍDER.</div>'
+        : '') +
+      (ligados.length
+        ? '<div class="aviso azulbox" role="status">Filtro: ' + ligados.map(esc).join(' · ') +
+          ' <button type="button" class="link" data-act="cmp-limpar">Limpar filtro</button></div>'
+        : '');
+    // Mesmo desenho de Todas as Mensagens: faixa azul em cima, botões à esquerda e o grid com o cabeçalho azul (.tm-grade).
+    const corpo =
+      '<div class="tabwrap"><table class="gadv tm-grade" data-cmp-grade="' + esc(perfil.papel) + '"><thead><tr>' +
+      colunas.map((c, i) => '<th' + (i === colunas.length - 1 ? ' class="acoes"' : '') + '>' + esc(c) + '</th>').join('') +
+      '</tr></thead><tbody>' +
+      (linhas.length
+        ? linhas.map(linha).join('')
+        : '<tr><td colspan="' + colunas.length + '"><div class="tc-vazio"><b>' +
+          (total ? 'Nenhum comprador com este filtro.' : perfil.papel === 'adm' ? 'Nenhum comprador ainda.' : 'Nenhum comprador com você ainda.') +
+          '</b></div></td></tr>') +
+      '</tbody></table></div>';
+    return (
+      '<div class="tm-container cmp-grade">' +
+      UI.tmFaixa({ titulo: titulos[perfil.papel], sub: SUB_FAIXA[perfil.papel === 'adm' ? 'adm' : 'equipe'], pills }) +
+      '<div class="tm-layout">' + lado({ voltar }) +
+      '<section class="tm-main">' + avisos + corpo + '</section></div></div>'
+    );
+  }
+
+  // ---------- ficha (Abrir: os 3 cadastros do comprador) ----------
+  const linhaInfo = (rot, val) => '<p class="mp"><b>' + esc(rot) + ':</b> ' + esc(val) + '</p>';
+  function ficha(r) {
+    const blocos = D.CADASTROS.map((c, i) =>
+      UI.resumoBloco({
+        i,
+        total: D.CADASTROS.length,
+        titulo: c.nome,
+        campos: D.camposDe(c.slug).filter(f => LS.campos.visivel(f, r.d)),
+        d: r.d,
+        ok: !!r.salvas?.[c.slug],
+        editar: false,
+        rotuloEtapa: 'CADASTRO'
+      })
+    ).join('');
+    const resumo = r.resumo ? '<div class="aviso azulbox"><b>📝 Resumo do pedido</b> (' + esc(API.quando(r.resumo.em)) + '): ' + esc(r.resumo.texto) + '</div>' : '';
+    const contatos = (r.resumosContato || []).map(c => linhaInfo('Resumo do contato · ' + c.por + ' · ' + API.quando(c.em), c.texto)).join('');
+    const hist = (r.hist || []).slice(-8).reverse().map(([em, txt]) => '<li>' + esc(em) + ' · ' + esc(txt) + '</li>').join('');
+    const completar = LS.raiz + API.PAGINA + '#/c/' + encodeURIComponent(r.id) + '/basico';
+    const botoes = [
+      perfilAtual.papel === 'adm' ? '<button type="button" class="btn azul" data-act="cmp-lider-de" data-id="' + esc(r.id) + '">🧭 Enviar ao líder</button>' : '',
+      perfilAtual.papel === 'lider'
+        ? '<button type="button" class="btn azul" data-act="cmp-liderado-de" data-id="' + esc(r.id) + '">👥 Enviar ao liderado</button>'
+        : '',
+      '<a class="btn contorno" href="' + esc(completar) + '">✏️ Completar pelo telefone</a>'
+    ].join('');
+    LS.modal({
+      titulo: API.nome(r) + ' · ' + r.id,
+      largo: true,
+      corpo:
+        linhaInfo('WhatsApp', r.whatsapp) +
+        linhaInfo('Etapa', API.etapa(r)) +
+        linhaInfo('Origem', API.origem(r) + (r.d?.indicou_nome ? ' · indicou ' + r.d.indicou_nome + ' ' + (r.d.indicou_whatsapp || '') : '')) +
+        linhaInfo('Líder', r.lider ? r.lider.nome + ' (' + r.lider.id + ')' : 'Sem líder') +
+        linhaInfo('Corretor', r.corretor ? r.corretor.nome + ' (' + r.corretor.id + ')' : 'Sem corretor') +
+        (r.d?.lembrar_data ? linhaInfo('Iniciar trabalhos em', r.d.lembrar_data + (r.d.lembrar_obs ? ' · ' + r.d.lembrar_obs : '')) : '') +
+        '<p class="cmp-acoes-ficha">' + botoes + '</p>' +
+        resumo + blocos + contatos +
+        (hist ? '<section class="secao"><div class="sec-t">HISTÓRICO</div><ul class="mp">' + hist + '</ul></section>' : ''),
+      botoes: [{ txt: 'Fechar', cls: 'contorno' }]
+    });
+  }
+
+  // ---------- escolha de líder (ADM) e de liderado (líder) ----------
+  const opcao = (nome, valor, sub, marcado) =>
+    '<label class="opt lider-op"><input type="radio" name="cmp-escolha" value="' + esc(valor) + '"' + (marcado ? ' checked' : '') + '><span><b>' + esc(nome) +
+    '</b><small>' + esc(sub) + '</small></span></label>';
+  const escolhido = caixa => caixa?.querySelector('input[name="cmp-escolha"]:checked')?.value || '';
+  function escolherComprador({ titulo, guia, lista, depois }) {
+    if (!lista.length) return LS.toast('Nenhum comprador para enviar agora.');
+    LS.modal({
+      titulo,
+      corpo: '<p class="mp">' + esc(guia) + '</p><div class="lider-lista">' +
+        lista.map((r, i) => opcao(API.nome(r), r.id, r.id + ' · ' + (API.cidade(r) || 'cidade não informada') + ' · ' + API.etapa(r), !i)).join('') + '</div>',
+      botoes: [
+        { txt: 'Cancelar', cls: 'contorno' },
+        {
+          txt: 'Escolher',
+          cls: 'azul',
+          fn: caixa => {
+            const id = escolhido(caixa);
+            if (!id) return LS.toast('Escolha um comprador.'), false;
+            setTimeout(() => depois(id), 0);
+          }
+        }
+      ]
+    });
+  }
+  function escolherLider(id) {
+    const r = API.obter(id);
+    if (!r) return;
+    const { daCidade, lista } = API.lideresDaCidade(API.cidade(r));
+    const cidade = API.cidade(r) || 'cidade não informada';
+    if (!lista.length) return LS.toast('Nenhum líder de vendas ativo na rede.');
+    LS.modal({
+      titulo: daCidade ? 'Líderes de ' + cidade : 'Líderes de vendas da rede',
+      corpo:
+        '<p class="mp">' +
+        (daCidade ? 'Escolha o líder de vendas que vai receber ' : 'Nenhum líder atua em ' + esc(cidade) + '. Escolha um líder da rede para receber ') +
+        '<b>' + esc(API.nome(r)) + '</b>.</p><div class="lider-lista">' +
+        lista
+          .map((l, i) => opcao(l.nome, l.id, l.id + ' · ' + (l.cidade || '—') + ' · ' + l.liderados + ' liderado(s)', r.lider ? l.id === r.lider.id : !i))
+          .join('') +
+        '</div>',
+      botoes: [
+        { txt: 'Cancelar', cls: 'contorno' },
+        {
+          txt: 'ENVIAR PARA LÍDER COMPRADOR',
+          cls: 'azul',
+          fn: caixa => {
+            const lid = escolhido(caixa);
+            if (!lid) return LS.toast('Escolha um líder.'), false;
+            resultado(API.acoes.enviarParaLider(r.id, lid), API.nome(r) + ' enviado ao líder.');
+          }
+        }
+      ]
+    });
+  }
+  function escolherLiderado(id) {
+    const r = API.obter(id);
+    if (!r) return;
+    const lista = API.liderados(perfilAtual.id);
+    if (!lista.length) return LS.toast('Você ainda não tem liderados ativos.');
+    LS.modal({
+      titulo: 'Meus liderados',
+      corpo: '<p class="mp">Escolha o liderado que vai receber <b>' + esc(API.nome(r)) + '</b>.</p><div class="lider-lista">' +
+        lista.map((c, i) => opcao(c.nome, c.id, c.id + ' · ' + (c.cidade || '—'), r.corretor ? c.id === r.corretor.id : !i)).join('') + '</div>',
+      botoes: [
+        { txt: 'Cancelar', cls: 'contorno' },
+        {
+          txt: 'ENVIAR PARA LIDERADO',
+          cls: 'azul',
+          fn: caixa => {
+            const cid = escolhido(caixa);
+            if (!cid) return LS.toast('Escolha um liderado.'), false;
+            resultado(API.acoes.enviarParaLiderado(r.id, cid, perfilAtual.id), API.nome(r) + ' enviado ao liderado.');
+          }
+        }
+      ]
+    });
+  }
+
+  // ---------- filtro ----------
+  function abrirFiltro() {
+    const op = API.opcoesFiltro(perfilAtual);
+    const f = { ...filtro() };
+    const grupo = (rot, chave, opcoes) =>
+      '<div class="campo"><div class="rot">' + esc(rot) + '</div><div class="chips">' +
+      (opcoes.length
+        ? opcoes
+          .map(o =>
+            '<button type="button" class="chip' + (f[chave] === o ? ' on' : '') + '" data-act="cmp-f-chip" data-k="' + chave + '" data-v="' + esc(o) + '">' +
+            esc(o) + '</button>')
+          .join('')
+        : '<small>Sem opções no grid.</small>') +
+      '</div></div>';
+    LS.modal({
+      titulo: 'Filtrar compradores',
+      corpo:
+        '<div class="cmp-filtro">' +
+        grupo('Cidade', 'cidade', op.cidades) +
+        grupo('Origem', 'origem', op.origens) +
+        grupo('Etapa do cadastro', 'etapa', op.etapas) +
+        '</div>',
+      botoes: [
+        { txt: 'Limpar', cls: 'contorno', fn: () => limparFiltro() },
+        {
+          txt: 'Filtrar',
+          cls: 'azul',
+          fn: caixa => {
+            const novo = {};
+            caixa.querySelectorAll('.chip.on[data-k]').forEach(el => (novo[el.dataset.k] = el.dataset.v));
+            filtros[chavePerfil(perfilAtual)] = novo;
+            LS.render();
+          }
+        }
+      ]
+    });
+  }
+  function limparFiltro() {
+    filtros[chavePerfil(perfilAtual)] = {};
+    LS.render();
+  }
+  LS.acao('cmp-f-chip', el => {
+    const ligado = el.classList.contains('on');
+    el.closest('.chips').querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+    if (!ligado) el.classList.add('on');
+  });
+
+  // ---------- ações ----------
+  // Só abre comprador que a visão atual pode ver (LGPD), mesmo que o botão venha de fora do grid filtrado.
+  const pegar = el => {
+    const r = API.obter(el.dataset.id);
+    return r && API.visivel(r, perfilAtual) ? r : null;
+  };
+  const VISITAS = '<p class="mp"><a class="btn azul" href="' + esc(LS.raiz + 'app/dashboard/visitas/index.html') + '">🏠 Abrir o módulo de visitas</a></p>';
+  LS.acao('cmp-todos', limparFiltro);
+  LS.acao('cmp-limpar', limparFiltro);
+  LS.acao('cmp-filtrar', abrirFiltro);
+  LS.acao('cmp-lider', () =>
+    escolherComprador({
+      titulo: 'Enviar ao líder',
+      guia: 'Escolha o comprador. Os sem líder aparecem primeiro; depois abrem os líderes da cidade onde ele quer comprar.',
+      lista: API.grade(perfilAtual).sort((a, b) => !!a.lider - !!b.lider),
+      depois: escolherLider
+    })
+  );
+  LS.acao('cmp-liderados', () =>
+    escolherComprador({
+      titulo: 'Enviar ao liderado',
+      guia: 'Escolha o comprador. Os sem corretor aparecem primeiro; depois abrem os seus liderados.',
+      lista: API.grade(perfilAtual).sort((a, b) => !!a.corretor - !!b.corretor),
+      depois: escolherLiderado
+    })
+  );
+  LS.acao('cmp-lider-de', el => {
+    LS.fecharModal();
+    escolherLider(el.dataset.id);
+  });
+  LS.acao('cmp-liderado-de', el => {
+    LS.fecharModal();
+    escolherLiderado(el.dataset.id);
+  });
+  LS.acao('cmp-abrir', el => {
+    const r = pegar(el);
+    if (r) ficha(r);
+  });
+  LS.acao('cmp-zap', el => {
+    const r = pegar(el);
+    if (!r) return;
+    const texto = API.textoZap(r, perfilAtual.papel === 'adm' ? 'a Rede Love Sale' : quem() + ', da Rede Love Sale');
+    API.acoes.enviar(r.id, 'cmp-zap', quem());
+    LS.render();
+    LS.modal({
+      titulo: 'Falar no zap · ' + API.nome(r),
+      corpo:
+        linhaInfo('WhatsApp', r.whatsapp) +
+        '<div class="aviso azulbox">' + esc(texto) + '</div>' +
+        '<p class="mp"><a class="btn verde" href="' + esc(API.linkZap(r.whatsapp, texto)) + '" target="_blank" rel="noopener">💬 Conversar no WhatsApp</a></p>',
+      botoes: [{ txt: 'Fechar', cls: 'contorno' }]
+    });
+  });
+  const ENVIADO = {
+    'cmp-analise': 'Cadastro da análise de crédito enviado ao comprador (simulação). O módulo de análise de crédito entra depois.',
+    'cmp-spc': 'Dados enviados ao correspondente bancário para consultar o SPC (simulação).',
+    'cmp-imoveis': 'Imóveis compatíveis enviados pelo WhatsApp (simulação).'
+  };
+  for (const act of Object.keys(ENVIADO)) {
+    LS.acao(act, el => {
+      const ret = API.acoes.enviar(el.dataset.id, act, quem());
+      const extra = ret.ok && ret.envio?.imoveis ? ' ' + ret.envio.imoveis.length + ' imóvel(is).' : '';
+      resultado(ret, ENVIADO[act] + extra);
+    });
+  }
+  LS.acao('cmp-contato', el => resultado(API.acoes.jaFizContato(el.dataset.id, quem()), 'Contato registrado com dia e hora.'));
+  LS.acao('cmp-resumo-contato', el => {
+    const r = pegar(el);
+    if (!r) return;
+    LS.modal({
+      titulo: 'Resumo do contato · ' + API.nome(r),
+      corpo:
+        '<label class="campo"><span class="rot">O que foi conversado</span>' +
+        '<textarea class="inp" id="cmp-resumo-contato" rows="5" placeholder="Escreva o que foi conversado..."></textarea></label>',
+      botoes: [
+        { txt: 'Cancelar', cls: 'contorno' },
+        {
+          txt: 'Salvar resumo',
+          cls: 'azul',
+          fn: caixa => resultado(API.acoes.resumoContato(r.id, caixa.querySelector('#cmp-resumo-contato').value, quem()), 'Resumo do contato salvo.') || false
+        }
+      ]
+    });
+  });
+  LS.acao('cmp-mov', el => {
+    const r = pegar(el);
+    if (!r) return;
+    const tipo = el.dataset.v;
+    const info = D.MOVIMENTOS[tipo];
+    const itens = (r.movimentos || []).filter(m => m.tipo === tipo).reverse();
+    const detalhe = tipo === 'resumo' && r.resumo
+      ? '<div class="aviso azulbox">' + esc(r.resumo.texto) + '</div>'
+      : '<ul class="mp">' +
+        itens.map(m => '<li>' + esc(API.quando(m.em)) + (m.imovel ? ' · ' + esc(API.imovel(m.imovel)?.titulo || m.imovel) : '') + '</li>').join('') +
+        '</ul>';
+    LS.modal({
+      titulo: info.txt + ' · ' + API.nome(r),
+      corpo: '<p class="mp">' + esc(info.balao) + '</p>' + detalhe +
+        (tipo === 'visita' ? VISITAS : ''),
+      botoes: [{ txt: 'Fechar', cls: 'contorno' }]
+    });
+  });
+
+  window.CompradoresGrade = Object.freeze({ tela, ficha, perfil: () => perfilAtual });
+})();

@@ -1,0 +1,66 @@
+/* Compradores (job v11) · só o encaixe das peças do kit nesta tela. Cores, fontes e raios só por tokens (styles/kit/tokens.css).
+   Usado na página do comprador e no grid NOVOS COMPRADORES do Dashboard ADM. */
+
+/* Movimentos do comprador: botões automáticos (contorno amarelo do kit) lado a lado, quebrando linha se precisar. */
+.cmp-movs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Linha de botões na ficha, no login rápido e no link ao comprador. */
+.cmp-acoes-ficha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+/* Filtro do grid: um grupo de escolhas embaixo do outro. */
+.cmp-filtro {
+  display: grid;
+  gap: 14px;
+}
+
+/* Login rápido: cartão estreito no centro. */
+.cmp-login {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* Link ao comprador: a imagem 1080 × 1080 em prévia reduzida, ao lado do envio. */
+.cmp-link {
+  display: grid;
+  grid-template-columns: minmax(260px, 420px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.cmp-imagem {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-m);
+  box-shadow: var(--ls-sombra-p);
+  background: var(--ls-branco);
+}
+
+/* Grid dos compradores (ADM, líder e corretor): ações numa linha só; o que não couber vai para o "+ Mais..." do kit.
+   Mesmo encaixe de dashboard-adm/estilo-adm.css, aqui também para as páginas do líder e do corretor. */
+.cmp-grade .g-acoes {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: var(--ls-acoes-max);
+  min-width: 0;
+  padding-bottom: 3px;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+.cmp-grade .g-acoes .gb {
+  margin: 0;
+}
+.cmp-grade .tm-grade td {
+  vertical-align: middle;
+}

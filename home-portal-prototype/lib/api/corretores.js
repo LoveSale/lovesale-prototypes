@@ -1397,7 +1397,30 @@ window.ApiCorretores = (() => {
     const r = B.obter(LS.convite.normalizar(cod));
     return r ? { nome: nome(r), status: r.status, ativo: r.status === 'ativo' } : null;
   });
+  // Conta demo do líder (botão "Quem sou eu" da prévia): garante na equipe dele um corretor em APROVADO – AGUARDANDO LÍDER,
+  // dentro do prazo de 48 h, para os botões Aceitar na equipe e Devolver à ADM. Chamar de novo não duplica: o mesmo
+  // corretor de demonstração (demoLider) volta para a fila do líder. Dados fictícios.
+  const demoEquipeLider = liderId => {
+    if (!ehLider(liderId)) return { ok: false, erro: 'Líder não encontrado.' };
+    const l = B.lista();
+    let r = l.find(c => c.demoLider === liderId);
+    if (!r) {
+      const n = l.reduce((m, c) => Math.max(m, +String(c.id).split('-')[1] || 0), 0) + 1;
+      r = registro(n, 'aguardando_lider', { ...verificacoesOk(), completo: true, demoLider: liderId });
+      r.aceiteRede = { versao: D.TERMO_REDE.versao, em: LS.agora() };
+      l.unshift(r);
+    }
+    r.status = 'aguardando_lider';
+    r.lider_id = liderId;
+    r.vinculo = 'SUBALTERNO_LIDER';
+    r.nota_adm = 'Corretor de demonstração: aceite na equipe ou devolva à ADM.';
+    r.encaminhadoEm = Date.now() - 5 * HORA;
+    r.hist.push([LS.agora(), 'Prévia · conta demo do líder · APROVADO – AGUARDANDO LÍDER (' + liderId + ')']);
+    B.gravarLista(l);
+    return { ok: true, corretor: r };
+  };
   return {
+    demoEquipeLider,
     aguardaAdm: r => {
       if (r.status === 'completo' && docsComErro(r).length) return Object.values(r.docs).some(doc => !doc.st);
       return esperaAdm(r);
