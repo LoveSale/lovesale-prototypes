@@ -28,6 +28,10 @@ const CANAIS = { whatsapp: 'WhatsApp', email: 'E-mail', area: 'Área de trabalho
 const canaisTxt = (c) => (c || []).map((k) => CANAIS[k] || k).join(' + ');
 // termo salvo no formulário anterior (sem os campos novos)
 const cadastroAntigo = (d) => !!d && !('modulo' in d);
+// Termos dos 8 cadastros de pessoas (lib/termos-cadastros.js): catálogo-base com códigos e textos oficiais.
+function termosCadastrosBase() {
+  return Array.isArray(window.TERMOS_CADASTROS) ? window.TERMOS_CADASTROS : [];
+}
 
 function seedTermos() {
   const t = {};

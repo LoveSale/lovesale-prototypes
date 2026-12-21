@@ -15,7 +15,8 @@ function enviadoPara(dest) { return (dest || []).map((d) => ENVIADO_PARA[d] || d
 
 // ----- CARTÃO NO PADRÃO VISUAL v4 ("5 MENSAGENS PADRÃO LOVE SALE – MODELOS v4.pdf") -----
 // Título em negrito azul-escuro, separador vermelho, corpo em preto e negrito (parágrafos e linhas em branco preservados),
-// ação em botão azul com texto branco, logo, "Att: Equipe Love Sale" centralizado logo abaixo, módulo à esquerda e código à direita.
+// ação em botão azul com texto branco, logo centralizado, módulo à esquerda e código à direita.
+// 21/12/2026: sem a assinatura padrão "Att: Equipe Love Sale" (pedido do Armando); o logo fecha o conteúdo, antes do rodapé.
 // De / Para ficam FORA do cartão, logo abaixo. Usa os dados do próprio registro (os nomes e o módulo Compradores do PDF são exemplos).
 // Campos opcionais em "dados" (usados pelo catálogo Mensagens padrão): de, para (lista), acao ({ tipo: 'botao' | 'opcoes' | 'aceite', ... }).
 function corpoV4(conteudo, vars) {
@@ -49,9 +50,8 @@ function deParaV4(dados) {
   const paraTxt = para.length ? esc(para.join(' · ')) : `<span class="v4-falta">a definir · ${dados.grupos ? 'escolha os grupos' : 'escolha os destinatários'} no formulário</span>`;
   return `<div class="v4-depara"><span class="v4-dp"><b>De:</b> ${esc(de)}</span><span class="v4-dp"><b>Para:</b> ${paraTxt}</span></div>`;
 }
-// Logotipo e, logo abaixo, a assinatura centralizada (17/12/2026): uma vez só, antes do rodapé com o módulo e o código.
-const v4MarcaHTML = () => `<div class="v4-logo"><img src="${LOGO_H}" alt="Love Sale"><span>Rede de negócios imobiliários</span></div>
-      <p class="v4-att">Att: Equipe Love Sale</p>`;
+// Logotipo centralizado, uma vez só, antes do rodapé com o módulo e o código (sem assinatura desde 21/12/2026).
+const v4MarcaHTML = () => `<div class="v4-logo"><img src="${LOGO_H}" alt="Love Sale"><span>Rede de negócios imobiliários</span></div>`;
 function previaCartao(dados, cod) {
   if (cod === 'ENVIO') cod = (S.rasc && S.rasc.cod) || ''; // envio em massa ainda sem código
   const termo = dados.termo && dados.termo.sim ? `<div class="v4-acao"><p class="v4-anexo">📄 Termo: ${esc(TERMOS[dados.termo.id] || 'termo não escolhido')}</p><button type="button" class="v4-bt" data-act="pv-aceite">✔ LI E ACEITO O TERMO</button></div>` : '';

@@ -42,7 +42,7 @@ function entradaFocar() { setTimeout(() => { const i = document.getElementById('
 // Abre o módulo: tela pedida por link direto (?tela=...) ou, sem link, a tela do site v3 (6 botões · Todos os contratos).
 function entradaAbrir(destino) {
   if (destino) { history.replaceState(null, '', location.pathname); irParaPagina(destino); if (S.view.t === 'form') return; }
-  if (S.view.t === 'form' && !S.rasc) S.view = { t: 'inicio' };
+  if ((S.view.t === 'form' || S.view.t === 's-cad') && !S.rasc) S.view = { t: 's-todos' };
   render();
   if (S.view.t === 'form' && S.rasc && S.rasc.salvoEm) toast('Seu rascunho foi recuperado (salvo às ' + S.rasc.salvoEm + ').');
 }

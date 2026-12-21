@@ -381,16 +381,18 @@
             ? aviso('CPF/CNPJ do favorecido diferente do cadastro: o financeiro precisa conferir e aprovar antes dos repasses.')
             : '');
       if (i === 3 && API.droneSemSisant(d)) extra = aviso('⚠ Marcou drone sem o número do SISANT: peça o ajuste para receber o registro e o certificado.');
-      if (i === D.CONTRATO_I)
+      if (i === D.CONTRATO_I) {
+        const versaoContrato = (r.contrato || {}).versao || d.contrato_versao || '1.0';
         extra = aviso(
           '✍️ Contrato aceito por clique em ' +
             esc(d.contrato_em || (r.contrato || {}).em || '—') +
-            ' · versão ' +
-            esc((r.contrato || {}).versao || '1.0') +
+            ' · ' +
+            esc(/^COD\s+/i.test(String(versaoContrato)) ? versaoContrato : 'versão ' + versaoContrato) +
             '. <button class="link" data-act="fot-contrato" data-id="' +
             r.id +
             '">Ver contrato aceito</button>'
         );
+      }
       if (i === D.ANEXOS_I) {
         const docs = docsLista(r);
         extra =

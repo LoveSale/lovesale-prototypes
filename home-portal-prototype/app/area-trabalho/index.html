@@ -28,59 +28,14 @@
       data-topo-publico
       data-titulo="Área de trabalho"
       data-conta-cadastro
-      data-trilha="Rede Love Sale · Minha rotina"
+      data-trilha="Rede Love Sale · Acesso à área de trabalho"
       data-voltar="../../index.html"
     ></div>
 
-    <main class="site area-conteudo">
-      <section class="area-hero" aria-labelledby="area-titulo">
-        <p class="kicker">REDE DE NEGÓCIOS IMOBILIÁRIOS</p>
-        <h1 id="area-titulo">Área de trabalho</h1>
-        <p>Seus atalhos pessoais da Love Sale reunidos em um só lugar.</p>
-      </section>
-
-      <section class="area-secao" aria-labelledby="area-captacao" data-area-captacao hidden>
-        <h2 class="area-secao-titulo" id="area-captacao">Captação de imóveis</h2>
-        <div class="area-grade">
-          <a class="qcard area-card" href="../dashboard/lojas/index.html">
-            <span class="area-card-emoji" aria-hidden="true">🏘️</span>
-            <strong>Minhas captações</strong>
-            <small>Ver o que captei</small>
-          </a>
-        </div>
-      </section>
-
-      <section class="area-secao" aria-labelledby="area-rotina">
-        <h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>
-        <div class="area-grade rotina">
-          <button class="qcard area-card" type="button" data-act="area-em-breve" data-item="Agenda pessoal">
-            <span class="area-card-emoji" aria-hidden="true">📅</span>
-            <strong>Agenda pessoal</strong>
-            <small>Abrir</small>
-          </button>
-          <button class="qcard area-card" type="button" data-act="area-em-breve" data-item="Contas a pagar">
-            <span class="area-card-emoji" aria-hidden="true">💳</span>
-            <strong>Contas a pagar</strong>
-            <small>Abrir</small>
-          </button>
-          <a class="qcard area-card" href="../dashboard/visitas/index.html">
-            <span class="area-card-emoji" aria-hidden="true">🏠</span>
-            <strong>Visitas do dia</strong>
-            <small>Abrir</small>
-          </a>
-          <button class="qcard area-card" type="button" data-act="area-em-breve" data-item="Indicações">
-            <span class="area-card-emoji" aria-hidden="true">🤝</span>
-            <strong>Indicações</strong>
-            <small>Abrir</small>
-          </button>
-          <button class="qcard area-card" type="button" data-act="area-em-breve" data-item="Reunião">
-            <span class="area-card-emoji" aria-hidden="true">👥</span>
-            <strong>Reunião</strong>
-            <small>Abrir</small>
-          </button>
-        </div>
-      </section>
-
+    <main class="site area-conteudo area-acesso-conteudo">
+      <!-- Acesso deslogado: cartão padrão Love Sale explicando que é preciso entrar ou criar uma conta.
+           Quem tem conta de cadastro é redirecionado para a Área de trabalho da própria role (#/area). -->
+      <div class="area-acesso-moldura" data-area-acesso></div>
     </main>
     <div id="modal" hidden></div>
     <div id="toast" role="status" hidden></div>

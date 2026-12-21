@@ -739,22 +739,9 @@
       LS.cadastroBasico.boasVindas({ R, salvar, papel: 'líder de vendas', depois: () => irEtapa(proxima(0)) });
     } else irEtapa(proxima(R.etapa));
   });
-  LS.acao('lid-termo', () =>
-    LS.modal({
-      titulo: D.TERMO.titulo,
-      largo: true,
-      corpo:
-        '<p class="mp">Eu, <b>' +
-        esc(R.d.nome_completo || '[nome do líder]') +
-        '</b>, inscrito(a) no CPF <b>' +
-        esc(R.d.cpf || '[CPF]') +
-        '</b>, declaro que li e concordo com este termo:</p><ul>' +
-        D.TERMO.itens.map(t => '<li>' + esc(t) + '</li>').join('') +
-        '</ul><p class="aviso">Versão ' +
-        esc(D.TERMO.versao) +
-        '. O aceite fica registrado com data e hora ao concluir o cadastro.</p>'
-    })
-  );
+  LS.acao('lid-termo', () => {
+    if (!LS.termos.abrir('lideres', 'dados')) LS.modal({ titulo: D.TERMO.titulo, largo: true, corpo: D.TERMO.itens.map(t => '<p>' + esc(t) + '</p>').join('') });
+  });
   LS.acao('lid-concluir', () => {
     sinc(R.d);
     const falta = D.etapas.findIndex((_, i) => !completa(i));

@@ -32,7 +32,7 @@
   };
 
   ADM.badgePendencias = n =>
-    n ? '<span class="badge adm-pendencias" aria-label="' + n + (n === 1 ? ' pendência' : ' pendências') + '">' + I.sino + n + '</span>' : '';
+    n ? '<span class="badge adm-pendencias" aria-label="' + n + (n === 1 ? ' pendência' : ' pendências') + '"><span aria-hidden="true">🔔</span> ' + n + '</span>' : '';
 
   ADM.shell = ({ trilha = [], voltar = null, miolo }) => {
     const anterior = trilha.at(-2);

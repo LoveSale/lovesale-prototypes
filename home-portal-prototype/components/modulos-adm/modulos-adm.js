@@ -22,8 +22,7 @@
   const modulos = [
     { grupo: 'tecnologia', nome: 'Mensagens ADM Interno', chave: 'mensagens-adm', emoji: '💬', href: raiz + 'app/adm/mensagens/',
       linha: 'Mensagens padrão, envio e grid', icone: svg('<path d="M4 5h16v11H8l-4 4z"></path>', '<path d="M8 9h8M8 12h5"></path>') },
-    // oculto: fora do menu por enquanto (pedido do Roberto, 17/12/2026); a rota #/mensagens-de-todos continua.
-    { grupo: 'tecnologia', nome: 'Mensagens de todos', chave: 'mensagens-de-todos', emoji: '📨', rota: 'mensagens-de-todos', oculto: true,
+    { grupo: 'tecnologia', nome: 'Mensagens de todos', chave: 'mensagens-de-todos', emoji: '📨', rota: 'mensagens-de-todos',
       linha: 'Mensagens de cada usuário · só leitura', icone: svg('<path d="M3 6h18v12H3z"></path>', '<path d="m3 7 9 6 9-6"></path>') },
     { grupo: 'tecnologia', nome: 'Controle de Termos', chave: 'controle-de-termos', emoji: '📜', href: raiz + 'app/adm/termos/',
       linha: 'Termos de aceite e versões', icone: svg('<path d="M14 3H6v18h12V7z"></path>', '<path d="M14 3v4h4"></path>', '<path d="m9 14 2 2 4-4"></path>') },

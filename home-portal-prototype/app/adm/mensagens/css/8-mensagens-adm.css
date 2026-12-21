@@ -350,3 +350,6 @@ body{background:var(--fundo)}
 .gm-sim{background:#FFF7D6;border:2px solid #F2C94C;color:#7A5B00;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;margin-bottom:14px}
 .gm-msg{font-size:16px;color:var(--navy)}
 .pop-gm .pop-pe{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+/* 21/12/2026 · Escolher o termo: CONFIRMAR TERMO no alto, na mesma barra de Cancelar e Criar termo (um botão só) */
+.pag-voltar.tm-topo{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pag-voltar.tm-topo .btn-grande{margin-left:auto}
+@media (max-width:620px){.pag-voltar.tm-topo>*{flex:1 1 100%;margin-left:0}}

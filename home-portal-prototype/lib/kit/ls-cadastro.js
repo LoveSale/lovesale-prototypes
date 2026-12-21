@@ -145,6 +145,33 @@
     const banco = lerJsonTermos(CHAVE_TERMOS_DB, null);
     return Object.values(banco?.termos || {}).find(t => t?.origem === origem) || null;
   };
+  // Catálogo-base compartilhado (lib/termos-cadastros.js): códigos e textos oficiais dos 8 cadastros.
+  const termoBase = origem => (Array.isArray(window.TERMOS_CADASTROS) ? window.TERMOS_CADASTROS : []).find(t => t && t.origem === origem) || null;
+  // Registro oficial do termo: o que está no Controle de Termos prevalece; sem banco local, usa o catálogo-base.
+  const registroTermo = origem => {
+    const salvo = termoCatalogado(origem);
+    if (salvo) return salvo;
+    const base = termoBase(origem);
+    if (!base) return null;
+    return {
+      cod: base.codigo || '',
+      origem: base.origem,
+      sintetico: true,
+      versoes: [
+        {
+          versao: 1,
+          dados: {
+            modulo: base.modulo || 'Cadastros',
+            titulo: base.titulo || 'Termo',
+            feito_por: base.feito_por || 'Equipe Love Sale',
+            destinatarios: Array.isArray(base.destinatarios) ? base.destinatarios : [],
+            conteudo: base.conteudo || '',
+            protocolo: base.protocolo || ''
+          }
+        }
+      ]
+    };
+  };
   let catalogoAgendado = false;
   function enviarCatalogo() {
     catalogoAgendado = false;
@@ -192,23 +219,99 @@
   // Dados da tela aberta, por cadastro (LS.termos.dados): os campos [chave] do termo saem preenchidos no VER TERMO,
   // como no formulário (ex.: [razao_social] e [cnpj] em Administradoras · 17/12/2026). Sem valor, o campo fica como está.
   const provedoresDados = new Map();
-  const preencherCampos = (texto, modulo) => {
+  const preencherCampos = (texto, modulo, dados = null) => {
     let valores = {};
-    try {
-      valores = provedoresDados.get(modulo)?.() || {};
-    } catch (e) {
-      valores = {};
+    if (dados && typeof dados === 'object') valores = dados;
+    else {
+      try {
+        valores = provedoresDados.get(modulo)?.() || {};
+      } catch (e) {
+        valores = {};
+      }
     }
-    return String(texto || '').replace(/\[([a-z_]+)\]/g, (trecho, chave) => {
+    return String(texto || '').replace(/\[([A-Za-z0-9_]+)\]/g, (trecho, chave) => {
       const valor = valores[chave];
       return valor != null && String(valor).trim() ? String(valor) : trecho;
     });
   };
+  // Cartão padrão dos termos (mesmo visual da prévia do Controle de Termos e da imagem aprovada pelo Roberto).
+  // Att: Equipe Love Sale fica no corpo, acima da logo; abaixo da logo só entra o protocolo, quando o termo tiver.
+  const paragrafosCartaoTermo = texto => {
+    const linhas = String(texto || '').replace(/\r\n?/g, '\n').split('\n');
+    while (linhas.length && !linhas[linhas.length - 1].trim()) linhas.pop();
+    return linhas
+      .map(linha => {
+        const t = linha.trim();
+        if (!t) return '<p class="v4-vazio" aria-hidden="true"></p>';
+        const formatada = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+        const comRotulo = !t.includes('**')
+          ? formatada.replace(/^([A-ZÀ-Ú][^.:;\n]{2,36}:)(\s+.+)$/, '<b>$1</b>$2')
+          : formatada;
+        return '<p>' + comRotulo + '</p>';
+      })
+      .join('');
+  };
+  const cartaoTermoHTML = ({ titulo, conteudo, codigo = '', versao = '', protocolo = '', fechar = false }) => {
+    const codTxt = codigo ? 'COD ' + esc(codigo) + (versao !== '' && versao != null ? ' · V' + esc(versao) : '') : '';
+    const card =
+      '<article class="v4-card"' +
+      (fechar ? ' role="dialog" aria-modal="true" aria-label="' + esc(titulo || 'Termo') + '"' : ' aria-label="Termo no padrão visual Love Sale"') +
+      '>' +
+      '<h4 class="v4-tit">' + esc(titulo || 'Termo') + '</h4><span class="v4-sep" aria-hidden="true"></span>' +
+      '<div class="v4-corpo">' + paragrafosCartaoTermo(conteudo) + '</div>' +
+      '<p class="v4-att">Att: Equipe Love Sale</p>' +
+      '<div class="v4-logo"><img src="' + LS.asset('logo-h.png') + '" alt="Love Sale"><span>Rede de negócios imobiliários</span></div>' +
+      (protocolo ? '<p class="v4-protocolo">' + esc(protocolo) + '</p>' : '') +
+      '<div class="v4-pe"><span>CONTROLE DE TERMOS</span><span>' + codTxt + '</span></div>' +
+      (fechar ? '<button type="button" class="v4-x" data-act="mfechar" aria-label="Fechar">✕</button>' : '') +
+      '</article>';
+    return fechar ? card : '<div class="ls-termo-moldura">' + card + '</div>';
+  };
+  function abrirTermo(modulo, chave) {
+    const origem = origemTermo(modulo, chave);
+    const registro = registroTermo(origem);
+    const reserva = termosRegistrados.get(origem);
+    const dados = registro?.versoes?.[registro.versoes.length - 1]?.dados;
+    let titulo = dados?.titulo || reserva?.titulo || 'Termo';
+    let conteudo = dados?.conteudo;
+    if (conteudo == null || !String(conteudo).trim()) {
+      const original = typeof reserva?.texto === 'function' ? reserva.texto() : reserva?.texto;
+      conteudo = textoSimples(original);
+      if (!String(conteudo).trim()) return false;
+    }
+    titulo = preencherCampos(titulo, modulo);
+    const protocolo = dados?.protocolo || registro?.protocolo || '';
+    const versao = registro?.versoes?.length ? registro.versoes[registro.versoes.length - 1].versao : '';
+    const m = document.getElementById('modal');
+    if (!m) return false;
+    const topo = document.querySelector('.topo-fixo, .topo');
+    const limiteTopo = topo?.getBoundingClientRect().bottom;
+    const cartao = LS.modal({
+      classe: 'ls-termo-modal',
+      semMoldura: true,
+      corpo: cartaoTermoHTML({
+        titulo,
+        conteudo: preencherCampos(conteudo, modulo),
+        codigo: registro?.cod || '',
+        versao,
+        protocolo: preencherCampos(protocolo, modulo),
+        fechar: true
+      })
+    });
+    if (limiteTopo > 0) cartao.style.setProperty('--ls-termo-topo', limiteTopo + 'px');
+    cartao.addEventListener('keydown', ev => {
+      if (ev.key === 'Tab') ev.preventDefault();
+    });
+    return true;
+  }
+  // Mantém a chamada antiga (registro do Controle de Termos + reserva do cadastro) usando o cartão padrão.
   function abrirTermoCatalogo(registro, reserva) {
-    const dados = registro?.versoes?.at(-1)?.dados;
-    const titulo = reserva?.titulo || dados?.titulo || 'Termo';
-    const texto = dados?.conteudo ?? textoSimples(typeof reserva?.texto === 'function' ? reserva.texto() : reserva?.texto);
-    LS.modal({ titulo, largo: true, corpo: conteudoTermoHTML(preencherCampos(texto, reserva?.modulo)) });
+    const origem = registro?.origem || (reserva ? origemTermo(reserva.modulo, reserva.chave) : '');
+    const partes = origem.split(':');
+    const modulo = partes[1] || reserva?.modulo;
+    const chave = partes[2] || reserva?.chave;
+    if (modulo && chave) return abrirTermo(modulo, chave);
+    return false;
   }
   LS.termos = Object.freeze({
     // modulo: código do cadastro (lib/modulos.js) · chave: nome curto do termo · texto: HTML ou texto, ou função que o devolve.
@@ -235,8 +338,35 @@
     dados(modulo, fn) {
       provedoresDados.set(modulo, fn);
     },
-    editado: (modulo, chave) => (termoCatalogado(origemTermo(modulo, chave))?.versoes?.length || 0) > 1,
-    catalogado: (modulo, chave) => termoCatalogado(origemTermo(modulo, chave)),
+    abrir: (modulo, chave) => abrirTermo(modulo, chave),
+    cartao: cartaoTermoHTML,
+    // Texto oficial do termo (Controle de Termos ou catálogo-base) com os campos [chave] preenchidos.
+    conteudo(modulo, chave, dados = null) {
+      const origem = origemTermo(modulo, chave);
+      const registro = registroTermo(origem);
+      const reserva = termosRegistrados.get(origem);
+      const dadosRegistro = registro?.versoes?.[registro.versoes.length - 1]?.dados;
+      let texto = dadosRegistro?.conteudo;
+      if (texto == null || !String(texto).trim()) {
+        const original = typeof reserva?.texto === 'function' ? reserva.texto() : reserva?.texto;
+        texto = textoSimples(original);
+      }
+      return preencherCampos(texto, modulo, dados);
+    },
+    editado: (modulo, chave) => (registroTermo(origemTermo(modulo, chave))?.versoes?.length || 0) > 1,
+    catalogado: (modulo, chave) => registroTermo(origemTermo(modulo, chave)),
+    // Código e versão oficiais do termo no catálogo (ex.: { codigo: '0013', versao: 2, rotulo: 'COD 0013 · V2' }).
+    referencia(modulo, chave) {
+      const registro = registroTermo(origemTermo(modulo, chave));
+      if (!registro) return { codigo: '', versao: '', rotulo: '' };
+      const codigo = String(registro.cod || '').trim();
+      const versoes = Array.isArray(registro.versoes) ? registro.versoes : [];
+      const versao = versoes.length ? versoes[versoes.length - 1].versao : '';
+      const rotulo = codigo && versao !== '' && versao != null
+        ? 'COD ' + codigo + ' · V' + versao
+        : codigo ? 'COD ' + codigo : versao !== '' && versao != null ? 'V' + versao : '';
+      return { codigo, versao, rotulo };
+    },
     enviarCatalogo
   });
 
@@ -452,20 +582,16 @@
     semAceiteRetroativo: (campos, d = {}) =>
       campos.filter(f => !['aceite_lgpd', 'aceite_whatsapp'].includes(f.id) || Object.hasOwn(d, f.id))
   });
-  // VER TERMO: termo editado no Controle de Termos abre o texto editado (antes da ação original do cadastro).
+  // VER TERMO: todo termo abre no cartão padrão com o texto oficial do Controle de Termos (ou do catálogo-base).
   document.addEventListener(
     'click',
     ev => {
       const botao = ev.target.closest?.('[data-termo]');
       if (!botao) return;
       const [modulo, chave] = botao.dataset.termo.split(':');
-      const registro = termoCatalogado(origemTermo(modulo, chave));
-      const reserva = termosRegistrados.get(origemTermo(modulo, chave));
-      const editado = (registro?.versoes?.length || 0) > 1;
-      if (!editado && botao.dataset.act !== 'ls-ver-termo') return;
+      if (!abrirTermo(modulo, chave)) return;
       ev.preventDefault();
       ev.stopPropagation();
-      abrirTermoCatalogo(registro, reserva);
     },
     true
   );
@@ -1347,23 +1473,79 @@
     if (escolher) UI.continuarMensagemCadastro(() => escolher(+el.dataset.i));
   });
 
-  // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'TODAS AS MENSAGENS (4)', '📨']] (Todas as Mensagens, 17/12/2026).
-  // antes: os mesmos cartões, mas no começo da rotina.
+  // Área de trabalho ÚNICA (19/12/2026): a mesma de todas as roles, no cadastro básico e na Home (app/area-trabalho/).
+  // "Minha rotina" vale para qualquer usuário com conta; os atalhos próprios de cada role entram na frente dela.
+  const ROTINA = [
+    ['Agenda pessoal', '📅', ''],
+    ['Contas a pagar', '💳', ''],
+    ['Visitas do dia', '🏠', 'app/dashboard/visitas/index.html'],
+    ['Indicações', '🤝', ''],
+    ['Reunião', '👥', '']
+  ];
+  UI.rotinaCards = () =>
+    ROTINA.map(([titulo, emoji, destino]) => {
+      const miolo = '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>Abrir</small>';
+      return destino
+        ? '<a class="qcard area-card" href="' + esc(LS.raiz + destino) + '">' + miolo + '</a>'
+        : '<button type="button" class="qcard area-card" data-act="area-em-breve" data-item="' + esc(titulo) + '">' + miolo + '</button>';
+    }).join('');
+  LS.acao('area-em-breve', el => LS.toast('Em breve: ' + (el.dataset.item || 'atalho') + '.'));
+  // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'TODAS AS MENSAGENS', '📨', 4]] (Todas as Mensagens, 17/12/2026).
+  // antes: os mesmos cartões, mas no começo da rotina. O 4º item (opcional) é o contador do sino no canto superior direito.
   // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
-  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [] }) => {
+  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true }) => {
     const verFicha = ['acompanhar', 'acompanhamento'].includes(cadastro);
-    const atalhos = [...antes, [verFicha ? 'ver-cadastro' : cadastro, verFicha ? 'Ver cadastro' : rotulo, '📋'], ['mensagens', 'Minhas mensagens', '💬'], ...extras];
-    const cards = atalhos.map(([rota, titulo, emoji]) =>
+    const atalhos = [...antes, [verFicha ? 'ver-cadastro' : cadastro, verFicha ? 'Ver cadastro' : rotulo, '📋'], ...(mensagens ? [['mensagens', 'Minhas mensagens', '💬']] : []), ...extras];
+    const cards = atalhos.map(([rota, titulo, emoji, sino]) =>
       '<button type="button" class="qcard area-card" data-act="ir" data-v="' + esc(rota) + '">' +
-      '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong></button>'
+      (sino > 0 ? '<span class="area-card-sino" aria-label="' + sino + (sino === 1 ? ' não lida' : ' não lidas') + '"><span aria-hidden="true">🔔</span> ' + sino + '</span>' : '') +
+      '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>Abrir</small></button>'
     ).join('');
+    // Captação de imóveis é atalho de corretores e líderes de venda apenas.
+    const captacao = /[/]dashboard[/](corretores|lideres)[/]/.test(location.pathname)
+      ? '<section class="area-secao" aria-labelledby="area-captacao"><h2 class="area-secao-titulo" id="area-captacao">Captação de imóveis</h2><div class="area-grade">' +
+        '<a class="qcard area-card" href="' + esc(LS.raiz + 'app/dashboard/lojas/index.html') + '"><span class="area-card-emoji" aria-hidden="true">🏘️</span><strong>Minhas captações</strong><small>Ver o que captei</small></a></div></section>'
+      : '';
     return '<main class="site area-conteudo area-trabalho-pessoal">' +
       '<section class="area-hero" aria-labelledby="area-titulo"><p class="kicker">' + esc(cargo) + '</p>' +
       '<h1 id="area-titulo">Área de trabalho</h1><p>Olá, ' + esc(usuario) + '.</p></section>' +
       aviso +
+      captacao +
       '<section class="area-secao" aria-labelledby="area-rotina"><h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>' +
-      '<div class="area-grade rotina">' + cards + '</div></section>' +
+      '<div class="area-grade rotina">' + cards + UI.rotinaCards() + '</div></section>' +
       conteudo + '</main>';
+  };
+
+  // Quem criou a conta mas ainda não enviou o cadastro (só o Básico feito) também tem Área de trabalho, com Minha rotina e o
+  // atalho "Continuar cadastro" (19/12/2026). O LS.render chama esta função; devolve '' quando não é o caso.
+  const TELAS_PROPRIAS = /correc|corrigir|recus|acompanhar|enviado|ver-cadastro|mensagens|meus-dados|resumo|perfil-enviado/;
+  UI.areaDoBasico = (app, html, rota) => {
+    if (rota !== 'area' || html.includes('area-trabalho-pessoal') || !html.includes('class="card form"')) return '';
+    const modulo = app.modulo;
+    if (!modulo?.ns || TELAS_PROPRIAS.test(app.tela?.().id || '')) return '';
+    const sessao = LS.store(modulo.ns).ler('sessao', {}) || {};
+    if (!sessao.email) return '';
+    const SINGULAR = { corretores: 'Corretor', administradoras: 'Administradora de imóveis' };
+    const papel = LS.contaCadastro?.papeis?.[modulo.codigo] || SINGULAR[modulo.codigo] || modulo.nome;
+    const nome = LS.contaCadastro?.atual?.()?.nome || sessao.email;
+    app._tela = { id: 'area', nome: 'Área de trabalho' };
+    return (
+      '<div class="principal cheia">' +
+      UI.topo({
+        titulo: 'Área de trabalho · ' + papel,
+        trilha: 'Início · Área de trabalho',
+        conta: UI.menuConta({ nome, papel, itens: [{ act: 'ir', extra: 'data-v="cadastro"', icone: 'ficha', rotulo: 'Continuar cadastro' }] })
+      }) +
+      UI.areaTrabalho({
+        usuario: nome,
+        cargo: papel,
+        cadastro: 'cadastro',
+        rotulo: 'Continuar cadastro',
+        mensagens: false,
+        aviso: '<div class="card form"><button type="button" class="btn azul" data-act="ir" data-v="cadastro">Continuar meu cadastro</button></div>'
+      }) +
+      '</div>'
+    );
   };
 
   // ---------- Ver cadastro: a ficha do próprio cadastro, só para consulta (pedido do Roberto, 17/12/2026) ----------

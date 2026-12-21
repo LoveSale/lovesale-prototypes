@@ -817,8 +817,12 @@
         esc(t.versao) +
         '. O aceite fica registrado com data e hora no envio.</p>'
     });
-  LS.acao('cr-termo', () => termo(D.TERMO, R.d.nome_completo));
-  LS.acao('cr-termo-rede', () => termo(D.TERMO_REDE, R.d.nome_completo || API.nome(meu())));
+  LS.acao('cr-termo', () => {
+    if (!LS.termos.abrir('corretores', 'dados')) termo(D.TERMO, R.d.nome_completo);
+  });
+  LS.acao('cr-termo-rede', () => {
+    if (!LS.termos.abrir('corretores', 'rede')) termo(D.TERMO_REDE, R.d.nome_completo || API.nome(meu()));
+  });
   // Cadastro completo: valida a etapa aberta e segue para a próxima, para o resumo ou de volta à correção.
   LS.acao('avancar', async () => {
     const i = R.etapa || 0;

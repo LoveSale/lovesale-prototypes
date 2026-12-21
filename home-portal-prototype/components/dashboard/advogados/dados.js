@@ -159,7 +159,7 @@
           titulo: 'AÇÕES EM QUE VOCÊ ATUA (' + ESPECIALIDADES.length + ')',
           sub: 'Selecione as ações em que atua. É por elas que os corretores encontram você no Diretório Jurídico.',
           campos: [
-            f('especialidades', 'Marque as ações', 'checks', { opcoes: ESPECIALIDADES, colunas: 4, span: 3 }),
+            f('especialidades', 'Marque as ações', 'checks', { opcoes: ESPECIALIDADES, colunas: 4, span: 3, exclusivo: ESPECIALIDADES[0] }),
             f('especialidades_outros', 'Outras ações (até 3 linhas)', 'area', { span: 3, req: false })
           ]
         }
@@ -533,6 +533,7 @@
     TERMO_HTML,
     CNA_URL,
     COMARCAS,
+    ESPECIALIDADES,
     CIDADES,
     ESTADOS,
     rotuloUF

@@ -543,6 +543,46 @@ test('textos, especializações múltiplas, nova especialidade e fim dos horári
   assert.ok(!('horario_inicio' in api.obter('ADV-0109').d), 'o registro legado sai sem hora de início');
 });
 
+test('especialidades: "Todas ações" bloqueia as demais; "Outras ações" continua digitável', t => {
+  const { D, w } = modulo(t);
+  const campo = D.etapas[4].secoes[0].campos.find(f => f.id === 'especialidades');
+  const todas = 'Todas ações do ramo imobiliário';
+  assert.equal(campo.exclusivo, todas);
+  const outras = D.etapas[4].secoes[0].campos.find(f => f.id === 'especialidades_outros');
+  assert.equal(outras.se, undefined, 'o campo de texto não tem condição: fica sempre visível e digitável');
+
+  const render = d => w.LS.campos.html(campo, d, {});
+  const htmlTodas = render({ especialidades: [todas] });
+  assert.equal((htmlTodas.match(/ disabled/g) || []).length, 16, 'as outras 16 ficam bloqueadas');
+  assert.equal((htmlTodas.match(/desabilitada/g) || []).length, 16, 'as outras 16 ficam cinzas');
+  assert.match(htmlTodas, new RegExp('data-v="' + todas + '" checked'), 'a exclusiva continua clicável e marcada');
+  const htmlComum = render({ especialidades: ['Usucapião'] });
+  assert.ok(!htmlComum.includes(' disabled') && !htmlComum.includes('desabilitada'), 'sem a exclusiva, nada fica bloqueado');
+  const htmlLegado = render({ especialidades: [todas, 'Usucapião', 'Ação de despejo'] });
+  assert.ok(!/data-v="Usucapião" checked/.test(htmlLegado), 'rascunho antigo com as duas: as demais aparecem desmarcadas');
+
+  // Interação: marcar a exclusiva desmarca as demais; marcar outra tira a exclusiva; desmarcar libera tudo.
+  const d = { especialidades: ['Usucapião', 'Ação de despejo'] };
+  w.LS.campos.ligar(() => d, () => {});
+  const caixa = w.document.createElement('div');
+  caixa.innerHTML = render(d);
+  w.document.body.append(caixa);
+  const marcar = valor => {
+    const el = caixa.querySelector('[data-v="' + valor + '"]');
+    el.checked = true;
+    el.dispatchEvent(new w.Event('change', { bubbles: true }));
+  };
+  marcar(todas);
+  assert.deepEqual([...d.especialidades], [todas], 'marcar "Todas ações" desmarca as demais');
+  caixa.innerHTML = render(d);
+  marcar('Usucapião');
+  assert.deepEqual([...d.especialidades], ['Usucapião'], 'marcar outra opção tira a exclusiva');
+  const elTodas = caixa.querySelector('[data-v="' + todas + '"]');
+  elTodas.checked = false;
+  elTodas.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.deepEqual([...d.especialidades], ['Usucapião'], 'desmarcar a exclusiva não mexe nas demais');
+});
+
 test('anexar documento no perfil não envia o cadastro e o modal bloqueia o avanço', async t => {
   const { api, D, w } = modulo(t);
   w.scrollTo = () => {};

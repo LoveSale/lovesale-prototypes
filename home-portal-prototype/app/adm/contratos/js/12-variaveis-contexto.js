@@ -72,7 +72,13 @@ function cvxFrase(antesOriginal) {
 }
 
 // lê o texto e devolve o conteúdo com nomes próprios e a lista de variáveis detectadas
-function cvDetectarVariaveis(texto) {
+// opcoes.importacao (21/12/2026 · arquivos enviados no Cadastrar contrato): regras a mais, sem mudar a carga da planilha:
+//   [6]% / [120] (número já escrito) ganham o nome do item; [seis por cento] logo depois vira o EXTENSO dele;
+//   [Cidade/UF], [Dia] de [Mês] de [Ano] = data da assinatura (a mesma no quadro e no fim); [Comarca] = comarca do cartório;
+//   [E-mail de Contato] / [Nome Completo ou N/A] / [Nome do Corretor Captação] usam a parte do trecho;
+//   no fim, "CPF DO PROPRIETÁRIO" (quadro) e "CPF DO PROPRIETÁRIO 1" (assinatura) viram a mesma variável.
+function cvDetectarVariaveis(texto, opcoes) {
+  const imp = !!(opcoes && opcoes.importacao); let ultNome = '', ultFim = -1, ultL = -1;
   const linhas = String(texto || '').replace(/\r\n?/g, '\n').split('\n');
   const RX = /\[([^\[\]\n]{0,80})\]/g;
   const achados = []; // { l, ini, fim, orig, nome, parte, conferir, motivo, ignorar }
@@ -94,6 +100,21 @@ function cvDetectarVariaveis(texto) {
       const orig = m[1]; const o = cvxNorm(orig).trim(); const antes = linha.slice(fim, m.index); fim = m.index + m[0].length;
       const depois = linha.slice(fim, fim + 8);
       const base = { l, ini: m.index, fim, orig };
+      if (imp) {
+        const segue = linha.slice(fim, fim + 2); const parteImp = parteLinha || parte;
+        const pAntesI = antes.match(/([A-ZÀ-Ú][A-ZÀ-Ú()\/ 0-9-]{3,60})\s+Nome:\s*$/); const pI = pAntesI ? cvxParteDe(pAntesI[1]) || parteImp : parteImp;
+        let nomeI = '';
+        if (/^\d+([.,]\d+)?$/.test(o) && (item || clausula)) nomeI = cvxCurto((item || clausula) + (segue[0] === '%' ? ' (%)' : ''));
+        else if (/^[a-zà-ú][a-zà-ú ]+$/.test(orig.trim()) && ultL === l && /^\]?%?\s*\(\s*$/.test(linha.slice(ultFim, m.index)) && ultNome) nomeI = cvxCurto(ultNome.replace(/ \(%\)$/, ' (%)') + ' (EXTENSO)');
+        else if (/^(DIA|MES|ANO)$/.test(o) && /\[Dia\]\s+de\s+\[M[êe]s\]\s+de\s+\[Ano\]/i.test(linha)) nomeI = { DIA: 'DIA', MES: 'MÊS', ANO: 'ANO' }[o] + ' DA ASSINATURA';
+        else if (o === 'CIDADE/UF' && /^\s*,\s*\[Dia\]/i.test(linha.slice(fim))) nomeI = 'CIDADE DA ASSINATURA';
+        else if (o === 'COMARCA') nomeI = 'COMARCA DO CARTÓRIO (CRI)';
+        else if (/^E-?MAIL( DE CONTATO)?$/.test(o) && pI) nomeI = cvxCurto('E-MAIL ' + cvxParteTxt(pI, true));
+        else if (/^NOME COMPLETO OU N\/A$/.test(o) && pI) nomeI = cvxCurto('NOME COMPLETO ' + cvxParteTxt(pI, true));
+        else if (/^NOME D[OA] /.test(o) && cvxParteDe(orig) && !/\d/.test(o) && !/ OU |\//.test(o)) { const pp = cvxParteDe(orig); nomeI = cvxCurto('NOME ' + cvxParteTxt(pp, false)); parteLinha = pp; }
+        else if (/^DESCRICAO D[OA] [A-Z ]+:/.test(o)) nomeI = cvxCurto(cvxUp(orig.split(':')[0]));
+        if (nomeI) { achados.push({ ...base, nome: nomeI, conferir: '', parte: pI ? pI.nome : '' }); ultNome = nomeI; ultFim = fim; ultL = l; continue; }
+      }
       // 1. caixas de marcar: [ ] (e [X] marcado) não são variáveis
       if (!o || (o === 'X' && /^\s*$/.test(antes.slice(-1)) && /^\s+[A-ZÀ-Ú]/.test(depois) && !/CL[ÁA]USULA\s*$/i.test(antes))) { achados.push({ ...base, ignorar: 'caixa' }); continue; }
       // nome já no padrão do sistema ([nome_cliente], [data_assinatura]): já é próprio, fica como está
@@ -146,15 +167,22 @@ function cvDetectarVariaveis(texto) {
           if (f) nome = f; else conferir = 'opções sem rótulo'; }
       }
       achados.push({ ...base, nome: cvxCurto(nome), conferir, parte: p ? p.nome : '' });
+      ultNome = cvxCurto(nome); ultFim = fim; ultL = l;
     }
   });
+  if (imp) { // parte sem número no quadro = parte 1 quando o documento tem partes numeradas (assinaturas)
+    const nomes = new Set(achados.filter((a) => !a.ignorar).map((a) => a.nome));
+    achados.forEach((a) => { if (a.ignorar) return; const mm = a.nome.match(/^(.+ D[OA] )([A-ZÀ-Ú]+)$/); if (!mm) return;
+      if ([...nomes].some((n) => new RegExp(' D[OA] ' + mm[2] + ' \\d$').test(n))) a.nome = cvxCurto(a.nome + ' 1'); });
+  }
+  achados.forEach((a) => { if (a.ignorar || a.ctx !== undefined) return; const t = linhas[a.l].slice(Math.max(0, a.ini - 60), a.ini); a.ctx = a.ini > 60 ? t.slice(t.indexOf(' ') + 1) : t; });
   // conteúdo com os nomes próprios (só os colchetes mudam; caixas e e-mails fixos ficam como estão)
   const porLinha = {}; achados.forEach((a) => (porLinha[a.l] = porLinha[a.l] || []).push(a));
   const conteudo = linhas.map((linha, l) => { const as = porLinha[l]; if (!as) return linha; let out = '', i = 0;
     as.forEach((a) => { out += linha.slice(i, a.ini) + (a.ignorar ? linha.slice(a.ini, a.fim) : '[' + a.nome + ']'); i = a.fim; }); return out + linha.slice(i); }).join('\n');
   const vars = {};
   achados.filter((a) => !a.ignorar).forEach((a) => {
-    const v = vars[a.nome] = vars[a.nome] || { nome: a.nome, originais: [], vezes: 0, conferir: '', parte: a.parte };
+    const v = vars[a.nome] = vars[a.nome] || { nome: a.nome, originais: [], vezes: 0, conferir: '', parte: a.parte, contexto: String(a.ctx || '').trim() };
     v.vezes++; if (!v.originais.includes(a.orig)) v.originais.push(a.orig); if (a.conferir && !v.conferir) v.conferir = a.conferir;
   });
   return { conteudo, variaveis: Object.values(vars), caixas: achados.filter((a) => a.ignorar === 'caixa').length,

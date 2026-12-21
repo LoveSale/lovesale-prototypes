@@ -45,7 +45,7 @@ const padraoFabHTML = () => `<button class="conteudo-fab" data-act="padrao-abrir
 
 const mpTexto = (t) => String(t).replace(/\{\{(\w+)\}\}/g, (m, k) => MP_EXEMPLOS[k] ?? m);
 const mpRealcar = (t) => esc(t).replace(/\{\{(\w+)\}\}/g, (m) => `<span class="mp-var">${m}</span>`).replace(/\n/g, '<br>');
-// cartão no padrão visual v4/v5 (o mesmo de Mensagens): título, separador, corpo preto em negrito, botão azul, logo, Att (v4MarcaHTML), rodapé; De / Para fora do cartão
+// cartão no padrão visual v4/v5 (o mesmo de Mensagens): título, separador, corpo preto em negrito, botão azul, logo (v4MarcaHTML, sem assinatura desde 21/12/2026), rodapé; De / Para fora do cartão
 function mpCartao(m) {
   const linhas = mpTexto(m.texto).split('\n');
   const corpo = linhas.map((l) => (l.trim() ? `<p>${esc(l)}</p>` : '<p class="v4-vazio" aria-hidden="true"></p>')).join('');

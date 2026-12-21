@@ -9,13 +9,13 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const raiz = path.resolve(__dirname, '..');
 
 // Abre a página com o localStorage já preenchido e roda os scripts locais na ordem do HTML.
-function pagina(rel, armazenado = {}) {
+function pagina(rel, armazenado = {}, sufixo = '') {
   const arquivo = path.join(raiz, rel);
   const html = fs.readFileSync(arquivo, 'utf8');
   const erros = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => erros.push(e.message));
-  const dom = new JSDOM(html, { url: 'http://localhost/' + rel, runScripts: 'outside-only', virtualConsole: vc });
+  const dom = new JSDOM(html, { url: 'http://localhost/' + rel + sufixo, runScripts: 'outside-only', virtualConsole: vc });
   for (const [chave, valor] of Object.entries(armazenado)) dom.window.localStorage.setItem(chave, JSON.stringify(valor));
   dom.window.scrollTo = () => {};
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
@@ -70,12 +70,17 @@ test('Home: sessão com registro de outro e-mail ou sem conta não entra', () =>
   assert.equal(w.document.getElementById('entrar').hidden, false);
 });
 
-test('Área de trabalho: título com "· Advogado" e menu da conta para quem é advogado', () => {
+// Área de trabalho única (19/12/2026): quem tem conta é levado à área da própria role; jsdom não navega, então o teste confere o destino.
+const semNavegacao = erros => erros.filter(m => !/Not implemented: navigation/i.test(m));
+test('Área de trabalho única: quem tem conta de cadastro vai para a área da própria role (#/area)', () => {
   const { w, erros } = pagina('app/area-trabalho/index.html', advogada);
-  const titulo = w.document.querySelector('.topo .tit h1');
-  assert.equal(titulo.textContent, 'Área de trabalho · Advogado');
-  assert.match(w.document.querySelector('.topo').textContent, /Ana Exemplo/);
-  assert.deepEqual(erros, []);
+  assert.ok(w.document.documentElement.dataset.areaDestino.endsWith('app/dashboard/advogados/index.html#/area'));
+  assert.equal(w.document.querySelector('.area-acesso-moldura').textContent, '', 'logado não vê o cartão de acesso deslogado');
+  assert.equal(w.document.querySelector('.lsm-carta'), null);
+  assert.deepEqual(semNavegacao(erros), []);
+  const corretor = pagina('app/area-trabalho/index.html', { 'ls-corretores-v1:contas': { 'c.exemplo@example.invalid': { h: 'x', erros: 0 } }, 'ls-corretores-v1:sessao': { email: 'c.exemplo@example.invalid' } });
+  assert.ok(corretor.w.document.documentElement.dataset.areaDestino.endsWith('app/dashboard/corretores/index.html#/area'));
+  assert.equal(corretor.w.document.querySelector('.lsm-carta'), null);
 });
 
 test('Área de trabalho: sem conta de cadastro, o título fica como antes', () => {
@@ -84,44 +89,64 @@ test('Área de trabalho: sem conta de cadastro, o título fica como antes', () =
   assert.equal(w.document.querySelector('.topo .um'), null);
 });
 
-test('Área de trabalho: Captação de imóveis só aparece para corretores e líderes', () => {
-  const conta = (ns, email) => ({
-    [ns + ':contas']: { [email]: { h: 'x', erros: 0 } },
-    [ns + ':sessao']: { email }
-  });
-  const captacao = w => w.document.querySelector('[data-area-captacao]');
-  const visivel = w => captacao(w).hidden === false;
-
-  assert.equal(visivel(pagina('app/area-trabalho/index.html', conta('ls-corretores-v1', 'corretor.exemplo@example.invalid')).w), true);
-  assert.equal(visivel(pagina('app/area-trabalho/index.html', conta('ls-lideres-v1', 'lider.exemplo@example.invalid')).w), true);
-  assert.equal(visivel(pagina('app/area-trabalho/index.html', advogada).w), false);
-  assert.equal(visivel(pagina('app/area-trabalho/index.html', conta('ls-fotografos-v1', 'foto.exemplo@example.invalid')).w), false);
-  assert.equal(visivel(pagina('app/area-trabalho/index.html').w), false);
-
-  // Entrar ou sair em outra aba atualiza a seção sem depender de recarregar.
-  const { w } = pagina('app/area-trabalho/index.html');
-  assert.equal(captacao(w).hidden, true);
-  Object.entries(conta('ls-corretores-v1', 'outro.exemplo@example.invalid')).forEach(([chave, valor]) =>
-    w.localStorage.setItem(chave, JSON.stringify(valor)));
-  w.dispatchEvent(new w.StorageEvent('storage', { key: 'ls-corretores-v1:sessao' }));
-  assert.equal(captacao(w).hidden, false);
-  w.localStorage.removeItem('ls-corretores-v1:sessao');
-  w.dispatchEvent(new w.StorageEvent('storage', { key: null }));
-  assert.equal(captacao(w).hidden, true);
+test('Área de trabalho única: sem conta mostra o cartão padrão de acesso; cada role mantém a rotina completa', () => {
+  const { w, erros } = pagina('app/area-trabalho/index.html');
+  const doc = w.document;
+  assert.equal(doc.documentElement.dataset.areaDestino, undefined, 'sem conta não redireciona');
+  assert.equal(doc.querySelector('.area-grade.rotina'), null, 'sem conta não mostra os cartões de Minha rotina');
+  assert.equal(doc.querySelectorAll('.area-card').length, 0);
+  const ROTINA = ['Agenda pessoal', 'Contas a pagar', 'Visitas do dia', 'Indicações', 'Reunião'];
+  ROTINA.forEach(t => assert.ok(!doc.body.textContent.includes(t), 'sem conta não mostra ' + t));
+  assert.ok(!doc.body.textContent.includes('Minha rotina'));
+  const cartao = doc.querySelector('.area-acesso-moldura .lsmsg.lsm-carta');
+  assert.ok(cartao, 'cartão padrão Love Sale');
+  assert.match(cartao.querySelector('.lsm-carta-tit').textContent, /^Acesso à Área de Trabalho$/i);
+  assert.ok(cartao.querySelector('.lsm-carta-traco'), 'traço vermelho curto do cartão');
+  assert.match(
+    cartao.querySelector('.lsm-carta-conteudo').textContent,
+    /precisa estar logado ou criar uma conta para usar os serviços da Área de Trabalho/
+  );
+  const logo = cartao.querySelector('.lsm-carta-logo');
+  assert.ok(logo);
+  assert.match(logo.getAttribute('src'), /public\/assets\/logo-h\.png$/);
+  assert.match(logo.getAttribute('alt'), /Love Sale/i);
+  const entrar = [...cartao.querySelectorAll('a')].find(a => a.textContent.trim() === 'Entrar');
+  assert.ok(entrar);
+  assert.match(entrar.getAttribute('href'), /app\/login\/index\.html$/);
+  const criar = cartao.querySelector('button[data-act="escolher-cadastro"]');
+  assert.ok(criar);
+  assert.equal(criar.textContent.trim(), 'Criar conta');
+  const voltar = [...cartao.querySelectorAll('a')].find(a => /Voltar para a home/i.test(a.textContent));
+  assert.ok(voltar);
+  assert.match(voltar.getAttribute('href'), /\/index\.html$/);
+  criar.click();
+  const modal = doc.getElementById('modal');
+  assert.equal(modal.hidden, false, 'Criar conta abre a escolha de cadastro do protótipo');
+  assert.match(modal.textContent, /Escolha seu cadastro/i);
+  assert.ok(modal.querySelector('.home-cadastros'));
+  assert.deepEqual(semNavegacao(erros), []);
+  // A área de cada role usa a mesma rotina (kit único) e a Captação só aparece para corretores e líderes.
+  const titulos = el => [...el.querySelectorAll('.area-card strong')].map(s => s.textContent);
+  for (const modulo of ['advogados', 'corretores', 'lideres', 'fotografos', 'investidores', 'correspondentes', 'locatarios', 'administradoras']) {
+    const p = pagina('app/dashboard/' + modulo + '/index.html');
+    const html = p.w.LS.ui.areaTrabalho({ usuario: 'Fulano', cargo: 'Cargo' });
+    const raizHtml = p.w.document.createElement('div');
+    raizHtml.innerHTML = html;
+    assert.deepEqual(titulos(raizHtml.querySelector('.rotina')).slice(-5), ROTINA, modulo + ' tem a rotina completa');
+    const captacao = raizHtml.querySelector('#area-captacao') !== null;
+    assert.equal(captacao, ['corretores', 'lideres'].includes(modulo), modulo + ': captação só para corretores e líderes');
+  }
 });
 
-test('Área de trabalho: sem as seções Administradoras de imóveis e Setores', () => {
-  const { w, erros } = pagina('app/area-trabalho/index.html', advogada);
+test('Área de trabalho única: acesso #/area sem conta também mostra o cartão padrão de acesso', () => {
+  const { w, erros } = pagina('app/area-trabalho/index.html', {}, '#/area');
   const doc = w.document;
-  assert.equal(doc.getElementById('area-administradoras'), null);
-  assert.equal(doc.getElementById('area-setores'), null);
-  const texto = doc.body.textContent;
-  assert.ok(!texto.includes('Administradoras de imóveis'));
-  assert.ok(!texto.includes('Setores'));
-  assert.ok(!texto.includes('Rotina e setores'));
-  assert.ok(texto.includes('Minha rotina'));
-  assert.ok(texto.includes('Captação de imóveis'));
-  assert.deepEqual(erros, []);
+  assert.equal(doc.documentElement.dataset.areaDestino, undefined);
+  assert.ok(doc.querySelector('[data-area-acesso] .lsmsg.lsm-carta'));
+  assert.equal(doc.querySelectorAll('.area-card').length, 0);
+  assert.ok(!doc.body.textContent.includes('Agenda pessoal'));
+  assert.ok(!doc.body.textContent.includes('Minha rotina'));
+  assert.deepEqual(semNavegacao(erros), []);
 });
 
 test('modo protótipo: CPF, CNPJ e telefone aceitam quaisquer dígitos na quantidade oficial', () => {

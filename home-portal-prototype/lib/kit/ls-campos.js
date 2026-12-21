@@ -188,6 +188,9 @@
         );
       case 'checks': {
         const sel = v || [];
+        // Opção exclusiva marcada (ex.: "Todas..."): as demais ficam cinzas e bloqueadas até desmarcar.
+        const exclusivaMarcada = !!f.exclusivo && sel.includes(f.exclusivo);
+        const marcadas = exclusivaMarcada ? [f.exclusivo] : sel;
         return (
           '<div class="' +
           cls +
@@ -199,18 +202,23 @@
           (f.colunas || 1) +
           ', minmax(0,1fr))">' +
           (f.opcoes || [])
-            .map(
-              o =>
-                '<label class="ck"><input type="checkbox" data-f="' +
+            .map(o => {
+              const bloqueada = exclusivaMarcada && o !== f.exclusivo;
+              return (
+                '<label class="ck' +
+                (bloqueada ? ' desabilitada' : '') +
+                '"><input type="checkbox" data-f="' +
                 f.id +
                 '" data-v="' +
                 esc(o) +
                 '"' +
-                (sel.includes(o) ? ' checked' : '') +
+                (marcadas.includes(o) ? ' checked' : '') +
+                (bloqueada ? ' disabled' : '') +
                 '> <span>' +
                 ((f.htmlOpcoes && f.htmlOpcoes[o]) || esc(o)) +
                 '</span></label>'
-            )
+              );
+            })
             .join('') +
           '</div>' +
           erroHTML(err) +
@@ -505,9 +513,14 @@
     if (!id || !d) return;
     if (el.type === 'checkbox') {
       if (el.dataset.v) {
-        const s = new Set(d[id] || []);
-        el.checked ? s.add(el.dataset.v) : s.delete(el.dataset.v);
-        d[id] = [...s];
+        const f = def(id);
+        if (f?.exclusivo && el.checked && el.dataset.v === f.exclusivo) d[id] = [f.exclusivo];
+        else {
+          const s = new Set(d[id] || []);
+          el.checked ? s.add(el.dataset.v) : s.delete(el.dataset.v);
+          if (f?.exclusivo && el.checked) s.delete(f.exclusivo);
+          d[id] = [...s];
+        }
       } else d[id] = el.checked;
       mudou(id, true);
     } else mudou(id, !!(def(id) && def(id).redesenhar));

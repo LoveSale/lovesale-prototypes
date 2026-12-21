@@ -23,6 +23,8 @@
   const rascunho = () => st.ler('rascunho', { d: {}, etapa: 0, erros: {}, voltaResumo: false });
   let R = rascunho(); // rascunho em memória (salvo a cada mudança)
   const salvarR = () => st.gravar('rascunho', R);
+  // O VER TERMO preenche os campos entre colchetes com os dados abertos do cadastro.
+  LS.termos.dados('correspondentes', () => R.d || {});
   const meu = () => {
     const s = sessao();
     return s.reg ? API.obter(s.reg) : null;
@@ -381,16 +383,7 @@
     salvarR();
     LS.ir('cadastro/' + D.etapas[R.etapa].slug);
   });
-  LS.acao('ver-termo', el =>
-    LS.modal({
-      titulo: { lgpd: 'Termo de Uso de Dados (LGPD)', banco: 'Termo de Uso dos Dados Bancários e Pix', credito: 'Autorização de consulta de crédito' }[
-        el.dataset.v
-      ],
-      largo: true,
-      classe: '',
-      corpo: '<article class="contrato-fot-papel">' + T.termos[el.dataset.v](R.d) + '</article>'
-    })
-  );
+  LS.acao('ver-termo', el => LS.termos.abrir('correspondentes', el.dataset.v || 'lgpd'));
   LS.acao('enviar-cadastro', () => {
     sincronizar(R.d);
     const falta = D.etapas.findIndex((_, i) => !V.completa(i, R.d, docUsado));

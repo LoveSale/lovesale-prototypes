@@ -308,8 +308,11 @@
       return boasVindas(r);
     irEtapa(3);
   });
-  LS.acao('loc-termo', el => { const t = window.LocatariosTermos[el.dataset.v]; if (t)
-    LS.modal({ titulo: t[0] + ' · demonstração', corpo: t[1].map(p => '<p>' + esc(p) + '</p>').join('') }); });
+  LS.acao('loc-termo', el => {
+    if (LS.termos.abrir('locatarios', el.dataset.v)) return;
+    const t = window.LocatariosTermos[el.dataset.v];
+    if (t) LS.modal({ titulo: t[0], corpo: t[1].map(p => '<p>' + esc(p) + '</p>').join('') });
+  });
   LS.acao('avancar', async () => {
     sinc();
     const r = meu();

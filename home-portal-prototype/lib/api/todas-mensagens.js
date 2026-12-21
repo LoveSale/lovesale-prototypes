@@ -16,7 +16,7 @@
   const LS = window.LS;
   const NS = 'ls-todas-mensagens-v1';
   const st = LS.store(NS);
-  const VERSAO_SEMENTE = 2;
+  const VERSAO_SEMENTE = 3;
 
   // Sessão do PIN da prévia: a mesma senha master dos módulos da ADM (Mensagens ADM Interno, Termos e Contratos).
   const CHAVE_PIN = 'lovesale_previa_adm_entrada_v1';
@@ -25,13 +25,13 @@
   const PIN_BLOQUEIO_MIN = 15;
   const PIN_SESSAO_MIN = 15;
 
-  // Setores que enviam mensagens: cada um com a sua cor (selo do kit).
+  // Setores que enviam mensagens: cada um com a sua cor (selo do kit, conforme v4).
   const SETORES = [
     { nome: 'Jurídico', cor: 'azul' },
-    { nome: 'Contratos', cor: 'amarelo' },
+    { nome: 'Contratos', cor: 'verde' },
+    { nome: 'ADM Rede', cor: 'amarelo' },
     { nome: 'Financeiro', cor: 'vermelho' },
     { nome: 'Tecnologia', cor: 'roxo' },
-    { nome: 'ADM Rede', cor: 'verde' },
     { nome: 'Suporte', cor: 'cinza' }
   ];
   // Roles do sistema. liberado: true só depois do OK do gestor (fase 1: Advogados).
@@ -41,10 +41,8 @@
     correspondentes: { nome: 'Correspondente bancário', plural: 'Correspondentes', todos: 'todos os correspondentes da rede', liberado: false }
   };
   const POR_PAGINA = 50;
-  // Oculto por enquanto (pedido do Roberto, 17/12/2026: "vou melhorar ele depois"). Sem o cartão na área de trabalho
-  // do advogado e sem o item no menu da ADM; as rotas #/todas-mensagens e #/mensagens-de-todos continuam funcionando.
-  // Para mostrar de novo: OCULTO = false aqui e tire "oculto: true" do item em components/modulos-adm/modulos-adm.js.
-  const OCULTO = true;
+  // Fase 1 (v4, 19/12/2026): liberado em Advogados (e MENSAGENS DE TODOS na ADM). Outras roles entram após OK do gestor.
+  const OCULTO = false;
 
   // ---------- datas ----------
   const dois = n => String(n).padStart(2, '0');
@@ -71,14 +69,14 @@
     const so = reg => ({ papel: 'advogados', reg });
     const msgs = [
       { cod: 'MSG-000231', ts: em('17/12/2026', '14:52'), setor: 'Jurídico', ref: 'Termos de aceite', titulo: 'Termo de aceite · Política de privacidade (LGPD)',
-        texto: TEXTO_LGPD, para: todos, termo: { tipo: 'termo', arquivo: 'Termo de aceite – LGPD.pdf', prazo: '20/12/2026',
+        texto: TEXTO_LGPD, para: todos, termo: { tipo: 'termo', origem: 'cadastro:advogados:lgpd', arquivo: 'Termo de aceite – LGPD.pdf', prazo: '20/12/2026',
           conteudo: 'TERMO DE ACEITE · POLÍTICA DE PRIVACIDADE (LGPD)\n\n1. A Rede Love Sale trata os seus dados só para o cadastro e o atendimento dos clientes da rede.\n2. Os dados não são vendidos nem cedidos a terceiros fora da rede.\n3. Você pode pedir a correção ou a exclusão dos seus dados pelo suporte.\n4. Este aceite fica registrado com dia, hora e usuário.\n\nTexto fictício do protótipo. O texto oficial vem do Jurídico.' } },
       { cod: 'MSG-000230', ts: em('17/12/2026', '11:08'), setor: 'Contratos', ref: 'Contrato de parceria', titulo: 'Contrato de parceria · assinatura digital',
         texto: 'Olá, [nome].\n\nSeu contrato de parceria com a Rede Love Sale está pronto. Leia o contrato em anexo e registre o aceite.\n\nSetor de Contratos · Rede Love Sale',
-        para: so('ADV-0105'), termo: { tipo: 'contrato', arquivo: 'Contrato de parceria – ADV-0105.pdf' } },
+        para: so('ADV-0105'), termo: { tipo: 'contrato', origem: 'cadastro:advogados:parceria', arquivo: 'Contrato de parceria – ADV-0105.pdf' } },
       { cod: 'MSG-000229', ts: em('17/12/2026', '10:40'), setor: 'Contratos', ref: 'Contrato de parceria', titulo: 'Contrato de parceria · assinatura digital',
         texto: 'Olá, [nome].\n\nSeu contrato de parceria com a Rede Love Sale está pronto. Leia o contrato em anexo e registre o aceite.\n\nSetor de Contratos · Rede Love Sale',
-        para: so('ADV-0104'), termo: { tipo: 'contrato', arquivo: 'Contrato de parceria – ADV-0104.pdf' } },
+        para: so('ADV-0104'), termo: { tipo: 'contrato', origem: 'cadastro:advogados:parceria', arquivo: 'Contrato de parceria – ADV-0104.pdf' } },
       { cod: 'MSG-000228', ts: em('16/12/2026', '18:30'), setor: 'Financeiro', ref: 'Comissões', titulo: 'Nova regra de comissões a partir de 17/12',
         texto: 'Olá, [nome].\n\nA partir de 17/12/2026 os honorários indicados pela rede seguem a nova tabela de comissões. A tabela completa está no portal.\n\nSetor Financeiro · Rede Love Sale', para: todos },
       { cod: 'MSG-000226', ts: em('16/12/2026', '09:15'), setor: 'Tecnologia', ref: 'Sistema', titulo: 'Atualização do sistema · novo botão de vídeo',
@@ -126,9 +124,28 @@
     return { mensagens, estado, usuarios, seq: 231 };
   }
 
-  // Texto do termo ou contrato para ler antes do aceite. Sem texto próprio, um resumo fictício do anexo.
+  // Referência e conteúdo oficiais do Controle de Termos (ou catálogo-base) para um anexo m.termo.
+  function termoOficial(termo) {
+    const origem = String(termo?.origem || '');
+    if (!origem.startsWith('cadastro:')) {
+      return { origem: '', codigo: String(termo?.codigo || '').trim(), versao: termo?.versao ?? '', rotulo: '', conteudo: '' };
+    }
+    const [, mod, chave] = origem.split(':');
+    const ref = typeof window.LS?.termos?.referencia === 'function' ? window.LS.termos.referencia(mod, chave) : null;
+    const conteudo = typeof window.LS?.termos?.conteudo === 'function' ? String(window.LS.termos.conteudo(mod, chave) || '').trim() : '';
+    return {
+      origem,
+      codigo: String(ref?.codigo || termo?.codigo || '').trim(),
+      versao: ref?.versao ?? termo?.versao ?? '',
+      rotulo: String(ref?.rotulo || '').trim(),
+      conteudo
+    };
+  }
+  // Texto do termo ou contrato para ler antes do aceite. Com origem oficial, lê sempre da mesma fonte do Controle de Termos.
   function conteudoTermo(m, nome) {
     if (!m?.termo) return '';
+    const oficial = termoOficial(m.termo);
+    if (oficial.conteudo) return oficial.conteudo;
     if (m.termo.conteudo) return m.termo.conteudo;
     const tipo = m.termo.tipo === 'contrato' ? 'CONTRATO DE PARCERIA' : 'TERMO DE ACEITE';
     return tipo + '\n\nParte: ' + (nome || 'usuário da rede') + '.\n1. Objeto: ' + m.titulo + '.\n2. O aceite fica registrado com dia, hora e usuário e não pode ser desfeito.\n\nTexto fictício do protótipo. O documento oficial fica guardado junto desta mensagem.';
@@ -162,7 +179,12 @@
         b.mensagens.push(m);
         continue;
       }
-      if (salva.termo && m.termo?.conteudo && !salva.termo.conteudo) salva.termo = { ...salva.termo, conteudo: m.termo.conteudo };
+      if (salva.termo && m.termo) {
+        const extra = {};
+        if (m.termo.conteudo && !salva.termo.conteudo) extra.conteudo = m.termo.conteudo;
+        if (m.termo.origem && !salva.termo.origem) extra.origem = m.termo.origem;
+        if (Object.keys(extra).length) salva.termo = { ...salva.termo, ...extra };
+      }
     }
     return b;
   }
@@ -176,7 +198,7 @@
   const juntar = (b, papel, reg, m) => {
     const e = (b.estado[chaveUsuario(papel, reg)] || {})[m.id] || {};
     const termoPendente = !!m.termo && !e.aceite;
-    return { ...m, lida: !!e.lida, lidaEm: e.lidaEm || '', abertaEm: e.abertaEm || '', aceite: e.aceite || null, reenvios: e.reenvios || [], termoPendente };
+    return { ...m, lida: !!e.lida, lidaEm: e.lidaEm || '', abertaEm: e.abertaEm || '', aceite: e.aceite || null, reenvios: e.reenvios || [], termoPendente, leituraPendente: e.leituraPendente || '' };
   };
   const estadoDe = (b, papel, reg, id) => {
     const k = chaveUsuario(papel, reg);
@@ -209,14 +231,16 @@
     if (!papelValido(papel) || !reg) return { itens: [], total: 0, naoLidas: 0, termosPendentes: 0, mais: false, todas: [] };
     const b = base();
     const todas = doUsuario(b, papel, reg).map(m => juntar(b, papel, reg, m));
+    const setores = Array.isArray(f.setor) ? f.setor : f.setor ? [f.setor] : [];
+    const refs = Array.isArray(f.ref) ? f.ref : f.ref ? [f.ref] : [];
     const busca = normal(f.busca || '').trim();
     const de = diaTs(f.de, false);
     const ate = diaTs(f.ate, true);
     const filtradas = todas.filter(m => {
       if (f.aba === 'naolidas' && m.lida) return false;
       if (f.aba === 'termos' && !m.termo) return false;
-      if (f.setor && m.setor !== f.setor) return false;
-      if (f.ref && m.ref !== f.ref) return false;
+      if (setores.length && !setores.includes(m.setor)) return false;
+      if (refs.length && !refs.includes(m.ref)) return false;
       if (de !== null && m.ts < de) return false;
       if (ate !== null && m.ts > ate) return false;
       if (busca && !normal([m.cod, m.titulo, m.ref, m.setor, m.texto].join(' ')).includes(busca)) return false;
@@ -258,19 +282,54 @@
     gravar(b);
     return { ok: true };
   }
-  // Aceite do termo ou contrato: grava dia, hora e usuário. Não existe função para desfazer.
-  function aceitarTermo(papel, reg, id, usuario) {
+  // Aceite do termo ou contrato: grava dia, hora, usuário e referência oficial.
+  // Se o catálogo mudou desde a leitura (esperado), bloqueia o aceite e exige nova leitura.
+  function aceitarTermo(papel, reg, id, usuario, esperado = null) {
     const b = base();
     const { m, erro } = minha(b, papel, reg, id);
     if (erro) return { erro };
     if (!m.termo) return { erro: 'Esta mensagem não tem termo nem contrato para aceitar.' };
     const e = estadoDe(b, papel, reg, id);
     if (e.aceite) return { erro: 'O aceite já foi registrado em ' + e.aceite.em + ' e não pode ser desfeito.' };
+    const oficial = termoOficial(m.termo);
+    if (esperado && typeof esperado === 'object') {
+      const mudouCodigo = esperado.codigo !== undefined && String(esperado.codigo || '') !== String(oficial.codigo || '');
+      const mudouVersao = esperado.versao !== undefined && String(esperado.versao ?? '') !== String(oficial.versao ?? '');
+      const mudouRef = esperado.referencia !== undefined && String(esperado.referencia || '') !== String(oficial.rotulo || '');
+      if (mudouCodigo || mudouVersao || mudouRef) {
+        e.leituraPendente = oficial.rotulo || 'nova';
+        gravar(b);
+        return {
+          erro: 'Este termo foi atualizado para ' + (oficial.rotulo || 'uma nova versão') + '. Leia a nova versão antes de confirmar o aceite.',
+          atualizado: true,
+          referencia: e.leituraPendente
+        };
+      }
+    }
     const agora = LS.agora();
-    e.aceite = Object.freeze({ em: agora, por: String(usuario || reg) + ' (' + reg + ')' });
+    const registroAceite = { em: agora, por: String(usuario || reg) + ' (' + reg + ')' };
+    if (oficial.codigo) registroAceite.codigo = oficial.codigo;
+    if (oficial.versao !== '' && oficial.versao != null) registroAceite.versao = oficial.versao;
+    if (oficial.rotulo) registroAceite.referencia = oficial.rotulo;
+    e.aceite = Object.freeze(registroAceite);
+    delete e.leituraPendente;
     e.abertaEm = e.abertaEm || agora;
     gravar(b);
     return { ok: true, aceite: e.aceite };
+  }
+  // Limpa a pendência de leitura da nova versão somente quando o usuário exibir o cartão atualizado.
+  function registrarLeituraTermo(papel, reg, id, referencia = '') {
+    const b = base();
+    const { m, erro } = minha(b, papel, reg, id);
+    if (erro || !m.termo) return { ok: false };
+    const e = estadoDe(b, papel, reg, id);
+    if (!e.leituraPendente) return { ok: true };
+    const atual = referencia || termoOficial(m.termo).rotulo || '';
+    if (!atual || e.leituraPendente === atual || e.leituraPendente === 'nova') {
+      delete e.leituraPendente;
+      gravar(b);
+    }
+    return { ok: true };
   }
   // Último acesso do usuário ao grid (coluna da ADM).
   function registrarAcessoUsuario(papel, reg) {
@@ -283,7 +342,7 @@
   // ---------- envio (ADM e módulos) ----------
   const proximoCodigo = b => 'MSG-' + String(++b.seq).padStart(6, '0');
   const novoId = () => 'tm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-  function enviar({ papel, reg = '', setor: s, ref, titulo, texto, termo = null, cod = '', correcao = false, corrige = '' }) {
+  function enviar({ papel, reg = '', setor: s, ref, titulo, texto, termo = null, cod = '', correcao = false, corrige = '', acao = null, rodape = null, origemControle = '' }) {
     if (!papelValido(papel)) return { erro: 'Tipo de usuário desconhecido.' };
     if (!SETORES.some(x => x.nome === s)) return { erro: 'Escolha o setor que envia.' };
     if (!String(titulo || '').trim() || !String(texto || '').trim()) return { erro: 'Preencha a referência e o texto da mensagem.' };
@@ -291,6 +350,9 @@
     const ts = Date.now();
     const m = { id: novoId(), cod: cod || proximoCodigo(b), correcao: !!correcao, corrige, ts, quando: dataHora(ts), setor: s, ref: ref || titulo, titulo, texto,
       para: reg ? { papel, reg } : { papel }, termo };
+    if (acao) m.acao = acao;
+    if (rodape) m.rodape = rodape;
+    if (origemControle) m.origemControle = origemControle;
     b.mensagens.unshift(m);
     gravar(b);
     return { ok: true, id: m.id, cod: m.cod };
@@ -344,13 +406,57 @@
     gravar(b);
     return { ok: true };
   }
-  // Lembrete de termo pendente: nova mensagem só para o usuário, apontando o código do termo.
+  // Lê o template canônico ATIVO do lembrete no Controle de Mensagens (app/adm/mensagens).
+  // Se existir registro canônico (lembrete-termo) não ativo, nunca captura outro template por nome.
+  function templateLembreteControle() {
+    try {
+      const db = JSON.parse(localStorage.getItem('lovesale_previa_msgadm_dados_v1') || 'null');
+      const todos = Object.values(db?.msgs || {}).filter(Boolean);
+      const dadosDe = x => x.versoes?.[x.versoes.length - 1]?.dados || x.dados || {};
+      const canonicos = todos.filter(x => {
+        const d = dadosDe(x);
+        return x.origem === 'lembrete-termo' || d.chave === 'lembrete-termo';
+      });
+      if (canonicos.length) {
+        const ativo = canonicos.find(x => x.status === 'ATIVA');
+        if (!ativo) return null;
+        const d = dadosDe(ativo);
+        return { cod: String(ativo.cod || '').trim(), titulo: String(d.nome || d.titulo || '').trim(), conteudo: String(d.conteudo || '') };
+      }
+      const porNome = todos.find(x => {
+        if (x.status !== 'ATIVA') return false;
+        const d = dadosDe(x);
+        const nome = String(d.nome || d.titulo || '');
+        return /lembrete/i.test(nome) && (/termo/i.test(nome) || /aceite/i.test(nome));
+      });
+      if (!porNome) return null;
+      const d = dadosDe(porNome);
+      return { cod: String(porNome.cod || '').trim(), titulo: String(d.nome || d.titulo || '').trim(), conteudo: String(d.conteudo || '') };
+    } catch (e) {
+      return null;
+    }
+  }
+  // Lembrete de termo pendente: usa o Template Canônico do Controle de Mensagens (com fallback fiel v4).
   function lembrarTermo(papel, reg, adm) {
     const pendentes = listar(papel, reg).todas.filter(m => m.termoPendente);
     if (!pendentes.length) return { erro: 'Este usuário não tem termo pendente.' };
+    const tpl = templateLembreteControle();
     const lista = pendentes.map(m => '• ' + m.cod + ' · ' + m.titulo).join('\n');
-    return enviar({ papel, reg, setor: 'ADM Rede', ref: 'Lembrete de termo', titulo: 'Lembrete · ' + (pendentes.length === 1 ? 'termo aguardando o seu aceite' : pendentes.length + ' termos aguardando o seu aceite'),
-      texto: 'Olá, [nome].\n\nAinda falta o seu aceite em:\n' + lista + '\n\nAbra cada mensagem e use "Aceitar termo".\n\n' + String(adm || 'ADM Love Sale') });
+    const codControle = tpl?.cod || '____';
+    const textoBase = tpl?.conteudo
+      ? tpl.conteudo + '\n\n' + lista
+      : 'Olá, [nome].\n\nAinda falta o seu aceite em:\n' + lista + '\n\nAbra cada mensagem e use "Aceitar termo".\n\n' + String(adm || 'ADM Love Sale');
+    return enviar({
+      papel,
+      reg,
+      setor: 'ADM Rede',
+      ref: 'Lembrete de termo',
+      titulo: tpl?.titulo || 'LEMBRETE · TERMO AGUARDANDO SEU ACEITE',
+      texto: textoBase,
+      origemControle: 'lovesale_previa_msgadm_dados_v1',
+      acao: { rotulo: 'ABRIR TODAS AS MENSAGENS', rota: 'todas-mensagens' },
+      rodape: { esquerda: 'M — TODAS AS MENSAGENS', direita: 'P1 · COD ' + codControle }
+    });
   }
   // Uma linha por usuário para o grid MENSAGENS DE TODOS. usuarios: [{ papel, reg, nome, cpf }]
   function resumoUsuarios(usuarios) {
@@ -396,6 +502,7 @@
     }
   };
   const pin = {
+    valorDemonstracao: PIN_DEMO,
     aberto: () => {
       const s = lerPin();
       return !!(s.ate && Date.now() < s.ate);
@@ -437,6 +544,7 @@
     POR_PAGINA,
     oculto: OCULTO,
     setor,
+    termoOficial,
     conteudoTermo,
     liberado: papel => !!PAPEIS[papel]?.liberado,
     listar,
@@ -445,6 +553,7 @@
     abrir,
     marcarLida,
     aceitarTermo,
+    registrarLeituraTermo,
     registrarAcessoUsuario,
     enviar,
     corrigir,

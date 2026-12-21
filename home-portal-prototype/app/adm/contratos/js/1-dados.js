@@ -185,7 +185,9 @@ const CV_PARTES = [['VENDEDOR', 'Vendedor (cedente)'], ['COMPRADOR', 'Comprador 
   ['INVESTIDOR', 'Investidor'], ['CORRESPONDENTE', 'Correspondente'], ['LOCADOR', 'Locador'], ['LOCATARIO', 'Locatário'], ['FIADOR', 'Fiador'],
   ['PROPRIETARIO', 'Proprietário'], ['GESTOR', 'Rede Love Sale (gestor)'],
   // partes dos modelos reais da planilha (carga de 17/12/2026)
-  ['LIDER', 'Líder'], ['PAGADOR', 'Pagador'], ['RECEBEDOR', 'Recebedor'], ['NOTIFICANTE', 'Notificante'], ['NOTIFICADO', 'Notificado']];
+  ['LIDER', 'Líder'], ['PAGADOR', 'Pagador'], ['RECEBEDOR', 'Recebedor'], ['NOTIFICANTE', 'Notificante'], ['NOTIFICADO', 'Notificado'],
+  // contratos de prestação de serviço importados do Word (21/12/2026)
+  ['CONTRATADO', 'Contratado'], ['CONTRATANTE', 'Contratante']];
 // CARGA (PDF v3, pág. 8): os contratos da planilha do Armando (módulo, título, número, resumo, conteúdo e variáveis) entram
 // como RASCUNHO para a aprovação com os modelos reais: dados em js/1b-planilha-contratos.js, carga em js/11-site-v3.js.
 // Contrato de exemplo do PDF (Love Repasse · cessão de direitos). Texto FICTÍCIO, não é texto jurídico.

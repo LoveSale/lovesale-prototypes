@@ -497,17 +497,15 @@
 }
 .dbq .adm-pendencias {
   gap: 5px;
-  padding: 3px 9px 3px 7px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-pilula);
   background: var(--ls-branco);
   color: var(--ls-azul-escuro);
   font-size: var(--ls-fonte-compacta);
-  font-weight: var(--ls-peso-titulo);
-  line-height: 1.25;
-  box-shadow: 0 4px 10px color-mix(in srgb, var(--ls-azul-escuro) 14%, transparent);
-}
-.dbq .adm-pendencias svg {
-  fill: var(--ls-amarelo);
-  stroke: var(--ls-amarelo-texto);
+  font-weight: var(--ls-peso-extra);
+  line-height: 1.2;
+  box-shadow: var(--ls-sombra-p);
 }
 .dbq-info {
   flex: 0 0 22px;
@@ -2134,15 +2132,17 @@
 .adm-pendencias {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-pilula);
+  background: var(--ls-branco);
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-extra);
+  line-height: 1.2;
+  box-shadow: var(--ls-sombra-p);
   white-space: nowrap;
-}
-.adm-pendencias svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
 }
 
 .adm-fila-pendencias {

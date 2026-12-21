@@ -32,6 +32,8 @@
   const novoR = () => ({ d: {}, etapa: 0, erros: {}, voltaResumo: false, basico: false });
   let R = st.ler('rascunho', novoR());
   const salvarR = () => st.gravar('rascunho', R);
+  // O VER TERMO do contrato preenche os marcadores [fotografo_*] com os dados abertos do cadastro.
+  LS.termos.dados('fotografos', () => K.dados(R.d));
   const meu = () => {
     const s = sessao();
     return s.reg ? API.obter(s.reg) : null;
@@ -423,6 +425,7 @@
   });
   LS.acao('ver-termo', el => {
     const k = el.dataset.v;
+    if (LS.termos.abrir('fotografos', k)) return;
     if (k === 'contrato') K.abrir({ d: R.d });
     else LS.modal({ titulo: D.T[k], corpo: K.termo(k) });
   });
@@ -528,16 +531,15 @@
       LS.toast('Complete a etapa ' + (falta + 1) + ' · ' + D.etapas[falta].nome + ' antes de assinar o contrato.');
       return;
     }
-    const cl = K.clausulas(R.d);
+    const referencia = K.referenciaOficial();
+    const texto = K.textoOficial(R.d);
     K.abrir({
       d: R.d,
-      cl,
+      cl: texto,
+      versao: referencia.rotulo,
       paraAceite: true,
       aoAceitar: () => {
-        R.d.contrato_em = new Date().toLocaleString('pt-BR');
-        R.d.contrato_versao = K.VERSAO;
-        R.d.contrato_texto = cl;
-        R.d.contrato_aceite = { usuario: R.d.email, versao: K.VERSAO, data_hora: new Date().toISOString(), simulado: true };
+        K.registrarAceite(R.d, { texto, referencia });
         R.erros = {};
         if (meu()) {
           LS.toast('Contrato aceito ✓ Confira e reenvie o cadastro.');
