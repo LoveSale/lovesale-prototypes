@@ -179,3 +179,19 @@ test('e-mail concreto num marcador com alternativa genérica vira valor inicial;
   assert.equal(det['E-MAIL DO GERENTE'].opcoes.join(' | '), 'gerente@lovesale.com.br | outro@lovesale.com.br');
   assert.ok(det['E-MAIL DO GERENTE'].conferir);
 });
+
+test('dado escrito fora dos colchetes que o documento identifica: razão social pela indicação e cidade da mesma data de assinatura', () => {
+  const tre = js11.slice(js11.indexOf('const CV_EXT_PAL'), js11.indexOf('// 23/12/2026 · "Precisa de confirmação" só quando'));
+  const M = vm.createContext({}); vm.runInContext(tre + ';this.f = cvCamposEscritos;', M);
+  const det = { 'CIDADE DA ASSINATURA': { originais: ['Cidade/UF'], vezes: 1, conferir: '' }, 'CNPJ DA IMOBILIÁRIA': { originais: ['Número'], vezes: 1, conferir: '' } }; const val = {};
+  const txt = ['2 Imobiliária / Intermediadora', 'LOVESALE - REDE DE NEGÓCIOS IMOBILIÁRIOS (Razão Social da Imobiliária Parceira/Franquia), inscrita no CNPJ sob o nº [CNPJ DA IMOBILIÁRIA].',
+    '9 Cidade e Data [CIDADE DA ASSINATURA], [DIA DA ASSINATURA] de [MÊS DA ASSINATURA] de [ANO DA ASSINATURA].',
+    'Pelo presente, a LOVESALE - REDE DE NEGÓCIOS IMOBILIÁRIOS e seus corretores…',
+    'São Vicente/SP, [DIA DA ASSINATURA] de [MÊS DA ASSINATURA] de [ANO DA ASSINATURA].'].join('\n');
+  const out = M.f(txt, det, val);
+  assert.match(out, /^\[RAZÃO SOCIAL DA IMOBILIÁRIA\], inscrita no CNPJ/m);
+  assert.equal(val['RAZÃO SOCIAL DA IMOBILIÁRIA'], 'LOVESALE - REDE DE NEGÓCIOS IMOBILIÁRIOS');
+  assert.match(out, /a LOVESALE - REDE DE NEGÓCIOS IMOBILIÁRIOS e seus corretores/);          // cláusula fica como está
+  assert.match(out, /^\[CIDADE DA ASSINATURA\], \[DIA DA ASSINATURA\]/m);
+  assert.equal(det['CIDADE DA ASSINATURA'].vezes, 2); assert.equal(val['CIDADE DA ASSINATURA'], 'São Vicente/SP');
+});

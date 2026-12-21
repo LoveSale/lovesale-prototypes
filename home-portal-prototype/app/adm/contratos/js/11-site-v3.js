@@ -55,6 +55,7 @@ function cvDetectarImportacao(texto) {
     if (unicos.length > 1) { v.opcoes = unicos; v.conferir = 'O documento traz valores diferentes para este campo: escolha qual vale'; }
     else if (unicos.length) { valores[n] = unicos[0]; if (/^sem rótulo|^lacuna sem rótulo/.test(v.conferir || '')) v.conferir = ''; } });
   cvEmailsDoMarcador(detectadas, valores);
+  conteudo = cvCamposEscritos(conteudo, detectadas, valores);
   Object.entries(detectadas).forEach(([n, v]) => { if (v.lacuna || valores[n] || v.opcoes || v.originais.length !== 1) return;
     const o = String(v.originais[0]).trim(); if (cvValorDoModelo(o)) { valores[n] = o; v.doc = [o]; v.doModelo = true; } });
   return { conteudo, detectadas, valores, ignoradas: { caixas: r.caixas, emailsFixos: r.emailsFixos } };
@@ -73,6 +74,25 @@ function cvEmailsDoMarcador(detectadas, valores) {
     if (cand.length > 1) { delete valores[n]; v.opcoes = cand; v.doc = cand; v.conferir = 'O documento traz valores diferentes para este campo: escolha qual vale'; }
     else { valores[n] = cand[0]; v.doc = cand; v.doModelo = !(v.docVezes > 0); v.nota = 'o modelo sugere este endereço ou outro (“' + v.originais.find((o) => /@/.test(o)) + '”): troque se for outro'; } });
   return valores;
+}
+// 24/12/2026 · dados escritos fora dos colchetes que o próprio documento identifica como campo:
+// 1. "LOVESALE - REDE … (Razão Social da Imobiliária Parceira/Franquia)": o texto antes da indicação é o valor do campo nomeado por ela;
+// 2. "São Vicente/SP, [DIA DA ASSINATURA] de [MÊS…] de [ANO…]" quando outro trecho tem [CIDADE DA ASSINATURA] + a mesma data: é a mesma cidade.
+function cvCamposEscritos(conteudo, detectadas, valores) {
+  const ligar = (nome, escrito, ctx) => {
+    const v = detectadas[nome] = detectadas[nome] || { originais: [], vezes: 0, conferir: '', contexto: ctx, escrito: true };
+    v.escrito = true; v.vezes++; if (!v.originais.includes(escrito)) v.originais.push(escrito); if (!v.contexto) v.contexto = ctx;
+    const cand = [...(v.doc || [])]; if (!cand.some((c) => c.toLowerCase() === escrito.toLowerCase())) cand.push(escrito); v.doc = cand;
+    if (cand.length > 1) { delete valores[nome]; v.opcoes = cand; v.conferir = 'O documento traz valores diferentes para este campo: escolha qual vale'; }
+    else valores[nome] = cand[0];
+  };
+  conteudo = conteudo.replace(/(^|\]\s*|:\s*)([A-ZÀ-Ú0-9][A-ZÀ-Ú0-9 .&\/-]{2,80}?)\s*\((Raz[ãa]o Social) (d[aoe]s?) ([A-Za-zÀ-ú]+)[^)\n]*\)/gm, (x, a, val, rs, art, quem, pos, todo) => {
+    const nome = ('RAZÃO SOCIAL ' + art + ' ' + quem).toUpperCase(); const fim = pos + x.length;
+    ligar(nome, val.trim(), '▢' + todo.slice(fim, fim + 50).split('\n')[0]); return a + '[' + nome + ']'; });
+  if (detectadas['CIDADE DA ASSINATURA'] && /\[CIDADE DA ASSINATURA\],?\s*\[DIA DA ASSINATURA\]/.test(conteudo))
+    conteudo = conteudo.replace(/^(\s*)([A-ZÀ-Ú][^,\[\]\n]{1,40}?),(\s*\[DIA DA ASSINATURA\] de \[MÊS DA ASSINATURA\] de \[ANO DA ASSINATURA\])/gm, (x, a, cid, resto) => {
+      ligar('CIDADE DA ASSINATURA', cid.trim(), '▢, [Dia] de [Mês] de [Ano] (data da assinatura)'); return a + '[CIDADE DA ASSINATURA],' + resto; });
+  return conteudo;
 }
 // 23/12/2026 · "Precisa de confirmação" só quando há decisão real a tomar:
 // - e-mail misto ("[armando@lovesale.com.br / e-mail profissional]"): já sabemos de quem é; sem "a conferir". O endereço concreto
@@ -98,7 +118,7 @@ function cvRotuloClaro(n, todos) {
   return pal.join(' ');
 }
 // marcador como veio no documento: lacuna do Word ("CPF: _____") ou colchete ("[Número]")
-const cvOrigTxt = (dt, o) => (dt && dt.lacuna ? o : '[' + o + ']');
+const cvOrigTxt = (dt, o) => (dt && dt.lacuna ? o : dt && dt.escrito && !/[\[\]]/.test(o) && (dt.doc || []).includes(o) ? '“' + o + '” (escrito)' : '[' + o + ']');
 function cvCarregarPlanilha(db) {
   if (!db || !db.cv || db.cv.planilha || typeof CV_PLANILHA_MODELOS === 'undefined') return db;
   const em = agoraTxt(); const cods = [];
