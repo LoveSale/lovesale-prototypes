@@ -233,7 +233,7 @@ function campoSimNaoHTML(k) {
   return `<div class="f-campo ${S.rasc.erros[k] ? 'tem-erro' : ''}" id="campo-${k}"><div class="f-rot">${rot} <span class="ast">*</span></div>
     <div class="opc-l"><button class="opc ${o.sim ? 'on' : ''}" data-act="simnao" data-k="${k}" data-v="1" role="radio" aria-checked="${o.sim}"><i></i>Sim</button><button class="opc ${!o.sim ? 'on' : ''}" data-act="simnao" data-k="${k}" data-v="0" role="radio" aria-checked="${!o.sim}"><i></i>Não</button>
     ${o.sim && k === 'contrato' ? `<select class="inp ok f-sel" data-f="${k}_id" aria-label="Contrato"><option value="">Escolha na tabela de contratos…</option>${Object.entries(tab).map(([id, n]) => `<option value="${id}" ${o.id === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}</div>
-    ${o.sim && k === 'termo' ? `<div class="tm-vinc ${o.id ? 'ok' : ''}">${o.id ? `<span>📄 Termo vinculado: <b>${esc(TERMOS[o.id] || o.id)}</b> <small>${esc(o.id)}</small></span>` : '<span>Nenhum termo vinculado ainda.</span>'}<button class="btn ${o.id ? 'contorno' : 'navy'}" data-act="termo-escolher">${o.id ? 'Trocar termo' : 'Escolher termo no Módulo de Termos'}</button></div>` : ''}
+    ${o.sim && k === 'termo' ? `<div class="tm-vinc ${o.id ? 'ok' : ''}">${o.id ? `<span>📄 Termo vinculado: <b>${esc(TERMOS[o.id] || o.id)}</b> <small>${esc(termoCanon(o.id))}</small></span>` : '<span>Nenhum termo vinculado ainda.</span>'}<button class="btn ${o.id ? 'contorno' : 'navy'}" data-act="termo-escolher">${o.id ? 'Trocar termo' : 'Escolher termo no Módulo de Termos'}</button></div>` : ''}
     <div class="f-ajuda">${ajuda}</div>${erroDe(k)}</div>`;
 }
 function varsUsadasHTML() {
@@ -337,17 +337,16 @@ document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') visVolta
 
 // ---------- seletor de termo (simula o Módulo de Termos da Love Sale · termos fictícios) ----------
 function termosHTML() {
-  const r = S.rasc; const sel = r.termoSel || ''; const atual = r.dados.termo.id;
+  const r = S.rasc; const sel = termoCanon(r.termoSel); const atual = termoCanon(r.dados.termo.id);
   const itens = Object.entries(TERMOS).map(([id, n]) => { const i = TERMOS_INFO[id] || {}; const on = sel === id;
     return `<button class="tm-item ${on ? 'on' : ''}" data-act="termo-sel" data-v="${id}" role="radio" aria-checked="${on}"><i aria-hidden="true"></i>
       <span class="tm-txt"><b>${esc(n)}</b><span>${esc(id)} · ${esc(i.area || '')} · atualizado em ${esc(i.atualizado || '')}</span><small>${esc(i.resumo || '')}</small></span>
       ${atual === id ? '<em>vinculado</em>' : ''}</button>`; }).join('');
   return `<div class="f-head"><small class="tm-sim">MÓDULO DE TERMOS · SIMULAÇÃO</small><h2>Escolher o termo de aceitação · mensagem ${codDoRasc()}</h2>
-    <p>Escolha o termo que vai junto com a mensagem e clique em Confirmar. Você volta para o formulário com tudo o que já preencheu.</p></div>
-    <div class="aviso azulbox">Prévia: termos fictícios. No sistema real, esta lista vem do Módulo de Termos da Love Sale.</div>
-    <div class="tm-lista" role="radiogroup" aria-label="Termos de aceitação">${itens}</div>
+    <p>Escolha o termo que vai junto com a mensagem e clique em Confirmar termo, no alto. Você volta para o formulário com tudo o que já preencheu.</p></div>
     ${r.erroTermo ? `<div class="erro-geral" role="alert">${esc(r.erroTermo)}</div>` : ''}
-    <div class="f-bts"><button class="btn contorno" data-act="termo-cancelar">← Cancelar e voltar ao formulário</button>${BT_CRIAR_TERMO}<button class="btn-grande curto" data-act="termo-confirmar">✔ CONFIRMAR TERMO</button></div>`;
+    <div class="aviso azulbox">Prévia: termos fictícios. A lista e os códigos são os do Controle de Termos; no sistema real, vêm do Módulo de Termos da Love Sale.</div>
+    <div class="tm-lista" role="radiogroup" aria-label="Termos de aceitação">${itens}</div>`;
 }
 // 14/12/2026 · "Criar termo": abre direto o cadastro de um termo novo no Controle de Termos. O rascunho da mensagem fica
 // guardado (S.rasc, neste navegador) e continua nesta seleção. Ao salvar o termo, o Controle de Termos volta para cá com o
@@ -366,8 +365,8 @@ function voltaDoControleDeTermos() {
   try { localStorage.removeItem(PONTE_TERMO); } catch (e) { /* sem armazenamento */ }
   if (!S.rasc) return;
   S.rasc.tela = 'termos'; S.rasc.erroTermo = '';
-  if (p.volta === 'salvo' && p.novo && TERMOS['TC-' + p.novo]) {
-    S.rasc.termoSel = 'TC-' + p.novo; salvarTela();
+  if (p.volta === 'salvo' && p.novo && TERMOS[p.novo]) {
+    S.rasc.termoSel = p.novo; salvarTela();
     setTimeout(() => toast(`Termo ${p.novo} criado no Controle de Termos ✓. Ele já está marcado: confira e clique em Confirmar termo.`), 0);
   } else { salvarTela(); setTimeout(() => toast('Criação do termo cancelada. A mensagem continua como você deixou.'), 0); }
 }
@@ -378,7 +377,7 @@ function formHTML() {
   if (r.modo === 'massa' && r.passo !== 'cadastro') r.passo = 'cadastro'; // envio em massa parado na antiga tela de confirmação
   const rot = r.modo === 'massa' ? 'Enviar para todos' : r.modo === 'nova' ? 'Nova mensagem' : r.modo === 'restaurar' ? 'Voltar versão ' + cod : 'Editar ' + cod;
   if (r.tela === 'termos') return `${cabecalho(trilha(rot + ' › Escolher termo'))}
-  <main class="adm-pag estreita"><div class="pag-voltar"><button class="btn contorno" data-act="termo-cancelar">← Cancelar e voltar ao formulário</button>${BT_CRIAR_TERMO}</div><section class="f-box">${termosHTML()}</section></main>`;
+  <main class="adm-pag estreita"><div class="pag-voltar tm-topo"><button class="btn contorno" data-act="termo-cancelar">← Cancelar e voltar ao formulário</button>${BT_CRIAR_TERMO}<button class="btn-grande curto" data-act="termo-confirmar">✔ CONFIRMAR TERMO</button></div><section class="f-box">${termosHTML()}</section></main>`;
   const corpo = r.passo === 'variaveis' ? variaveisHTML() : r.passo === 'previa' ? previaPassoHTML() : cadastroHTML();
   return `${cabecalho(trilha(rot))}
   <main class="adm-pag estreita">
@@ -575,7 +574,7 @@ document.addEventListener('click', (ev) => {
       if (!conhecida(n)) S.rasc.novas.push(n);
       S._lista = false; inserirVar(n); const lista = document.getElementById('var-lista'); if (lista) lista.remove(); toast(`[${n}] cadastrada como nova variável (A LIGAR). Diga de onde ela vem no passo Variáveis.`); break;
     }
-    case 'termo-escolher': { const ed = editor(); if (ed) d.conteudo = lerEditor(ed); S.rasc.tela = 'termos'; S.rasc.termoSel = d.termo.id || ''; S.rasc.erroTermo = ''; S._lista = false; S._destAberto = false; salvarTela(); render(); window.scrollTo(0, 0); break; }
+    case 'termo-escolher': { const ed = editor(); if (ed) d.conteudo = lerEditor(ed); S.rasc.tela = 'termos'; S.rasc.termoSel = termoCanon(d.termo.id); S.rasc.erroTermo = ''; S._lista = false; S._destAberto = false; salvarTela(); render(); window.scrollTo(0, 0); break; }
     case 'termo-sel': S.rasc.termoSel = el.dataset.v; S.rasc.erroTermo = ''; salvarTela(); render(); { const b = document.querySelector(`[data-act="termo-sel"][data-v="${el.dataset.v}"]`); if (b) b.focus(); } break;
     case 'termo-confirmar': if (!S.rasc.termoSel) { S.rasc.erroTermo = 'Escolha um termo da lista antes de confirmar.'; render(); break; }
       d.termo = { sim: true, id: S.rasc.termoSel }; delete S.rasc.erros.termo; if (!Object.keys(S.rasc.erros).length) S.rasc.erro = ''; S.rasc.tela = ''; autoSalvar(); render(); voltarAoTermo(); toast('Termo vinculado: ' + (TERMOS[d.termo.id] || d.termo.id) + '.'); break;

@@ -384,7 +384,7 @@ test('Administradoras usa o texto oficial do Controle de Termos no campo e na fi
   w.close();
 });
 
-test('prévia do Controle de Termos e mensagens padrão: Att do termo sobe para o corpo e protocolo fica abaixo da logo', async () => {
+test('prévia do Controle de Termos e mensagens padrão: sem Att, logo após o corpo e protocolo abaixo da logo', async () => {
   assert.equal(ler('app/dashboard/advogados/index.html').includes('lib/termos-cadastros.js'), true);
   assert.equal(ler('dashboard-adm/index.html').includes('lib/termos-cadastros.js'), true);
   assert.equal(ler('app/adm/termos/index.html').includes('lib/termos-cadastros.js'), true);
@@ -411,9 +411,10 @@ test('prévia do Controle de Termos e mensagens padrão: Att do termo sobe para 
   const card = caixa.querySelector('.v4-card');
   assert.ok(card);
   const ordem = [...card.children].map(e => e.className);
-  assert.ok(ordem.indexOf('v4-corpo') < ordem.indexOf('v4-att'));
-  assert.ok(ordem.indexOf('v4-att') < ordem.indexOf('v4-logo'));
-  assert.equal(card.querySelector('.v4-att').textContent, 'Att: Equipe Love Sale');
+  // 21/12/2026: sem a assinatura padrão "Att: Equipe Love Sale" na prévia do Controle de Termos; a logo vem logo após o corpo.
+  assert.equal(ordem.indexOf('v4-corpo') + 1, ordem.indexOf('v4-logo'));
+  assert.equal(card.querySelector('.v4-att'), null);
+  assert.doesNotMatch(card.textContent, /Att: Equipe Love Sale/);
   assert.equal(card.querySelector('.v4-protocolo'), null);
   assert.equal(card.querySelector('.v4-pe span:first-child').textContent, 'CONTROLE DE TERMOS');
   assert.equal(card.querySelector('.v4-pe span:last-child').textContent, 'COD 0031 · V1');

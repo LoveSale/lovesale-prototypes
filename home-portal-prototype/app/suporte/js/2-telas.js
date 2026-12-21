@@ -82,7 +82,7 @@ const DESTINOS = {
   tecnico: { k: 't3', rota: '#/t3', tipo: 'tecnico', icone: '🛠️', nome: 'Suporte técnico do app', linha: 'T.I. em até 48 horas', titulo: 'ENVIAR PARA O SUPORTE TÉCNICO DO APP',
     msg: 'Obrigado por ajudar nas melhorias da nossa rede de negócios. Att. Equipe T.I.' },
   sugestao: { k: 't4', rota: '#/t4', tipo: 'sugestao', icone: '💡', nome: 'Sugestões de melhorias', linha: 'vai ao gestor', titulo: 'ENVIAR SUGESTÃO DE MELHORIA',
-    msg: 'Obrigado pelas sugestões de melhorias. Seu pedido será encaminhado diretamente ao gestor para análise. Att. Equipe Love Sale.' },
+    msg: 'Obrigado pelas sugestões de melhorias. Seu pedido será encaminhado diretamente ao gestor para análise.' },
   ouvidoria: { k: 't5', rota: '#/t5', tipo: 'ouvidoria', icone: '🔒', nome: 'Denúncia de condutas', linha: 'só o principal gestor', titulo: 'DENÚNCIA DE CONDUTAS · SIGILOSA',
     // 18/12/2026: antes do envio, o texto explica o sigilo; o "Recebemos sua denúncia" (SU-08) só aparece depois de ENVIAR
     msg: 'Sua denúncia de conduta antiética será lida somente pelo principal gestor da rede, com total sigilo sobre sua identidade. Você terá retorno pelo zap ou e-mail que escolher. Confira o relato e clique em ENVIAR.' },

@@ -115,7 +115,13 @@ const versaoAtual = (m) => m.versoes[m.versoes.length - 1];
 const dadosAtuais = (m) => versaoAtual(m).dados;
 const codigos = () => Object.keys(DB.termos).sort((a, b) => b.localeCompare(a));
 // código sequencial próprio de Termos: 0001, 0002... gerado ao salvar, nunca reaproveitado nem alterado
-const proximoCodigo = () => String(Math.max(0, ...Object.keys(DB.termos).map(Number)) + 1).padStart(4, '0');
+const proximoCodigo = () => String(Math.max(0, ...Object.keys(DB.termos).map(Number).filter(Number.isFinite)) + 1).padStart(4, '0');
+// 21/12/2026 · numeração única do Controle de Termos: antes de gerar o código de um termo novo, junta o que outra aba ou o
+// atalho Criar termo (Mensagens) já gravou neste navegador. Assim o código sai na hora de salvar e nunca se repete.
+function juntarTermosGravados() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(CHAVE_DB)); } catch (e) { d = null; }
+  if (d && d.termos) Object.keys(d.termos).forEach((k) => { if (!DB.termos[k]) DB.termos[k] = d.termos[k]; });
+}
 
 // ---------- negrito no conteúdo ----------
 // O conteúdo continua sendo texto simples, linha a linha. Um trecho em negrito fica entre ** e **
@@ -193,7 +199,7 @@ function gravarTermo({ cod, dados, motivo }) {
   const em = agoraTxt();
   const m = cod && DB.termos[cod];
   if (!m) {
-    const c = proximoCodigo();
+    juntarTermosGravados(); const c = proximoCodigo();
     DB.termos[c] = { cod: c, data_cadastro: hojeTxt(), versoes: [{ versao: 1, em, por: ADM_NOME, motivo: 'Criação', dados }], eventos: [] };
     gravarDB(); return DB.termos[c];
   }
