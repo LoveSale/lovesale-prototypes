@@ -109,3 +109,28 @@ test('Word: título da parte em duas linhas mantém a parte nas linhas da tabela
   const r = E.cvLacunas(['CONTRATADO 2 · LÍDER DE', 'TECNOLOGIA · PROGRAMADOR SÊNIOR', 'E-mail: _______________'].join('\n'));
   assert.equal(r.variaveis.map((v) => v.nome).join(' | '), 'E-MAIL DO CONTRATADO 2');
 });
+
+// 23/12/2026 · revisão padronizada: nomes claros e "Precisa de confirmação" só com decisão real (funções de js/11, isoladas)
+const js11 = js('11-site-v3.js'); const trecho = js11.slice(js11.indexOf('function cvDecisoes'), js11.indexOf('// marcador como veio no documento'));
+const R = vm.createContext({ cvEhEmail: (n) => /E-?MAIL/.test(n) }); vm.runInContext(trecho + ';this.F = { cvDecisoes, cvRotuloClaro };', R);
+
+test('nomes claros: sem "completo", siglas mantidas e número só quando há mais de uma pessoa', () => {
+  const todos = ['NOME COMPLETO DO PROPRIETÁRIO 1', 'NOME COMPLETO DO PROPRIETÁRIO 2', 'CPF DO CORRETOR 1', 'E-MAIL DO CORRETOR', 'VALOR DE VENDA AUTORIZADO (EXTENSO)'];
+  assert.equal(R.F.cvRotuloClaro(todos[0], todos), 'Nome do proprietário 1');
+  assert.equal(R.F.cvRotuloClaro('CPF DO CORRETOR 1', todos), 'CPF do corretor');
+  assert.equal(R.F.cvRotuloClaro('E-MAIL DO CORRETOR', todos), 'E-mail do corretor');
+  assert.equal(R.F.cvRotuloClaro(todos[4], todos), 'Valor de venda autorizado por extenso');
+});
+
+test('e-mail misto da Love Sale vira campo único vazio, sem "a conferir"; lacuna pela ordem da tabela também não; data sem rótulo continua', () => {
+  const det = { 'E-MAIL DO CORRETOR': { originais: ['armando@lovesale.com.br / e-mail profissional', 'E-mail'], vezes: 2, conferir: 'e-mail fixo da Love Sale ou do profissional: confirmar' },
+    'E-MAIL DO PROPRIETÁRIO 1': { originais: ['E-mail de Contato', 'E-mail'], vezes: 2, conferir: '' },
+    'NACIONALIDADE DO CONTRATADO 1': { originais: ['___'], vezes: 2, conferir: 'sem rótulo: sugerido pela ordem da tabela da parte' },
+    DATA: { originais: ['___'], vezes: 1, conferir: 'data sem rótulo: confirmar qual data' } };
+  R.F.cvDecisoes(det);
+  assert.equal(det['E-MAIL DO CORRETOR'].campo, 'email');
+  assert.equal(det['E-MAIL DO CORRETOR'].conferir, '');
+  assert.equal(det['E-MAIL DO PROPRIETÁRIO 1'].campo, undefined);   // e-mail dos proprietários continua campo normal
+  assert.equal(det['NACIONALIDADE DO CONTRATADO 1'].conferir, '');
+  assert.ok(det.DATA.conferir);
+});

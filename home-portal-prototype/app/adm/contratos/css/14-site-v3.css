@@ -184,3 +184,21 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 @media (min-width:761px){.cv-pag{padding-bottom:84px}}
 .cv-aviso-verm > .cv-mini{display:block;margin-top:8px}
 @media (max-height:560px){.cv-caixa-pe .btn{white-space:nowrap;font-size:13px;padding:0 10px;min-width:0}}
+/* 23/12/2026 · revisão padronizada: nome claro, detalhes recolhidos e decisão com opções */
+.cv-rev-tit{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px;color:var(--texto)}
+.cv-rev-tit .cv-st{font-size:11px}
+.cv-rev-i.esc{grid-column:1/-1}
+.cv-rev-det summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--azul);padding:2px 0;width:max-content}
+.cv-rev-det[open]{display:flex;flex-direction:column;gap:6px;border-top:1px dashed #D5DCE8;padding-top:6px;margin-top:2px}
+.cv-rev-det[open] summary{margin-bottom:2px}
+.cv-rev-x2{color:#334155}
+.cv-rev-q{margin:0;font-weight:700;color:#7F1D1D;font-size:13px}
+.cv-rev-i small.cv-mini{text-transform:none;letter-spacing:0;font-size:12px}
+
+/* campo a preencher na própria revisão (e-mail do corretor) */
+.cv-rev-i.esc{border:2px solid var(--azul);background:#fff}
+.cv-rev-campo{display:flex;flex-direction:column;gap:4px}
+.cv-rev-campo span{font-size:12px;font-weight:700;color:var(--texto)}
+.cv-rev-campo .inp{height:42px;font-size:14px}
+.cv-rev-campo .inp[aria-invalid="true"]{border-color:#DC2626;background:#FEF2F2}
+.cv-rev-i.esc .link{font-weight:800;padding:0 2px}
