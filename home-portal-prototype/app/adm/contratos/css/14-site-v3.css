@@ -158,3 +158,29 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-imp-arq{display:inline-flex;flex-direction:column;gap:3px}
 .cv-imp-aceita{font-size:11.5px;color:#5B6478;text-align:center}
 @media (max-width:620px){.cv-imp-arq{flex:1 1 100%}.cv-imp-arq .btn{width:100%}.cv-imp-bts .btn.navy{flex-basis:100%}.cv-imp-bts>.btn{flex:1 1 calc(50% - 8px)}}
+/* 22/12/2026 · correções do QA de primeiro acesso */
+/* pop-ups: botões do rodapé sempre visíveis (zoom 200%, telas baixas); o conteúdo rola entre o topo e o rodapé */
+.cv-caixa-pe{position:sticky;bottom:0;background:#fff;padding-top:12px;border-top:1px solid #E2E8F0;z-index:1}
+@media (max-height:560px){.cv-caixa{max-height:calc(100vh - 16px)}.cv-caixa-pe{padding-right:72px}.cv-caixa-pe .btn{height:40px;flex-basis:120px}}
+/* revisão: confirmar sem renomear */
+.cv-rev-ok{height:34px;font-size:12px;font-weight:800;margin-top:2px}
+.cv-st.ok{background:#DCFCE7;color:#166534}
+/* assinatura: e-mail preenchido e bloqueio */
+.cv-mail-ok{color:#166534;overflow-wrap:anywhere}.cv-mail-var{display:block;overflow-wrap:anywhere}
+.cv-bloq-lista{margin:6px 0 10px}.cv-bt-compl{height:40px;margin-right:8px}
+.cv-var-val .inp[aria-invalid="true"]{border-color:#DC2626;background:#FEF2F2}
+.cv-selo-falta{background:#FEE2E2;color:#991B1B}
+.cv-painel{overflow:clip} /* recorta os cantos sem impedir a barra fixa (sticky) do cadastro */
+/* telas estreitas (celular e desktop a 200%) */
+@media (max-width:760px){
+  .cv-rev-l{max-height:none;overflow:visible}
+  .demo-bar{position:static;margin:16px 12px 84px;flex-wrap:wrap;font-size:11px;padding:6px 8px;box-shadow:none}
+  .demo-bar button{padding:6px 8px;font-size:11px}
+  .cv-bts-fixa{position:sticky;bottom:0;z-index:5;background:#fff;margin:0 -12px -14px;padding:10px 72px 10px 12px;border-top:1px solid #D5DCE8;box-shadow:0 -6px 16px rgba(15,23,42,.08);flex-wrap:nowrap;gap:8px}
+  .cv-bts-fixa .btn{flex:1 1 0;height:42px;font-size:12px;padding:0 6px;min-width:0}
+}
+/* assinatura: tabela na largura do painel (status sempre visível); espaço no fim da página para a faixa PRÉVIA não cobrir os botões */
+.g-tab.cv-ass{min-width:0}.g-tab.cv-ass td[data-r="E-mail"]{max-width:320px}
+@media (min-width:761px){.cv-pag{padding-bottom:84px}}
+.cv-aviso-verm > .cv-mini{display:block;margin-top:8px}
+@media (max-height:560px){.cv-caixa-pe .btn{white-space:nowrap;font-size:13px;padding:0 10px;min-width:0}}
