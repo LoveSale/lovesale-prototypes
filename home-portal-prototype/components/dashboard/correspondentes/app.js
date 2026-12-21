@@ -368,9 +368,10 @@
       colMain(
         UI.progresso({ etapas: estadosEtapas(R.d, -1), atual: N - 1, pct: pct(R.d) }) +
           '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2><p>Confira tudo. Se precisar, clique em EDITAR no cadastro que quer mudar.</p></div><span class="pill">Resumo</span></div>' +
+          UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
           blocosResumo(true) +
           aceitesHTML() +
-          '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha"><button class="btn verm grande" data-act="enviar-cadastro"' +
+          '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha"><button class="btn verm grande rs-enviar" data-act="enviar-cadastro"' +
           (pronto ? '' : ' disabled title="Complete as etapas e marque as autorizações"') +
           '>ENVIAR CADASTRO</button></div></div></div>'
       )
@@ -789,8 +790,9 @@
     let n = 0;
     for (let volta = 0; volta < 3; volta++)
       for (const f of campos) {
-        if (!C.visivel(f, d) || f.travado || !LS.vazio(d[f.id]) || (f.req === false && !['certificado'].includes(f.id))) continue;
+        if (!C.visivel(f, d) || f.travado || !C.precisaPreencher(f, d) || (f.req === false && !['certificado'].includes(f.id))) continue;
         let v = preencherExemplos[f.id];
+        if (f.id === 'nome_completo') v = C.completarNome(d[f.id], v);
         if (f.id === 'telefone') v = API.whatsappTeste();
         if (f.id === 'cpf_cnpj') {
           let k = 0;

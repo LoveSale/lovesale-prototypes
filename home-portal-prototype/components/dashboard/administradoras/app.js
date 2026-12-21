@@ -958,6 +958,10 @@
     doc_cpf: 'cpf-responsavel.jpg',
     doc_foto_creci: 'foto-segurando-creci.jpg',
     prazo_resposta: 'Até 24 h',
+    estado_civil: 'Casado(a)',
+    nacionalidade: 'Brasileira',
+    dias_atendimento: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'],
+    horario_atendimento: 'das 9h às 18h',
     horarios: 'Seg. a sex. das 9h às 18h; sáb. das 9h às 12h',
     decl_regulares: true,
     decl_sem_processo: true,
@@ -981,13 +985,16 @@
   function preencherCampos(campos, d) {
     let n = 0;
     for (const campo of campos) {
-      if (!C.visivel(campo, d) || C.travado(campo, d) || !LS.vazio(d[campo.id])) continue;
+      if (!C.visivel(campo, d) || C.travado(campo, d) || campo.tipo === 'info') continue;
+      if (campo.req === false && !['dias_atendimento', 'horario_atendimento'].includes(campo.id)) continue;
+      if (!C.precisaPreencher(campo, d)) continue;
       let valor = ficticios[campo.id];
       if (campo.id === 'cpf') valor = valorUnico(campo, k => API.cpfTeste(552300000 + k), v => API.lista().some(r => LS.dig(r.d.cpf) === LS.dig(v)));
       if (campo.id === 'cnpj') valor = valorUnico(campo, k => API.cnpjTeste(61230000 + k), v => !!API.cnpjUsado(v, sessao().convite || ''));
       if (campo.id === 'whatsapp') valor = API.whatsappTeste();
+      if (['nome', 'nome_completo'].includes(campo.id)) valor = C.completarNome(d[campo.id], valor);
       if (['ind_nome_fantasia', 'nome_fantasia'].includes(campo.id)) valor = ficticios[campo.id] + ' ' + String(Date.now()).slice(-4);
-      if (valor === undefined) continue;
+      if (valor === undefined) valor = C.valorPadrao(campo, d);
       d[campo.id] = valor;
       n++;
     }

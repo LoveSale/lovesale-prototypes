@@ -27,14 +27,14 @@
   LS.iniciarEntrada(st);
   const sessao = () => st.ler('sessao', {});
   const gravarSessao = s => st.gravar('sessao', s);
-  const novoR = () => ({ d: {}, etapa: 0, erros: {} });
+  const novoR = () => ({ d: {}, etapa: 0, erros: {}, voltaResumo: false });
   let R = st.ler('rascunho', novoR());
   const salvarR = () => st.gravar('rascunho', R);
   const meu = () => {
     const s = sessao();
     return s.reg ? API.obter(s.reg) : null;
   };
-  const mem = { aba: {}, busca: '', erroConta: {}, erroLogin: '', msgCat: 'TODAS', msgPadrao: '' };
+  const mem = { aba: {}, busca: '', erroConta: {}, erroLogin: '', msgPadrao: '' };
   const usado = (tipo, valor) => API.usado(tipo, valor, meu()?.id);
   const aprovado = r => !!r?.aprovado;
   const corrigirDocs = r => r?.status === ST.COMPLETO && !!r.falta;
@@ -112,7 +112,8 @@
   const topoUsuario = (titulo, trilha, ativo = '') => {
     const r = meu(),
       lib = aprovado(r) && r.status !== ST.NAOREN;
-    const nl = r ? msgsUsuario(r).filter(m => !m.lida).length : 0;
+    // Não lidas de Todas as Mensagens (inclui as do cadastro) + respostas novas do Suporte: sino do menu e do item Mensagens.
+    const nl = r ? naoLidasTodas(r) : 0;
     const completo = r && [ST.COMPLETO, ST.CONTRATO, ST.ATIVO, ST.RENOV].includes(r.status) && !corrigirDocs(r);
     const conta = lib
       ? UI.menuConta({
@@ -132,7 +133,7 @@
                     ? 'A equipe pediu uma correção nos seus documentos.'
                     : 'Cadastro aprovado! Conclua o seu cadastro completando o perfil.'
                 },
-            UI.itemNotificacoes(nl, ativo)
+            UI.itemNotificacoes(nl, ativo, 'todas-mensagens')
           ]
         })
       : r
@@ -202,8 +203,8 @@
         )
       ];
     }
-    if (r && rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens(r)];
-    if (r && rota === 'todas-mensagens') return ['todas-mensagens', 'Todas as mensagens', telaTodasMensagens(r)];
+    // O antigo "Minhas mensagens" foi apagado: links antigos para #/mensagens abrem Todas as Mensagens.
+    if (r && ['mensagens', 'todas-mensagens'].includes(rota)) return ['todas-mensagens', 'Todas as mensagens', telaTodasMensagens(r)];
     if (r && rota === 'suporte') return ['suporte', 'Suporte', telaSuporte(r)];
     if (r && rota === 'ver-cadastro') return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];
     if (r && r.status === ST.REC) return ['recusado', 'Cadastro recusado', telaRecusado(r)];
@@ -222,6 +223,7 @@
       return ['area', 'Área de trabalho', telaArea(r)];
     }
     if (r?.aprovado && rota === 'area') return ['area', 'Área de trabalho', telaArea(r)];
+    if (r?.aprovado && !emCorrecao(r) && rota === 'resumo') return ['resumo', 'Resumo do cadastro', telaResumoPerfil(r)];
     if (emCorrecao(r)) {
       const cfg = correcao(r);
       if (rota === 'resumo') return ['resumo', 'Resumo do cadastro', telaCorrecao(r, UI.correcaoResumo({ codigo: r.id, blocos: blocosResumo(r) }))];
@@ -329,7 +331,15 @@
         .join('');
     }
     const ultimo = i === DOCS_I;
-    const avancar = emCorrecao(r) && !corrigirDocs(r) ? 'Salvar e voltar à correção' : !aprovado(r) ? (r ? 'Salvar e voltar à correção' : 'ENVIAR CADASTRO') : ultimo ? 'ENVIAR CADASTRO' : 'Salvar e continuar →';
+    const avancar = emCorrecao(r) && !corrigirDocs(r)
+      ? 'Salvar e voltar à correção'
+      : !aprovado(r)
+        ? (r ? 'Salvar e voltar à correção' : 'ENVIAR CADASTRO')
+        : R.voltaResumo
+          ? 'Salvar e voltar ao resumo'
+          : ultimo
+            ? 'Continuar para o resumo →'
+            : 'Salvar e continuar →';
     const form = rodape
       ? '<div class="card form"><div class="form-top"><div><h2>' +
         (i + 1) +
@@ -402,16 +412,78 @@
       return LS.ir('correcao');
     }
     if (R.etapa === 0) return enviarBasico();
+    if (R.voltaResumo) {
+      R.voltaResumo = false;
+      salvarR();
+      return LS.ir('resumo');
+    }
     if (R.etapa < DOCS_I) {
       R.etapa++;
       salvarR();
       LS.ir('cadastro/' + D.etapas[R.etapa].slug);
       return;
     }
-    // Concluir perfil: todas as etapas 2 a 8 completas
+    LS.ir('resumo');
+  });
+  // Resumo completo antes do envio do perfil (mesmo padrão dos demais cadastros + balão guia à esquerda).
+  function telaResumoPerfil(r) {
+    if (r && (LS.vazio(R.d) || R.reg !== r.id)) {
+      R.d = JSON.parse(JSON.stringify(r.d));
+      R.reg = r.id;
+      salvarR();
+    }
+    sincronizar(R.d);
+    const estados = D.etapas.map((x, k) => ({
+      nome: x.nome,
+      estado: k === 0 || V.completa(k, R.d, usado) ? 'ok' : ''
+    }));
+    const completos = D.etapas.every((_, k) => k === 0 || V.completa(k, R.d, usado));
+    const blocos = D.etapas
+      .map((e, i) =>
+        UI.resumoBloco({
+          i,
+          total: N,
+          titulo: e.titulo,
+          d: R.d,
+          ok: i === 0 || V.completa(i, R.d, usado),
+          editar: i > 0,
+          campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, R.d) && f.tipo !== 'info')
+        })
+      )
+      .join('');
+    const progresso = UI.progresso({
+      etapas: estados,
+      atual: N - 1,
+      pct: Math.min(99, API.progresso(R.d))
+    });
+    const corpo =
+      '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
+      '<p>Confira tudo. Se precisar, clique em EDITAR no bloco que quer mudar.</p></div><span class="pill">Resumo</span></div>' +
+      UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
+      blocos +
+      '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
+      '<button type="button" class="btn contorno" data-act="rs-editar" data-i="' + DOCS_I + '">← Voltar</button>' +
+      '<button type="button" class="btn verm grande rs-enviar" data-act="enviar-resumo"' +
+      (completos ? '' : ' disabled title="Complete todas as etapas para enviar"') +
+      '>ENVIAR CADASTRO</button></div></div></div>';
+    return pagina(topoUsuario('Cadastro de Advogado Parceiro', 'Início · Cadastro · Resumo', 'cad'), colMain(progresso + corpo));
+  }
+  LS.acao('rs-editar', el => {
+    const i = Math.max(1, +el.dataset.i || 1);
+    R.etapa = i;
+    R.voltaResumo = true;
+    R.erros = {};
+    salvarR();
+    LS.ir('cadastro/' + D.etapas[i].slug);
+  });
+  LS.acao('enviar-resumo', () => {
+    const r = meu();
+    if (!r || !aprovado(r)) return;
+    sincronizar(R.d);
     const falta = D.etapas.findIndex((_, k) => k > 0 && !V.completa(k, R.d, usado));
     if (falta > 0) {
       R.etapa = falta;
+      R.voltaResumo = true;
       R.erros = V.etapa(falta, R.d, usado);
       salvarR();
       LS.ir('cadastro/' + D.etapas[falta].slug);
@@ -569,6 +641,7 @@
         cadastro: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'acompanhar' : 'meus-dados',
         rotulo: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'Acompanhar cadastro' : 'Meus dados',
         antes: TM.oculto ? [] : [cardTodas(r)],
+        mensagens: false,
         conteudo: UI.statusbox(r.status, D.COR[r.status])
       })
     );
@@ -604,22 +677,6 @@
       )
     );
   }
-  function telaMensagens(r) {
-    const itens = msgsUsuario(r);
-    if (itens.some(m => !m.lida)) API.marcarLidas(m => m.para === 'advogado' && m.reg === r.id);
-    const html = pagina(
-      topoUsuario('Minhas mensagens', 'Início · Mensagens', 'mensagens'),
-      '<main class="conteudo">' +
-        UI.mensagens({
-          categorias: ['CADASTRO', 'OAB', 'DOCUMENTOS', 'AVISOS', 'RENOVAÇÃO'],
-          ativa: mem.msgCat,
-          itens,
-          vazioTexto: 'As mensagens da equipe Love Sale aparecem aqui.'
-        }) +
-        '</main>'
-    );
-    return html;
-  }
   // ---------- TODAS AS MENSAGENS (job v3, fase 1: só Advogados) ----------
   // Mensagens, termos e contratos do advogado num grid só (kit: UI.todasMensagens; regras: lib/api/todas-mensagens.js).
   // As mensagens do cadastro (LS-01xx) também entram, sem duplicar. Cada advogado só vê as próprias (LGPD).
@@ -627,6 +684,10 @@
   const cardTodas = r => {
     TM.importar('advogados', r.id, msgsUsuario(r));
     return ['todas-mensagens', 'TODAS AS MENSAGENS', '📨', TM.naoLidas('advogados', r.id)];
+  };
+  const naoLidasTodas = r => {
+    TM.importar('advogados', r.id, msgsUsuario(r));
+    return TM.naoLidas('advogados', r.id) + (window.ApiSuporteArea?.naoLidas('advogados', r.id) || 0);
   };
   function telaTodasMensagens(r) {
     TM.importar('advogados', r.id, msgsUsuario(r));
@@ -643,17 +704,13 @@
       UI.suporteArea({ papel: 'advogados', reg: r.id, usuario: r.d.nome || r.d.email, voltar: { act: 'ir', v: 'todas-mensagens' } })
     );
   }
-  LS.acao('msg-cat', el => {
-    mem.msgCat = el.dataset.v;
-    LS.render();
-  });
   LS.acao('voltar', () => LS.ir(''));
   const mostrarMsg = (m, depois) => m && UI.mensagemCadastro({ titulo: m.titulo, texto: m.texto, destaque: m.destaque, codigo: m.cod, depois });
 
   // Mensagem do coração (uma vez): quem já preenche o perfil segue direto para o cadastro completo.
   function boasVindas() {
     const r = meu();
-    if (!r?.aprovado || r.falta || r.coracaoVisto || r.status !== ST.APROV || LS.rota() === 'mensagens') return;
+    if (!r?.aprovado || r.falta || r.coracaoVisto || r.status !== ST.APROV || ['mensagens', 'todas-mensagens'].includes(LS.rota())) return;
     const m106 = msgsUsuario(r).find(m => m.cod === 'LS-0106' && !m.lida);
     API.atualizar(r.id, x => {
       x.coracaoVisto = true;
@@ -781,8 +838,9 @@
     let n = 0;
     for (let volta = 0; volta < 3; volta++)
       for (const f of V.campos(R.etapa)) {
-        if (!C.visivel(f, d) || f.travado || f.tipo === 'info' || !LS.vazio(d[f.id]) || f.req === false) continue;
+        if (!C.visivel(f, d) || f.travado || f.tipo === 'info' || !C.precisaPreencher(f, d) || f.req === false) continue;
         let v = EX[f.id];
+        if (f.id === 'nome') v = C.completarNome(d[f.id], v);
         if (f.id === 'celular') v = API.whatsappTeste();
         if (f.id === 'cpf') {
           let k = 0;
@@ -795,21 +853,7 @@
           v = API.arquivosExemplo[f.id];
           (d.anexos ||= {})[f.id] = 'exemplo';
         }
-        if (v === undefined)
-          v =
-            f.tipo === 'checks'
-              ? f.todos
-                ? C.ops(f, d).slice()
-                : C.ops(f, d).slice(0, 2)
-              : f.tipo === 'multi'
-                ? C.ops(f, d).slice(0, 2)
-                : ['chips', 'select'].includes(f.tipo)
-                  ? C.ops(f, d)[0]
-                  : f.tipo === 'area'
-                    ? 'Informação fictícia para teste.'
-                    : f.mask === 'cnpj'
-                      ? '11.222.333/0001-81'
-                      : 'Exemplo';
+        if (v === undefined) v = C.valorPadrao(f, d);
         d[f.id] = v;
         n++;
       }

@@ -129,7 +129,7 @@ test('Advogados: botão TODAS AS MENSAGENS (N) na área e grid isolado para 2 ad
     w.LS.ir('area');
     await espera(20);
     const n = w.ApiTodasMensagens.naoLidas('advogados', reg);
-    const cartao = [...w.document.querySelectorAll('[data-act="ir"][data-v="todas-mensagens"]')][0];
+    const cartao = w.document.querySelector('.area-card[data-v="todas-mensagens"]');
     if (w.ApiTodasMensagens.oculto) {
       // Oculto por enquanto (Roberto, 17/12/2026): sem cartão; a rota continua.
       assert.equal(cartao, undefined, 'cartão oculto na área de ' + nome);
@@ -209,7 +209,7 @@ test('ADM: MENSAGENS DE TODOS pede a senha master e lista os usuários', async (
   assert.equal(pm.porChave['mensagens-de-todos'].rota, 'mensagens-de-todos');
   const noMenu = w.LS.moldura.catalogo.some(g => g.setores.some(x => x.chave === 'mensagens-de-todos'));
   assert.equal(noMenu, !w.ApiTodasMensagens.oculto, 'item do menu some enquanto estiver oculto');
-  assert.ok(pm.porChave['mensagens-adm'].href.endsWith('app/adm/mensagens/'));
+  assert.ok(pm.porChave['mensagens-adm'].href.endsWith('app/adm/mensagens/index.html'), 'link direto para a página, também aberta pelo disco (file://)');
   assert.ok(w.document.querySelector('.tm-filtros').firstElementChild.querySelector('[data-mt-busca]'));
   assert.ok(!w.document.querySelector('.tm-somente-leitura, [data-act="mt-buscar"]'));
   const T = w.ApiTodasMensagens;
@@ -385,14 +385,19 @@ test('Rechecagem do Testador: ler o termo antes de aceitar e janela atualizada a
   w.document.querySelector('[data-act="tm-aba"][data-v="naolidas"]').click();
   const termo = w.ApiTodasMensagens.listar('advogados', 'ADV-0105').todas.find(m => m.cod === 'MSG-000231');
   w.document.querySelector('[data-act="tm-abrir"][data-id="' + termo.id + '"]').click();
-  const doc = w.document.querySelector('#modal .tm-doc');
-  assert.ok(doc && doc.hidden, 'texto do termo pronto, fechado');
+  assert.equal(w.document.querySelector('#modal .tm-doc'), null, 'o termo não fica espremido dentro da janela da mensagem');
   w.document.querySelector('#modal [data-act="tm-ler-doc"]').click();
-  assert.equal(doc.hidden, false, 'Ler o termo abre o texto dentro da janela');
+  // Pedido do Roberto (21/12/2026): Ver termo abre em tela cheia, com o aceite e o Voltar para a mensagem.
+  assert.ok(w.document.getElementById('modal').classList.contains('tm-termo-cheio'), 'Ver termo abre em tela cheia');
+  const doc = w.document.querySelector('#modal .tm-doc');
   assert.ok(doc.querySelector('.v4-card'), 'termo usa o cartão padrão do kit');
   assert.equal(doc.querySelector('.v4-card .v4-pe span:last-child').textContent, 'COD 0005 · V1', 'código oficial do Controle de Termos');
   assert.match(doc.textContent, /POLÍTICA DE PRIVACIDADE/);
   const botoes = () => [...w.document.querySelectorAll('#modal .mpe .btn')].map(b => b.textContent);
+  assert.deepEqual(botoes(), ['◀ Voltar para a mensagem', '✍ Aceitar termo'], 'aceite na própria tela cheia');
+  [...w.document.querySelectorAll('#modal .mpe .btn')].find(b => /Voltar para a mensagem/.test(b.textContent)).click();
+  await espera(10);
+  assert.ok(w.document.getElementById('modal').classList.contains('tm-modal'), 'Voltar retorna direto para a mensagem');
   [...w.document.querySelectorAll('#modal .mpe .btn')].find(b => /Já li/.test(b.textContent)).click();
   await espera(10);
   assert.ok(botoes().includes('✓ Já lida'), 'janela mostra a mensagem já lida');
@@ -607,7 +612,7 @@ test('v4 bordas: bloqueia aceite se versão mudar durante confirmação e ignora
   const apos = T.listar('advogados', 'ADV-0105').todas.find(m => m.id === lgpd.id);
   assert.equal(apos.aceite, null, 'não grava aceite da V3 não exibida');
   assert.equal(apos.leituraPendente, 'COD 0005 · V3', 'pendência persistida na base');
-  assert.match(w.document.querySelector('#modal .tm-doc').textContent, /TEXTO V3 NÃO LIDO/, 'recarrega com a nova versão V3');
+  assert.equal(w.document.querySelector('#modal [data-act="tm-ler-doc"]').dataset.ref, 'COD 0005 · V3', 'recarrega com a nova versão V3');
   assert.ok(w.document.querySelector('#modal .tm-aviso-nova-versao'), 'exibe aviso pedindo leitura da nova versão');
   const btnAceitarAntes = [...w.document.querySelectorAll('#modal .mpe .btn')].find(b => /Aceitar termo/.test(b.textContent));
   assert.equal(btnAceitarAntes.disabled, true, 'aceite bloqueado até abrir Ver termo da V3');
@@ -644,4 +649,77 @@ test('v4 bordas: bloqueia aceite se versão mudar durante confirmação e ignora
   const msgLem = TR.listar('advogados', 'ADV-0105').todas.find(m => m.id === lem.id);
   assert.doesNotMatch(msgLem.texto, /TEXTO ALHEIO 0011/);
   assert.equal(msgLem.rodape.direita, 'P1 · COD ____');
+});
+
+test('Item 50 (Roberto, 21/12/2026): palavra chave, menu da conta leva a Todas as Mensagens com aviso e o antigo Minhas mensagens sumiu', async () => {
+  const w = pagina('app/dashboard/advogados/index.html');
+  const API = w.ApiAdvogados;
+  API.st.gravar('sessao', { email: API.obter('ADV-0105').d.email, reg: 'ADV-0105' });
+  w.LS.ir('area');
+  await espera(20);
+  const doc = w.document;
+  assert.equal(doc.querySelector('.area-card[data-v="mensagens"]'), null, 'sem o card antigo Minhas mensagens');
+  const item = doc.querySelector('.um-menu [data-act="ir"][data-v="todas-mensagens"]');
+  assert.ok(item, 'Mensagens / Notificações leva a Todas as Mensagens');
+  assert.match(item.textContent, /Mensagens \/ Notificações/);
+  const n = w.ApiTodasMensagens.naoLidas('advogados', 'ADV-0105');
+  assert.ok(n > 0);
+  assert.equal(item.querySelector('.um-num').textContent, String(n), 'contador de não lidas no item do menu');
+  assert.ok(doc.querySelector('.um-btn .um-sino'), 'sino no avatar da barra de cima');
+  // Link antigo #/mensagens abre Todas as Mensagens.
+  w.LS.ir('mensagens');
+  await espera(20);
+  assert.ok(doc.querySelector('.tm-layout[data-tm-usuario]'), '#/mensagens abre Todas as Mensagens');
+  assert.doesNotMatch(doc.body.textContent, /Minhas mensagens/);
+  assert.match(doc.querySelector('#tm-refs summary').textContent, /Consultar por palavra chave/);
+  assert.doesNotMatch(doc.body.textContent, /Consultar por referência/);
+  // Suporte com resposta nova: botão em destaque com contador, em Todas as Mensagens.
+  const sup = doc.querySelector('[data-act="tm-suporte"]');
+  assert.equal(sup.classList.contains('tm-lado-alerta'), w.ApiSuporteArea.naoLidas('advogados', 'ADV-0105') > 0);
+});
+
+test('Correção item 50 (Testador): V1 → V2 → V3 antes de ler a V2 avisa, bloqueia e só libera depois de ler a V3', async () => {
+  const termosDb = { termos: { '0005': { cod: '0005', origem: 'cadastro:advogados:lgpd', versoes: [
+    { versao: 1, dados: { modulo: 'Cadastros', titulo: 'LGPD', conteudo: 'TEXTO V1' } }
+  ] } } };
+  const w = pagina('app/dashboard/advogados/index.html', win => win.localStorage.setItem('lovesale_previa_termos_dados_v1', JSON.stringify(termosDb)));
+  const T = w.ApiTodasMensagens;
+  const API = w.ApiAdvogados;
+  API.st.gravar('sessao', { email: API.obter('ADV-0105').d.email, reg: 'ADV-0105' });
+  w.LS.ir('todas-mensagens');
+  await espera(20);
+  const doc = w.document;
+  const btn = txt => [...doc.querySelectorAll('#modal .mpe .btn')].find(b => txt.test(b.textContent));
+  const publicar = (v, texto) => {
+    termosDb.termos['0005'].versoes.push({ versao: v, dados: { modulo: 'Cadastros', titulo: 'LGPD', conteudo: texto } });
+    w.localStorage.setItem('lovesale_previa_termos_dados_v1', JSON.stringify(termosDb));
+  };
+  const lgpd = T.listar('advogados', 'ADV-0105').todas.find(m => m.cod === 'MSG-000231');
+  doc.querySelector('[data-act="tm-abrir"][data-id="' + lgpd.id + '"]').click();
+  // Abre a confirmação com a V1; a ADM publica a V2 antes de confirmar: aceite bloqueado e pendência da V2.
+  btn(/Aceitar termo/).click();
+  await espera(10);
+  publicar(2, 'TEXTO V2');
+  btn(/^Confirmar$/).click();
+  await espera(20);
+  assert.equal(T.listar('advogados', 'ADV-0105').todas.find(m => m.id === lgpd.id).leituraPendente, 'COD 0005 · V2');
+  // Sai a V3 antes de ler a V2: ao reabrir, aviso da V3 e aceite bloqueado.
+  publicar(3, 'TEXTO V3 VIGENTE');
+  w.LS.fecharModal();
+  doc.querySelector('[data-act="tm-abrir"][data-id="' + lgpd.id + '"]').click();
+  assert.match(doc.querySelector('#modal .tm-aviso-nova-versao').textContent, /COD 0005 · V3/, 'avisa a versão vigente');
+  assert.equal(btn(/Aceitar termo/).disabled, true, 'aceite bloqueado até ler a V3');
+  // Ler a V3 em tela cheia libera o aceite, que abre a confirmação e grava a V3.
+  doc.querySelector('#modal [data-act="tm-ler-doc"]').click();
+  assert.match(doc.querySelector('#modal .tm-doc').textContent, /TEXTO V3 VIGENTE/);
+  assert.equal(T.listar('advogados', 'ADV-0105').todas.find(m => m.id === lgpd.id).leituraPendente, '');
+  btn(/Voltar para a mensagem/).click();
+  await espera(10);
+  assert.equal(doc.querySelector('#modal .tm-aviso-nova-versao'), null);
+  assert.equal(btn(/Aceitar termo/).disabled, false, 'aceite liberado depois de ler a V3');
+  btn(/Aceitar termo/).click();
+  await espera(10);
+  btn(/^Confirmar$/).click();
+  await espera(20);
+  assert.equal(T.listar('advogados', 'ADV-0105').todas.find(m => m.id === lgpd.id).aceite?.referencia, 'COD 0005 · V3');
 });

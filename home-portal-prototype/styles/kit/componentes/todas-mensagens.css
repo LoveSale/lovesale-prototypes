@@ -97,6 +97,31 @@
 .tm-setores-opcoes input {
   accent-color: var(--ls-azul);
 }
+/* Botão com resposta nova (Suporte, Meus pedidos): fundo e borda vermelhos e contador, para ver na hora. */
+.tm-lado-bt.tm-lado-alerta {
+  position: relative;
+  background: var(--ls-vermelho-claro);
+  border-color: var(--ls-vermelho);
+  box-shadow: 0 3px 0 var(--ls-vermelho);
+}
+.tm-lado-bt.tm-lado-alerta small {
+  color: var(--ls-vermelho-texto);
+  font-weight: var(--ls-peso-forte);
+}
+.tm-lado-num {
+  margin-left: auto;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--ls-raio-g);
+  background: var(--ls-vermelho);
+  color: var(--ls-branco);
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-extra);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .tm-lado-bt.tm-voltar {
   border-style: dashed;
   box-shadow: none;
@@ -426,6 +451,36 @@
   font-size: var(--ls-fonte-compacta);
   line-height: 1.6;
   color: var(--ls-texto);
+}
+/* Ver termo em tela cheia: leitura ampla, aceite e Voltar para a mensagem no rodapé da mesma tela. */
+#modal.tm-termo-cheio .mcaixa {
+  width: calc(100vw - 48px);
+  max-width: none;
+  height: calc(100vh - 48px);
+  max-height: none;
+}
+#modal.tm-termo-cheio .mcorpo {
+  flex: 1;
+  min-height: 0;
+}
+#modal.tm-termo-cheio .tm-doc {
+  flex: 1;
+  max-height: none;
+  margin-top: 0;
+  padding: 24px;
+}
+#modal.tm-termo-cheio .tm-doc .ls-termo-moldura .v4-card {
+  max-width: 880px;
+  margin: 0 auto;
+}
+#modal.tm-termo-cheio .tm-doc .v4-corpo {
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.7;
+}
+.tm-termo-cheio-info {
+  margin: 0;
+  text-align: center;
+  color: var(--ls-texto-suave);
 }
 .tm-doc .ls-termo-moldura .v4-card {
   max-width: 100%;

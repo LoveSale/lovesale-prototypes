@@ -23,7 +23,7 @@
     suporte.id = 'previa-suporte';
     suporte.className = 'nav-link previa-suporte';
     // ?de= leva a área de origem: o CANCELAR do Suporte volta para cá
-    suporte.href = 'app/suporte/?de=' + encodeURIComponent('#/inicio') + (n ? '#/meus' : '#/t1');
+    suporte.href = 'app/suporte/index.html?de=' + encodeURIComponent('#/inicio') + (n ? '#/meus' : '#/t1');
     suporte.title = n ? n + ' resposta(s) do suporte ainda não vista(s)' : 'Pedir suporte';
     suporte.innerHTML = '<span class="nav-icon">' + ICONE_SUP + '</span><span>SUPORTE</span>' + (n ? '<span class="previa-sino" aria-label="' + n + ' resposta(s) nova(s)">' + n + '</span>' : '');
     var adm = document.createElement('a');

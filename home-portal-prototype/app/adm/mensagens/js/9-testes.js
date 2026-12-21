@@ -209,7 +209,7 @@ window.addEventListener('click', (ev) => {
     case 'teste-apagar': pare(); { const t = testesTodos()[el.dataset.id]; const vazio = t && !t.linha_1 && !t.linha_2;
       const apagar = () => { testeAlterar(el.dataset.id, { apagado: true }); render(); };
       if (vazio) apagar(); else modalT('Apagar teste?', `<p class="mp">Apagar o teste <b>${esc(t.linha_1 || 'sem assunto')}</b>? Ele some desta página e da página de testes.</p>`, [{ n: 'Apagar', cls: 'verm', fn: apagar }]); } return;
-    case 'testes-todos': pare(); S._testesMenu = false; if (USAR_SERVIDOR_TESTES) { testesEnviar(); location.href = 'testes/?de=' + encodeURIComponent(paginaAtual()[0]); } else testesTodosModal(); return; // BT-19, BT-20: mesma aba
+    case 'testes-todos': pare(); S._testesMenu = false; if (USAR_SERVIDOR_TESTES) { testesEnviar(); location.href = 'testes/index.html?de=' + encodeURIComponent(paginaAtual()[0]); } else testesTodosModal(); return; // BT-19, BT-20: mesma aba
     case 'teste-ir': pare(); S._semVolta = true; setTimeout(() => { S._semVolta = false; }, 0); fecharModal(); irParaPagina(el.dataset.v); S._testes = true; render(); return;
   }
 }, true);

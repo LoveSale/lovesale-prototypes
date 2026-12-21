@@ -45,7 +45,7 @@
       p === 'adm' ? bt({ ico: '🧭', titulo: 'Líder', sub: 'ADM envia ao líder da cidade', act: 'cmp-lider' }) : '',
       p === 'lider' ? bt({ ico: '👥', titulo: 'Liderados', sub: 'líder envia ao corretor', act: 'cmp-liderados' }) : '',
       bt({ ico: '🔎', titulo: 'Filtrar', sub: nFiltro ? nFiltro + ' filtro(s) ligado(s)' : 'cidade · origem · etapa', act: 'cmp-filtrar', on: !!nFiltro }),
-      bt({ ico: '🛟', titulo: 'Suporte', sub: '[TELA-PUB-04]', act: 'cmp-suporte', href: LS.raiz + 'app/suporte/' }),
+      bt({ ico: '🛟', titulo: 'Suporte', sub: '[TELA-PUB-04]', act: 'cmp-suporte', href: LS.raiz + 'app/suporte/index.html' }),
       bt({ ico: '◀', titulo: 'Voltar', sub: voltar.sub, act: 'cmp-voltar', href: voltar.href, voltar: true })
     ];
     return UI.tmLado('Compradores', botoes.filter(Boolean));

@@ -523,7 +523,7 @@
       (c ? '<p class="mp">Seu corretor: <b>' + esc(c.nome) + '</b> (' + esc(c.id) + ')</p>'
         : '<div class="aviso azulbox">A Rede Love Sale está escolhendo o seu corretor' + (l ? ' com o líder ' + esc(l.nome) : '') +
           '. Ele fala com você em breve.</div>') +
-      '<p class="cmp-acoes-ficha"><a class="btn azul" href="' + esc(LS.raiz + 'app/suporte/') + '">🛟 Suporte Love Sale</a></p></div>');
+      '<p class="cmp-acoes-ficha"><a class="btn azul" href="' + esc(LS.raiz + 'app/suporte/index.html') + '">🛟 Suporte Love Sale</a></p></div>');
   }
 
   // ---------- grids do corretor e do líder (Tela 4) ----------
@@ -661,7 +661,13 @@
       },
       permuta: { permuta_tipo: 'Apartamento', permuta_cidade: 'São Vicente', permuta_bairro: 'Itararé', permuta_valor: 'R$ 280.000,00', permuta_quitado: 'Sim' }
     }[F.slug] || {};
-    for (const [k, v] of Object.entries(valores)) if (LS.vazio(F.d[k])) F.d[k] = v;
+    const formCampos = (D.FORMULARIOS[F.slug]?.secoes || []).flatMap(s => s.campos);
+    for (const [k, v] of Object.entries(valores)) {
+      const f = formCampos.find(c => c.id === k);
+      const precisa = f ? LS.campos.precisaPreencher(f, F.d) : LS.vazio(F.d[k]);
+      if (!precisa) continue;
+      F.d[k] = k === 'nome_completo' ? LS.campos.completarNome(F.d[k], v) : v;
+    }
     F.erros = {};
     if (F.id && D.FORMULARIOS[F.slug]) API.acoes.rascunho(F.id, F.slug, F.d);
     LS.render();

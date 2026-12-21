@@ -324,12 +324,13 @@
     if (erro || !m.termo) return { ok: false };
     const e = estadoDe(b, papel, reg, id);
     if (!e.leituraPendente) return { ok: true };
-    const atual = referencia || termoOficial(m.termo).rotulo || '';
-    if (!atual || e.leituraPendente === atual || e.leituraPendente === 'nova') {
-      delete e.leituraPendente;
-      gravar(b);
-    }
-    return { ok: true };
+    // Vale só a leitura da versão vigente. Ex.: V1 → V2 → V3 antes de ler a V2: a pendência passa a ser a V3
+    // e só some quando o cartão da V3 for exibido (correção do item 50, 21/12/2026).
+    const vigente = termoOficial(m.termo).rotulo || '';
+    if (!vigente || !referencia || referencia === vigente) delete e.leituraPendente;
+    else e.leituraPendente = vigente;
+    gravar(b);
+    return { ok: true, pendente: e.leituraPendente || '' };
   }
   // Último acesso do usuário ao grid (coluna da ADM).
   function registrarAcessoUsuario(papel, reg) {
