@@ -37,19 +37,25 @@ window.LocatariosDados = (() => {
   const garantias = ['Fiador', 'Seguro fiança', 'Caução (até 3 aluguéis)', 'Título de capitalização'];
   const fiador = d => d.tipo_garantia === 'Fiador';
   const casado = d => ['Casado(a)', 'União estável'].includes(d.estado_civil);
-  const link = (id, titulo, texto) => F(id, titulo + texto, 'aceite', {
-    span: 3, html: titulo + '<button type="button" class="link" data-act="loc-termo" data-v="' + id + '">' + texto + '</button>'
-  });
+  // Aceite no padrão "· VER TERMO" (16/12/2026): o link fica só em VER TERMO. Os textos (termos.js) são catalogados
+  // no Controle de Termos pelo kit (LS.termos).
+  const link = (id, titulo, texto) => {
+    LS.termos.registrar('locatarios', id, {
+      titulo: texto.replace(/\.$/, ''),
+      texto: () => (window.LocatariosTermos?.[id]?.[1] || []).join('\n\n')
+    });
+    return F(id, titulo + texto, 'aceite', {
+      span: 3, html: LS.termos.rotulo((titulo + texto).replace(/\.$/, ''), 'locatarios', id, { act: 'loc-termo', v: id })
+    });
+  };
   const aceites = [link('aceite_lgpd', 'Li e aceito a ', 'Política de Privacidade (LGPD).'),
     link('aceite_termos_rede', 'Li e aceito os ', 'termos da Rede Love Sale.'),
     link('autoriza_consulta_spc', 'Autorizo a ', 'consulta do meu CPF no SPC/Serasa.')];
   const etapas = [
-    etapa('locatario', 'Locatário', 'Cadastro do locatário', [
-      sec('IDENTIFICAÇÃO E CONTATO', 'Preencha como está no seu documento.', [
-        F('nome_completo', 'Nome completo', 'texto', { span: 2 }), F('cpf', 'CPF', 'texto', { mask: 'cpf' }),
-        F('whatsapp', 'WhatsApp com DDD', 'texto', { mask: 'tel' }),
-        F('email', 'E-mail', 'email', { travado: true, semQuebra: true, span: 2 })
-      ]),
+    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. Renda e moradores seguem em Imóvel,
+    // os aceites da rede e do SPC em Garantia e a data de nascimento em Pessoais.
+    LS.cadastroBasico.etapa({ modulo: 'locatarios', lgpd: 'aceite_lgpd', ids: { origem: 'origem_cadastro' } }, { slug: 'locatario' }),
+    etapa('imovel', 'Imóvel', 'Perfil do imóvel', [
       sec('PROFISSÃO E RENDA', 'Informe pelo menos uma renda bruta mensal declarada.', [
         // Identificadores legados preservados para rascunhos e registros existentes.
         F('profissao_marido', 'Profissão do titular', 'texto', { req: false, span: 2 }),
@@ -62,16 +68,6 @@ window.LocatariosDados = (() => {
         F('moradores', 'Moradores · nome, parentesco e idade', 'moradores', { req: false, span: 3 }),
         F('tem_animais', 'Tem animais de estimação?', 'bool'), F('animais', 'Quais animais?', 'texto', { span: 2, se: d => d.tem_animais === 'Sim' })
       ]),
-      sec('INFORMAÇÕES COMPLEMENTARES', 'Conte como chegou à rede e suas necessidades.', [
-        // Entrada aberta ou por convite (?ref=CRT/LID/ADM): o kit acrescenta "Convite / Indicação da rede" e o código travado.
-        ...LS.convite.campos({ id: 'origem_cadastro', opcoes: ['Corretor', 'Redes sociais', 'Indicação', 'Outro'], req: true, modulo: 'locatarios' }),
-        F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }), F('acessibilidade', 'Algum morador precisa de acessibilidade?', 'bool', {
-          span: 2 }),
-        F('acessibilidade_qual', 'Qual a necessidade?', 'texto', { span: 3, se: d => d.acessibilidade === 'Sim' })
-      ]),
-      sec('ACEITES OBRIGATÓRIOS', 'Leia e aceite os três termos antes de continuar.', aceites)
-    ]),
-    etapa('imovel', 'Imóvel', 'Perfil do imóvel', [
       sec('ONDE', 'Escolha uma cidade do litoral paulista e três bairros.', [
         F('cidade_busca', 'Cidade onde busca imóvel', 'select', { opcoes: cidades, span: 2 }),
         F('cod_imovel', 'Código do imóvel de interesse', 'texto', { req: false, ph: 'IMV-0345' }),
@@ -91,7 +87,9 @@ window.LocatariosDados = (() => {
       sec('INFORMAÇÕES COMPLEMENTARES', 'Informe suas preferências de mudança.', [
         F('data_mudanca', 'Data desejada de mudança', 'texto', { mask: 'data' }),
         F('precisa_lazer', 'Precisa de área de lazer ou piscina?', 'chips', { opcoes: ['Sim', 'Não', 'Tanto faz'], span: 2 }),
-        F('tempo_locacao', 'Quanto tempo pretende ficar?', 'chips', { opcoes: ['Até 1 ano', '1 a 3 anos', 'Mais de 3 anos'], span: 3 })
+        F('tempo_locacao', 'Quanto tempo pretende ficar?', 'chips', { opcoes: ['Até 1 ano', '1 a 3 anos', 'Mais de 3 anos'], span: 3 }),
+        F('acessibilidade', 'Algum morador precisa de acessibilidade?', 'bool', { span: 2 }),
+        F('acessibilidade_qual', 'Qual a necessidade?', 'texto', { span: 3, se: d => d.acessibilidade === 'Sim' })
       ])
     ]),
     etapa('garantia', 'Garantia', 'Garantia da locação', [
@@ -106,14 +104,16 @@ window.LocatariosDados = (() => {
           d.tipo_garantia === garantias[2] }),
         F('fiador_cidade_imovel', 'Cidade do imóvel do fiador', 'texto', { se: d => fiador(d) && d.fiador_imovel_proprio === 'Sim' }),
         F('simular_seguro', 'Quer receber simulação do seguro fiança?', 'bool', { se: d => d.tipo_garantia === garantias[1], span: 2 })
-      ])
+      ]),
+      sec('ACEITES OBRIGATÓRIOS', 'Leia e aceite os dois termos antes de continuar.', aceites.slice(1))
     ]),
     etapa('pessoais', 'Pessoais', 'Dados pessoais', [
       sec('DOCUMENTO E ESTADO CIVIL', 'Confira os dados do cadastro básico e complete os demais.', [
-        F('i_nome', 'Nome completo', 'texto', { travado: true, resumo: false }),
-        F('i_cpf', 'CPF', 'texto', { travado: true, resumo: false }), F('i_cidade', 'Cidade onde busca imóvel', 'texto', { travado: true, resumo: false }),
-        F('rg', 'RG', 'texto', { mask: 'rg' }), F('profissao', 'Profissão', 'texto', { span: 2 }),
-        F('estado_civil', 'Estado civil', 'chips', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'], span: 3 })
+        F('i_cidade', 'Cidade onde busca imóvel', 'texto', { travado: true, resumo: false }),
+        F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }), F('rg', 'RG', 'texto', { mask: 'rg' }), F('profissao', 'Profissão', 'texto', { span: 2 }),
+        F('estado_civil', 'Estado civil', 'chips', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'], span: 3 }),
+        F('nacionalidade', 'Nacionalidade', 'chips', { opcoes: ['Brasileira', 'Estrangeira'], span: 3, inline: true, larguras: [1, 1], largura: '341px' }),
+        F('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
       ]),
       sec('ENDEREÇO E CONTATO', 'Informe seu endereço atual.', [
         F('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: { numero: 'numero_complemento' } }),
@@ -151,8 +151,8 @@ window.LocatariosDados = (() => {
         F('frequencia_ofertas', 'Com que frequência?', 'chips', { opcoes: ['Na hora', '1× por dia', '1× por semana'], span: 3, se: d =>
           d.ofertas_zap === 'Sim' }),
         F('decisor', 'Alguém mais decide a locação com você?', 'bool', { span: 3 }),
-        F('decisor_nome', 'Nome', 'texto', { span: 2, se: d => d.decisor === 'Sim' }),
-        F('decisor_whatsapp', 'WhatsApp com DDD', 'texto', { mask: 'tel', se: d => d.decisor === 'Sim' })])
+        F('decisor_nome', 'Nome de quem decide', 'texto', { span: 2, se: d => d.decisor === 'Sim' }),
+        F('decisor_whatsapp', 'WhatsApp de quem decide', 'texto', { mask: 'tel', se: d => d.decisor === 'Sim' })])
     ])
   ];
   // RL-27 · transições são controladas pela API, não pelo desenho.
@@ -168,12 +168,12 @@ window.LocatariosDados = (() => {
   const MOTIVOS_OBJETIVOS = MOTIVOS_RECUSA.slice(0, 3);
   // Explicação do status mostrada à ADM ao clicar no selo.
   const STATUS_ADM = {
-    [ST.NOVO]: 'O cadastro básico foi recebido. Envie a consulta SPC para a fila.',
+    [ST.NOVO]: 'O cadastro foi recebido. Envie a consulta SPC para a fila.',
     [ST.VERIF]: 'A consulta SPC e a análise de renda estão em andamento.',
-    [ST.OK]: 'SPC e renda foram respondidos. A ADM pode decidir sobre o cadastro básico.',
+    [ST.OK]: 'SPC e renda foram respondidos. A ADM pode decidir sobre o cadastro.',
     [ST.FALTA]: 'Aguarde o locatário corrigir e reenviar o cadastro.',
     [ST.REC]: 'A ADM recusou ou inativou este cadastro. Ele pode ser reaberto pela ficha.',
-    [ST.AGU]: 'O cadastro básico foi aprovado. Escolha o corretor que fará o atendimento.',
+    [ST.AGU]: 'O cadastro foi aprovado. Escolha o corretor que fará o atendimento.',
     [ST.APROV]: 'O locatário está completando o perfil.',
     [ST.COMPLETO]: 'O perfil está completo. Confira a garantia antes de aprovar.',
     [ST.LOC]: 'O locatário está aprovado para escolher um imóvel dentro da validade.',

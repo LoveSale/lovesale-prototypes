@@ -1,0 +1,536 @@
+/* Love Sale · Design Kit · Todas as Mensagens (job v3, 17/12/2026).
+   Botões de consulta à esquerda, faixa azul com o contador, filtros, grid (.gadv) e janela de leitura (LS.modal).
+   Usuário e ADM (somente leitura) usam a mesma tela. Desktop. Cores e fontes só por tokens (tokens.css). */
+.tm-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tm-layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+/* ---------- coluna da esquerda ---------- */
+.tm-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: sticky;
+  top: 16px;
+}
+.tm-lado-bt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: var(--ls-branco);
+  border: 1.5px solid var(--ls-azul);
+  border-radius: var(--ls-raio-m);
+  padding: 11px 14px;
+  font-family: inherit;
+  color: var(--ls-azul-escuro);
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 3px 0 var(--ls-azul-borda);
+}
+.tm-lado-bt:hover {
+  background: var(--ls-azul-claro);
+}
+.tm-lado-bt.on {
+  background: var(--ls-azul-claro-2);
+  border-color: var(--ls-azul-botao);
+  box-shadow: 0 3px 0 var(--ls-azul-botao);
+}
+.tm-lado-bt b {
+  display: block;
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-extra);
+  text-transform: uppercase;
+  line-height: 1.25;
+}
+.tm-lado-bt small {
+  display: block;
+  font-size: var(--ls-fonte-legenda);
+  color: var(--ls-texto-suave);
+  margin-top: 2px;
+}
+.tm-lado-ico {
+  flex: 0 0 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ls-raio);
+  background: var(--ls-fundo);
+  font-size: var(--ls-fonte-subtitulo-p);
+}
+.tm-setores-seta {
+  margin-inline-start: auto;
+}
+.tm-setores[open] .tm-setores-seta {
+  transform: rotate(180deg);
+}
+.tm-setores-opcoes {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio);
+  background: var(--ls-branco);
+}
+.tm-setores-opcoes label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--ls-raio);
+  font-size: var(--ls-fonte-compacta);
+  cursor: pointer;
+}
+.tm-setores-opcoes label:focus-within,
+.tm-setores-opcoes label:hover {
+  background: var(--ls-azul-claro);
+}
+.tm-setores-opcoes input {
+  accent-color: var(--ls-azul);
+}
+.tm-lado-bt.tm-voltar {
+  border-style: dashed;
+  box-shadow: none;
+}
+/* ---------- miolo ---------- */
+.tm-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.tm-faixa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--ls-azul);
+  border-radius: var(--ls-raio-m);
+  padding: 14px 18px;
+  color: var(--ls-branco);
+  box-shadow: inset 0 -4px 0 var(--ls-amarelo);
+}
+.tm-faixa > div:first-child {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.tm-faixa h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--ls-fonte-subtitulo);
+  font-weight: var(--ls-peso-extra);
+  color: var(--ls-amarelo);
+  white-space: nowrap;
+}
+.tm-faixa span {
+  font-size: var(--ls-fonte-pequena);
+}
+.tm-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.tm-pills .pill {
+  background: var(--ls-amarelo);
+  color: var(--ls-azul-escuro);
+  font-weight: var(--ls-peso-titulo);
+  white-space: nowrap;
+}
+.tm-pin-acoes {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.tm-pin-acoes .btn {
+  flex: 1 1 0;
+}
+.tm-filtros {
+  gap: 8px;
+}
+.tm-filtros .chip {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-weight: var(--ls-peso-forte);
+}
+.tm-busca {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 260px;
+  max-width: 380px;
+  border: 1.5px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-pilula);
+  background: var(--ls-branco);
+  padding: 0 14px;
+  min-height: 34px;
+}
+.tm-busca input {
+  border: 0;
+  outline: 0;
+  font-family: inherit;
+  font-size: var(--ls-fonte-compacta);
+  width: 100%;
+  background: transparent;
+  color: var(--ls-texto);
+}
+.tm-emuso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--ls-azul-claro);
+  border-radius: var(--ls-raio);
+  padding: 8px 12px;
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-azul-escuro);
+  font-weight: var(--ls-peso-medio);
+}
+.tm-emuso .btn {
+  height: 34px;
+  padding: 0 14px;
+  font-size: var(--ls-fonte-pequena);
+}
+.tm-aviso-nova-versao {
+  background: var(--ls-amarelo-claro);
+  border: 1px solid var(--ls-amarelo-medio);
+  border-radius: var(--ls-raio);
+  padding: 10px 14px;
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-amarelo-texto);
+}
+/* ---------- grid ---------- */
+.tm-grade th {
+  background: var(--ls-azul);
+  color: var(--ls-amarelo);
+  white-space: nowrap;
+}
+.tm-grade td {
+  font-size: var(--ls-fonte-compacta);
+}
+.tm-grade .tm-c-check {
+  width: 74px;
+  text-align: center;
+}
+.tm-grade .tm-c-acao {
+  width: 110px;
+}
+.tm-grade .tm-c-cod {
+  white-space: nowrap;
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-azul);
+}
+.tm-grade .tm-c-data {
+  white-space: nowrap;
+}
+.tm-grade .tm-c-ref small {
+  display: block;
+  color: var(--ls-texto-suave);
+  font-weight: var(--ls-peso-normal);
+}
+.tm-check {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ls-verde);
+  cursor: pointer;
+}
+.tm-check:disabled {
+  cursor: not-allowed;
+}
+/* Não lidas em cima: fundo branco limpo, ponto amarelo ao lado de dia/hora e texto em negrito. */
+.tm-grade tr.tm-nl td {
+  background: var(--ls-branco);
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-texto-forte);
+}
+.tm-grade tr.tm-nl:hover td {
+  background: var(--ls-fundo);
+}
+/* Lidas no final da folha: em cinza suave, com o check verde. */
+.tm-grade tr.tm-lida td {
+  background: var(--ls-fundo);
+  color: var(--ls-texto-apagado);
+}
+.tm-grade tr.tm-lida .tm-c-cod {
+  color: var(--ls-texto-suave);
+  font-weight: var(--ls-peso-medio);
+}
+/* Termo sem aceite fica no topo mesmo lido, sinalizado pelo selo Aguardando aceite. */
+.tm-grade tr.tm-divisao td {
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-extra);
+  padding: 6px 12px;
+  letter-spacing: 0.3px;
+}
+.tm-grade tr.tm-div-lidas td {
+  background: var(--ls-verde-claro);
+  color: var(--ls-verde-texto);
+}
+.tm-ponto {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ls-raio-circulo);
+  background: var(--ls-amarelo-medio);
+  margin-right: 6px;
+  vertical-align: middle;
+  animation: tm-piscar 1.6s ease-in-out infinite alternate;
+}
+@keyframes tm-piscar {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-ponto {
+    animation: none;
+  }
+}
+/* Referência e selo do termo na mesma linha; o selo quebra para baixo só quando não cabe. */
+.tm-c-ref .tm-ref-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.tm-c-ref .tm-ref-linha small {
+  display: inline;
+}
+.tm-c-ref .tm-ref-linha .tm-selo-pendente {
+  margin-top: 0;
+}
+.tm-setores-opcoes .tm-todos {
+  border-bottom: 1px solid var(--ls-borda);
+  border-radius: 0;
+  font-weight: var(--ls-peso-forte);
+  padding-bottom: 8px;
+  margin-bottom: 2px;
+}
+.tm-mini {
+  margin-top: 4px;
+}
+.tm-selo-pendente {
+  background: var(--ls-vermelho-claro);
+  color: var(--ls-vermelho-alerta);
+}
+.tm-c-ref .tm-selo-pendente {
+  margin-top: 5px;
+}
+.tm-setor {
+  font-size: var(--ls-fonte-legenda);
+}
+/* Setor Tecnologia: o roxo de apoio do kit. */
+.s-roxo {
+  background: color-mix(in srgb, var(--ls-apoio-roxo-medio-1) 16%, var(--ls-branco));
+  color: var(--ls-apoio-roxo-medio-1);
+}
+.tm-pe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-texto-suave);
+}
+/* ---------- janela de leitura ---------- */
+#modal.tm-modal .mcaixa {
+  width: min(760px, 94vw);
+}
+.tm-ler-topo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+  background: var(--ls-azul-claro);
+  border-radius: var(--ls-raio);
+  padding: 12px 14px;
+  font-size: var(--ls-fonte-compacta);
+}
+.tm-ler-topo b {
+  color: var(--ls-azul);
+}
+.tm-ler-texto {
+  margin: 14px 2px;
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.6;
+  color: var(--ls-texto);
+}
+.tm-ler-acao {
+  margin: 12px 2px 14px;
+}
+.tm-ler-rodape {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ls-borda);
+  font-size: var(--ls-fonte-legenda);
+  font-weight: var(--ls-peso-titulo);
+  color: var(--ls-azul-escuro);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.tm-anexo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1.5px dashed var(--ls-azul);
+  border-radius: var(--ls-raio);
+  padding: 10px 14px;
+  font-size: var(--ls-fonte-compacta);
+}
+.tm-anexo small {
+  display: block;
+  color: var(--ls-vermelho-texto);
+  font-weight: var(--ls-peso-forte);
+}
+.tm-anexo-acoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.tm-anexo-acoes .btn {
+  height: 34px;
+  padding: 0 14px;
+  font-size: var(--ls-fonte-pequena);
+}
+.tm-doc {
+  margin-top: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: var(--ls-fundo);
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio);
+  padding: 14px;
+  font-size: var(--ls-fonte-compacta);
+  line-height: 1.6;
+  color: var(--ls-texto);
+}
+.tm-doc .ls-termo-moldura .v4-card {
+  max-width: 100%;
+  box-shadow: var(--ls-sombra-p);
+}
+.tm-doc b:first-child {
+  display: block;
+  color: var(--ls-azul);
+  margin-bottom: 6px;
+}
+.tm-aceite-info,
+.tm-ler-pos {
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-texto-suave);
+  margin: 8px 2px 0;
+}
+.tm-opcoes {
+  margin-top: 10px;
+}
+.tm-periodo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+/* ---------- ADM · MENSAGENS DE TODOS ---------- */
+/* Na ADM já existe o menu lateral: a coluna de consultas fica mais estreita e o nome não quebra. */
+.tm-hub .tm-layout {
+  grid-template-columns: 230px minmax(0, 1fr);
+}
+.tm-hub .tm-layout.tm-adm {
+  grid-template-columns: 192px minmax(0, 1fr);
+}
+.tm-adm .tm-c-acesso {
+  white-space: nowrap;
+}
+.tm-grade .tm-c-num {
+  text-align: center;
+}
+.tm-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: var(--ls-raio-pilula);
+  font-weight: var(--ls-peso-titulo);
+  font-size: var(--ls-fonte-pequena);
+}
+.tm-num.nl {
+  background: var(--ls-amarelo-claro);
+  color: var(--ls-amarelo-texto);
+}
+.tm-num.tp {
+  background: var(--ls-vermelho-claro);
+  color: var(--ls-apoio-vermelho-escuro-1);
+}
+.tm-num.zero {
+  color: var(--ls-texto-apagado);
+}
+.tm-pin {
+  max-width: 440px;
+  margin: 24px auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tm-pin-ico {
+  align-self: center;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ls-raio-circulo);
+  background: var(--ls-azul-claro);
+  font-size: var(--ls-fonte-titulo-p);
+}
+.tm-pin h2 {
+  margin: 0;
+  color: var(--ls-azul);
+}
+.tm-pin .inp {
+  text-align: center;
+  letter-spacing: 6px;
+  font-size: var(--ls-fonte-media);
+}
+.tm-tabela-rel {
+  width: 100%;
+}
+/* As ações usam a largura dos botões. O restante da tabela fica disponível para os dados. */
+.db-miolo .tm-adm .tm-grade :is(th, td) {
+  padding-inline: clamp(12px, 0.9vw, 20px);
+}
+.tm-adm .tm-grade th {
+  white-space: normal;
+}
+.tm-adm .tm-grade :is(th, td).acoes {
+  width: 1%;
+}
+.tm-adm .g-acoes {
+  width: max-content;
+  gap: 6px;
+}
+/* Reenviar (ADM): a lista rola sozinha e a busca continua à vista. */
+.mt-reenvio-lista {
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}

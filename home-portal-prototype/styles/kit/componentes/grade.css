@@ -339,9 +339,9 @@
   width: 100%;
   max-width: 120px;
 }
+/* Hover sem mover o botão: o deslocamento fazia o botão tremer quando o mouse ficava na borda. */
 .gb:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(0.99);
+  filter: brightness(0.96);
 }
 .gb:active:not(:disabled) {
   transform: translateY(1px);
@@ -359,12 +359,13 @@
 .gb.off span {
   opacity: 0.45;
 }
-/* Ação já concluída: azul intermediário, mais fraco que Abrir e mais forte que o botão ainda não feito. */
+/* Botão já clicado pelo gestor na grade ADM: fica em azul suave para sempre (LS.gradeCliques).
+   Fora da ADM, .feito continua marcando a ação concluída no fluxo, no mesmo tom. */
 .gb.feito {
-  background: var(--ls-azul-feito);
-  border-color: var(--ls-azul-feito-borda);
+  background: var(--ls-azul-clicado);
+  border-color: var(--ls-azul-clicado-borda);
   color: var(--ls-azul-escuro);
-  box-shadow: 0 3px 0 var(--ls-azul-feito-borda);
+  box-shadow: 0 3px 0 var(--ls-azul-clicado-borda);
 }
 .tc-abas {
   display: flex;
@@ -591,11 +592,11 @@
   color: var(--ls-branco);
 }
 
-/* Próxima ação de quem está vendo (LS.ui.gb({ destaque })): contorno amarelo pulsando + marca "!" */
+/* Próxima ação de quem está vendo (LS.ui.gb({ destaque })): contorno amarelo fixo + marca "!".
+   Sem pulso desde 17/12/2026 (pedido do Roberto: nenhum botão pisca, em nenhuma tela). */
 .gb.proxima {
   position: relative;
   box-shadow: 0 0 0 3px var(--ls-amarelo);
-  animation: ls-proxima 1.6s ease-in-out infinite;
 }
 .gb.proxima::after {
   content: "!";

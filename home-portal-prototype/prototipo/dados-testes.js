@@ -16,7 +16,8 @@
     ...Object.fromEntries(LS.modulos.lista.map(({ codigo, nome, caminho }) => [codigo, { nome, caminho, rotas: true }])),
     // ferramentas do corretor: fora do catálogo de cadastros (não entra no Cadastre-se nem nos convites)
     lojas: { nome: 'Lojas Comerciais', caminho: 'app/dashboard/lojas/index.html', rotas: true },
-    visitas: { nome: 'Visitas', caminho: 'app/dashboard/visitas/index.html', rotas: true }
+    visitas: { nome: 'Visitas', caminho: 'app/dashboard/visitas/index.html', rotas: true },
+    compradores: { nome: 'Compradores', caminho: 'app/dashboard/compradores/index.html', rotas: true }
   };
   const limite = 20;
 

@@ -1,0 +1,433 @@
+<!doctype html>
+<!-- Guia 03 do Design Kit · versão navegável do PDF Adicionar seu módulo no Dashboard ADM. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Adicionar seu módulo no Dashboard ADM · Love Sale</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="../../public/assets/icone-aba.png">
+    <link rel="apple-touch-icon" href="../../public/assets/icone-aba.png">
+    <link rel="stylesheet" href="../../styles/kit/kit.css">
+    <link rel="stylesheet" href="../../styles/guia-programadores.css">
+  </head>
+  <body>
+    <div id="topo"></div>
+
+    <main class="conteudo guia-programadores">
+      <section class="card guia-hero" aria-labelledby="titulo-guia">
+        <p class="kicker">Guia 03 · Dashboard ADM</p>
+        <p class="guia-caminho">dashboard-adm/ · lib/modulos.js · lib/api/&lt;codigo&gt;.js</p>
+        <h2 class="guia-titulo" id="titulo-guia">Adicionar seu módulo no <span class="guia-vermelho">Dashboard ADM</span></h2>
+        <p class="guia-sub">
+          Rotas, menu lateral, grade padrão, selos, ações sem pulso, ficha e regras em <code>lib/api/</code> — sem quebrar o design
+          nem a responsividade em 1280, 1440 e 1920.
+        </p>
+
+        <div class="guia-caixa guia-caixa-azul">
+          <h3>Como o Dashboard ADM funciona</h3>
+          <p>
+            <code>dashboard-adm/index.html</code> carrega o Design Kit, o catálogo <code>lib/modulos.js</code>, os
+            dados/validação/API de cada módulo e os arquivos <code>dashboard-adm/modulos/&lt;codigo&gt;.js</code>. A tela da ADM
+            <strong>só desenha</strong>: toda ação que muda cadastro fica em <code>lib/api/&lt;codigo&gt;.js</code> →
+            <code>API.acoes</code>. O <code>dashboard-adm/</code> é provisório e isolado do módulo do usuário.
+          </p>
+        </div>
+
+        <figure class="guia-figura">
+          <img src="../../public/assets/guias/guia-03-adm-execucao.png"
+            alt="Dashboard ADM em 1440 px com menu lateral de setores, cabeçalho azul e quadro de cadastros" width="1440" height="900">
+          <figcaption>
+            <strong>Dashboard ADM em execução (1440 px):</strong> menu lateral de setores, cabeçalho azul com trilha e quadro por tipo
+            de cadastro. O quadro “Dependências” reúne recursos provisórios de outras equipes.
+          </figcaption>
+        </figure>
+
+        <div class="guia-grid-3">
+          <div class="guia-mini">
+            <h3>Registro</h3>
+            <p>
+              <code>ADM.registrar({ ...MOD, icone, rotas, lembrete, existe, tutorial })</code> liga o módulo ao menu, ao quadro e às
+              rotas.
+            </p>
+          </div>
+          <div class="guia-mini">
+            <h3>Grade única</h3>
+            <p>
+              <code>ADM.grade</code> + <code>ADM.gbGrade</code>: mesma ordem de ações em todas as linhas, selos por significado e
+              Mais... automático.
+            </p>
+          </div>
+          <div class="guia-mini">
+            <h3>Ficha</h3>
+            <p>
+              Rota <code>#/&lt;codigo&gt;/ficha/&lt;SIGLA&gt;-0000</code> com <code>ADM.ficha</code>, ações no topo, etapas,
+              documentos e histórico.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card guia-bloco" id="registro-rotas" aria-labelledby="titulo-registro">
+        <h2 id="titulo-registro"><span class="guia-num">1.</span> Menu lateral, registro e rotas</h2>
+        <p class="guia-intro">
+          Cadastre o módulo em <code>lib/modulos.js</code> (<code>codigo</code>, <code>nome</code>, <code>sigla</code>,
+          <code>ns</code>, <code>scripts</code>, <code>dependeDe</code> / <code>integraCom</code>) e registre a visão da ADM em
+          <code>dashboard-adm/modulos/&lt;codigo&gt;.js</code>.
+        </p>
+
+        <div class="esc-wrap">
+          <table class="guia-tabela guia-tabela-rotas">
+            <thead>
+              <tr>
+                <th scope="col">Rota (hash)</th>
+                <th scope="col">O que abre</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>#/&lt;codigo&gt;</code></td>
+                <td>Grade única com todos os cadastros do módulo (filtros/abas de grupo quando existirem).</td>
+              </tr>
+              <tr>
+                <td><code>#/&lt;codigo&gt;/pendentes</code> · <code>/cadastrados</code> · <code>/recusados</code></td>
+                <td>
+                  Mesma grade filtrada por <code>API.grupoCadastro(r)</code>; contagens e abas usam a mesma regra.
+                </td>
+              </tr>
+              <tr>
+                <td><code>#/&lt;codigo&gt;/ficha/&lt;SIGLA&gt;-0000</code></td>
+                <td>Ficha completa do cadastro. É o destino dos links de código citados nas mensagens da ADM.</td>
+              </tr>
+              <tr>
+                <td><code>#/&lt;codigo&gt;/mensagens</code> · <code>/mensagens-padrao</code></td>
+                <td>Mensagens da ADM e catálogo de mensagens padrão (quando o módulo tiver).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="guia-grid-2">
+          <div>
+            <h3>Registro no módulo (padrão real)</h3>
+            <pre class="guia-codigo"><code>ADM.registrar({
+  ...MOD, icone: 'banco',
+  lembrete,
+  existe: id =&gt; !!API.obter(id),
+  tutorial: D.TUTORIAL,
+  tutorialSub: 'Cadastro de correspondentes bancários...',
+  linha: () =&gt; ADM.resumoCadastro(API),
+  rotas(rota) {
+    if (!rota || rota === 'correspondentes')
+      return ['cor-grid', MOD.nome, grade('')];
+    if (Object.hasOwn(ADM.gruposCadastro, rota))
+      return ['cor-grid', 'ADM · ' + ADM.gruposCadastro[rota].nome, grade(rota)];
+    const f = /^ficha\/(COR-\d+)$/.exec(rota);
+    if (f &amp;&amp; reg(f[1]))
+      return ['cor-ficha', 'ADM · Ficha do correspondente', ficha(reg(f[1]))];
+    // ... mensagens e mensagens-padrao
+    return null;
+  }
+});</code></pre>
+          </div>
+
+          <div>
+            <figure class="guia-figura">
+              <img src="../../public/assets/guias/guia-03-adm-menu-trilha-grade.png"
+                alt="Dashboard ADM do módulo Correspondentes com menu lateral, trilha e grade" width="1440" height="900">
+              <figcaption>
+                <strong>Menu lateral + trilha + grade:</strong> o setor Cadastros fica aberto em Pessoas &amp; contratação e a
+                trilha azul mostra o caminho do módulo até a tela.
+              </figcaption>
+            </figure>
+
+            <div class="guia-caixa guia-caixa-verde">
+              <h3>Blocos gerados da ADM</h3>
+              <p>
+                Em <code>dashboard-adm/index.html</code>, os blocos
+                <code>&lt;!-- Início dos dados de cadastro --&gt;</code> e
+                <code>&lt;!-- Início das visões de cadastro --&gt;</code> são regenerados por <code>npm run modulos:adm</code>
+                (ordem de <code>dependeDe</code> incluída). Nunca edite esses blocos à mão.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="guia-caixa guia-caixa-amarela">
+          <p>
+            <strong>Onde o card do módulo aparece no menu/quadro</strong> depende do catálogo e do registro do setor. Se o
+            Armando/Diego definirem outro setor, outro ícone ou outro ponto de entrada, alinhe antes de abrir o PR.
+          </p>
+        </div>
+      </section>
+
+      <section class="card guia-bloco" id="grade-acoes" aria-labelledby="titulo-grade">
+        <h2 id="titulo-grade"><span class="guia-num">2.</span> Grade padrão, selos e ações sem pulso</h2>
+        <p class="guia-intro">
+          O kit desenha a tabela <code>.gadv</code>, a busca, as abas, os selos e os botões <code>.gb</code>. O módulo só declara
+          colunas, linhas, ações e regras. As capturas de Correspondentes ilustram o layout de uma versão anterior.
+        </p>
+
+        <figure class="guia-figura">
+          <img src="../../public/assets/guias/guia-03-adm-menu-trilha-grade.png"
+            alt="Grade padrão do módulo Correspondentes em 1440 px com colunas de dados e botões de ação" width="1440" height="900">
+          <figcaption>
+            <strong>Grade padrão em 1440 px:</strong> colunas de dados com largura percentual, coluna Ações fixa à direita, selos
+            clicáveis e botões quadrados com o excedente agrupado em Mais....
+          </figcaption>
+        </figure>
+
+        <div class="guia-grid-2">
+          <div>
+            <h3>Como montar (kit)</h3>
+            <pre class="guia-codigo"><code>ADM.grade({
+  titulo: MOD.nome,
+  desc: 'Todos os cadastros no mesmo grid...',
+  busca: E().busca, abas, colunas,
+  linhas: registros.map(r =&gt; linha(r))
+});
+
+ADM.gbGrade({ ico: '📂', txt: 'Abrir', act: 'cor-abrir', id: r.id, prim: true })
+ADM.gbGrade({ ico: LS.ui.iconeZap, txt: 'Zap', act: 'cor-zap', id: r.id })
+UI.selo('AGUARDANDO APROVAÇÃO', 'amarelo')</code></pre>
+          </div>
+
+          <div>
+            <h3>Regras de ouro da grade</h3>
+            <ul class="guia-lista">
+              <li>
+                <strong>Selos:</strong> <code>UI.selo(texto, cor)</code> — amarelo aguardando, azul em andamento, verde ok, vermelho
+                problema, cinza inativo. O selo é botão e explica o status no clique.
+              </li>
+              <li>
+                <strong>Mesma ordem em todas as linhas</strong>, seguindo o fluxo. <code>prim: true</code> = ação principal (Abrir);
+                O primeiro clique deixa a ação em azul suave neste navegador. <code>motivo</code> explica por que a ação está
+                bloqueada. Nos cadastros de pessoas, <strong>Conferir docs</strong> fica na ficha interna e leva à seção de documentos.
+              </li>
+              <li>
+                <strong>Sem pulso:</strong> use <code>ADM.gbGrade</code> (alias <code>LS.ui.gbGrade</code>) — ele ignora
+                <code>destaque</code> / <code>aviso</code> de pulso. Não passe <code>destaque</code> na grade.
+              </li>
+              <li>
+                <strong>Mais... automático:</strong> o kit agrupa o que não cabe na linha. A quantidade visível depende da
+                largura disponível e das ações de cada grade.
+              </li>
+              <li>
+                Legenda da grade: “Botão indisponível: clique para ver o motivo.” Busca por nome e código (ex.: <code>COR-0001</code>
+                ou <code>0001</code>).
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <figure class="guia-figura">
+          <img src="../../public/assets/guias/guia-03-grade-detalhe-linha.png"
+            alt="Detalhe real de uma linha da grade com código, nome, dados, selo e botões de ação" width="1058" height="123">
+          <figcaption>
+            <strong>Captura de uma versão anterior:</strong> a linha ilustra o código, o nome, o status e o agrupamento de ações.
+            No fluxo atual dos cadastros de pessoas, <strong>Conferir docs</strong> fica na ficha interna.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="card guia-bloco" id="ficha" aria-labelledby="titulo-ficha">
+        <h2 id="titulo-ficha"><span class="guia-num">3.</span> Ficha do cadastro</h2>
+        <p class="guia-intro">
+          A ficha fica em <code>#/&lt;codigo&gt;/ficha/&lt;SIGLA&gt;-0000</code> porque é para lá que os links das mensagens da ADM
+          apontam. O botão Abrir da grade leva até ela.
+        </p>
+
+        <figure class="guia-figura">
+          <img src="../../public/assets/guias/guia-03-ficha-correspondente.png"
+            alt="Ficha do cadastro de Correspondentes com identificação, ações no topo, progresso, documentos e histórico" width="1440" height="900">
+          <figcaption>
+            <strong>Ficha real (Correspondentes · COR-0001):</strong> identificação com selo, barra “Ações:” no topo, progresso das
+            etapas, documentos para conferência e histórico mais abaixo.
+          </figcaption>
+        </figure>
+
+        <div class="guia-grid-2">
+          <div>
+            <h3>O que a ficha precisa ter</h3>
+            <ul class="guia-lista">
+              <li>
+                <strong>Cabeçalho azul:</strong> caminho da ADM no título (<code>← Cadastros ❤ Módulo › Tela</code>), só com a seta
+                para voltar; só o Tutorial do módulo fica na ponta direita.
+              </li>
+              <li>
+                <strong>Ações no topo:</strong> mesmos botões da grade, sem pulso, chamando a API; “Mostrar dados”/“Ver docs”
+                registram o acesso no histórico (LGPD).
+              </li>
+              <li>
+                <strong>Progresso e etapas:</strong> barra clicável, “ETAPA x DE n”, campos vazios em vermelho, tags
+                “Completa”/“Ajuste pedido”.
+              </li>
+              <li>
+                <strong>Documentos:</strong> “👁 Abrir” com prévia; sem arquivo real, imagem fictícia marcada como exemplo e “O que
+                conferir”. Conferência só conclui com todos marcados; erro gera mensagem ao usuário.
+              </li>
+              <li>
+                <strong>Histórico</strong> no fim, com data, hora e autor de cada ação.
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3>Chamada do kit</h3>
+            <pre class="guia-codigo"><code>ADM.ficha({
+  nome: d.nome_completo,
+  linha: r.id + ' · ' + d.cidade + '/' + d.uf,
+  selo: selo(r),
+  acoes: acoesLinha(r, true),
+  consulta: { api: API, id: r.id, documentos },
+  prog: { passos, pct: 100 },
+  etapas,
+  historico: r.hist
+})
+// a ação do botão chama a regra e só depois redesenha
+LS.acao('cor-verificar', el =&gt; {
+  const ret = API.acoes.verificar(el.dataset.id);
+  if (ret.erro) return LS.toast(ret.erro);
+  LS.render();
+});</code></pre>
+
+            <p class="guia-nota guia-nota-vermelha">
+              <strong>Regra:</strong> aprovar, recusar, pedir ajuste, verificar, conferir ou desativar é sempre
+              <code>API.acoes.*</code> em <code>lib/api/&lt;codigo&gt;.js</code>, com status, histórico e mensagem padrão. Nunca
+              duplique a regra na ficha nem na grade.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card guia-bloco" id="responsividade-api" aria-labelledby="titulo-responsividade">
+        <h2 id="titulo-responsividade">
+          <span class="guia-num">4.</span> Responsividade 1280 / 1440 / 1920 e regras em lib/api/
+        </h2>
+        <p class="guia-intro">
+          A mesma grade precisa caber nos três tamanhos sem overflow horizontal, sem palavra partida e sem rótulo cortado. A
+          recomendação é medir no navegador antes do PR.
+        </p>
+
+        <div class="guia-figuras-2">
+          <figure class="guia-figura">
+            <img src="../../public/assets/guias/guia-03-adm-1280.png"
+              alt="Dashboard ADM do módulo Correspondentes em 1280 por 800 pixels" width="1280" height="800">
+            <figcaption>
+              <strong>1280 × 800:</strong> menu enxuto, grade inteira na tela, ações agrupadas em Abrir, Zap e Mais... — sem corte
+              na direita.
+            </figcaption>
+          </figure>
+          <figure class="guia-figura">
+            <img src="../../public/assets/guias/guia-03-adm-1920.png"
+              alt="Dashboard ADM do módulo Correspondentes em 1920 por 1080 pixels" width="1920" height="1080">
+            <figcaption>
+              <strong>1920 × 1080:</strong> sobra espaço para mais botões (7 na linha) e Mais... continuam agrupando o restante;
+              colunas percentuais distribuem o respiro.
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="guia-grid-2">
+          <div>
+            <h3>Regras em <code>lib/api/&lt;codigo&gt;.js</code></h3>
+            <pre class="guia-codigo"><code>const base = LS.criarApi({ ns: 'ls-&lt;codigo&gt;-v1', prefixo: MOD.sigla, semente });
+const acoes = {
+  aprovar(id) { /* valida, grava status + histórico */ return { ok: true }; },
+  recusar(id, motivo) { /* ... */ return { ok: true }; }
+};
+window.ApiModulo = Object.freeze({
+  ...base, acoes, aguardaAdm, grupoCadastro
+});</code></pre>
+
+            <ul class="guia-lista">
+              <li>
+                Toda ação que muda cadastro fica em <code>API.acoes</code> com status, histórico e mensagem padrão. A tela chama a
+                API e depois <code>LS.render()</code> ou <code>LS.ir()</code>.
+              </li>
+              <li>
+                <code>aguardaAdm(r)</code> e <code>grupoCadastro(r)</code> classificam
+                <strong>Pendentes / Cadastrados / Recusados</strong>; contagens, quadros e grades usam a mesma regra.
+              </li>
+              <li>
+                <strong>Prefixo da sigla nas ações</strong> (<code>adv-</code>, <code>cor-</code>, <code>fot-</code>,
+                <code>inv-</code>, <code>loc-</code>, <code>lid-</code>, <code>crt-</code>): todos os módulos dividem a mesma página;
+                ação duplicada quebra <code>tests/acoes-unicas.test.cjs</code>. Para trocar um propósito, use
+                <code>{ substituir: true }</code>.
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="guia-coluna">
+              <h3>Checklist de responsividade e PR</h3>
+              <ul class="checks um guia-checklist" role="list">
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Grade em 1280, 1440 e 1920 sem overflow horizontal e sem palavra/rótulo cortado.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Colunas de dados percentuais; coluna Ações fixa à direita; botões quadrados e excedente em Mais... (máx. 5 por linha).</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Código, telefone e cidade/UF não quebram; selo de status pode ocupar até duas linhas.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Selos com cor pelo significado; ações sem pulso; botão indisponível explica o motivo no clique.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Ficha em <code>ficha/&lt;SIGLA&gt;-0000</code>, Ações no topo, documentos com prévia e histórico.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Rodou <code>npm test</code>, <code>npm run verify</code>, <code>npm run modulos:adm</code> (se mudou catálogo) e o QA visual.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Nenhum arquivo de outro módulo ou do kit global foi alterado no PR.</span>
+                  </label>
+                </li>
+              </ul>
+            </div>
+
+            <p class="guia-nota">
+              <strong>No navegador:</strong> abra <code>app/kit/index.html?secao=grade</code> e <code>app/kit/index.html?secao=adm</code>
+              para ver o passo a passo do GRID e do menu ADM. Referências: <code>docs/KIT-E-MODULOS.md</code>,
+              <code>docs/REGRAS-GERAIS.md</code> §4, <code>docs/REGRAS-CADASTROS.md</code> §4 e
+              <code>docs/ROLES-E-INTEGRACOES.md</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="../../lib/modulos.js"></script>
+    <script src="../../lib/kit/ls-base.js"></script>
+    <script src="../../lib/kit/ls-campos.js"></script>
+    <script src="../../lib/kit/ls-cadastro.js"></script>
+    <script>
+      document.getElementById('topo').innerHTML = LS.ui.topo({
+        titulo: 'Adicionar seu módulo no Dashboard ADM',
+        trilha: 'Guias para programadores · Guia 03 · Dashboard ADM',
+        voltar: 'index.html',
+        tutorial: false
+      });
+    </script>
+  </body>
+</html>

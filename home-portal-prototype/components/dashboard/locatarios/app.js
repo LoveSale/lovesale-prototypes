@@ -19,8 +19,6 @@
   const sinc = () => {
     D.normalizar(R.d);
     R.d.email = sessao().email || R.d.email;
-    R.d.i_nome = R.d.nome_completo;
-    R.d.i_cpf = R.d.cpf;
     R.d.i_cidade = R.d.cidade_busca;
     cidadeBuscaAnterior = R.d.cidade_busca;
   };
@@ -44,9 +42,12 @@
   const status = r => UI.statusbox(r.status, D.cor(r.status), r.status === S.FALTA ? r.motivo : '');
   const liberado = r => !!r && [S.APROV, S.COMPLETO, S.LOC, S.VENC].includes(r.status);
   const emAnalise = r => !!r && [S.NOVO, S.VERIF, S.OK, S.AGU].includes(r.status);
-  const analiseBasico = 'A ADM está verificando seu cadastro. Após a aprovação e a indicação do corretor, você poderá completar seu perfil.';
+  const analiseBasico = 'A ADM está verificando seu cadastro. Após a aprovação, a equipe indica seu corretor e confere sua garantia.';
   const analisePerfil = 'A ADM está conferindo seu perfil e sua garantia. Após a aprovação, você poderá escolher um imóvel para locação.';
-  const fase = r => r && (liberado(r) || r.fase === 'perfil') ? 'perfil' : 'basico';
+  // Padrão de 17/12/2026: o cadastro é preenchido inteiro (seis etapas) antes do envio.
+  // Só registros antigos, enviados com o básico, ainda esperam a aprovação para abrir as etapas 4 a 6.
+  const soBasico = r => !!r && !r.completo && !liberado(r) && r.fase !== 'perfil';
+  const fase = r => soBasico(r) ? 'basico' : 'perfil';
   const editavel = r => !r || r.status === S.APROV || r.status === S.FALTA;
   const emCorrecao = r => r?.status === S.FALTA;
   const completa = i => V.completa(i, R.d, cpf => API.usado(cpf, meu()?.id));
@@ -76,7 +77,7 @@
       sinc();
       salvar();
     }
-    const etapas = (r.fase === 'perfil' ? [2, 3, 4, 5] : [0, 1, 2]).map(i => ({ i, titulo: D.etapas[i].titulo, ok: completa(i) }));
+    const etapas = (r.fase === 'perfil' ? [2, 3, 4, 5] : r.completo ? [0, 1, 2, 3, 4, 5] : [0, 1, 2]).map(i => ({ i, titulo: D.etapas[i].titulo, ok: completa(i) }));
     return { codigo: r.id, status: r.status, motivo: r.motivo, d: R.d, original: r.d, total: N, salvas: R.salvas, etapas };
   };
   const topo = (titulo, rota) => {
@@ -109,16 +110,16 @@
   };
   const resumo = (d, editar, r) => D.etapas.slice(0, fase(r) === 'perfil' ? N : 3).map((e, i) => UI.resumoBloco({ i, total: N, titulo: e.titulo, d,
     campos: V.campos(i).filter(f => C.visivel(f, d) && f.resumo !== false), ok: V.completa(i, d),
-    editar: editar && i >= 3 })).join('');
+    editar: editar && (!r || i >= 3) })).join('');
   function espera(r) {
     let acoesHTML = '', aviso = 'Nossa equipe vai conferir o cadastro. Você será avisado sobre o resultado.';
     const textos = {
-      [S.NOVO]: ['CADASTRO ENVIADO COM SUCESSO', 'Obrigado pelo seu cadastro!', 'recebemos seu cadastro básico.'],
+      [S.NOVO]: ['CADASTRO ENVIADO COM SUCESSO', 'Obrigado pelo seu cadastro!', r.completo ? 'recebemos seu cadastro completo.' : 'recebemos seu cadastro básico.'],
       [S.VERIF]: ['CADASTRO EM VERIFICAÇÃO', 'Cadastro em análise', 'a equipe está conferindo suas informações.'],
       [S.OK]: ['VERIFICAÇÕES CONCLUÍDAS', 'Cadastro verificado', 'aguarde a decisão da equipe.'],
-      [S.AGU]: ['CADASTRO BÁSICO APROVADO', 'Seu cadastro foi aprovado!', 'a equipe vai indicar seu corretor.'],
+      [S.AGU]: [r.completo ? 'CADASTRO APROVADO NA VERIFICAÇÃO' : 'CADASTRO BÁSICO APROVADO', 'Seu cadastro foi aprovado!', 'a equipe vai indicar seu corretor.'],
       [S.APROV]: ['CADASTRO BÁSICO APROVADO', 'Continue seu cadastro!', 'agora complete as três etapas do perfil.'],
-      [S.COMPLETO]: ['PERFIL COMPLETO', 'Recebemos seu perfil!', 'aguarde a conferência da garantia escolhida.'],
+      [S.COMPLETO]: ['PERFIL COMPLETO', r.completo ? 'Seu corretor foi indicado!' : 'Recebemos seu perfil!', 'aguarde a conferência da garantia escolhida.'],
       [S.REC]: ['CADASTRO NÃO APROVADO', 'Acompanhe seu cadastro', 'seu cadastro não foi aprovado nesta etapa.'],
       [S.LOC]: ['CADASTRO APROVADO PARA LOCAÇÃO', 'PARABÉNS!', 'seu cadastro foi aprovado para seleção de imóvel.'],
       [S.VENC]: ['VALIDADE ENCERRADA', 'Cadastro vencido', 'a validade da aprovação terminou.']
@@ -157,7 +158,7 @@
         return pagina('Entrar', UI.entrar({ erro: erroLogin }));
       return pagina('Locatários', UI.boasVindas({ tag: ent.tag, titulo: ent.ref ? ent.titulo : 'Faça seu pedido de imóvel', texto:
         (ent.ref ? 'Obrigado por aceitar o convite! ' : '') + 'Faça seu pedido de imóvel de locação.' + ent.selo,
-        passos: [['Crie sua conta', 'e faça o cadastro básico'], ['Aguarde a análise', 'e conheça seu corretor'], ['Complete o perfil',
+        passos: [['Crie sua conta', 'e preencha o cadastro completo'], ['Aguarde a análise', 'e conheça seu corretor'], ['Tenha a garantia conferida',
           'para selecionar um imóvel']],
         entrar: 'Se você já tem cadastro,' }));
     }
@@ -168,6 +169,8 @@
         '<div class="card form"><p>Seu rascunho foi preservado.</p>' +
         '<button class="btn azul" data-act="loc-rascunho" data-v="continuar">Continuar cadastro</button>' +
         ' <button class="btn contorno" data-act="sair">Sair da conta</button></div>'));
+    if (r && rota === 'ver-cadastro')
+      return pagina('Meu cadastro', main(status(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d, false, r) })), 'area');
     if (r && rota === 'mensagens') {
       const itens = mensagens(r);
       if (itens.some(m => !m.lida)) API.marcarLidas(m => m.para === 'Locatário' && m.reg === r.id);
@@ -178,12 +181,14 @@
     if (r && rota === 'meus-dados' && liberado(r))
       return pagina('Meus dados', main(status(r) + '<div class="card form">' + resumo(r.d, false, r) + '</div>'), rota);
     if ((rota === 'area' && liberado(r)) || ((!rota || rota === 'area') && emAnalise(r))) {
+      if (r.completo && r.corretor && liberado(r) && !st.ler('bem-vindo-' + r.id, false)) setTimeout(() => boasVindas(r));
       let aviso = '';
       if (r.status === S.AGU) {
         aviso = UI.cadastroEmAnalise({
           codigo: r.id,
           titulo: 'Aguardando indicação do corretor',
-          texto: 'Seu cadastro básico foi aprovado. Assim que a ADM indicar seu corretor, você poderá completar o perfil.'
+          texto: r.completo ? 'Seu cadastro foi aprovado na verificação. Assim que a ADM indicar seu corretor, a equipe confere sua garantia.'
+            : 'Seu cadastro básico foi aprovado. Assim que a ADM indicar seu corretor, você poderá completar o perfil.'
         });
       } else if (emAnalise(r) || r.status === S.COMPLETO) {
         aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: r.status === S.COMPLETO ? analisePerfil : analiseBasico });
@@ -204,8 +209,8 @@
     }
     if (r && (!editavel(r) || rota === 'acompanhar'))
       return pagina('Acompanhar cadastro', espera(r), 'acompanhar');
-    if (rota === 'resumo' && r && fase(r) === 'perfil' && D.etapas.every((_, j) => completa(j)))
-      return pagina('Resumo do cadastro', main(progresso(5, r) + status(r) +
+    if (rota === 'resumo' && (!r || r.status === S.APROV) && D.etapas.every((_, j) => completa(j)))
+      return pagina('Resumo do cadastro', main(progresso(5, r) + (r ? status(r) : '') +
         '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2><p>Confira todas as respostas antes de enviar.</p></div></div>' +
         resumo(R.d, true, r) + '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="loc-enviar-perfil">ENVIAR CADASTRO</button></div>' +
           UI.guiaResumo() + '</div>'));
@@ -245,7 +250,9 @@
     R = novo();
     A.estadoRascunho(email, S.CONV);
     const p = new URLSearchParams(location.search), corretor = API.corretores.find(c => c.id === p.get('corretor'));
-    R.d.origem_cadastro = corretor ? 'Corretor' : 'Redes sociais';
+    // Link ?corretor=: "Indicado pelo corretor" com o nome dele na lista suspensa do básico unificado (18/12/2026).
+    R.d.origem_cadastro = corretor ? LS.cadastroBasico.INDICADO_CORRETOR : '';
+    if (corretor) R.d.corretor_indicacao = corretor.nome || '';
     R.d.origem_link = R.d.origem_cadastro;
     R.d.corretor_indicador_id = corretor?.id || '';
     // ?ref=CRT-0000 / LID-0000 / ADM (ROLES-E-INTEGRACOES §3): origem = Convite + indicador_codigo travado.
@@ -301,8 +308,11 @@
       return boasVindas(r);
     irEtapa(3);
   });
-  LS.acao('loc-termo', el => { const t = window.LocatariosTermos[el.dataset.v]; if (t)
-    LS.modal({ titulo: t[0] + ' · demonstração', corpo: t[1].map(p => '<p>' + esc(p) + '</p>').join('') }); });
+  LS.acao('loc-termo', el => {
+    if (LS.termos.abrir('locatarios', el.dataset.v)) return;
+    const t = window.LocatariosTermos[el.dataset.v];
+    if (t) LS.modal({ titulo: t[0], corpo: t[1].map(p => '<p>' + esc(p) + '</p>').join('') });
+  });
   LS.acao('avancar', async () => {
     sinc();
     const r = meu();
@@ -340,13 +350,24 @@
       salvar();
       LS.ir('resumo');
     }
+    else if (R.etapa === 0 && !r)
+      // Fim do Cadastro Básico: mensagem padrão + coração do fundador (uma vez), depois a etapa seguinte.
+      LS.cadastroBasico.boasVindas({ R, salvar, papel: 'locatário', depois: () => irEtapa(1) });
     else
       irEtapa(R.etapa + 1);
   });
   LS.acao('loc-enviar-perfil', () => {
     const r = meu();
-    if (!r)
+    // Primeiro envio: as seis etapas de uma vez (padrão de 17/12/2026).
+    if (!r) {
+      const ret = A.enviar(R.d);
+      if (!tratar(ret))
+        return;
+      st.gravar('sessao', { email: sessao().email, reg: ret.id });
+      const registro = meu();
+      UI.abrirAreaCadastro({ nome: registro.d.nome_completo, codigo: registro.id, avisoTexto: analiseBasico });
       return;
+    }
     if (!tratar(A.concluirPerfil(r.id, R.d)))
       return;
     UI.abrirAreaCadastro({ nome: r.d.nome_completo, codigo: r.id, avisoTexto: analisePerfil });
@@ -369,6 +390,9 @@
   const boasVindas = r => {
     const c = window.LocatariosMensagens.find(m => m.id === 'LS-0225'), e = window.LocatariosMensagens.find(m => m.id === 'LS-0226');
     st.gravar('bem-vindo-' + r.id, true);
+    // Cadastro completo: só o coração; a escolha completar agora ou depois vale para os registros antigos do básico.
+    if (r.completo)
+      return UI.coracao({ titulo: c.titulo, texto: c.texto, codigo: c.id, depois: () => LS.render() });
     UI.coracao({ titulo: c.titulo, texto: c.texto, codigo: c.id, depois: () => UI.escolha({ opcoes: e.texto.split('\n'), codigo: e.id,
         fn: i => i === 0 ? irEtapa(3) : LS.ir('area') }) });
   };

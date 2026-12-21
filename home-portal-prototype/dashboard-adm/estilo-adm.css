@@ -497,17 +497,15 @@
 }
 .dbq .adm-pendencias {
   gap: 5px;
-  padding: 3px 9px 3px 7px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-pilula);
   background: var(--ls-branco);
   color: var(--ls-azul-escuro);
   font-size: var(--ls-fonte-compacta);
-  font-weight: var(--ls-peso-titulo);
-  line-height: 1.25;
-  box-shadow: 0 4px 10px color-mix(in srgb, var(--ls-azul-escuro) 14%, transparent);
-}
-.dbq .adm-pendencias svg {
-  fill: var(--ls-amarelo);
-  stroke: var(--ls-amarelo-texto);
+  font-weight: var(--ls-peso-extra);
+  line-height: 1.2;
+  box-shadow: var(--ls-sombra-p);
 }
 .dbq-info {
   flex: 0 0 22px;
@@ -682,6 +680,14 @@
 }
 .g-convidar {
   height: 42px;
+}
+/* Busca em linha própria, entre o título e as abas (ADM.grade com buscaAbaixo). */
+.g-busca-linha {
+  display: flex;
+  margin: 0;
+}
+.g-busca-linha .g-busca {
+  width: min(100%, 520px);
 }
 /* Página interna da ADM (grade, ficha e mensagens): ocupa a largura toda sobre o fundo padrão. */
 .adm-pagina {
@@ -1688,20 +1694,24 @@
   td {
   padding-inline: 6px;
 }
+/* Advogados (16/12/2026): 1 ID · 2 Nome · 3 Indicado por · 4 Etapa do fluxo · 5 OAB · 6 Status · 7 Ações */
 .adv-conteudo .gadv th:nth-child(1) {
-  width: 13%;
+  width: 12%;
 }
 .adv-conteudo .gadv th:nth-child(2) {
-  width: 32%;
+  width: 22%;
 }
 .adv-conteudo .gadv th:nth-child(3) {
-  width: 20%;
+  width: 13%;
 }
 .adv-conteudo .gadv th:nth-child(4) {
   width: 18%;
 }
 .adv-conteudo .gadv th:nth-child(5) {
-  width: 16%;
+  width: 15%;
+}
+.adv-conteudo .gadv th:nth-child(6) {
+  width: 20%;
 }
 /* Visão do corretor (locatários): Código+Nome na primeira coluna, com a mesma proporção das demais. */
 .loc-corretor-grade .gadv th:nth-child(1) {
@@ -2122,15 +2132,17 @@
 .adm-pendencias {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-pilula);
+  background: var(--ls-branco);
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-extra);
+  line-height: 1.2;
+  box-shadow: var(--ls-sombra-p);
   white-space: nowrap;
-}
-.adm-pendencias svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
 }
 
 .adm-fila-pendencias {
@@ -2206,4 +2218,40 @@
   transform: scale(.52);
   transform-origin: top left;
   height: 400px;
+}
+/* Advogados · contrato de parceria na ficha (até 10 linhas), no lugar de Liberar. */
+.adv-contrato {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.adv-contrato textarea {
+  width: 100%;
+  resize: vertical;
+  font-family: var(--ls-fonte);
+}
+.adv-contrato .btn {
+  align-self: flex-start;
+}
+.adv-contrato-sit {
+  margin: 0;
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-pequena);
+}
+.adv-contrato-texto {
+  white-space: pre-wrap;
+  background: var(--ls-azul-claro);
+  border-radius: var(--ls-raio);
+  padding: 12px 14px;
+}
+/* Advogados · coluna OAB: a situação (ex.: NÃO ENCONTRADO) fica alinhada à esquerda, sem o recuo do botão-link. */
+.adv-conteudo .gadv td small .link {
+  padding: 0;
+  text-align: left;
+  line-height: inherit;
+}
+/* Ficha: ao ir para uma etapa ou para os documentos, o título não fica embaixo do quadro fixo de progresso (17/12/2026). */
+.fc-etapa,
+.fc-etapa .fc-sec {
+  scroll-margin-top: 200px;
 }

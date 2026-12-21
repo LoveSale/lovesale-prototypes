@@ -2,7 +2,7 @@
    Mensagens, Termos, Contratos e as telas da ADM do Suporte ganham o menu lateral do Dashboard ADM (o mesmo HTML de
    LS.moldura.adm, de dashboard-adm/moldura.js) e o "Mais..." nos grids. Nada nas regras, campos ou fluxos dos módulos muda:
    - a página do módulo continua desenhando o próprio #app; a moldura só o envolve e acrescenta o menu à esquerda;
-   - os cliques no menu abrem dashboard-adm/index.html#/setor/<chave> ou a página de outro módulo (grupo Módulos ADM);
+   - os cliques no menu abrem dashboard-adm/index.html#/setor/<chave> ou a página de outro módulo (Mensagens, Termos e Contratos em Tecnologia);
    - "Mais...": quando os botões de ação de uma linha (.g-acoes) não cabem, os excedentes vão para um balão preso
      ao botão amarelo "Mais...", com os mesmos botões (mesmas ações), como no grid único do Design Kit.
    Ordem dos scripts na página: os do módulo, components/modulos-adm/moldura-shim.js, dashboard-adm/moldura.js,
@@ -18,7 +18,7 @@
   const app = document.getElementById('app');
   if (!app) return;
 
-  if (!LS.moldura.catalogo.some(c => c.chave === PM.grupo.chave)) LS.moldura.catalogo.unshift(PM.grupo);
+  PM.instalar(LS.moldura.catalogo);
   const chaveAtual = corpo.dataset.molduraSetor || '';
   const soAdm = corpo.hasAttribute('data-moldura-so-adm');
   const achar = chave => {
@@ -26,11 +26,37 @@
     return { grupo, setor: grupo?.setores.find(s => s.chave === chave) };
   };
 
+  // Suporte: de onde o grid da ADM foi aberto (sessionStorage, vale depois de recarregar):
+  // 'setor' = quadro de um setor da ADM ou link direto · 'hub' = visão geral do Suporte · 'grupo' = grupo Suporte do menu (?o=menu)
+  const GRIDS_SUP_CHAVES = ['lider', 'ti', 'sugestoes', 'ouvidoria', 'atrasados'];
+  const partesHash = h => h.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+  const chaveOrigem = g => 'previa_suporte_origem_' + g;
+  const lerOrigem = g => { try { return sessionStorage.getItem(chaveOrigem(g)) || 'setor'; } catch (e) { return 'setor'; } };
+  const gravarOrigem = (g, v) => { try { sessionStorage.setItem(chaveOrigem(g), v); } catch (e) { /* sem armazenamento */ } };
+  if (soAdm) {
+    // entrada vinda de fora do Suporte (Dashboard ADM, link direto): origem = setor, ou grupo Suporte com ?o=menu;
+    // recarregar mantém a origem gravada
+    const nav = performance.getEntriesByType?.('navigation')?.[0];
+    const p = partesHash(location.hash);
+    if (p[0] === 'adm' && GRIDS_SUP_CHAVES.includes(p[1]) && !p[2] && nav?.type !== 'reload' && nav?.type !== 'back_forward') {
+      gravarOrigem(p[1], /[?&]o=menu\b/.test(location.hash) ? 'grupo' : 'setor');
+    }
+  }
+
   // ---------- menu lateral (HTML do Roberto) ----------
-  // Suporte: o item marcado acompanha o grid aberto (mesmos setores dos quadros do Suporte no Dashboard ADM).
-  const SETOR_DO_SUPORTE = [[/^#\/adm\/(ti|atrasados|t8)(\/|$)/, 'suporte-tecnico-help-desk'], [/^#\/adm\/(lider|t6|t7)(\/|$)/, 'vendas-imoveis'],
-    [/^#\/adm\/(sugestoes|ouvidoria|resp)(\/|$)/, 'diretoria-presidencia']];
-  const chaveDaTela = () => (soAdm && (SETOR_DO_SUPORTE.find(([re]) => re.test(location.hash)) || [])[1]) || chaveAtual;
+  // Suporte: o item marcado acompanha o grid aberto. Aberto por um quadro de setor da ADM (Tecnologia › Help desk, Vendas
+  // imóveis, Diretoria), marca esse setor; aberto pelo grupo Suporte do menu ou pela visão geral, marca o item do grupo Suporte.
+  const SETOR_DO_SUPORTE = [[/^#\/adm\/(ti|t8)(\/|$|\?)/, 'suporte-tecnico-help-desk', 'suporte-ti'], [/^#\/adm\/atrasados(\/|$|\?)/, 'suporte-tecnico-help-desk', 'suporte-atrasados'],
+    [/^#\/adm\/(lider|t6|t7)(\/|$|\?)/, 'vendas-imoveis', 'suporte-lider'], [/^#\/adm\/sugestoes(\/|$|\?)/, 'diretoria-presidencia', 'suporte-sugestoes'],
+    [/^#\/adm\/(ouvidoria|resp)(\/|$|\?)/, 'diretoria-presidencia', 'suporte-denuncias']];
+  const GRID_DA_ROTA = { ti: 'ti', t8: 'ti', atrasados: 'atrasados', lider: 'lider', t6: 'lider', t7: 'lider', sugestoes: 'sugestoes', ouvidoria: 'ouvidoria', resp: 'ouvidoria' };
+  function chaveDaTela() {
+    if (!soAdm) return chaveAtual;
+    const achado = SETOR_DO_SUPORTE.find(([re]) => re.test(location.hash));
+    if (!achado) return chaveAtual;
+    const g = GRID_DA_ROTA[partesHash(location.hash)[1]];
+    return g && lerOrigem(g) === 'setor' ? achado[1] : achado[2];
+  }
   function montarLateral() {
     const { grupo, setor } = achar(chaveDaTela());
     const molde = document.createElement('template');
@@ -65,7 +91,7 @@
   aplicar();
   window.addEventListener('hashchange', aplicar);
 
-  // Cliques do menu: setores vão para o Dashboard ADM; itens do grupo Módulos ADM, para a página do módulo.
+  // Cliques do menu: setores vão para o Dashboard ADM; itens dos módulos, para a página do módulo; "Encerrar a sessão (PIN)", para #/sair.
   casca.addEventListener('click', ev => {
     if (!ev.target.closest('.db-lateral')) return;
     const el = ev.target.closest('[data-act="adm-setor"]');
@@ -86,7 +112,10 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SETA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
   const RAIZ = { txt: 'Administração Interna', href: LS.raiz + 'dashboard-adm/index.html#/' };
-  const MODULOS = { txt: PM.grupo.nome, href: LS.raiz + 'dashboard-adm/index.html#/setor/' + PM.grupo.chave };
+  const itemGrupo = g => ({ txt: g?.nome || 'Tecnologia', href: LS.raiz + 'dashboard-adm/index.html#/setor/' + (g?.chave || PM.TECNOLOGIA) });
+  // grupo do menu onde o módulo desta página está (Tecnologia para Mensagens, Termos e Contratos)
+  const MODULOS = itemGrupo(achar(chaveAtual).grupo);
+  const SUPORTE = itemGrupo(PM.grupoSuporte);
   const dataAttrs = el => [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name + '="' + esc(a.value) + '"').join(' ');
   const alvo = t => (t.href ? 'data-pv-href="' + esc(t.href) + '"' : t.attrs || '');
   function trilhaHTML(itens, voltar) {
@@ -105,7 +134,7 @@
     '<div class="db-cab-col"><div class="db-cab-dir"><div class="db-gestor"><b>' + esc(nome) + '</b><small>' + esc(sub) + '</small></div></div></div></div>';
 
   // Mensagens, Termos e Contratos: a trilha do módulo (.adm-trilha: "Área de trabalho da ADM › Módulo › Tela") vira a oficial.
-  // Voltar: tela inicial do módulo → Módulos ADM (de onde se entra); telas internas → a tela anterior da trilha do módulo.
+  // Voltar: tela inicial do módulo → grupo do menu (Tecnologia); telas internas → a tela anterior da trilha do módulo.
   const INICIO = { 'mensagens-adm': 'data-act="nav-grid"', 'controle-de-termos': 'data-act="nav-grid"', 'contratos-assinatura-digital': 'data-act="nav-inicio"' };
   function cabModulo(topo) {
     const mod = PM.porChave[chaveAtual];
@@ -118,8 +147,8 @@
     resto.forEach(e => itens.push(e.tagName === 'B' || !e.dataset.act ? { txt: e.textContent.trim() } : { txt: e.textContent.trim(), attrs: dataAttrs(e) }));
     const clicaveis = resto.filter(e => e.tagName !== 'B' && e.dataset.act);
     const atual = itens.at(-1).txt;
-    // Contratos tem a "Tela principal" antes dos grids; nos outros dois o grid é a tela inicial
-    const inicio = !nav || (!clicaveis.length && (chaveAtual !== 'contratos-assinatura-digital' || /tela principal/i.test(atual)));
+    // Contratos (PDF v3): a tela inicial é "Todos os contratos" (antes, "Tela principal"); nos outros dois, o grid
+    const inicio = !nav || (!clicaveis.length && (chaveAtual !== 'contratos-assinatura-digital' || /^(tela principal|todos os contratos)$/i.test(atual)));
     const voltar = clicaveis.length ? { attrs: dataAttrs(clicaveis.at(-1)) } : inicio ? MODULOS : modItem;
     const nome = topo.querySelector('.adm-usu b')?.textContent.trim() || 'Armando';
     const sub = topo.querySelector('.adm-usu small')?.textContent.trim() || 'ADM';
@@ -138,26 +167,21 @@
   };
   const GRID_DO_DETALHE = { t6: 'lider', t7: 'lider', t8: 'ti' };
   const HUB = { txt: 'Suporte · visão geral', href: '#/adm' };
-  const partesHash = h => h.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
-  const chaveOrigem = g => 'previa_suporte_origem_' + g;
-  const lerOrigem = g => { try { return sessionStorage.getItem(chaveOrigem(g)) || 'setor'; } catch (e) { return 'setor'; } };
-  const gravarOrigem = (g, v) => { try { sessionStorage.setItem(chaveOrigem(g), v); } catch (e) { /* sem armazenamento */ } };
   if (soAdm) {
-    // entrada vinda de fora do Suporte (Dashboard ADM, link direto): origem = setor; recarregar mantém a origem gravada
-    const nav = performance.getEntriesByType?.('navigation')?.[0];
-    const p = partesHash(location.hash);
-    if (p[0] === 'adm' && GRIDS_SUP[p[1]] && nav?.type !== 'reload' && nav?.type !== 'back_forward') gravarOrigem(p[1], 'setor');
     window.addEventListener('hashchange', ev => {
       const de = partesHash(new URL(ev.oldURL).hash);
       const para = partesHash(location.hash);
       if (para[0] !== 'adm' || !GRIDS_SUP[para[1]] || para[2]) return;
-      if (de[0] === 'adm' && (!de[1] || de[1] === 'avisos')) gravarOrigem(para[1], 'hub');
+      if (/[?&]o=menu\b/.test(location.hash)) gravarOrigem(para[1], 'grupo');
+      else if (de[0] === 'adm' && (!de[1] || de[1] === 'avisos')) gravarOrigem(para[1], 'hub');
       else if (de[0] !== 'adm') gravarOrigem(para[1], 'setor');
     });
   }
   function itensSetor(gridKey) {
     const g = GRIDS_SUP[gridKey];
-    if (lerOrigem(gridKey) === 'hub') return { base: [RAIZ, MODULOS, HUB], volta: HUB };
+    const origem = lerOrigem(gridKey);
+    if (origem === 'hub') return { base: [RAIZ, SUPORTE, HUB], volta: HUB };
+    if (origem === 'grupo') return { base: [RAIZ, SUPORTE], volta: SUPORTE };
     const { grupo, setor } = achar(g.setor);
     const setorItem = { txt: setor?.nome || g.setor, href: LS.raiz + 'dashboard-adm/index.html#/setor/' + g.setor };
     return { base: [RAIZ, { txt: grupo?.nome || '', href: LS.raiz + 'dashboard-adm/index.html#/setor/' + (grupo?.chave || '') }, setorItem], volta: setorItem };
@@ -168,7 +192,7 @@
     const tit = (app.querySelector('.cab h1')?.textContent || 'Suporte').trim();
     const cartaoVolta = app.querySelector('main.pagina [data-voltar]');
     let itens, voltar;
-    if (!sub) { itens = [RAIZ, MODULOS, { txt: HUB.txt }]; voltar = MODULOS; }
+    if (!sub) { itens = [RAIZ, SUPORTE, { txt: HUB.txt }]; voltar = SUPORTE; }
     else if (GRIDS_SUP[sub] && !p[2]) { const s = itensSetor(sub); itens = [...s.base, { txt: GRIDS_SUP[sub].nome }]; voltar = s.volta; }
     else if (GRID_DO_DETALHE[sub] || sub === 'resp') {
       const doCartao = /^#\/adm\/([a-z]+)$/.exec(cartaoVolta?.getAttribute('href') || '');
@@ -178,7 +202,7 @@
       itens = [...s.base, gridItem, { txt: tit }];
       // t7 volta para a t6 do mesmo pedido (fluxo do módulo); os demais, para o grid
       voltar = cartaoVolta && !doCartao ? { txt: '', href: cartaoVolta.getAttribute('href') } : gridItem;
-    } else { itens = [RAIZ, MODULOS, HUB, { txt: tit }]; voltar = HUB; }
+    } else { itens = [RAIZ, SUPORTE, HUB, { txt: tit }]; voltar = HUB; }
     // o "‹ VOLTAR" do cartão vai para o mesmo lugar que a seta da trilha (hub e grids)
     if (cartaoVolta && voltar.href && (!sub || (GRIDS_SUP[sub] && !p[2]))) cartaoVolta.setAttribute('href', voltar.href);
     const cab = document.createElement('header');
@@ -194,7 +218,7 @@
       return;
     }
     app.querySelectorAll('.adm-topo:not(.previa-cab)').forEach(cabModulo);
-    // tela de entrada (PIN): mesma trilha, com o módulo como tela atual; o voltar leva a Módulos ADM
+    // tela de entrada (PIN): mesma trilha, com o módulo como tela atual; o voltar leva ao grupo do módulo (Tecnologia)
     app.querySelectorAll('.ent-topo:not(.previa-cab)').forEach(topo => {
       topo.classList.add('previa-cab');
       topo.insertAdjacentHTML('beforeend', cabHTML([RAIZ, MODULOS, { txt: PM.porChave[chaveAtual]?.nome || '' }], MODULOS, 'Armando', 'ADM · acesso restrito (senha master)'));

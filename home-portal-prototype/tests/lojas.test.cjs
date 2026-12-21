@@ -371,11 +371,9 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
   cards[0].click();
   assert.equal(adm.location.hash, '#/setor/clientes-e-negocios', 'não passa pela tela de tipos: sai direto para o módulo');
 
-  const area = new JSDOM(fs.readFileSync(path.join(raiz, 'app/area-trabalho/index.html'), 'utf8'), { url: 'http://localhost/app/area-trabalho/index.html' });
-  assert.equal(area.window.document.querySelector('.area-secao').getAttribute('aria-labelledby'), 'area-captacao', 'captação é a primeira seção');
-  const card = area.window.document.querySelector('[aria-labelledby="area-captacao"] .area-card');
-  assert.equal(card.href, 'http://localhost/app/dashboard/lojas/index.html', 'abre na visão do corretor');
-  assert.match(card.textContent, /Minhas captações/);
+  // Área de trabalho única (19/12/2026): Minhas captações vive na área da role (corretores e líderes), coberta em contas-cadastro.test.cjs.
+  const kit = fs.readFileSync(path.join(raiz, 'lib/kit/ls-cadastro.js'), 'utf8');
+  assert.ok(kit.includes("app/dashboard/lojas/index.html") && kit.includes('Minhas captações'), 'a área da role abre as captações do corretor');
 
   const { abrir, api, w } = modulo(t);
   const voltar = rota => {

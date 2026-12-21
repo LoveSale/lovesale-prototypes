@@ -1,0 +1,203 @@
+/* Love Sale · Design Kit · cartão padrão dos Termos de Aceite.
+   Visual alinhado ao cartão de mensagem padrão (.lsm-carta): título azul em caixa alta, barra vermelha curta,
+   corpo com leitura leve e espaçada, Att: Equipe Love Sale acima da logo, logo centralizada, protocolo opcional
+   abaixo da logo e rodapé CONTROLE DE TERMOS + COD · V. Cores só por tokens de styles/kit/tokens.css. */
+#modal.ls-termo-modal {
+  align-items: flex-start;
+  padding: 24px;
+  box-sizing: border-box;
+}
+#modal.ls-termo-modal .v4-card {
+  position: relative;
+  z-index: 1;
+  width: min(816px, 100%);
+  max-width: 816px;
+  margin-top: var(--ls-termo-topo, var(--ls-topo-altura));
+  max-height: min(80vh, calc(100vh - var(--ls-termo-topo, var(--ls-topo-altura)) - 48px));
+  overflow-y: auto;
+  background: var(--ls-branco);
+  border: 1px solid var(--ls-borda);
+  border-top: 6px solid var(--ls-vermelho);
+  border-radius: var(--ls-raio-g);
+  box-shadow: var(--ls-sombra-modal);
+  padding: 0;
+  color: var(--ls-texto-forte);
+  font-size: var(--ls-fonte-corpo);
+}
+#modal.ls-termo-modal .v4-card .v4-tit {
+  padding: 24px 68px 0 36px;
+  font-size: var(--ls-fonte-titulo-p);
+  line-height: 1.28;
+}
+#modal.ls-termo-modal .v4-card .v4-sep {
+  width: 52px;
+  height: 4px;
+  margin: 10px 36px 18px;
+}
+#modal.ls-termo-modal .v4-card .v4-corpo {
+  padding: 0 36px;
+  font-size: var(--ls-fonte-media);
+  line-height: 1.6;
+}
+#modal.ls-termo-modal .v4-card .v4-corpo p {
+  margin: 0 0 11px;
+}
+#modal.ls-termo-modal .v4-card .v4-corpo p:last-child {
+  margin-bottom: 0;
+}
+#modal.ls-termo-modal .v4-card .v4-att {
+  margin: 18px 36px 0;
+  font-size: var(--ls-fonte-media);
+}
+#modal.ls-termo-modal .v4-card .v4-logo {
+  margin: 14px 36px 16px;
+}
+#modal.ls-termo-modal .v4-card .v4-protocolo {
+  margin: -4px 36px 16px;
+}
+#modal.ls-termo-modal .v4-card .v4-pe {
+  margin-top: 0;
+  padding: 12px 36px 14px;
+  font-size: var(--ls-fonte-legenda);
+}
+.v4-card .v4-x {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--ls-raio-circulo);
+  border: 0;
+  background: var(--ls-fundo);
+  color: var(--ls-texto-forte);
+  font-size: var(--ls-fonte-media);
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 2;
+}
+.v4-card .v4-x:hover {
+  background: var(--ls-borda);
+}
+.v4-card .v4-x:focus-visible {
+  outline: 2px solid var(--ls-azul);
+  outline-offset: 2px;
+}
+.ls-termo-moldura {
+  display: flex;
+  justify-content: center;
+}
+.ls-termo-moldura .v4-card,
+.v4-card {
+  width: 100%;
+  max-width: 816px;
+  box-sizing: border-box;
+  background: var(--ls-branco);
+  border-top: 4px solid var(--ls-vermelho);
+  border-radius: var(--ls-raio-nav);
+  box-shadow: var(--ls-sombra-controle);
+  padding: 1.5em 1.5em 0.8em;
+  color: var(--ls-texto-forte);
+  font-size: var(--ls-fonte-corpo);
+  text-align: left;
+}
+.v4-card .v4-tit {
+  margin: 0;
+  font-size: 1.13em;
+  line-height: 1.35;
+  font-weight: var(--ls-peso-extra);
+  color: var(--ls-azul);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+.v4-card .v4-sep {
+  display: block;
+  width: 3.4em;
+  height: 3px;
+  border-radius: var(--ls-raio-micro);
+  background: var(--ls-vermelho);
+  margin: 0.7em 0 1.1em;
+}
+.v4-card .v4-corpo {
+  font-size: var(--ls-fonte-media);
+  font-weight: var(--ls-peso-normal);
+  color: var(--ls-texto-forte);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.v4-card .v4-corpo p {
+  margin: 0 0 14px;
+}
+.v4-card .v4-corpo p:last-child {
+  margin-bottom: 0;
+}
+.v4-card .v4-corpo .v4-vazio {
+  height: 10px;
+  margin: 0;
+}
+.v4-card .v4-corpo strong,
+.v4-card .v4-corpo b {
+  font-weight: var(--ls-peso-titulo);
+  color: var(--ls-azul-escuro);
+}
+.v4-card .v4-att {
+  margin: 1.4em 0 1em;
+  font-size: var(--ls-fonte-media);
+  font-weight: var(--ls-peso-forte);
+  color: var(--ls-texto-forte);
+  text-align: left;
+}
+.v4-card .v4-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15em;
+}
+.v4-card .v4-logo img {
+  width: 11.5em;
+  max-width: 70%;
+  height: auto;
+}
+.v4-card .v4-logo span {
+  font-size: 0.62em;
+  font-weight: var(--ls-peso-titulo);
+  letter-spacing: 0.14em;
+  color: var(--ls-azul);
+  text-transform: uppercase;
+  text-align: center;
+}
+.v4-card .v4-logo span::before,
+.v4-card .v4-logo span::after {
+  content: "—";
+  color: var(--ls-amarelo);
+  margin: 0 0.45em;
+}
+.v4-card .v4-protocolo {
+  margin: 0.55em 0 0;
+  font-size: 0.8em;
+  font-weight: var(--ls-peso-extra);
+  color: var(--ls-azul);
+  text-transform: uppercase;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+.v4-card .v4-pe {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.3em 1em;
+  border-top: 1px solid var(--ls-borda);
+  margin-top: 0.9em;
+  padding-top: 0.7em;
+  font-size: 0.64em;
+  font-weight: var(--ls-peso-extra);
+  color: var(--ls-azul);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.v4-card .v4-pe span:last-child {
+  margin-left: auto;
+}

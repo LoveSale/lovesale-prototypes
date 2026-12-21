@@ -11,12 +11,16 @@
     <link rel="stylesheet" href="../prototipo/testes.css" />
     <link rel="stylesheet" href="../prototipo/prototipo.css" />
     <link rel="stylesheet" href="../styles/modulos-adm/dashboard-modulos.css" />
+    <link rel="stylesheet" href="../components/dashboard/compradores/compradores.css" />
     <script src="../lib/modulos.js" defer></script>
     <script src="../lib/kit/ls-base.js" defer></script>
     <script src="../lib/kit/ls-campos.js" defer></script>
     <script src="../lib/kit/ls-enter.js" defer></script>
+    <script src="../lib/termos-cadastros.js" defer></script>
     <script src="../lib/kit/ls-cadastro.js" defer></script>
     <script src="../lib/kit/ls-api.js" defer></script>
+    <script src="../lib/baloes-textos.js" defer></script>
+    <script src="../lib/kit/ls-baloes.js" defer></script>
     <script src="../lib/auth/sha256.js" defer></script>
     <script src="../lib/auth/sessao.js" defer></script>
     <script src="../prototipo/prototipo.js" defer></script>
@@ -26,6 +30,7 @@
     <script src="../lib/validation/advogados.js" defer></script>
     <script src="../lib/api/advogados.js" defer></script>
     <script src="../components/dashboard/correspondentes/dados.js" defer></script>
+    <script src="../components/dashboard/correspondentes/contrato.js" defer></script>
     <script src="../lib/validation/correspondentes.js" defer></script>
     <script src="../lib/api/correspondentes.js" defer></script>
     <script src="../components/dashboard/fotografos/dados.js" defer></script>
@@ -37,6 +42,7 @@
     <script src="../lib/api/fotografos.js" defer></script>
     <script src="../components/dashboard/corretores/dados.js" defer></script>
     <script src="../components/dashboard/corretores/campos.js" defer></script>
+    <script src="../components/dashboard/corretores/municipios.js" defer></script>
     <script src="../lib/validation/corretores.js" defer></script>
     <script src="../lib/api/corretores.js" defer></script>
     <script src="../components/dashboard/lideres/dados.js" defer></script>
@@ -65,11 +71,19 @@
     <script src="componentes-adm.js" defer></script>
     <script src="moldura.js" defer></script>
     <script src="app-adm.js" defer></script>
-    <!-- Módulos ADM (páginas próprias, fora do catálogo de cadastros): grupo no menu e atalhos do Suporte nos setores -->
-    <!-- Fonte dos atalhos do setor Visitas de Imóveis (os mesmos do botão Links do módulo). -->
-    <script src="../app/dashboard/visitas/dados.js" defer></script>
+    <!-- Módulos ADM (páginas próprias, fora do catálogo de cadastros): itens em Tecnologia, grupo Suporte e atalhos do Suporte nos setores -->
     <script src="../components/modulos-adm/modulos-adm.js" defer></script>
     <script src="modulos-adm.js" defer></script>
+    <!-- Todas as Mensagens (job v3): regras, tela do kit e MENSAGENS DE TODOS (Tecnologia) -->
+    <script src="../lib/api/todas-mensagens.js" defer></script>
+    <script src="../lib/kit/ls-todas-mensagens.js" defer></script>
+    <script src="mensagens-todos.js" defer></script>
+    <!-- Compradores (job v11): NOVOS COMPRADORES em Clientes e negócios (fase 1 só na ADM) -->
+    <script src="../components/dashboard/compradores/dados.js" defer></script>
+    <script src="../lib/validation/compradores.js" defer></script>
+    <script src="../lib/api/compradores.js" defer></script>
+    <script src="../components/dashboard/compradores/grade.js" defer></script>
+    <script src="compradores-adm.js" defer></script>
     <!-- Início das visões de cadastro -->
     <script src="modulos/advogados.js" defer></script>
     <script src="modulos/correspondentes.js" defer></script>
@@ -85,6 +99,7 @@
     <script src="../prototipo/sincronia-testes.js" defer></script>
     <script src="../prototipo/sincronia-cadastros.js" defer></script>
     <script src="../prototipo/edicao-testes.js" defer></script>
+    <script src="../prototipo/edicao-baloes.js" defer></script>
     <script src="../prototipo/botao-testes.js" defer></script>
   </head>
   <body data-testes="adm">

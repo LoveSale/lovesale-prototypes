@@ -1,0 +1,136 @@
+/* Contratos Digitáveis · importar contrato (.txt, .docx, .pdf), lacunas do Word e nomes pelo contexto (21/12/2026).
+   Dados fictícios montados no próprio teste (sem documentos reais). Não substitui a conferência no navegador. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const js = (n) => fs.readFileSync(path.join(__dirname, '..', 'app/adm/contratos/js', n), 'utf8');
+const ctx = { module: { exports: {} }, console, DecompressionStream, Response, Blob, TextDecoder, DataView, Uint8Array };
+vm.createContext(ctx);
+vm.runInContext(js('12-variaveis-contexto.js') + ';\n' + js('13-importar-arquivos.js') + ';\nthis.E = { cvDetectarVariaveis, cvLacunas, cvLerPdf, cvDocxBlocos, cvDocxTexto };', ctx);
+const E = ctx.E;
+
+// PDF mínimo sem compressão, com texto (Helvetica) ou só imagem
+function pdf(conteudo, comImagem) {
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 5 0 R >> ${comImagem ? '/XObject << /Im1 6 0 R >>' : ''} >> /Contents 4 0 R >>`];
+  let out = '%PDF-1.4\n'; objs.forEach((o, i) => { out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  out += `4 0 obj\n<< /Length ${conteudo.length} >>\nstream\n${conteudo}\nendstream\nendobj\n`;
+  out += '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n';
+  if (comImagem) out += '6 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\n\xff\nendstream\nendobj\n';
+  const b = Buffer.from(out + 'trailer\n<< /Root 1 0 R >>\n%%EOF', 'latin1');
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+}
+
+test('PDF com texto: extrai as linhas na ordem e mantém os colchetes', async () => {
+  const t = await E.cvLerPdf(pdf('BT /F1 12 Tf 50 700 Td (CPF/MF sob o n\\272 [N\\372mero]) Tj ET\nBT /F1 12 Tf 50 680 Td (Matr\\355cula n\\272 [N\\372mero] do Registro de Im\\363veis) Tj ET'));
+  assert.match(t, /^CPF\/MF sob o nº \[Número\]\nMatrícula nº \[Número\] do Registro de Imóveis$/);
+});
+
+test('PDF só com imagem: avisa que o texto precisa ser extraído', async () => {
+  await assert.rejects(E.cvLerPdf(pdf('q 600 0 0 800 0 0 cm /Im1 Do Q', true)), (e) => e.soImagem === true && /texto precisa ser extraído/.test(e.message));
+});
+
+test('[Número] de CPF e [Número] de matrícula viram variáveis diferentes; quadro e assinatura se ligam', () => {
+  const txt = ['1 Proprietário(s) [Nome Completo], inscrito(a) no CPF/MF sob o nº [Número].',
+    '4 Imóvel Objeto [Descrição do Imóvel: Tipo], Matrícula nº [Número] do Registro de Imóveis de [Comarca].',
+    'PROPRIETÁRIO (1)', 'Nome: [Nome Completo]', 'CPF: [Número] | E-mail: [E-mail]',
+    'PROPRIETÁRIO (2)', 'Nome: [Nome Completo ou N/A]', 'CPF: [Número] | E-mail: [E-mail]'].join('\n');
+  const r = E.cvDetectarVariaveis(txt, { importacao: true }); const nomes = r.variaveis.map((v) => v.nome);
+  assert.ok(nomes.includes('CPF DO PROPRIETÁRIO 1') && nomes.includes('MATRÍCULA DO IMÓVEL') && nomes.includes('CPF DO PROPRIETÁRIO 2'));
+  assert.equal(r.variaveis.find((v) => v.nome === 'CPF DO PROPRIETÁRIO 1').vezes, 2);
+  assert.equal(r.variaveis.find((v) => v.nome === 'NOME COMPLETO DO PROPRIETÁRIO 1').vezes, 2);
+  assert.ok(r.variaveis.find((v) => v.nome === 'MATRÍCULA DO IMÓVEL').contexto.includes('Matrícula nº'));
+});
+
+test('sem a opção de importação o detector da planilha não muda (6% fica como número do texto)', () => {
+  const txt = '6 Comissão de Intermediação [6]% ([seis por cento]) sobre o valor.';
+  const a = E.cvDetectarVariaveis(txt); const b = E.cvDetectarVariaveis(txt, { importacao: true });
+  assert.ok(a.variaveis.some((v) => v.nome === '6'));                               // como era antes (carga da planilha)
+  assert.ok(b.variaveis.some((v) => v.nome === 'COMISSÃO DE INTERMEDIAÇÃO (%)' && v.originais.includes('6')));
+  assert.ok(b.variaveis.some((v) => v.nome === 'COMISSÃO DE INTERMEDIAÇÃO (%) (EXTENSO)'));
+});
+
+test('Word: tabela "Rótulo | vazio" vira lacuna e a célula preenchida fica fixa', () => {
+  const cel = (t) => `<w:tc><w:p><w:r><w:t>${t}</w:t></w:r></w:p></w:tc>`;
+  const xml = `<w:document><w:body><w:p><w:r><w:t>CONTRATADO 1 – PROGRAMADOR</w:t></w:r></w:p><w:tbl><w:tr>${cel('CPF')}${cel('')}</w:tr><w:tr>${cel('Razão social')}${cel('EMPRESA EXEMPLO LTDA')}</w:tr></w:tbl></w:body></w:document>`;
+  assert.equal(E.cvDocxTexto(E.cvDocxBlocos(xml)), 'CONTRATADO 1 – PROGRAMADOR\nCPF: _______________\nRazão social: EMPRESA EXEMPLO LTDA');
+});
+
+test('Word: lacunas ganham nome pelo rótulo, pela tabela e pela parte; assinatura fica como está', () => {
+  const txt = ['CONTRATADO 1 · PROGRAMADOR', 'Nome completo: _______________', 'Nacionalidade: _______________', 'CPF: _______________',
+    '_____, _____, portador do CPF de número _____, residente a _____.', 'doravante denominado simplesmente CONTRATADO 1.',
+    '10.1. O valor total devido ao CONTRATADO 1 é de R$ __________ (_______________).',
+    'São Vicente, ____ de ______ de ______.', '_____________________________________', 'CONTRATADO 1', '_____'].join('\n');
+  const r = E.cvLacunas(txt); const v = Object.fromEntries(r.variaveis.map((x) => [x.nome, x]));
+  assert.equal(v['CPF DO CONTRATADO 1'].vezes, 2);
+  assert.equal(v['NOME COMPLETO DO CONTRATADO 1'].vezes, 3);       // tabela, parágrafo (ordem da tabela) e assinatura
+  assert.ok(v['NACIONALIDADE DO CONTRATADO 1'].conferir);           // sugerida pela ordem: fica a conferir
+  assert.ok(v['VALOR TOTAL DO CONTRATADO 1'] && v['VALOR TOTAL DO CONTRATADO 1 POR EXTENSO']);
+  assert.ok(v['DIA DA ASSINATURA'] && v['MÊS DA ASSINATURA'] && v['ANO DA ASSINATURA']);
+  assert.match(r.texto, /^_{37}$/m);                                 // linha de assinatura preservada
+  assert.ok(!/_{3,}/.test(r.texto.replace(/^_{37}$/m, '')));        // nenhuma outra lacuna sobrou
+});
+
+// PDF 1.5+: catálogo, páginas e fonte dentro de /Type /ObjStm (Flate) e xref em stream
+function pdf15(conteudo) {
+  const zlib = require('node:zlib');
+  const dicts = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>', null,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let cab = '', corpo = ''; [1, 2, 3, 5].forEach((n) => { cab += `${n} ${corpo.length} `; corpo += dicts[n - 1] + '\n'; });
+  const stm = zlib.deflateSync(Buffer.from(cab + corpo, 'latin1'));
+  const b = Buffer.concat([Buffer.from(`%PDF-1.5\n4 0 obj\n<< /Length ${conteudo.length} >>\nstream\n${conteudo}\nendstream\nendobj\n6 0 obj\n<< /Type /ObjStm /N 4 /First ${cab.length} /Filter /FlateDecode /Length ${stm.length} >>\nstream\n`, 'latin1'),
+    stm, Buffer.from('\nendstream\nendobj\n7 0 obj\n<< /Type /XRef /Size 8 /Root 1 0 R /W [1 4 2] /Length 0 >>\nstream\n\nendstream\nendobj\nstartxref\n0\n%%EOF', 'latin1')]);
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+}
+
+test('PDF 1.5 com object streams (/ObjStm): lê o texto como no PDF 1.4', async () => {
+  const c = 'BT /F1 12 Tf 50 700 Td (CPF/MF do propriet\341rio: [N\372mero]) Tj ET';
+  assert.equal(await E.cvLerPdf(pdf15(c)), await E.cvLerPdf(pdf(c)));
+  assert.equal(await E.cvLerPdf(pdf15(c)), 'CPF/MF do proprietário: [Número]');
+});
+
+test('PDF protegido por senha (xref em stream) continua com aviso próprio', async () => {
+  const b = Buffer.from(Buffer.from(pdf15('BT /F1 12 Tf 50 700 Td (texto do contrato de exemplo) Tj ET')).toString('latin1').replace('/Type /XRef', '/Type /XRef /Encrypt 9 0 R'), 'latin1');
+  await assert.rejects(E.cvLerPdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), /protegido por senha/);
+});
+
+test('PDF com tabela de bordas finas: linha vira "Rótulo: valor" e célula vazia vira lacuna', async () => {
+  const borda = (x, y, w, h) => `${x} ${y} ${w} ${h} re f\n`;
+  const grade = borda(50, 690, 400, 1) + borda(50, 665, 400, 1) + borda(50, 640, 400, 1) + borda(50, 640, 1, 51) + borda(200, 640, 1, 51) + borda(449, 640, 1, 51);
+  const t = await E.cvLerPdf(pdf(grade + 'BT /F1 10 Tf 55 673 Td (CPF) Tj ET\nBT /F1 10 Tf 55 648 Td (Banco) Tj ET\nBT /F1 10 Tf 205 648 Td (Banco Exemplo) Tj ET'));
+  assert.equal(t, 'CPF: _______________\nBanco: Banco Exemplo');
+});
+
+test('Word: título da parte em duas linhas mantém a parte nas linhas da tabela', () => {
+  const r = E.cvLacunas(['CONTRATADO 2 · LÍDER DE', 'TECNOLOGIA · PROGRAMADOR SÊNIOR', 'E-mail: _______________'].join('\n'));
+  assert.equal(r.variaveis.map((v) => v.nome).join(' | '), 'E-MAIL DO CONTRATADO 2');
+});
+
+// 23/12/2026 · revisão padronizada: nomes claros e "Precisa de confirmação" só com decisão real (funções de js/11, isoladas)
+const js11 = js('11-site-v3.js'); const trecho = js11.slice(js11.indexOf('function cvDecisoes'), js11.indexOf('// marcador como veio no documento'));
+const R = vm.createContext({ cvEhEmail: (n) => /E-?MAIL/.test(n) }); vm.runInContext(trecho + ';this.F = { cvDecisoes, cvRotuloClaro };', R);
+
+test('nomes claros: sem "completo", siglas mantidas e número só quando há mais de uma pessoa', () => {
+  const todos = ['NOME COMPLETO DO PROPRIETÁRIO 1', 'NOME COMPLETO DO PROPRIETÁRIO 2', 'CPF DO CORRETOR 1', 'E-MAIL DO CORRETOR', 'VALOR DE VENDA AUTORIZADO (EXTENSO)'];
+  assert.equal(R.F.cvRotuloClaro(todos[0], todos), 'Nome do proprietário 1');
+  assert.equal(R.F.cvRotuloClaro('CPF DO CORRETOR 1', todos), 'CPF do corretor');
+  assert.equal(R.F.cvRotuloClaro('E-MAIL DO CORRETOR', todos), 'E-mail do corretor');
+  assert.equal(R.F.cvRotuloClaro(todos[4], todos), 'Valor de venda autorizado por extenso');
+});
+
+test('e-mail misto da Love Sale vira campo único vazio, sem "a conferir"; lacuna pela ordem da tabela também não; data sem rótulo continua', () => {
+  const det = { 'E-MAIL DO CORRETOR': { originais: ['armando@lovesale.com.br / e-mail profissional', 'E-mail'], vezes: 2, conferir: 'e-mail fixo da Love Sale ou do profissional: confirmar' },
+    'E-MAIL DO PROPRIETÁRIO 1': { originais: ['E-mail de Contato', 'E-mail'], vezes: 2, conferir: '' },
+    'NACIONALIDADE DO CONTRATADO 1': { originais: ['___'], vezes: 2, conferir: 'sem rótulo: sugerido pela ordem da tabela da parte' },
+    DATA: { originais: ['___'], vezes: 1, conferir: 'data sem rótulo: confirmar qual data' } };
+  R.F.cvDecisoes(det);
+  assert.equal(det['E-MAIL DO CORRETOR'].campo, 'email');
+  assert.equal(det['E-MAIL DO CORRETOR'].conferir, '');
+  assert.equal(det['E-MAIL DO PROPRIETÁRIO 1'].campo, undefined);   // e-mail dos proprietários continua campo normal
+  assert.equal(det['NACIONALIDADE DO CONTRATADO 1'].conferir, '');
+  assert.ok(det.DATA.conferir);
+});

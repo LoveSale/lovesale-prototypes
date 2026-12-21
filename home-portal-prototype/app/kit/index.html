@@ -22,6 +22,8 @@
     }
     .vt-sec {
       min-width: 0;
+      /* Atalhos e índice: o título não fica embaixo do cabeçalho fixo (17/12/2026). */
+      scroll-margin-top: 140px;
       background: var(--ls-branco);
       border-radius: var(--ls-raio-g);
       padding: 22px 24px;
@@ -376,13 +378,17 @@
     const esc = LS.esc;
     // Páginas próprias do catálogo, selecionadas pelo parâmetro secao.
     const secaoPedida = new URLSearchParams(location.search).get('secao');
-    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao'].includes(secaoPedida);
+    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao', 'testes', 'contas-demo', 'todas-mensagens', 'cadastro-basico'].includes(secaoPedida);
     const noGuiaLogin = secaoPedida === 'login-padrao';
     const titulosSecao = {
       grade: ['Botões do GRID', 'Design Kit · Como implementar o GRID de botões no módulo'],
       adm: ['MENU ADM', 'Design Kit · Como implementar o módulo na ADM'],
       senhas: ['Sistema de senhas', 'Design Kit · Login do portal e botão do Google'],
-      'login-padrao': ['Login padrão', 'Design Kit · Guia de implementação']
+      'login-padrao': ['Login padrão', 'Design Kit · Guia de implementação'],
+      testes: ['Botão de Testes', 'Design Kit · Como instalar o botão Testes em um módulo'],
+      'contas-demo': ['Contas demo · Quem sou eu', 'Design Kit · Como criar a conta demo de um cadastro novo'],
+      'todas-mensagens': ['Todas as Mensagens', 'Design Kit · Como plugar o botão TODAS AS MENSAGENS na sua role'],
+      'cadastro-basico': ['Cadastro básico', 'Design Kit · Como usar o cadastro básico unificado na sua role']
     };
 
     // ---------- dados fictícios das amostras ----------
@@ -558,12 +564,12 @@
       '</section>';
 
     const indice = [
-      ['servicos', 'Acessos do portal'], ['senhas', 'Sistema de senhas'], ['guia', 'Guia do programador'], ['cores', 'Cores'], ['home', 'Home institucional'],
+      ['guias', 'Guias para programadores'], ['servicos', 'Acessos do portal'], ['senhas', 'Sistema de senhas'], ['guia', 'Guia do programador'], ['cores', 'Cores'], ['home', 'Home institucional'],
       ['tipografia', 'Tipografia'], ['raios', 'Raios'], ['sombras', 'Sombras'], ['breakpoints', 'Breakpoints'], ['cabecalho', 'Cabeçalho e faixa'], ['botoes', 'Botões'],
       ['selos', 'Selos'], ['progresso', 'Progresso'], ['form', 'Formulário e etapas'], ['status', 'Status e avisos'],
       ['resumo', 'Resumo'], ['correcao', 'Correção focada'], ['espera', 'Cartão de espera'], ['popups', 'Pop-ups e mensagem'],
       ['grade-unica', 'GRID único da ADM'], ['adm', 'Quadros da ADM'], ['links-adm', 'Links da ADM'],
-      ['mensagens', 'Mensagens'], ['sessao', 'Sessão compartilhada'], ['testes', 'Botão de Testes'],
+      ['mensagens', 'Mensagens'], ['sessao', 'Sessão compartilhada'], ['testes', 'Botão de Testes'], ['baloes', 'Balões dos botões'],
       ['entrada', 'Entrada do cadastro'], ['login-portal', 'Login do portal'], ['guia-scroll', 'Guia scroll'], ['mais-acoes', 'Popover Mais ações'],
       ['correcao-fluxo', 'Fluxo de correção'], ['pecas-adm', 'Peças da ADM'], ['pecas-modulos', 'Peças dos módulos'],
       ['media-kit', 'Media Kit'], ['sem-uso', 'Classes sem uso']
@@ -1297,15 +1303,144 @@
           "LS.auth.atual() → { id, nome, role:'SUPERADM', email? } | null   ·   LS.auth.entrar(usuario, senha)   ·   LS.auth.entrarGoogle(credencial)\n" +
           "LS.auth.sair()   ·   LS.auth.observar(fn)"),
 
-        sec('testes', 'Botão de Testes do protótipo (prototipo/)',
-          'Botão flutuante fixo sobre o conteúdo, sem reservar espaço no layout. Registra testes do gestor por página e por módulo. ' +
-          'Em cadastros, Reiniciar e Preencher ficam acima dele (prototipo.js). Para publicar sem as ferramentas, remova as linhas marcadas como PROTÓTIPO.',
+        sec('testes', 'Como instalar o botão Testes no módulo',
+          'O botão flutuante fica no canto inferior direito e reúne os testes do gestor por módulo e por tela.',
           '<div class="vt-fab">' +
             '<button type="button" class="pt-fab testes-fab" data-act="vt-testes" title="Testes">' + iconeTestes + '<small>Testes</small></button>' +
-            '<p class="mp">Amostra parada. Nas páginas reais ele fica no canto inferior direito.</p>' +
+            '<p class="mp">Prévia do botão Testes.</p>' +
+          '</div>' +
+          '<ol class="mp">' +
+            '<li>No &lt;body&gt;, defina <code>data-testes</code> com o código do módulo. Os cadastros de <code>lib/modulos.js</code> ' +
+              'já são reconhecidos. Para um módulo fora do catálogo, cadastre o mesmo código e caminho em ' +
+              '<code>prototipo/dados-testes.js</code> e <code>api/testes.mjs</code>. Use <code>rotas: true</code> no navegador ' +
+              'quando as telas do módulo forem identificadas por rotas <code>#/</code>.</li>' +
+            '<li>Carregue <code>prototipo/testes.css</code> depois da folha do kit. Confira se <code>lib/modulos.js</code> e ' +
+              '<code>lib/kit/ls-base.js</code> já carregam na página. Insira os cinco scripts do exemplo depois de <code>app.js</code>, ' +
+              'na ordem indicada. Ajuste os caminhos conforme a pasta do seu módulo.</li>' +
+            '<li>Rode <code>npm run serve</code> e abra o módulo por HTTP. No menu <strong>Testes</strong>, use ' +
+              '<strong>Criar teste</strong>, recarregue e confira o registro em <strong>Testes desta página</strong>. ' +
+              'Abra também <strong>Ver página de testes</strong> e confira o filtro do módulo.</li>' +
+          '</ol>' +
+          '<p>O servidor local guarda os registros no navegador. Na Vercel, <code>/api/testes</code> usa o Blob privado para sincronizar ' +
+            'os registros entre navegadores.</p>' +
+          '<div class="vt-linha">' +
+            '<a class="btn contorno" href="../../app/dashboard/lojas/index.html">Abrir exemplo em Lojas Comerciais</a>' +
+            '<a class="btn contorno" href="index.html#baloes">Adicionar Editar balões ao menu</a>' +
           '</div>',
-          '<body data-testes="<codigo do catálogo>">  +  prototipo/testes.css  +  prototipo.css\n' +
-          'versoes-testes.js → dados-testes.js → sincronia-testes.js → edicao-testes.js → botao-testes.js (depois do app.js)'),
+          '<!-- Exemplo para app/dashboard/meu-modulo/index.html -->\n' +
+          '<!-- No head, depois de styles/kit/kit.css -->\n' +
+          '<link rel="stylesheet" href="../../../prototipo/testes.css">\n\n' +
+          '<!-- Na abertura do body, use o código registrado para o módulo -->\n' +
+          '<body data-testes="meu-modulo">\n\n' +
+          '<!-- Depois do app.js, antes de fechar o body -->\n' +
+          '<script src="../../../prototipo/versoes-testes.js"><\/script>\n' +
+          '<script src="../../../prototipo/dados-testes.js"><\/script>\n' +
+          '<script src="../../../prototipo/sincronia-testes.js"><\/script>\n' +
+          '<script src="../../../prototipo/edicao-testes.js"><\/script>\n' +
+          '<script src="../../../prototipo/botao-testes.js"><\/script>'),
+
+        // Contas demo (pedido do Roberto, 21/12/2026): todo cadastro novo ganha uma conta demo completa no "Quem sou eu".
+        sec('contas-demo', 'Como criar a conta demo de um cadastro novo',
+          'O botão Quem sou eu fica acima do Testes, em toda página que carrega o botão Testes. Ele troca a conta do navegador ' +
+          'para qualquer role, ADM inclusa, sem criar conta e sem senha. Todo cadastro novo precisa ter a sua conta demo completa.',
+          '<ol class="mp">' +
+            '<li>Na semente de <code>lib/api/&lt;módulo&gt;.js</code>, deixe um registro na situação mais avançada (ativo, com o perfil ' +
+              'e os documentos completos) e um registro em cada situação do fluxo. Use só dados fictícios, com e-mail ' +
+              '<code>@example.invalid</code>.</li>' +
+            '<li>Acrescente a role em <code>PAPEIS</code> de <code>prototipo/contas-demo.js</code>: <code>codigo</code>, <code>nome</code>, ' +
+              '<code>ico</code>, <code>sub</code> e <code>demo</code> com o código do registro completo. Se a conta precisar de cenários ' +
+              'de outras roles para mostrar todas as telas, crie a regra na API do módulo e chame em <code>preparar</code>.</li>' +
+            '<li>Cadastro de <code>lib/modulos.js</code> já carrega sozinho na página Quem sou eu. Role fora do catálogo informa ' +
+              '<code>ns</code>, <code>api</code>, <code>scripts</code>, <code>sessao</code> e <code>destino</code>, como Compradores.</li>' +
+            '<li>Rode <code>npm test</code>: <code>tests/contas-demo.test.cjs</code> falha se um cadastro do catálogo ficar sem conta demo. ' +
+              'Depois abra <strong>Quem sou eu → Todas as situações de cada role</strong> e entre em cada conta.</li>' +
+          '</ol>' +
+          '<div class="vt-linha">' +
+            '<a class="btn contorno" href="../../prototipo/entrar-como.html">Abrir Quem sou eu</a>' +
+          '</div>',
+          '// prototipo/contas-demo.js · PAPEIS\n' +
+          "{ codigo: 'meu-modulo', nome: 'Minha role', ico: '🏷️', demo: 'MEU-0001', sub: 'Ativo, com o perfil completo',\n" +
+          '  preparar: r => window.ApiMeuModulo.acoes.cenariosDemo(r.id) }'),
+
+        // Cadastro básico unificado (pedido do Roberto, 18/12/2026): guia para os programadores das roles.
+        sec('cadastro-basico', 'Cadastro básico: a primeira etapa igual em todas as roles',
+          'Toda role de cadastro de pessoas começa pelo mesmo básico: nome, CPF, WhatsApp, e-mail travado (vem da conta), ' +
+          'como conheceu a Rede Love Sale (com a lista suspensa só dos corretores ATIVOS em "Indicado pelo corretor"), ' +
+          'observações em 2 linhas (opcional) e só os aceites da Política de Privacidade (LGPD) e do WhatsApp.',
+          '<ol class="mp">' +
+            '<li>Em <code>components/dashboard/&lt;role&gt;/dados.js</code>, a primeira etapa é ' +
+              '<code>LS.cadastroBasico.etapa({ modulo: \'&lt;role&gt;\' })</code>. Não monte os campos do básico à mão.</li>' +
+            '<li>Se a role já guardava os dados com outros nomes, passe <code>ids</code> para não perder o que está salvo. ' +
+              'Ex.: Advogados usa <code>ids: { nome: \'nome\', whatsapp: \'celular\', corretor: \'indicador\' }</code>.</li>' +
+            '<li>O termo LGPD da role vai em <code>lgpd: \'&lt;chave&gt;\'</code> (registrado com <code>LS.termos.registrar</code>). ' +
+              'Sem termo próprio, o kit registra um texto padrão no Controle de Termos.</li>' +
+            '<li>Nome, CPF, WhatsApp, e-mail e como conheceu <strong>não se repetem</strong> nas etapas seguintes. ' +
+              'Só os dados bancários podem repetir titular e favorecido.</li>' +
+            '<li>O que a role pedia no básico antigo (endereço, CRECI, OAB, documentos…) vai para a etapa 2 ou para a etapa do assunto.</li>' +
+            '<li>Cadastros enviados antes do básico unificado não ganham aceite retroativo: ' +
+              'use <code>LS.cadastroBasico.semAceiteRetroativo(campos, d)</code> na validação de registros já enviados.</li>' +
+            '<li>Modelo de teste: <code>tests/cadastro-basico.test.cjs</code> (mesmos campos e nada repetido nas outras etapas).</li>' +
+          '</ol>' +
+          '<div class="vt-linha">' +
+            '<a class="btn contorno" href="../../app/dashboard/advogados/index.html">Abrir exemplo em Advogados</a>' +
+            '<a class="btn contorno" href="../../app/dashboard/fotografos/index.html">Abrir exemplo em Fotógrafos</a>' +
+          '</div>',
+          '// components/dashboard/<role>/dados.js\n' +
+          'const etapas = [\n' +
+          "  LS.cadastroBasico.etapa({ modulo: 'fotografos', ids: { cpf: 'cpf_cnpj', origem: 'origem_cadastro' } }),\n" +
+          "  { slug: 'endereco', nome: 'Endereço', titulo: 'Dados pessoais e endereço', secoes: [ /* o que saiu do básico */ ] }\n" +
+          '];'),
+
+        // Todas as Mensagens (job v3, 17/12/2026): script de conexão para os programadores ("ADM + PROGRAMADORES AQUI").
+        sec('todas-mensagens', 'Todas as Mensagens: como plugar na sua role',
+          'Grid padrão com as mensagens, os termos e os contratos de cada usuário, com o botão TODAS AS MENSAGENS (N) na área de serviço. ' +
+          'Fase 1: liberado só em Advogados. As outras roles entram depois do OK do gestor.',
+          '<ol class="mp">' +
+            '<li>Carregue <code>lib/api/todas-mensagens.js</code> (regras e dados) e <code>lib/kit/ls-todas-mensagens.js</code> (tela) depois de ' +
+              '<code>ls-api.js</code> e antes do <code>app.js</code> do módulo. O estilo já vem no <code>kit.css</code>.</li>' +
+            '<li>Libere a role em <code>PAPEIS</code> de <code>lib/api/todas-mensagens.js</code> (<code>liberado: true</code>) só depois do OK do gestor.</li>' +
+            '<li>Na área de trabalho, passe o cartão em <code>UI.areaTrabalho({ extras: [[\'todas-mensagens\', UI.rotuloTodasMensagens(papel, r.id), \'📨\']] })</code>.</li>' +
+            '<li>Crie a rota <code>#/todas-mensagens</code> com <code>UI.todasMensagens({ papel, reg: r.id, usuario: nome, voltar: { act: \'ir\', v: \'area\' } })</code>. ' +
+              'Chame <code>ApiTodasMensagens.importar(papel, r.id, mensagensDoCadastro)</code> para as mensagens do cadastro entrarem no grid e ' +
+              '<code>registrarAcessoUsuario(papel, r.id)</code> para a coluna Último acesso da ADM.</li>' +
+            '<li>Para enviar: <code>ApiTodasMensagens.enviar({ papel, reg, setor, ref, titulo, texto, termo })</code>. Sem <code>reg</code>, vai para todos da role. ' +
+              'Mensagem enviada não se edita nem se apaga: use <code>corrigir(id, { texto })</code>, que cria outra com o mesmo código + "correção".</li>' +
+            '<li>Na ADM, a role aparece sozinha em <strong>Tecnologia › Mensagens de todos</strong> quando entrar em <code>FONTES</code> de ' +
+              '<code>dashboard-adm/mensagens-todos.js</code>. A ADM só lê e cada acesso fica registrado (LGPD).</li>' +
+            '<li>Teste com 2 usuários da role: cada um só vê as próprias mensagens. Modelo: <code>tests/todas-mensagens.test.cjs</code>.</li>' +
+          '</ol>' +
+          '<div class="vt-linha">' +
+            '<a class="btn contorno" href="../../app/dashboard/advogados/index.html">Abrir exemplo em Advogados</a>' +
+            '<a class="btn contorno" href="../../dashboard-adm/index.html#/mensagens-de-todos">Abrir Mensagens de todos (ADM)</a>' +
+          '</div>',
+          '<!-- Depois de ls-api.js e antes do app.js do módulo -->\n' +
+          '<script src="../../../lib/api/todas-mensagens.js"><\/script>\n' +
+          '<script src="../../../lib/kit/ls-todas-mensagens.js"><\/script>\n\n' +
+          '// app.js do módulo\n' +
+          "if (rota === 'todas-mensagens') return ['todas-mensagens', 'Todas as mensagens', pagina(topo, UI.todasMensagens({ papel: 'advogados', reg: r.id, usuario: r.d.nome }))];"),
+
+        // Padrão oficial de balões (pedido do Roberto, 16/12/2026). Origem: Lojas Comerciais; aplicado também nos 8 cadastros de pessoas.
+        sec('baloes', 'Balões dos botões e edição de balões',
+          'Cada botão explica o que faz num balão, ao passar o mouse ou chegar pelo teclado. O desenho é o da dica do kit (data-dica). ' +
+          'Os textos de cada área (body[data-testes]) ficam em lib/baloes-textos.js; a chave é a ação do botão (data-act) ou o nome em data-balao. ' +
+          'O gestor edita o texto pelo menu Testes → Editar balões: clica no botão, escreve até 200 caracteres e salva. O texto salvo vale para todos ' +
+          '(api/baloes.mjs); sem a API, fica neste navegador. Área travada (npm run baloes:travar -- <área>) usa só o texto do código e não aceita edição. ' +
+          'Hoje têm balões: Lojas Comerciais, Captar imóvel e os 8 cadastros de pessoas (Administradoras, Advogados, Correspondentes, Corretores, ' +
+          'Fotógrafos, Investidores, Líderes e Locatários).',
+          '<div class="vt-linha">' +
+            '<button type="button" class="btn azul" data-dica="Confere os campos obrigatórios desta etapa, salva e vai para a próxima.">Salvar e continuar →</button>' +
+            '<button type="button" class="btn contorno" data-dica="Volta para a etapa anterior. O que você digitou fica salvo como rascunho.">← Voltar</button>' +
+            '<button type="button" class="gb" data-dica="Abre o WhatsApp com a pessoa deste cadastro."><span aria-hidden="true">💬</span>Zap</button>' +
+            '<p class="mp">Passe o mouse nos botões para ver o balão. Na página real, o texto vem de lib/baloes-textos.js ou da edição do gestor.</p>' +
+          '</div>' +
+          '<ol class="mp">' +
+            '<li>Marque a página com &lt;body data-testes="&lt;área&gt;"&gt; e crie a área em lib/baloes-textos.js (travado: false e os textos por chave).</li>' +
+            '<li>Carregue lib/baloes-textos.js e lib/kit/ls-baloes.js depois de ls-api.js.</li>' +
+            '<li>Carregue prototipo/edicao-baloes.js antes de prototipo/botao-testes.js: o menu Testes ganha Editar balões.</li>' +
+            '<li>Botão sem texto aparece vazio só no modo de edição, para o gestor escrever.</li>' +
+          '</ol>',
+          '<script src="…/lib/baloes-textos.js"><\/script> <script src="…/lib/kit/ls-baloes.js"><\/script> (depois de ls-api.js)\n' +
+          '<script src="…/prototipo/edicao-baloes.js"><\/script> (antes de botao-testes.js)   ·   LS.baloes.texto(chave)   ·   data-balao="<chave>"'),
 
         sec('entrada', 'Entrada do cadastro · boas-vindas, criar conta e entrar',
           'As três telas de entrada são iguais em todos os módulos. Desde 10/12/2026 elas não mostram mais as dicas numeradas nem o aviso de convite; ' +
@@ -1342,7 +1477,7 @@
         sec('mais-acoes', 'Popover Mais ações · botão Mais... e balão preso ao botão',
           'Nos GRIDs da ADM, o que não cabe na linha entra no botão amarelo Mais... (com a contagem +N). O balão mostra o nome e o código ' +
           'do registro e os mesmos botões da linha. Abre para baixo; se não houver espaço embaixo, abre para cima, com a seta na borda de baixo. ' +
-          'Com muitas ações, a lista rola dentro do balão. Fecha com Esc, com o ✕, com um clique fora ou ao rolar a página. ' +
+          'Com muitas ações, a lista rola dentro do balão. Fecha com Esc, com o ✕ ou com um clique fora; ao rolar a página, acompanha o botão. ' +
           'O agrupamento é automático em toda linha .g-acoes desenhada por LS.render (não é preciso chamar nada).',
           '<div class="vt-linha"><button type="button" class="gb mais" data-act="vt-balao"><span class="gb-mais-ico" aria-hidden="true">+</span>' +
             '<span class="gb-mais-txt">Mais...</span><span class="gb-mais-n">+3</span></button>' +
@@ -1579,6 +1714,23 @@
       const planilhaEntrega = 'https://docs.google.com/spreadsheets/d/1MvS0mB2wkLh2XLWcb0vmXfkimbDJYmkPRh163QhMVhQ/edit?gid=0#gid=0';
       const docContratos = 'https://docs.google.com/document/d/1WKbJSQTWL_f2uTLP7OB_nmmu_4yi37jT36MZUF4jZkA/edit?tab=t.0';
       const planilhaContratos = 'https://docs.google.com/spreadsheets/d/1frLrp7-SeU-zKPjOAf3JgOA_o5ix7a4l-mewvS7To7s/edit?gid=0#gid=0';
+
+      const guias = [
+        sec('guias', 'Guias para programadores',
+          'Versões navegáveis dos três guias em PDF: do módulo no protótipo ao Design Kit e ao Dashboard ADM.',
+          '<div class="vt-acessos sep-topo">' +
+            acesso('Plugar seu módulo no protótipo', 'O caminho enxuto para colocar um módulo novo no portal estático da Love Sale.',
+              '<a class="btn azul" href="guia-plugar-modulo.html">Plugar seu módulo no protótipo</a>') +
+            acesso('Design Kit e elementos padrão', 'Como usar as peças aprovadas do portal sem criar CSS novo nem espalhar hex solto.',
+              '<a class="btn azul" href="guia-design-kit.html">Design Kit e elementos padrão</a>') +
+            acesso('Adicionar módulo no Dashboard ADM', 'Rotas, menu lateral, grade padrão, selos, ações sem pulso, ficha e regras em lib/api/.',
+              '<a class="btn azul" href="guia-dashboard-adm.html">Adicionar módulo no Dashboard ADM</a>') +
+            // Padrão de balões (16/12/2026): atalho para a seção, logo no início do kit.
+            acesso('Balões dos botões e edição de balões', 'O texto que explica cada botão e como o gestor edita esse texto pelo menu Testes.',
+              '<a class="btn azul" href="#baloes" onclick="document.getElementById(\'baloes\').scrollIntoView();return false">Balões dos botões</a>') +
+          '</div>')
+      ];
+
       const acessos = [
         sec('servicos', 'Acessos do portal',
           '',
@@ -1607,6 +1759,14 @@
               'target="_blank" rel="noopener">Backend</a>') +
             acesso('Botões do GRID', 'Como implementar o GRID de ações no módulo, com a peça e o exemplo de uso.',
               '<a class="btn azul" href="index.html?secao=grade">Botões do GRID</a>') +
+            acesso('Botão de Testes', 'Como instalar o botão flutuante Testes e registrar testes por tela no módulo.',
+              '<a class="btn azul" href="index.html?secao=testes">Botão de Testes</a>') +
+            acesso('Contas demo', 'Como criar a conta demo completa de um cadastro novo no botão Quem sou eu.',
+              '<a class="btn azul" href="index.html?secao=contas-demo">Contas demo</a>') +
+            acesso('Todas as Mensagens', 'Script de conexão do botão TODAS AS MENSAGENS (N) e do grid de mensagens, termos e contratos na sua role.',
+              '<a class="btn azul" href="index.html?secao=todas-mensagens">Todas as Mensagens</a>') +
+            acesso('Cadastro básico', 'Como usar a primeira etapa igual em todas as roles: dados, como conheceu, observações e termos.',
+              '<a class="btn azul" href="index.html?secao=cadastro-basico">Cadastro básico</a>') +
             acesso('MENU ADM', 'Como registrar o módulo e montar o quadro e os botões da ADM.',
               '<a class="btn azul" href="index.html?secao=adm">MENU ADM</a>') +
             acesso('Controle APIs', 'Planilha de controle das APIs do portal.',
@@ -1625,7 +1785,7 @@
           '<a class="btn azul" href="index.html?secao=senhas">Sistema de senhas</a>')
       ];
 
-      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao'];
+      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao', 'contas-demo', 'todas-mensagens', 'cadastro-basico'];
       const secoesRaiz = secoes.filter(secao => !naPaginaPropria.some(id => secao.includes('id="' + id + '"')));
       if (secaoValida) {
         // Botões do GRID leva também o Popover Mais ações (botão Mais... das linhas do GRID).
@@ -1633,13 +1793,17 @@
           grade: ['grade-unica', 'mais-acoes'],
           adm: ['adm'],
           senhas: [],
-          'login-padrao': ['login-padrao']
+          'login-padrao': ['login-padrao'],
+          testes: ['testes'],
+          'contas-demo': ['contas-demo'],
+          'todas-mensagens': ['todas-mensagens'],
+          'cadastro-basico': ['cadastro-basico']
         }[secaoPedida];
         const guiaSecao = { grade: guiaGrade, adm: guiaAdm, senhas: guiaSenhas }[secaoPedida] || '';
         const conteudo = alvos.map(alvo => secoes.find(secao => secao.includes('id="' + alvo + '"')) || '').join('');
         return '<div class="principal cheia">' + topo + '<div class="vt">' + guiaSecao + conteudo + '</div></div>';
       }
-      return '<div class="principal cheia">' + topo + '<div class="vt">' + acessos.join('') + comoUsar + guia + secoesRaiz.join('') + '</div></div>';
+      return '<div class="principal cheia">' + topo + '<div class="vt">' + guias.join('') + acessos.join('') + comoUsar + guia + secoesRaiz.join('') + '</div></div>';
     }
 
     LS.app = {

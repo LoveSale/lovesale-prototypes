@@ -47,12 +47,12 @@ window.ApiLocatarios = (() => {
     nome_completo: nomes[(n - 1) % nomes.length], cpf: LS.cpfTeste(478635100 + n), whatsapp: '(13) 99821-7' + String(410 + n),
     email: 'locatario' + n + '@example.invalid', profissao_marido: 'Técnico em logística', renda_bruta_marido: 'R$ 8.200,00',
     qtd_moradores: '2', moradores: [{ nome: 'Daniela Freitas Lima', parentesco: 'Cônjuge', idade: '35' }], tem_animais: 'Não',
-    origem_cadastro: 'Redes sociais', data_nascimento: '10/05/1985', acessibilidade: 'Não', aceite_lgpd: true, aceite_termos_rede: true,
+    origem_cadastro: 'Redes sociais', data_nascimento: '10/05/1985', acessibilidade: 'Não', aceite_lgpd: true, aceite_whatsapp: true, aceite_termos_rede: true,
     autoriza_consulta_spc: true, cidade_busca: 'Santos', bairro_1: 'Gonzaga', bairro_2: 'Embaré', bairro_3: 'Boqueirão',
     tipo_imovel: 'Apartamento', dormitorios: '2', tipo_garagem: 'Para 1 ou mais automóveis', mobilias: 'Com ou sem', valor_total_max: 'R$ 2.300,00',
     data_mudanca: '15/01/2027', precisa_lazer: 'Tanto faz', tempo_locacao: '1 a 3 anos', tipo_garantia: D.garantias[2], caucao_parcelas: 'À vista',
     fiador_nome: 'Renato Almeida Reis', fiador_cpf: LS.cpfTeste(478655100 + n), fiador_whatsapp: '(13) 90000-0002', fiador_imovel_proprio: 'Sim',
-    fiador_cidade_imovel: 'Santos', simular_seguro: 'Sim', rg: '45.721.890-3', profissao: 'Analista administrativo', estado_civil: 'Solteiro(a)',
+    fiador_cidade_imovel: 'Santos', simular_seguro: 'Sim', rg: '45.721.890-3', profissao: 'Analista administrativo', estado_civil: 'Solteiro(a)', nacionalidade: 'Brasileira',
     cep: '11060-002', logradouro: 'Rua das Palmeiras', bairro: 'Gonzaga', cidade: 'Santos', estado: 'SP',
     numero_complemento: '145 · apto 32', mora_aluguel: 'Sim',
     nome_conjuge: 'Daniela Freitas Lima', cpf_conjuge: LS.cpfTeste(478675100 + n), ref_pessoal_nome: 'Beatriz Almeida Rocha',
@@ -60,16 +60,13 @@ window.ApiLocatarios = (() => {
     canais: ['WhatsApp', 'E-mail'], horario_contato: ['Tarde'], horario_visitas: ['Sábado'], aceite_ofertas: true,
     ofertas_zap: 'Sim', frequencia_ofertas: '1× por dia', decisor: 'Não', decisor_nome: 'Daniela Freitas Lima', decisor_whatsapp: '(13) 90000-0002'
   });
-  const exemploBasico = n => {
-    const ex = exemplo(n), chaves = new Set([0, 1, 2].flatMap(i => V.campos(i).map(f => f.id)));
-    return Object.fromEntries(Object.entries(ex).filter(([k]) => chaves.has(k)));
-  };
   const semente = () => {
     const agora = Date.now(), corretor = corretores().find(c => c.id !== FUNDADOR.id);
     const dados = (id, n, nome, status, extra = {}) => {
-      const fase = extra.fase || 'basico', d = fase === 'perfil' ? exemplo(n) : exemploBasico(n);
+      // Padrão de 17/12/2026: o locatário envia as seis etapas de uma vez, então toda semente chega completa.
+      const fase = extra.fase || 'basico', d = exemplo(n);
       const codigo = 'LOC-' + String(id).padStart(4, '0');
-      return { id: codigo, exemplo: codigo, d: { ...d, nome_completo: nome }, status, fase, criado: LS.hoje(),
+      return { id: codigo, exemplo: codigo, d: { ...d, nome_completo: nome }, status, fase, completo: true, criado: LS.hoje(),
         hist: [[LS.agora(), 'Registro fictício · ' + status]], ...extra };
     };
     const emConsulta = { correspondente: 'Sérgio Almeida' };
@@ -86,16 +83,16 @@ window.ApiLocatarios = (() => {
       dados(4, 4, nomes[3], S.COMPLETO, perfil),
       dados(5, 5, nomes[4], S.LOC, ativo),
       dados(6, 21, 'Helena Mendes Vieira', S.AGU, verificado),
-      dados(7, 22, 'Rafael Nunes Azevedo', S.APROV, { ...verificado, ...atrasado }),
-      dados(8, 23, 'Camila Reis Moreira', S.APROV, {
-        ...verificado, corretor: resumo(FUNDADOR), opcao: 'C', aceitoEm: agora, perfilIniciadoEm: agora
+      dados(7, 22, 'Rafael Nunes Azevedo', S.COMPLETO, { ...verificado, ...atrasado, fase: 'perfil' }),
+      dados(8, 23, 'Camila Reis Moreira', S.COMPLETO, {
+        ...verificado, corretor: resumo(FUNDADOR), opcao: 'C', aceitoEm: agora, fase: 'perfil'
       }),
       dados(9, 24, 'Bruno Rocha Duarte', S.FALTA, { motivo: 'Atualize a renda bruta mensal do titular.' }),
       dados(10, 25, 'Juliana Ramos Brito', S.FALTA, { ...perfil, motivo: 'Revise a modalidade de garantia escolhida.' }),
       dados(11, 26, 'Marcelo Nogueira Pinto', S.REC, { ...verificado, renda: 'Insuficiente', motivo: 'Renda' }),
       dados(12, 27, 'Patrícia Correia Gomes', S.VENC, { ...ativo, venc: agora - DIA }),
-      dados(13, 28, 'Eduardo Fonseca Melo', S.APROV, {
-        ...verificado, ...atribuido, prazo: corretor ? agora + 12 * HORA : null, perfilIniciadoEm: agora
+      dados(13, 28, 'Eduardo Fonseca Melo', S.COMPLETO, {
+        ...verificado, ...atribuido, prazo: corretor ? agora + 12 * HORA : null, fase: 'perfil'
       }),
       dados(14, 29, 'Isabela Cardoso Prado', S.VERIF, { ...emConsulta, renda: 'Conferida' }),
       dados(15, 30, 'Vinícius Pires Campos', S.LOC, { ...ativo, venc: agora + 58 * DIA })
@@ -199,15 +196,17 @@ window.ApiLocatarios = (() => {
       B.st.gravar('situacoes-rascunho', l);
       return { ok: true };
     },
-    // RL-04, RL-07, RL-08 · grava os três aceites e o protocolo somente após validar o básico.
-    enviarBasico(d) {
+    // RL-04, RL-07, RL-08 · grava os três aceites e o protocolo somente após validar as seis etapas.
+    // Padrão de 17/12/2026: o cadastro é enviado completo de uma vez; a ADM verifica (SPC e renda), aprova,
+    // indica o corretor e confere a garantia, sem parada no básico.
+    enviar(d) {
       const contato = B.erroContato(d);
       if (contato) return erro(contato);
-      if (!basico(d) || usado(LS.dig(d.cpf)))
-        return erro('RL-04/RL-07 · Revise o cadastro básico e os aceites.');
-      const id = B.proximoCodigo(), r = { id, d: { ...d }, status: S.NOVO, fase: 'basico', criado: LS.hoje(),
+      if (!basico(d) || !perfil(d) || usado(LS.dig(d.cpf)))
+        return erro('RL-04/RL-07 · Revise as seis etapas do cadastro e os aceites.');
+      const id = B.proximoCodigo(), r = { id, d: { ...d }, status: S.NOVO, fase: 'basico', completo: true, criado: LS.hoje(),
         aceites: D.aceites.map(f => ({ id: f.id, versao: 'demo-1', em: LS.agora(), ip: null, aceito: true })), hist: [[LS.agora(),
-          'Cadastro básico recebido']] };
+          'Cadastro completo recebido']] };
       B.gravarLista([r, ...B.lista()]);
       mensagens(2, r);
       mensagens(3, r);
@@ -216,8 +215,9 @@ window.ApiLocatarios = (() => {
     reenviar(id, d) {
       const contato = B.erroContato(d, id);
       if (contato) return erro(contato);
-      if (!basico(d) || usado(LS.dig(d.cpf), id))
-        return erro('Revise o cadastro básico.');
+      const completo = !!B.obter(id)?.completo;
+      if (!basico(d) || (completo && !perfil(d)) || usado(LS.dig(d.cpf), id))
+        return erro(completo ? 'Revise as seis etapas do cadastro.' : 'Revise o cadastro básico.');
       return mudar(id, r => r.status === S.FALTA && (r.fase !== 'perfil' || (perfil(d) && mesmosCampos(r, d, [0, 1]))), r => {
         r.d = { ...d };
         r.status = r.fase === 'perfil' ? S.COMPLETO : S.NOVO;
@@ -304,18 +304,21 @@ window.ApiLocatarios = (() => {
       if (!c || !['A', 'B', 'C'].includes(opcao) || (opcao === 'C') !== (c.id === 'CRT-FUNDADOR') || nota.split('\n').length > 5)
         return erro('RL-17 · Escolha um corretor cadastrado e informe nota de até cinco linhas.');
       return mudar(id, r => [S.AGU, S.APROV, S.COMPLETO, S.LOC].includes(r.status) &&
-        (r.status !== S.APROV || prazoAtrasado(r)) && (r.status !== S.COMPLETO || r.garantiaOk) &&
+        (r.status !== S.APROV || prazoAtrasado(r)) && (r.status !== S.COMPLETO || r.garantiaOk || prazoAtrasado(r)) &&
         (opcao !== 'A' || locacaoDaArea(c, r.d.cidade_busca)), r => {
         r.corretor = resumo(c);
         r.opcao = opcao;
         r.nota = nota;
         r.prazo = opcao === 'C' ? null : Date.now() + 12 * HORA;
         r.aceitoEm = opcao === 'C' ? Date.now() : null;
-        if (r.status === S.AGU) {
+        if (r.status === S.AGU && perfil(r.d)) {
+          r.status = S.COMPLETO;
+          r.fase = 'perfil';
+        } else if (r.status === S.AGU) {
           r.status = S.APROV;
           r.perfilIniciadoEm = Date.now();
         }
-      }, 'ADM · corretor atribuído', [11, 12, 13]);
+      }, 'ADM · corretor atribuído', perfil(B.obter(id)?.d || {}) ? [11, 13] : [11, 12, 13]);
     },
     aceitar(id) {
       return mudar(id, r => !!r.corretor && !r.aceitoEm && ![S.REC, S.VENC].includes(r.status), r => {
@@ -441,6 +444,7 @@ window.ApiLocatarios = (() => {
       }
     }
   };
+  acoes.enviarBasico = acoes.enviar;
   // Resposta da fila de consultas (Correspondentes) → resultado SPC do locatário.
   if (window.ApiCorrespondentes)
     window.ApiCorrespondentes.consultas.aoResponder('locatarios', q =>

@@ -10,6 +10,9 @@ const MODULOS = ['Imóveis', 'Correspondente bancário', 'Investidores', 'Corret
 const DEST_PRINCIPAIS = ['ADM interna', 'Corretor captador', 'Corretor de venda', 'Líder de vendas'];
 const DEST_DEMAIS = ['Cliente', 'Investidor', 'Correspondente', 'Advogado', 'Escrevente', 'Administradora', 'Comprador', 'Vendedor', 'Locatário', 'Fiador'];
 const DESTINATARIOS = [...DEST_PRINCIPAIS, ...DEST_DEMAIS];
+// Tipos que saíram do seletor "Quem recebe" do criar/editar (pedido de 15/12/2026). Continuam em DESTINATARIOS para que
+// mensagens salvas, histórico, prévia e grupos do envio em massa sigam iguais. Numa mensagem que já tem o tipo, ele segue marcado.
+const DEST_FORA_DO_SELETOR = ['Cliente'];
 // como cada tipo aparece no rodapé "Enviado para:" da prévia (nomes fictícios, abreviados)
 const ENVIADO_PARA = {
   'Corretor captador': 'Paula S. (corretora)', 'Corretor de venda': 'Diego A. (corretor de venda)', 'Líder de vendas': 'Carlos M. (líder)',
@@ -25,16 +28,40 @@ const CANAIS = { whatsapp: 'WhatsApp', email: 'E-mail', area: 'Área de trabalho
 const CANAIS_ROTULO = { whatsapp: 'WhatsApp', email: 'E-mail', area: 'Enviar para a área de trabalho dos destinatários selecionados' };
 
 // [termo_id] e [contrato_id] · tabelas de termos e de contratos (exemplos)
-const TERMOS = { 'TER-01': 'Termo de uso da plataforma · v3', 'TER-02': 'Termo de privacidade (LGPD) · v2', 'TER-03': 'Termo de parceria do correspondente · v1',
-  'TER-04': 'Termo de visita ao imóvel · v2', 'TER-05': 'Termo de consentimento para análise de crédito · v1' };
-// detalhes que o seletor mostra, simulando o Módulo de Termos da Love Sale (tudo fictício)
-const TERMOS_INFO = {
-  'TER-01': { area: 'Cadastros', atualizado: '10/09/2026', resumo: 'Regras gerais de uso do aplicativo para todos os usuários.' },
-  'TER-02': { area: 'Jurídico', atualizado: '02/08/2026', resumo: 'Como a Love Sale coleta, usa e guarda dados pessoais.' },
-  'TER-03': { area: 'Correspondente bancário', atualizado: '21/10/2026', resumo: 'Condições da parceria com o correspondente convidado.' },
-  'TER-04': { area: 'Agendamento e visitações', atualizado: '15/11/2026', resumo: 'Responsabilidades do cliente e do corretor durante a visita.' },
-  'TER-05': { area: 'Análise de crédito', atualizado: '28/11/2026', resumo: 'Autorização para consultar dados na análise de crédito.' }
-};
+// 21/12/2026 · numeração única: a lista de termos é a do Controle de Termos (app/adm/termos/), com o código dele (0001, 0002…).
+// Não há mais códigos próprios de Mensagens (TER-01… e TC-0005…). Mensagens já gravadas com esses códigos continuam abrindo:
+// TERMO_LEGADO e o prefixo TC- levam ao código do Controle de Termos (aliases fora da lista, só para leitura).
+// TER-03 (“Termo de parceria do correspondente”, fictício, sem registro no Controle de Termos) aponta para o 0008,
+// o termo de dados dos Correspondentes Bancários. Só neste navegador (localStorage), como o resto da prévia.
+const CHAVE_TERMOS_CONTROLE = 'lovesale_previa_termos_dados_v1';
+const PONTE_TERMO = 'lovesale_previa_ponte_termo_v1'; // ida e volta Mensagens ⇄ Controle de Termos
+const TERMO_LEGADO = { 'TER-01': '0001', 'TER-02': '0002', 'TER-03': '0008', 'TER-04': '0003', 'TER-05': '0004' };
+const termoCanon = (id) => { const t = String(id || ''); if (TERMO_LEGADO[t]) return TERMO_LEGADO[t]; const m = /^TC-(\d+)$/.exec(t); return m ? m[1] : t; };
+// Controle de Termos ainda não aberto neste navegador: os 4 termos de exemplo dele (mesmos códigos e títulos).
+const TERMOS_EXEMPLO = [
+  { cod: '0001', titulo: 'Termo de uso da plataforma', versao: 2, em: '12/11/2026', area: 'Cadastros' },
+  { cod: '0002', titulo: 'Termo de privacidade e proteção de dados', versao: 1, em: '10/11/2026', area: 'Jurídico' },
+  { cod: '0003', titulo: 'Termo de visita ao imóvel', versao: 2, em: '25/11/2026', area: 'Agendamento e visitações' },
+  { cod: '0004', titulo: 'Termo de consentimento para análise de crédito', versao: 1, em: '28/11/2026', area: 'Análise de crédito' }
+];
+const TERMOS = {}, TERMOS_INFO = {};
+function lerTermosDoControle() {
+  let db = null; try { db = JSON.parse(localStorage.getItem(CHAVE_TERMOS_CONTROLE)); } catch (e) { db = null; }
+  const lista = db && db.termos
+    ? Object.values(db.termos).filter((t) => t && /^\d+$/.test(String(t.cod)) && Array.isArray(t.versoes) && t.versoes.length).map((t) => {
+      const v = t.versoes[t.versoes.length - 1]; const d = v.dados || {};
+      return { cod: String(t.cod), titulo: d.titulo || 'Termo ' + t.cod, versao: v.versao, em: String(v.em || '').slice(0, 10), area: d.modulo || '', resumo: d.finalidade || '' };
+    })
+    : TERMOS_EXEMPLO;
+  lista.sort((a, b) => Number(a.cod) - Number(b.cod)).forEach((t) => {
+    TERMOS[t.cod] = `${t.titulo} · v${t.versao}`;
+    TERMOS_INFO[t.cod] = { area: t.area || 'Controle de Termos', atualizado: t.em, resumo: t.resumo || `Cadastrado no Controle de Termos · código ${t.cod}.` };
+  });
+  const alias = (obj, de, para) => { if (!(de in obj)) Object.defineProperty(obj, de, { get: () => obj[para], enumerable: false }); };
+  Object.keys(TERMO_LEGADO).forEach((k) => { alias(TERMOS, k, TERMO_LEGADO[k]); alias(TERMOS_INFO, k, TERMO_LEGADO[k]); });
+  Object.keys(TERMOS).forEach((c) => { alias(TERMOS, 'TC-' + c, c); alias(TERMOS_INFO, 'TC-' + c, c); });
+}
+lerTermosDoControle();
 const CONTRATOS = { 'CON-01': 'Contrato de intermediação imobiliária · v4', 'CON-02': 'Contrato de exclusividade de captação · v2', 'CON-03': 'Contrato de parceria · v1' };
 
 // [origem_variavel] · PDF v8, cadastro das variáveis, campo 2
@@ -118,13 +145,17 @@ function seedMensagens() {
 
 // ----- ENVIAR PARA TODOS (envio em massa · pedido do Armando · prévia: nada é disparado) -----
 // Grupos amplos primeiro; depois cada tipo da tabela de tipos de usuário (DESTINATARIOS), que pode ser combinado.
-// "inclui" = tipos de usuário que o grupo abrange. "Todos os usuários" abrange todos os demais.
+// "inclui" = tipos de usuário que o grupo abrange. "Todos os usuários" abrange todos os demais, menos os tipos fora do
+// seletor (hoje só Cliente, 16/12/2026): contagem, "Abrange:" e novas simulações saem sem eles.
 const GRUPOS_MASSA = [
-  { k: 'todos', n: 'Todos os usuários', inclui: DESTINATARIOS.slice(), amplo: true },
+  { k: 'todos', n: 'Todos os usuários', inclui: DESTINATARIOS.filter((x) => !DEST_FORA_DO_SELETOR.includes(x)), amplo: true },
   { k: 'corretores', n: 'Todos os corretores', inclui: ['Corretor captador', 'Corretor de venda'], amplo: true },
   { k: 'lideres', n: 'Todos os líderes', inclui: ['Líder de vendas'], amplo: true },
-  ...DESTINATARIOS.filter((x) => x !== 'Líder de vendas').map((x) => ({ k: x, n: x, inclui: [x] }))
+  ...DESTINATARIOS.filter((x) => x !== 'Líder de vendas').map((x) => ({ k: x, n: x, inclui: [x], fora: DEST_FORA_DO_SELETOR.includes(x) }))
 ];
+// Grupos marcados com "fora" (hoje só Cliente, 15/12/2026) não aparecem no Enviar para todos. Continuam aqui para que os
+// envios e rascunhos já salvos mostrem o nome no grid, no Histórico e nas simulações anteriores.
+const GRUPOS_FORA = GRUPOS_MASSA.filter((x) => x.fora).map((x) => x.k);
 // quantidade fictícia de usuários por tipo, só para a confirmação mostrar o alcance
 const USUARIOS_FICTICIOS = { 'Corretor captador': 128, 'Corretor de venda': 214, 'Líder de vendas': 19, 'ADM interna': 12, 'Cliente': 3480,
   'Investidor': 56, 'Correspondente': 31, 'Advogado': 22, 'Escrevente': 9, 'Administradora': 14,

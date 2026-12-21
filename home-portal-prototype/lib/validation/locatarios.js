@@ -26,7 +26,8 @@ window.ValidacaoLocatarios = (() => {
         return 'Informe o motivo em até três linhas.';
       return '';
     });
-    if (i === 0 && !K.renda(d))
+    // A renda saiu do básico unificado (18/12/2026) e fica na etapa Imóvel.
+    if (D.etapas[i].slug === 'imovel' && !K.renda(d))
       erros.renda_bruta_marido = 'RL-08 · Informe pelo menos uma renda maior que zero.';
     const bairros = [1, 2, 3].map(n => d['bairro_' + n] === 'Outro' ? d['bairro_' + n + '_outro'] : d['bairro_' + n]);
     if (i === 1 && bairros.every(Boolean) && new Set(bairros.map(x => x.trim().toLowerCase())).size !== 3) {

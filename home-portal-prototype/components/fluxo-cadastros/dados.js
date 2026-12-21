@@ -30,35 +30,24 @@ window.FluxoCadastros = (() => {
         {
           t: 'Cadastro básico',
           quem: 'Advogado',
-          curto: 'Preenche a etapa 1 e envia.',
-          onde: 'Depende só do advogado. CPF e OAB não podem repetir.',
-          fazer: 'Preencha a etapa 1 e envie. O cadastro vira NOVO ADVOGADO – PENDENTE.',
+          curto: 'Preenche a etapa 1 e segue direto.',
+          onde: 'Depende só do advogado. CPF e OAB não podem repetir. Não espera a ADM: segue direto para o perfil.',
+          fazer: 'Preencha a etapa 1 e continue para as etapas 2 a 8.',
           fase2: 'O próprio advogado, no site oficial.',
           links: [usuario('advogados', 'Abrir o cadastro')],
           fonte: 'lib/api/advogados.js · enviarBasico'
         },
         {
           t: 'Consultar a OAB',
-          tipo: 'trava',
+          tipo: 'paralelo',
           quem: 'ADM Interna',
           curto: 'Consultar o CNA e registrar a situação.',
-          onde: 'O cadastro fica parado até a ADM registrar a situação da OAB, consultada fora do sistema (site do CNA).',
+          onde: 'Corre junto com o preenchimento do perfil. Sem OAB REGULAR, o advogado não é liberado na rede.',
           fazer: 'Em Pendentes › Cadastro básico, consulte a OAB e escolha a situação. Não há anexo: fica registrado quem consultou e quando.',
           fase2: 'ADM Interna, com consulta automática ao CNA se houver integração.',
           links: [adm('advogados/pendentes', 'Abrir na ADM')],
           deps: { externas: 'trava' },
           fonte: 'lib/api/advogados.js · registrarOAB'
-        },
-        {
-          t: 'Aprovar o básico',
-          tipo: 'trava',
-          quem: 'ADM Interna',
-          curto: 'Só com OAB REGULAR.',
-          onde: 'Sem OAB REGULAR e conferida, o botão de aprovar não libera.',
-          fazer: 'Em Pendentes › Conferir OAB, aprove. Com a OAB irregular, peça correção ou recuse com motivo.',
-          fase2: ADM_FASE2,
-          links: [adm('advogados/pendentes', 'Abrir na ADM')],
-          fonte: 'lib/api/advogados.js · aprovar'
         },
         {
           t: 'Completar o perfil',
@@ -239,14 +228,16 @@ window.FluxoCadastros = (() => {
       passos: [
         entrada('corretores', 'a ADM, líderes e corretores'),
         {
-          t: 'Cadastro básico',
+          t: 'Cadastro completo',
           quem: 'Corretor',
-          curto: 'Autoriza a consulta de CPF e CRECI.',
-          onde: 'Depende só do corretor. Sem a autorização o CPF não pode ir ao correspondente (LGPD).',
-          fazer: 'Preencha o básico, marque os dois aceites e envie.',
-          fase2: 'O próprio corretor, no site oficial.',
+          curto: '9 etapas, documentos e aceites de uma vez.',
+          onde: 'Depende só do corretor. Sem a autorização o CPF não pode ir ao correspondente (LGPD). ' +
+            'Os dados bancários são coletados e ficam mascarados.',
+          fazer: 'Preencha as 9 etapas (básico, perfil e documentos), marque os aceites e envie.',
+          fase2: 'O próprio corretor, no site oficial. O Setor Financeiro usa os dados bancários.',
           links: [usuario('corretores', 'Abrir o cadastro')],
-          fonte: 'lib/api/corretores.js · enviarBasico'
+          deps: { financeiro: 'apoio' },
+          fonte: 'lib/api/corretores.js · enviarCadastro'
         },
         {
           t: 'Consultar CRECI (SPC opcional)',
@@ -254,7 +245,7 @@ window.FluxoCadastros = (() => {
           quem: 'ADM Interna',
           curto: 'CRECI obrigatório; SPC opcional.',
           onde: 'A ADM registra o CRECI. O SPC pode ser registrado pela própria ADM ou, se ela quiser, encaminhado ao correspondente.',
-          fazer: 'Em Pendentes › Cadastro básico, use Consultar CRECI. No botão SPC, escolha Registrar resultado (ADM) ' +
+          fazer: 'Em Pendentes › Cadastros recebidos, use Consultar CRECI. No botão SPC, escolha Registrar resultado (ADM) ' +
             'ou Encaminhar ao correspondente.',
           fase2: 'ADM Interna registra o CRECI e, se quiser, o SPC. O Correspondente Bancário é opcional.',
           links: [adm('corretores/pendentes', 'Abrir na ADM'), adm('correspondentes/consultas', 'Fila SPC (opcional)')],
@@ -262,7 +253,7 @@ window.FluxoCadastros = (() => {
           fonte: 'lib/api/corretores.js · resultadoCreci, registrarSpcAdm, enviarCpf'
         },
         {
-          t: 'Aprovar o básico',
+          t: 'Aprovar o cadastro',
           tipo: 'trava',
           quem: 'ADM Interna',
           curto: 'Só com CRECI ATIVO.',
@@ -277,7 +268,7 @@ window.FluxoCadastros = (() => {
           tipo: 'trava',
           quem: 'ADM Interna',
           curto: 'Líder, Rede ou sem líder.',
-          onde: 'Aprovado, mas parado até a ADM escolher. Com a Rede Love Sale ou sem líder, o próximo passo é pulado.',
+          onde: 'Aprovado, mas parado até a ADM escolher. Com a Rede Love Sale ou sem líder, o aceite do líder é pulado e o cadastro vai direto para a conferência dos documentos.',
           fazer: 'Em Pendentes › Escolher liderança, defina uma das 3 opções. Um líder com a equipe cheia não pode receber.',
           fase2: ADM_FASE2,
           links: [adm('corretores/pendentes', 'Abrir na ADM')],
@@ -294,17 +285,6 @@ window.FluxoCadastros = (() => {
           links: [usuario('corretores', 'Simular como corretor'), adm('corretores/pendentes', 'Abrir na ADM')],
           deps: { lider: 'trava', prazos: 'apoio' },
           fonte: 'lib/api/corretores.js · liderAceitar, liderDevolver, realocar'
-        },
-        {
-          t: 'Completar o perfil',
-          quem: 'Corretor',
-          curto: '8.1 a 8.8, com documentos.',
-          onde: 'Depende só do corretor. Recebe um lembrete por dia, por 5 dias. Os dados bancários são coletados e ficam mascarados.',
-          fazer: 'Entre como corretor aprovado, conclua de 8.1 a 8.8 e finalize o perfil.',
-          fase2: 'O próprio corretor. O Setor Financeiro usa os dados bancários.',
-          links: [usuario('corretores', 'Abrir o cadastro')],
-          deps: { financeiro: 'apoio', prazos: 'apoio' },
-          fonte: 'lib/api/corretores.js · salvarEtapa, concluirPerfil'
         },
         {
           t: 'Liberar o início',
@@ -439,14 +419,14 @@ window.FluxoCadastros = (() => {
       passos: [
         entrada('locatarios', 'a ADM, líderes e corretores'),
         {
-          t: 'Cadastro básico',
+          t: 'Cadastro completo',
           quem: 'Locatário',
-          curto: '3 etapas, com autorização SPC.',
+          curto: '6 etapas, com autorização SPC.',
           onde: 'Depende só do locatário. Sem a autorização o CPF não vai ao correspondente (LGPD).',
-          fazer: 'Preencha as 3 primeiras etapas e os aceites.',
+          fazer: 'Preencha as 6 etapas e os aceites e envie de uma vez.',
           fase2: 'O próprio locatário, no site oficial.',
           links: [usuario('locatarios', 'Abrir o cadastro')],
-          fonte: 'lib/api/locatarios.js · enviarBasico'
+          fonte: 'lib/api/locatarios.js · enviar'
         },
         {
           t: 'Renda (SPC opcional)',
@@ -461,7 +441,7 @@ window.FluxoCadastros = (() => {
           fonte: 'lib/api/locatarios.js · resultadoRenda, resultadoSPC, enviarVerificacao'
         },
         {
-          t: 'Aprovar o básico',
+          t: 'Aprovar o cadastro',
           tipo: 'trava',
           quem: 'ADM Interna',
           curto: 'Renda conferida (SPC opcional).',
@@ -476,22 +456,12 @@ window.FluxoCadastros = (() => {
           tipo: 'trava',
           quem: 'ADM Interna',
           curto: 'Corretor, líder ou Rede.',
-          onde: 'O locatário não completa o perfil enquanto a ADM não define quem vai atender.',
-          fazer: 'Em Pendentes › Escolher corretor, atribua um corretor, um líder ou a Rede Love Sale (opções A, B e C).',
+          onde: 'A garantia só é conferida depois que a ADM define quem vai atender. O aceite do corretor (12 h) corre em paralelo.',
+          fazer: 'Em Pendentes › Escolher corretor, atribua um corretor, um líder ou a Rede Love Sale (opções A, B e C). ' +
+            'Para o aceite, use Meus locatários; se atrasar, prorrogue ou troque o corretor.',
           fase2: ADM_FASE2,
           links: [adm('locatarios/escolher-corretor', 'Abrir na ADM')],
           fonte: 'lib/api/locatarios.js · atribuir'
-        },
-        {
-          t: 'Completar o perfil',
-          quem: 'Locatário',
-          curto: 'Etapas 4 a 6. Corretor aceita em 12 h.',
-          onde: 'Depende só do locatário. O aceite do corretor corre em paralelo e não impede o envio do perfil nem a liberação.',
-          fazer: 'Entre como locatário e conclua as etapas. Para o aceite, use Meus locatários; se atrasar, prorrogue ou troque o corretor na ADM.',
-          fase2: 'Locatário no site. O corretor aceita no CRM (outra equipe).',
-          links: [usuario('locatarios', 'Abrir o cadastro'), adm('locatarios/corretor', 'Aceitar como corretor')],
-          deps: { crm: 'apoio', prazos: 'apoio' },
-          fonte: 'lib/api/locatarios.js · concluirPerfil, aceitar, prorrogar'
         },
         {
           t: 'Conferir garantia',

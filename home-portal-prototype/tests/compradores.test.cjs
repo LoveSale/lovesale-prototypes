@@ -1,0 +1,539 @@
+/* Compradores (job v11, 20/12/2026): fluxo do comprador (login rápido, Telas 0 a 3 e mensagens 1.1 a 2.1), permuta e favoritos,
+   distribuição ADM → Líder → Corretor, movimentos do comprador nos 3 grids, isolamento LGPD e NOVOS COMPRADORES no Dashboard ADM. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+const { JSDOM, VirtualConsole } = require('jsdom');
+const { autenticarAdm } = require('./sessao-fixture.cjs');
+
+const RAIZ = path.resolve(__dirname, '..');
+const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
+const espera = ms => new Promise(r => setTimeout(r, ms));
+
+function pagina(t, rel, { adm = false, antes } = {}) {
+  const arquivo = path.join(RAIZ, rel);
+  const html = fs.readFileSync(arquivo, 'utf8');
+  const erros = [];
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', e => erros.push(e.message));
+  const dom = new JSDOM(html, { url: 'http://localhost/' + rel, runScripts: 'outside-only', virtualConsole: vc });
+  t.after(() => dom.window.close());
+  const w = dom.window;
+  if (adm) autenticarAdm(w);
+  if (antes) antes(w);
+  w.scrollTo = () => {};
+  w.HTMLElement.prototype.scrollIntoView = () => {};
+  for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) w.eval(fs.readFileSync(path.resolve(path.dirname(arquivo), src), 'utf8'));
+  const abrir = rota => {
+    w.history.replaceState(null, '', '#/' + rota);
+    w.LS.render();
+    return w.document.getElementById('app');
+  };
+  return { w, API: w.ApiCompradores, D: w.CompradoresDados, abrir, erros };
+}
+const comprador = t => pagina(t, 'app/dashboard/compradores/index.html');
+const clicar = (w, seletor) => {
+  const el = w.document.querySelector(seletor);
+  assert.ok(el, 'botão ' + seletor);
+  el.click();
+};
+// Básico válido para o comprador (sem o WhatsApp, que vem do login rápido).
+const BASICO = {
+  nome_completo: 'Helena Prado Siqueira',
+  email: 'helena.prado@example.invalid',
+  cidade_compra: 'Santos',
+  origem: 'Instagram',
+  horario: 'Manhã',
+  atendimento: 'WhatsApp',
+  aceite_lgpd: true
+};
+const IMOVEL = {
+  tipo_imovel: 'Casa',
+  finalidade: 'Morar',
+  nao_pode_faltar: 'Quintal.',
+  cidades_interesse: 'Santos',
+  valor_de: 'R$ 500.000,00',
+  valor_ate: 'R$ 900.000,00',
+  dormitorios: '3',
+  banheiros: '2',
+  vagas: '2',
+  elevador: 'Indiferente',
+  lazer: ['Indiferente para mim'],
+  estado: 'Usado',
+  animais: 'Sim',
+  perto_de: ['Escola'],
+  prazo: 'Até 1 ano',
+  ja_viu: 'Não'
+};
+const FINANCEIRO = {
+  forma_pagamento: 'Financiamento',
+  renda: 'R$ 15.000,00',
+  tipo_trabalho: 'CLT',
+  entrada: 'R$ 150.000,00',
+  fgts: 'R$ 0,00',
+  bem_troca: 'Não',
+  simulacao_agora: 'Depois',
+  aceite_declaracao: true
+};
+
+test('página do comprador: sem ação repetida, sem erro e fora do Cadastre-se até o OK do gestor', t => {
+  const { w, erros } = comprador(t);
+  assert.equal(w.LS.acoesDuplicadas.length, 0, [...w.LS.acoesDuplicadas].join(', '));
+  assert.deepEqual(erros, []);
+  assert.ok(!require('../lib/modulos.js').lista.some(m => m.codigo === 'compradores'), 'fase 1: fora do catálogo de cadastros');
+  assert.match(ler('prototipo/dados-testes.js'), /compradores: \{ nome: 'Compradores'/, 'área no botão Testes');
+  assert.match(ler('api/testes.mjs'), /compradores: 'app\/dashboard\/compradores\/index.html'/);
+});
+
+test('campos dos 3 cadastros conforme o job v11 (10 · 18 · 8 perguntas)', t => {
+  const { D } = comprador(t);
+  const ids = slug => [...D.camposDe(slug).map(f => f.id)];
+  assert.deepEqual(ids('basico'), [
+    'nome_completo', 'whatsapp', 'email', 'cpf', 'cidade_compra', 'origem', 'indicou_nome', 'indicou_whatsapp', 'horario', 'atendimento', 'aceite_lgpd'
+  ], '10 perguntas (Quem indicou? = nome + WhatsApp)');
+  assert.deepEqual([...D.ORIGENS], ['Instagram', 'Facebook', 'TikTok', 'Indicação de alguém da rede', 'Indicação de fora da rede', 'Google', 'Outro']);
+  assert.ok(!ids('basico').includes('cidade_mora'), 'saiu "cidade onde mora hoje"');
+  const imovel = ids('imovel');
+  assert.equal(imovel.length, 20, '18 perguntas (valor de/até e "Já viu?" com observação)');
+  assert.deepEqual([...D.camposDe('imovel').find(f => f.id === 'tipo_imovel').opcoes].length, 9);
+  const fin = ids('financeiro');
+  assert.ok(!fin.some(id => /pessoas|compor/.test(id)), 'saiu "Quantas pessoas vão compor a renda?"');
+  assert.deepEqual(fin, [
+    'forma_pagamento', 'renda', 'renda_obs', 'tipo_trabalho', 'entrada', 'fgts', 'bem_troca', 'veiculo_valor', 'veiculo_obs', 'imovel_qual', 'imovel_obs',
+    'simulacao_agora', 'aceite_declaracao'
+  ]);
+  assert.deepEqual(ids('lembrar'), ['lembrar_nome', 'lembrar_data', 'lembrar_obs']);
+  assert.equal(D.camposDe('lembrar').find(f => f.id === 'lembrar_data').mask, 'data');
+  assert.equal(D.camposDe('lembrar').find(f => f.id === 'lembrar_obs').linhas, 5);
+  assert.equal(D.camposDe('resumo')[0].linhas, 10);
+  // Respiro (Roberto, 20/12/2026): cada cadastro em partes, uma pergunta por linha; só pares que andam juntos dividem a linha.
+  const PARES = ['indicou_nome', 'indicou_whatsapp', 'valor_de', 'valor_ate', 'ja_viu', 'ja_viu_obs', 'renda', 'renda_obs', 'veiculo_valor', 'veiculo_obs'];
+  for (const c of D.CADASTROS) {
+    assert.ok(c.secoes.length >= 3, c.slug + ' dividido em partes');
+    assert.ok(c.secoes.every(sec => /^PARTE \d+ · /.test(sec.titulo) && !sec.fluxo), c.slug);
+    for (const f of c.secoes.flatMap(sec => sec.campos)) assert.ok(f.span === 3 || PARES.includes(f.id), c.slug + ': ' + f.id + ' em linha própria');
+  }
+  // Convidar comprador foi para a área de trabalho das roles; Meus favoritos e Falar com meu corretor, para a do comprador.
+  assert.deepEqual([...D.MENU.map(m => m.titulo)], [
+    'Cadastro básico', 'Resumo pedido de compra', 'Imóvel desejado', 'Perfil financeiro', 'Quero fazer permuta'
+  ]);
+});
+
+test('login rápido: o mesmo WhatsApp abre o mesmo cadastro e já cai no grid da ADM como "Só login"', t => {
+  const { w, API, abrir } = comprador(t);
+  assert.equal(API.acoes.loginRapido('(13) 9000').ok, false);
+  const a = API.acoes.loginRapido('13 90000-7001');
+  assert.ok(a.ok && a.novo);
+  assert.equal(a.r.whatsapp, '(13) 90000-7001');
+  const b = API.acoes.loginRapido('(13) 90000-7001');
+  assert.equal(b.novo, false);
+  assert.equal(b.r.id, a.r.id, 'nunca dois compradores com o mesmo WhatsApp');
+  assert.equal(API.etapa(API.obter(a.r.id)), 'Só login');
+  assert.ok(API.grade({ papel: 'adm' }).some(r => r.id === a.r.id), 'só com o login já vai para a ADM');
+  // Pela tela: CONTINUAR do login abre o cadastro básico com o WhatsApp travado.
+  abrir('');
+  w.document.querySelector('[data-f="login_whatsapp"]').value = '(13) 90000-7002';
+  w.document.querySelector('[data-f="login_whatsapp"]').dispatchEvent(new w.Event('input', { bubbles: true }));
+  clicar(w, '[data-act="cmp-login"]');
+  assert.match(w.location.hash, /#\/c\/CMP-\d{4}\/basico/);
+  w.LS.render();
+  assert.ok(!w.document.querySelector('[data-f="whatsapp"]'), 'WhatsApp sem campo de digitação');
+  const travado = [...w.document.querySelectorAll('.campo.trav')].find(c => /WhatsApp com DDD/.test(c.textContent));
+  assert.ok(travado, 'WhatsApp travado');
+  assert.equal(travado.querySelector('.inp-trav').textContent, '(13) 90000-7002', 'preenchido pelo login rápido');
+});
+
+test('CONVIDAR COMPRADOR: imagem 1080 × 1080 com quem convida; o convite do corretor entrega o comprador a ele e ao líder dele', t => {
+  const { w, API, abrir } = comprador(t);
+  const c = API.corretores()[0];
+  const por = 'corretores:' + c.id;
+  const app = abrir('link?por=' + encodeURIComponent(por));
+  assert.match(app.querySelector('h1').textContent, /Convidar comprador/);
+  assert.ok(!app.querySelector('.tm-lado'), 'fora do menu do cadastro do comprador');
+  assert.ok(!app.querySelector('[data-act^="cmp-como"]'), 'sem a prévia "ver como"');
+  const cv = app.querySelector('canvas.cmp-imagem');
+  assert.equal(cv.width, 1080);
+  assert.equal(cv.height, 1080);
+  assert.equal(cv.dataset.assinatura, 'Enviado por ' + c.nome + ' · corretor Love Sale');
+  assert.match(API.linkCadastro(por), /compradores\/index\.html#\/\?por=corretores%3ACRT-/);
+  // Tela do comprador ao abrir o convite.
+  w.history.replaceState(null, '', '#/?por=' + encodeURIComponent(por));
+  w.LS.render();
+  assert.match(w.document.getElementById('app').textContent, new RegExp('Enviado por ' + c.nome));
+  assert.doesNotMatch(w.document.getElementById('app').textContent, /Para a equipe/, 'sem os atalhos da equipe no login');
+  const ret = API.acoes.loginRapido('(13) 90000-7010', { por });
+  assert.equal(ret.r.corretor.id, c.id);
+  assert.match(ret.r.hist.at(-1)[1], /convite enviado por/, 'grava dia, hora e quem indicou');
+});
+
+test('área de trabalho das roles: Convidar comprador em todas; Meus compradores no corretor e Compradores da equipe no líder', t => {
+  const ROLES = ['advogados', 'correspondentes', 'fotografos', 'investidores', 'locatarios', 'lideres', 'corretores', 'administradoras'];
+  for (const modulo of ROLES) {
+    const { w } = pagina(t, 'app/dashboard/' + modulo + '/index.html');
+    const caixa = w.document.createElement('div');
+    caixa.innerHTML = w.LS.ui.areaTrabalho({ usuario: 'Fulano', cargo: 'Cargo' });
+    const cards = [...caixa.querySelectorAll('#area-compradores ~ .area-grade .area-card')];
+    const titulos = cards.map(a => a.querySelector('strong').textContent);
+    const esperado = ['Convidar comprador', 'Quero lembrar', ...(modulo === 'corretores' ? ['Meus compradores'] : []), ...(modulo === 'lideres' ? ['Compradores da equipe'] : [])];
+    assert.deepEqual(titulos, esperado, modulo);
+    assert.match(cards[0].getAttribute('href'), /compradores\/index\.html#\/link/, modulo);
+  }
+});
+
+test('área de trabalho do comprador: Meus favoritos e Falar com meu corretor, também no menu da conta', t => {
+  const { w, abrir } = comprador(t);
+  const app = abrir('c/CMP-0001/area');
+  const cards = [...app.querySelectorAll('.area-card strong')].map(s => s.textContent);
+  assert.deepEqual(cards.slice(0, 3), ['Meus favoritos', 'Falar com meu corretor', 'Meu cadastro']);
+  const menu = [...app.querySelectorAll('.um-item .um-rot')].map(s => s.textContent);
+  assert.deepEqual(menu, ['Área de trabalho', 'Meu cadastro', 'Meus favoritos', 'Falar com meu corretor', 'Sair da conta']);
+  // A equipe completando pelo telefone não vê a conta do comprador; o próprio comprador vê os mesmos atalhos no cadastro.
+  assert.ok(!abrir('c/CMP-0001/basico').querySelector('.um-item'), 'visão da equipe sem o menu da conta do comprador');
+  w.ApiCompradores.st.gravar('sessao', { id: 'CMP-0001' });
+  const basico = abrir('c/CMP-0001/basico');
+  assert.ok([...basico.querySelectorAll('.um-item .um-rot')].some(s => s.textContent === 'Meus favoritos'));
+  assert.ok(!basico.querySelector('.tm-lado [data-v="favoritos"], .tm-lado [data-v="corretor"], .tm-lado [data-v="link"]'));
+  clicar(w, '.um-item[data-v="c/CMP-0001/corretor"]');
+  assert.match(w.location.hash, /\/corretor$/);
+});
+
+test('cadastro básico: LGPD obrigatório, "Quem indicou?" só na indicação e CPF opcional (sem repetir em outro comprador)', t => {
+  const { API } = comprador(t);
+  const { r } = API.acoes.loginRapido('(13) 90000-7020');
+  let ret = API.acoes.salvar(r.id, 'basico', { ...BASICO, aceite_lgpd: false });
+  assert.equal(ret.ok, false);
+  assert.ok(ret.erros.aceite_lgpd);
+  ret = API.acoes.salvar(r.id, 'basico', { ...BASICO, origem: 'Indicação de fora da rede' });
+  assert.ok(ret.erros.indicou_nome && ret.erros.indicou_whatsapp, 'quem indicou é obrigatório na indicação');
+  ret = API.acoes.salvar(r.id, 'basico', { ...BASICO, cpf: API.obter('CMP-0001').d.cpf || '' });
+  assert.equal(ret.ok, true, 'CPF vazio é aceito (opcional agora)');
+  const outro = API.acoes.loginRapido('(13) 90000-7021').r;
+  API.acoes.salvar(r.id, 'basico', { ...BASICO, cpf: '529.982.247-25' });
+  ret = API.acoes.salvar(outro.id, 'basico', { ...BASICO, cpf: '529.982.247-25' });
+  assert.match(ret.erros.cpf, /já está em outro cadastro/, 'avisa quando o CPF já existe');
+  // O WhatsApp é sempre o do login, mesmo se a tela mandar outro.
+  API.acoes.salvar(r.id, 'basico', { ...BASICO, whatsapp: '(11) 90000-0000' });
+  assert.equal(API.obter(r.id).d.whatsapp, '(13) 90000-7020');
+  // Resposta condicional escondida não fica gravada.
+  API.acoes.salvar(r.id, 'basico', { ...BASICO, indicou_nome: 'Fulano' });
+  assert.equal(API.obter(r.id).d.indicou_nome, undefined);
+  assert.equal(API.etapa(API.obter(r.id)), 'Básico');
+});
+
+test('fluxo completo: 1.1 → 1.4 → imóvel → 2.1 → perfil financeiro, com a etapa do grid em cada CONTINUAR', t => {
+  const { w, API, abrir } = comprador(t);
+  const { r } = API.acoes.loginRapido('(13) 90000-7030');
+  abrir('c/' + r.id + '/basico');
+  // Preenche pela ferramenta do protótipo e continua.
+  w.LS.app.preencher();
+  clicar(w, '[data-act="cmp-continuar"]');
+  assert.match(w.location.hash, /\/pedido$/, 'CONTINUAR do básico abre a mensagem P1.1');
+  w.LS.render();
+  let app = w.document.getElementById('app');
+  const carta = app.querySelector('.lsm-carta');
+  assert.match(carta.textContent, /PREZADO COMPRADOR!/);
+  assert.equal(carta.querySelectorAll('input[name="cmp-op"]').length, 2);
+  assert.match(carta.querySelector('.lsm-carta-pe').textContent, /M – COMPRADORES/);
+  assert.match(carta.querySelector('.lsm-carta-pe').textContent, /P1\.1 · COD ____/);
+  assert.ok(app.querySelector('.tm-lado-bt.on[data-v="resumo"]'), 'menu à esquerda com o botão da etapa destacado');
+  carta.querySelector('input[value="completo"]').checked = true;
+  clicar(w, '[data-act="cmp-p11"]');
+  assert.match(w.location.hash, /\/detalhar$/);
+  w.LS.render();
+  assert.match(w.document.getElementById('app').textContent, /VAMOS DETALHAR O SEU PEDIDO/);
+  clicar(w, '[data-act="cmp-p14"]');
+  w.LS.render();
+  w.LS.app.preencher();
+  clicar(w, '[data-act="cmp-continuar"]');
+  assert.equal(API.etapa(API.obter(r.id)), 'Básico + imóvel');
+  assert.match(w.location.hash, /\/escolha$/, 'CONTINUAR do imóvel abre a mensagem P2.1');
+  w.LS.render();
+  app = w.document.getElementById('app');
+  assert.match(app.textContent, /PREZADO COMPRADOR, PEDIMOS QUE SELECIONE:/);
+  assert.doesNotMatch(app.textContent, /Não quero agora/);
+  app.querySelector('input[value="perfil"]').checked = true;
+  clicar(w, '[data-act="cmp-p21"]');
+  w.LS.render();
+  app = w.document.getElementById('app');
+  assert.match(app.textContent, /VALOR MÁXIMO DA COMPRA/);
+  assert.match(app.textContent, /R\$ 600\.000,00/, 'valor máximo vem do imóvel desejado');
+  w.LS.app.preencher();
+  clicar(w, '[data-act="cmp-continuar"]');
+  assert.equal(API.etapa(API.obter(r.id)), 'Cadastro completo');
+});
+
+test('resumo do pedido (1.2 → 1.3): para no resumo e cria o botão "Resumo do pedido" para o corretor', t => {
+  const { w, API, abrir } = comprador(t);
+  const { r } = API.acoes.loginRapido('(13) 90000-7040');
+  API.acoes.salvar(r.id, 'basico', BASICO);
+  abrir('c/' + r.id + '/pedido');
+  w.document.querySelector('input[value="resumo"]').checked = true;
+  clicar(w, '[data-act="cmp-p11"]');
+  w.LS.render();
+  assert.equal(w.document.querySelector('[data-f="resumo_texto"]').getAttribute('rows'), '10');
+  clicar(w, '[data-act="cmp-enviar-resumo"]');
+  assert.ok(w.document.querySelector('.tem-erro'), 'resumo vazio não envia');
+  w.LS.app.preencher();
+  clicar(w, '[data-act="cmp-enviar-resumo"]');
+  assert.match(w.location.hash, /\/enviado$/);
+  w.LS.render();
+  assert.match(w.document.getElementById('app').textContent, /RESUMO ENVIADO!/);
+  const c = API.obter(r.id);
+  assert.equal(c.caminho, 'resumo');
+  assert.deepEqual([...API.movimentos(c).map(m => m.tipo)], ['resumo']);
+  // Tela 1.5 (precisa vender) cria o botão "Precisa vender imóvel" uma vez só.
+  API.acoes.precisaVender(r.id);
+  API.acoes.precisaVender(r.id);
+  assert.equal(API.obter(r.id).movimentos.filter(m => m.tipo === 'vender').length, 1);
+});
+
+test('validações: data do QUERO LEMBRAR, até 3 cidades, faixa de valor e campos de Veículo / Imóvel no financeiro', t => {
+  const { API, D, w } = comprador(t);
+  const { r } = API.acoes.loginRapido('(13) 90000-7050');
+  // QUERO LEMBRAR é das roles (lembretes de quem convida), não do cadastro do comprador.
+  assert.equal(API.acoes.lembrar('', { lembrar_nome: 'Teste', lembrar_data: '01/01/2030' }).ok, false, 'sem conta não salva');
+  let ret = API.acoes.lembrar('corretores:CRT-0001', { lembrar_nome: 'Teste', lembrar_data: '01/01/2020' });
+  assert.match(ret.erros.lembrar_data, /data futura/);
+  const amanha = new Date(Date.now() + 86400000).toLocaleDateString('pt-BR');
+  assert.equal(API.acoes.lembrar('corretores:CRT-0001', { lembrar_nome: 'Teste', lembrar_data: amanha }).ok, true);
+  assert.equal(API.meusLembretes('corretores:CRT-0001').length, 1);
+  assert.equal(API.meusLembretes('corretores:CRT-0002').length, 0, 'cada pessoa vê só os próprios lembretes');
+  ret = API.acoes.salvar(r.id, 'imovel', { ...IMOVEL, cidades_interesse: 'Santos, Guarujá, Bertioga, Cubatão', valor_ate: 'R$ 100.000,00' });
+  assert.ok(ret.erros.cidades_interesse && ret.erros.valor_ate);
+  const visiveis = d => D.camposDe('financeiro').filter(f => w.LS.campos.visivel(f, d)).map(f => f.id);
+  assert.ok(visiveis({ bem_troca: 'Veículo' }).includes('veiculo_valor') && visiveis({ bem_troca: 'Veículo' }).includes('veiculo_obs'));
+  assert.ok(visiveis({ bem_troca: 'Imóvel' }).includes('imovel_qual') && visiveis({ bem_troca: 'Imóvel' }).includes('imovel_obs'));
+  assert.equal(D.camposDe('financeiro').find(f => f.id === 'imovel_obs').linhas, 2);
+  ret = API.acoes.salvar(r.id, 'financeiro', { ...FINANCEIRO, bem_troca: 'Veículo' });
+  assert.ok(ret.erros.veiculo_valor, 'valor do veículo obrigatório');
+  // "Quer fazer a simulação agora? Sim" vira o botão "Quer simulação".
+  API.acoes.salvar(r.id, 'basico', BASICO);
+  API.acoes.salvar(r.id, 'financeiro', { ...FINANCEIRO, simulacao_agora: 'Sim' });
+  assert.ok(API.movimentos(API.obter(r.id)).some(m => m.tipo === 'simulacao'));
+});
+
+test('permuta e favoritos: imóveis recebidos no zap com abrir · favoritar · quero visita · quero simulação', t => {
+  const { w, API, abrir } = comprador(t);
+  // CMP-0001 recebeu 3 imóveis e já favoritou 2.
+  let app = abrir('c/CMP-0001/favoritos');
+  assert.equal(app.querySelectorAll('tbody tr').length, 3);
+  assert.ok(app.querySelector('[data-act="cmp-im-visita"]') && app.querySelector('[data-act="cmp-im-simulacao"]') && app.querySelector('[data-act="cmp-im-abrir"]'));
+  const antes = API.obter('CMP-0001').movimentos.length;
+  clicar(w, '[data-act="cmp-im-favoritar"][data-id="IM-2103"]');
+  assert.ok(API.obter('CMP-0001').favoritos.includes('IM-2103'));
+  assert.equal(API.obter('CMP-0001').movimentos.length, antes + 1);
+  assert.equal(API.acoes.movimento('CMP-0001', 'favoritou', 'IM-2103').favorito, false, 'favoritar de novo tira dos favoritos');
+  assert.equal(API.acoes.movimento('CMP-0001', 'visita', 'IM-2999').ok, false, 'só imóveis enviados ao comprador');
+  // Permuta: campos provisórios, salvos no cadastro.
+  app = abrir('c/CMP-0001/permuta');
+  assert.match(app.textContent, /IMÓVEL PARA DAR NA TROCA/);
+  w.LS.app.preencher();
+  clicar(w, '[data-act="cmp-continuar"]');
+  assert.ok(API.obter('CMP-0001').salvas.permuta);
+  assert.equal(API.obter('CMP-0001').d.permuta_cidade, 'São Vicente');
+});
+
+test('distribuição ADM → líder da cidade → liderado, com isolamento LGPD nos grids', t => {
+  const { API } = comprador(t);
+  const { r } = API.acoes.loginRapido('(13) 90000-7060');
+  API.acoes.salvar(r.id, 'basico', BASICO);
+  const { lista, daCidade } = API.lideresDaCidade('Santos');
+  assert.ok(lista.length);
+  const lider = daCidade ? lista[0] : API.lideres()[0];
+  assert.equal(API.acoes.enviarParaLider(r.id, 'LID-9999').ok, false);
+  assert.equal(API.acoes.enviarParaLider(r.id, lider.id).ok, true);
+  assert.ok(API.grade({ papel: 'lider', id: lider.id }).some(x => x.id === r.id), 'o líder recebe no grid dele');
+  const outroLider = API.lideres().find(l => l.id !== lider.id);
+  if (outroLider) assert.ok(!API.grade({ papel: 'lider', id: outroLider.id }).some(x => x.id === r.id), 'outro líder não vê');
+  const [liderado] = API.liderados(lider.id);
+  assert.ok(liderado, 'o líder tem liderado');
+  const estranho = API.corretores().find(c => c.lider !== lider.id);
+  if (estranho) assert.match(API.acoes.enviarParaLiderado(r.id, estranho.id, lider.id).erro, /não é seu liderado/);
+  if (outroLider) assert.match(API.acoes.enviarParaLiderado(r.id, liderado.id, outroLider.id).erro, /não está com você/);
+  assert.equal(API.acoes.enviarParaLiderado(r.id, liderado.id, lider.id).ok, true);
+  assert.ok(API.grade({ papel: 'corretor', id: liderado.id }).some(x => x.id === r.id), 'o liderado recebe no grid dele');
+  const outro = API.corretores().find(c => c.id !== liderado.id);
+  assert.ok(!API.grade({ papel: 'corretor', id: outro.id }).some(x => x.id === r.id), 'cada corretor vê só os compradores dele (LGPD)');
+  assert.ok(API.grade({ papel: 'adm' }).some(x => x.id === r.id), 'a ADM vê todos');
+});
+
+test('grid (Tela 4): 7 ações na ordem do job, bloqueio explicado, movimentos com contorno amarelo e balões "como funciona"', t => {
+  const { w, API, D, abrir } = comprador(t);
+  const lider = API.obter('CMP-0001').lider;
+  // O grid do líder abre com a conta logada no cadastro de Líderes (sem a prévia "ver como").
+  w.LS.store('ls-lideres-v1').gravar('sessao', { email: 'lider@example.invalid', reg: lider.id });
+  const app = abrir('lider');
+  const linha = app.querySelector('tr[data-cmp="CMP-0001"]');
+  assert.ok(linha, 'o líder vê o comprador dele');
+  const acts = [...linha.querySelectorAll('.g-acoes .gb')].map(b => b.dataset.act === 'g-bloq' ? b.dataset.acao : b.dataset.act);
+  assert.deepEqual(acts, ['cmp-abrir', 'cmp-zap', 'cmp-analise', 'cmp-spc', 'cmp-contato', 'cmp-resumo-contato', 'cmp-imoveis']);
+  const spc = linha.querySelector('[data-acao="cmp-spc"]');
+  assert.match(spc.dataset.motivo, /CPF/, 'SPC sem CPF explica o motivo');
+  const movs = [...linha.querySelectorAll('.cmp-movs .gb.proxima')].map(b => b.textContent);
+  assert.deepEqual(movs, ['⭐Favoritou · 2', '📅Quer visita'], 'um botão por movimento, com contorno amarelo');
+  assert.ok(!app.querySelector('.gb.pulsa, [class*="pulso"]'), 'sem pulso');
+  // Botões à esquerda do líder: Meus compradores · Liderados · Filtrar · Suporte · Voltar (sem LÍDER, que é da ADM).
+  const lado = [...app.querySelectorAll('.tm-lado .tm-lado-bt b')].map(b => b.textContent);
+  assert.deepEqual(lado, ['Meus compradores', 'Liderados', 'Filtrar', 'Suporte', 'Voltar']);
+  // Abrir: os 3 cadastros do comprador.
+  clicar(w, 'tr[data-cmp="CMP-0001"] [data-act="cmp-abrir"]');
+  assert.equal(w.document.querySelectorAll('#modal .rs-bloco').length, 3);
+  w.LS.fecharModal();
+  // Já fiz contato marca dia e hora; imóveis compatíveis entram nos recebidos.
+  API.acoes.jaFizContato('CMP-0002', 'Teste');
+  assert.equal(API.feito(API.obter('CMP-0002'), 'cmp-contato'), true);
+  const env = API.acoes.enviar('CMP-0002', 'cmp-imoveis', 'Teste');
+  assert.ok(env.ok && env.envio.imoveis.length, 'imóveis compatíveis com a cidade e o tipo');
+  assert.ok(API.obter('CMP-0002').recebidos.length >= env.envio.imoveis.length);
+  // Balões: cada botão do grid tem texto nas áreas do comprador e da ADM.
+  const textos = require('../lib/baloes-textos.js').areas;
+  for (const a of D.ACOES) {
+    assert.ok(textos.compradores.textos[a.act], 'balão ' + a.act);
+    assert.equal(textos.adm.textos[a.act], textos.compradores.textos[a.act]);
+    assert.equal(textos.compradores.textos[a.act], a.balao, 'mesmo texto da seção 18 do job');
+  }
+  for (const tipo of Object.keys(D.MOVIMENTOS)) assert.ok(textos.compradores.textos['cmp-mov-' + tipo], 'balão do movimento ' + tipo);
+  for (const m of D.MENU) assert.ok(textos.compradores.textos['cmp-menu-' + m.v], 'balão do menu ' + m.v);
+});
+
+test('ADM: Compradores é o primeiro quadro de Pessoas & contratação › Cadastros, com LÍDER → ENVIAR PARA LÍDER COMPRADOR', async t => {
+  const { w, API, erros } = pagina(t, 'dashboard-adm/index.html', { adm: true });
+  await espera(20);
+  const clientes = w.LS.moldura.catalogo.find(c => c.chave === 'clientes-e-negocios');
+  assert.ok(!clientes.setores.some(s => /compradores/.test(s.chave)), 'saiu de Clientes e negócios');
+  w.LS.ir('setor/cadastros');
+  await espera(30);
+  const quadros = [...w.document.querySelectorAll('.dbq .dbq-tit')].map(q => q.textContent);
+  assert.equal(quadros[0], 'Compradores', 'primeiro quadro de Cadastros');
+  w.document.querySelector('.dbq [data-act="ir"][data-v="compradores"]').click();
+  await espera(30);
+  assert.equal(w.location.hash, '#/compradores');
+  assert.match(w.document.querySelector('.db-voltar')?.dataset.v || '', /setor\/cadastros/, 'Voltar leva a Cadastros');
+  // Endereço antigo leva para a rota nova.
+  w.LS.ir('novos-compradores');
+  await espera(30);
+  assert.equal(w.location.hash, '#/compradores');
+  const app = w.document.getElementById('app');
+  assert.ok(app.querySelector('.db-lateral, .moldura, nav'), 'dentro da moldura da ADM');
+  assert.ok(app.querySelector('table.gadv[data-cmp-grade="adm"]'));
+  const lado = [...app.querySelectorAll('.tm-lado .tm-lado-bt b')].map(b => b.textContent);
+  assert.deepEqual(lado, ['Novos compradores', 'Líder', 'Filtrar', 'Suporte', 'Voltar']);
+  assert.match(app.textContent, /chegaram hoje/);
+  assert.equal(app.querySelectorAll('tbody tr[data-cmp]').length, API.lista().length, 'a ADM vê todos os compradores');
+  // CMP-0003 (Praia Grande) está sem líder: Abrir → Enviar ao líder → líderes → ENVIAR PARA LÍDER COMPRADOR.
+  clicar(w, 'tr[data-cmp="CMP-0003"] [data-act="cmp-abrir"]');
+  clicar(w, '#modal [data-act="cmp-lider-de"][data-id="CMP-0003"]');
+  await espera(5);
+  const modal = w.document.getElementById('modal');
+  assert.ok(modal.querySelectorAll('.lider-op').length >= 1);
+  const enviar = [...modal.querySelectorAll('.mpe .btn')].find(b => b.textContent === 'ENVIAR PARA LÍDER COMPRADOR');
+  assert.ok(enviar);
+  enviar.click();
+  assert.ok(API.obter('CMP-0003').lider, 'comprador enviado ao líder');
+  // Filtro por etapa.
+  clicar(w, '[data-act="cmp-filtrar"]');
+  const chip = [...w.document.querySelectorAll('#modal [data-act="cmp-f-chip"][data-k="etapa"]')].find(c => c.dataset.v === 'Só login');
+  chip.click();
+  [...w.document.querySelectorAll('#modal .mpe .btn')].find(b => b.textContent === 'Filtrar').click();
+  const linhas = [...w.document.querySelectorAll('#app tbody tr[data-cmp]')];
+  assert.ok(linhas.length && linhas.every(tr => /Só login/.test(tr.textContent)));
+  assert.deepEqual(erros, []);
+});
+
+test('termos LGPD e Declaração catalogados no Controle de Termos, com VER TERMO no cadastro', t => {
+  const { w, API, abrir } = comprador(t);
+  const base = w.TERMOS_CADASTROS.filter(x => x.origem.startsWith('cadastro:compradores:'));
+  assert.deepEqual([...base.map(x => x.origem)].sort(), ['cadastro:compradores:declaracao', 'cadastro:compradores:lgpd']);
+  const { r } = API.acoes.loginRapido('(13) 90000-7070');
+  const app = abrir('c/' + r.id + '/basico');
+  assert.ok(app.querySelector('[data-termo="compradores:lgpd"]'), 'VER TERMO da LGPD');
+});
+
+test('Design Kit: só tokens, sem <dialog>, base64, pulso ou CJK nos arquivos do módulo', () => {
+  const arquivos = [
+    'app/dashboard/compradores/index.html',
+    'components/dashboard/compradores/dados.js',
+    'components/dashboard/compradores/app.js',
+    'components/dashboard/compradores/grade.js',
+    'components/dashboard/compradores/compradores.css',
+    'lib/api/compradores.js',
+    'lib/validation/compradores.js',
+    'dashboard-adm/compradores-adm.js'
+  ];
+  const HEX = /(?<![&\w])#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?/;
+  for (const rel of arquivos) {
+    const s = ler(rel);
+    assert.doesNotMatch(s, HEX, rel + ': hex solto');
+    assert.doesNotMatch(s, /<dialog/i, rel);
+    assert.doesNotMatch(s, /base64,/i, rel);
+    assert.doesNotMatch(s, /[぀-ヿ㐀-鿿가-힯]/, rel + ': CJK');
+    assert.doesNotMatch(s, /@keyframes|animation:/, rel + ': pulso');
+  }
+  assert.match(ler('components/dashboard/compradores/compradores.css'), /var\(--ls-/);
+});
+
+test('LGPD na tela: o corretor não abre a ficha de comprador que não é dele', t => {
+  const { w, API, abrir } = comprador(t);
+  const dono = API.obter('CMP-0001').corretor.id;
+  const outro = API.corretores().find(c => c.id !== dono);
+  w.LS.store('ls-corretores-v1').gravar('sessao', { email: 'corretor@example.invalid', reg: outro.id });
+  abrir('meus');
+  w.document.body.insertAdjacentHTML('beforeend', '<button id="t-alheio" data-act="cmp-abrir" data-id="CMP-0001"></button>');
+  w.document.getElementById('t-alheio').click();
+  assert.ok(w.document.getElementById('modal').hidden, 'ficha alheia não abre');
+});
+
+test('Escolha seu cadastro: "Quero comprar imóvel" (primeiro botão) abre o login rápido do comprador', t => {
+  const { w } = comprador(t);
+  w.document.body.insertAdjacentHTML('beforeend', '<div id="t-menu">' + w.LS.ui.cadastrosHome() + '</div>');
+  const primeiro = w.document.querySelector('#t-menu .home-cadastros > *');
+  assert.equal(primeiro.textContent, 'Quero comprar imóvel');
+  assert.equal(primeiro.tagName, 'A');
+  assert.match(primeiro.getAttribute('href'), /app\/dashboard\/compradores\/index\.html#\/$/);
+});
+
+test('QUERO LEMBRAR na área de trabalho das roles, sem o aviso "Role para baixo" e com Voltar no resumo do pedido', t => {
+  const { w, API, abrir } = comprador(t);
+  const app = abrir('lembrar?por=' + encodeURIComponent('corretores:CRT-0001'));
+  assert.match(app.querySelector('h1').textContent, /Quero lembrar/);
+  assert.ok(!app.querySelector('.tm-lado'), 'fora do cadastro do comprador');
+  w.LS.app.preencher();
+  clicar(w, '[data-act="cmp-lembrar-salvar"]');
+  assert.equal(API.meusLembretes('corretores:CRT-0001').length, 1);
+  assert.match(w.document.getElementById('app').textContent, /Cláudia Ferraz Monteiro/, 'lembrete na lista');
+  const basico = abrir('c/CMP-0001/basico');
+  assert.doesNotMatch(basico.textContent, /Role para baixo/);
+  const resumo = abrir('c/CMP-0003/resumo');
+  const voltar = resumo.querySelector('.rodape [data-act="ir"][data-v="c/CMP-0003/pedido"]');
+  assert.ok(voltar && /Voltar/.test(voltar.textContent), 'Voltar para a mensagem 1.1');
+});
+
+test('login rápido: cenários com todas as etapas, movimentos e ações para o corretor e o líder dele', t => {
+  const { API } = comprador(t);
+  const c = API.corretores()[0];
+  const ret = API.acoes.popularCenarios({ corretorId: c.id });
+  assert.equal(ret.ok, true, ret.erro);
+  const doCorretor = API.grade({ papel: 'corretor', id: c.id });
+  const etapas = new Set(doCorretor.map(API.etapa));
+  for (const e of ['Só login', 'Básico', 'Básico + imóvel', 'Cadastro completo']) assert.ok(etapas.has(e), 'etapa ' + e);
+  const movimentos = new Set(doCorretor.flatMap(r => API.movimentos(r).map(m => m.tipo)));
+  for (const m of ['favoritou', 'visita', 'simulacao', 'vender', 'resumo']) assert.ok(movimentos.has(m), 'movimento ' + m);
+  const completo = ret.comprador;
+  for (const act of ['cmp-zap', 'cmp-analise', 'cmp-spc', 'cmp-contato', 'cmp-resumo-contato', 'cmp-imoveis']) assert.ok(API.feito(completo, act), 'ação feita ' + act);
+  assert.equal(API.bloqueio(completo, 'cmp-spc'), '', 'com CPF: SPC liberado');
+  const lider = API.lider(c.lider);
+  assert.ok(API.grade({ papel: 'lider', id: lider.id }).some(r => !r.corretor), 'um comprador sem corretor para o botão LIDERADOS');
+  assert.equal(API.meusLembretes('corretores:' + c.id).length, 1, 'lembrete do QUERO LEMBRAR');
+  // Chamar de novo não duplica.
+  const antes = API.lista().length;
+  API.acoes.popularCenarios({ corretorId: c.id });
+  assert.equal(API.lista().length, antes);
+  // Tela Entrar: o login rápido tem todas as roles do Quem sou eu (prototipo/contas-demo.js).
+  const html = fs.readFileSync(path.join(RAIZ, 'app/login/index.html'), 'utf8');
+  assert.match(html, /entrar-rapido\.js/);
+  const js = ler('app/login/entrar-rapido.js');
+  assert.match(html, /prototipo\/contas-demo\.js/);
+  assert.match(js, /LS\.contasDemo\.PAPEIS\.map/, 'todas as roles');
+  assert.match(js, /contasDemo\.pagina/, 'mesma página do Quem sou eu');
+});

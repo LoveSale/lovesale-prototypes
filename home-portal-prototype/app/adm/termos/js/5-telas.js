@@ -145,7 +145,7 @@ document.addEventListener('click', (ev) => {
     case 'hist-restaurar': pedirSenha({ acao: 'restaurar', cod, versao: el.dataset.v }); break;
     case 'nova': ir(null, () => iniciarNova()); break;
     case 'pop-fechar': fecharModal(); break;
-    case 'demo-reset': modal('Restaurar termos de exemplo?', '<p class="mp">Apaga, <b>só neste navegador</b>, os termos e versões criados nos testes e volta para os 4 termos de exemplo. Os testes do Armando (botão Testes) não são apagados.</p>', [{ n: 'Restaurar', cls: 'verm', fn: () => { setTimeout(restaurarDemonstracao, 0); } }]); break;
+    case 'demo-reset': modal('Restaurar termos de exemplo?', '<p class="mp">Apaga, <b>só neste navegador</b>, os termos e versões criados nos testes e volta para os termos de exemplo dos cadastros. Os testes do Armando (botão Testes) não são apagados.</p>', [{ n: 'Restaurar', cls: 'verm', fn: () => { setTimeout(restaurarDemonstracao, 0); } }]); break;
   }
 });
 

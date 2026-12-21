@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Love Sale · Contratos de Assinatura Digital ADM Interno (prévia para aprovação)</title>
+<title>Love Sale · Contratos Digitáveis ADM (prévia para aprovação)</title>
 <link rel="icon" type="image/png" sizes="192x192" href="../../../public/assets/icone-aba.png">
 <link rel="apple-touch-icon" href="../../../public/assets/icone-aba.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,15 +16,19 @@
 <link rel="stylesheet" href="css/11-busca.css">
 <link rel="stylesheet" href="css/12-menu-adm.css">
 <link rel="stylesheet" href="css/13-contratos.css">
+<link rel="stylesheet" href="css/14-site-v3.css">
 <!-- PRÉVIA UNIFICADA (12/12/2026): Design Kit e moldura do Dashboard ADM do Roberto (só apresentação) -->
 <link rel="stylesheet" href="../../../styles/modulos-adm/kit-modulos.css">
+<!-- Balões dos botões (padrão de Lojas Comerciais): desenho do kit e modo "Editar balões" do menu Testes -->
+<link rel="stylesheet" href="../../../styles/modulos-adm/baloes-modulos.css">
 </head>
-<body data-moldura-setor="contratos-assinatura-digital">
+<body data-moldura-setor="contratos-assinatura-digital" data-testes="contratos-assinatura">
 <div id="app"></div>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
-<!-- ordem: dados fictícios → base → armazenamento → prévia → telas → lupa → cadastro → importar → enviados → senha (EDITAR) → entrada (PIN + senha master/código) → testes → início -->
+<!-- ordem: dados fictícios → base → armazenamento → prévia → telas → lupa → cadastro → importar → enviados → senha (EDITAR) → entrada (PIN + senha master/código) → tela do site v3 (6 botões) → testes → início -->
 <script src="js/1-dados.js"></script>
+<script src="js/1b-planilha-contratos.js"></script>
 <script src="js/2-base.js"></script>
 <script src="js/3-armazenamento.js"></script>
 <script src="js/4-previa.js"></script>
@@ -35,12 +39,21 @@
 <script src="js/7b-enviados.js"></script>
 <script src="js/8-senha.js"></script>
 <script src="js/8b-entrada.js"></script>
+<script src="js/12-variaveis-contexto.js"></script>
+<script src="js/13-importar-arquivos.js"></script>
+<script src="js/11-site-v3.js"></script>
 <script src="js/9-testes.js"></script>
+<script src="../../../components/modulos-adm/voltar-navegador.js"></script>
 <script src="js/10-iniciar.js"></script>
 <script src="../../../components/modulos-adm/moldura-shim.js"></script>
 <script src="../../../dashboard-adm/moldura.js"></script>
 <script src="../../../components/modulos-adm/modulos-adm.js"></script>
 <script src="../../../components/modulos-adm/moldura-modulos.js"></script>
 <script src="../../../lib/kit/ls-enter.js"></script>
+<!-- Balões dos botões: textos em lib/baloes-textos.js (área "contratos-assinatura"); o gestor edita pelo menu Testes até a área ser travada -->
+<script src="../../../lib/baloes-textos.js"></script>
+<script src="../../../components/modulos-adm/baloes-shim.js"></script>
+<script src="../../../lib/kit/ls-baloes.js"></script>
+<script src="../../../prototipo/edicao-baloes.js"></script>
 </body>
 </html>

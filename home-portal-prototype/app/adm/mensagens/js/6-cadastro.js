@@ -46,6 +46,14 @@ function abrangidoPor(k, g) {
   const amplo = GRUPOS_MASSA.find((x) => x.amplo && x.k !== k && g.includes(x.k) && grupoDe(k).inclui.every((t) => x.inclui.includes(t)));
   return amplo ? amplo.n : '';
 }
+// Rascunho de envio em massa (salvo no grid ou em andamento) com grupo que saiu das opções (Cliente, 15/12/2026): o grupo é
+// desmarcado no formulário e o campo pede outro grupo. A linha salva no grid só muda se a ADM salvar ou enviar de novo.
+function limparGruposFora() {
+  const r = S.rasc; const fora = (r.dados.grupos || []).filter((k) => GRUPOS_FORA.includes(k)); if (!fora.length) return;
+  r.dados.grupos = r.dados.grupos.filter((k) => !GRUPOS_FORA.includes(k));
+  r.erros.grupos = `O grupo ${nomesGrupos(fora).join(', ')} saiu das opções do Enviar para todos e foi desmarcado. ${r.dados.grupos.length ? 'Confira os grupos que ficaram ou escolha outro.' : 'Escolha outro grupo.'}`;
+  salvarTela(); setTimeout(() => toast(r.erros.grupos), 0);
+}
 function campoGruposHTML() {
   const d = S.rasc.dados; const g = d.grupos;
   const item = (x) => { const por = abrangidoPor(x.k, g); const on = g.includes(x.k) || !!por;
@@ -53,9 +61,9 @@ function campoGruposHTML() {
     return `<button class="opc gm ${on ? 'on' : ''} ${por ? 'incl' : ''}" data-act="grupo" data-v="${esc(x.k)}" role="checkbox" aria-checked="${on}" ${por ? 'aria-disabled="true"' : ''}><i></i><span>${esc(x.n)}${sub ? `<small>${esc(sub)}</small>` : ''}${por ? `<small class="gm-por">já incluído em ${esc(por)}</small>` : ''}</span></button>`; };
   const tipos = tiposDosGrupos(g);
   return `<div class="f-campo ${S.rasc.erros.grupos ? 'tem-erro' : ''}" id="campo-grupos"><div class="f-rot" id="rot-grupos">3. Para quais grupos? <span class="ast">*</span> <span class="f-rot-extra">(marque pelo menos um · pode combinar grupos)</span></div>
-    <div class="gm-sub">Grupos gerais</div><div class="opc-l" role="group" aria-labelledby="rot-grupos">${GRUPOS_MASSA.filter((x) => x.amplo).map(item).join('')}</div>
-    ${g.includes('todos') ? '<div class="aviso azulbox gm-aviso" role="status"><b>Todos os usuários</b> já abrange todos os demais grupos: ADM interna, corretores, líderes, clientes, compradores, vendedores, locatários, fiadores, investidores e parceiros. Não é preciso marcar outro grupo.</div>' : ''}
-    <div class="gm-sub">Grupos específicos · tabela de tipos de usuário</div><div class="opc-l" role="group" aria-label="Grupos específicos">${GRUPOS_MASSA.filter((x) => !x.amplo).map(item).join('')}</div>
+    <div class="gm-sub">Grupos gerais</div><div class="opc-l" role="group" aria-labelledby="rot-grupos">${GRUPOS_MASSA.filter((x) => x.amplo && !x.fora).map(item).join('')}</div>
+    ${g.includes('todos') ? '<div class="aviso azulbox gm-aviso" role="status"><b>Todos os usuários</b> já abrange todos os demais grupos: ADM interna, corretores, líderes, compradores, vendedores, locatários, fiadores, investidores e parceiros. Clientes não entram neste envio. Não é preciso marcar outro grupo.</div>' : ''}
+    <div class="gm-sub">Grupos específicos · tabela de tipos de usuário</div><div class="opc-l" role="group" aria-label="Grupos específicos">${GRUPOS_MASSA.filter((x) => !x.amplo && !x.fora).map(item).join('')}</div>
     <div class="f-ajuda" id="gm-alcance">${tipos.length ? `Vai para ${tipos.length} tipo(s) de usuário: ${esc(tipos.join(', '))} · cerca de ${alcanceFicticio(g).toLocaleString('pt-BR')} usuários (número fictício).` : 'Nenhum grupo marcado ainda.'}</div>${erroDe('grupos')}</div>`;
 }
 function campoCanaisMassaHTML() {
@@ -65,6 +73,7 @@ function campoCanaisMassaHTML() {
     <div class="f-ajuda">Nenhum canal vem marcado. Nesta prévia o envio é só simulado: nada é disparado.</div>${erroDe('canais')}</div>`;
 }
 function massaHTML() {
+  limparGruposFora();
   const r = S.rasc; const d = r.dados; const temTexto = !!String(d.conteudo || '').trim();
   return `<div class="f-head"><h2>Enviar para todos${r.cod ? ` · rascunho ${esc(r.cod)}` : ''}</h2><p>Escreva o aviso e escolha os grupos e os canais. A mensagem sai inteira em negrito e azul-escuro, no padrão Love Sale.</p>
     <div class="aviso azulbox">Prévia: envio simulado com dados fictícios. Nenhum WhatsApp, e-mail ou aviso é disparado. Ao confirmar, a mensagem fica no grid com o status ENVIO SIMULADO.</div></div>
@@ -88,6 +97,7 @@ function validarMassa() {
   if (!d.nome.trim()) e.nome = 'Escreva o título da mensagem.';
   if (!d.conteudo.trim()) e.conteudo = 'Escreva o conteúdo da mensagem.';
   if (!d.grupos.length) e.grupos = 'Escolha pelo menos um grupo de usuários.';
+  else if (d.grupos.some((k) => GRUPOS_FORA.includes(k))) e.grupos = 'O grupo Cliente saiu das opções do Enviar para todos. Escolha outro grupo.';
   if (!d.canais.length) e.canais = 'Marque pelo menos um canal: WhatsApp, E-mail ou Área de trabalho.';
   return e;
 }
@@ -127,10 +137,11 @@ function confirmarEnvioMassa() {
   r.erros = validarMassa(); if (Object.keys(r.erros).length) { voltarComErros(); return; }
   r.erro = ''; const d = r.dados; const tipos = tiposDosGrupos(d.grupos);
   S.pop = { t: 'massa-confirma' }; S._enviando = false;
-  popup(`<div class="pop-caixa larga gm-conf" role="alertdialog" aria-modal="true" aria-labelledby="gm-conf-t" aria-describedby="gm-conf-sim">
+  // 14/12/2026 (reunião): a faixa amarela "ENVIO SIMULADO" saiu desta confirmação. O envio da prévia continua simulado
+  // (simularEnvio: nada é disparado; o grid e o Histórico registram ENVIO SIMULADO).
+  popup(`<div class="pop-caixa larga gm-conf" role="alertdialog" aria-modal="true" aria-labelledby="gm-conf-t">
     <div class="pop-top"><div><small>ENVIAR PARA TODOS · CONFIRMAÇÃO</small><b id="gm-conf-t">${esc(FRASE_MASSA)}</b></div><button class="ed-x" data-act="massa-cancelar" aria-label="Cancelar e voltar ao formulário">✕</button></div>
     <div class="pop-corpo">
-      <div class="gm-sim" id="gm-conf-sim">ENVIO SIMULADO · prévia com dados fictícios: nenhum WhatsApp, e-mail ou aviso é disparado.</div>
       <div class="gm-resumo">
         <div><small>MENSAGEM</small><b class="gm-msg">${esc(d.nome.trim())}</b>${r.cod ? `<span class="gm-tipos">Rascunho ${esc(r.cod)}: atualiza a mesma linha do grid</span>` : '<span class="gm-tipos">Mensagem nova: entra no grid</span>'}</div>
         <div><small>GRUPOS</small><div class="chips-l">${nomesGrupos(d.grupos).map((n) => `<span class="dest-chip lido">${esc(n)}</span>`).join('')}</div><span class="gm-tipos">Abrange: ${esc(tipos.join(', '))} · cerca de ${alcanceFicticio(d.grupos).toLocaleString('pt-BR')} usuários (fictício)</span></div>
@@ -196,11 +207,14 @@ function erroDe(c) { const e = S.rasc.erros[c]; return e ? `<div class="erro">${
 function campoDestHTML() {
   const d = S.rasc.dados; const sel = d.destinatarios;
   const extras = sel.filter((x) => !DESTINATARIOS.includes(x));
+  // Tipo fora do seletor só aparece se a mensagem aberta já o tinha: fica no lugar dele e pode ser desmarcado e marcado de novo.
+  if (!S.rasc._destAntigos) S.rasc._destAntigos = sel.filter((x) => DEST_FORA_DO_SELETOR.includes(x));
+  const visivel = (x) => !DEST_FORA_DO_SELETOR.includes(x) || sel.includes(x) || S.rasc._destAntigos.includes(x);
   const item = (x) => { const on = sel.includes(x); return `<button class="opc dest-opc ${on ? 'on' : ''}" data-act="dest" data-v="${esc(x)}" role="checkbox" aria-checked="${on}"><i></i><span>${esc(x)}</span></button>`; };
   return `<div class="f-campo ${S.rasc.erros.destinatarios ? 'tem-erro' : ''}" id="campo-dest"><div class="f-rot" id="rot-dest">4. Quem recebe a mensagem? <span class="ast">*</span> <span class="f-rot-extra">(marque um ou mais)</span></div>
     <div class="dest-grade" role="group" aria-labelledby="rot-dest">
-      <div class="opc-l dest-linha dest-principais">${DEST_PRINCIPAIS.map(item).join('')}</div>
-      <div class="opc-l dest-linha dest-demais">${[...DEST_DEMAIS, ...extras].map(item).join('')}</div></div>
+      <div class="opc-l dest-linha dest-principais">${DEST_PRINCIPAIS.filter(visivel).map(item).join('')}</div>
+      <div class="opc-l dest-linha dest-demais">${[...DEST_DEMAIS.filter(visivel), ...extras].map(item).join('')}</div></div>
     <div class="f-ajuda" id="dest-resumo">${sel.length ? `${sel.length} marcado(s): ${esc(sel.join(', '))}` : 'Nenhum tipo marcado ainda.'}</div>
     ${erroDe('destinatarios')}</div>`;
 }
@@ -219,7 +233,7 @@ function campoSimNaoHTML(k) {
   return `<div class="f-campo ${S.rasc.erros[k] ? 'tem-erro' : ''}" id="campo-${k}"><div class="f-rot">${rot} <span class="ast">*</span></div>
     <div class="opc-l"><button class="opc ${o.sim ? 'on' : ''}" data-act="simnao" data-k="${k}" data-v="1" role="radio" aria-checked="${o.sim}"><i></i>Sim</button><button class="opc ${!o.sim ? 'on' : ''}" data-act="simnao" data-k="${k}" data-v="0" role="radio" aria-checked="${!o.sim}"><i></i>Não</button>
     ${o.sim && k === 'contrato' ? `<select class="inp ok f-sel" data-f="${k}_id" aria-label="Contrato"><option value="">Escolha na tabela de contratos…</option>${Object.entries(tab).map(([id, n]) => `<option value="${id}" ${o.id === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}</div>
-    ${o.sim && k === 'termo' ? `<div class="tm-vinc ${o.id ? 'ok' : ''}">${o.id ? `<span>📄 Termo vinculado: <b>${esc(TERMOS[o.id] || o.id)}</b> <small>${esc(o.id)}</small></span>` : '<span>Nenhum termo vinculado ainda.</span>'}<button class="btn ${o.id ? 'contorno' : 'navy'}" data-act="termo-escolher">${o.id ? 'Trocar termo' : 'Escolher termo no Módulo de Termos'}</button></div>` : ''}
+    ${o.sim && k === 'termo' ? `<div class="tm-vinc ${o.id ? 'ok' : ''}">${o.id ? `<span>📄 Termo vinculado: <b>${esc(TERMOS[o.id] || o.id)}</b> <small>${esc(termoCanon(o.id))}</small></span>` : '<span>Nenhum termo vinculado ainda.</span>'}<button class="btn ${o.id ? 'contorno' : 'navy'}" data-act="termo-escolher">${o.id ? 'Trocar termo' : 'Escolher termo no Módulo de Termos'}</button></div>` : ''}
     <div class="f-ajuda">${ajuda}</div>${erroDe(k)}</div>`;
 }
 function varsUsadasHTML() {
@@ -323,17 +337,38 @@ document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') visVolta
 
 // ---------- seletor de termo (simula o Módulo de Termos da Love Sale · termos fictícios) ----------
 function termosHTML() {
-  const r = S.rasc; const sel = r.termoSel || ''; const atual = r.dados.termo.id;
+  const r = S.rasc; const sel = termoCanon(r.termoSel); const atual = termoCanon(r.dados.termo.id);
   const itens = Object.entries(TERMOS).map(([id, n]) => { const i = TERMOS_INFO[id] || {}; const on = sel === id;
     return `<button class="tm-item ${on ? 'on' : ''}" data-act="termo-sel" data-v="${id}" role="radio" aria-checked="${on}"><i aria-hidden="true"></i>
       <span class="tm-txt"><b>${esc(n)}</b><span>${esc(id)} · ${esc(i.area || '')} · atualizado em ${esc(i.atualizado || '')}</span><small>${esc(i.resumo || '')}</small></span>
       ${atual === id ? '<em>vinculado</em>' : ''}</button>`; }).join('');
   return `<div class="f-head"><small class="tm-sim">MÓDULO DE TERMOS · SIMULAÇÃO</small><h2>Escolher o termo de aceitação · mensagem ${codDoRasc()}</h2>
-    <p>Escolha o termo que vai junto com a mensagem e clique em Confirmar. Você volta para o formulário com tudo o que já preencheu.</p></div>
-    <div class="aviso azulbox">Prévia: termos fictícios. No sistema real, esta lista vem do Módulo de Termos da Love Sale.</div>
-    <div class="tm-lista" role="radiogroup" aria-label="Termos de aceitação">${itens}</div>
+    <p>Escolha o termo que vai junto com a mensagem e clique em Confirmar termo, no alto. Você volta para o formulário com tudo o que já preencheu.</p></div>
     ${r.erroTermo ? `<div class="erro-geral" role="alert">${esc(r.erroTermo)}</div>` : ''}
-    <div class="f-bts"><button class="btn contorno" data-act="termo-cancelar">← Cancelar e voltar ao formulário</button><button class="btn-grande curto" data-act="termo-confirmar">✔ CONFIRMAR TERMO</button></div>`;
+    <div class="aviso azulbox">Prévia: termos fictícios. A lista e os códigos são os do Controle de Termos; no sistema real, vêm do Módulo de Termos da Love Sale.</div>
+    <div class="tm-lista" role="radiogroup" aria-label="Termos de aceitação">${itens}</div>`;
+}
+// 14/12/2026 · "Criar termo": abre direto o cadastro de um termo novo no Controle de Termos. O rascunho da mensagem fica
+// guardado (S.rasc, neste navegador) e continua nesta seleção. Ao salvar o termo, o Controle de Termos volta para cá com o
+// termo novo já marcado; ao cancelar, volta para cá sem mudar nada.
+const BT_CRIAR_TERMO = '<button class="btn navy" data-act="termo-criar" title="Abre o cadastro de um termo novo no Controle de Termos · o que já foi preenchido na mensagem fica guardado">＋ Criar termo</button>';
+function criarTermoNoControle() {
+  const r = S.rasc; if (!r) return;
+  r.tela = 'termos'; r.erroTermo = ''; salvarTela();
+  try { localStorage.setItem(PONTE_TERMO, JSON.stringify({ de: 'mensagens', msg: codDoRasc(), rotulo: (r.dados.nome || '').trim(), em: Date.now() })); } catch (e) { /* sem armazenamento */ }
+  location.href = RAIZ_PORTAL + 'app/adm/termos/?criar=mensagens';
+}
+// volta do Controle de Termos: termo salvo (novo) já vem marcado na seleção; cancelado, a seleção fica como estava
+function voltaDoControleDeTermos() {
+  let p = null; try { p = JSON.parse(localStorage.getItem(PONTE_TERMO)); } catch (e) { p = null; }
+  if (!p || p.de !== 'mensagens' || !p.volta) return;
+  try { localStorage.removeItem(PONTE_TERMO); } catch (e) { /* sem armazenamento */ }
+  if (!S.rasc) return;
+  S.rasc.tela = 'termos'; S.rasc.erroTermo = '';
+  if (p.volta === 'salvo' && p.novo && TERMOS[p.novo]) {
+    S.rasc.termoSel = p.novo; salvarTela();
+    setTimeout(() => toast(`Termo ${p.novo} criado no Controle de Termos ✓. Ele já está marcado: confira e clique em Confirmar termo.`), 0);
+  } else { salvarTela(); setTimeout(() => toast('Criação do termo cancelada. A mensagem continua como você deixou.'), 0); }
 }
 function voltarAoTermo() { setTimeout(() => { const c = document.getElementById('campo-termo'); if (c) { c.scrollIntoView({ block: 'center' }); const b = c.querySelector('[data-act="termo-escolher"]'); if (b) b.focus({ preventScroll: true }); } }, 0); }
 function formHTML() {
@@ -342,7 +377,7 @@ function formHTML() {
   if (r.modo === 'massa' && r.passo !== 'cadastro') r.passo = 'cadastro'; // envio em massa parado na antiga tela de confirmação
   const rot = r.modo === 'massa' ? 'Enviar para todos' : r.modo === 'nova' ? 'Nova mensagem' : r.modo === 'restaurar' ? 'Voltar versão ' + cod : 'Editar ' + cod;
   if (r.tela === 'termos') return `${cabecalho(trilha(rot + ' › Escolher termo'))}
-  <main class="adm-pag estreita"><div class="pag-voltar"><button class="btn contorno" data-act="termo-cancelar">← Cancelar e voltar ao formulário</button></div><section class="f-box">${termosHTML()}</section></main>`;
+  <main class="adm-pag estreita"><div class="pag-voltar tm-topo"><button class="btn contorno" data-act="termo-cancelar">← Cancelar e voltar ao formulário</button>${BT_CRIAR_TERMO}<button class="btn-grande curto" data-act="termo-confirmar">✔ CONFIRMAR TERMO</button></div><section class="f-box">${termosHTML()}</section></main>`;
   const corpo = r.passo === 'variaveis' ? variaveisHTML() : r.passo === 'previa' ? previaPassoHTML() : cadastroHTML();
   return `${cabecalho(trilha(rot))}
   <main class="adm-pag estreita">
@@ -539,11 +574,12 @@ document.addEventListener('click', (ev) => {
       if (!conhecida(n)) S.rasc.novas.push(n);
       S._lista = false; inserirVar(n); const lista = document.getElementById('var-lista'); if (lista) lista.remove(); toast(`[${n}] cadastrada como nova variável (A LIGAR). Diga de onde ela vem no passo Variáveis.`); break;
     }
-    case 'termo-escolher': { const ed = editor(); if (ed) d.conteudo = lerEditor(ed); S.rasc.tela = 'termos'; S.rasc.termoSel = d.termo.id || ''; S.rasc.erroTermo = ''; S._lista = false; S._destAberto = false; salvarTela(); render(); window.scrollTo(0, 0); break; }
+    case 'termo-escolher': { const ed = editor(); if (ed) d.conteudo = lerEditor(ed); S.rasc.tela = 'termos'; S.rasc.termoSel = termoCanon(d.termo.id); S.rasc.erroTermo = ''; S._lista = false; S._destAberto = false; salvarTela(); render(); window.scrollTo(0, 0); break; }
     case 'termo-sel': S.rasc.termoSel = el.dataset.v; S.rasc.erroTermo = ''; salvarTela(); render(); { const b = document.querySelector(`[data-act="termo-sel"][data-v="${el.dataset.v}"]`); if (b) b.focus(); } break;
     case 'termo-confirmar': if (!S.rasc.termoSel) { S.rasc.erroTermo = 'Escolha um termo da lista antes de confirmar.'; render(); break; }
       d.termo = { sim: true, id: S.rasc.termoSel }; delete S.rasc.erros.termo; if (!Object.keys(S.rasc.erros).length) S.rasc.erro = ''; S.rasc.tela = ''; autoSalvar(); render(); voltarAoTermo(); toast('Termo vinculado: ' + (TERMOS[d.termo.id] || d.termo.id) + '.'); break;
     case 'termo-cancelar': S.rasc.tela = ''; S.rasc.erroTermo = ''; salvarTela(); render(); voltarAoTermo(); break;
+    case 'termo-criar': criarTermoNoControle(); break;
     case 'f-ir-vars': irPasso(VARIAVEIS_ATIVAS ? 'variaveis' : 'previa'); break;
     case 'f-visualizar': abrirVisualizar(); break;
     case 'f-ir-previa': {

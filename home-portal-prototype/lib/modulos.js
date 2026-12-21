@@ -18,7 +18,9 @@
       codigo: 'correspondentes',
       nome: 'Correspondentes Bancários',
       sigla: 'COR',
-      ns: 'ls-correspondentes-v2'
+      ns: 'ls-correspondentes-v2',
+      // contrato: textos dos termos, catalogados no Controle de Termos também a partir da ADM (16/12/2026).
+      scripts: ['contrato']
     },
     {
       codigo: 'fotografos',
@@ -60,7 +62,7 @@
       nome: 'Corretores',
       sigla: 'CRT',
       ns: 'ls-corretores-v1',
-      scripts: ['campos'],
+      scripts: ['campos', 'municipios'],
       dependeDe: ['correspondentes'],
       integraCom: ['lideres'],
       conviteDaRede: true

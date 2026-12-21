@@ -22,6 +22,7 @@
     <script src="lib/kit/ls-cadastro.js" defer></script>
     <script src="lib/auth/sha256.js" defer></script>
     <script src="lib/auth/sessao.js" defer></script>
+    <script src="lib/auth/contas-cadastro.js" defer></script>
     <script src="components/home/menu.js" defer></script>
     <script src="components/home/ferramentas.js" defer></script>
     <script src="components/home/conta.js" defer></script>
@@ -57,6 +58,11 @@
             <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4" /><path d="m11 12 8-8M15 4l5 5M13 6l4 4" /></svg></span>
             <span>Alugar</span>
           </button>
+          <!-- Cadastre-se no menu lateral (pedido do Roberto, 17/12/2026): abre a escolha do cadastro. -->
+          <a class="nav-link" href="#cadastre-se" role="button" data-act="escolher-cadastro" aria-haspopup="dialog">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4" /><path d="M3 21a7 7 0 0 1 12.5-4.3M19 14v6M16 17h6" /></svg></span>
+            <span>Cadastre-se</span>
+          </a>
           <a class="nav-link" href="app/captar-imovel/index.html">
             <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5 9.5V21h9M18 14v7M14.5 17.5h7" /></svg></span>
             <span>Captar Imóvel</span>

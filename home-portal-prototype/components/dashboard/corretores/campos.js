@@ -10,23 +10,25 @@ window.CorretoresCampos = (() => {
   let obter = () => null,
     mudou = () => {};
   const lista = (d, f) => (Array.isArray(d[f.id]) ? d[f.id] : []);
+  // bairros_desejados_2 e todos_bairros_2 seguem o sufixo da cidade (_2, _3); a 1ª cidade não tem sufixo
+  const sufixo = id => id.slice('bairros_desejados'.length);
   // chip do bairro escolhido, com ✕ para remover
-  const chip = b => {
+  const chip = (b, f) => {
     const v = esc(b);
-    return '<button type="button" class="chip on" data-act="cr-bairro-del" data-v="' + v + '" aria-label="Remover ' + v + '">' + v + ' ✕</button>';
+    return '<button type="button" class="chip on" data-act="cr-bairro-del" data-f="' + f.id + '" data-v="' + v + '" aria-label="Remover ' + v + '">' + v + ' ✕</button>';
   };
 
   LS.campos.tipos['bairros-cr'] = {
     html(f, d, erros) {
       const v = lista(d, f),
         err = erros[f.id],
-        todos = !!d.todos_bairros;
+        todos = !!d['todos_bairros' + sufixo(f.id)];
       const max = f.max || MAX;
       const contador = todos ? 'Todos os bairros' : v.length + ' de ' + max;
       const chips = todos
         ? ''
         : v.length
-          ? v.map(chip).join('')
+          ? v.map(b => chip(b, f)).join('')
           : '<span class="fc-opcional">Nenhum bairro adicionado ainda.</span>';
       return (
         '<div class="campo' +
@@ -38,7 +40,9 @@ window.CorretoresCampos = (() => {
         '</span></div><div class="chips">' +
         '<button type="button" class="chip todas' +
         (todos ? ' on' : '') +
-        '" data-act="cr-bairro-todos">Todos os bairros</button>' +
+        '" data-act="cr-bairro-todos" data-f="' +
+        f.id +
+        '">Todos os bairros</button>' +
         (todos ? '' : '<button type="button" class="chip todas" data-act="cr-bairro-add" data-f="' + f.id + '">+ ADICIONAR</button>') +
         chips +
         '</div>' +
@@ -47,47 +51,52 @@ window.CorretoresCampos = (() => {
       );
     },
     valor: (f, v, d) =>
-      d && d.todos_bairros
+      d && d['todos_bairros' + sufixo(f.id)]
         ? 'Todos os bairros'
         : Array.isArray(v) && v.length
           ? esc(v.join(', '))
           : '<span class="fc-vazio">Não preenchido</span>',
     validar(f, d) {
-      if (d.todos_bairros) return '';
+      if (d['todos_bairros' + sufixo(f.id)]) return '';
       const n = lista(d, f).length;
       if (!n) return 'Adicione pelo menos um bairro ou marque todos os bairros.';
       return n > (f.max || MAX) ? 'Escolha no máximo ' + (f.max || MAX) + ' bairros.' : '';
     }
   };
 
-  LS.acao('cr-bairro-add', () => {
+  LS.acao('cr-bairro-add', el => {
     const d = obter();
     if (!d) return;
-    const atual = Array.isArray(d.bairros_desejados) ? d.bairros_desejados : [];
-    const bairro = String(d.bairro_add || '').trim();
+    const id = el.dataset.f || 'bairros_desejados',
+      s = sufixo(id),
+      atual = Array.isArray(d[id]) ? d[id] : [];
+    const bairro = String(d['bairro_add' + s] || '').trim();
     if (!bairro) return LS.toast('Informe o bairro antes de adicionar.');
     if (atual.some(b => b.toLowerCase() === bairro.toLowerCase())) return LS.toast('Este bairro já está na lista.');
     if (atual.length >= MAX) return LS.toast('Escolha no máximo ' + MAX + ' bairros. Remova um para trocar ou marque todos os bairros.');
-    d.bairros_desejados = [...atual, bairro];
-    d.bairro_add = '';
-    mudou('bairros_desejados', true);
+    d[id] = [...atual, bairro];
+    d['bairro_add' + s] = '';
+    mudou(id, true);
   });
   LS.acao('cr-bairro-del', el => {
     const d = obter();
     if (!d) return;
-    d.bairros_desejados = (d.bairros_desejados || []).filter(b => b !== el.dataset.v);
-    mudou('bairros_desejados', true);
+    const id = el.dataset.f || 'bairros_desejados';
+    d[id] = (d[id] || []).filter(b => b !== el.dataset.v);
+    mudou(id, true);
   });
   // Liga e desliga "Todos os bairros" (ligado: a lista de bairros fica vazia).
-  LS.acao('cr-bairro-todos', () => {
+  LS.acao('cr-bairro-todos', el => {
     const d = obter();
     if (!d) return;
-    d.todos_bairros = !d.todos_bairros;
-    if (d.todos_bairros) {
-      d.bairros_desejados = [];
-      d.bairro_add = '';
+    const id = el.dataset.f || 'bairros_desejados',
+      s = sufixo(id);
+    d['todos_bairros' + s] = !d['todos_bairros' + s];
+    if (d['todos_bairros' + s]) {
+      d[id] = [];
+      d['bairro_add' + s] = '';
     }
-    mudou('bairros_desejados', true);
+    mudou(id, true);
   });
 
   return Object.freeze({

@@ -23,6 +23,8 @@
     erroConta = {},
     erroLogin = '',
     categoria = 'TODAS';
+  // O VER TERMO preenche os campos [NOME_INVESTIDOR] e [CPF_INVESTIDOR] com os dados abertos do cadastro.
+  LS.termos.dados('investidores', () => ({ NOME_INVESTIDOR: R.d.nome_completo || '', CPF_INVESTIDOR: R.d.cpf || '' }));
   const salvar = () => {
     if (!sessao().email) return;
     const rs = rascunhos();
@@ -267,6 +269,8 @@
     }
     const r = meu();
     if (r) {
+      if (rota === 'ver-cadastro')
+        return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(status(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(mascarado(r.d), false) })), 'area')];
       if (rota === 'mensagens') {
         const itens = mensagens(r);
         if (itens.some(m => !m.lida)) API.marcarLidas(m => m.para === 'Investidor' && m.reg === r.id);
@@ -385,7 +389,6 @@
               avancar: R.volta || R.etapa === N - 1 ? 'Salvar e ver resumo' : 'Salvar e continuar →',
               corpo:
                 C.secoesVisiveis(e.secoes, R.d).map(s => C.secao(s, R.d, R.erros)).join('') +
-                (R.etapa === 0 ? aceites([D.aceites[0]]) : '') +
                 (R.etapa === OPC
                   ? '<p class="aviso">Prefere deixar para depois? <button type="button" class="link" data-act="inv-bancarios" data-v="pular">' +
                     'Pular os dados bancários e finalizar</button></p>'
@@ -469,6 +472,9 @@
       if (R.d.bancarios_opcao === 'preencher') irEtapa(OPC);
       else if (R.d.bancarios_opcao === 'pular') LS.ir('resumo');
       else UI.mensagemCadastro(avisoBancarios());
+    } else if (R.etapa === 0 && !meu()) {
+      // Fim do Cadastro Básico: mensagem padrão + coração do fundador (uma vez), depois a etapa seguinte.
+      LS.cadastroBasico.boasVindas({ R, salvar, papel: 'investidor', depois: () => irEtapa(1) });
     } else irEtapa(R.etapa + 1);
   });
   LS.acao('inv-bancarios', el => {
@@ -507,7 +513,9 @@
     R.volta = true;
     irEtapa(+el.dataset.i);
   });
-  LS.acao('ler-termo', () => LS.modal({ titulo: 'Termo LGPD – demonstração', largo: true, corpo: T.html(R.d) }));
+  LS.acao('ler-termo', () => {
+    if (!LS.termos.abrir('investidores', 'lgpd')) LS.modal({ titulo: 'Termo LGPD – demonstração', largo: true, corpo: T.html(R.d) });
+  });
   LS.acao('enviar-cadastro', () => {
     sinc();
     const falta = D.etapas.findIndex((_, i) => !completa(i));
@@ -552,12 +560,11 @@
     const ex = API.exemplo(1);
     ex.whatsapp = API.whatsappTeste();
     ex.nome_completo = API.nomeTeste();
-    ex.email_confirmacao = sessao().email;
     let n = 0;
     do {
       ex.cpf = LS.cpfTeste(871235000 + n++);
     } while (API.usado(LS.dig(ex.cpf)));
-    for (const f of LS.rota() === 'resumo' ? D.aceites : V.campos(R.etapa).concat(R.etapa === 0 ? [D.aceites[0]] : [])) {
+    for (const f of LS.rota() === 'resumo' ? D.aceites : V.campos(R.etapa)) {
       if (!LS.vazio(R.d[f.id]) || C.travado(f, R.d) || !C.visivel(f, R.d)) continue;
       if (f.id === 'favorecido') R.d[f.id] = R.d.nome_completo;
       else if (f.req !== false && ex[f.id] !== undefined) R.d[f.id] = ex[f.id];

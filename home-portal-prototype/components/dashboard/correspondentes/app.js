@@ -23,6 +23,8 @@
   const rascunho = () => st.ler('rascunho', { d: {}, etapa: 0, erros: {}, voltaResumo: false });
   let R = rascunho(); // rascunho em memória (salvo a cada mudança)
   const salvarR = () => st.gravar('rascunho', R);
+  // O VER TERMO preenche os campos entre colchetes com os dados abertos do cadastro.
+  LS.termos.dados('correspondentes', () => R.d || {});
   const meu = () => {
     const s = sessao();
     return s.reg ? API.obter(s.reg) : null;
@@ -72,7 +74,8 @@
     d.favorecido_cpf_cnpj = d.cpf_cnpj || '';
   };
   const todosCampos = D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceitesEnvio);
-  D.etapas[2].secoes[1].campos[1].mask = d => V.mascaraPix(d); // chave Pix com máscara conforme o tipo
+  // chave Pix livre no modelo padrão: sem máscara nem tipo, mesmo em rascunhos antigos com tipo_chave_pix guardado
+  D.etapas[2].secoes.flatMap(s => s.campos).find(c => c.id === 'chave_pix').mask = d => V.mascaraPix(d);
   C.definir(todosCampos);
   C.ligar(
     () => R.d,
@@ -209,6 +212,11 @@
           })
         )
       ];
+    if (rota === 'ver-cadastro')
+      return ['ver-cadastro', 'Meu cadastro', pagina(
+        topoUsuario('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', { ativo: 'area' }),
+        colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d) }))
+      )];
     if (r.status === 'corrigir') {
       const cfg = correcao(r);
       const m = /^cadastro\/(.+)$/.exec(rota);
@@ -306,9 +314,14 @@
       LS.ir('resumo');
       return;
     }
-    R.etapa++;
-    salvarR();
-    LS.ir('cadastro/' + D.etapas[R.etapa].slug);
+    const seguir = () => {
+      R.etapa++;
+      salvarR();
+      LS.ir('cadastro/' + D.etapas[R.etapa].slug);
+    };
+    // Fim do Cadastro Básico: mensagem padrão + coração do fundador (uma vez), depois a etapa seguinte.
+    if (R.etapa === 0) return LS.cadastroBasico.boasVindas({ R, salvar: salvarR, papel: 'correspondente', depois: seguir });
+    seguir();
   });
 
   const blocosResumo = editar =>
@@ -331,14 +344,14 @@
       .join('');
   const aceitesHTML = () =>
     '<section class="secao"><div class="sec-t">AUTORIZAÇÕES PARA O ENVIO</div>' +
-    '<div class="sec-sub">Leia e marque as quatro autorizações obrigatórias. As marcadas nas etapas 3 e 4 já aparecem aqui.</div>' +
     '<div class="campos tres">' +
     D.aceitesEnvio
       .map(f =>
         C.html(
           {
             ...f,
-            html: esc(f.l) + (f.termo ? ' · <button type="button" class="link" data-act="ver-termo" data-v="' + f.termo + '">ler o termo</button>' : '')
+            // Padrão "· VER TERMO" (16/12/2026): o link fica só em VER TERMO.
+            html: f.termo ? LS.termos.rotulo(f.l, 'correspondentes', f.termo, { act: 'ver-termo', v: f.termo }) : esc(f.l)
           },
           R.d,
           R.errosAceite || {}
@@ -370,16 +383,7 @@
     salvarR();
     LS.ir('cadastro/' + D.etapas[R.etapa].slug);
   });
-  LS.acao('ver-termo', el =>
-    LS.modal({
-      titulo: { lgpd: 'Termo de Uso de Dados (LGPD)', banco: 'Termo de Uso dos Dados Bancários e Pix', credito: 'Autorização de consulta de crédito' }[
-        el.dataset.v
-      ],
-      largo: true,
-      classe: '',
-      corpo: '<article class="contrato-fot-papel">' + T.termos[el.dataset.v](R.d) + '</article>'
-    })
-  );
+  LS.acao('ver-termo', el => LS.termos.abrir('correspondentes', el.dataset.v || 'lgpd'));
   LS.acao('enviar-cadastro', () => {
     sincronizar(R.d);
     const falta = D.etapas.findIndex((_, i) => !V.completa(i, R.d, docUsado));
@@ -566,7 +570,7 @@
         ) +
           '<div class="card form"><div class="form-top"><div><h2>Contrato de prestação de serviços</h2><p>Leia o contrato inteiro e confirme as três etapas do aceite.</p></div><span class="pill">Contrato</span></div>' +
           T.contrato(r.d, r.id) +
-          '<section class="secao"><div class="sec-t">ACEITE EM TRÊS CONFIRMAÇÕES</div><div class="sec-sub">Marque na ordem. A próxima caixa só libera depois da anterior.</div><div class="checks" style="grid-template-columns: repeat(1, minmax(0,1fr))">' +
+          '<section class="secao"><div class="sec-t">ACEITE EM TRÊS CONFIRMAÇÕES</div><div class="checks" style="grid-template-columns: repeat(1, minmax(0,1fr))">' +
           caixa(0, 'Li e entendi o contrato inteiro.') +
           caixa(1, 'Concordo com todas as cláusulas depois da leitura.') +
           caixa(2, 'Aceito integralmente o contrato de prestação de serviços.') +
@@ -691,8 +695,8 @@
     await API.criarConta(email, s1);
     gravarSessao({ email });
     R = { d: { email }, etapa: 0, erros: {}, voltaResumo: false };
-    // ?ref=CODIGO: "Quem indicou" recebe só o código (travado); sem convite o campo continua livre.
-    if (LS.convite.aplicar(R.d, 'correspondentes', 'origem')) R.d.quem_indicou = R.d.indicador_codigo;
+    // ?ref=CODIGO: "Como conheceu" fica travado no convite, só com o código de quem indicou.
+    LS.convite.aplicar(R.d, 'correspondentes', 'origem');
     salvarR();
     LS.ir('cadastro/' + D.etapas[0].slug);
   });
@@ -726,6 +730,7 @@
     rg: '12.345.678-9',
     data_nascimento: '14/03/1988',
     estado_civil: 'Solteiro(a)',
+    nacionalidade: 'Brasileira',
     cep: '11060-001',
     logradouro: 'Rua de Exemplo',
     numero: '100',
@@ -735,7 +740,6 @@
     telefone: '(13) 90000-0001',
     forma_atuacao: 'Autônomo com CPF',
     anos_profissao: '5',
-    quem_indicou: 'Corretor de teste',
     cidade_moradia: 'Santos',
     cidades_atuacao: 'Santos, São Vicente, Guarujá',
     equipe: 'Sozinho(a)',
@@ -819,9 +823,9 @@
               : f.tipo === 'aceite'
                 ? true
                 : ['chips', 'select'].includes(f.tipo)
-                  ? f.opcoes[0]
+                  ? C.ops(f, d)[0]
                   : f.tipo === 'multi'
-                    ? [f.opcoes[0]]
+                    ? [C.ops(f, d)[0]]
                     : f.tipo === 'area'
                       ? 'Informação fictícia para teste.'
                       : f.tipo === 'email'

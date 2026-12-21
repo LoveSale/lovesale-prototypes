@@ -1,5 +1,5 @@
 /* Corretores · especificação do cadastro v5 (docs/modulos/corretores.md · MODULO_CORRETORES_v5 + funcionalidades preservadas).
-   9 etapas: cadastro básico (com aceite LGPD e autorização SPC/CRECI) e 8 etapas para completar o perfil.
+   9 etapas preenchidas de uma vez (padrão de 17/12/2026): básico (com aceite LGPD e autorização SPC/CRECI) e 8 etapas do perfil.
    Só descreve o módulo: etapas, campos, listas fechadas, 10 status oficiais (+ INATIVO preservado), mensagens CR-01 a CR-26,
    coração do fundador, termos e tutorial. O desenho vem do kit; as regras ficam em lib/api/corretores.js. */
 window.CorretoresDados = (() => {
@@ -77,24 +77,70 @@ window.CorretoresDados = (() => {
     PR: ['Curitiba', 'Londrina', 'Matinhos'],
     SC: ['Florianópolis', 'Balneário Camboriú', 'Itajaí']
   };
-  const cidadesDoEstado = uf => CIDADES_UF[uf] || [];
+  const cidadesDoEstado = uf => (window.LS_MUNICIPIOS || {})[uf] || [];
   const bairrosDaCidade = c => BAIRROS_CIDADE[c] || [];
+  // Até 3 cidades: a 1ª usa os nomes de sempre; a 2ª e a 3ª ganham o sufixo _2 e _3.
+  // Cada cidade extra abre pelo botão "Adicionar outra cidade" (mais_cidade_n = 'Sim') e sai pelo "Remover cidade n".
+  const sufixoCidade = n => (n === 1 ? '' : '_' + n);
+  const cidadeCompleta = (d, n) => {
+    const s = sufixoCidade(n);
+    return !!d['cidade_desejada' + s] && (!!d['todos_bairros' + s] || (d['bairros_desejados' + s] || []).length > 0);
+  };
+  const cidadeAtiva = (d, n) => n === 1 || (d['mais_cidade_' + n] === 'Sim' && cidadeAtiva(d, n - 1) && cidadeCompleta(d, n - 1));
+  const blocoCidade = n => {
+    const s = sufixoCidade(n);
+    const ativa = d => cidadeAtiva(d, n);
+    const itens = [];
+    if (n > 1) {
+      itens.push(
+        F('mais_cidade_' + n, '', 'info', {
+          span: 3,
+          req: false,
+          resumo: false,
+          novaLinha: true,
+          html: '<div><button type="button" class="btn contorno mini" data-act="cr-mais-cidade" data-n="' + n + '">+ Adicionar outra cidade</button></div>',
+          se: d => d['mais_cidade_' + n] !== 'Sim' && cidadeAtiva(d, n - 1) && cidadeCompleta(d, n - 1)
+        }),
+        F('remover_cidade_' + n, '', 'info', {
+          span: 3,
+          req: false,
+          resumo: false,
+          novaLinha: true,
+          html: '<div><button type="button" class="btn contorno mini" data-act="cr-remover-cidade" data-n="' + n + '">Remover cidade ' + n + '</button></div>',
+          se: ativa
+        })
+      );
+    }
+    itens.push(
+      F('estado_desejado' + s, n > 1 ? 'Estado da cidade ' + n : 'Estado de atuação', 'select', { opcoes: UFS, redesenhar: true, se: ativa }),
+      F('cidade_desejada' + s, n > 1 ? 'Cidade ' + n : 'Cidade de atuação', 'select', {
+        span: 2,
+        redesenhar: true,
+        opcoesDe: d => cidadesDoEstado(d['estado_desejado' + s]),
+        se: d => ativa(d) && !!d['estado_desejado' + s]
+      }),
+      F('bairro_add' + s, 'Bairro', 'select', {
+        req: false,
+        resumo: false,
+        opcoesDe: d => bairrosDaCidade(d['cidade_desejada' + s]).filter(b => !(d['bairros_desejados' + s] || []).includes(b)),
+        se: d => ativa(d) && !!bairrosDaCidade(d['cidade_desejada' + s]).length && !d['todos_bairros' + s]
+      }),
+      F('bairro_add' + s, 'Bairro', 'texto', {
+        req: false,
+        resumo: false,
+        se: d => ativa(d) && !!d['cidade_desejada' + s] && !bairrosDaCidade(d['cidade_desejada' + s]).length && !d['todos_bairros' + s]
+      }),
+      F('bairros_desejados' + s, 'Bairros de atuação', 'bairros-cr', {
+        max: 5,
+        se: d => ativa(d) && !!d['cidade_desejada' + s]
+      })
+    );
+    return itens;
+  };
   // Bancos com código COMPE (etapa de Bancários).
-  const BANCOS = [
-    '001 · Banco do Brasil',
-    '104 · Caixa Econômica Federal',
-    '341 · Itaú Unibanco',
-    '237 · Bradesco',
-    '033 · Santander',
-    '260 · Nubank',
-    '077 · Banco Inter',
-    '336 · C6 Bank',
-    '756 · Sicoob',
-    '748 · Sicredi'
-  ];
+  // Bancos com código COMPE: a lista padrão do kit (LS.bancarios), a mesma de todas as roles.
+  const BANCOS = LS.bancarios.BANCOS;
   const ESTADO_CIVIL = ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'];
-  // "Convite / Indicação da rede" é a opção que o ?ref= marca sozinho (ROLES-E-INTEGRACOES §3.4).
-  const ORIGENS = ['Instagram', 'Facebook', 'Google', 'Convite / Indicação da rede', 'Outro'];
   const TIPOS_TRABALHO = ['Autônomo, trabalho em casa', 'Trabalho em imobiliária atualmente'];
   const IMOBILIARIA = 'Trabalho em imobiliária atualmente';
   const FUNCOES = ['Somente captador de imóveis', 'Faço captações e vendas'];
@@ -141,7 +187,6 @@ window.CorretoresDados = (() => {
     'Outros'
   ];
   const COMUNICACAO = ['Zap', 'Telefone', 'E-mail', 'Redes sociais'];
-  const largura = d => (String(d.email || '').length > 70 ? 3 : String(d.email || '').length > 28 ? 2 : 1);
   const temPJ = d => !!String(d.creci_pj_numero || '').trim();
 
   // ---------- termo de uso dos dados (LGPD · aceite do Básico) ----------
@@ -169,17 +214,22 @@ window.CorretoresDados = (() => {
       'Sei que a ADM confere os meus documentos antes de liberar o início dos trabalhos.'
     ]
   };
+  // Termos com "· VER TERMO" (16/12/2026): registrados no kit e catalogados no Controle de Termos.
+  const textoTermo = t => () => t.titulo + '\n\n' + t.itens.map((x, i) => i + 1 + '. ' + x).join('\n');
+  LS.termos.registrar('corretores', 'dados', { titulo: TERMO.titulo, texto: textoTermo(TERMO) });
+  LS.termos.registrar('corretores', 'rede', { titulo: TERMO_REDE.titulo, texto: textoTermo(TERMO_REDE) });
 
   // ---------- os 9 cadastros ----------
   const etapas = [
-    etapa('basico', 'Básico', 'Cadastro básico Love Sale', 'Seus dados, CRECI, área de atuação e autorizações. A ADM verifica CPF e CRECI antes da aprovação.', [
-      sec('SEUS DADOS', 'Preencha como está no seu documento.', [
-        F('nome_completo', 'Nome completo', 'texto', { span: 2 }),
-        F('cpf', 'CPF', 'texto', { mask: 'cpf' }),
+    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. Dados pessoais, endereço, CRECI, área de atuação
+    // e a autorização de consulta SPC/CRECI seguem na etapa Profissional (a fase do básico da ADM cobre as duas etapas).
+    LS.cadastroBasico.etapa({ modulo: 'corretores', lgpd: 'dados', act: 'cr-termo' }, { titulo: 'Cadastro básico Love Sale' }),
+    etapa('profissional', 'Profissional', 'Dados pessoais e profissionais', 'Seus dados, CRECI, área de atuação e como você atua hoje. A ADM verifica CPF e CRECI antes da aprovação.', [
+      sec('DADOS PESSOAIS', '', [
         F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
-        F('whatsapp', 'WhatsApp com DDD', 'texto', { mask: 'tel' }),
-        F('email', 'E-mail', 'email', { travado: true, semQuebra: true, span: largura }),
-        F('estado_civil', 'Estado civil', 'select', { opcoes: ESTADO_CIVIL, req: false })
+        F('estado_civil', 'Estado civil', 'select', { opcoes: ESTADO_CIVIL }),
+        F('nacionalidade', 'Nacionalidade', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
+        F('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
       ]),
       // Endereço preservado da v2: a promoção a Líder reaproveita estes dados (ROLES-E-INTEGRACOES §3.1). Dá cidade* e estado*.
       sec('ENDEREÇO', 'Digite o CEP: o endereço é preenchido sozinho. Confira e informe o número.', [
@@ -197,56 +247,20 @@ window.CorretoresDados = (() => {
         F('creci_pj_numero', 'CRECI jurídico (número)', 'texto', { mask: 'creci', req: false, redesenhar: true }),
         F('creci_pj_uf', 'UF do CRECI jurídico', 'select', { opcoes: UFS, se: temPJ })
       ]),
-      sec('ONDE QUERO ATUAR', 'Escolha 1 cidade principal e até 5 bairros, ou marque todos os bairros da cidade.', [
-        F('estado_desejado', 'Estado de atuação', 'select', { opcoes: UFS, redesenhar: true }),
-        F('cidade_desejada', 'Cidade de atuação', 'texto', {
-          span: 2,
-          redesenhar: true,
-          se: d => !!d.estado_desejado && !cidadesDoEstado(d.estado_desejado).length
-        }),
-        F('cidade_desejada', 'Cidade de atuação', 'select', {
-          span: 2,
-          redesenhar: true,
-          opcoesDe: d => cidadesDoEstado(d.estado_desejado),
-          se: d => !!cidadesDoEstado(d.estado_desejado).length
-        }),
-        F('bairro_add', 'Bairro', 'select', {
-          req: false,
-          resumo: false,
-          opcoesDe: d => bairrosDaCidade(d.cidade_desejada).filter(b => !(d.bairros_desejados || []).includes(b)),
-          se: d => !!bairrosDaCidade(d.cidade_desejada).length && !d.todos_bairros
-        }),
-        F('bairro_add', 'Bairro', 'texto', {
-          req: false,
-          resumo: false,
-          se: d => !!d.cidade_desejada && !bairrosDaCidade(d.cidade_desejada).length && !d.todos_bairros
-        }),
-        F('bairros_desejados', 'Bairros de atuação', 'bairros-cr', { max: 5, se: d => !!d.cidade_desejada })
+      sec('ONDE QUERO ATUAR', 'Escolha a cidade e até 5 bairros. Depois, se quiser, adicione outra cidade (até 3 no total).', [
+        ...blocoCidade(1),
+        ...blocoCidade(2),
+        ...blocoCidade(3)
       ]),
-      sec('COMO NOS CONHECEU E AUTORIZAÇÕES', 'Conte como chegou à rede e marque as autorizações obrigatórias.', [
-        // Entrada aberta ou por convite (?ref=LID/CRT/ADM): o kit trava "Convite / Indicação da rede" + só o código de quem indicou.
-        ...LS.convite.campos({ id: 'origem', opcoes: ORIGENS, modulo: 'corretores' }).map(campo =>
-          campo.id === 'indicador_codigo' ? { ...campo, se: d => !!d.indicador_codigo, travado: true } : campo),
-        F('indicador_nome', 'Nome de quem indicou você', 'texto', {
-          span: 2,
-          req: false,
-          se: d => !d.origem_ref && d.origem === LS.convite.ORIGEM
-        }),
-        F('aceite_lgpd', 'Li e aceito o termo de uso dos meus dados pela Rede Love Sale (LGPD).', 'aceite', {
-          span: 3,
-          html: 'Li e aceito o <button type="button" class="link" data-act="cr-termo">termo de uso dos meus dados pela Rede Love Sale</button> (LGPD).'
-        }),
-        // Correção LGPD aprovada pelo Roberto: a autorização vem no Básico, antes de qualquer envio de CPF ao correspondente.
+      sec('AUTORIZAÇÃO DE CONSULTA', '', [
+        // Correção LGPD aprovada pelo Roberto: a autorização vem antes do envio, antes de qualquer envio de CPF ao correspondente.
         F('autoriza_consulta_cpf_creci', 'Autorizo consultar meu CPF no SPC/Serasa e meu CRECI no conselho regional.', 'aceite', {
           span: 3,
           html:
             'Autorizo a Rede Love Sale a consultar meu CPF no SPC/Serasa (por um correspondente bancário verificado) e meu CRECI ' +
             'no conselho regional.'
-        }),
-        F('aceite_contato', 'Aceito receber contato da Love Sale pelo WhatsApp e por e-mail.', 'aceite', { span: 3, req: false })
-      ])
-    ]),
-    etapa('profissional', 'Profissional', 'Dados profissionais', 'Conte como você atua hoje.', [
+        })
+      ]),
       sec('COMO VOCÊ TRABALHA', 'Escolha a opção que descreve o seu trabalho hoje.', [
         F('tipo_trabalho', 'Tipo de trabalho', 'chips', { opcoes: TIPOS_TRABALHO, span: 3 }),
         F('imobiliaria_nome', 'Nome da imobiliária', 'texto', { span: 2, se: d => d.tipo_trabalho === IMOBILIARIA }),
@@ -259,7 +273,7 @@ window.CorretoresDados = (() => {
         // "Líder de vendas" saiu de propósito: liderança vem do módulo Líderes / promoção pela ADM.
         F('funcao', 'Função', 'chips', { opcoes: FUNCOES, span: 3 }),
         F('tem_lider_atual', 'Tem líder de equipe atualmente?', 'bool'),
-        F('veiculo', 'Veículo', 'chips', { opcoes: VEICULOS, span: 2 }),
+        F('veiculo', 'Veículo', 'chips', { opcoes: VEICULOS, span: 2, novaLinha: true }),
         F('veiculo_outro', 'Qual veículo?', 'texto', { se: d => d.veiculo === 'Outros' })
       ])
     ]),
@@ -267,21 +281,10 @@ window.CorretoresDados = (() => {
       'bancarios',
       'Bancários',
       'Dados bancários para comissões',
-      'A conta que vai receber as suas comissões. Os dados ficam protegidos e mascarados.',
+      '',
       [
-        sec('CONTA PARA COMISSÕES', 'Informe a conta que vai receber as comissões.', [
-          F('banco', 'Banco (código COMPE)', 'select', { opcoes: BANCOS, span: 2 }),
-          F('agencia', 'Agência', 'texto', { mask: 'num', ph: '0000' }),
-          F('conta', 'Conta com dígito', 'texto', { ph: '00000000-0' }),
-          F('tipo_conta', 'Tipo de conta', 'chips', { opcoes: ['Poupança', 'Corrente'] }),
-          F('favorecido', 'Nome do favorecido', 'texto', { span: 2 }),
-          F('titular_tipo', 'Documento do titular', 'chips', { opcoes: ['CPF', 'CNPJ'] }),
-          F('cpf_cnpj_titular', 'CPF ou CNPJ do titular', 'texto', {
-            mask: d => (d.titular_tipo === 'CNPJ' ? 'cnpj' : 'cpf'),
-            dica: 'Vem preenchido com o seu CPF.'
-          }),
-          F('pix', 'Chave Pix', 'texto', { req: false, span: 2, ph: 'CPF, e-mail, celular ou chave aleatória' })
-        ])
+        // Modelo padrão de dados bancários (kit): o mesmo em todas as roles.
+        sec('CONTA PARA COMISSÕES', 'Informe a conta que vai receber as comissões.', LS.bancarios.campos())
       ],
       { aviso: 'CR-19' }
     ),
@@ -289,7 +292,7 @@ window.CorretoresDados = (() => {
       'documentos',
       'Documentos',
       'Documentos anexos',
-      'PDF, JPG ou PNG até 5 MB. Pode avançar sem todos, mas o perfil só chega a 100% com todos anexados.',
+      'PDF, JPG ou PNG até 5 MB. Anexe todos os documentos obrigatórios para continuar.',
       [
         sec('DOCUMENTOS', 'Anexe ou fotografe os documentos. A ADM confere antes de liberar o início dos trabalhos.', [
           F('doc_cpf_cnh', 'CPF ou CNH', 'upload', { camera: true, req: false, docObrig: true }),
@@ -306,20 +309,22 @@ window.CorretoresDados = (() => {
       'Formação',
       'Sua formação, cursos e idiomas.',
       [
+        // 1 item por linha (pedido do Roberto, 18/12/2026): 2º grau › faculdade › pós, cada formulário logo ao lado da escolha.
         sec('ESCOLARIDADE', 'Informe a sua formação.', [
-          F('segundo_grau', 'Concluiu o 2º grau?', 'bool'),
-          F('escola_nome', 'Nome da escola', 'texto', { span: 2, req: false, se: d => d.segundo_grau === 'Sim' }),
-          F('faculdade_situacao', 'Faculdade', 'chips', { opcoes: ['Completa', 'Incompleta', 'Não cursou'], req: false, span: 2 }),
-          F('faculdade_nome', 'Curso e faculdade', 'texto', { req: false, se: d => ['Completa', 'Incompleta'].includes(d.faculdade_situacao) }),
-          F('pos_graduacao', 'Tem pós-graduação?', 'bool'),
-          F('pos_tipo', 'Qual pós-graduação?', 'texto', { span: 2, req: false, se: d => d.pos_graduacao === 'Sim' })
-        ]),
+          F('segundo_grau', 'Concluiu o 2º grau?', 'bool', { novaLinha: true }),
+          F('escola_nome', 'Nome da escola', 'texto', { req: false, se: d => d.segundo_grau === 'Sim' }),
+          F('faculdade_situacao', 'Faculdade', 'chips', { opcoes: ['Completa', 'Incompleta', 'Não cursou'], req: false, novaLinha: true }),
+          F('faculdade_curso', 'Nome do curso', 'texto', { req: false, se: d => ['Completa', 'Incompleta'].includes(d.faculdade_situacao) }),
+          F('faculdade_nome', 'Nome da faculdade', 'texto', { req: false, se: d => ['Completa', 'Incompleta'].includes(d.faculdade_situacao) }),
+          F('pos_graduacao', 'Tem pós-graduação?', 'bool', { novaLinha: true }),
+          F('pos_tipo', 'Qual pós-graduação?', 'texto', { req: false, se: d => d.pos_graduacao === 'Sim' })
+        ], { fluxo: true }),
         sec('CURSOS E IDIOMAS', 'Marque os cursos imobiliários e os idiomas que você fala.', [
           F('cursos_imobiliarios', 'Cursos imobiliários', 'multi', { opcoes: CURSOS_IMOB, span: 3, req: false }),
           F('cursos_imob_outros', 'Quais outros cursos imobiliários?', 'texto', { span: 3, se: d => (d.cursos_imobiliarios || []).includes('Outros') }),
           F('outros_cursos', 'Outros cursos', 'area', { span: 3, linhas: 5, req: false }),
           F('idiomas', 'Idiomas', 'multi', { opcoes: IDIOMAS, span: 2 }),
-          F('idioma_outro', 'Qual idioma?', 'texto', { se: d => (d.idiomas || []).includes('Outro') })
+          F('idioma_outro', 'Qual idioma?', 'texto', { novaLinha: true, se: d => (d.idiomas || []).includes('Outro') })
         ])
       ],
       { aviso: 'CR-21' }
@@ -385,7 +390,7 @@ window.CorretoresDados = (() => {
         sec('DISPONIBILIDADE', 'Diga quantos dias por semana você trabalha.', [
           F('dias_semana', 'Dias de trabalho por semana', 'chips', { opcoes: ['1', '2', '3', '4', '5', '6', '7'], span: 3 }),
           F('trabalha_sabado', 'Trabalha aos sábados?', 'bool'),
-          F('trabalha_domingo_feriado', 'Trabalha aos domingos e feriados?', 'bool', { span: 2 })
+          F('trabalha_domingo_feriado', 'Trabalha aos domingos e feriados?', 'bool', { span: 2, novaLinha: true })
         ]),
         sec('COMUNICAÇÃO COM CLIENTES', 'Marque como você fala com os clientes.', [
           F('comunicacao_clientes', 'Comunicação com clientes', 'multi', { opcoes: COMUNICACAO, span: 3 })
@@ -393,7 +398,7 @@ window.CorretoresDados = (() => {
         sec('ACEITE FINAL', 'Leia e aceite os termos da rede para finalizar o perfil.', [
           F('aceite_termos_rede', 'Li e aceito os termos de participação da Rede Love Sale.', 'aceite', {
             span: 3,
-            html: 'Li e aceito os <button type="button" class="link" data-act="cr-termo-rede">termos de participação da Rede Love Sale</button>.'
+            html: LS.termos.rotulo('Li e aceito os termos de participação da Rede Love Sale', 'corretores', 'rede', { act: 'cr-termo-rede' })
           })
         ])
       ],
@@ -411,8 +416,8 @@ window.CorretoresDados = (() => {
     creci: 'consulta_creci.png'
   };
   const ESTACOES_ADM = [
-    { v: 'basico', txt: 'Cadastro básico', guia: 'Envie CPF e CRECI.', coluna: 'Verificações', adm: true },
-    { v: 'verificados', txt: 'Resultado SPC/CRECI', guia: 'Aprove o cadastro básico.', coluna: 'Verificações', adm: true },
+    { v: 'basico', txt: 'Cadastros recebidos', guia: 'Envie CPF e CRECI.', coluna: 'Verificações', adm: true },
+    { v: 'verificados', txt: 'Resultado SPC/CRECI', guia: 'Aprove o cadastro.', coluna: 'Verificações', adm: true },
     { v: 'lideranca', txt: 'Escolher liderança', guia: 'Defina quem vai liderar.', coluna: 'Convite', adm: true },
     { v: 'lider', txt: 'Aguardando líder', guia: 'Prazo de 48 h para aceite.', coluna: 'Liderança' },
     { v: 'perfil', txt: 'Preenchendo perfil', guia: 'Acompanhe o progresso.', coluna: 'Progresso' },
@@ -420,11 +425,11 @@ window.CorretoresDados = (() => {
     { v: 'atrasadas', txt: 'Atrasados', guia: 'Prazo estourado.', coluna: 'Atraso', adm: true }
   ];
   const STATUS_ADM = {
-    convidado: 'A conta foi criada. O corretor ainda precisa enviar o cadastro básico.',
-    pendente: 'O cadastro básico foi recebido. Envie o CPF e o CRECI para consulta.',
+    convidado: 'A conta foi criada. O corretor ainda precisa enviar o cadastro.',
+    pendente: 'O cadastro foi recebido. Envie o CPF e o CRECI para consulta.',
     verificacao: 'As consultas de SPC e CRECI estão em andamento.',
-    verificado: 'As duas consultas foram respondidas. A ADM pode aprovar o cadastro básico.',
-    escolher_lider: 'O cadastro básico foi aprovado. A ADM precisa escolher a liderança do corretor.',
+    verificado: 'As duas consultas foram respondidas. A ADM pode aprovar o cadastro.',
+    escolher_lider: 'O cadastro foi aprovado. A ADM precisa escolher a liderança do corretor.',
     falta: 'O corretor precisa enviar a correção solicitada para retomar a análise.',
     recusado: 'A ADM recusou o cadastro. A decisão fica registrada na ficha.',
     aguardando_lider: 'O líder escolhido tem 48 h para aceitar o corretor na equipe.',
@@ -477,20 +482,20 @@ window.CorretoresDados = (() => {
       1,
       'Corretor',
       'Boas-vindas à Rede Love Sale',
-      ['Olá! Sua conta de corretor foi criada.', 'Preencha o cadastro básico para a equipe Love Sale verificar o seu CPF e o seu CRECI.'],
+      ['Olá! Sua conta de corretor foi criada.', 'Preencha o cadastro completo para a equipe Love Sale verificar o seu CPF e o seu CRECI.'],
       'CADASTRO',
       'Conta criada: CONVIDADO'
     ),
     M(
       2,
       ['Corretor', 'ADM interna'],
-      'Cadastro básico recebido',
+      'Cadastro recebido',
       [
-        'Recebemos o cadastro básico de [nome_corretor] ([cod_corretor]) · CRECI [creci] · [cidade_atuacao].',
+        'Recebemos o cadastro de [nome_corretor] ([cod_corretor]) · CRECI [creci] · [cidade_atuacao].',
         'A análise começa em até 24 horas. 👉 [link_grid]'
       ],
       'CADASTRO',
-      'Básico salvo: NOVO CORRETOR – PENDENTE (Grid 1 da ADM)'
+      'Cadastro enviado: NOVO CORRETOR – PENDENTE (Grid 1 da ADM)'
     ),
     M(
       3,
@@ -544,7 +549,7 @@ window.CorretoresDados = (() => {
       9,
       'Corretor',
       'Você foi aprovado!',
-      ['Parabéns, [nome_corretor]! O seu cadastro foi aprovado.', 'Liderança: [lider].', 'Abra Meu cadastro para completar as etapas restantes.'],
+      ['Parabéns, [nome_corretor]! O seu cadastro foi aprovado.', 'Liderança: [lider].', '[proximo_passo]'],
       'CADASTRO',
       'Líder aceitou, ou ADM escolheu Rede Love Sale / sem líder: APROVADO – PERFIL INCOMPLETO'
     ),
@@ -598,7 +603,7 @@ window.CorretoresDados = (() => {
       'Liderança definida',
       ['Liderança de [nome_corretor] ([cod_corretor]) registrada.', 'Opção escolhida: [vinculo].'],
       'CADASTRO',
-      'ADM escolhe uma das 3 opções de liderança (depois de aprovar o básico)'
+      'ADM escolhe uma das 3 opções de liderança (depois de aprovar o cadastro)'
     ),
     M(
       16,
@@ -692,7 +697,7 @@ window.CorretoresDados = (() => {
     {
       titulo: 'Para que serve',
       itens: [
-        'Cadastrar os corretores da Rede Love Sale: cadastro básico, verificação de CPF (SPC) e CRECI, aprovação e perfil completo.',
+        'Cadastrar os corretores da Rede Love Sale: cadastro completo de uma vez, verificação de CPF (SPC) e CRECI, aprovação, liderança e conferência dos documentos.',
         'Definir a liderança de cada corretor: um Líder (aceite em 48 h), a Rede Love Sale ou sem líder.'
       ]
     },

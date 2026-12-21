@@ -31,15 +31,20 @@
   C.mascaraDe = (f, d) => (typeof f.mask === 'function' ? f.mask(d) : f.mask === 'doc' ? (/CNPJ/.test(d.tipo_pessoa || '') ? 'cnpj' : 'cpf') : f.mask);
   C.exemplo = (f, d) => (f.ph != null ? f.ph : LS.exemplos[C.mascaraDe(f, d)] || (f.tipo === 'email' ? LS.exemplos.email : ''));
 
+  // lHtml: rótulo já escapado com link (ex.: "· VER TERMO" de LS.termos.rotulo); sem ele, o rótulo é o texto de f.l.
   const rot = (f, extra = '', travado = false) =>
-    '<div class="rot">' + esc(f.l) + (C.obrig(f) && !travado ? '&nbsp;<span class="ast">*</span>' : '') + extra + '</div>';
+    '<div class="rot">' + (f.lHtml || esc(f.l)) + (C.obrig(f) && !travado ? '&nbsp;<span class="ast">*</span>' : '') + extra + '</div>';
   const erroHTML = msg => (msg ? '<div class="erro">' + esc(msg) + '</div>' : '');
   const dicaHTML = f => (f.dica ? '<small class="up-dica">' + esc(f.dica) + '</small>' : '');
-  const estilo = f => ' style="grid-column: span ' + (f.span || 1) + '"';
+  // novaLinha: o campo começa na linha de baixo (1ª coluna), sem dividir a linha com o campo anterior.
+  // largura: limita a largura do campo dentro das colunas (ex.: '70%').
+  const estilo = f => ' style="grid-column: ' + (f.novaLinha ? '1 / ' : '') + 'span ' + (f.span || 1) + (f.largura ? '; max-width: ' + f.largura : '') + '"';
   const classeInp = (v, err) => 'inp ' + (err ? 'err' : LS.vazio(v) ? 'vazio' : 'ok');
 
   C.html = (f, d, erros = {}) => {
     if (!C.visivel(f, d)) return '';
+    // valorPadrao(d): o campo vazio já abre preenchido (ex.: favorecido = nome do cadastro). A pessoa pode trocar.
+    if (f.valorPadrao && d && LS.vazio(d[f.id])) d[f.id] = f.valorPadrao(d) || '';
     if (typeof f.span === 'function') f = { ...f, span: f.span(d) };
     if (C.tipos[f.tipo]) return C.tipos[f.tipo].html(f, d, erros);
     const v = d[f.id],
@@ -183,6 +188,9 @@
         );
       case 'checks': {
         const sel = v || [];
+        // Opção exclusiva marcada (ex.: "Todas..."): as demais ficam cinzas e bloqueadas até desmarcar.
+        const exclusivaMarcada = !!f.exclusivo && sel.includes(f.exclusivo);
+        const marcadas = exclusivaMarcada ? [f.exclusivo] : sel;
         return (
           '<div class="' +
           cls +
@@ -190,22 +198,27 @@
           estilo(f) +
           '>' +
           rot(f) +
-          '<div class="checks" style="grid-template-columns: repeat(' +
+          '<div class="checks' + ((f.colunas || 1) > 1 ? ' colunas' : '') + '" style="grid-template-columns: repeat(' +
           (f.colunas || 1) +
           ', minmax(0,1fr))">' +
           (f.opcoes || [])
-            .map(
-              o =>
-                '<label class="ck"><input type="checkbox" data-f="' +
+            .map(o => {
+              const bloqueada = exclusivaMarcada && o !== f.exclusivo;
+              return (
+                '<label class="ck' +
+                (bloqueada ? ' desabilitada' : '') +
+                '"><input type="checkbox" data-f="' +
                 f.id +
                 '" data-v="' +
                 esc(o) +
                 '"' +
-                (sel.includes(o) ? ' checked' : '') +
+                (marcadas.includes(o) ? ' checked' : '') +
+                (bloqueada ? ' disabled' : '') +
                 '> <span>' +
                 ((f.htmlOpcoes && f.htmlOpcoes[o]) || esc(o)) +
                 '</span></label>'
-            )
+              );
+            })
             .join('') +
           '</div>' +
           erroHTML(err) +
@@ -213,35 +226,34 @@
         );
       }
       case 'upload': {
-        const linha = v
-          ? '<span class="arq ok" title="' +
-            esc(v) +
-            '">📄 ' +
-            esc(v) +
-            '</span><button type="button" class="mini up-ver" data-act="up-ver" data-f="' +
-            f.id +
-            '">👁 Ver</button><span class="up-enviado">✓ Enviado</span><button type="button" class="mini up-remover" data-act="up-remover" data-f="' +
-            f.id +
-            '">Remover</button>'
-          : '<span class="arq">Nenhum arquivo</span><button type="button" class="mini" data-act="up-anexar" data-f="' +
-            f.id +
-            '">Anexar</button>' +
-            (f.camera ? '<button type="button" class="mini" data-act="up-fotografar" data-f="' + f.id + '">Fotografar</button>' : '');
+        // Padrão de Advogados para todos os cadastros (pedido do Roberto, 17/12/2026): um documento por linha,
+        // nome do documento, arquivo anexado, situação (✓ Anexado / Pendente) e os botões Ver, Remover, Anexar e Fotografar.
+        // Os botões são type="button" e usam as ações do kit (up-*), que nunca enviam o cadastro.
+        const acoes =
+          '<span class="fot-doc-status' + (v ? '' : ' pendente') + '">' + (v ? '✓ Anexado' : 'Pendente') + '</span>' +
+          (v
+            ? '<button type="button" class="btn contorno mini" data-act="up-ver" data-f="' + f.id + '">👁 Ver</button>' +
+              '<button type="button" class="btn contorno mini" data-act="up-remover" data-f="' + f.id + '">Remover</button>'
+            : '') +
+          '<button type="button" class="btn azul mini" data-act="up-anexar" data-f="' + f.id + '">📎 Anexar</button>' +
+          (f.camera ? '<button type="button" class="btn contorno mini" data-act="up-fotografar" data-f="' + f.id + '">📷 Fotografar</button>' : '');
         return (
           '<div class="' +
           cls +
-          ' campo-up ' +
-          (v ? 'enviado' : '') +
-          '"' +
-          estilo(f) +
-          '>' +
-          rot(f) +
-          '<div class="up">' +
-          linha +
-          '</div>' +
+          ' campo-up fot-doc-item' +
+          (v ? ' enviado' : '') +
+          '" style="grid-column: 1 / -1">' +
+          '<div class="fot-doc-info"><b>📎 ' +
+          esc(f.l) +
+          (C.obrig(f) || (typeof f.docObrig === 'function' ? f.docObrig(d) : !!f.docObrig) ? ' <span class="ast">*</span>' : '') +
+          '</b><small>' +
+          (v ? '📄 ' + esc(v) : 'Nenhum arquivo') +
+          '</small>' +
           dicaHTML(f) +
           erroHTML(err) +
-          '</div>'
+          '</div><div class="fot-doc-acoes">' +
+          acoes +
+          '</div></div>'
         );
       }
       default: {
@@ -289,9 +301,57 @@
     }
   };
 
-  // Seção do formulário: título em vermelho (PARTE n · …), descrição curta no imperativo e grade de 3 colunas.
+  // Seção do formulário: título em vermelho (PARTE n · …) e grade de 3 colunas, sem texto cinza de apoio abaixo do título.
+  // `info` fica só para aviso operacional da ADM (prazo, sugestão); o `sub` dos cadastros não aparece mais.
+  // `fluxo`: 1 item por linha (campo marcado com novaLinha abre a linha) e o campo condicional logo ao lado da escolha.
+  // Pergunta Sim/Não que abre campo (padrão de 18/12/2026): a pergunta fica sozinha na linha e o campo aberto vem logo
+  // ao lado dos botões Sim/Não. Só vale para Sim/Não; múltipla escolha continua como está. Um campo de outra pergunta
+  // só abre ao lado quando marcado com `inline: true` (ex.: "Você atua como" em Fotógrafos, pedido do Roberto).
+  // `larguras: [trigger, aberto...]` troca a proporção da linha quando os pills da pergunta são largos demais
+  // para a coluna padrão (ex.: tipo_pessoa em Fotógrafos fica com 2 colunas e o CPF/CNPJ aberto com 1).
+  const simNao = f => f.tipo === 'bool' || (f.tipo === 'chips' && String(f.opcoes) === 'Sim,Não');
+  const abreAoLado = f => simNao(f) || !!f.inline;
+  const abre = (g, f, d) => {
+    try {
+      if (!g.se) return false;
+      const ops = f.tipo === 'bool' ? ['Sim', 'Não'] : C.ops(f, d);
+      return ops.some(opcao => g.se({ ...d, [f.id]: opcao })) && ops.some(opcao => !g.se({ ...d, [f.id]: opcao }));
+    } catch (e) {
+      return false;
+    }
+  };
+  C.linhasSimNao = (todos, visiveis, d) => {
+    const saida = [],
+      usados = new Set();
+    let quebrar = false;
+    for (const f of visiveis) {
+      if (usados.has(f)) continue;
+      const abertos = abreAoLado(f) && todos.some(g => abre(g, f, d)) ? visiveis.filter(g => g !== f && abre(g, f, d)) : null;
+      if (!abertos) {
+        saida.push(quebrar ? { ...f, novaLinha: true } : f);
+        quebrar = false;
+        continue;
+      }
+      abertos.forEach(g => usados.add(g));
+      const personalizada = Array.isArray(f.larguras) && f.larguras.length === abertos.length + 1 ? f.larguras : null;
+      const larguras = personalizada
+        ? personalizada.slice(1)
+        : abertos.length === 1
+          ? [2]
+          : abertos.length === 2
+            ? [1, 1]
+            : abertos.map(g => g.span || 1);
+      saida.push(
+        { ...f, novaLinha: true, span: personalizada ? personalizada[0] : abertos.length ? 1 : 3 },
+        ...abertos.map((g, i) => ({ ...g, novaLinha: false, span: larguras[i] }))
+      );
+      quebrar = true;
+    }
+    return saida;
+  };
   C.secao = (s, d, erros) => {
-    const campos = s.campos.filter(f => C.visivel(f, d));
+    const visiveis = s.campos.filter(f => C.visivel(f, d));
+    const campos = s.fluxo ? visiveis : C.linhasSimNao(s.campos, visiveis, d || {});
     if (!campos.length) return '';
     return (
       '<section class="secao' +
@@ -299,9 +359,9 @@
       '"><div class="sec-t">' +
       esc(s.titulo) +
       '</div>' +
-      (s.sub ? '<div class="sec-sub">' + esc(s.sub) + '</div>' : '') +
-      '<div class="campos tres">' +
-      campos.map(f => C.html(f, d, erros)).join('') +
+      (s.info ? '<div class="sec-sub">' + esc(s.info) + '</div>' : '') +
+      '<div class="campos ' + (s.fluxo ? 'fluxo' : 'tres') + '">' +
+      campos.map((f, i) => (s.fluxo && f.novaLinha && i ? '<div class="campo-quebra"></div>' : '') + C.html(f, d, erros)).join('') +
       '</div></section>'
     );
   };
@@ -453,9 +513,14 @@
     if (!id || !d) return;
     if (el.type === 'checkbox') {
       if (el.dataset.v) {
-        const s = new Set(d[id] || []);
-        el.checked ? s.add(el.dataset.v) : s.delete(el.dataset.v);
-        d[id] = [...s];
+        const f = def(id);
+        if (f?.exclusivo && el.checked && el.dataset.v === f.exclusivo) d[id] = [f.exclusivo];
+        else {
+          const s = new Set(d[id] || []);
+          el.checked ? s.add(el.dataset.v) : s.delete(el.dataset.v);
+          if (f?.exclusivo && el.checked) s.delete(f.exclusivo);
+          d[id] = [...s];
+        }
       } else d[id] = el.checked;
       mudou(id, true);
     } else mudou(id, !!(def(id) && def(id).redesenhar));
@@ -547,7 +612,7 @@
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(f);
       arq = { file: f, campo: nome };
-      $('.anexo-nome').textContent = f.name;
+      $('.anexo-nome').innerHTML = C.nomeAnexo(f.name);
       $('.anexo-visual').hidden = false;
       enviar.disabled = false;
       $('.anexo-preview').innerHTML =
@@ -662,9 +727,78 @@
     const nota =
       (a && a.url) || exemplo ? '' : '<div class="aviso sep-topo">Conteúdo indisponível neste navegador. Solicite o reenvio do documento.</div>';
     return (
-      '<div class="anexo-visual"><div class="anexo-nome">' + esc(nomeArquivo) + '</div>' + '<div class="anexo-preview">' + prev + '</div>' + nota + '</div>'
+      '<div class="anexo-visual"><div class="anexo-nome">' + (prev ? C.nomeAnexo(nomeArquivo) : esc(nomeArquivo)) + '</div>' + '<div class="anexo-preview">' + prev + '</div>' + nota + '</div>'
     );
   };
+  // ---------- tela cheia do anexo (pedido do Roberto, 17/12/2026) ----------
+  // Botão no nome do arquivo: abre o PDF ou a foto ocupando a janela inteira, por cima de tudo, sem sair da página.
+  // Foto: + e − aumentam e diminuem (e a rolagem mostra o resto). Esc ou Fechar volta para a tela anterior.
+  C.nomeAnexo = nome =>
+    '<span class="anexo-nome-txt">' + esc(nome) + '</span>' +
+    '<button type="button" class="btn contorno anexo-tela-cheia" data-act="anexo-tela-cheia">⛶ Tela cheia</button>';
+  let zoom = 1;
+  const telaCheia = () => document.getElementById('ls-tela-cheia');
+  const aplicarZoom = () => {
+    const img = telaCheia()?.querySelector('.tela-cheia-corpo img');
+    if (!img) return;
+    // 100%: a foto inteira cabe na tela. Acima disso, cresce em largura e a rolagem mostra o resto.
+    img.classList.toggle('ajustada', zoom === 1);
+    img.style.width = zoom === 1 ? '' : Math.round(zoom * 100) + '%';
+    telaCheia().querySelector('.tela-cheia-zoom').textContent = Math.round(zoom * 100) + '%';
+  };
+  const fecharTelaCheia = () => {
+    const tela = telaCheia();
+    if (!tela) return;
+    const voltar = tela.voltarFoco;
+    tela.remove();
+    if (voltar?.isConnected) voltar.focus();
+  };
+  LS.acao('anexo-tela-cheia', el => {
+    const visual = el.closest('.anexo-visual');
+    const midia = visual?.querySelector('.anexo-preview iframe, .anexo-preview img');
+    if (!midia) return;
+    fecharTelaCheia();
+    zoom = 1;
+    const nome = visual.querySelector('.anexo-nome-txt')?.textContent || 'Documento';
+    const foto = midia.tagName === 'IMG';
+    const tela = document.createElement('div');
+    tela.id = 'ls-tela-cheia';
+    tela.className = 'tela-cheia';
+    tela.setAttribute('role', 'dialog');
+    tela.setAttribute('aria-modal', 'true');
+    tela.setAttribute('aria-label', 'Tela cheia · ' + nome);
+    tela.innerHTML =
+      '<div class="tela-cheia-topo"><b>' + esc(nome) + '</b><div class="tela-cheia-acoes">' +
+      (foto
+        ? '<button type="button" class="btn contorno" data-act="tela-cheia-menos" aria-label="Diminuir">−</button>' +
+          '<span class="tela-cheia-zoom">100%</span>' +
+          '<button type="button" class="btn contorno" data-act="tela-cheia-mais" aria-label="Aumentar">+</button>'
+        : '') +
+      '<button type="button" class="btn amarelo" data-act="tela-cheia-fechar">✕ Fechar</button></div></div>' +
+      '<div class="tela-cheia-corpo' + (foto ? ' foto' : '') + '"></div>';
+    tela.querySelector('.tela-cheia-corpo').appendChild(midia.cloneNode(true));
+    tela.voltarFoco = el;
+    document.body.appendChild(tela);
+    aplicarZoom();
+    tela.querySelector('[data-act="tela-cheia-fechar"]').focus();
+  });
+  LS.acao('tela-cheia-fechar', fecharTelaCheia);
+  LS.acao('tela-cheia-mais', () => {
+    zoom = Math.min(4, zoom + 0.25);
+    aplicarZoom();
+  });
+  LS.acao('tela-cheia-menos', () => {
+    zoom = Math.max(0.5, zoom - 0.25);
+    aplicarZoom();
+  });
+  // Esc fecha só a tela cheia (a janela do anexo continua aberta embaixo).
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || !telaCheia()) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    fecharTelaCheia();
+  }, true);
+  window.addEventListener('hashchange', fecharTelaCheia);
   C.verArquivo = (titulo, ...args) => LS.modal({ titulo, largo: true, corpo: C.previaArquivo(titulo, ...args) });
   C.guardarArquivo = (chave, nome, blob) => {
     arquivos[chave] = { nome, tipo: blob.type, tamanho: blob.size, url: URL.createObjectURL(blob) };

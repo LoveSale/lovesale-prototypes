@@ -21,11 +21,61 @@
     '<svg class="ls-icone-zap" viewBox="0 0 24 24" aria-hidden="true">' +
     '<circle cx="12" cy="12" r="12"/><path d="M6.5 17.5l.8-2.6A6 6 0 1 1 9.1 17l-2.6.5z"/>' +
     '<path class="ls-zap-telefone" d="M9.6 8.8c-.6.3-.9 1-.5 1.9.7 1.8 2.2 3.3 4.1 4 .8.3 1.5 0 1.8-.6l.2-.6-1.7-.9-.7.8a6 6 0 0 1-2.2-2.2l.6-.7-.8-1.7z"/></svg>';
+  // ---------- botões da grade ADM já clicados (pedido do Roberto, 16/12/2026) ----------
+  // Na ADM, o azul suave (.gb.feito) não segue mais a etapa do fluxo: o botão fica azul depois do
+  // primeiro clique do gestor e assim continua. Guardado neste navegador por ação e registro.
+  // Fora da ADM (gradeCliques desligado), vale o `feito` que o módulo passar.
+  const chaveCliques = 'ls-adm-cliques-v1';
+  let cliquesLigados = false;
+  const lerCliques = () => {
+    try {
+      const valor = JSON.parse(localStorage.getItem(chaveCliques));
+      return valor && typeof valor === 'object' ? valor : {};
+    } catch (e) {
+      return {};
+    }
+  };
+  const chaveClique = (act, id) => String(act) + '|' + String(id);
+  const registrarClique = (act, id) => {
+    if (!act || !id) return;
+    const cliques = lerCliques();
+    if (cliques[chaveClique(act, id)]) return;
+    cliques[chaveClique(act, id)] = Date.now();
+    try {
+      localStorage.setItem(chaveCliques, JSON.stringify(cliques));
+    } catch (e) {
+      /* armazenamento cheio: o botão só não fica marcado depois de recarregar */
+    }
+  };
+  LS.gradeCliques = Object.freeze({
+    ativo: () => cliquesLigados,
+    foi: (act, id) => Boolean(lerCliques()[chaveClique(act, id)]),
+    ligar() {
+      if (cliquesLigados) return;
+      cliquesLigados = true;
+      // Captura: registra antes da ação redesenhar a tela. Abrir (prim), Mais... e botão bloqueado não contam.
+      document.addEventListener(
+        'click',
+        ev => {
+          const botao = ev.target.closest?.('button.gb[data-act][data-id]');
+          if (!botao || botao.classList.contains('prim') || botao.classList.contains('mais')) return;
+          if (botao.dataset.act === 'g-bloq') return;
+          registrarClique(botao.dataset.act, botao.dataset.id);
+          document.querySelectorAll('button.gb[data-act][data-id]').forEach(outro => {
+            if (outro.dataset.act === botao.dataset.act && outro.dataset.id === botao.dataset.id) outro.classList.add('feito');
+          });
+        },
+        true
+      );
+    }
+  });
+
   // valor = data-v do botão. resto = fica sempre na linha e abre as ações que não couberem (no lugar do "Mais..." do kit).
   UI.gb = ({ ico, txt, act, id = '', prim = false, motivo = '', destaque = '', aviso = false, feito = false, valor = '', resto = false }) => {
     const extras = (valor ? ' data-v="' + esc(valor) + '"' : '') + (resto ? ' data-resto' : '');
     const icone = txt === 'Zap' ? UI.iconeZap : ico;
-    const base = 'gb' + (prim ? ' prim' : '') + (feito ? ' feito' : '');
+    const marcado = cliquesLigados ? !prim && LS.gradeCliques.foi(act, id) : feito;
+    const base = 'gb' + (prim ? ' prim' : '') + (marcado ? ' feito' : '');
     const conteudo = '<span aria-hidden="true">' + icone + '</span>' + esc(txt);
     if (motivo)
       return (
@@ -48,29 +98,523 @@
     return '<button class="' + classes + '" data-act="' + act + '" data-id="' + esc(id) + '"' + extras + dica + '>' + conteudo + '</button>';
   };
   // Grade única da ADM (decisão de 09/12/2026, válida para todos os módulos): sem pulso e sem cinza.
-  // - feito: true → ação já concluída, em azul médio (.gb.feito, tokens --ls-azul-feito*).
+  // - feito: na ADM é ignorado; o azul suave vem do primeiro clique do gestor (LS.gradeCliques, tokens --ls-azul-clicado*).
   // - motivo: '…' → aparência normal; o clique abre "Ação bloqueada" com o motivo (aviso sempre ligado).
   // - destaque é ignorado: nenhum botão da grade única pisca.
   UI.gbGrade = ({ destaque, aviso, ...resto }) => UI.gb({ ...resto, aviso: true });
   UI.cel = (b, small = '') => '<td><b>' + b + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</td>';
+
+  // ---------- termos dos cadastros: "· VER TERMO" e catálogo no Controle de Termos (pedido do Roberto, 16/12/2026) ----------
+  // Cada cadastro registra os seus termos (LS.termos.registrar) e monta o aceite com LS.termos.rotulo: o texto fica sem
+  // link e o link vai só em "VER TERMO". Os termos registrados entram na fila CHAVE_TERMOS_FILA; o módulo Controle de
+  // Termos (app/adm/termos, de outro programador) junta a fila ao abrir e cada termo vira um registro editável lá.
+  // Termo editado no Controle de Termos (versão 2 em diante): o VER TERMO mostra o texto editado. Sem edição, abre a
+  // janela original do cadastro (com os dados da pessoa preenchidos).
+  const CHAVE_TERMOS_DB = 'lovesale_previa_termos_dados_v1';
+  const CHAVE_TERMOS_FILA = 'lovesale_termos_entrada_v1';
+  const termosRegistrados = new Map();
+  const DESTINO_TERMO = {
+    advogados: ['Advogado'],
+    administradoras: ['Administradora'],
+    correspondentes: ['Correspondente'],
+    corretores: ['Corretor captador', 'Corretor de venda'],
+    fotografos: ['Fotógrafo'],
+    investidores: ['Investidor'],
+    lideres: ['Líder de vendas'],
+    locatarios: ['Locatário']
+  };
+  const lerJsonTermos = (chave, padrao) => {
+    try {
+      const valor = JSON.parse(localStorage.getItem(chave));
+      return valor ?? padrao;
+    } catch (e) {
+      return padrao;
+    }
+  };
+  // HTML do texto original → texto simples (um parágrafo por linha), no formato do Controle de Termos.
+  const textoSimples = html => {
+    const caixa = document.createElement('div');
+    caixa.innerHTML = String(html || '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|li|h[1-6]|tr|section)>/gi, '\n');
+    return caixa.textContent.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  };
+  const origemTermo = (modulo, chave) => 'cadastro:' + modulo + ':' + chave;
+  // Registro do termo no Controle de Termos (null enquanto o módulo não juntou a fila).
+  const termoCatalogado = origem => {
+    const banco = lerJsonTermos(CHAVE_TERMOS_DB, null);
+    return Object.values(banco?.termos || {}).find(t => t?.origem === origem) || null;
+  };
+  // Catálogo-base compartilhado (lib/termos-cadastros.js): códigos e textos oficiais dos 8 cadastros.
+  const termoBase = origem => (Array.isArray(window.TERMOS_CADASTROS) ? window.TERMOS_CADASTROS : []).find(t => t && t.origem === origem) || null;
+  // Registro oficial do termo: o que está no Controle de Termos prevalece; sem banco local, usa o catálogo-base.
+  const registroTermo = origem => {
+    const salvo = termoCatalogado(origem);
+    if (salvo) return salvo;
+    const base = termoBase(origem);
+    if (!base) return null;
+    return {
+      cod: base.codigo || '',
+      origem: base.origem,
+      sintetico: true,
+      versoes: [
+        {
+          versao: 1,
+          dados: {
+            modulo: base.modulo || 'Cadastros',
+            titulo: base.titulo || 'Termo',
+            feito_por: base.feito_por || 'Equipe Love Sale',
+            destinatarios: Array.isArray(base.destinatarios) ? base.destinatarios : [],
+            conteudo: base.conteudo || '',
+            protocolo: base.protocolo || ''
+          }
+        }
+      ]
+    };
+  };
+  let catalogoAgendado = false;
+  function enviarCatalogo() {
+    catalogoAgendado = false;
+    const fila = lerJsonTermos(CHAVE_TERMOS_FILA, []);
+    const atual = Array.isArray(fila) ? fila : [];
+    let mudou = false;
+    for (const t of termosRegistrados.values()) {
+      const origem = origemTermo(t.modulo, t.chave);
+      if (atual.some(x => x?.origem === origem)) continue;
+      const nomeModulo = LS.modulos?.obter(t.modulo)?.nome || t.modulo;
+      let original = '';
+      try {
+        original = typeof t.texto === 'function' ? t.texto() : t.texto;
+      } catch (e) {
+        original = '';
+      }
+      // Texto ainda indisponível nesta página (ex.: arquivo de termos que só a tela do cadastro carrega): fica para depois.
+      const conteudo = textoSimples(original);
+      if (!conteudo) continue;
+      atual.push({
+        origem,
+        modulo: 'Cadastros',
+        titulo: nomeModulo + ' · ' + t.titulo,
+        feito_por: 'Equipe Love Sale',
+        destinatarios: DESTINO_TERMO[t.modulo] || ['ADM interna'],
+        conteudo
+      });
+      mudou = true;
+    }
+    if (!mudou) return;
+    try {
+      localStorage.setItem(CHAVE_TERMOS_FILA, JSON.stringify(atual));
+    } catch (e) {
+      /* armazenamento cheio: o catálogo é enviado na próxima abertura */
+    }
+  }
+  // Texto do Controle de Termos em HTML: escapado, **negrito** e uma linha por parágrafo.
+  const conteudoTermoHTML = texto =>
+    '<div class="termo ls-termo-catalogo">' +
+    String(texto || '')
+      .split('\n')
+      .map(linha => '<p>' + esc(linha).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</p>')
+      .join('') +
+    '</div>';
+  // Dados da tela aberta, por cadastro (LS.termos.dados): os campos [chave] do termo saem preenchidos no VER TERMO,
+  // como no formulário (ex.: [razao_social] e [cnpj] em Administradoras · 17/12/2026). Sem valor, o campo fica como está.
+  const provedoresDados = new Map();
+  const preencherCampos = (texto, modulo, dados = null) => {
+    let valores = {};
+    if (dados && typeof dados === 'object') valores = dados;
+    else {
+      try {
+        valores = provedoresDados.get(modulo)?.() || {};
+      } catch (e) {
+        valores = {};
+      }
+    }
+    return String(texto || '').replace(/\[([A-Za-z0-9_]+)\]/g, (trecho, chave) => {
+      const valor = valores[chave];
+      return valor != null && String(valor).trim() ? String(valor) : trecho;
+    });
+  };
+  // Cartão padrão dos termos (mesmo visual da prévia do Controle de Termos e da imagem aprovada pelo Roberto).
+  // Att: Equipe Love Sale fica no corpo, acima da logo; abaixo da logo só entra o protocolo, quando o termo tiver.
+  const paragrafosCartaoTermo = texto => {
+    const linhas = String(texto || '').replace(/\r\n?/g, '\n').split('\n');
+    while (linhas.length && !linhas[linhas.length - 1].trim()) linhas.pop();
+    return linhas
+      .map(linha => {
+        const t = linha.trim();
+        if (!t) return '<p class="v4-vazio" aria-hidden="true"></p>';
+        const formatada = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+        const comRotulo = !t.includes('**')
+          ? formatada.replace(/^([A-ZÀ-Ú][^.:;\n]{2,36}:)(\s+.+)$/, '<b>$1</b>$2')
+          : formatada;
+        return '<p>' + comRotulo + '</p>';
+      })
+      .join('');
+  };
+  const cartaoTermoHTML = ({ titulo, conteudo, codigo = '', versao = '', protocolo = '', fechar = false }) => {
+    const codTxt = codigo ? 'COD ' + esc(codigo) + (versao !== '' && versao != null ? ' · V' + esc(versao) : '') : '';
+    const card =
+      '<article class="v4-card"' +
+      (fechar ? ' role="dialog" aria-modal="true" aria-label="' + esc(titulo || 'Termo') + '"' : ' aria-label="Termo no padrão visual Love Sale"') +
+      '>' +
+      '<h4 class="v4-tit">' + esc(titulo || 'Termo') + '</h4><span class="v4-sep" aria-hidden="true"></span>' +
+      '<div class="v4-corpo">' + paragrafosCartaoTermo(conteudo) + '</div>' +
+      '<p class="v4-att">Att: Equipe Love Sale</p>' +
+      '<div class="v4-logo"><img src="' + LS.asset('logo-h.png') + '" alt="Love Sale"><span>Rede de negócios imobiliários</span></div>' +
+      (protocolo ? '<p class="v4-protocolo">' + esc(protocolo) + '</p>' : '') +
+      '<div class="v4-pe"><span>CONTROLE DE TERMOS</span><span>' + codTxt + '</span></div>' +
+      (fechar ? '<button type="button" class="v4-x" data-act="mfechar" aria-label="Fechar">✕</button>' : '') +
+      '</article>';
+    return fechar ? card : '<div class="ls-termo-moldura">' + card + '</div>';
+  };
+  function abrirTermo(modulo, chave) {
+    const origem = origemTermo(modulo, chave);
+    const registro = registroTermo(origem);
+    const reserva = termosRegistrados.get(origem);
+    const dados = registro?.versoes?.[registro.versoes.length - 1]?.dados;
+    let titulo = dados?.titulo || reserva?.titulo || 'Termo';
+    let conteudo = dados?.conteudo;
+    if (conteudo == null || !String(conteudo).trim()) {
+      const original = typeof reserva?.texto === 'function' ? reserva.texto() : reserva?.texto;
+      conteudo = textoSimples(original);
+      if (!String(conteudo).trim()) return false;
+    }
+    titulo = preencherCampos(titulo, modulo);
+    const protocolo = dados?.protocolo || registro?.protocolo || '';
+    const versao = registro?.versoes?.length ? registro.versoes[registro.versoes.length - 1].versao : '';
+    const m = document.getElementById('modal');
+    if (!m) return false;
+    const topo = document.querySelector('.topo-fixo, .topo');
+    const limiteTopo = topo?.getBoundingClientRect().bottom;
+    const cartao = LS.modal({
+      classe: 'ls-termo-modal',
+      semMoldura: true,
+      corpo: cartaoTermoHTML({
+        titulo,
+        conteudo: preencherCampos(conteudo, modulo),
+        codigo: registro?.cod || '',
+        versao,
+        protocolo: preencherCampos(protocolo, modulo),
+        fechar: true
+      })
+    });
+    if (limiteTopo > 0) cartao.style.setProperty('--ls-termo-topo', limiteTopo + 'px');
+    cartao.addEventListener('keydown', ev => {
+      if (ev.key === 'Tab') ev.preventDefault();
+    });
+    return true;
+  }
+  // Mantém a chamada antiga (registro do Controle de Termos + reserva do cadastro) usando o cartão padrão.
+  function abrirTermoCatalogo(registro, reserva) {
+    const origem = registro?.origem || (reserva ? origemTermo(reserva.modulo, reserva.chave) : '');
+    const partes = origem.split(':');
+    const modulo = partes[1] || reserva?.modulo;
+    const chave = partes[2] || reserva?.chave;
+    if (modulo && chave) return abrirTermo(modulo, chave);
+    return false;
+  }
+  LS.termos = Object.freeze({
+    // modulo: código do cadastro (lib/modulos.js) · chave: nome curto do termo · texto: HTML ou texto, ou função que o devolve.
+    registrar(modulo, chave, { titulo, texto }) {
+      termosRegistrados.set(origemTermo(modulo, chave), { modulo, chave, titulo, texto });
+      if (catalogoAgendado) return;
+      catalogoAgendado = true;
+      setTimeout(enviarCatalogo, 0);
+    },
+    // Aceite sem link no texto: "Li e aceito o Termo X · VER TERMO". act/v: ação original do cadastro, quando houver.
+    rotulo(texto, modulo, chave, { act = 'ls-ver-termo', v = '' } = {}) {
+      return (
+        esc(texto) +
+        ' · <button type="button" class="link ls-ver-termo" data-act="' +
+        esc(act) +
+        '"' +
+        (v ? ' data-v="' + esc(v) + '"' : '') +
+        ' data-termo="' +
+        esc(modulo + ':' + chave) +
+        '">VER TERMO</button>'
+      );
+    },
+    // fn() devolve os dados da tela aberta do cadastro (ex.: { razao_social, cnpj }).
+    dados(modulo, fn) {
+      provedoresDados.set(modulo, fn);
+    },
+    abrir: (modulo, chave) => abrirTermo(modulo, chave),
+    cartao: cartaoTermoHTML,
+    // Texto oficial do termo (Controle de Termos ou catálogo-base) com os campos [chave] preenchidos.
+    conteudo(modulo, chave, dados = null) {
+      const origem = origemTermo(modulo, chave);
+      const registro = registroTermo(origem);
+      const reserva = termosRegistrados.get(origem);
+      const dadosRegistro = registro?.versoes?.[registro.versoes.length - 1]?.dados;
+      let texto = dadosRegistro?.conteudo;
+      if (texto == null || !String(texto).trim()) {
+        const original = typeof reserva?.texto === 'function' ? reserva.texto() : reserva?.texto;
+        texto = textoSimples(original);
+      }
+      return preencherCampos(texto, modulo, dados);
+    },
+    editado: (modulo, chave) => (registroTermo(origemTermo(modulo, chave))?.versoes?.length || 0) > 1,
+    catalogado: (modulo, chave) => registroTermo(origemTermo(modulo, chave)),
+    // Código e versão oficiais do termo no catálogo (ex.: { codigo: '0013', versao: 2, rotulo: 'COD 0013 · V2' }).
+    referencia(modulo, chave) {
+      const registro = registroTermo(origemTermo(modulo, chave));
+      if (!registro) return { codigo: '', versao: '', rotulo: '' };
+      const codigo = String(registro.cod || '').trim();
+      const versoes = Array.isArray(registro.versoes) ? registro.versoes : [];
+      const versao = versoes.length ? versoes[versoes.length - 1].versao : '';
+      const rotulo = codigo && versao !== '' && versao != null
+        ? 'COD ' + codigo + ' · V' + versao
+        : codigo ? 'COD ' + codigo : versao !== '' && versao != null ? 'V' + versao : '';
+      return { codigo, versao, rotulo };
+    },
+    enviarCatalogo
+  });
+
+  // ---------- Cadastro básico unificado (Roberto, 18/12/2026) ----------
+  // A primeira etapa é igual em todas as roles de cadastro de pessoas: nome, CPF, WhatsApp, e-mail travado,
+  // como conheceu (com lista suspensa dos corretores ATIVOS), observações em 2 linhas, aceite LGPD e aceite de WhatsApp.
+  // ids: troca o id de um campo para manter os dados antigos do módulo (ex.: { whatsapp: 'celular' } em Advogados).
+  const INDICADO_CORRETOR = 'Indicado pelo corretor';
+  const ORIGENS_BASICO = ['Instagram', 'Facebook', 'Google', INDICADO_CORRETOR, 'Outro'];
+  // Amostra fictícia usada só quando a base de Corretores ainda não foi aberta neste navegador.
+  const CORRETORES_AMOSTRA = [
+    'Mariana Lopes · Santos',
+    'Carlos Henrique Dias · São Vicente',
+    'Patrícia Moura · Guarujá',
+    'Rafael Nunes · Praia Grande',
+    'Juliana Freitas · Santos',
+    'Eduardo Ramos · Cubatão'
+  ];
+  const IDS_BASICO = {
+    nome: 'nome_completo',
+    cpf: 'cpf',
+    whatsapp: 'whatsapp',
+    email: 'email',
+    origem: 'origem',
+    corretor: 'corretor_indicacao',
+    observacoes: 'observacoes_basico',
+    lgpd: 'aceite_lgpd',
+    aceiteWhatsapp: 'aceite_whatsapp'
+  };
+  const TEXTO_LGPD_BASICO = [
+    'POLÍTICA DE PRIVACIDADE (LGPD) · REDE LOVE SALE',
+    'A Rede Love Sale trata os dados informados neste cadastro somente para analisar, aprovar e manter a sua participação na rede.',
+    'Os dados não são vendidos nem repassados a terceiros fora da rede. O acesso fica restrito às pessoas que cuidam do seu cadastro.',
+    'Você pode pedir a correção ou a exclusão dos seus dados a qualquer momento pelo suporte da Rede Love Sale.'
+  ].join('\n\n');
+  const nomeCorretor = r => {
+    const nome = String(r?.d?.nome_completo || r?.d?.nome || '').trim();
+    const cidade = String(r?.d?.cidade || '').trim();
+    return nome ? nome + (cidade ? ' · ' + cidade : '') : '';
+  };
+  const corretoresAtivos = () => {
+    let lista = null,
+      semBase = false;
+    try {
+      lista = window.ApiCorretores?.ativos?.() || null;
+    } catch (e) {
+      lista = null;
+    }
+    if (!lista) {
+      const salvos = LS.store('ls-corretores-v1').ler('cadastros', null);
+      semBase = !Array.isArray(salvos);
+      lista = semBase ? [] : salvos.filter(r => r.status === 'ativo');
+    }
+    const nomes = [...new Set(lista.map(nomeCorretor).filter(Boolean))];
+    // A amostra só entra quando a base de Corretores ainda não existe neste navegador. Base sem ATIVOS: lista vazia.
+    return (semBase ? CORRETORES_AMOSTRA.slice() : nomes).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  };
+  const secoesBasico = ({ modulo, ids = {}, lgpd = 'lgpd', act = 'ls-ver-termo' } = {}) => {
+    const id = { ...IDS_BASICO, ...ids };
+    if (!termosRegistrados.has(origemTermo(modulo, lgpd)))
+      LS.termos.registrar(modulo, lgpd, { titulo: 'Política de Privacidade (LGPD)', texto: TEXTO_LGPD_BASICO });
+    // Cadastros antigos guardam outra resposta (ex.: "Redes sociais"): ela continua como opção para não invalidar o registro.
+    const comoConheceu = LS.convite.campos({ id: id.origem, opcoes: ORIGENS_BASICO, req: true, modulo, semOpcaoConvite: true }).map(campo =>
+      campo.tipo === 'chips' && campo.id === id.origem
+        ? { ...campo, opcoesDe: d => (d[id.origem] && !campo.opcoes.includes(d[id.origem]) ? [...campo.opcoes, d[id.origem]] : campo.opcoes) }
+        : campo
+    );
+    const rotuloLgpd = 'Li e aceito a Política de Privacidade (LGPD)';
+    return [
+      {
+        titulo: 'PARTE 1 · SEUS DADOS',
+        campos: [
+          { id: id.nome, l: 'Nome completo', tipo: 'texto', span: 2 },
+          { id: id.cpf, l: 'CPF', tipo: 'texto', mask: 'cpf' },
+          { id: id.whatsapp, l: 'WhatsApp com DDD', tipo: 'texto', mask: 'tel' },
+          { id: id.email, l: 'E-mail', tipo: 'email', travado: true, semQuebra: true, span: 2 }
+        ]
+      },
+      {
+        titulo: 'PARTE 2 · COMO CONHECEU A REDE LOVE SALE',
+        campos: [
+          ...comoConheceu,
+          {
+            id: id.corretor,
+            l: 'Corretor que indicou',
+            tipo: 'select',
+            span: 2,
+            largura: '70%',
+            opcoesDe: d => [...new Set([...corretoresAtivos(), ...(d[id.corretor] ? [d[id.corretor]] : [])])],
+            se: d => !d.origem_ref && d[id.origem] === INDICADO_CORRETOR
+          },
+          { id: id.observacoes, l: 'Observações', tipo: 'area', linhas: 2, req: false, span: 3, ph: 'Opcional' }
+        ]
+      },
+      {
+        titulo: 'PARTE 3 · TERMOS',
+        campos: [
+          { id: id.lgpd, l: rotuloLgpd, tipo: 'aceite', span: 3, html: LS.termos.rotulo(rotuloLgpd, modulo, lgpd, { act }) },
+          { id: id.aceiteWhatsapp, l: 'Aceito receber no meu WhatsApp os avisos e as atualizações da Rede Love Sale.', tipo: 'aceite', span: 3 }
+        ]
+      }
+    ];
+  };
+  // ---------- dados bancários padrão (modelo de Corretores · todas as roles, 18/12/2026) ----------
+  // ids: nomes dos campos no módulo (ex.: { conta: 'numero_conta' }). req: false deixa a etapa opcional (o Pix já é opcional).
+  // nome/cpf: campos do cadastro que preenchem o favorecido e o documento do titular.
+  // travarDocumento: conta só no CPF/CNPJ do cadastro (regra do módulo). travarFavorecido: nome do favorecido fixo também.
+  const BANCOS_COMPE = Object.freeze([
+    '001 · Banco do Brasil',
+    '104 · Caixa Econômica Federal',
+    '341 · Itaú Unibanco',
+    '237 · Bradesco',
+    '033 · Santander',
+    '260 · Nubank',
+    '077 · Banco Inter',
+    '336 · C6 Bank',
+    '756 · Sicoob',
+    '748 · Sicredi'
+  ]);
+  const IDS_BANCARIOS = Object.freeze({
+    banco: 'banco',
+    agencia: 'agencia',
+    conta: 'conta',
+    tipoConta: 'tipo_conta',
+    favorecido: 'favorecido',
+    titularTipo: 'titular_tipo',
+    documento: 'cpf_cnpj_titular',
+    pix: 'pix'
+  });
+  LS.bancarios = Object.freeze({
+    BANCOS: BANCOS_COMPE,
+    IDS: IDS_BANCARIOS,
+    campos: ({ ids = {}, req = true, nome = 'nome_completo', cpf = 'cpf', travarDocumento = false, travarFavorecido = false } = {}) => {
+      const id = { ...IDS_BANCARIOS, ...ids };
+      const opcional = req ? {} : { req: false };
+      const fixo = travarDocumento ? { travado: true } : {};
+      const fixoNome = travarFavorecido ? { travado: true } : {};
+      return [
+        {
+          id: id.banco,
+          l: 'Banco (código COMPE)',
+          tipo: 'select',
+          span: 2,
+          opcoes: BANCOS_COMPE.slice(),
+          opcoesDe: d => (d[id.banco] && !BANCOS_COMPE.includes(d[id.banco]) ? [...BANCOS_COMPE, d[id.banco]] : BANCOS_COMPE.slice()),
+          ...opcional
+        },
+        { id: id.agencia, l: 'Agência', tipo: 'texto', mask: 'num', ph: '0000', ...opcional },
+        { id: id.conta, l: 'Conta com dígito', tipo: 'texto', ph: '00000000-0', ...opcional },
+        { id: id.tipoConta, l: 'Tipo de conta', tipo: 'chips', opcoes: ['Poupança', 'Corrente'], ...opcional },
+        { id: id.favorecido, l: 'Nome do favorecido', tipo: 'texto', span: 2, valorPadrao: d => d[nome], ...opcional, ...fixoNome },
+        { id: id.titularTipo, l: 'Documento do titular', tipo: 'chips', opcoes: ['CPF', 'CNPJ'], valorPadrao: d => (LS.dig(d[cpf]).length > 11 ? 'CNPJ' : 'CPF'), ...opcional, ...fixo },
+        {
+          id: id.documento,
+          l: 'CPF ou CNPJ do titular',
+          tipo: 'texto',
+          mask: d => (d[id.titularTipo] === 'CNPJ' ? 'cnpj' : 'cpf'),
+          valorPadrao: d => d[cpf],
+          ...opcional,
+          ...fixo
+        },
+        { id: id.pix, l: 'Chave Pix', tipo: 'texto', req: false, span: 2, ph: 'CPF, e-mail, celular ou chave aleatória' }
+      ];
+    }
+  });
+  // Coração do fundador padrão do Cadastro Básico (o módulo pode trocar o texto).
+  const CORACAO_BASICO = Object.freeze({
+    titulo: 'FICAMOS MUITO CONTENTES\nCOM SUA PRESENÇA!',
+    texto: [
+      '*Aqui você terá* amigos e parceiros em toda a rede.',
+      '*Terá apoio direto* da equipe Love Sale em cada etapa do seu cadastro.',
+      '*Seja bem-vindo à nossa* rede de negócios imobiliários.'
+    ].join('\n'),
+    codigo: 'Coração do fundador · Cadastro básico'
+  });
+  LS.cadastroBasico = Object.freeze({
+    INDICADO_CORRETOR,
+    ORIGENS: ORIGENS_BASICO,
+    IDS: Object.freeze({ ...IDS_BASICO }),
+    corretoresAtivos,
+    secoes: secoesBasico,
+    // Etapa pronta: { slug: 'basico', nome: 'Básico', titulo, sub, secoes }. extra: codigo, aviso… do módulo.
+    etapa: (opcoes = {}, extra = {}) => ({
+      slug: 'basico',
+      nome: 'Básico',
+      titulo: 'Cadastro básico Love Sale',
+      sub: 'Preencha seus dados para cadastrar-se na rede.',
+      ...extra,
+      secoes: secoesBasico(opcoes)
+    }),
+    // ids dos campos do básico no módulo (para tirar repetições das outras etapas e montar a ficha).
+    ids: (ids = {}) => Object.values({ ...IDS_BASICO, ...ids }).concat('origem_outro', 'indicador_codigo'),
+    // Fim do Cadastro Básico (todas as roles · 18/12/2026): mensagem padrão › coração do fundador › depois().
+    // Aparece uma vez por rascunho (R.boasVindasBasico). coracao: { titulo, texto, codigo } próprio do módulo (opcional).
+    boasVindas: ({ R, salvar = () => {}, papel = '', coracao, depois }) => {
+      if (R.boasVindasBasico) return depois();
+      R.boasVindasBasico = true;
+      salvar();
+      const primeiro = String(R.d?.[IDS_BASICO.nome] || R.d?.nome || '').trim().split(/\s+/)[0];
+      const c = { ...CORACAO_BASICO, ...(coracao || {}) };
+      UI.mensagemCadastro({
+        titulo: 'Recebemos seu cadastro básico',
+        texto:
+          (primeiro ? 'Olá, ' + primeiro + '! ' : '') +
+          'Recebemos seu cadastro básico na Rede Love Sale.\n\nAgora é só completar o seu cadastro' +
+          (papel ? ' de ' + papel : '') +
+          '.',
+        codigo: 'Cadastro básico',
+        depois: () => UI.coracao({ titulo: c.titulo, texto: c.texto, codigo: c.codigo, depois })
+      });
+    },
+    // Registro enviado antes do básico unificado: tira os aceites que a pessoa nunca viu (sem aceite retroativo).
+    semAceiteRetroativo: (campos, d = {}) =>
+      campos.filter(f => !['aceite_lgpd', 'aceite_whatsapp'].includes(f.id) || Object.hasOwn(d, f.id))
+  });
+  // VER TERMO: todo termo abre no cartão padrão com o texto oficial do Controle de Termos (ou do catálogo-base).
+  document.addEventListener(
+    'click',
+    ev => {
+      const botao = ev.target.closest?.('[data-termo]');
+      if (!botao) return;
+      const [modulo, chave] = botao.dataset.termo.split(':');
+      if (!abrirTermo(modulo, chave)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    },
+    true
+  );
 
   // ---------- cabeçalho do usuário ----------
   // O link "← Voltar" fica em uma linha própria abaixo do cabeçalho, alinhado à logo.
   // O conjunto (cabeçalho + Voltar) é fixo no topo da janela para o Voltar não sumir ao rolar.
   // `voltar`: endereço do link (padrão: Home). Use '' para esconder a linha.
   // `tutorial`: false esconde o coração do Tutorial do módulo nas telas públicas (Login, Sobre Nós etc.).
-  UI.topo = ({ titulo, trilha = '', conta = '', nav = '', voltar = LS.raiz + 'index.html', rotuloVoltar = 'Voltar', tutorial = true }) => {
+  UI.topo = ({ titulo, trilha = '', conta = '', nav = '', voltar = LS.raiz + 'index.html', rotuloVoltar, tutorial = true }) => {
     const linhaVoltar = voltar
       ? '<div class="topo-voltar-linha"><a class="topo-voltar" href="' +
         esc(voltar) +
         '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>' +
-        esc(rotuloVoltar) + '</a></div>'
+        esc(rotuloVoltar || (new URL(voltar, location.href).href === LS.raiz + 'index.html' ? 'Voltar para home' : 'Voltar')) + '</a></div>'
       : '';
     return (
       '<div class="topo-fixo">' +
-      '<header class="topo"><div class="faixa"></div><div class="topo-in"><div class="topo-marca"><img src="' +
+      '<header class="topo"><div class="faixa"></div><div class="topo-in"><a class="topo-marca" href="' +
+      esc(LS.raiz + 'index.html') +
+      '"><img src="' +
       LS.asset('logo-h.png') +
-      '" alt="Love Sale – Rede de Negócios Imobiliários" class="logo"></div><div class="sep"></div>' +
+      '" alt="Love Sale – Rede de Negócios Imobiliários · ir para a Home" class="logo"></a><div class="sep"></div>' +
       '<div class="tit"><h1>' +
       esc(titulo) +
       '</h1><div class="trilha">' +
@@ -88,6 +632,7 @@
       '</div>'
     );
   };
+  // O topo usa o destino do link. Destinos internos continuam com o rótulo Voltar ou com o rótulo do módulo.
   UI.navUsuario = itens =>
     itens.length
       ? '<nav class="unav">' +
@@ -336,11 +881,14 @@
   // UI.cadastrosHome devolve só a lista (a amostra da Home no Design Kit usa a mesma função).
   UI.cadastrosHome = () => {
     const modulo = codigo => LS.modulos.lista.find(m => m.codigo === codigo);
-    const link = (rotulo, caminho) => '<a class="btn contorno" href="' + esc(LS.raiz + caminho) + '">' + esc(rotulo) + '</a>';
-    // Comprador e locatário ainda não têm tela: os botões ficam na lista, sem destino.
+    // ?novo=1: o cadastro abre do começo (LS.iniciarEntrada). O clique encerra a conta aberta neste navegador (ver abaixo).
+    const link = (rotulo, caminho) => '<a class="btn contorno" data-cadastro-novo href="' + esc(LS.raiz + caminho + '?novo=1') + '">' + esc(rotulo) + '</a>';
+    // "Quero alugar imóvel" ainda não tem tela: o botão fica na lista, sem destino.
     const semDestino = rotulo => '<button class="btn contorno" type="button">' + esc(rotulo) + '</button>';
+    // Compradores (job v11, 20/12/2026): fora do catálogo; abre o login rápido pelo WhatsApp do cadastro do comprador.
+    const comprador = '<a class="btn contorno" href="' + esc(LS.raiz + 'app/dashboard/compradores/index.html#/') + '">Quero comprar imóvel</a>';
     const itens = [
-      semDestino('Quero comprar imóvel'),
+      comprador,
       semDestino('Quero alugar imóvel'),
       link('Sou corretor', modulo('corretores').caminho),
       link('Sou corretor líder de vendas', modulo('lideres').caminho)
@@ -352,6 +900,11 @@
     return '<nav class="home-cadastros" aria-label="Cadastros da rede">' + itens.join('') + '</nav>';
   };
   LS.escolherCadastro = () => LS.modal({ titulo: 'Escolha seu cadastro', corpo: UI.cadastrosHome() });
+  // Uma conta por navegador (17/12/2026): escolher um cadastro encerra a conta aberta (ex.: o gestor logado na ADM
+  // que vai testar um cadastro) antes de abrir o cadastro novo.
+  document.addEventListener('click', ev => {
+    if (ev.target.closest?.('a[data-cadastro-novo]')) LS.contaUnica?.sairDeTudo();
+  }, true);
 
   // ---------- progresso do cadastro ----------
   // etapas: [{ nome, estado: 'ok' | 'atual' | '' | 'bloq', msg, contar }]; contar: false fica fora do "faltam".
@@ -412,9 +965,9 @@
     n +
     ' · ' +
     esc(titulo) +
-    '</h2><p>' +
-    esc(sub || '') +
-    '</p></div><span class="pill">Etapa ' +
+    '</h2>' +
+    (sub ? '<p>' + esc(sub) + '</p>' : '') +
+    '</div><span class="pill">Etapa ' +
     n +
     ' de ' +
     total +
@@ -490,38 +1043,86 @@
       .join('') +
     '</div></section>';
 
-  // Guia compartilhado do resumo: apenas navega até a ação final, nunca envia sozinho.
+  // Guia compartilhado do resumo: fica no lado direito (mesmo lado do botão ENVIAR CADASTRO),
+  // lista o que faltou preencher quando há pendências e, quando completo, permanece visível apontando para o envio.
+  const pendenciasResumo = () => {
+    const itens = [];
+    document.querySelectorAll('.rs-bloco').forEach(bloco => {
+      const titulo = bloco.querySelector('h3')?.textContent?.trim() || 'Etapa';
+      const incompleto = !!bloco.querySelector('.s-vermelho');
+      const faltando = [...bloco.querySelectorAll('.rs-l')]
+        .filter(el => /Não preenchido|Não informado|Pendente/i.test(el.querySelector('b')?.textContent || '') && !/Obs\./i.test(el.querySelector('small')?.textContent || ''))
+        .map(el => el.querySelector('small')?.textContent?.trim())
+        .filter(Boolean);
+      if (faltando.length) {
+        faltando.forEach(campo => itens.push({ titulo, campo, el: bloco }));
+      } else if (incompleto) {
+        itens.push({ titulo, campo: 'Etapa incompleta', el: bloco });
+      }
+    });
+    return itens;
+  };
   UI.guiaResumo = ({ titulo = 'Falta só concluir seu cadastro!', botao = 'ENVIAR CADASTRO' } = {}) =>
     '<button type="button" class="rs-guia-fim" data-act="rs-guia-fim" aria-label="Ir para o botão ' +
     esc(botao) +
     '"><span class="rs-guia-coracao" aria-hidden="true"><img src="' +
     LS.asset('coracao-3d-clean-fofo.gif') +
-    '" alt=""><span class="rs-guia-coracao-estatico">♥</span></span><span><b>' +
+    '" alt=""><span class="rs-guia-coracao-estatico">♥</span></span><span class="rs-guia-txt"><b>' +
     esc(titulo) +
-    '</b><small>Desça até o botão ' +
+    '</b><small class="rs-guia-sub">Desça até o botão ' +
     esc(botao) +
-    '</small></span><span class="rs-guia-seta" aria-hidden="true">↓</span></button>';
+    '</small><span class="rs-guia-lista" hidden></span></span><span class="rs-guia-seta" aria-hidden="true">↓</span></button>';
   // Guia scroll: nome oficial do balão com o coração 3D (11/12/2026). UI.guiaResumo continua valendo.
   UI.guiaScroll = UI.guiaResumo;
   let observadorGuia = null;
+  let alvoGuia = null;
+  const atualizarGuiaResumo = () => {
+    const guia = document.querySelector('.rs-guia-fim'),
+      bt = document.querySelector('.rs-enviar');
+    if (!guia || !bt) return;
+    const itens = pendenciasResumo();
+    const lista = guia.querySelector('.rs-guia-lista');
+    const sub = guia.querySelector('.rs-guia-sub');
+    const tit = guia.querySelector('b');
+    const seta = guia.querySelector('.rs-guia-seta');
+    const r = bt.getBoundingClientRect();
+    const vendoEnviar = r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+    guia.hidden = false;
+    if (itens.length) {
+      alvoGuia = itens[0].el;
+      guia.classList.remove('rs-guia-pronto');
+      if (tit) tit.textContent = itens.length === 1 ? 'Falta 1 item para concluir!' : 'Faltam ' + itens.length + ' itens para concluir!';
+      if (sub) sub.textContent = 'Clique para ir ao primeiro campo pendente:';
+      if (lista) {
+        const visiveis = itens.slice(0, 4).map(it => '<span class="rs-guia-item">• <b>' + esc(it.titulo) + ':</b> ' + esc(it.campo) + '</span>').join('');
+        const resto = itens.length > 4 ? '<span class="rs-guia-item rs-guia-mais">+ ' + (itens.length - 4) + ' pendência(s)</span>' : '';
+        lista.innerHTML = visiveis + resto;
+        lista.hidden = false;
+      }
+      if (seta) seta.textContent = '↑';
+    } else {
+      alvoGuia = bt;
+      guia.classList.add('rs-guia-pronto');
+      if (tit) tit.textContent = vendoEnviar ? 'Tudo pronto para enviar!' : 'Falta só concluir seu cadastro!';
+      if (sub) sub.textContent = vendoEnviar ? 'Clique no botão ENVIAR CADASTRO ao lado' : 'Desça até o botão ENVIAR CADASTRO';
+      if (lista) {
+        lista.innerHTML = '';
+        lista.hidden = true;
+      }
+      if (seta) seta.textContent = vendoEnviar ? '←' : '↓';
+    }
+  };
   window.addEventListener('ls:render', () => {
     observadorGuia?.disconnect();
     const guia = document.querySelector('.rs-guia-fim'),
       bt = document.querySelector('.rs-enviar');
     if (!guia || !bt) return;
-    const r = bt.getBoundingClientRect();
-    guia.hidden = r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+    atualizarGuiaResumo();
     if (!window.IntersectionObserver) return;
-    observadorGuia = new IntersectionObserver(
-      es =>
-        es.forEach(e => {
-          guia.hidden = e.isIntersecting && e.intersectionRatio >= 0.85;
-        }),
-      { threshold: [0, 0.85, 1] }
-    );
+    observadorGuia = new IntersectionObserver(() => atualizarGuiaResumo(), { threshold: [0, 0.85, 1] });
     observadorGuia.observe(bt);
   });
-  LS.acao('rs-guia-fim', () => document.querySelector('.rs-enviar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  LS.acao('rs-guia-fim', () => (alvoGuia || document.querySelector('.rs-enviar'))?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
 
   // ---------- Tela de Correção Focada (ajuste pedido ou documento reprovado pela ADM) ----------
   // Só desenha e confere a tela; a regra de reenvio continua em lib/api/<modulo>.js. O módulo registra cf-etapa e cf-reenviar e monta:
@@ -591,7 +1192,7 @@
       e.i +
       '">✏️ CORRIGIR</button></div></div></section>';
     const secao = (titulo, sub, corpo) =>
-      '<section class="secao"><div class="sec-t">' + titulo + '</div><div class="sec-sub">' + sub + '</div>' + corpo + '</section>';
+      '<section class="secao"><div class="sec-t">' + titulo + '</div>' + corpo + '</section>';
     const partes = [
       docs.length ? ['DOCUMENTOS PARA REENVIAR', 'Anexe de novo somente os documentos abaixo.', docs.map(docHTML).join('')] : null,
       etapas.length ? ['ETAPAS PARA CORRIGIR', 'Abra a etapa, corrija e salve.', '<div class="cf-etapas">' + etapas.map(etapaHTML).join('') + '</div>'] : null
@@ -922,20 +1523,120 @@
     if (escolher) UI.continuarMensagemCadastro(() => escolher(+el.dataset.i));
   });
 
-  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro' }) => {
-    const atalhos = [[cadastro, rotulo, '📋'], ['mensagens', 'Minhas mensagens', '💬']];
-    const cards = atalhos.map(([rota, titulo, emoji]) =>
+  // Área de trabalho ÚNICA (19/12/2026): a mesma de todas as roles, no cadastro básico e na Home (app/area-trabalho/).
+  // "Minha rotina" vale para qualquer usuário com conta; os atalhos próprios de cada role entram na frente dela.
+  const ROTINA = [
+    ['Agenda pessoal', '📅', ''],
+    ['Contas a pagar', '💳', ''],
+    ['Visitas do dia', '🏠', 'app/dashboard/visitas/index.html'],
+    ['Indicações', '🤝', ''],
+    ['Reunião', '👥', '']
+  ];
+  UI.rotinaCards = () =>
+    ROTINA.map(([titulo, emoji, destino]) => {
+      const miolo = '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>Abrir</small>';
+      return destino
+        ? '<a class="qcard area-card" href="' + esc(LS.raiz + destino) + '">' + miolo + '</a>'
+        : '<button type="button" class="qcard area-card" data-act="area-em-breve" data-item="' + esc(titulo) + '">' + miolo + '</button>';
+    }).join('');
+  LS.acao('area-em-breve', el => LS.toast('Em breve: ' + (el.dataset.item || 'atalho') + '.'));
+  // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'TODAS AS MENSAGENS', '📨', 4]] (Todas as Mensagens, 17/12/2026).
+  // antes: os mesmos cartões, mas no começo da rotina. O 4º item (opcional) é o contador do sino no canto superior direito.
+  // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
+  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true }) => {
+    const verFicha = ['acompanhar', 'acompanhamento'].includes(cadastro);
+    const atalhos = [...antes, [verFicha ? 'ver-cadastro' : cadastro, verFicha ? 'Ver cadastro' : rotulo, '📋'], ...(mensagens ? [['mensagens', 'Minhas mensagens', '💬']] : []), ...extras];
+    const cards = atalhos.map(([rota, titulo, emoji, sino]) =>
       '<button type="button" class="qcard area-card" data-act="ir" data-v="' + esc(rota) + '">' +
-      '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong></button>'
+      (sino > 0 ? '<span class="area-card-sino" aria-label="' + sino + (sino === 1 ? ' não lida' : ' não lidas') + '"><span aria-hidden="true">🔔</span> ' + sino + '</span>' : '') +
+      '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>Abrir</small></button>'
     ).join('');
+    // Captação de imóveis é atalho de corretores e líderes de venda apenas.
+    const captacao = /[/]dashboard[/](corretores|lideres)[/]/.test(location.pathname)
+      ? '<section class="area-secao" aria-labelledby="area-captacao"><h2 class="area-secao-titulo" id="area-captacao">Captação de imóveis</h2><div class="area-grade">' +
+        '<a class="qcard area-card" href="' + esc(LS.raiz + 'app/dashboard/lojas/index.html') + '"><span class="area-card-emoji" aria-hidden="true">🏘️</span><strong>Minhas captações</strong><small>Ver o que captei</small></a></div></section>'
+      : '';
     return '<main class="site area-conteudo area-trabalho-pessoal">' +
       '<section class="area-hero" aria-labelledby="area-titulo"><p class="kicker">' + esc(cargo) + '</p>' +
       '<h1 id="area-titulo">Área de trabalho</h1><p>Olá, ' + esc(usuario) + '.</p></section>' +
       aviso +
+      captacao +
       '<section class="area-secao" aria-labelledby="area-rotina"><h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>' +
-      '<div class="area-grade rotina">' + cards + '</div></section>' +
+      '<div class="area-grade rotina">' + cards + UI.rotinaCards() + '</div></section>' +
+      UI.areaCompradores() +
       conteudo + '</main>';
   };
+  // Compradores (job v11, pedido do Roberto em 20/12/2026): "Convidar comprador" e "Quero lembrar" na área de trabalho de todas as roles;
+  // o grid "Meus compradores" na do corretor e o da equipe na do líder. O convite leva o código de quem convidou (?por=modulo:REG).
+  UI.areaCompradores = () => {
+    const codigo = /[/]dashboard[/]([a-z0-9]+)[/]/.exec(location.pathname)?.[1] || '';
+    const modulo = LS.modulos?.obter(codigo);
+    if (!modulo) return '';
+    const reg = (LS.store(modulo.ns).ler('sessao', {}) || {}).reg || '';
+    const pagina = LS.raiz + 'app/dashboard/compradores/index.html#/';
+    const card = (href, emoji, titulo, sub) =>
+      '<a class="qcard area-card" href="' + esc(href) + '"><span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' +
+      esc(titulo) + '</strong><small>' + esc(sub) + '</small></a>';
+    const por = reg ? '?por=' + encodeURIComponent(codigo + ':' + reg) : '';
+    const cards = [
+      card(pagina + 'link' + por, '🔗', 'Convidar comprador', 'Enviar o link pelo zap'),
+      card(pagina + 'lembrar' + por, '⏰', 'Quero lembrar', 'Data para iniciar com o comprador')
+    ];
+    if (codigo === 'corretores') cards.push(card(pagina + 'meus', '👥', 'Meus compradores', 'Grid do corretor'));
+    if (codigo === 'lideres') cards.push(card(pagina + 'lider', '🧭', 'Compradores da equipe', 'Grid do líder'));
+    return '<section class="area-secao" aria-labelledby="area-compradores"><h2 class="area-secao-titulo" id="area-compradores">Compradores</h2>' +
+      '<div class="area-grade">' + cards.join('') + '</div></section>';
+  };
+
+  // Quem criou a conta mas ainda não enviou o cadastro (só o Básico feito) também tem Área de trabalho, com Minha rotina e o
+  // atalho "Continuar cadastro" (19/12/2026). O LS.render chama esta função; devolve '' quando não é o caso.
+  const TELAS_PROPRIAS = /correc|corrigir|recus|acompanhar|enviado|ver-cadastro|mensagens|meus-dados|resumo|perfil-enviado/;
+  UI.areaDoBasico = (app, html, rota) => {
+    if (rota !== 'area' || html.includes('area-trabalho-pessoal') || !html.includes('class="card form"')) return '';
+    const modulo = app.modulo;
+    if (!modulo?.ns || TELAS_PROPRIAS.test(app.tela?.().id || '')) return '';
+    const sessao = LS.store(modulo.ns).ler('sessao', {}) || {};
+    if (!sessao.email) return '';
+    const SINGULAR = { corretores: 'Corretor', administradoras: 'Administradora de imóveis' };
+    const papel = LS.contaCadastro?.papeis?.[modulo.codigo] || SINGULAR[modulo.codigo] || modulo.nome;
+    const nome = LS.contaCadastro?.atual?.()?.nome || sessao.email;
+    app._tela = { id: 'area', nome: 'Área de trabalho' };
+    return (
+      '<div class="principal cheia">' +
+      UI.topo({
+        titulo: 'Área de trabalho · ' + papel,
+        trilha: 'Início · Área de trabalho',
+        conta: UI.menuConta({ nome, papel, itens: [{ act: 'ir', extra: 'data-v="cadastro"', icone: 'ficha', rotulo: 'Continuar cadastro' }] })
+      }) +
+      UI.areaTrabalho({
+        usuario: nome,
+        cargo: papel,
+        cadastro: 'cadastro',
+        rotulo: 'Continuar cadastro',
+        mensagens: false,
+        aviso: '<div class="card form"><button type="button" class="btn azul" data-act="ir" data-v="cadastro">Continuar meu cadastro</button></div>'
+      }) +
+      '</div>'
+    );
+  };
+
+  // ---------- Ver cadastro: a ficha do próprio cadastro, só para consulta (pedido do Roberto, 17/12/2026) ----------
+  // blocos: [{ titulo, campos }] ou as etapas do módulo (secoes → campos; seções de sugestão ficam de fora).
+  UI.blocosFicha = (etapas, d) =>
+    etapas
+      .map((e, i) =>
+        UI.resumoBloco({
+          i,
+          total: etapas.length,
+          titulo: e.titulo,
+          d,
+          editar: false,
+          campos: (e.campos || e.secoes.filter(sec => !sec.sugestao).flatMap(sec => sec.campos)).filter(f => LS.campos.visivel(f, d) && f.tipo !== 'info')
+        })
+      )
+      .join('');
+  UI.fichaCadastro = ({ codigo, corpo, texto = 'Dados que você enviou, só para consulta. Para alterar, fale com o suporte.' }) =>
+    '<div class="card form ficha-cadastro"><div class="form-top"><div><h2>Meu cadastro</h2><p>' + esc(texto) + '</p></div><span class="pill">' + esc(codigo) + '</span></div>' + corpo + '</div>';
 
   // ---------- links de convite (?ref=CODIGO) de quem pode convidar (ROLES-E-INTEGRACOES §3.3) ----------
   // Mostra só os módulos que o código pode convidar. O link leva apenas o código, nunca o nome de quem convida.

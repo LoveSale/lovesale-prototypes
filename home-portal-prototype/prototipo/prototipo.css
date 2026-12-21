@@ -17,23 +17,28 @@
 }
 
 .cad-util.preencher {
-  border-color: var(--ls-verde);
-  color: var(--ls-verde-texto);
+  background: var(--ls-azul);
+  border-color: var(--ls-azul);
+  color: var(--ls-branco);
 }
 .cad-util.preencher:hover:not(:disabled) {
-  background: var(--ls-verde);
+  background: var(--ls-azul-escuro);
+  border-color: var(--ls-azul-escuro);
   color: var(--ls-branco);
 }
 .cad-util.reiniciar {
-  border-color: var(--ls-vermelho);
-  color: var(--ls-vermelho-texto);
+  background: var(--ls-branco);
+  border: 2px dashed var(--ls-azul-escuro);
+  color: var(--ls-azul-escuro);
 }
 .cad-util.reiniciar:hover {
-  background: var(--ls-vermelho);
-  color: var(--ls-branco);
+  background: var(--ls-azul-claro);
 }
 .cad-util small {
-  font-size: var(--ls-fonte-micro);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
 }
 
 /* Simulações de passagem do tempo em Corretores e Líderes. */

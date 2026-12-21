@@ -164,4 +164,17 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avisoVisitas);
   else avisoVisitas();
+
+  // Botão "Quem sou eu" acima do Testes (contas demo de todas as roles): carregado aqui para valer em toda página com Testes.
+  // async = false mantém a ordem (contas-demo.js antes de quem-sou-eu.js) sem esperar promessa.
+  function carregarQuemSouEu() {
+    const arquivos = [...(LS.contasDemo ? [] : ['prototipo/contas-demo.js']), 'prototipo/quem-sou-eu.js'];
+    for (const caminho of arquivos) {
+      const s = document.createElement('script');
+      s.src = new URL(caminho, LS.raiz).href;
+      s.async = false;
+      document.head.appendChild(s);
+    }
+  }
+  carregarQuemSouEu();
 })();

@@ -22,7 +22,7 @@ function entradaHTML() {
   return `<header class="ent-topo"><div class="ent-topo-in">
       <div class="ent-logo"><img src="${LOGO_H}" alt="Love Sale – Rede de Negócios Imobiliários"></div>
       <div><h1>MÓDULO DE CONTRATOS DE ASSINATURA DIGITAL ADM INTERNO</h1><p>Área de trabalho da ADM - acesso restrito</p></div>
-      <a class="volta-menu claro" href="${RAIZ_PORTAL}dashboard-adm/index.html#/setor/modulos-adm" title="Volta ao Menu ADM com os três módulos"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
+      <a class="volta-menu claro" href="${RAIZ_PORTAL}dashboard-adm/index.html#/setor/tecnologia" title="Volta ao Menu ADM (Tecnologia)"><span aria-hidden="true">←</span> <span class="vm-l">Voltar ao </span>Menu ADM</a>
     </div></header>
     <main class="ent-pag">
       <div class="senha-card ent-card" role="region" aria-label="Senha master · PIN">
@@ -30,8 +30,8 @@ function entradaHTML() {
         <p>Para entrar na área de trabalho da ADM, digite a senha master (PIN da prévia). Ela vale também para os outros módulos.</p>
         ${bloq ? `<div class="erro-geral" role="alert">Acesso bloqueado depois de ${ENTRADA_TENTATIVAS} erros. Tente de novo em ${Math.ceil(((st.bloqueadoAte || 0) - Date.now()) / 60000)} minuto(s). A ADM principal foi avisada (simulação).</div>` : `
         <label class="senha-rot" for="ent-pin">Senha master <span class="ast">*</span></label>
-        <div class="senha-campo"><input id="ent-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="ent-dica${ENTRADA_ERRO ? ' ent-erro' : ''}"><button class="senha-olho" data-act="ent-olho" aria-label="Mostrar senha">👁️</button></div>
-        <small id="ent-dica" class="ent-dica">PIN de 6 dígitos</small>
+        <div class="senha-campo"><input id="ent-pin" type="password" value="${PIN_DEMO}" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="ent-dica${ENTRADA_ERRO ? ' ent-erro' : ''}"><button class="senha-olho" data-act="ent-olho" aria-label="Mostrar senha">👁️</button></div>
+        <small id="ent-dica" class="ent-dica">PIN de 6 dígitos · na prévia, o PIN de demonstração já vem preenchido: é só clicar no botão abaixo</small>
         ${erro}<button class="senha-bt" data-act="ent-ok">CONTINUAR</button>`}
         <p class="senha-pe">Tentativas restantes: <b>${bloq ? 0 : rest}</b> - após ${ENTRADA_TENTATIVAS} erros o acesso fica bloqueado por ${ENTRADA_BLOQUEIO_MIN} minutos e a ADM principal é avisada.<br>Sem uso por ${ENTRADA_SESSAO_MIN} minutos, o módulo pede a senha de novo.</p>
       </div>
@@ -39,10 +39,10 @@ function entradaHTML() {
 }
 function entradaFocar() { setTimeout(() => { const i = document.getElementById('ent-pin'); if (i) i.focus(); }, 0); }
 
-// Abre o módulo: tela pedida por link direto (?tela=...) ou, sem link, a tela principal com os 2 botões.
+// Abre o módulo: tela pedida por link direto (?tela=...) ou, sem link, a tela do site v3 (6 botões · Todos os contratos).
 function entradaAbrir(destino) {
   if (destino) { history.replaceState(null, '', location.pathname); irParaPagina(destino); if (S.view.t === 'form') return; }
-  if (S.view.t === 'form' && !S.rasc) S.view = { t: 'inicio' };
+  if ((S.view.t === 'form' || S.view.t === 's-cad') && !S.rasc) S.view = { t: 's-todos' };
   render();
   if (S.view.t === 'form' && S.rasc && S.rasc.salvoEm) toast('Seu rascunho foi recuperado (salvo às ' + S.rasc.salvoEm + ').');
 }

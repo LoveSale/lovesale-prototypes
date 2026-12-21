@@ -1,6 +1,8 @@
-// ===== MÓDULO SUPORTE v2 · ROTAS, EVENTOS E INÍCIO =====
+// ===== MÓDULO SUPORTE v5 · ROTAS, EVENTOS E INÍCIO =====
 // Rotas (hash, uma por tela: link direto, recarregar e o botão voltar do navegador funcionam):
-//   SITE (corretor): #/t1 … #/t5 · #/meus (grid 5) · #/pedido/<id> · #/tutorial
+//   SITE (corretor): #/t1 tela inicial (Assunto + Descreva seu pedido, ENVIAR PARA à esquerda)
+//                    #/t2 … #/t5 = tela inicial com a janela do destino aberta (líder, técnico, sugestões, denúncia)
+//                    #/meus (grid 5, Meus pedidos) · #/pedido/<id> · #/tutorial
 //   ADM (PIN):       #/adm · #/adm/lider (grid 1) · #/adm/t6/<id> · #/adm/t7/<id> · #/adm/ti (grid 2) · #/adm/t8/<id>
 //                    #/adm/sugestoes (grid 3) · #/adm/ouvidoria (grid 4) · #/adm/resp/<id> · #/adm/atrasados (grid 6) · #/adm/avisos
 //   Testes:          #/testes (página com todos os testes do Suporte)
@@ -14,10 +16,7 @@ function rota() {
 function telaSite(r) {
   switch (r.p[0] || 't1') {
     case 't1': return tela1();
-    case 't2': return tela2();
-    case 't3': return tela3();
-    case 't4': return tela4();
-    case 't5': return tela5();
+    case 't2': case 't3': case 't4': case 't5': { const d = DESTINO_DA_ROTA[r.p[0]]; return tela1(d) + destinoModalHTML(d); }
     case 'meus': return grid5(r.q.get('p'));
     case 'pedido': return telaPedido(r.p[1]);
     case 'tutorial': return telaTutorial();
@@ -52,7 +51,7 @@ function render() {
   else if (r.area === 'TESTES') html = faixa((BT.volta || '').startsWith('#/adm') ? 'ADM' : 'SITE') + btTodosHTML();
   else html = faixa('SITE') + telaSite(r);
   document.getElementById('app').innerHTML = html + modalHTML() + btHTML();
-  document.title = (document.querySelector('.cab h1')?.textContent || 'Suporte') + ' · Suporte · Love Sale';
+  document.title = (document.querySelector('.sp-card-cab h1, .cab h1')?.textContent || 'Suporte') + ' · Suporte · Love Sale';
   if (r.area === 'ADM' && !pinValido()) setTimeout(() => document.getElementById('pin')?.focus(), 0);
 }
 function toast(t) {
@@ -78,15 +77,15 @@ document.addEventListener('click', (ev) => {
     case 'notas': { const pg = btPagina(); MODAL = { tipo: 'notas', chave: pg.chave, rotulo: `${pg.area} · ${pg.rotulo}` }; render(); setTimeout(() => document.getElementById('nota-nova')?.focus(), 0); return; }
     case 'tutorial': location.hash = '#/tutorial'; return;
     case 'fechar-modal': MODAL = null; render(); return;
-    // a mensagem SU-04/SU-12 só fecha pelo próprio botão (um clique duplo no ENVIAR não a fecha antes de ser lida)
+    // a mensagem SU-04/SU-08/SU-12 só fecha pelo próprio botão (um clique duplo no ENVIAR não a fecha antes de ser lida)
     case 'fundo-modal': if (ev.target === el && MODAL && MODAL.tipo !== 'msg') { MODAL = null; render(); } return;
     case 'msg-ok': { const ir = MODAL && MODAL.ir; MODAL = null; if (ir) location.hash = ir; else render(); return; }
     case 'nota-add': { const i = document.getElementById('nota-nova'); const t = (i?.value || '').trim(); if (!t) { i?.focus(); toast('Escreva a nota antes de adicionar.'); return; }
       (S.notas[MODAL.chave] = S.notas[MODAL.chave] || []).push({ texto: t, feito: false, ts: Date.now() }); salvar(); render(); setTimeout(() => document.getElementById('nota-nova')?.focus(), 0); return; }
-    case 'enviar-t2': return enviarTela('t2');
-    case 'enviar-t3': return enviarTela('t3');
-    case 'enviar-t4': return enviarTela('t4');
-    case 'enviar-t5': return enviarTela('t5');
+    case 'destino': return abrirDestino(el.dataset.d);
+    case 'destino-cancelar': location.hash = '#/t1'; return; // o texto da tela inicial e os campos do destino continuam guardados
+    case 'fundo-destino': if (ev.target === el) location.hash = '#/t1'; return;
+    case 'enviar-destino': return enviarDestino(el.dataset.d);
     case 'enviar-t6': case 'enviar-t7': case 'enviar-t8': case 'enviar-rg': return enviarADM(act, el.dataset.id);
     case 'tirar-anexo': { const r = rasc(el.dataset.k); (r.anexos || []).splice(Number(el.dataset.i), 1); salvar(); render(); toast('Anexo retirado do pedido (ainda não enviado).'); return; }
     case 'resolveu': { const p = pedido(el.dataset.id); if (!p || !podeResolver(p) || p.corretor_id !== S.corretor_id) return; const sim = el.dataset.sim === '1';
@@ -125,9 +124,12 @@ document.addEventListener('keydown', (ev) => {
   const alvo = ev.target.closest && ev.target.closest('[data-alvo]');
   if (alvo && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); document.getElementById(alvo.dataset.alvo)?.click(); }
   if (ev.key === 'Enter' && ev.target.id === 'pin') pinConferir();
-  if (ev.key === 'Escape') { if (MODAL && MODAL.tipo !== 'msg') { MODAL = null; render(); } else if (BT.painel) btAcao('bt-fechar', ev.target); else if (BT.menu) { BT.menu = false; render(); } }
+  if (ev.key === 'Escape') { if (MODAL && MODAL.tipo !== 'msg') { MODAL = null; render(); } else if (!MODAL && DESTINO_DA_ROTA[rota().p[0]] && rota().area === 'SITE') location.hash = '#/t1'; else if (BT.painel) btAcao('bt-fechar', ev.target); else if (BT.menu) { BT.menu = false; render(); } }
 });
-window.addEventListener('hashchange', () => { ERROS = {}; if (MODAL && MODAL.tipo !== 'msg') MODAL = null; BT.menu = false; BT.painel = false; BT.popup = false; render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { ERROS = PROX_ERROS || {}; PROX_ERROS = null; if (MODAL && MODAL.tipo !== 'msg') MODAL = null; BT.menu = false; BT.painel = false; BT.popup = false; render(); window.scrollTo(0, 0);
+  // janela do destino aberta: foco no primeiro campo dela (ou no ENVIAR); de volta à tela inicial, no primeiro campo com erro
+  setTimeout(() => { const m = document.querySelector('.sp-modal'); if (m && !MODAL) (m.querySelector('input:not([disabled])') || m.querySelector('[data-act="enviar-destino"]'))?.focus(); else if (Object.keys(ERROS).length) focarErro(); }, 0);
+});
 // outra aba (portal, ADM) mudou os dados: recarrega para não gravar por cima com uma cópia velha
 window.addEventListener('storage', (ev) => { if (ev.key === CHAVE) { carregar(); render(); } });
 window.addEventListener('pageshow', (ev) => { if (ev.persisted) { carregar(); render(); } });

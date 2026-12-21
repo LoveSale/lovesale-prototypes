@@ -1,0 +1,44 @@
+/* Grid P2 · Pedidos de visita. Todos veem status; só o corretor opera. */
+(() => {
+  "use strict";
+  const LS = window.LS;
+  const UI = LS.ui;
+  const ADM = LS.adm;
+  const FD = window.FluxoDados;
+  const esc = LS.esc;
+  const P = (window.PaginasVisitas = window.PaginasVisitas || {});
+
+  // Os botões vêm do catálogo único (botoes.js), usado também pela C02.
+  // HTML direto: só "Abrir" é azul (prim); os demais ficam brancos, sem o
+  // marcador azul-claro de clique que o ADM aplica via gradeCliques.
+  const acoesDe = (r, perfil) =>
+    window.BotoesVisitas.pedidos(perfil, r).map((a, i) =>
+      `<button type="button" class="gb${i === 0 ? " prim" : ""}" data-act="${esc(a.act)}" data-id="${esc(r.id)}" data-balao="${esc(a.balao)}">` +
+      `<span aria-hidden="true">${a.ico}</span>${esc(a.nome)}</button>`
+    ).join("");
+
+  P.pedidos = function pedidos() {
+    const comum = window.AppVisitas.comum;
+    const perfil = window.FluxoApp.perfil;
+    // Comprador vê os pedidos que fez; sem login, vê os de exemplo (visitante).
+    const comprador = window.LS.auth?.atual?.()?.nome || "Visitante Love Sale";
+    const pedidos = perfil === "comprador"
+      ? window.RepoPedidos.listar().filter(r => r.comprador === comprador || comprador === "Visitante Love Sale")
+      : window.RepoPedidos.listar();
+    const linhas = pedidos.map(r => {
+      const st = FD.status(r.status);
+      return `<tr><td><b><span class="nm">${esc(r.comprador)}</span></b></td>
+        ${UI.cel(r.dia)}${UI.cel(Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
+        <td>${UI.selo(st.nome, st.cor.replace(/^s-/, ""))}</td>
+        <td class="acoes">${acoesDe(r, perfil)}</td></tr>`;
+    });
+    return comum.topo("Pedidos de visitas") + comum.barra() + `<main class="conteudo">${ADM.grade({
+      titulo: perfil === "comprador" ? "MEUS PEDIDOS DE VISITA" : "Pedidos de visitas",
+      desc: perfil === "comprador"
+        ? "Seus pedidos de visita. Abra para ver os detalhes e acompanhe o status."
+        : `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. O pedido chega ao corretor e ao proprietário ao mesmo tempo; a visita fica confirmada quando os dois aprovam.`,
+      colunas: ["Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Status", "Ações"],
+      linhas
+    })}</main>`;
+  };
+})();

@@ -1,6 +1,7 @@
 /* Advogados · telas e fluxo do protótipo, montados só com peças do kit (LS.ui, LS.adm, LS.campos).
-   Usuário: convite → criar conta → cadastro básico (etapa 1) → espera → (ADM aprova) LS-0106 → coração LS-0113 → escolha LS-0114
+   Usuário: convite → criar conta → cadastro básico (etapa 1) → mensagem LS-0102 → coração LS-0113
      → perfil (etapas 2 a 8) → Concluir perfil → espera do perfil → (ADM libera) LS-0110 → ATIVO no Diretório Jurídico.
+   O cadastro básico não espera aprovação da ADM: o advogado segue direto para o cadastro completo.
    Menu da conta: disponível desde o envio do básico. Meus dados: só consulta.
    A visão de administrador NÃO fica aqui: está em dashboard-adm/ (provisória). As regras ficam em lib/api/advogados.js. */
 (() => {
@@ -13,7 +14,8 @@
     esc = LS.esc,
     st = API.st,
     ST = D.ST;
-  const analiseBasico = 'A ADM está verificando seus dados e sua inscrição na OAB. Após a aprovação, você poderá completar seu perfil.';
+  const analiseBasico = 'A equipe Love Sale está conferindo seus dados e sua inscrição na OAB. Complete o seu perfil para seguir no cadastro.';
+  const analiseContrato = 'Seu perfil e seus documentos foram aprovados. Enviamos o contrato de parceria; depois da assinatura, você entra no Diretório Jurídico.';
   const analisePerfil = 'A ADM está conferindo seu perfil e seus documentos. Após a aprovação, serão liberadas as funcionalidades do Diretório Jurídico.';
   const A = API.acoes;
   const MOD = LS.modulos.obter('advogados');
@@ -36,7 +38,10 @@
   const usado = (tipo, valor) => API.usado(tipo, valor, meu()?.id);
   const aprovado = r => !!r?.aprovado;
   const corrigirDocs = r => r?.status === ST.COMPLETO && !!r.falta;
-  const emCorrecao = r => !!r?.falta && (!r.aprovado || corrigirDocs(r));
+  const corrigirBasico = r => !!r?.falta && [ST.NOVO, ST.VERIF, ST.OK, ST.APROV].includes(r.status);
+  const emCorrecao = r => corrigirDocs(r) || corrigirBasico(r);
+  // Ajuste da fase do básico: Básico e Profissional (OAB e comarcas saíram do básico unificado em 18/12/2026).
+  const ETAPAS_BASICO = [0, 1];
   // Tela de Correção Focada (kit): documentos recusados na fase do perfil ou só a etapa 1 na fase do básico.
   const correcao = r => {
     const docs = corrigirDocs(r) ? API.acoes.docsComErro(r).map(campo => ({ campo, motivo: r.docs[campo.id].motivo })) : [];
@@ -50,19 +55,22 @@
     )
       salvarR();
     sincronizar(R.d);
-    const etapas = r.aprovado ? [] : [{ i: 0, titulo: D.etapas[0].titulo, ok: V.completa(0, R.d, usado) }];
+    const etapas = corrigirBasico(r) ? ETAPAS_BASICO.map(i => ({ i, titulo: D.etapas[i].titulo, ok: V.completa(i, R.d, usado) })) : [];
     return { codigo: r.id, motivo: r.falta, d: R.d, original: r.d, total: N, salvas: R.salvas, docs, etapas };
   };
   // etapas que o advogado pode editar agora
   const podeEditar = i => {
     const r = meu();
     if (!r) return i === 0;
+    if (emCorrecao(r)) return corrigirBasico(r) && ETAPAS_BASICO.includes(i);
     if (!r.aprovado) return i === 0 && !!r.falta;
     if (r.status === ST.APROV) return i > 0;
     return false;
   };
   const sincronizar = d => {
     d.email = sessao().email || d.email;
+    // Rascunho antigo com "Todas..." e outras marcadas: fica só a exclusiva (as demais voltam desmarcadas).
+    if (Array.isArray(d.especialidades) && d.especialidades.includes(D.ESPECIALIDADES[0])) d.especialidades = [D.ESPECIALIDADES[0]];
   };
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)));
   C.ligar(
@@ -72,7 +80,8 @@
       sincronizar(R.d);
       salvarR();
       const r = meu();
-      if (r?.status === ST.APROV && podeEditar(R.etapa))
+      // O salvamento automático do perfil não envia o cadastro: o envio só acontece no botão da etapa.
+      if (r?.status === ST.APROV && !emCorrecao(r) && R.etapa > 0 && podeEditar(R.etapa))
         API.atualizar(r.id, x => {
           x.d = R.d;
           x.pct = Math.min(99, API.progresso(R.d));
@@ -80,6 +89,23 @@
       if (redesenhar) LS.render();
     }
   );
+  // Formação: as três especializações podem ser marcadas juntas; "Nenhuma" continua exclusiva.
+  document.addEventListener('change', ev => {
+    const el = ev.target;
+    if (!el || el.dataset?.f !== 'especializacao' || el.type !== 'checkbox' || !el.checked) return;
+    const marcadas = Array.isArray(R.d.especializacao) ? R.d.especializacao : [];
+    R.d.especializacao = el.dataset.v === 'Nenhuma' ? ['Nenhuma'] : marcadas.filter(v => v !== 'Nenhuma');
+    delete R.erros.especializacao;
+    salvarR();
+    // O filtro de "Nenhuma" acontece depois do C.ligar: repete a sincronia com o valor final.
+    const r = meu();
+    if (r?.id && r.status === ST.APROV && !emCorrecao(r) && R.etapa > 0 && podeEditar(R.etapa))
+      API.atualizar(r.id, x => {
+        x.d = R.d;
+        x.pct = Math.min(99, API.progresso(R.d));
+      });
+    LS.render();
+  });
 
   // ---------- cabeçalho do usuário ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'advogado' && r && m.reg === r.id);
@@ -87,7 +113,7 @@
     const r = meu(),
       lib = aprovado(r) && r.status !== ST.NAOREN;
     const nl = r ? msgsUsuario(r).filter(m => !m.lida).length : 0;
-    const completo = r && [ST.COMPLETO, ST.ATIVO, ST.RENOV].includes(r.status) && !corrigirDocs(r);
+    const completo = r && [ST.COMPLETO, ST.CONTRATO, ST.ATIVO, ST.RENOV].includes(r.status) && !corrigirDocs(r);
     const conta = lib
       ? UI.menuConta({
           nome: r.d.nome,
@@ -98,7 +124,7 @@
               ? { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: ativo === 'meus-dados' }
               : {
                   act: 'ir',
-                  extra: 'data-v="' + (corrigirDocs(r) ? 'correcao' : 'cadastro/profissional') + '"',
+                  extra: 'data-v="' + (corrigirDocs(r) ? 'correcao' : 'cadastro/' + D.etapas[1].slug) + '"',
                   icone: 'pessoa',
                   rotulo: 'Meu cadastro',
                   on: ativo === 'cad',
@@ -177,12 +203,16 @@
       ];
     }
     if (r && rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens(r)];
+    if (r && rota === 'todas-mensagens') return ['todas-mensagens', 'Todas as mensagens', telaTodasMensagens(r)];
+    if (r && rota === 'suporte') return ['suporte', 'Suporte', telaSuporte(r)];
+    if (r && rota === 'ver-cadastro') return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];
     if (r && r.status === ST.REC) return ['recusado', 'Cadastro recusado', telaRecusado(r)];
     if (r && !r.aprovado && !r.falta) {
       if (!rota || rota === 'area') return ['area', 'Área de trabalho', telaArea(r)];
       return ['enviado', 'Cadastro enviado', telaEspera(r, false)];
     }
-    if (r?.status === ST.COMPLETO && !r.falta) {
+    // Perfil enviado ou contrato aguardando assinatura: o advogado acompanha pela Área de trabalho.
+    if ([ST.COMPLETO, ST.CONTRATO].includes(r?.status) && !r.falta) {
       if (rota === 'meus-dados') return ['meus-dados', 'Meus dados', telaMeusDados(r)];
       if (rota === 'area') return ['area', 'Área de trabalho', telaArea(r)];
       return ['perfil-enviado', 'Perfil enviado', telaEspera(r, true)];
@@ -195,7 +225,8 @@
     if (emCorrecao(r)) {
       const cfg = correcao(r);
       if (rota === 'resumo') return ['resumo', 'Resumo do cadastro', telaCorrecao(r, UI.correcaoResumo({ codigo: r.id, blocos: blocosResumo(r) }))];
-      if (r.aprovado || rota !== 'cadastro/basico') return ['correcao', 'Corrigir cadastro', telaCorrecao(r, UI.correcaoFocada(cfg))];
+      const editandoBasico = corrigirBasico(r) && ETAPAS_BASICO.some(i => rota === 'cadastro/' + D.etapas[i].slug);
+      if (!editandoBasico) return ['correcao', 'Corrigir cadastro', telaCorrecao(r, UI.correcaoFocada(cfg))];
     }
     const m = /^cadastro\/(.+)$/.exec(rota);
     let i = m ? D.etapas.findIndex(e => e.slug === m[1]) : -1;
@@ -222,6 +253,33 @@
       )
       .join('');
 
+  // Documentos: um por linha, no mesmo padrão de anexo do cadastro de Lojas Comerciais.
+  // Os botões auxiliares são type="button" e usam as ações do kit, que nunca enviam o cadastro.
+  function corpoDocumentos() {
+    const secao = D.etapas[DOCS_I].secoes[0],
+      campos = secao.campos.filter(f => C.visivel(f, R.d));
+    const linhas = campos.map(f => {
+      const nome = R.d[f.id],
+        erro = R.erros[f.id];
+      return '<div class="fot-doc-item' + (erro ? ' tem-erro' : '') + '">' +
+        '<div><b>📎 ' + esc(f.l) + (C.obrig(f) ? ' <span class="ast">*</span>' : '') + '</b>' +
+        '<small>' + (nome ? '📄 ' + esc(nome) : 'Nenhum arquivo') + '</small>' +
+        (erro ? '<div class="erro">' + esc(erro) + '</div>' : '') +
+        '</div>' +
+        '<div class="fot-doc-acoes">' +
+        '<span class="fot-doc-status' + (nome ? '' : ' pendente') + '">' + (nome ? '✓ Anexado' : 'Pendente') + '</span>' +
+        (nome
+          ? '<button type="button" class="btn contorno mini" data-act="up-ver" data-f="' + f.id + '">👁 Ver</button>' +
+            '<button type="button" class="btn contorno mini" data-act="up-remover" data-f="' + f.id + '">Remover</button>'
+          : '') +
+        '<button type="button" class="btn azul mini" data-act="up-anexar" data-f="' + f.id + '">📎 Anexar</button>' +
+        (f.camera ? '<button type="button" class="btn contorno mini" data-act="up-fotografar" data-f="' + f.id + '">📷 Fotografar</button>' : '') +
+        '</div></div>';
+    }).join('');
+    return '<section class="secao"><div class="sec-t">' + esc(secao.titulo) + '</div>' +
+      '<div class="fot-doc-lista">' + linhas + '</div></section>';
+  }
+
   function telaEtapa() {
     const r = meu(),
       i = R.etapa,
@@ -232,7 +290,7 @@
       salvarR();
     }
     sincronizar(R.d);
-    const bloqMsg = 'Esta etapa é liberada depois que a ADM aprovar o cadastro básico.';
+    const bloqMsg = 'Esta etapa fica liberada depois de concluir o cadastro básico.';
     const estados = D.etapas.map((x, k) => {
       if (!aprovado(r) && k > 0) return { nome: x.nome, estado: 'bloq', msg: bloqMsg };
       if (k === i) return { nome: x.nome, estado: 'atual' };
@@ -246,7 +304,7 @@
     if (!podeEditar(i)) {
       // etapa só para consulta (básico aprovado): mostra o resumo, sem editar
       corpo =
-        '<div class="aviso">Esta etapa já foi aprovada pela equipe e fica só para consulta. Para alterar, fale com o suporte da Love Sale.</div>' +
+        '<div class="aviso">Esta etapa já foi enviada e fica só para consulta. Para alterar, fale com o suporte da Love Sale.</div>' +
         UI.resumoBloco({
           i,
           total: N,
@@ -257,15 +315,21 @@
         });
       rodape =
         '<div class="rodape"><span class="salvo"></span><div class="linha">' +
-        (podeEditar(1) ? '<button class="btn verm" data-act="ir" data-v="cadastro/profissional">Continuar o perfil →</button>' : '') +
+        (podeEditar(1) ? '<button class="btn verm" data-act="ir" data-v="cadastro/' + D.etapas[1].slug + '">Continuar o perfil →</button>' : '') +
         '</div></div>';
+    } else if (e.slug === 'documentos') {
+      corpo = corpoDocumentos();
     } else {
       corpo = C.secoesVisiveis(e.secoes, R.d)
-        .map(sc => C.secao(sc, R.d, R.erros))
+        .map((sc, k) => {
+          const html = C.secao(sc, R.d, R.erros);
+          // Especialidades: mais folga vertical entre as opções da grade.
+          return e.slug === 'especialidades' && k === 0 ? '<div class="adv-espacar">' + html + '</div>' : html;
+        })
         .join('');
     }
     const ultimo = i === DOCS_I;
-    const avancar = !aprovado(r) ? (r ? 'Salvar e voltar à correção' : 'ENVIAR CADASTRO') : ultimo ? 'ENVIAR CADASTRO' : 'Salvar e continuar →';
+    const avancar = emCorrecao(r) && !corrigirDocs(r) ? 'Salvar e voltar à correção' : !aprovado(r) ? (r ? 'Salvar e voltar à correção' : 'ENVIAR CADASTRO') : ultimo ? 'ENVIAR CADASTRO' : 'Salvar e continuar →';
     const form = rodape
       ? '<div class="card form"><div class="form-top"><div><h2>' +
         (i + 1) +
@@ -295,7 +359,7 @@
       etapas: estados,
       atual: i,
       pct: Math.min(99, API.progresso(R.d)),
-      legendaBloqueio: aprovado(r) ? '' : 'liberada depois do cadastro básico'
+      legendaBloqueio: aprovado(r) ? '' : 'liberada depois de concluir o cadastro básico'
     });
     return pagina(topoUsuario('Cadastro de Advogado Parceiro', 'Início · Cadastro · Etapa ' + (i + 1) + ' de ' + N, 'cad'), colMain(progresso + status + form));
   }
@@ -314,8 +378,11 @@
       LS.ir('cadastro/' + D.etapas[R.etapa].slug);
     }
   });
-  LS.acao('ver-termo', () => LS.modal({ titulo: D.TERMO, corpo: '<div class="termo">' + D.TERMO_HTML + '</div>' }));
-  LS.acao('avancar', async () => {
+  LS.acao('ver-termo', () => LS.termos.abrir('advogados', 'parceria'));
+  LS.acao('avancar', async (el) => {
+    // Só o botão da própria etapa avança o cadastro; pop-ups de anexo nunca disparam o envio.
+    const modal = document.getElementById('modal');
+    if (!el || el.dataset.act !== 'avancar' || (modal && !modal.hidden)) return;
     if (!podeEditar(R.etapa)) return;
     sincronizar(R.d);
     const r = meu();
@@ -375,13 +442,35 @@
       fn: executar
     });
   }
-  LS.acao('cf-etapa', () => LS.ir('cadastro/basico'));
+  LS.acao('cf-etapa', el => LS.ir('cadastro/' + D.etapas[+el.dataset.i || 0].slug));
   LS.acao('cf-reenviar', () => {
     const r = meu();
     if (!emCorrecao(r) || UI.correcaoPendencias(correcao(r)).length) return;
-    if (r.aprovado) concluirPerfil(r, 'Reenviar cadastro');
-    else enviarBasico();
+    if (corrigirBasico(r)) enviarBasico();
+    else concluirPerfil(r, 'Reenviar cadastro');
   });
+  // Fim do cadastro básico: mensagem de recebimento, mensagem do coração e já abre o cadastro completo.
+  function concluirBasico(registro) {
+    const msg = msgsUsuario(registro).find(m => m.cod === 'LS-0102');
+    const irPerfil = () => {
+      R.etapa = 1;
+      salvarR();
+      LS.ir('cadastro/' + D.etapas[1].slug);
+    };
+    const coracao = () => {
+      if (registro.coracaoVisto) {
+        irPerfil();
+        return;
+      }
+      API.atualizar(registro.id, x => {
+        x.coracaoVisto = true;
+      });
+      const c = D.MENSAGENS.find(x => x.id === 'LS-0113');
+      UI.coracao({ titulo: c.titulo, texto: c.texto, codigo: c.id, depois: irPerfil });
+    };
+    if (msg) mostrarMsg(msg, coracao);
+    else coracao();
+  }
   function enviarBasico() {
     const r = meu();
     const executar = () => {
@@ -396,7 +485,8 @@
         salvarR();
       }
       const registro = meu();
-      UI.abrirAreaCadastro({ nome: registro.d.nome, codigo: registro.id, basico: true, avisoTexto: analiseBasico });
+      if (r) LS.toast('Cadastro básico reenviado.');
+      concluirBasico(registro);
       return true;
     };
     if (!r) {
@@ -405,7 +495,7 @@
     }
     LS.confirmar({
       titulo: 'Reenviar cadastro',
-      texto: 'Enviar o cadastro básico para a equipe Love Sale conferir sua OAB no CNA? A resposta chega em até 24 horas.',
+      texto: 'Reenviar o cadastro básico corrigido? Depois de salvar, você segue para o preenchimento do seu perfil.',
       sim: 'Enviar',
       cls: 'verm',
       fn: executar
@@ -465,19 +555,29 @@
       });
     } else if (r.status === ST.COMPLETO && !r.falta) {
       aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: analisePerfil });
+    } else if (r.status === ST.CONTRATO) {
+      aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: analiseContrato });
     } else if (r.status === ST.APROV && !r.falta) {
-      aviso = '<div class="card form"><button class="btn azul" data-act="ir" data-v="cadastro/profissional">Completar meu cadastro</button></div>';
+      aviso = '<div class="card form"><button class="btn azul" data-act="ir" data-v="cadastro/' + D.etapas[1].slug + '">Completar meu cadastro</button></div>';
     }
     return pagina(
-      topoUsuario('Área de trabalho', 'Início · Área de trabalho', 'area'),
+      topoUsuario('Área de trabalho · Advogado', 'Início · Área de trabalho', 'area'),
       UI.areaTrabalho({
         usuario: r.d.nome || r.d.email,
         cargo: 'Advogado parceiro',
         aviso,
-        cadastro: !r.aprovado || r.status === ST.COMPLETO ? 'acompanhar' : 'meus-dados',
-        rotulo: !r.aprovado || r.status === ST.COMPLETO ? 'Acompanhar cadastro' : 'Meus dados',
+        cadastro: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'acompanhar' : 'meus-dados',
+        rotulo: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'Acompanhar cadastro' : 'Meus dados',
+        antes: TM.oculto ? [] : [cardTodas(r)],
         conteudo: UI.statusbox(r.status, D.COR[r.status])
       })
+    );
+  }
+  // Ver cadastro: a ficha enviada, só para consulta, enquanto o cadastro não foi aprovado.
+  function telaVerCadastro(r) {
+    return pagina(
+      topoUsuario('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', 'area'),
+      colMain(UI.statusbox(r.status, D.COR[r.status]) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d) }))
     );
   }
   function telaMeusDados(r) {
@@ -520,6 +620,29 @@
     );
     return html;
   }
+  // ---------- TODAS AS MENSAGENS (job v3, fase 1: só Advogados) ----------
+  // Mensagens, termos e contratos do advogado num grid só (kit: UI.todasMensagens; regras: lib/api/todas-mensagens.js).
+  // As mensagens do cadastro (LS-01xx) também entram, sem duplicar. Cada advogado só vê as próprias (LGPD).
+  const TM = window.ApiTodasMensagens;
+  const cardTodas = r => {
+    TM.importar('advogados', r.id, msgsUsuario(r));
+    return ['todas-mensagens', 'TODAS AS MENSAGENS', '📨', TM.naoLidas('advogados', r.id)];
+  };
+  function telaTodasMensagens(r) {
+    TM.importar('advogados', r.id, msgsUsuario(r));
+    TM.registrarAcessoUsuario('advogados', r.id);
+    return pagina(
+      topoUsuario('Todas as mensagens', 'Início · Área de trabalho · Todas as mensagens', 'area'),
+      UI.todasMensagens({ papel: 'advogados', reg: r.id, usuario: r.d.nome || r.d.email, voltar: { act: 'ir', v: 'area' } })
+    );
+  }
+  // Suporte dentro da área de trabalho (botão SUPORTE de Todas as mensagens): fluxo em passos na tela, sem pop-up de opções.
+  function telaSuporte(r) {
+    return pagina(
+      topoUsuario('Suporte', 'Início · Área de trabalho · Suporte', 'area'),
+      UI.suporteArea({ papel: 'advogados', reg: r.id, usuario: r.d.nome || r.d.email, voltar: { act: 'ir', v: 'todas-mensagens' } })
+    );
+  }
   LS.acao('msg-cat', el => {
     mem.msgCat = el.dataset.v;
     LS.render();
@@ -527,34 +650,21 @@
   LS.acao('voltar', () => LS.ir(''));
   const mostrarMsg = (m, depois) => m && UI.mensagemCadastro({ titulo: m.titulo, texto: m.texto, destaque: m.destaque, codigo: m.cod, depois });
 
-  // boas-vindas depois da aprovação: LS-0106 → coração LS-0113 → escolha LS-0114 (uma vez só)
+  // Mensagem do coração (uma vez): quem já preenche o perfil segue direto para o cadastro completo.
   function boasVindas() {
     const r = meu();
-    if (!r?.aprovado || r.falta || r.coracaoVisto || LS.rota() === 'mensagens') return;
+    if (!r?.aprovado || r.falta || r.coracaoVisto || r.status !== ST.APROV || LS.rota() === 'mensagens') return;
     const m106 = msgsUsuario(r).find(m => m.cod === 'LS-0106' && !m.lida);
     API.atualizar(r.id, x => {
       x.coracaoVisto = true;
     });
-    const c = D.MENSAGENS.find(x => x.id === 'LS-0113'),
-      e = D.MENSAGENS.find(x => x.id === 'LS-0114');
-    const coracao = () =>
-      UI.coracao({
-        titulo: c.titulo,
-        texto: c.texto,
-        codigo: c.id,
-        depois: () =>
-          UI.escolha({
-            opcoes: e.texto.split('\n'),
-            codigo: e.id,
-            fn: i => {
-              if (i === 0) {
-                R.etapa = 1;
-                salvarR();
-                LS.ir('cadastro/profissional');
-              } else LS.ir('area');
-            }
-          })
-      });
+    const c = D.MENSAGENS.find(x => x.id === 'LS-0113');
+    const irPerfil = () => {
+      R.etapa = 1;
+      salvarR();
+      LS.ir('cadastro/' + D.etapas[1].slug);
+    };
+    const coracao = () => UI.coracao({ titulo: c.titulo, texto: c.texto, codigo: c.id, depois: irPerfil });
     if (m106) mostrarMsg(m106, coracao);
     else coracao();
   }
@@ -607,7 +717,7 @@
     gravarSessao({ email, reg: reg?.id });
     R = novoR();
     salvarR();
-    const emAnalise = reg && !reg.falta && reg.status !== ST.REC && (!reg.aprovado || reg.status === ST.COMPLETO);
+    const emAnalise = reg && !reg.falta && reg.status !== ST.REC && (!reg.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(reg.status));
     LS.ir(emAnalise ? 'area' : '', boasVindas);
   });
   LS.acao('sair', () => {
@@ -630,17 +740,15 @@
     comarcas: ['Santos', 'São Vicente'],
     origem: 'Instagram',
     forma_atuacao: 'Advogado autônomo',
-    tempo_oab: '5 a 10 anos',
+    tempo_oab: '6',
     modo_atendimento: 'Online e presencial',
     graduacao_instituicao: 'Instituição de exemplo',
     graduacao_ano: '2014',
-    especializacao: 'Nenhuma',
+    especializacao: ['Pós-graduação'],
     especialidades: ['Usucapião', 'Ação de despejo'],
     forma_cobranca: 'Honorários de exemplo, conforme tabela da OAB.',
     prazo_resposta: '24 horas',
     dias_atendimento: ['Segunda', 'Terça', 'Quarta'],
-    horario_inicio: '09:00',
-    horario_fim: '18:00',
     canais: ['WhatsApp', 'E-mail']
   };
   async function preencher() {
@@ -691,12 +799,12 @@
           v =
             f.tipo === 'checks'
               ? f.todos
-                ? f.opcoes.slice()
-                : f.opcoes.slice(0, 2)
+                ? C.ops(f, d).slice()
+                : C.ops(f, d).slice(0, 2)
               : f.tipo === 'multi'
-                ? f.opcoes.slice(0, 2)
+                ? C.ops(f, d).slice(0, 2)
                 : ['chips', 'select'].includes(f.tipo)
-                  ? f.opcoes[0]
+                  ? C.ops(f, d)[0]
                   : f.tipo === 'area'
                     ? 'Informação fictícia para teste.'
                     : f.mask === 'cnpj'

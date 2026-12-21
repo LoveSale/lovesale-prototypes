@@ -10,11 +10,7 @@ window.ValidacaoCorrespondentes = (() => {
       case 'nome_completo': return String(v).trim().split(/\s+/).length < 2 ? 'Informe nome e sobrenome.' : '';
       case 'data_nascimento': return LS.valido.idade(v) < 18 ? 'É necessário ter 18 anos ou mais.' : '';
       case 'cpf_cnpj': return usado(LS.dig(v)) ? 'Este CPF/CNPJ já está cadastrado na rede.' : '';
-      case 'chave_pix': {
-        const t = d.tipo_chave_pix;
-        const ok = t === 'CPF' ? LS.valido.cpf(v) : t === 'CNPJ' ? LS.valido.cnpj(v) : t === 'Telefone' ? LS.valido.tel(v) : t === 'E-mail' ? LS.valido.email(v) : /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v);
-        return ok ? '' : 'Chave Pix inválida para o tipo escolhido.';
-      }
+      case 'chave_pix': return ''; // chave Pix livre no modelo padrão: o tipo antigo (tipo_chave_pix) não vale mais
       default: return '';
     }
   };
@@ -22,7 +18,7 @@ window.ValidacaoCorrespondentes = (() => {
   const etapa = (i, d, usado) => LS.campos.validar(campos(i), d, extra(usado));
   const completa = (i, d, usado) => !Object.keys(etapa(i, d, usado)).length;
   const aceites = d => LS.campos.validar(D().aceitesEnvio, d);
-  // máscara da chave Pix conforme o tipo
-  const mascaraPix = d => ({ CPF: 'cpf', CNPJ: 'cnpj', Telefone: 'tel' })[d.tipo_chave_pix] || '';
+  // Chave Pix livre no modelo padrão: sem máscara, mesmo em rascunhos antigos com tipo_chave_pix guardado.
+  const mascaraPix = () => '';
   return Object.freeze({ etapa, completa, aceites, campos, mascaraPix });
 })();

@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
-const { autenticarAdm } = require('./sessao-fixture.cjs');
+const { autenticarAdm, simularEntrada } = require('./sessao-fixture.cjs');
 const raiz = path.resolve(__dirname, '..'),
   erros = [];
 const tick = (ms = 25) => new Promise(resolve => setTimeout(resolve, ms));
@@ -20,6 +20,7 @@ function pagina(rel, armazenado = null, busca = '') {
   dom.window.scrollTo = () => {};
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
   if (armazenado) for (const [k, v] of Object.entries(armazenado)) dom.window.localStorage.setItem(k, v);
+  simularEntrada(dom.window, rel);
   for (const s of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) dom.window.eval(fs.readFileSync(path.resolve(path.dirname(file), s[1]), 'utf8'));
   return dom;
 }
@@ -123,6 +124,7 @@ async function main() {
   click(c, 'aceitar-convite');
   await tick();
   assert.match(c.location.hash, /cadastro\/basico/);
+  assert.equal(c.document.querySelectorAll('.passo.ok').length, 0, 'cadastro novo não marca Bancários (opcional) como preenchido');
   assert.equal(c.ApiLideres.situacaoConvite(c.ApiLideres.convites()[0]), 'usado');
   LA.st.gravar('contas', c.ApiLideres.st.ler('contas', {}));
   // reabrir o mesmo link: já usado
@@ -195,6 +197,10 @@ async function main() {
   assert.match(texto(a), /Origem: CRT-0017/);
   // Documentos: a conferência acontece na ficha, um item por linha com Confirmar/Recusar.
   assert.equal(LA.acoes.consultarCreci('LID-0004', 'NÃO ENCONTRADO').ok, false, 'CRECI só depois dos documentos');
+  // Conferir docs saiu do grid (16/12/2026): abre a ficha e usa o botão de lá.
+  assert.equal(a.document.querySelector('table.gadv [data-act="lid-conferir"]'), null);
+  a.LS.ir('lideres/ficha/LID-0004');
+  await tick();
   click(a, 'lid-conferir', '[data-id="LID-0004"]');
   await tick();
   assert.match(a.LS.rota(), /lideres\/ficha\/LID-0004/);
@@ -345,7 +351,7 @@ async function main() {
   click(l, 'lid-aceitar-cr', '[data-id="CRT-0025"]');
   click(l, 'mbotao');
   await tick();
-  assert.equal(CR.obter('CRT-0025').status, 'aprovado');
+  assert.equal(CR.obter('CRT-0025').status, 'completo', 'cadastro completo (17/12/2026): após o aceite, vai direto para a conferência dos documentos');
   assert.ok(CR.mensagens().some(m => m.reg === 'CRT-0025' && m.cod === 'CR-09'));
   assert.ok(L.equipe(L.obter('LID-0002')).some(x => x.id === 'CRT-0025'), 'entra no Grid 6');
   assert.equal(L.obter('LID-0002').status, 'verificado', 'RN-20: ainda sem corretor ATIVO');
@@ -435,7 +441,7 @@ async function main() {
     click(p, 'avancar');
     await tick();
   }
-  assert.ok(!visitadas.includes('basico') && !visitadas.includes('bancarios'), 'não pede Básico nem Bancários de novo');
+  assert.ok(!visitadas.includes('basico') && !visitadas.includes('dados') && !visitadas.includes('bancarios'), 'não pede Básico, Dados nem Bancários de novo');
   assert.deepEqual(visitadas, ['anuncios', 'atividade', 'experiencia', 'especialidades', 'tecnicas', 'emocionais', 'equipe']);
   p.LS.app.preencher(); // termo de aceite
   click(p, 'lid-concluir');
@@ -459,9 +465,9 @@ async function main() {
   assert.equal(LAjuste.acoes.consultarCreci(promo.id, 'INATIVO', provaCreci).ok, true);
   assert.equal(LAjuste.acoes.pedirAjuste(promo.id, 'Confira o número do CRECI.').ok, true);
   p.LS.render();
-  click(p, 'cf-etapa', '[data-i="0"]'); // Tela de Correção Focada
+  click(p, 'cf-etapa', '[data-i="1"]'); // Tela de Correção Focada (CRECI na etapa Dados desde 18/12/2026)
   await tick();
-  assert.match(p.location.hash, /cadastro\/basico/);
+  assert.match(p.location.hash, /cadastro\/dados/);
   assert.equal(p.document.querySelector('[data-f="nome_completo"]'), null, 'o ajuste da promoção exibe só os campos de CRECI');
   const corrigido = '915.462';
   const campoCreci = p.document.querySelector('input[data-f="creci_fisico"]');

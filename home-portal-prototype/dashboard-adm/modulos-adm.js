@@ -1,14 +1,15 @@
 /* ===== Módulos ADM · acréscimos ao Dashboard ADM, sem mudar os outros arquivos dele =====
    Carregado em dashboard-adm/index.html logo depois de app-adm.js, fora do bloco gerado por npm run modulos:adm.
-   1. Grupo "Módulos ADM" no menu lateral: Mensagens ADM Interno, Controle de Termos e Contratos de Assinatura Digital
-      com entradas próprias (abrem app/adm/mensagens/, app/adm/termos/ e app/adm/contratos/), mais Suporte (visão geral)
-      e "Encerrar a sessão (PIN)". Os sete cadastros continuam no setor Pessoas & contratação › Cadastros.
+   1. Menu lateral (14/12/2026; revisto em 17/12): Mensagens, Termos e Contratos no começo de Tecnologia e "Encerrar a sessão (PIN)"
+      no fim dele; grupo "Suporte" abaixo de Marketing (visão geral e grids da ADM). O grupo "Módulos ADM" saiu do menu em 17/12/2026:
+      #/setor/modulos-adm (favoritos, links antigos) abre Tecnologia.
+      Os sete cadastros continuam no setor Pessoas & contratação › Cadastros.
    2. Suporte v2 nos setores que já existiam (mesmos lugares do menu do Diego, 09/12/2026):
       Tecnologia › Suporte técnico / Help desk = grid padrão da T.I. e protocolos atrasados;
       Clientes e negócios › Vendas imóveis = pedidos do líder (provisório); Direção e gestão › Diretoria = sugestões e ouvidoria.
    3. Clientes e negócios › Captação de imóveis abre direto o grid das captações (app/dashboard/lojas), sem escolher o tipo.
       Visitas de Imóveis em Clientes e negócios › Visitas de Imóveis (botão no menu e no quadro do setor).
-   4. #/sair (Encerrar a sessão do PIN): o próximo módulo aberto pede o PIN de novo.
+   4. #/sair (Encerrar a sessão do PIN): o próximo módulo aberto pede o PIN de novo; a tela volta para Tecnologia.
    Depende de LS (kit), LS.moldura, LS.adm, LS.app (app-adm.js) e components/modulos-adm/modulos-adm.js, carregados antes. */
 (() => {
   'use strict';
@@ -16,9 +17,9 @@
   const LS = window.LS;
   const ADM = LS.adm;
   const esc = LS.esc;
-  // ---------- 1. grupo Módulos ADM (definido em compartilhado/modulos-adm.js) ----------
-  const { modulos: MODULOS, grupo: GRUPO, porChave } = window.PREVIA_MODULOS_ADM;
-  if (!LS.moldura.catalogo.some(c => c.chave === GRUPO.chave)) LS.moldura.catalogo.unshift(GRUPO);
+  // ---------- 1. Tecnologia e Suporte (definidos em components/modulos-adm/modulos-adm.js) ----------
+  const { grupos: GRUPOS, porChave, instalar, TECNOLOGIA, CHAVES_ANTIGAS } = window.PREVIA_MODULOS_ADM;
+  instalar(LS.moldura.catalogo);
 
   // sessão do PIN dos módulos (mesma chave lida por app/adm/*/js/8b-entrada.js e pelo Suporte)
   const CHAVE_ENTRADA = 'lovesale_previa_adm_entrada_v1';
@@ -30,7 +31,7 @@
     else if (m.rota === 'sair') {
       encerrarPin();
       avisarPin();
-      LS.ir('setor/' + GRUPO.chave);
+      LS.ir('setor/' + TECNOLOGIA);
     } else LS.ir(m.rota);
   }
   // Setores que abrem direto a página do módulo, sem tela de quadros no meio.
@@ -94,10 +95,13 @@
 
   function telaPrevia(rota) {
     const chave = rota.startsWith('setor/') ? rota.slice(6) : '';
-    if (chave === GRUPO.chave) {
+    const proprio = GRUPOS.find(g => g.chave === chave);
+    if (proprio) {
       // mesmos quadros do setor, com a descrição de cada módulo no lugar de "Abrir setor"
-      const conteudo = ADM.quadros({ numerar: false, itens: MODULOS.map(m => ({ tit: m.nome, emoji: m.emoji, act: 'adm-setor', v: m.chave, linha: m.linha })) });
-      return tela('modulos-adm', GRUPO.nome, { grupo: GRUPO, conteudo });
+      const nota = proprio.chave === 'suporte' ? aviso('Suporte (prévia simulada, dados fictícios): a visão geral e os grids da ADM. ' +
+        'O perfil de quem vê cada grid é escolhido em "Ver como", no topo do Suporte. A tela do corretor fica no site, em Mais informações › Suporte.') : '';
+      const conteudo = nota + ADM.quadros({ numerar: false, itens: proprio.setores.map(m => ({ tit: m.nome, emoji: m.emoji, act: 'adm-setor', v: m.chave, linha: m.linha })) });
+      return tela('grupo-' + proprio.chave, proprio.nome, { grupo: proprio, conteudo });
     }
     const m = porChave[chave];
     if (m) {
@@ -129,6 +133,12 @@
 
   const renderOriginal = LS.app.render.bind(LS.app);
   LS.app.render = function (rota) {
+    // endereço antigo do grupo Módulos ADM: troca pelo de Tecnologia, sem deixar o antigo no histórico
+    const nova = String(rota || '').startsWith('setor/') && CHAVES_ANTIGAS[rota.slice(6)];
+    if (nova) {
+      rota = 'setor/' + nova;
+      history.replaceState(null, '', location.pathname + location.search + '#/' + rota);
+    }
     if (LS.auth.atual()?.role !== 'SUPERADM') return renderOriginal(rota); // o original leva ao Login
     const r = telaPrevia(rota);
     if (!r) return renderOriginal(rota);
@@ -136,10 +146,10 @@
     return r[2];
   };
 
-  // "Encerrar a sessão (PIN)" vindo da moldura de um módulo (#/sair): encerra e mostra o grupo Módulos ADM
+  // "Encerrar a sessão (PIN)" vindo da moldura de um módulo (#/sair): encerra e mostra Tecnologia
   if (location.hash === '#/sair') {
     encerrarPin();
-    history.replaceState(null, '', location.pathname + location.search + '#/setor/' + GRUPO.chave);
+    history.replaceState(null, '', location.pathname + location.search + '#/setor/' + TECNOLOGIA);
     document.addEventListener('DOMContentLoaded', avisarPin);
   }
 })();

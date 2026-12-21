@@ -1,4 +1,6 @@
-// ===== MÓDULO SUPORTE v2 · DADOS E REGRAS (prévia simulada) =====
+// ===== MÓDULO SUPORTE v5 · DADOS E REGRAS (prévia simulada) =====
+// v5 (14/12/2026): cada pedido guarda também o Assunto da tela inicial (campos.assunto); pedidos antigos sem assunto mostram
+// o começo do texto. "Ouvidoria" aparece para o corretor como "Denúncia de condutas" (mesmo tipo 'ouvidoria', mesmo sigilo).
 // Tudo fica neste navegador (localStorage, chave CHAVE). O portal (/) lê a mesma chave para o sino de respostas.
 // Nenhum envio real: as mensagens SU-01..SU-12 vão para a "caixa de avisos" simulada (S.avisos).
 // Regra 12 (nada se apaga): não existe ação de apagar pedido, resposta, aviso ou histórico.
@@ -45,13 +47,13 @@ const TIPOS = {
   lider: { nome: 'Líder', longo: 'Suporte do líder de vendas', icone: '👥' },
   tecnico: { nome: 'Técnico', longo: 'Suporte técnico do aplicativo', icone: '🛠️' },
   sugestao: { nome: 'Sugestão', longo: 'Sugestão de melhoria', icone: '💡' },
-  ouvidoria: { nome: 'Ouvidoria', longo: 'Ouvidoria · más práticas na rede', icone: '🔒' },
+  ouvidoria: { nome: 'Denúncia', longo: 'Denúncia de condutas · sigilosa', icone: '🔒' },
 };
 
 // ---- mensagens: texto de referência do módulo Mensagens ADM (seção 6 do PDF). Aqui só simuladas. ----
 const MSG = {
   'SU-01': { para: 'Corretor', titulo: 'SUPORTE DO LÍDER DE VENDAS', naTela: true, botao: 'ESCREVER MENSAGEM',
-    texto: 'Você poderá enviar uma mensagem ao seu líder de vendas e aguardar pelo seu retorno pelo zap, e-mail ou área de trabalho.\nSeu líder: [nome do líder].\nAtt. Equipe Love Sale.' },
+    texto: 'Você poderá enviar uma mensagem ao seu líder de vendas e aguardar pelo seu retorno pelo zap, e-mail ou área de trabalho.\nSeu líder: [nome do líder].' },
   'SU-02': { para: 'Líder de vendas', titulo: 'NOVO PEDIDO DE SUPORTE', botao: 'RESPONDER',
     texto: 'O corretor [nome], de [cidade], pediu suporte:\n"[texto do pedido]"\nResponda pela sua área de trabalho.' },
   'SU-03': { para: 'Corretor', titulo: 'SUPORTE TÉCNICO', naTela: true, botao: 'CONTINUAR',
@@ -61,15 +63,15 @@ const MSG = {
   'SU-05': { para: 'T.I. (área de tecnologia)', titulo: 'NOVO PROTOCOLO TÉCNICO', botao: 'ABRIR PROTOCOLO',
     texto: 'Protocolo [SUP-0000] · módulo [módulo].\nProblema: "[descrição]".\nCelular: [modelo] · app [versão] · [prints].' },
   'SU-06': { para: 'Corretor', titulo: 'SUGESTÃO RECEBIDA', naTela: true, botao: 'OK',
-    texto: 'Obrigado pelas sugestões de melhorias.\nSeu pedido será encaminhado diretamente ao gestor para análise.\nAtt. Equipe Love Sale.' },
+    texto: 'Obrigado pelas sugestões de melhorias.\nSeu pedido será encaminhado diretamente ao gestor para análise.' },
   'SU-07': { para: 'Gestor', titulo: 'NOVA SUGESTÃO DE MELHORIA', botao: 'ANALISAR',
     texto: 'O corretor [nome], de [cidade], enviou uma sugestão:\n"[texto da sugestão]"' },
   'SU-08': { para: 'Corretor', titulo: 'OUVIDORIA', naTela: true, botao: 'ENVIAR COM SIGILO',
-    texto: 'Seu pedido de ouvidoria sobre más práticas na rede será enviado somente ao principal gestor, que irá retornar a você por zap ou e-mail em total discrição.\nAgradecemos sua colaboração.\nGestor Armando Ferrari Neto.' },
+    texto: 'Recebemos sua denúncia de conduta antiética. Ela será lida somente pelo principal gestor da rede, com total sigilo sobre sua identidade.\nVocê terá retorno pelo zap ou e-mail que escolher. Obrigado por ajudar a manter a Rede Love Sale séria e confiável.\nArmando Ferrari Neto · Gestor da Rede Love Sale.' },
   'SU-09': { para: 'Principal gestor', titulo: 'NOVA OUVIDORIA · SIGILOSA', botao: 'ABRIR OUVIDORIA', sigilo: true,
     texto: 'Novo pedido de ouvidoria de [nome do corretor].\n"[relato]"\nRetorno preferido: [zap ou e-mail].' },
   'SU-10': { para: 'Corretor', titulo: 'SUA RESPOSTA CHEGOU', botao: 'VER RESPOSTA',
-    texto: 'Olá, [nome]! [Líder / T.I. / gestor] respondeu o seu pedido [protocolo, se houver]:\n"[resposta]"\nAtt. Equipe Love Sale.' },
+    texto: 'Olá, [nome]! [Líder / T.I. / gestor] respondeu o seu pedido [protocolo, se houver]:\n"[resposta]"' },
   'SU-11': { para: 'T.I. e ADM', titulo: 'PROTOCOLO COM MAIS DE 48 HORAS', botao: 'ABRIR PROTOCOLO',
     texto: 'O protocolo [SUP-0000] do corretor [nome] está aberto há [horas] horas.\nResponda o quanto antes.' },
   'SU-12': { para: 'Corretor', titulo: 'MENSAGEM ENVIADA COM SUCESSO!', naTela: true, botao: 'OK',
@@ -103,23 +105,23 @@ function exemplo() {
     v: VERSAO_DADOS, corretor_id: 'c1', perfil_adm: 'principal', seq_sup: 3, seq_id: 6, horas_extra: 0,
     pedidos: [
       { ...base, id: 'P-0001', tipo: 'lider', corretor_id: 'c1', lider_id: 'L1', criado_ts: t - 3 * H, status: 'ABERTO',
-        campos: { pedido: 'Dúvida na comissão: como fica a divisão quando a venda é feita junto com outra imobiliária da rede?', resposta_por: 'Zap' },
+        campos: { assunto: 'Dúvida sobre comissão', pedido: 'Dúvida na comissão: como fica a divisão quando a venda é feita junto com outra imobiliária da rede?', resposta_por: 'Zap' },
         historico: [{ ts: t - 3 * H, quem: 'Ana Ribeiro', acao: 'Pedido enviado ao líder (SU-02)' }] },
       { ...base, id: 'P-0002', tipo: 'tecnico', protocolo: 'SUP-0001', corretor_id: 'c2', criado_ts: t - 5 * H, prazo_desde: t - 5 * H, status: 'EM ATENDIMENTO',
-        campos: { modulo: 'Cadastros', descricao: 'Ao salvar o cadastro do comprador aparece uma mensagem de erro e os dados digitados somem.', aparelho: 'Android 14 · Samsung A54', versao: VERSAO_APP },
+        campos: { assunto: 'Erro ao salvar o comprador', modulo: 'Cadastros', descricao: 'Ao salvar o cadastro do comprador aparece uma mensagem de erro e os dados digitados somem.', aparelho: 'Android 14 · Samsung A54', versao: VERSAO_APP },
         historico: [{ ts: t - 5 * H, quem: 'Paulo Souza', acao: 'Protocolo SUP-0001 aberto (SU-05 à T.I.)' }, { ts: t - 4 * H, quem: 'T.I.', acao: 'Status: EM ATENDIMENTO' }] },
       { ...base, id: 'P-0003', tipo: 'tecnico', protocolo: 'SUP-0002', corretor_id: 'c1', criado_ts: t - 30 * H, prazo_desde: t - 30 * H, status: 'RESPONDIDO',
-        campos: { modulo: 'Mensagens', descricao: 'O aviso de nova mensagem não aparece no celular, só quando abro o app.', aparelho: 'iOS 18 · iPhone 13', versao: VERSAO_APP },
+        campos: { assunto: 'Aviso de mensagem não chega', modulo: 'Mensagens', descricao: 'O aviso de nova mensagem não aparece no celular, só quando abro o app.', aparelho: 'iOS 18 · iPhone 13', versao: VERSAO_APP },
         respostas: [{ ts: t - 6 * H, quem: 'T.I.', papel: 'T.I.', texto: 'Corrigimos o envio das notificações no iPhone. Atualize o app e confira se o aviso chega.' }],
         historico: [{ ts: t - 30 * H, quem: 'Ana Ribeiro', acao: 'Protocolo SUP-0002 aberto (SU-05 à T.I.)' }, { ts: t - 6 * H, quem: 'T.I.', acao: 'Resposta enviada · status RESPONDIDO (SU-10 ao corretor)' }] },
       { ...base, id: 'P-0004', tipo: 'tecnico', protocolo: 'SUP-0003', corretor_id: 'c3', criado_ts: t - 60 * H, prazo_desde: t - 60 * H, status: 'ABERTO',
-        campos: { modulo: 'Locação', descricao: 'O contrato de locação gerado sai com a data de início errada.', aparelho: 'Android 13 · Motorola G84', versao: VERSAO_APP },
+        campos: { assunto: 'Data errada no contrato', modulo: 'Locação', descricao: 'O contrato de locação gerado sai com a data de início errada.', aparelho: 'Android 13 · Motorola G84', versao: VERSAO_APP },
         historico: [{ ts: t - 60 * H, quem: 'Carla Mendes', acao: 'Protocolo SUP-0003 aberto (SU-05 à T.I.)' }] },
       { ...base, id: 'P-0005', tipo: 'sugestao', corretor_id: 'c3', criado_ts: t - 20 * H, status: 'NOVA',
-        campos: { parte: 'App', sugestao: 'Filtro por bairro na busca de imóveis, com mais de um bairro ao mesmo tempo.' },
+        campos: { assunto: 'Filtro por bairro', parte: 'App', sugestao: 'Filtro por bairro na busca de imóveis, com mais de um bairro ao mesmo tempo.' },
         historico: [{ ts: t - 20 * H, quem: 'Carla Mendes', acao: 'Sugestão enviada ao gestor (SU-07)' }] },
       { ...base, id: 'P-0006', tipo: 'ouvidoria', corretor_id: 'c2', criado_ts: t - 9 * H, status: 'NOVA',
-        campos: { relato: 'Cobrança indevida de taxa de parceria por um corretor da rede, fora do que está no contrato.', retorno: 'Zap' },
+        campos: { assunto: 'Conduta de corretor · sigilo', relato: 'Cobrança indevida de taxa de parceria por um corretor da rede, fora do que está no contrato.', retorno: 'Zap' },
         historico: [{ ts: t - 9 * H, quem: '(sigiloso)', acao: 'Ouvidoria enviada ao principal gestor (SU-09)' }] },
     ],
     avisos: [], rascunhos: {}, notas: {},
@@ -136,8 +138,17 @@ function exemplo() {
   return st;
 }
 function carregar() {
-  try { const st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (st && st.v === VERSAO_DADOS && Array.isArray(st.pedidos)) { S = st; return; } } catch (e) {}
+  try { const st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (st && st.v === VERSAO_DADOS && Array.isArray(st.pedidos)) { S = st; regularizarStatusExternos(); return; } } catch (e) {}
   exemplo(); salvar();
+}
+// Pedidos vindos da área de trabalho (corretor_id "papel:reg") que ficaram como ABERTO em sugestão ou denúncia viram NOVA:
+// a ADM só responde NOVA ou EM ANÁLISE. Mesma regra de lib/api/suporte-area.js, para valer também quando a ADM abre primeiro.
+function regularizarStatusExternos() {
+  let mudou = false;
+  S.pedidos.forEach((p) => {
+    if ((p.tipo === 'sugestao' || p.tipo === 'ouvidoria') && p.status === 'ABERTO' && !p.respostas.length && String(p.corretor_id).includes(':')) { p.status = 'NOVA'; mudou = true; }
+  });
+  if (mudou) salvar();
 }
 let AVISO_COTA = false;
 function salvar() {
@@ -151,7 +162,8 @@ const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':
 const dois = (n) => String(n).padStart(2, '0');
 function dataHora(ts) { const d = new Date(ts); return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()} ${dois(d.getHours())}:${dois(d.getMinutes())}`; }
 function dataCurta(ts) { const d = new Date(ts); return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}`; }
-const corretor = (id) => CORRETORES[id] || { nome: '?', cidade: '?', lider: '' };
+// usuários de outras áreas de trabalho (ex.: Advogados) entram em S.usuarios pelo envio do Suporte da área de trabalho (lib/api/suporte-area.js)
+const corretor = (id) => CORRETORES[id] || (S && S.usuarios && S.usuarios[id]) || { nome: '?', cidade: '?', lider: '' };
 const liderDe = (cid) => LIDERES[corretor(cid).lider] || null;
 const pedido = (id) => S.pedidos.find((p) => p.id === id);
 const resumo = (txt, n = 42) => { const s = String(txt || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };

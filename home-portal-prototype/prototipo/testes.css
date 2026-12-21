@@ -381,6 +381,79 @@ textarea.teste-txt:focus {
   color: var(--ls-amarelo-texto);
 }
 
+/* ---------- "Quem sou eu" (quem-sou-eu.js): acima do Testes; Reiniciar e Preencher sobem um degrau ---------- */
+.qse-fab {
+  bottom: 85px;
+  background: var(--ls-azul);
+  border-color: var(--ls-azul);
+  color: var(--ls-branco);
+}
+.qse-fab:hover,
+.qse-fab:focus-visible {
+  background: var(--ls-azul-escuro);
+}
+.qse-fab small {
+  font-size: 8px;
+}
+body.com-quem-sou-eu .pt-pilha {
+  bottom: 155px;
+}
+.qse-menu {
+  bottom: 85px;
+  width: 320px;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+}
+.qse-menu a[aria-current] {
+  background: var(--ls-azul-claro);
+}
+.qse-eu,
+.qse-tit {
+  display: block;
+  margin: 4px 10px 6px;
+  font-size: var(--ls-fonte-legenda);
+}
+.qse-eu b {
+  display: flex;
+  flex-direction: column;
+  color: var(--ls-azul);
+}
+.qse-eu b span {
+  color: var(--ls-texto-suave);
+  font-weight: var(--ls-peso-medio);
+}
+.qse-tit {
+  color: var(--ls-azul-escuro);
+  text-transform: uppercase;
+}
+.qse-pagina .qse-topo {
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.qse-papel > .linha {
+  align-items: center;
+  gap: 14px;
+}
+.qse-ico {
+  font-size: var(--ls-fonte-grande);
+}
+.qse-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.qse-txt h2 {
+  margin: 0;
+}
+.qse-situacoes {
+  margin-top: 12px;
+}
+.qse-situacoes summary {
+  cursor: pointer;
+  color: var(--ls-azul);
+  font-weight: var(--ls-peso-titulo);
+}
+
 @media (max-width: 620px) {
   .ts-navegacao {
     align-items: stretch;

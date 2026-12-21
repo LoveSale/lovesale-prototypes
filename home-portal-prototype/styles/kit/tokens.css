@@ -12,6 +12,9 @@
   /* Ação já feita na grade única da ADM ("azul médio" das regras dos módulos): .gb.feito */
   --ls-azul-feito:#A8C0EE;
   --ls-azul-feito-borda:#7D9FDF;
+  /* Botão da grade ADM já clicado pelo gestor (pedido do Roberto, 16/12/2026): azul mais fraco que o feito */
+  --ls-azul-clicado:#D3E0F8;
+  --ls-azul-clicado-borda:#A8C0EE;
 
   /* Vermelhos: marca, texto e o único vermelho de alerta */
   --ls-vermelho:#E02424;
@@ -212,4 +215,35 @@
 }
 @media (max-width:1199px){
   :root{--ls-acoes-max:340px}
+}
+
+/* Cadastros de pessoas (pedido do Roberto, 16/12/2026): todas as fontes 20% maiores nas telas dos 8 cadastros.
+   17/12/2026 (Roberto): 10% menores que isso (20% × 0,9 = 8% acima do kit).
+   As páginas app/dashboard/<cadastro>/index.html marcam <body data-escala-cadastro>. Os apelidos (--ls-texto-*,
+   --ls-titulo-*) são repetidos aqui porque o var() deles é resolvido onde foram declarados. */
+[data-escala-cadastro]{
+  --ls-fonte-micro:10.8px;
+  --ls-fonte-legenda:11.88px;
+  --ls-fonte-pequena:12.96px;
+  --ls-fonte-compacta:14.04px;
+  --ls-fonte-corpo:15.12px;
+  --ls-fonte-media:16.2px;
+  --ls-fonte-grande:17.28px;
+  --ls-fonte-subtitulo-p:18.36px;
+  --ls-fonte-subtitulo:19.44px;
+  --ls-fonte-titulo-p:21.6px;
+  --ls-fonte-titulo:22.68px;
+  --ls-fonte-titulo-m:25.92px;
+  --ls-fonte-titulo-g:28.08px;
+  --ls-fonte-pagina:30.24px;
+  --ls-fonte-display-p:38.88px;
+  --ls-fonte-display:43.2px;
+  --ls-fonte-display-g:60.48px;
+  --ls-fonte-display-gg:69.12px;
+  --ls-texto-p:var(--ls-fonte-pequena);
+  --ls-texto-m:var(--ls-fonte-corpo);
+  --ls-texto-g:var(--ls-fonte-subtitulo);
+  --ls-titulo-p:var(--ls-fonte-subtitulo);
+  --ls-titulo:var(--ls-fonte-titulo);
+  --ls-titulo-g:var(--ls-fonte-titulo-g);
 }

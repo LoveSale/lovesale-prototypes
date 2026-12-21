@@ -64,6 +64,27 @@
 .campos.tres {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+/* Seção em fluxo: 1 item por linha; a escolha ocupa só o tamanho dela e o campo condicional vem logo ao lado. */
+.campos.fluxo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  row-gap: 0;
+  margin-bottom: -14px;
+}
+.campos.fluxo > .campo {
+  flex: 1 1 240px;
+  margin-bottom: 14px;
+}
+/* Grupo de chips mais largo que o cartão quebra linha em vez de vazar (QAVisual, Compradores v11, 20/12/2026). */
+.campos.fluxo > .campo:has(> .chips) {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.campos.fluxo > .campo-quebra {
+  flex-basis: 100%;
+  height: 0;
+}
 .campo {
   display: flex;
   flex-direction: column;
@@ -145,6 +166,7 @@ textarea.inp:focus {
 .chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 .chip {
@@ -177,16 +199,32 @@ textarea.inp:focus {
   display: grid;
   gap: 8px 16px;
 }
+/* Listas de marcar com várias colunas (padrão de Advogados · Especialidades, 17/12/2026): cada opção ocupa a altura
+   de 2 linhas, para as linhas da grade terem o mesmo espaçamento com textos de 1 ou 2 linhas. */
+.checks.colunas {
+  row-gap: 12px;
+}
+.checks.colunas .ck {
+  min-height: 2.8em;
+}
 .checks.um {
   grid-template-columns: 1fr;
 }
 .ck {
   display: flex;
   gap: 8px;
-  align-items: flex-start;
+  align-items: center;
   font-size: var(--ls-fonte-compacta);
   cursor: pointer;
   line-height: 1.4;
+}
+/* Opção bloqueada pela exclusiva marcada (ex.: "Todas..." em Advogados): cinza, sem clique. */
+.ck.desabilitada {
+  color: var(--ls-cinza-bloqueado-texto);
+  cursor: not-allowed;
+}
+.ck.desabilitada input {
+  cursor: not-allowed;
 }
 .ck input,
 .tab input {
@@ -194,7 +232,7 @@ textarea.inp:focus {
   height: 18px;
   accent-color: var(--ls-azul);
   flex: 0 0 18px;
-  margin: 1px 0 0;
+  margin: 0;
   cursor: pointer;
 }
 /* Link dentro do aceite: sem a folga do botão, para a linha ter a mesma altura dos aceites só com texto. */

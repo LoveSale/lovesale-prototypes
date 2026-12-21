@@ -32,7 +32,7 @@
   };
 
   ADM.badgePendencias = n =>
-    n ? '<span class="badge adm-pendencias" aria-label="' + n + (n === 1 ? ' pendência' : ' pendências') + '">' + I.sino + n + '</span>' : '';
+    n ? '<span class="badge adm-pendencias" aria-label="' + n + (n === 1 ? ' pendência' : ' pendências') + '"><span aria-hidden="true">🔔</span> ' + n + '</span>' : '';
 
   ADM.shell = ({ trilha = [], voltar = null, miolo }) => {
     const anterior = trilha.at(-2);
@@ -135,6 +135,31 @@
     cadastrados: { nome: 'Cadastrados', icone: 'cadastrados', desc: 'Cadastros com ingresso confirmado na rede.' },
     recusados: { nome: 'Recusados', icone: 'alerta', desc: 'Cadastros recusados, inativos, bloqueados ou encerrados.' }
   };
+  // Ordem das grades de cadastro (pedido do Roberto, 16/12/2026): a lista vem agrupada por status, na ordem do fluxo
+  // (pendentes → contrato enviado → cadastrados → recusados; dentro do grupo, a ordem dos status do módulo) e,
+  // dentro de cada status, por ordem de chegada (FIFO: o cadastro mais antigo primeiro, pela data de cadastro
+  // "criado"; empate ou sem data, pelo código, que é sequencial). Correção de 17/12/2026: antes valia só o código.
+  // status: lista dos status do módulo na ordem do fluxo (ex.: Object.values(D.ST)); sem ela, vale a ordem de chegada.
+  const ORDEM_GRUPOS = ['pendentes', 'contrato', 'cadastrados', 'recusados'];
+  const numeroCodigo = r => Number(String(r?.id || '').replace(/\D/g, '')) || 0;
+  // "dd/mm/aaaa" ou "dd/mm/aaaa hh:mm" (também com vírgula) → milissegundos; sem data válida, Infinity (vai para o fim).
+  const dataCadastro = r => {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:,?\s+(\d{2}):(\d{2}))?/.exec(String(r?.criado || ''));
+    if (!m) return Infinity;
+    return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime();
+  };
+  const chegada = (a, b) => dataCadastro(a) - dataCadastro(b) || numeroCodigo(a) - numeroCodigo(b);
+  ADM.ordenarCadastros = (lista, { grupo = () => '', status = [] } = {}) => {
+    const posGrupo = r => {
+      const i = ORDEM_GRUPOS.indexOf(grupo(r));
+      return i < 0 ? ORDEM_GRUPOS.length : i;
+    };
+    const fifo = [...lista].sort(chegada);
+    // Status fora da lista: entra na ordem em que aparece pela primeira vez (do mais antigo para o mais novo).
+    const ordem = [...status];
+    for (const r of fifo) if (!ordem.includes(r.status)) ordem.push(r.status);
+    return fifo.sort((a, b) => posGrupo(a) - posGrupo(b) || ordem.indexOf(a.status) - ordem.indexOf(b.status) || chegada(a, b));
+  };
   ADM.totalRegistros = n => (n === 1 ? '1 registro' : n + ' registros');
   ADM.quadrosCadastro = (mod, API, esperaAdm = () => false, convites = 0) => {
     const lista = API.lista();
@@ -165,6 +190,8 @@
 
   // botão e célula da grade: vêm do kit (também usados pelo usuário, ex.: Meus cadastros)
   ADM.gb = LS.ui.gb;
+  // Na ADM o botão fica azul suave depois do primeiro clique, em vez de seguir a etapa do fluxo.
+  LS.gradeCliques.ligar();
   ADM.gbGrade = LS.ui.gbGrade;
   ADM.cel = LS.ui.cel;
   // Código e nome na mesma célula (roles de 8 colunas): libera uma coluna inteira para o respiro do grid.
@@ -238,28 +265,32 @@
     linhas,
     vazio = 'Nenhum cadastro nesta aba.',
     rodape = '',
-    dica = 'Botão indisponível: clique para ver o motivo.'
-  }) =>
-    '<div class="adm-pagina"><div class="hub"><div class="hub-card">' +
+    dica = 'Botão indisponível: clique para ver o motivo.',
+    // buscaAbaixo: a busca sai da direita e fica em linha própria, entre o título e as abas (Advogados, 16/12/2026).
+    buscaAbaixo = false
+  }) => {
+    const campoBusca =
+      '<label class="g-busca"><span>🔎</span><input data-gbusca="1" value="' +
+      esc(busca) +
+      '" placeholder="' +
+      esc(buscaPh) +
+      '" aria-label="' +
+      esc(buscaPh) +
+      '"></label>';
+    const texto = [desc, dica].filter(Boolean).join(' ');
+    return '<div class="adm-pagina"><div class="hub"><div class="hub-card">' +
     '<div class="g-topo"><div><h2 class="g-titulo">' +
     esc(titulo) +
-    '</h2><div class="g-desc">' +
-    esc(desc) +
-    ' ' +
-    esc(dica) +
-    '</div></div>' +
+    '</h2>' +
+    (texto ? '<div class="g-desc">' + esc(texto) + '</div>' : '') +
+    '</div>' +
     '<div class="g-ferramentas">' +
     filtro +
-    '<label class="g-busca"><span>🔎</span><input data-gbusca="1" value="' +
-    esc(busca) +
-    '" placeholder="' +
-    esc(buscaPh) +
-    '" aria-label="' +
-    esc(buscaPh) +
-    '"></label>' +
+    (buscaAbaixo ? '' : campoBusca) +
     acaoExtra +
     (convidar ? '<button class="btn verm g-convidar" data-act="' + convidarAct + '">+ ' + esc(convidar) + '</button>' : '') +
     '</div></div>' +
+    (buscaAbaixo ? '<div class="g-busca-linha">' + campoBusca + '</div>' : '') +
     (navegacao ||
       (abas.length
         ? '<div class="abas">' +
@@ -279,6 +310,7 @@
     '</tbody></table>' +
     rodape +
     '</div></div></div></div>';
+  };
   // A busca redesenha só a grade, sem perder o foco do campo.
   ADM.ligarBusca = fn =>
     document.addEventListener('input', ev => {
@@ -323,7 +355,7 @@
         num +
         '?text=' +
         encodeURIComponent(texto) +
-        '" target="_blank" rel="noopener">💬 Conversar no WhatsApp</a><p class="ct-mini centro">Abre o WhatsApp com uma mensagem pronta, em outra janela.</p></div>'
+        '" target="_blank" rel="noopener">💬 Conversar no WhatsApp</a></div>'
     });
   };
   LS.acao('copiar', el => {
@@ -470,7 +502,21 @@
     const mascarado = LS.mascarar(mascarasFicha[id], valor);
     return mascarado && mascarado !== valor ? mascarado : '••••';
   };
-  ADM.valorFicha = (campo, d) => UI.valor(campo, ADM.identificacaoFicha(campo.id, d[campo.id]), d);
+  // Anexo vazio na ficha: "Não enviado", para a ADM ver na seção de documentos o que ainda falta (16/12/2026).
+  ADM.valorFicha = (campo, d) =>
+    campo.tipo === 'upload' && !d[campo.id]
+      ? '<span class="fc-opcional">Não enviado</span>'
+      : UI.valor(campo, ADM.identificacaoFicha(campo.id, d[campo.id]), d);
+  // Leva à seção de documentos da ficha aberta (a etapa cujo título fala em documentos; senão, a última).
+  // 17/12/2026: antes da etapa, procura a parte "DOCUMENTOS" dentro das etapas (ex.: Líderes, no Cadastro básico).
+  ADM.irParaDocumentos = () => {
+    const etapas = [...document.querySelectorAll('[id^="fc-et-"]')];
+    const parte = [...document.querySelectorAll('[id^="fc-et-"] .fc-sec')]
+      .find(s => /documento/i.test(s.querySelector('.fc-sec-t')?.textContent || ''));
+    const etapa = etapas.find(e => /documento/i.test(e.querySelector('h3, h4, b, .fc-et-tit')?.textContent || ''));
+    const alvo = parte || etapa || etapas.at(-1);
+    alvo?.scrollIntoView?.({ block: 'start' });
+  };
 
   ADM.documentosFicha = (r, campos, preparar) =>
     campos

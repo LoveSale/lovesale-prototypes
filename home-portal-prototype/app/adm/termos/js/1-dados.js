@@ -17,13 +17,21 @@ const NOME_DOCS = 'Termos Contratuais de Aceite';
 const MODULOS = ['Imóveis', 'Correspondente bancário', 'Investidores', 'Corretores', 'Líder de vendas', 'Negociações',
   'Agendamento e visitações', 'Análise de crédito', 'Advogados', 'Cadastros', 'Financeiro', 'Jurídico', 'Marketing'];
 const DEST_PRINCIPAIS = ['ADM interna', 'Corretor captador', 'Corretor de venda', 'Líder de vendas'];
-const DEST_DEMAIS = ['Cliente', 'Investidor', 'Correspondente', 'Advogado', 'Escrevente', 'Administradora', 'Comprador', 'Vendedor', 'Locatário', 'Fiador'];
+const DEST_DEMAIS = ['Cliente', 'Investidor', 'Correspondente', 'Advogado', 'Escrevente', 'Administradora', 'Comprador', 'Vendedor', 'Locatário', 'Fiador',
+  'Fotógrafo']; // Fotógrafo: termos do cadastro de Fotógrafos (16/12/2026)
 const DESTINATARIOS = [...DEST_PRINCIPAIS, ...DEST_DEMAIS];
+// Tipos que saíram do seletor "Quem recebe" do criar/editar (pedido de 15/12/2026, igual a Mensagens ADM). Continuam em
+// DESTINATARIOS para que termos salvos, versões e Histórico sigam iguais. Num termo que já tem o tipo, ele segue marcado.
+const DEST_FORA_DO_SELETOR = ['Cliente'];
 // só para ler versões antigas no Histórico (o campo "Enviar por" saiu do formulário em 07/12/2026)
 const CANAIS = { whatsapp: 'WhatsApp', email: 'E-mail', area: 'Área de trabalho dos destinatários selecionados' };
 const canaisTxt = (c) => (c || []).map((k) => CANAIS[k] || k).join(' + ');
 // termo salvo no formulário anterior (sem os campos novos)
 const cadastroAntigo = (d) => !!d && !('modulo' in d);
+// Termos dos 8 cadastros de pessoas (lib/termos-cadastros.js): catálogo-base com códigos e textos oficiais.
+function termosCadastrosBase() {
+  return Array.isArray(window.TERMOS_CADASTROS) ? window.TERMOS_CADASTROS : [];
+}
 
 function seedTermos() {
   const t = {};

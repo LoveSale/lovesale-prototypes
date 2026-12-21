@@ -5,7 +5,9 @@
 
 // listas iguais às de Mensagens ADM (tabela de módulos e tabela de tipos de usuário). Não há ligação entre os módulos.
 const MODULOS = ['Imóveis', 'Correspondente bancário', 'Investidores', 'Corretores', 'Líder de vendas', 'Negociações',
-  'Agendamento e visitações', 'Análise de crédito', 'Advogados', 'Cadastros', 'Financeiro', 'Jurídico', 'Marketing'];
+  'Agendamento e visitações', 'Análise de crédito', 'Advogados', 'Cadastros', 'Financeiro', 'Jurídico', 'Marketing',
+  'Love Repasse de Imóveis', // Love Repasse: exemplo do PDF "Contratos Digitáveis · Tela do site (v3)"
+  'Captação', 'Vendas', 'Veículos', 'Locação']; // módulos da planilha de contratos do Armando (carga de 17/12/2026, js/1b)
 // campo 6: os 10 tipos do PDF v3 + Comprador, Vendedor, Locatário e Fiador (já pedidos pelo Armando em Mensagens · a confirmar)
 const DEST_PRINCIPAIS = ['Corretor captador', 'Corretor de venda', 'Líder de vendas', 'ADM interna'];
 const DEST_DEMAIS = ['Cliente', 'Investidor', 'Correspondente', 'Advogado', 'Escrevente', 'Administradora', 'Comprador', 'Vendedor', 'Locatário', 'Fiador'];
@@ -159,3 +161,47 @@ const PESSOAS_FICTICIAS = [
   { nome: 'Rafael Teixeira', tipo: 'Corretor', cod_usuario: 'COR-0091', doc: '456.789.123-11', contato: 'ra•••@•••.com' },
   { nome: 'Beatriz Antunes', tipo: 'Investidor', cod_usuario: 'INV-0060', doc: '789.123.456-22', contato: '(11) 9••••-0952' }
 ];
+
+// ===== TELA DO SITE (PDF "Contratos Digitáveis · Tela do site" v3, 14/12/2026) =====
+// TABELAS DO DIEGO · DEMONSTRAÇÃO. O PDF manda as variáveis virem do módulo de tabelas do Diego (variáveis do módulo X ou Y).
+// Esse módulo ainda não foi entregue: as listas abaixo são FICTÍCIAS e servem só para a prévia. [nome, de onde vem]
+const CV_TABELAS = {
+  'Love Repasse de Imóveis': [['NOME DO VENDEDOR', 'cedente'], ['CPF DO VENDEDOR', 'cedente'], ['E-MAIL DO VENDEDOR', 'cedente'],
+    ['NOME DO COMPRADOR', 'cessionário'], ['CPF DO COMPRADOR', 'cessionário'], ['E-MAIL DO COMPRADOR', 'cessionário'],
+    ['ENDEREÇO DO IMÓVEL', 'cadastro do imóvel'], ['MATRÍCULA', 'cadastro do imóvel'], ['VALOR DA VENDA', 'proposta'],
+    ['SALDO DEVEDOR', 'financiamento'], ['BANCO', 'financiamento'], ['DATA DE ASSINATURA', 'automática']],
+  'Imóveis': [['nome_cliente', 'usuário · cliente'], ['cpf_cliente', 'usuário · cliente'], ['email_cliente', 'usuário · cliente'],
+    ['nome_corretor', 'usuário · corretor'], ['creci_corretor', 'usuário · corretor'], ['email_corretor', 'usuário · corretor'],
+    ['endereco_imovel', 'cadastro do imóvel'], ['valor_imovel', 'cadastro do imóvel'], ['comissao_percentual', 'negociação'],
+    ['cidade_foro', 'contrato'], ['data_assinatura', 'automática']],
+  'Investidores': [['nome_investidor', 'usuário · investidor'], ['email_investidor', 'usuário · investidor'], ['cod_usuario', 'usuário · investidor'], ['data_assinatura', 'automática']],
+  'Correspondente bancário': [['nome_correspondente', 'usuário · correspondente'], ['email_correspondente', 'usuário · correspondente'], ['data_assinatura', 'automática']]
+};
+// módulos sem tabela de demonstração usam esta lista genérica
+const CV_TABELA_GERAL = [['NOME DO CLIENTE', 'usuário · cliente'], ['CPF DO CLIENTE', 'usuário · cliente'], ['E-MAIL DO CLIENTE', 'usuário · cliente'],
+  ['NOME DO CORRETOR', 'usuário · corretor'], ['E-MAIL DO CORRETOR', 'usuário · corretor'], ['DATA DE ASSINATURA', 'automática']];
+// partes reconhecidas pelo nome da variável (ex.: [E-MAIL DO VENDEDOR], [email_cliente]) · [palavra-chave, nome da parte]
+const CV_PARTES = [['VENDEDOR', 'Vendedor (cedente)'], ['COMPRADOR', 'Comprador (cessionário)'], ['CLIENTE', 'Cliente'], ['CORRETOR', 'Corretor'],
+  ['INVESTIDOR', 'Investidor'], ['CORRESPONDENTE', 'Correspondente'], ['LOCADOR', 'Locador'], ['LOCATARIO', 'Locatário'], ['FIADOR', 'Fiador'],
+  ['PROPRIETARIO', 'Proprietário'], ['GESTOR', 'Rede Love Sale (gestor)'],
+  // partes dos modelos reais da planilha (carga de 17/12/2026)
+  ['LIDER', 'Líder'], ['PAGADOR', 'Pagador'], ['RECEBEDOR', 'Recebedor'], ['NOTIFICANTE', 'Notificante'], ['NOTIFICADO', 'Notificado'],
+  // contratos de prestação de serviço importados do Word (21/12/2026)
+  ['CONTRATADO', 'Contratado'], ['CONTRATANTE', 'Contratante']];
+// CARGA (PDF v3, pág. 8): os contratos da planilha do Armando (módulo, título, número, resumo, conteúdo e variáveis) entram
+// como RASCUNHO para a aprovação com os modelos reais: dados em js/1b-planilha-contratos.js, carga em js/11-site-v3.js.
+// Contrato de exemplo do PDF (Love Repasse · cessão de direitos). Texto FICTÍCIO, não é texto jurídico.
+function cvSeedRepasse(n) {
+  const texto = (resumo) => ['CONTRATO DE CESSÃO DE DIREITOS Nº ' + n, '',
+    'Pelo presente instrumento, de um lado [NOME DO VENDEDOR], CPF [CPF DO VENDEDOR], doravante CEDENTE, e de outro [NOME DO COMPRADOR], CPF [CPF DO COMPRADOR], doravante CESSIONÁRIO, têm entre si justo e contratado a cessão dos direitos sobre o imóvel situado em [ENDEREÇO DO IMÓVEL], matrícula [MATRÍCULA], pelo valor de [VALOR DA VENDA].',
+    '', '1. O CESSIONÁRIO assume o saldo devedor de [SALDO DEVEDOR] junto ao [BANCO]' + (resumo ? ', com a anuência do banco.' : '.'),
+    '2. TEXTO FICTÍCIO · SÓ PARA DEMONSTRAÇÃO · não é texto jurídico.', '', 'Assinado digitalmente em [DATA DE ASSINATURA].'].join(String.fromCharCode(10));
+  const dados = (resumo, por) => ({ modulo: 'Love Repasse de Imóveis', titulo: 'Cessão de direitos para repasse de financiamento', feito_por: por, destinatarios: [], anexo: null,
+    escolhidas: [], fora: '', conteudo: texto(resumo), canais: ['d4sign'], link: { sim: false, id: '' }, vars: {}, obs: '',
+    resumo: resumo ? 'Cessão dos direitos e obrigações do financiamento do imóvel do vendedor para o comprador, com pagamento do ágio e anuência do banco.'
+      : 'Cessão dos direitos do financiamento do imóvel do vendedor para o comprador.',
+    varsExtras: ['E-MAIL DO VENDEDOR', 'E-MAIL DO COMPRADOR'] });
+  return { cod: n, data_cadastro: '13/12/2026', status: 'ATIVO', origem: 'CADASTRADO', eventos: [], versoes: [
+    { versao: 1, em: '13/12/2026 09:40', por: 'Jurídico', motivo: 'Criação', dados: dados(false, 'Jurídico') },
+    { versao: 2, em: '14/12/2026 18:02', por: 'Armando', motivo: 'Edição', dados: dados(true, 'Armando') }] };
+}

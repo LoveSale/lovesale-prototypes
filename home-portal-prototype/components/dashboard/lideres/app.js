@@ -1,6 +1,6 @@
 /* Líderes de Vendas · visão do líder. Telas montadas só com LS.ui e LS.campos; as regras ficam em lib/api/lideres.js
    (e, para o aceite/devolução do corretor, em lib/api/corretores.js).
-   Fluxo: cadastro aberto pelo site (ou, opcional, convite pessoal da ADM · ?convite=<token>) › conta › 9 etapas em ordem (salvas na hora · RN-07) › resumo com o termo de aceite ›
+   Fluxo: cadastro aberto pelo site (ou, opcional, convite pessoal da ADM · ?convite=<token>) › conta › 10 etapas em ordem (salvas na hora · RN-07) › resumo com o termo de aceite ›
    PARABÉNS e EM ANÁLISE (Cód. 3) › VERIFICADO (Cód. 6) ou AJUSTE PEDIDO (Cód. 7) › Área do Líder.
    Promoção de Corretor ATIVO: entra com o mesmo e-mail e senha de corretor; Básico e Bancários vêm do corretor e ele completa
    só as etapas exclusivas de líder.
@@ -50,10 +50,7 @@
   })();
   const sinc = d => {
     d.email = sessao().email || d.email;
-    if (d.favorecido_terceiro !== 'Sim') {
-      d.favorecido = d.nome_completo || '';
-      d.doc_favorecido = d.cpf || '';
-    }
+    // Favorecido e documento abrem com o nome e o CPF do cadastro (valorPadrao do kit) e podem ser trocados.
   };
   const dadosAbertos = () => (RV && LS.rota() === 'reavaliacao' ? RV : R.d);
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat([D.aceite]));
@@ -88,7 +85,9 @@
   const editavel = r => !r || ['ajuste', 'promocao'].includes(r.status);
   // Promoção: Básico e Bancários vêm do cadastro do corretor (não são preenchidos de novo).
   const emPromocao = () => !!meu()?.corretor_origem_id;
-  const corrigindoBasico = i => i === 0 && API.camposCorrecaoPromovido(meu()).length > 0;
+  // CRECI e documentos ficam na etapa Dados (cadastro básico unificado, 18/12/2026).
+  const I_DADOS = D.etapas.findIndex(e => e.slug === 'dados');
+  const corrigindoBasico = i => i === I_DADOS && API.camposCorrecaoPromovido(meu()).length > 0;
   const reaproveitada = i => emPromocao() && D.REAPROVEITADAS.includes(D.etapas[i].slug) && !corrigindoBasico(i);
   const camposValidacao = i => corrigindoBasico(i) ? API.camposCorrecaoPromovido(meu()) : undefined;
   // Mensagens do líder: as do módulo Líderes + as do módulo Corretores sobre a equipe dele (Cód. 6, 8 e 11 de Corretores).
@@ -128,7 +127,9 @@
   const pagina = (titulo, miolo, rota = '') => '<div class="principal cheia">' + topo(titulo, rota) + miolo + '</div>';
   const main = h => '<main class="conteudo"><div class="col-main conteudo-centro">' + h + '</div></main>';
   const usadoPorOutro = (c, v) => API.usado(c, v, meu()?.id);
-  const completa = i => reaproveitada(i) || V.completa(i, R.d, usadoPorOutro, camposValidacao(i));
+  // Etapa opcional (Bancários) só ganha o ✓ depois de salva ou quando o cadastro já foi enviado.
+  const salvaNoRascunho = i => !V.soOpcional(i) || (R.feitas || []).includes(i) || !!meu();
+  const completa = i => reaproveitada(i) || (V.completa(i, R.d, usadoPorOutro, camposValidacao(i)) && salvaNoRascunho(i));
   // próxima etapa a preencher depois de i (pula as reaproveitadas na promoção)
   const proxima = i => {
     let k = i + 1;
@@ -166,10 +167,10 @@
     const creci = API.camposCorrecaoPromovido(r).some(f => !ids.includes(f.id));
     const etapas = D.etapas
       .map((e, i) => ({ i, titulo: e.titulo, ok: reaproveitada(i) || V.completa(i, d, usadoPorOutro, camposValidacao(i)) }))
-      .filter(e => !reaproveitada(e.i) && (!ids.length || !e.ok || (e.i === 0 && creci)));
+      .filter(e => !reaproveitada(e.i) && (!ids.length || !e.ok || (e.i === I_DADOS && creci)));
     return {
       codigo: r.id, status: D.ST.ajuste.txt, motivo: r.motivo, d: R.d, original, total: N, salvas: R.salvas, etapas,
-      docs: erros.map(doc => ({ campo: V.campos(0).find(f => f.id === doc.chave), motivo: API.parecerDoc(r, doc).motivo })),
+      docs: erros.map(doc => ({ campo: V.campos(I_DADOS).find(f => f.id === doc.chave), motivo: API.parecerDoc(r, doc).motivo })),
       extra: Object.keys(V.aceite(r.d)).length ? termoSecao() : '',
       extraPendencia: Object.keys(V.aceite(R.d)).length ? 'Aceite o termo.' : ''
     };
@@ -451,11 +452,11 @@
             tag: convidado ? 'CONVITE · LÍDER DE VENDAS' : 'LÍDERES DE VENDAS',
             titulo: convidado ? 'Convite para líder de vendas' : 'Cadastre-se como líder de vendas',
             texto: convidado
-              ? 'Você foi convidado para ser líder de vendas da Rede Love Sale. O cadastro tem 9 etapas e leva cerca de 15 minutos.<br>' +
+              ? 'Você foi convidado para ser líder de vendas da Rede Love Sale. O cadastro tem 10 etapas e leva cerca de 15 minutos.<br>' +
                 '<small>Código da mensagem: Cód. 1</small>' +
                 '<div class="conv-box"><b>Convite pessoal de ' + esc(LS.primeiroNome(conv.convite.nome)) +
                 '</b><span>Vale uma única vez, só para o e-mail convidado.</span></div>'
-              : 'Faça o cadastro de líder de vendas da Rede Love Sale. São 9 etapas e leva cerca de 15 minutos.<br>' +
+              : 'Faça o cadastro de líder de vendas da Rede Love Sale. São 10 etapas e leva cerca de 15 minutos.<br>' +
                 '<small>Você pode entrar com o seu e-mail e senha a qualquer momento.</small>',
             entrar: 'Se você já tem cadastro,'
           })
@@ -463,6 +464,8 @@
       ];
     }
     const r = meu();
+    if (r && rota === 'ver-cadastro')
+      return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d, false) })), 'area')];
     if (r && r.status !== 'promocao' && rota === 'mensagens') {
       const itens = mensagens(r);
       if (itens.some(m => !m.lida)) marcarLidas(r);
@@ -577,7 +580,7 @@
               (r ? statusbox(r) : '') +
               avisoPromocao(r) +
               '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
-              '<p>Confira as 9 etapas e aceite o termo antes de concluir.</p></div></div>' +
+              '<p>Confira as 10 etapas e aceite o termo antes de concluir.</p></div></div>' +
               resumo(R.d, true) +
               termoSecao() +
               '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="lid-concluir">' +
@@ -612,7 +615,7 @@
               total: N,
               titulo,
               sub: ajusteBasico ? 'Salve a correção para voltar e reenviar o cadastro.' :
-                'Etapa ' + (R.etapa + 1) + ' de 9 · ' +
+                'Etapa ' + (R.etapa + 1) + ' de ' + N + ' · ' +
                 (N - 1 - R.etapa ? 'faltam ' + (N - 1 - R.etapa) + ' cadastros' : 'último cadastro') +
                 '. Tudo é salvo na hora.',
               nErros: Object.keys(R.erros).length,
@@ -720,6 +723,7 @@
       return;
     }
     R.ultimoAvanco = Date.now();
+    R.feitas = [...new Set([...(R.feitas || []), R.etapa])];
     if (emAjuste(meu())) {
       UI.marcarCorrecao(R, R.etapa);
       salvar();
@@ -730,24 +734,14 @@
       R.volta = false;
       salvar();
       LS.ir('resumo');
+    } else if (R.etapa === 0 && !meu()) {
+      // Fim do Cadastro Básico: mensagem padrão + coração do fundador (uma vez), depois a etapa seguinte.
+      LS.cadastroBasico.boasVindas({ R, salvar, papel: 'líder de vendas', depois: () => irEtapa(proxima(0)) });
     } else irEtapa(proxima(R.etapa));
   });
-  LS.acao('lid-termo', () =>
-    LS.modal({
-      titulo: D.TERMO.titulo,
-      largo: true,
-      corpo:
-        '<p class="mp">Eu, <b>' +
-        esc(R.d.nome_completo || '[nome do líder]') +
-        '</b>, inscrito(a) no CPF <b>' +
-        esc(R.d.cpf || '[CPF]') +
-        '</b>, declaro que li e concordo com este termo:</p><ul>' +
-        D.TERMO.itens.map(t => '<li>' + esc(t) + '</li>').join('') +
-        '</ul><p class="aviso">Versão ' +
-        esc(D.TERMO.versao) +
-        '. O aceite fica registrado com data e hora ao concluir o cadastro.</p>'
-    })
-  );
+  LS.acao('lid-termo', () => {
+    if (!LS.termos.abrir('lideres', 'dados')) LS.modal({ titulo: D.TERMO.titulo, largo: true, corpo: D.TERMO.itens.map(t => '<p>' + esc(t) + '</p>').join('') });
+  });
   LS.acao('lid-concluir', () => {
     sinc(R.d);
     const falta = D.etapas.findIndex((_, i) => !completa(i));
@@ -984,7 +978,6 @@
     n = 0;
     do ex.creci_fisico = LS.mascara('creci', String(187420 + n++ * 13));
     while (API.usado('creci', LS.dig(ex.creci_fisico) + '/SP', meu()?.id));
-    ex.email_confirmacao = sessao().email;
     const lista = LS.rota() === 'resumo' ? [D.aceite] : LS.rota() === 'reavaliacao' ? [4, 6, 7].flatMap(i => V.campos(i)) : V.campos(R.etapa);
     for (const f of lista) {
       const vazio = LS.vazio(alvo.d[f.id]) || (typeof alvo.d[f.id] === 'object' && !Array.isArray(alvo.d[f.id]) && !Object.keys(alvo.d[f.id]).length);

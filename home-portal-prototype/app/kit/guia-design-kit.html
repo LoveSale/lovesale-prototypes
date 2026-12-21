@@ -1,0 +1,430 @@
+<!doctype html>
+<!-- Guia 02 do Design Kit · versão navegável do PDF Design Kit e elementos padrão. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Design Kit e elementos padrão · Love Sale</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="../../public/assets/icone-aba.png">
+    <link rel="apple-touch-icon" href="../../public/assets/icone-aba.png">
+    <link rel="stylesheet" href="../../styles/kit/kit.css">
+    <link rel="stylesheet" href="../../styles/guia-programadores.css">
+  </head>
+  <body>
+    <div id="topo"></div>
+
+    <main class="conteudo guia-programadores">
+      <section class="card guia-hero" aria-labelledby="titulo-guia">
+        <p class="kicker">Guia 02 · Design Kit</p>
+        <p class="guia-caminho">styles/kit/ · lib/kit/ · app/kit/index.html</p>
+        <h2 class="guia-titulo" id="titulo-guia">Design Kit e <span class="guia-vermelho">elementos padrão</span></h2>
+        <p class="guia-sub">
+          Como usar as peças aprovadas do portal sem criar CSS novo e sem espalhar cores
+          hex soltas pelo módulo.
+        </p>
+
+        <div class="guia-caixa guia-caixa-vermelha">
+          <h3>Regra de ouro: primeiro procure no kit</h3>
+          <p>
+            <strong>Antes de criar qualquer tela</strong>, abra o Design Kit em <code>app/kit/index.html</code>. Se a peça existe,
+            use a função <code>LS.*</code> ou a classe pronta. Se falta algo, a mudança entra no kit (<code>styles/kit/</code> e
+            <code>lib/kit/</code>) com o Diego, em PR próprio — nunca só no seu módulo.
+          </p>
+          <p>
+            <strong>Não renomeie classes do kit e não escreva hex solto</strong> (como <code>&#35;1A3A8F</code>) no CSS/HTML: use
+            <code>var(--ls-azul)</code> e os demais tokens de <code>styles/kit/tokens.css</code>.
+          </p>
+        </div>
+
+        <div class="guia-grid-3">
+          <div class="guia-mini">
+            <h3>Catálogo visual</h3>
+            <p>
+              <code>app/kit/index.html</code> mostra cada peça, o exemplo renderizado e a linha de código pronta para copiar.
+            </p>
+          </div>
+          <div class="guia-mini">
+            <h3>Tokens e CSS</h3>
+            <p>
+              <code>styles/kit/tokens.css</code> + <code>styles/kit/componentes/*.css</code> (carregados por <code>kit.css</code>).
+            </p>
+          </div>
+          <div class="guia-mini">
+            <h3>JavaScript</h3>
+            <p>
+              <code>lib/kit/ls-base.js</code>, <code>ls-campos.js</code>, <code>ls-cadastro.js</code> e <code>ls-api.js</code>.
+            </p>
+          </div>
+        </div>
+
+        <figure class="guia-figura">
+          <img src="../../public/assets/guias/guia-02-design-kit-execucao.png"
+            alt="Página do Design Kit com a seção Acessos do portal e os cartões de recursos" width="1440" height="900">
+          <figcaption>
+            <strong>Design Kit em execução:</strong> <code>/app/kit/index.html</code>, com os acessos do portal, o guia do
+            programador e o catálogo completo de peças por seção.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="card guia-bloco" id="tokens" aria-labelledby="titulo-tokens">
+        <h2 id="titulo-tokens"><span class="guia-num">1.</span> Tokens: a fonte única do visual</h2>
+        <p class="guia-intro">
+          Cores, fonte, escala tipográfica, raios, sombras e a faixa azul→vermelha ficam em <code>styles/kit/tokens.css</code>. O
+          arquivo só cresce: nunca renomeie nem apague um token existente.
+        </p>
+
+        <figure class="guia-figura">
+          <img src="../../public/assets/guias/guia-02-kit-cores.png"
+            alt="Seção Cores do Design Kit com as amostras e os nomes dos tokens" width="1192" height="502">
+          <figcaption>
+            <strong>Seção “Cores” do kit:</strong> cada amostra mostra o token real que você deve usar no CSS. O vermelho de alerta
+            é um só (<code>--ls-vermelho-alerta</code>).
+          </figcaption>
+        </figure>
+
+        <div class="guia-grid-2">
+          <div>
+            <h3>Use assim no seu CSS</h3>
+            <pre class="guia-codigo"><code>/* certo: tudo vem dos tokens */
+.cartao {
+  background: var(--ls-branco);
+  color: var(--ls-texto);
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio-m);
+  font-family: var(--ls-fonte);
+  font-size: var(--ls-fonte-corpo);
+  box-shadow: var(--ls-sombra-p);
+}
+/* errado: hex, raio e fonte soltos */
+.cartao {
+  background: &#35;FFF;
+  color: &#35;111827;
+  border-radius: 13px;
+}</code></pre>
+          </div>
+
+          <div>
+            <h3>Tokens que você mais vai usar</h3>
+            <div class="esc-wrap">
+              <table class="guia-tabela">
+                <tbody>
+                  <tr>
+                    <td>Marca</td>
+                    <td>
+                      <code>--ls-azul</code>, <code>--ls-vermelho</code>, <code>--ls-amarelo</code>,
+                      <code>--ls-vermelho-alerta</code>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Texto e fundo</td>
+                    <td>
+                      <code>--ls-texto</code>, <code>--ls-texto-suave</code>, <code>--ls-fundo</code>, <code>--ls-borda</code>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Tipografia</td>
+                    <td>
+                      <code>--ls-fonte</code>, <code>--ls-fonte-corpo</code> (14px), <code>--ls-fonte-titulo</code> (21px),
+                      <code>--ls-fonte-pagina</code> (28px)
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Raios</td>
+                    <td>
+                      <code>--ls-raio</code> (10px), <code>--ls-raio-m</code> (14px, card), <code>--ls-raio-g</code> (16px,
+                      modal), <code>--ls-raio-gg</code> (18px, quadro), <code>--ls-raio-pilula</code>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Sombras</td>
+                    <td>
+                      <code>--ls-sombra-p</code>, <code>--ls-sombra</code>, <code>--ls-sombra-alto</code>,
+                      <code>--ls-sombra-modal</code>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Faixa e topo</td>
+                    <td>
+                      <code>--ls-faixa</code>, <code>--ls-faixa-altura</code>, <code>--ls-topo-altura</code>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="guia-caixa guia-caixa-amarela">
+              <p>
+                <strong>Exceção:</strong> os tokens <code>--ls-ilustra-*</code> são só para desenhos/documentos fictícios em SVG e
+                canvas (via <code>LS.cor()</code> / <code>LS.resolverCores()</code>). Não use em telas.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card guia-bloco" id="pecas-prontas" aria-labelledby="titulo-pecas">
+        <h2 id="titulo-pecas"><span class="guia-num">2.</span> Peças prontas: CSS e JS do kit</h2>
+        <p class="guia-intro">
+          Cada bloco do catálogo mostra a peça renderizada e, embaixo, a caixa cinza com a linha de código. Clique na caixa para
+          copiar e troque só os textos.
+        </p>
+
+        <figure class="guia-figura">
+          <img src="../../public/assets/guias/guia-02-kit-botoes.png"
+            alt="Bloco Botões do Design Kit com as variantes de botão e a linha de código" width="1192" height="233">
+          <figcaption>
+            <strong>Botões:</strong> vermelho = ação principal do usuário; azul = ação da ADM/confirmação; verde = aprovar/concluir;
+            contorno = voltar/cancelar; amarelo = editar; vermelho-contorno = recusar de forma suave.
+          </figcaption>
+        </figure>
+
+        <figure class="guia-figura">
+          <img src="../../public/assets/guias/guia-02-kit-selos.png"
+            alt="Bloco Selos de status do Design Kit com os selos coloridos e a linha de código" width="1192" height="188">
+          <figcaption>
+            <strong>Selos de status:</strong> a cor comunica o significado — amarelo aguardando, azul em andamento, verde ok,
+            vermelho problema, cinza inativo.
+          </figcaption>
+        </figure>
+
+        <figure class="guia-figura">
+          <img src="../../public/assets/guias/guia-02-kit-progresso.png"
+            alt="Bloco Progresso do cadastro do Design Kit com a barra de etapas e a linha de código" width="1192" height="340">
+          <figcaption>
+            <strong>Progresso do cadastro:</strong> a barra e a legenda saem de <code>LS.ui.progresso</code>; o total exibido é
+            sempre o número de etapas.
+          </figcaption>
+        </figure>
+
+        <div class="guia-grid-2">
+          <div>
+            <h3>Chamadas curtas de exemplo</h3>
+            <pre class="guia-codigo"><code>&lt;button class="btn verm"&gt;Enviar&lt;/button&gt;
+&lt;button class="btn azul"&gt;Confirmar&lt;/button&gt;
+&lt;button class="btn contorno"&gt;Voltar&lt;/button&gt;
+
+LS.ui.selo('AGUARDANDO APROVAÇÃO', 'amarelo')
+LS.ui.progresso({ etapas: [{ nome: 'Básico', estado: 'ok' }, ...], atual: 1, pct: 37 })
+LS.campos.secao({ titulo: 'PARTE 1 · SEUS DADOS', sub: 'Preencha como está no seu documento.', campos }, d, erros)</code></pre>
+          </div>
+
+          <div>
+            <h3>Onde está cada família</h3>
+            <div class="esc-wrap">
+              <table class="guia-tabela">
+                <tbody>
+                  <tr>
+                    <td><code>botoes.css</code> · <code>selos.css</code></td>
+                    <td>botões <code>.btn</code>, selos <code>.s-*</code>, contadores e etiquetas</td>
+                  </tr>
+                  <tr>
+                    <td><code>formulario.css</code></td>
+                    <td>seções, campos, inputs, chips, caixas, anexos</td>
+                  </tr>
+                  <tr>
+                    <td><code>progresso.css</code> · <code>resumo.css</code></td>
+                    <td>barra de etapas e blocos de resumo/Meus dados</td>
+                  </tr>
+                  <tr>
+                    <td><code>grade.css</code> · <code>modal.css</code></td>
+                    <td>grade <code>.gadv</code>, botões <code>.gb</code>, pop-up único <code>LS.modal</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>cabecalho.css</code> · <code>cartoes.css</code></td>
+                    <td>topo padrão, faixa, cartões, avisos e status</td>
+                  </tr>
+                  <tr>
+                    <td><code>mensagens.css</code> · <code>documentos.css</code></td>
+                    <td>mensagens, prévia de documentos, contratos e anexos</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card guia-bloco" id="na-pratica" aria-labelledby="titulo-pratica">
+        <h2 id="titulo-pratica"><span class="guia-num">3.</span> Usando o kit na prática</h2>
+        <p class="guia-intro">
+          Carregue o CSS e os scripts do kit na ordem e entregue HTML montado com as peças. O JavaScript do kit já registra clique
+          (<code>data-act</code>), máscaras, validação e redesenho.
+        </p>
+
+        <figure class="guia-figura">
+          <img src="../../public/assets/guias/guia-02-kit-formulario-etapa.png"
+            alt="Formulário da etapa de exemplo com o cartão de cadastro básico e os campos do kit" width="1440" height="900">
+          <figcaption>
+            <strong>Formulário da etapa:</strong> título “n · Nome”, descrição curta no imperativo, partes numeradas, campos com
+            exemplo de preenchimento e erro padrão (contorno vermelho + mensagem abaixo).
+          </figcaption>
+        </figure>
+
+        <div class="guia-figuras-2">
+          <figure class="guia-figura">
+            <img src="../../public/assets/guias/guia-02-modulo-correspondentes.png"
+              alt="Tela de convite aberto do módulo Correspondentes usando peças do Design Kit" width="1440" height="900">
+            <figcaption>
+              <strong>Módulo real (Correspondentes):</strong> convite aberto usando topo, cartão, selo e botão do kit.
+            </figcaption>
+          </figure>
+          <figure class="guia-figura">
+            <img src="../../public/assets/guias/guia-02-modulo-criar-conta.png"
+              alt="Tela de criar conta do módulo Correspondentes com os campos e o botão vermelho do kit" width="1440" height="900">
+            <figcaption>
+              <strong>Mesma tela, criar conta:</strong> tipografia, campos, foco e botão vermelho principal são exatamente os do kit.
+            </figcaption>
+          </figure>
+        </div>
+
+        <pre class="guia-codigo"><code>// carregue o kit uma vez (CSS único + scripts na ordem; ajuste ../ ao seu arquivo)
+&lt;link rel="stylesheet" href="../../../styles/kit/kit.css"&gt;
+&lt;script src="../../../lib/kit/ls-base.js"&gt;&lt;/script&gt;
+&lt;script src="../../../lib/kit/ls-campos.js"&gt;&lt;/script&gt;
+&lt;script src="../../../lib/kit/ls-cadastro.js"&gt;&lt;/script&gt;</code></pre>
+
+        <p class="guia-nota">
+          <strong>Não faça:</strong> copiar CSS do kit para dentro do módulo, renomear classes, usar <code>&lt;dialog&gt;</code> em
+          vez de <code>LS.modal</code>, ou alterar a mensagem/visual de uma peça só no seu módulo. A mesma finalidade tem o mesmo
+          HTML, texto e comportamento em todo o sistema.
+        </p>
+      </section>
+
+      <section class="card guia-bloco" id="media-kit" aria-labelledby="titulo-media">
+        <h2 id="titulo-media"><span class="guia-num">4.</span> Media Kit e checklist de uso</h2>
+        <p class="guia-intro">
+          Logos, imagens, ícones e animações da marca ficam em <code>public/assets/</code>. Use pelo caminho relativo correto ou por
+          <code>LS.asset('arquivo.png')</code>; nunca embuta mídia em base64 no HTML.
+        </p>
+
+        <figure class="guia-figura">
+          <img src="../../public/assets/guias/guia-02-kit-media-kit.png"
+            alt="Seção Media Kit do Design Kit com os cartões de prévia dos arquivos da marca" width="1440" height="900">
+          <figcaption>
+            <strong>Media Kit em execução:</strong> cada cartão mostra prévia, uso indicado, fundo recomendado e o caminho em
+            <code>public/assets/</code>.
+          </figcaption>
+        </figure>
+
+        <div class="guia-grid-2">
+          <div>
+            <h3>Arquivos e atalhos úteis</h3>
+            <div class="esc-wrap">
+              <table class="guia-tabela">
+                <tbody>
+                  <tr>
+                    <td><code>logo-h.png</code></td>
+                    <td>cabeçalho do kit e das telas de cadastro (<code>LS.ui.topo</code>)</td>
+                  </tr>
+                  <tr>
+                    <td><code>logo-q.png</code> · <code>love-sale-logo.png</code></td>
+                    <td>moldura da ADM e espaços quadrados; Home/Sobre Nós/Login</td>
+                  </tr>
+                  <tr>
+                    <td><code>love-sale-logo-horizontal.png</code></td>
+                    <td>Home e páginas institucionais</td>
+                  </tr>
+                  <tr>
+                    <td><code>coracao-3d-clean-fofo.gif</code></td>
+                    <td>guia scroll e mensagem do fundador</td>
+                  </tr>
+                  <tr>
+                    <td><code>documentos-exemplo/*.png</code></td>
+                    <td>prévias fictícias de RG/CPF, CRECI, comprovantes (sempre “SEM VALIDADE · EXEMPLO”)</td>
+                  </tr>
+                  <tr>
+                    <td><code>redes/*.svg</code></td>
+                    <td>ícones oficiais das redes sociais (não redesenhe)</td>
+                  </tr>
+                  <tr>
+                    <td><code>LS.asset('logo-h.png')</code></td>
+                    <td>resolve o caminho a partir da raiz do protótipo</td>
+                  </tr>
+                  <tr>
+                    <td><code>LS.icones.*</code></td>
+                    <td>ícones SVG do kit (coração, pessoa, sino, documento, câmera, banco, etc.)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div class="guia-coluna">
+              <h3>Checklist antes do PR</h3>
+              <ul class="checks um guia-checklist" role="list">
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Procurei a peça em <code>app/kit/index.html</code> antes de criar CSS?</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Usei <code>var(--ls-*)</code> em vez de hex, px de fonte ou raio solto?</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Carreguei <code>styles/kit/kit.css</code> e os scripts na ordem?</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Botão principal, selo, pop-up e mensagem seguem o significado do kit?</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Usei <code>LS.asset()</code> e arquivos de <code>public/assets/</code> em vez de base64?</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Não renomeei classes nem criei token novo sem o Diego?</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Se faltou uma peça, pedi a mudança no kit em PR próprio?</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="ck">
+                    <input type="checkbox">
+                    <span>Atualizei as capturas de tela do PR?</span>
+                  </label>
+                </li>
+              </ul>
+            </div>
+
+            <p class="guia-dica">
+              <strong>Dica:</strong> no catálogo, a seção <strong>“Guia do programador”</strong> mostra os 6 passos de carregamento
+              e uso; as páginas <code>?secao=grade</code> e <code>?secao=adm</code> aprofundam o GRID e o menu da ADM.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="../../lib/modulos.js"></script>
+    <script src="../../lib/kit/ls-base.js"></script>
+    <script src="../../lib/kit/ls-campos.js"></script>
+    <script src="../../lib/kit/ls-cadastro.js"></script>
+    <script>
+      document.getElementById('topo').innerHTML = LS.ui.topo({
+        titulo: 'Design Kit e elementos padrão',
+        trilha: 'Guias para programadores · Guia 02 · Design Kit',
+        voltar: 'index.html',
+        tutorial: false
+      });
+    </script>
+  </body>
+</html>

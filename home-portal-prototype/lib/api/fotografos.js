@@ -23,27 +23,33 @@ window.ApiFotografos = (() => {
         drone: tem('Drone') ? 'R$ 350,00' : '',
         combo: servicos.length === 3 ? 'R$ 1.000,00' : ''
       },
-      {
-        tipo: 'dorm',
-        fotos: tem('Fotografia') ? 'R$ 150,00' : '',
-        video: tem('Vídeo') ? 'R$ 300,00' : '',
-        drone: tem('Drone') ? 'R$ 250,00' : '',
-        combo: servicos.length === 3 ? 'R$ 600,00' : ''
-      }
+      // Imóveis com 1, 2 e 3 dormitórios (preço do imóvel inteiro); a linha (X) dormitórios fica opcional.
+      ...[1, 2, 3].map(q => ({
+        tipo: 'd' + q,
+        fotos: tem('Fotografia') ? LS.mascara('moeda', String((250 + q * 100) * 100)) : '',
+        video: tem('Vídeo') ? LS.mascara('moeda', String((500 + q * 150) * 100)) : '',
+        drone: tem('Drone') ? LS.mascara('moeda', String((350 + q * 100) * 100)) : '',
+        combo: servicos.length === 3 ? LS.mascara('moeda', String((1000 + q * 250) * 100)) : ''
+      })),
+      { tipo: 'dx', quartos: '', fotos: '', video: '', drone: '', combo: '' }
     ];
     const email = LS.primeiroNome(nome).toLowerCase() + '.foto@example.invalid';
     return {
       nome_completo: nome,
       data_nascimento: 10 + n + '/0' + (1 + (n % 9)) + '/19' + (80 + n),
+      estado_civil: ['Solteiro(a)', 'Casado(a)', 'União estável'][n % 3],
+      nacionalidade: 'Brasileira',
       tipo_pessoa: 'Pessoa física (CPF)',
+      cpf_pessoa_fisica: cpf,
       cpf_cnpj: cpf,
       whatsapp: '(' + (n > 5 && n % 2 ? 11 : 13) + ') 9' + (5100 + n * 211) + '-' + (2200 + n * 177),
       email,
       foto_perfil: 'foto_perfil.jpg',
-      origem_cadastro: n % 2 ? 'Google' : 'Indicação de corretor',
+      origem_cadastro: n % 2 ? 'Google' : LS.cadastroBasico.INDICADO_CORRETOR,
       corretor_indicacao: n % 2 ? '' : D().CORRETORES[n],
       horario_contato: 'Manhã',
-      aceites: op('aceites'),
+      aceite_lgpd: true,
+      aceite_whatsapp: true,
       cep: '11060-' + String(n).padStart(3, '0'),
       logradouro: ['Av. Ana Costa', 'Rua Frei Gaspar', 'Av. Presidente Wilson', 'Rua Goiás', 'Rua Azevedo Sodré'][n % 5],
       numero: String(100 + n * 13),

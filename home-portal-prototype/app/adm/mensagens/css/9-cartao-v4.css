@@ -2,7 +2,7 @@
    Vale só para o cartão visualizado; o layout administrativo das telas continua o mesmo.
    Fundo cinza-claro; cartão branco com faixa vermelha em cima; título em negrito azul-escuro; separador vermelho curto;
    corpo em preto e negrito (parágrafos e linhas em branco preservados); botões azuis com texto branco;
-   “Att: Equipe Love Sale”; logo centralizado com “— REDE DE NEGÓCIOS IMOBILIÁRIOS —”; rodapé com o módulo
+   logo centralizado com “— REDE DE NEGÓCIOS IMOBILIÁRIOS —” (sem assinatura desde 21/12/2026); rodapé com o módulo
    à esquerda e o código à direita. De / Para ficam fora do cartão, logo abaixo (só em Mensagens).
    Tamanhos em “em”: cada tela muda só o font-size de .v4-card para aumentar ou reduzir o cartão inteiro. */
 .v4-moldura{background:#E7EBEC;border-radius:8px;padding:20px 16px 16px;display:flex;justify-content:center}
@@ -29,12 +29,11 @@
 .v4-caixa input{flex:none;width:1.4em;height:1.4em;margin:.1em 0 0;accent-color:var(--azul);cursor:pointer}
 .v4-nota{margin:0;text-align:center;font-size:.7em;font-weight:700;color:#000}
 .v4-anexo{margin:0;font-size:.8em;font-weight:700;color:#000}
-.v4-att{margin:1em 0 .8em;font-size:.86em;font-weight:700;color:#000}
-.v4-logo{display:flex;flex-direction:column;align-items:center;gap:.15em}
+.v4-logo{display:flex;flex-direction:column;align-items:center;gap:.15em;margin-top:1.4em} /* conteúdo → logo → rodapé, margens regulares */
 .v4-logo img{width:11.5em;max-width:70%;height:auto}
 .v4-logo span{font-size:.62em;font-weight:700;letter-spacing:.14em;color:var(--azul);text-transform:uppercase;text-align:center}
 .v4-logo span::before,.v4-logo span::after{content:"—";color:#F2B705;margin:0 .45em}
-.v4-pe{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.3em 1em;border-top:1px solid #E3E7EF;margin-top:.9em;padding-top:.7em;font-size:.64em;font-weight:800;color:var(--azul);text-transform:uppercase;letter-spacing:.02em}
+.v4-pe{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.3em 1em;border-top:1px solid #E3E7EF;margin-top:1.1em;padding-top:.7em;font-size:.64em;font-weight:800;color:var(--azul);text-transform:uppercase;letter-spacing:.02em}
 .v4-pe span:last-child{margin-left:auto}
 /* De / Para: fora do cartão, logo abaixo (padrão v4) */
 .v4-depara{background:#fff;border-radius:6px;padding:.45em .9em;font-size:12px;font-weight:700;color:#000;line-height:1.6;max-width:100%;box-sizing:border-box;overflow-wrap:break-word}

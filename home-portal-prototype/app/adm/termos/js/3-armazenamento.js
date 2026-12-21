@@ -1,10 +1,107 @@
 // ===== ARMAZENAMENTO DA PRÉVIA DE TERMOS: só no navegador (localStorage), com chaves próprias de Termos =====
 // No sistema real: tabelas de termos e de versões no banco, com validação no back-end.
 const CHAVE_DB = 'lovesale_previa_termos_dados_v1';
+const CHAVE_FILA_CADASTROS = 'lovesale_termos_entrada_v1';
 let DB = carregarDB();
 function carregarDB() {
-  try { const d = JSON.parse(localStorage.getItem(CHAVE_DB)); if (d && d.termos) return d; } catch (e) {}
-  return { termos: seedTermos() };
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(CHAVE_DB)); } catch (e) {}
+  if (!(d && d.termos)) d = { termos: seedTermos() };
+  // O catálogo-base vem antes da fila: códigos e textos oficiais não mudam conforme a ordem de abertura das telas.
+  d = garantirTermosBase(d);
+  return juntarTermosDosCadastros(d);
+}
+function normalizarTermo(valor) {
+  return String(valor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+function assinaturaTermo(titulo, destinatarios) {
+  const destinos = (Array.isArray(destinatarios) ? destinatarios : []).map(normalizarTermo).filter(Boolean).sort().join('|');
+  return normalizarTermo(titulo) + '::' + destinos;
+}
+function termoEquivalenteSemOrigem(termo, item) {
+  const dados = termo?.versoes?.[termo.versoes.length - 1]?.dados || {};
+  const atual = assinaturaTermo(dados.titulo, dados.destinatarios);
+  const alvo = assinaturaTermo(item.titulo, item.destinatarios);
+  if (atual === alvo) return true;
+  // Aceita também o título sem o prefixo do módulo (ex.: "Política de Privacidade (LGPD)" + Advogado).
+  const curto = assinaturaTermo(String(item.titulo || '').split(' · ').pop(), item.destinatarios);
+  return curto !== alvo && atual === curto;
+}
+// Catálogo-base dos 8 cadastros (lib/termos-cadastros.js): garante todos os termos no Controle de Termos sem
+// sobrescrever registros já existentes (o que já está cadastrado aqui é o texto oficial). Código em conflito é renumerado.
+// Termo manual já salvo sem origem, com mesmo título e destinatário normalizados, é adotado pela origem oficial.
+function garantirTermosBase(d) {
+  const base = typeof termosCadastrosBase === 'function' ? termosCadastrosBase() : [];
+  if (!Array.isArray(base) || !base.length) return d;
+  const origens = new Set(Object.values(d.termos).map((t) => t && t.origem).filter(Boolean));
+  const codigos = new Set(Object.keys(d.termos));
+  let maior = Math.max(0, ...Object.keys(d.termos).map(Number).filter((n) => Number.isFinite(n)));
+  const em = agoraTxt();
+  let mudou = false;
+  const semOrigem = Object.values(d.termos).filter((t) => t && !t.origem);
+  for (const item of base) {
+    if (!item || !item.origem || origens.has(item.origem)) continue;
+    const achou = semOrigem.findIndex((t) => termoEquivalenteSemOrigem(t, item));
+    if (achou >= 0) {
+      const existente = semOrigem.splice(achou, 1)[0];
+      existente.origem = item.origem;
+      origens.add(item.origem);
+      mudou = true;
+      continue;
+    }
+    let cod = String(item.codigo || '').trim();
+    if (!/^\d+$/.test(cod)) cod = String(maior + 1).padStart(4, '0');
+    cod = cod.padStart(4, '0');
+    if (codigos.has(cod)) cod = String(maior + 1).padStart(4, '0');
+    while (codigos.has(cod)) { maior += 1; cod = String(maior + 1).padStart(4, '0'); }
+    const dados = { modulo: item.modulo || 'Cadastros', titulo: item.titulo, feito_por: item.feito_por || 'Equipe Love Sale',
+      destinatarios: Array.isArray(item.destinatarios) ? item.destinatarios : [], conteudo: item.conteudo || '' };
+    if (item.protocolo) dados.protocolo = item.protocolo;
+    d.termos[cod] = { cod, data_cadastro: item.data_cadastro || hojeTxt(), origem: item.origem,
+      versoes: [{ versao: 1, em, por: 'Cadastros (catalogado)', motivo: 'Catalogado do cadastro de pessoas', dados }], eventos: [] };
+    origens.add(item.origem);
+    codigos.add(cod);
+    maior = Math.max(maior, Number(cod) || 0);
+    mudou = true;
+  }
+  // Contrato de Fotógrafos: registros automáticos antigos (texto estático com "Não informado") recebem o modelo
+  // parametrizado com marcadores [fotografo_*], para o VER TERMO e o aceite usarem os dados do cadastro.
+  const baseContrato = base.find((x) => x && x.origem === 'cadastro:fotografos:contrato');
+  if (baseContrato && /\[fotografo_nome\]/.test(String(baseContrato.conteudo || ''))) {
+    for (const termo of Object.values(d.termos)) {
+      if (!termo || termo.origem !== 'cadastro:fotografos:contrato') continue;
+      const versoes = Array.isArray(termo.versoes) ? termo.versoes : [];
+      const ultima = versoes[versoes.length - 1];
+      if (!ultima?.dados) continue;
+      const automatico = versoes.every((v) => /cadastrado|catalogado|equipe love sale/i.test(String(v?.por || '')));
+      if (automatico && !/\[fotografo_nome\]/.test(String(ultima.dados.conteudo || ''))) {
+        ultima.dados = { ...ultima.dados, conteudo: baseContrato.conteudo };
+        mudou = true;
+      }
+    }
+  }
+  if (mudou) { try { localStorage.setItem(CHAVE_DB, JSON.stringify(d)); } catch (e) {} }
+  return d;
+}
+// Termos dos cadastros de pessoas (16/12/2026): cada cadastro manda os seus termos pela fila CHAVE_FILA_CADASTROS
+// (lib/kit/ls-cadastro.js, LS.termos). Cada termo novo vira um registro daqui, com código próprio e versão 1,
+// editável como os demais. "origem" liga o registro ao termo do cadastro e nunca se repete.
+function juntarTermosDosCadastros(d) {
+  let fila = [];
+  try { fila = JSON.parse(localStorage.getItem(CHAVE_FILA_CADASTROS)) || []; } catch (e) {}
+  if (!Array.isArray(fila)) return d;
+  const ja = new Set(Object.values(d.termos).map((t) => t && t.origem).filter(Boolean));
+  const novos = fila.filter((t) => t && t.origem && t.titulo && !ja.has(t.origem));
+  if (!novos.length) return d;
+  const em = agoraTxt();
+  novos.forEach((t) => {
+    const cod = String(Math.max(0, ...Object.keys(d.termos).map(Number)) + 1).padStart(4, '0');
+    const dados = { modulo: t.modulo || 'Cadastros', titulo: String(t.titulo).slice(0, 120), feito_por: t.feito_por || 'Equipe Love Sale',
+      destinatarios: Array.isArray(t.destinatarios) ? t.destinatarios : [], conteudo: String(t.conteudo || t.titulo).slice(0, 20000) };
+    d.termos[cod] = { cod, data_cadastro: hojeTxt(), origem: t.origem, versoes: [{ versao: 1, em, por: 'Cadastros (catalogado)', motivo: 'Catalogado do cadastro de pessoas', dados }], eventos: [] };
+  });
+  try { localStorage.setItem(CHAVE_DB, JSON.stringify(d)); } catch (e) {}
+  return d;
 }
 function gravarDB() { try { localStorage.setItem(CHAVE_DB, JSON.stringify(DB)); return true; } catch (e) { toast('Não foi possível gravar neste navegador (armazenamento cheio ou bloqueado).'); return false; } }
 function restaurarDemonstracao() {
@@ -18,7 +115,13 @@ const versaoAtual = (m) => m.versoes[m.versoes.length - 1];
 const dadosAtuais = (m) => versaoAtual(m).dados;
 const codigos = () => Object.keys(DB.termos).sort((a, b) => b.localeCompare(a));
 // código sequencial próprio de Termos: 0001, 0002... gerado ao salvar, nunca reaproveitado nem alterado
-const proximoCodigo = () => String(Math.max(0, ...Object.keys(DB.termos).map(Number)) + 1).padStart(4, '0');
+const proximoCodigo = () => String(Math.max(0, ...Object.keys(DB.termos).map(Number).filter(Number.isFinite)) + 1).padStart(4, '0');
+// 21/12/2026 · numeração única do Controle de Termos: antes de gerar o código de um termo novo, junta o que outra aba ou o
+// atalho Criar termo (Mensagens) já gravou neste navegador. Assim o código sai na hora de salvar e nunca se repete.
+function juntarTermosGravados() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(CHAVE_DB)); } catch (e) { d = null; }
+  if (d && d.termos) Object.keys(d.termos).forEach((k) => { if (!DB.termos[k]) DB.termos[k] = d.termos[k]; });
+}
 
 // ---------- negrito no conteúdo ----------
 // O conteúdo continua sendo texto simples, linha a linha. Um trecho em negrito fica entre ** e **
@@ -96,7 +199,7 @@ function gravarTermo({ cod, dados, motivo }) {
   const em = agoraTxt();
   const m = cod && DB.termos[cod];
   if (!m) {
-    const c = proximoCodigo();
+    juntarTermosGravados(); const c = proximoCodigo();
     DB.termos[c] = { cod: c, data_cadastro: hojeTxt(), versoes: [{ versao: 1, em, por: ADM_NOME, motivo: 'Criação', dados }], eventos: [] };
     gravarDB(); return DB.termos[c];
   }

@@ -46,7 +46,7 @@
         // Decisão de 11/12/2026: a ADM registra o SPC e aprova direto; o correspondente é opcional.
         const spc = !r.spc && r.d.autoriza_consulta_spc ? bot('SPC', 'enviar-spc', '📤', 'Registre o SPC ou encaminhe ao correspondente (opcional).') : '';
         const renda = !r.renda ? bot('Analisar renda', 'analisar-renda', '💰', 'Registre o resultado da análise de renda.') : '';
-        const aprovar = API.podeAprovarBasico(r) ? bot('Aprovar', 'aprovar', '✅', 'Aprove o cadastro básico (SPC opcional).') : '';
+        const aprovar = API.podeAprovarBasico(r) ? bot('Aprovar', 'aprovar', '✅', 'Aprove o cadastro (SPC opcional).') : '';
         return inicio + spc + renda + aprovar + ajuste + recusar;
       }
       case S.AGU:
@@ -105,7 +105,7 @@
     const motivoAprovar = [S.NOVO, S.VERIF, S.OK].includes(st)
       ? (r.spc === 'Restrição' ? 'O SPC tem restrição: a aprovação fica bloqueada.' : 'A aprovação exige a renda conferida.')
       : st === S.FALTA ? 'Aguarde o reenvio do cadastro.'
-          : feito.aprovar ? 'O cadastro básico já foi aprovado.' : 'O cadastro não está disponível para aprovação.';
+          : feito.aprovar ? 'O cadastro já foi aprovado.' : 'O cadastro não está disponível para aprovação.';
     const podeLiberar = st === S.COMPLETO && r.garantiaOk && !!r.corretor;
     const motivoLiberar = [S.LOC, S.VENC].includes(st) ? 'O cadastro já foi aprovado para locação.'
       : st !== S.COMPLETO ? 'A liberação só fica disponível com o perfil completo.'
@@ -164,8 +164,9 @@
     const contadas = FILTROS_LOC.map(f => ({ ...f, on: f.v === sel.v,
       n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length }));
     const busca = String(e.busca || '').toLowerCase();
-    const itens = todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
-      (!busca || [r.id, r.d.nome_completo, r.d.whatsapp, r.d.cidade_busca].some(v => String(v || '').toLowerCase().includes(busca))));
+    // Agrupado por status, na ordem do fluxo, e FIFO dentro do status (16/12/2026).
+    const itens = ADM.ordenarCadastros(todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
+      (!busca || [r.id, r.d.nome_completo, r.d.whatsapp, r.d.cidade_busca].some(v => String(v || '').toLowerCase().includes(busca)))), { grupo: r => API.grupoCadastro(r), status: Object.values(D.ST) });
     const atual = Math.min(e.pag?.[rota || 'locatarios'] || 1, Math.max(1, Math.ceil(itens.length / 20)));
     const linhas = itens.slice((atual - 1) * 20, atual * 20).map(r => {
       const d = r.d;
@@ -288,7 +289,7 @@
       ADM.destinoDependencia('correspondentes/consultas', 'A consulta deste locatário aguarda resposta do correspondente.', r.consultaId);
     } else if (destino === 'corretor') {
       ADM.destino({ nome: corretorGrid, detalhe: 'O cadastro foi encaminhado para ' + r.corretor.nome +
-        '. O locatário já pode preencher o perfil.', rota: base + 'corretor-ficha/' + r.id, simulado: true });
+        (r.completo ? '. O cadastro já está completo e segue para a conferência da garantia.' : '. O locatário já pode preencher o perfil.'), rota: base + 'corretor-ficha/' + r.id, simulado: true });
     }
     return ret;
   };
@@ -297,7 +298,7 @@
   // Formulários da ADM usam a mesma grade, campos e validação do kit.
   function form(titulo, campos, fn, sub = '', inicial = {}) {
     const d = { ...inicial }, id = 'loc-form-campos', anterior = C._definicoes;
-    const html = erros => C.secao({ titulo: 'PARTE 1 · ' + titulo.toUpperCase(), sub, campos }, d, erros);
+    const html = erros => C.secao({ titulo: 'PARTE 1 · ' + titulo.toUpperCase(), info: sub, campos }, d, erros);
     C.definir(campos);
     C.ligar(() => d, (f, redesenhar) => {
       // Uma escolha anterior não pode permanecer quando a lista dependente muda.
@@ -403,8 +404,8 @@
     'A aprovação para locação será encerrada.'));
   acao('reabrir', r => form('Reabrir cadastro', [campoMotivo], d => A.reabrir(r.id, d.loc_motivo),
     'O cadastro volta para Pendentes com o status ' + API.destinoReabertura(r) + '.'));
-  acao('aprovar', r => LS.confirmar({ titulo: 'Aprovar cadastro básico', texto:
-    'Ao aprovar o cadastro básico, escolha o corretor de locação que dará continuidade ao atendimento.', sim: 'Aprovar', fn: () => tratar(A.aprovarBasico(
+  acao('aprovar', r => LS.confirmar({ titulo: 'Aprovar cadastro', texto:
+    'Ao aprovar o cadastro, escolha o corretor de locação que dará continuidade ao atendimento.', sim: 'Aprovar', fn: () => tratar(A.aprovarBasico(
     r.id)) }));
   const opcoesCorretor = { 'Corretor de locação da área': 'A', 'Corretor da rede': 'B', 'Rede Love Sale · Armando Ferrari Neto': 'C' };
   // A/B incluem Líderes VERIFICADOS/ATIVOS (Líder também é CORRETOR). O indicador do convite, se elegível, vem no topo.

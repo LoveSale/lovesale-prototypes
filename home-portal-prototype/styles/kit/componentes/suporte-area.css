@@ -1,0 +1,179 @@
+/* Love Sale · Design Kit · Suporte na área de trabalho (job de 19/12/2026).
+   Reaproveita o layout de Todas as Mensagens (.tm-*). Aqui só os cartões e os passos do fluxo. Cores e fontes só por tokens (tokens.css). */
+.tm-pills .sa-pill-bt {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  background: var(--ls-azul-escuro);
+  color: var(--ls-branco);
+}
+.tm-pills .sa-pill-bt.on {
+  background: var(--ls-amarelo);
+  color: var(--ls-azul-escuro);
+}
+.sa-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sa-cartao {
+  background: var(--ls-branco);
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio-m);
+  overflow: hidden;
+}
+.sa-cartao-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: var(--ls-azul-claro);
+  border-bottom: 1px solid var(--ls-borda);
+}
+.sa-cartao-cab h2 {
+  margin: 0;
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-forte);
+}
+.sa-cab-2 {
+  border-top: 1px solid var(--ls-borda);
+}
+.sa-cartao-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+}
+.sa-conta {
+  align-self: flex-end;
+  color: var(--ls-texto-suave);
+}
+.sa-anexar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.sa-arquivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+.sa-anexos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+.sa-tirar {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+}
+.sa-acoes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--ls-borda);
+  padding-top: 14px;
+}
+.sa-nota {
+  margin: 0;
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-legenda);
+}
+.sa-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sa-bloco h3 {
+  margin: 0;
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-forte);
+}
+.sa-grade td {
+  vertical-align: middle;
+}
+.sa-resolveu {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sa-det-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--ls-borda);
+}
+.sa-det-topo h2 {
+  margin: 0;
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-subtitulo);
+}
+.sa-det-topo p {
+  margin: 4px 0 0;
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-pequena);
+}
+.sa-metas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+.sa-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio);
+  background: var(--ls-fundo);
+}
+.sa-meta small {
+  color: var(--ls-texto-suave);
+  font-weight: var(--ls-peso-forte);
+  text-transform: uppercase;
+}
+.sa-meta-texto b {
+  font-weight: var(--ls-peso-normal);
+  white-space: pre-wrap;
+}
+.sa-resposta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio);
+  background: var(--ls-azul-claro);
+}
+.sa-resposta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sa-resposta p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.sa-hist {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sa-grade .tc-vazio {
+  padding: 14px 0;
+}

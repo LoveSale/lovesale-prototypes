@@ -3,6 +3,53 @@
   gap: 30px;
 }
 
+/* Acesso deslogado à Área de trabalho: cartão padrão Love Sale (.lsmsg.lsm-carta) centralizado. */
+.area-acesso-conteudo {
+  max-width: 760px;
+  align-items: center;
+  padding-top: clamp(28px, 6vh, 56px);
+}
+
+.area-acesso-moldura {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.area-acesso-moldura .lsmsg.lsm-carta {
+  width: min(600px, 100%);
+  max-width: 100%;
+}
+
+.area-acesso-acoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.area-acesso-acoes .btn {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.area-acesso-acoes .area-acesso-voltar {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: auto;
+  min-width: 230px;
+}
+
+@media (max-width: 560px) {
+  .area-acesso-acoes {
+    grid-template-columns: 1fr;
+  }
+
+  .area-acesso-acoes .area-acesso-voltar {
+    width: 100%;
+  }
+}
+
 .area-trabalho-pessoal {
   width: 100%;
 }
@@ -42,6 +89,11 @@
   gap: 16px;
 }
 
+/* A seção de captação aparece só para corretores e líderes de venda. */
+.area-secao[hidden] {
+  display: none;
+}
+
 .area-secao-titulo {
   margin: 0;
   color: var(--ls-azul-escuro);
@@ -53,14 +105,14 @@
   display: grid;
   width: 100%;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 190px;
-  gap: 60px 16px;
+  grid-auto-rows: 133px;
+  gap: 50px 14px;
   max-width: 1160px;
   margin-inline: auto;
   padding-top: 34px;
 }
 
-/* Mesmo tamanho dos quadros da ADM: 4 por linha e 190 px de altura. */
+/* Cards reduzidos em 30% mantendo os ícones no tamanho original (--ls-icone-g). */
 .area-grade.rotina {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -71,7 +123,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px 20px 26px;
+  padding: 28px 14px 16px;
   color: var(--ls-azul-escuro);
   font: inherit;
   text-align: center;
@@ -85,7 +137,7 @@
 
 .area-card-emoji {
   position: absolute;
-  top: -34px;
+  top: -32px;
   left: 50%;
   transform: translateX(-50%);
   font-size: var(--ls-icone-g);
@@ -100,17 +152,40 @@
 }
 
 .area-card strong {
-  font-size: var(--ls-fonte-subtitulo-p);
+  font-size: var(--ls-fonte-corpo);
   font-weight: var(--ls-peso-titulo);
-  line-height: 1.3;
+  line-height: 1.25;
   text-wrap: balance;
 }
 
 .area-card small {
-  margin-top: 7px;
+  margin-top: 4px;
   color: var(--ls-texto);
-  font-size: var(--ls-fonte-corpo);
+  font-size: var(--ls-fonte-pequena);
   font-weight: var(--ls-peso-medio);
+}
+
+.area-card-sino {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-pilula);
+  background: var(--ls-branco);
+  box-shadow: var(--ls-sombra-p);
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-extra);
+  line-height: 1.2;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.area-card:hover .area-card-sino {
+  border-color: var(--ls-azul);
+  background: var(--ls-azul-claro);
 }
 
 @media (max-width: 1100px) {

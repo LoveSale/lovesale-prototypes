@@ -18,8 +18,7 @@
         'REDE LOVE SALE, CNPJ a definir pela Love Sale, e o fotógrafo ' +
           v(d.nome_completo) +
           ', ' +
-          (/CNPJ/.test(d.tipo_pessoa || '') ? 'CNPJ' : 'CPF') +
-          ' ' +
+          (/CNPJ/.test(d.tipo_pessoa || '') && d.cnpj ? 'CNPJ ' + v(d.cnpj) + ', CPF do responsável ' : 'CPF ') +
           v(d.cpf_cnpj) +
           ', residente em ' +
           v(endereco) +
@@ -70,28 +69,109 @@
       ['6.11 Foro', 'Fica eleito o foro da comarca a definir pela Love Sale para resolver qualquer questão deste contrato.']
     ];
   };
-  const html = (cl, paraAceite, versao = VERSAO) =>
-    '<div class="contrato-fot-aviso">' +
-    (paraAceite ? 'Confira seus dados e leia o contrato antes de confirmar o aceite. ' : '') +
-    'Modelo para demonstração: o CNPJ da Love Sale, o prazo de aviso e o foro ainda precisam ser definidos pela rede. O aceite deste protótipo é simulado.</div>' +
-    '<article class="contrato-fot-papel"><header><img src="' +
-    LS.asset('logo-q.png') +
-    '" alt="Love Sale"><h2>Contrato de Prestação de Serviços e Parceria</h2><small>Versão ' +
-    esc(versao) +
-    ' · Fotógrafo parceiro</small></header>' +
-    cl.map(([t, x]) => '<p><strong>' + esc(t) + '.</strong> ' + esc(x) + '</p>').join('') +
-    '</article>';
-  // o aceite só vale para o texto atual: se os dados mudarem, o contrato precisa ser aceito de novo
-  const atual = (d, enviado = false) =>
-    !!d.contrato_em && (d.contrato_versao === VERSAO || (enviado && d.contrato_versao === '1.0')) &&
-    JSON.stringify(d.contrato_texto) === JSON.stringify(clausulas(d, d.contrato_versao));
-  // abrir({ d, paraAceite, aoAceitar }) · pop-up único do kit, no tamanho do contrato
-  const abrir = ({ d, cl, paraAceite = false, aoAceitar }) =>
-    LS.modal({
+  const referenciaOficial = () => {
+    const ref = window.LS?.termos?.referencia?.('fotografos', 'contrato');
+    if (ref?.rotulo) return { codigo: String(ref.codigo || ''), versao: ref.versao, rotulo: ref.rotulo };
+    return { codigo: '', versao: VERSAO, rotulo: VERSAO };
+  };
+  // Dados da tela aberta para os marcadores [fotografo_*] do termo oficial do contrato.
+  const dados = d => {
+    const endereco = [d.logradouro, d.numero, d.complemento, d.bairro, [d.cidade, d.estado].filter(Boolean).join('/'), d.cep && 'CEP ' + d.cep]
+      .filter(Boolean)
+      .join(', ');
+    const precos = window.FotografosPrecos ? window.FotografosPrecos.texto(d) : [];
+    const documento = (/CNPJ/.test(d.tipo_pessoa || '') && d.cnpj ? 'CNPJ ' + v(d.cnpj) + ', CPF do responsável ' : 'CPF ') + v(d.cpf_cnpj);
+    return {
+      fotografo_nome: v(d.nome_completo),
+      fotografo_documento: documento,
+      fotografo_endereco: v(endereco),
+      fotografo_servicos: v((d.servicos || []).join(', ')),
+      fotografo_precos: v(precos.join('; ')),
+      fotografo_prazo: v(d.prazo_entrega_dias),
+      contrato_versao: String(referenciaOficial().versao ?? VERSAO)
+    };
+  };
+  const textoDeClausulas = cl =>
+    (Array.isArray(cl) ? cl : []).map(([titulo, corpo]) => titulo + (corpo ? '\n' + corpo : '')).join('\n\n');
+  // Texto oficial do Contrato de Fotógrafos (Controle de Termos ou catálogo-base) interpolado com os dados do cadastro,
+  // sem juntar linhas, acrescentar pontuação ou alterar os parágrafos.
+  const textoOficial = d => {
+    const texto = window.LS?.termos?.conteudo?.('fotografos', 'contrato', dados(d));
+    return texto != null && String(texto).trim() ? String(texto) : textoDeClausulas(clausulas(d));
+  };
+  const formatarLinha = linha => esc(linha).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const htmlTextoOficial = texto =>
+    String(texto || '')
+      .replace(/\r\n?/g, '\n')
+      .split(/(\n{2,})/)
+      .map((bloco, i) => {
+        if (i % 2) return '<br>'.repeat(bloco.length - 2);
+        if (!bloco) return '';
+        return '<p>' + bloco.split('\n').map(formatarLinha).join('<br>') + '</p>';
+      })
+      .join('');
+  const rotuloVersao = valor => {
+    const v = String(valor || '').trim() || VERSAO;
+    return /^COD\s+/i.test(v) || /^V\d+$/i.test(v) ? v : 'Versão ' + v;
+  };
+  const html = (conteudo, paraAceite, versao = VERSAO) => {
+    const corpo =
+      typeof conteudo === 'string'
+        ? htmlTextoOficial(conteudo)
+        : (Array.isArray(conteudo) ? conteudo : [])
+            .map(([t, x]) => '<p><strong>' + esc(t) + '</strong>' + (x ? ' ' + esc(x) : '') + '</p>')
+            .join('');
+    return (
+      '<div class="contrato-fot-aviso">' +
+      (paraAceite ? 'Confira seus dados e leia o contrato antes de confirmar o aceite. ' : '') +
+      'Modelo para demonstração: o CNPJ da Love Sale, o prazo de aviso e o foro ainda precisam ser definidos pela rede. O aceite deste protótipo é simulado.</div>' +
+      '<article class="contrato-fot-papel"><header><img src="' +
+      LS.asset('logo-q.png') +
+      '" alt="Love Sale"><h2>Contrato de Prestação de Serviços e Parceria</h2><small>' +
+      esc(rotuloVersao(versao)) +
+      ' · Fotógrafo parceiro</small></header>' +
+      corpo +
+      '</article>'
+    );
+  };
+  // O aceite só vale para o texto e a versão oficiais atuais: se os dados ou o Controle de Termos mudarem, pede novo aceite.
+  // Registros antigos com contrato_versao 1.0 continuam válidos enquanto o texto salvo bater com o modelo legado.
+  const atual = (d, enviado = false) => {
+    if (!d.contrato_em) return false;
+    const ref = referenciaOficial();
+    if (ref.rotulo && d.contrato_versao === ref.rotulo)
+      return typeof d.contrato_texto === 'string' && d.contrato_texto === textoOficial(d);
+    if (enviado && d.contrato_versao === '1.0')
+      return JSON.stringify(d.contrato_texto) === JSON.stringify(clausulas(d, '1.0'));
+    if (enviado && d.contrato_versao === VERSAO && String(ref.versao) === '1')
+      return JSON.stringify(d.contrato_texto) === JSON.stringify(clausulas(d));
+    return false;
+  };
+  const registrarAceite = (d, { texto, referencia } = {}) => {
+    const ref = referencia || referenciaOficial();
+    const conteudo = texto !== undefined ? texto : textoOficial(d);
+    d.contrato_em = new Date().toLocaleString('pt-BR');
+    d.contrato_versao = ref.rotulo;
+    d.contrato_texto = conteudo;
+    d.contrato_aceite = {
+      usuario: d.email || '',
+      codigo: ref.codigo,
+      versao: ref.rotulo,
+      data_hora: new Date().toISOString(),
+      simulado: true
+    };
+    return ref;
+  };
+  // abrir({ d, cl, versao, paraAceite, aoAceitar }) · pop-up único do kit, no tamanho do contrato
+  const abrir = ({ d, cl, versao, paraAceite = false, aoAceitar }) => {
+    const ref = referenciaOficial();
+    const conteudo = cl !== undefined ? cl : textoOficial(d);
+    const rotulo = paraAceite ? versao || ref.rotulo : versao || d.contrato_versao || ref.rotulo;
+    return LS.modal({
       titulo: 'Contrato de Prestação de Serviços',
       classe: '',
       largo: true,
-      corpo: html(cl || clausulas(d), paraAceite, cl ? d.contrato_versao : VERSAO),
+      corpo: html(conteudo, paraAceite, rotulo),
       botoes: paraAceite
         ? [
             { txt: 'Cancelar', cls: 'contorno' },
@@ -99,6 +179,7 @@
           ]
         : [{ txt: 'Fechar', cls: 'contorno' }]
     })?.classList.add('contrato-fot-modal');
+  };
   // resumo de um termo (os outros termos da rede)
   const termo = chave => {
     if (chave === 'contrato') return null;
@@ -112,5 +193,5 @@
     );
   };
 
-  window.FotografosContrato = Object.freeze({ VERSAO, clausulas, html, atual, abrir, termo });
+  window.FotografosContrato = Object.freeze({ VERSAO, clausulas, textoOficial, referenciaOficial, dados, html, atual, registrarAceite, abrir, termo });
 })();

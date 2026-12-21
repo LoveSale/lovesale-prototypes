@@ -149,3 +149,15 @@
     grid-template-columns: 1fr;
   }
 }
+/* Fotógrafos · linha "Imóvel com (X) dormitórios": escolha da quantidade abaixo do nome da categoria. */
+.fot-quartos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 2px;
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-texto-suave);
+}
+.fot-quartos .inp {
+  max-width: 180px;
+}

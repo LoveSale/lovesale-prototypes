@@ -80,6 +80,7 @@
     const token = await LS.sha256('ls-sessao-v2:' + senha);
     if (!tokenValido(token)) return false;
     localStorage.setItem(chave, JSON.stringify({ id: conta.id, role: conta.role, token }));
+    LS.contaUnica?.entrouAdm();
     return true;
   }
 
@@ -97,6 +98,7 @@
     const sessao = { id: 'google', role: 'SUPERADM', nome: nome || '', email: email || '' };
     if (!contaGoogle(sessao)) return false;
     localStorage.setItem(chave, JSON.stringify(sessao));
+    LS.contaUnica?.entrouAdm();
     return true;
   }
 

@@ -32,17 +32,17 @@ window.ApiAdvogados = (() => {
   const documentos = d => D().DOCS.filter(f => LS.campos.visivel(f, d));
   const SEMENTE = () => {
     const { NOVO, OK, APROV, COMPLETO, RENOV, ATIVO, REC, NAOREN } = ST();
-    const aceites = V().campos(0).find(f => f.id === 'aceites').opcoes;
-    const declaracoes = V().campos(6).find(f => f.id === 'declaracoes').opcoes;
+    const aceites = D().etapas.flatMap((_, i) => V().campos(i)).find(f => f.id === 'aceites').opcoes;
+    const declaracoes = D().etapas.flatMap((_, i) => V().campos(i)).find(f => f.id === 'declaracoes').opcoes;
     const regular = { sit: 'REGULAR', conf: true };
-    const profissional = { forma_atuacao: 'Advogado autônomo', tempo_oab: 'Mais de 10 anos', modo_atendimento: 'Online e presencial' };
+    const profissional = { forma_atuacao: 'Advogado autônomo', tempo_oab: '12', modo_atendimento: 'Online e presencial' };
     const formacao = { graduacao_instituicao: 'Universidade de Exemplo', graduacao_ano: '2013',
-      especializacao: 'Pós-graduação', especializacao_area: 'Direito Imobiliário' };
+      especializacao: ['Pós-graduação'], especializacao_area: 'Direito Imobiliário' };
     const perfil = {
       ...profissional, ...formacao, especialidades: ['Usucapião', 'Ação de despejo', 'Distrato imobiliário'],
       forma_cobranca: 'Consulta inicial gratuita para clientes da rede. Honorários conforme a tabela da OAB.',
       prazo_resposta: '24 horas', dias_atendimento: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'],
-      horario_inicio: '09:00', horario_fim: '18:00', canais: ['WhatsApp', 'E-mail'], declaracoes
+      canais: ['WhatsApp', 'E-mail'], declaracoes
     };
     const sociedade = { forma_atuacao: 'Sócio de escritório', escritorio_nome: 'Prates e Associados',
       escritorio_endereco: 'Rua de Exemplo, 100, Centro, Santos' };
@@ -52,9 +52,11 @@ window.ApiAdvogados = (() => {
       const aprovado = enviado || status === APROV;
       const d = {
         nome, cpf: LS.cpfTeste(450120000 + n), data_nascimento: '14/03/1985',
+        estado_civil: ['Solteiro(a)', 'Casado(a)', 'União estável'][n % 3], nacionalidade: 'Brasileira',
         celular: '(' + (cidade === 'São Paulo' ? '11' : '13') + ') 99000-' + String(n).padStart(4, '0'),
         email: 'adv-' + n + '@example.invalid', estado: 'SP', cidade,
         oab_numero: '90' + String(n).padStart(4, '0'), oab_uf: 'SP', comarcas: [cidade], origem: 'Google', aceites,
+        aceite_lgpd: true, aceite_whatsapp: true,
         ...(enviado ? perfil : {}), ...dados
       };
       if (enviado) for (const f of documentos(d)) d[f.id] = ARQUIVOS_EXEMPLO[f.id];
@@ -70,7 +72,7 @@ window.ApiAdvogados = (() => {
       const cna = consulta || (aprovado || status === OK ? regular : null);
       const oab = cna ? { ...cna, ...PRINT_VAZIO, por: ADM, em: data(-2, '09:00') } : null;
       if (oab) hist.push([oab.em, 'ADM · OAB ' + oab.sit]);
-      if (aprovado) hist.push([data(-2, '10:00'), 'ADM · cadastro básico aprovado']);
+      if (aprovado) hist.push([data(-2, '10:00'), 'Cadastro básico concluído · ' + ST().APROV]);
       if (enviado) hist.push([data(-1, '09:00'), 'Perfil completo enviado (8 etapas)']);
       if ([RENOV, ATIVO, NAOREN].includes(status)) hist.push([data(0, '11:00'), 'ADM · documentos conferidos e perfil liberado']);
       if (status === RENOV) hist.push(['06/12/2026 09:00', 'Parceria aguardando revisão de renovação']);
@@ -81,18 +83,18 @@ window.ApiAdvogados = (() => {
     };
     const erroCertidao = 'Emitida há 35 dias.';
     return [
-      r(117, 'Juliana Prado Siqueira', 'Santos', NOVO, { dados: { comarcas: ['Santos', 'Guarujá'] } }),
-      r(116, 'Carlos Mota Ferraz', 'São Vicente', NOVO, { dados: { origem: 'Instagram', comarcas: ['São Vicente', 'Cubatão'] } }),
+      r(117, 'Juliana Prado Siqueira', 'Santos', APROV, { dados: { comarcas: ['Santos', 'Guarujá'] } }),
+      r(116, 'Carlos Mota Ferraz', 'São Vicente', APROV, { dados: { origem: 'Instagram', comarcas: ['São Vicente', 'Cubatão'] } }),
       r(115, 'Ana Torres Ribeiro', 'Praia Grande', NOVO, { dados: { oab_numero: '2017' },
         falta: OAB_INCOMPLETA }),
-      r(114, 'Paula Reis Moreira', 'Santos', OK),
-      r(113, 'Ricardo Lemos Andrade', 'São Paulo', OK, { dados: { comarcas: ['São Paulo', 'Osasco'] } }),
-      r(112, 'Bruno Costa Lima', 'Guarujá', OK, { oab: { ...regular, sit: 'SUSPENSO' } }),
+      r(114, 'Paula Reis Moreira', 'Santos', APROV),
+      r(113, 'Ricardo Lemos Andrade', 'Guarujá', APROV, { dados: { comarcas: ['Santos', 'Guarujá'] } }),
+      r(112, 'Bruno Costa Lima', 'Guarujá', APROV, { oab: { ...regular, sit: 'SUSPENSO' } }),
       r(111, 'Henrique Pires Gomes', 'Cubatão', APROV, { dados: profissional }),
       r(110, 'Letícia Duarte Nunes', 'Bertioga', APROV, { dados: {
         ...profissional, ...formacao, modo_atendimento: 'Online', especialidades: ['Contratos de compra e venda', 'Regularização de imóveis']
       } }),
-      r(109, 'Lúcia Ramos Teles', 'São Paulo', COMPLETO, { dados: { prazo_resposta: '48 horas', canais: ['E-mail', 'Videochamada'] } }),
+      r(109, 'Lúcia Ramos Teles', 'Praia Grande', COMPLETO, { dados: { prazo_resposta: '48 horas', canais: ['E-mail', 'Videochamada'] } }),
       r(108, 'Sílvia Rocha Prates', 'Santos', COMPLETO, { dados: sociedade,
         falta: 'Certidão da OAB: ' + erroCertidao,
         docs: { doc_certidao: { st: 'erro', motivo: erroCertidao } } }),
@@ -149,6 +151,14 @@ window.ApiAdvogados = (() => {
     B.historico(r, 'Protótipo · dados de teste repetidos em outro cadastro corrigidos (' + trocas.join(' · ') + ')');
     return true;
   };
+  // Textos antigos do tempo de OAB que viram número no campo digitável.
+  const TEMPO_OAB_ANTIGO = {
+    'Menos de 2 anos': '1',
+    '2 a 5 anos': '3',
+    '5 a 10 anos': '7',
+    'Mais de 10 anos': '12'
+  };
+  const STATUS_APROV_ANTIGO = 'APROVADO, CLIENTE TERMINANDO O CADASTRO';
   // Atualiza a demonstração anterior e recupera a estação de origem das travas legadas.
   const lista = () => {
     const registros = B.lista();
@@ -173,6 +183,28 @@ window.ApiAdvogados = (() => {
       }
       if (r.status === ST().FALTA && r.falta) {
         r.status = r.aprovado ? ST().COMPLETO : r.oab ? ST().OK : ST().NOVO;
+        mudou = true;
+      }
+      if (r.status === STATUS_APROV_ANTIGO && ST().APROV !== STATUS_APROV_ANTIGO) {
+        r.status = ST().APROV;
+        r.aprovado = true;
+        mudou = true;
+      }
+      if (r.d && typeof r.d.tempo_oab === 'string' && TEMPO_OAB_ANTIGO[r.d.tempo_oab]) {
+        r.d = { ...r.d, tempo_oab: TEMPO_OAB_ANTIGO[r.d.tempo_oab] };
+        mudou = true;
+      }
+      // Especialização passou a admitir três opções juntas: o valor antigo, isolado, vira lista.
+      if (r.d && typeof r.d.especializacao === 'string' && r.d.especializacao.trim()) {
+        r.d = { ...r.d, especializacao: [r.d.especializacao] };
+        mudou = true;
+      }
+      // Atendimento não usa mais hora de início nem de término.
+      if (r.d && ['horario_inicio', 'horario_fim'].some(k => Object.hasOwn(r.d, k))) {
+        const d = { ...r.d };
+        delete d.horario_inicio;
+        delete d.horario_fim;
+        r.d = d;
         mudou = true;
       }
       if ([ST().REC, ST().NAOREN].includes(r.status) && !r.motivo) {
@@ -200,6 +232,15 @@ window.ApiAdvogados = (() => {
       }
     }
     if (destravarTesteGestor(migrados)) mudou = true;
+    // O cadastro básico não espera mais aprovação da ADM: segue direto para o preenchimento do perfil.
+    for (const r of migrados) {
+      if (!r.aprovado && [ST().NOVO, ST().VERIF, ST().OK].includes(r.status) && !r.falta) {
+        r.status = ST().APROV;
+        r.aprovado = true;
+        B.historico(r, 'Fluxo atualizado · cadastro básico segue direto para o preenchimento do perfil');
+        mudou = true;
+      }
+    }
     if (mudou) B.gravarLista(migrados);
     return migrados;
   };
@@ -236,12 +277,28 @@ window.ApiAdvogados = (() => {
     return v.toLocaleDateString('pt-BR');
   };
   const erro = erro => ({ erro });
+  // ---------- contrato de parceria (17/12/2026) ----------
+  // O gestor ainda decide se o contrato do advogado vai para o módulo Contratos de Assinatura Digital (pedido do
+  // Roberto): por enquanto o texto fica só no cadastro do advogado, sem nenhuma ligação com app/adm/contratos.
+  const LINHAS_CONTRATO = 10;
+  const LIMITE_CONTRATO = 4000;
+  // Entrada no Diretório Jurídico por seis meses, com as mensagens LS-0120 e LS-0110.
+  function ativar(id, obs) {
+    mudar(id, ST().ATIVO, obs, x => {
+      x.venc = daqui6meses();
+      x.desde = LS.hoje();
+    });
+    enviar('LS-0120', obter(id));
+    return enviar('LS-0110', obter(id));
+  }
   const etapaOk = (i, d, id, basicoEnviado = false) =>
     (i !== 0 || LS.valido.email(d.email)) && V().completa(i, d, (tipo, valor) => usado(tipo, valor, id), basicoEnviado);
   const perfilCompleto = r => !!r && D().etapas.every((_, i) => etapaOk(i, r.d, r.id, true));
   const basico = r => r && [ST().NOVO, ST().VERIF, ST().OK].includes(r.status);
   const oabOk = r => !!(r.oab?.sit === 'REGULAR' && r.oab.conf === true);
   const oabIrregular = r => !!r.oab?.sit && r.oab.sit !== 'REGULAR';
+  // A consulta da OAB fica disponível enquanto o cadastro está em análise (básico, perfil ou documentos).
+  const podeConsultarOAB = r => !!r && !r.falta && !!r.d?.oab_numero && [ST().NOVO, ST().VERIF, ST().OK, ST().APROV, ST().COMPLETO].includes(r.status);
   const docsEnviados = r => documentos(r.d).filter(f => r.d[f.id]);
   const docsComErro = r => documentos(r.d).filter(f => r.docs?.[f.id]?.st === 'erro');
   const documentosOk = r => perfilCompleto(r) && !r.falta && documentos(r.d).every(f => r.docs?.[f.id]?.st === 'ok');
@@ -252,18 +309,21 @@ window.ApiAdvogados = (() => {
     if (r.falta) return 'Aguarde o reenvio do cadastro corrigido.';
     if (!oabOk(r)) return 'A aprovação exige OAB regular e nome e foto conferidos.';
     if (!LS.valido.email(r.d.email)) return 'Cadastro básico com e-mail inválido. Peça ajuste ao advogado.';
-    const [campo, msg] = Object.entries(V().etapa(0, r.d, (tipo, valor) => usado(tipo, valor, r.id), true))[0] || [];
+    // Básico + Dados pessoais e OAB (a OAB saiu do básico unificado em 18/12/2026).
+    const [campo, msg] = [0, 1].flatMap(i => Object.entries(V().etapa(i, r.d, (tipo, valor) => usado(tipo, valor, r.id), true)))[0] || [];
     if (!campo) return '';
     const dig = LS.dig(campo === 'cpf' ? r.d.cpf : r.d.oab_numero);
     const outro = ['cpf', 'oab_numero'].includes(campo) && lista().find(x => x.id !== r.id && x.status !== ST().REC
       && LS.dig(campo === 'cpf' ? x.d.cpf : x.d.oab_numero) === dig);
-    const rotulo = V().campos(0).find(f => f.id === campo)?.l || campo;
+    const rotulo = D().etapas.flatMap((_, i) => V().campos(i)).find(f => f.id === campo)?.l || campo;
     return 'Cadastro básico · ' + rotulo + ': ' + msg + (outro ? ' (' + outro.id + ' · ' + outro.d.nome + ')' : '')
       + ' Peça ajuste ao advogado ou recuse o cadastro duplicado.';
   }
   function gravarOAB(id, sit, conf, print) {
     const auditoria = porEm();
-    mudar(id, ST().OK, 'ADM · OAB ' + sit, x => { x.oab = { sit, conf: conf === true, ...print, ...auditoria }; });
+    const r = obter(id);
+    const status = basico(r) ? ST().OK : r?.status;
+    mudar(id, status, 'ADM · OAB ' + sit, x => { x.oab = { sit, conf: conf === true, ...print, ...auditoria }; });
     return enviar('LS-0103', obter(id), { situacao: sit, data: auditoria.em.slice(0, 5) });
   }
   const acoes = {
@@ -273,8 +333,8 @@ window.ApiAdvogados = (() => {
       if (!etapaOk(0, d)) return erro('Revise os campos do cadastro básico.');
       const l = lista();
       const id = B.proximoCodigo();
-      l.unshift({ id, d, status: ST().NOVO, criado: LS.hoje(), pct: progresso(d), novo: true,
-        hist: [[LS.agora(), 'Cadastro básico recebido · ' + ST().NOVO]] });
+      l.unshift({ id, d, status: ST().APROV, aprovado: true, criado: LS.hoje(), pct: progresso(d), novo: true,
+        hist: [[LS.agora(), 'Cadastro básico recebido · ' + ST().APROV]] });
       B.gravarLista(l);
       enviar('LS-0116', obter(id));
       enviar('LS-0102', obter(id));
@@ -284,12 +344,14 @@ window.ApiAdvogados = (() => {
       const contato = B.erroContato(d, id);
       if (contato) return erro(contato);
       const r = obter(id);
-      if (!basico(r) || !r.falta || !etapaOk(0, d, id)) return erro('Revise os campos do cadastro básico.');
-      mudar(id, r.status, 'cadastro básico corrigido e reenviado', x => {
+      const podeCorrigir = r && r.falta && (basico(r) || r.status === ST().APROV);
+      if (!podeCorrigir || !etapaOk(0, d, id)) return erro('Revise os campos do cadastro básico.');
+      mudar(id, ST().APROV, 'cadastro básico corrigido e reenviado', x => {
         x.d = d;
         x.pct = progresso(d);
         x.falta = '';
         x.oab = null;
+        x.aprovado = true;
       });
       enviar('LS-0117', obter(id));
       return enviar('LS-0102', obter(id));
@@ -297,7 +359,8 @@ window.ApiAdvogados = (() => {
     concluirPerfil(id, d) {
       const r = obter(id);
       const reenvio = r?.status === ST().COMPLETO && !!r.falta;
-      if (!r?.aprovado || !oabOk(r) || (r.status !== ST().APROV && !reenvio)) return erro('O perfil ainda não pode ser enviado.');
+      if (!r?.aprovado || (r.status !== ST().APROV && !reenvio)) return erro('O perfil ainda não pode ser enviado.');
+      if (!reenvio && r.falta) return erro('Conclua a correção do cadastro básico antes de enviar o perfil.');
       const corrigidos = reenvio ? docsComErro(r) : [];
       if (reenvio) {
         if (corrigidos.some(f => !d[f.id] || (d[f.id] === r.d[f.id] && d.anexos?.[f.id] === r.d.anexos?.[f.id])))
@@ -310,8 +373,9 @@ window.ApiAdvogados = (() => {
         }
         d = corrigido;
       }
-      d = { ...d, aceites: r.d.aceites };
-      if (!perfilCompleto({ id, d })) return erro('Conclua as oito etapas do perfil antes de enviar.');
+      // Os aceites do cadastro básico ficam como foram enviados.
+      d = { ...d, aceite_lgpd: r.d.aceite_lgpd, aceite_whatsapp: r.d.aceite_whatsapp };
+      if (!perfilCompleto({ id, d })) return erro('Conclua as nove etapas do perfil antes de enviar.');
       mudar(id, ST().COMPLETO, reenvio ? 'documentos corrigidos e reenviados' : 'perfil completo enviado (8 etapas)', x => {
         x.d = d;
         x.pct = 100;
@@ -324,22 +388,23 @@ window.ApiAdvogados = (() => {
     // Sem comprovante (decisão de 11/12/2026): grava a situação, a conferência, quem consultou e quando.
     async registrarOAB(id, { sit, conf } = {}) {
       const r = obter(id);
-      if (!basico(r) || r.falta) return erro('Aguarde o reenvio do cadastro para consultar a OAB.');
+      if (!podeConsultarOAB(r)) return erro('Aguarde o reenvio do cadastro para consultar a OAB.');
       if (!SITUACOES_CNA.includes(sit)) return erro('Registre uma situação da OAB válida.');
       const print = PRINT_VAZIO;
       const atual = obter(id);
-      if (!basico(atual) || atual.falta || ['nome', 'oab_numero', 'oab_uf'].some(k => atual.d[k] !== r.d[k]))
+      if (!podeConsultarOAB(atual) || ['nome', 'oab_numero', 'oab_uf'].some(k => atual.d[k] !== r.d[k]))
         return erro('O cadastro mudou. Abra a consulta novamente.');
       return gravarOAB(id, sit, conf, print);
     },
     simularOAB(id) {
       const r = obter(id);
-      if (!window.LS_PROTOTIPO || !basico(r) || r.falta || oabIrregular(r)) return erro('Consulta de demonstração indisponível.');
+      if (!window.LS_PROTOTIPO || !podeConsultarOAB(r) || oabIrregular(r)) return erro('Consulta de demonstração indisponível.');
       return gravarOAB(id, 'REGULAR', true, PRINT_VAZIO);
     },
     pedirCorrecao(id, motivo) {
       const r = obter(id);
-      if (!basico(r) || r.falta || !motivo?.trim()) return erro('Informe o motivo da correção do cadastro básico ou da OAB.');
+      const podeAjustar = r && (basico(r) || r.status === ST().APROV);
+      if (!podeAjustar || r.falta || !motivo?.trim()) return erro('Informe o motivo da correção do cadastro básico ou da OAB.');
       mudar(id, r.status, 'ADM · ' + motivo, x => Object.assign(x, { falta: motivo }, porEm()));
       return enviar('LS-0104', obter(id), { motivo });
     },
@@ -350,14 +415,16 @@ window.ApiAdvogados = (() => {
       return enviar('LS-0105', obter(id), { motivo });
     },
     aprovar(id) {
-      const bloqueio = bloqueioAprovar(obter(id));
+      const r = obter(id);
+      if (r?.aprovado && r.status === ST().APROV) return erro('O cadastro básico não precisa mais de aprovação da ADM.');
+      const bloqueio = bloqueioAprovar(r);
       if (bloqueio) return erro(bloqueio);
-      mudar(id, ST().APROV, 'ADM · OAB REGULAR', x => { x.aprovado = true; });
+      mudar(id, ST().APROV, 'ADM · OAB REGULAR', x => { x.aprovado = true; x.coracaoVisto = true; });
       return enviar('LS-0106', obter(id));
     },
     conferirDocumentos(id, resultado = {}) {
       const r = obter(id);
-      if (r?.status !== ST().COMPLETO || r.falta || !perfilCompleto(r)) return erro('Aguarde o envio do perfil com as oito etapas completas.');
+      if (r?.status !== ST().COMPLETO || r.falta || !perfilCompleto(r)) return erro('Aguarde o envio do perfil com as nove etapas completas.');
       const ds = documentos(r.d);
       if (!resultado || Object.keys(resultado).length !== ds.length || !ds.every(f => {
         const v = resultado[f.id];
@@ -374,13 +441,32 @@ window.ApiAdvogados = (() => {
     liberar(id) {
       const r = obter(id);
       if (r?.status !== ST().COMPLETO || !r.aprovado || !oabOk(r) || !documentosOk(r))
-        return erro('Conclua as oito etapas e confira todos os documentos antes de liberar.');
-      mudar(id, ST().ATIVO, 'ADM · documentos conferidos', x => {
-        x.venc = daqui6meses();
-        x.desde = LS.hoje();
+        return erro('Conclua as nove etapas e confira todos os documentos antes de liberar.');
+      return ativar(id, 'ADM · documentos conferidos');
+    },
+    // Contrato de parceria (no lugar de Liberar): a ADM escreve o contrato (até 10 linhas), que fica guardado no
+    // cadastro. O advogado vai para CONTRATO ENVIADO até a ADM registrar a assinatura; aí entra no Diretório (ATIVO).
+    // Sem envio ao módulo Contratos de Assinatura Digital até a decisão do gestor (17/12/2026).
+    gerarContrato(id, texto) {
+      const r = obter(id);
+      if (r?.status !== ST().COMPLETO || !r.aprovado || r.falta || !oabOk(r) || !documentosOk(r))
+        return erro('Conclua as nove etapas, a consulta da OAB e a conferência dos documentos antes de gerar o contrato.');
+      const limpo = String(texto || '').replace(/\r/g, '').trim();
+      if (!limpo) return erro('Escreva o contrato antes de gerar.');
+      if (limpo.split('\n').length > LINHAS_CONTRATO) return erro('O contrato tem no máximo ' + LINHAS_CONTRATO + ' linhas.');
+      if (limpo.length > LIMITE_CONTRATO) return erro('O contrato tem no máximo ' + LIMITE_CONTRATO + ' caracteres.');
+      const quem = porEm();
+      mudar(id, ST().CONTRATO, quem.por + ' · contrato de parceria gerado e enviado ao advogado', x => {
+        x.contrato = { texto: limpo, ...quem };
       });
-      enviar('LS-0120', obter(id));
-      return enviar('LS-0110', obter(id));
+      return obter(id);
+    },
+    registrarAssinatura(id) {
+      const r = obter(id);
+      if (r?.status !== ST().CONTRATO || !r.contrato) return erro('Só é possível registrar a assinatura de um contrato gerado.');
+      const quem = porEm();
+      ativar(id, quem.por + ' · assinatura do contrato de parceria registrada');
+      return obter(id);
     },
     renovar(id) {
       const r = obter(id);
@@ -406,21 +492,28 @@ window.ApiAdvogados = (() => {
       const oab = x => LS.dig(x.d.oab_numero) + '/' + x.d.oab_uf;
       if (lista().some(x => x.id !== id && x.status !== ST().REC && (LS.dig(x.d.cpf) === LS.dig(r.d.cpf) || oab(x) === oab(r))))
         return erro('Já existe outro cadastro com este CPF ou OAB. Não é possível reabrir.');
-      const destino = r.aprovado && perfilCompleto(r) ? ST().COMPLETO : ST().NOVO;
+      const destino = r.aprovado && perfilCompleto(r) ? ST().COMPLETO : ST().APROV;
       mudar(id, destino, LS.quemAdm() + ' · cadastro reaberto para nova análise · Motivo: ' + motivo, x => {
         x.motivo = '';
         x.falta = '';
-        if (destino === ST().NOVO) x.oab = null;
+        x.aprovado = true;
       });
       return obter(id);
     },
-    documentosOk, docsEnviados, docsComErro, oabOk, oabIrregular, bloqueioAprovar
+    documentosOk, docsEnviados, docsComErro, oabOk, oabIrregular, bloqueioAprovar, podeConsultarOAB
   };
   const proximaAcaoAdm = r => {
     if (r.falta) return '';
-    if (basico(r) && !oabOk(r) && !oabIrregular(r)) return 'consultar a OAB';
-    if (r.status === ST().OK && oabOk(r)) return 'aprovar o cadastro básico';
-    if (r.status === ST().COMPLETO && perfilCompleto(r)) return documentosOk(r) ? 'liberar na rede' : 'conferir documentos';
+    if (basico(r)) {
+      if (!oabOk(r) && !oabIrregular(r)) return 'consultar a OAB';
+      if (!r.aprovado && oabOk(r)) return 'aprovar o cadastro básico';
+      return '';
+    }
+    if (r.status === ST().APROV) return r.oab ? '' : 'consultar a OAB';
+    if (r.status === ST().COMPLETO && perfilCompleto(r)) {
+      if (!oabOk(r)) return 'consultar a OAB';
+      return documentosOk(r) ? 'gerar o contrato' : 'conferir documentos';
+    }
     if (r.status === ST().RENOV && perfilCompleto(r)) return 'decidir a renovação';
     return '';
   };
@@ -428,6 +521,8 @@ window.ApiAdvogados = (() => {
     ...B, lista, obter,
     aguardaAdm: r => !!proximaAcaoAdm(r),
     grupoCadastro: r => LS.grupoCadastro(r.status, [ST().ATIVO], [ST().NAOREN]),
+    linhasContrato: LINHAS_CONTRATO,
+    limiteContrato: LIMITE_CONTRATO,
     usado, vars, enviar, acoes, progresso, perfilCompleto, proximaAcaoAdm,
     oabTeste: menosId => oabLivre(lista(), menosId),
     situacoesCNA: SITUACOES_CNA, exigePrint, printValido, arquivosExemplo: ARQUIVOS_EXEMPLO
