@@ -126,3 +126,31 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 /* instrução do Testar preenchimento: "ao lado" com duas colunas, "abaixo dos campos" com uma (mesmo corte de 760px) */
 .cv-so-estreito{display:none}
 @media (max-width:760px){.cv-so-largo{display:none}.cv-so-estreito{display:inline}}
+/* 21/12/2026 · importar contrato acima do campo 5, revisão das sugestões e valores em VARIÁVEIS */
+.cv-imp-bts{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 6px}
+.cv-imp-bts .btn[disabled]{opacity:.45;cursor:not-allowed}
+.cv-imp-erro{background:#FEF2F2;border:1px solid #FCA5A5;border-radius:8px;padding:8px 12px;margin-top:6px}
+.cv-rev{margin-top:8px;border:1px solid #C7D2FE;background:#EEF2FF;border-radius:10px;padding:8px 12px}
+.cv-rev summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:13.5px}
+.cv-rev-l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:420px;overflow:auto;padding:2px}
+.cv-rev-i{background:#fff;border:1px solid #D5DCE8;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;min-width:0}
+.cv-rev-i.conf{border:2px solid #DC2626;background:#FEF2F2}
+.cv-rev-i small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:#64748B}
+.cv-rev-o code{background:#F1F5F9;border-radius:4px;padding:1px 5px;font-size:12px;overflow-wrap:anywhere;display:inline-block;margin:1px 0}
+.cv-rev-x{font-weight:700;color:var(--navy)}
+.cv-rev-c{color:#475569;overflow-wrap:anywhere}
+.cv-rev-n .inp{height:34px;font-size:12.5px;font-weight:600}
+.cv-var-val{flex:1 1 100%;display:flex;align-items:center;gap:8px;margin:4px 0 2px}
+.cv-var-val span{font-size:12px;font-weight:700;color:var(--navy)}
+.cv-var-val .inp{flex:1;height:34px;font-size:13px;min-width:0}
+.cv-vals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;align-items:start}
+.cv-vals .cv-vars{grid-template-columns:1fr}
+.cv-vals-prev{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px}
+.cv-vals-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:baseline;color:var(--navy);font-size:13px}
+.cv-vals-txt{max-height:72vh;overflow:auto;border:1px solid #D5DCE8;border-radius:10px}
+.cv-val-ir{margin:0 0 6px}
+@media (max-width:760px){
+  .cv-vals,.cv-rev-l{grid-template-columns:1fr}
+  .cv-vals-prev{position:static}.cv-vals-txt{max-height:60vh}
+}
+@media (max-width:620px){.cv-imp-bts .btn{flex:1 1 calc(50% - 8px);justify-content:center;text-align:center;font-size:12.5px;line-height:1.25;min-height:48px;padding:6px 8px;gap:6px}.cv-imp-bts .btn.navy{flex-basis:100%}}

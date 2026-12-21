@@ -7,9 +7,10 @@ LS_VOLTAR_NAVEGADOR({ semDados: (v) => ((v.t === 'form' || v.t === 's-cad') && !
   gravarDB();
   const tela = new URLSearchParams(location.search).get('tela');
   const direto = tela && tela !== 'entrada-senha-master' && tela !== 'ctr-acesso' ? tela : null;
+  // 21/12/2026 · abrir o módulo (com ou sem o PIN) leva a TODOS OS CONTRATOS; cadastro em andamento (rascunho) continua aberto
+  if (!direto && !((S.view.t === 'form' || S.view.t === 's-cad') && S.rasc)) { S.view = { t: 's-todos' }; salvarTela(); }
   if (entradaBloqueada()) {
     ENTRADA_DESTINO = direto;
-    if (!ENTRADA_DESTINO && !((S.view.t === 'form' || S.view.t === 's-cad') && S.rasc)) { S.view = { t: 'inicio' }; salvarTela(); }
     render(); entradaFocar(); return;
   }
   entradaAbrir(direto);
