@@ -64,7 +64,7 @@ podem chamar `LS.*` e registrar listeners que rodam depois dos do kit.
 | `infra/` | `botoes.js` | **Catálogo único** de ações/botões e regras de disponibilidade por perfil/status. |
 | `infra/` | `validacao.js` | Definições dos campos, validação e a regra de data (`erroData`). |
 | `infra/` | `api.js` | Regras de negócio e transições de status. Toda mudança passa por `ApiVisitas.acoes`. |
-| `infra/` | `app.js` | Router `LS.app`: `render(rota)` / `tela()`, títulos e barra de atalhos. |
+| `infra/` | `app.js` | Router `LS.app`: `render(rota)` / `tela()`, títulos e barra de atalhos (sem selo de versão). |
 | `infra/` | `estado.js` | **Estado do fio**: `formState`, `formStateVisita`, perfil, visita atual, mensagens; correção do caret e validação da data (blur + debounce). |
 | `infra/` | `acoes.js` | Liga `data-act` → `ApiVisitas.acoes` → mensagem/navegação. |
 | `infra/` | `adm-visitas.js` | Integração com a ADM. |
@@ -146,10 +146,11 @@ Fonte: `records/maps.js` → `STATUS`, reutilizado por `dados.js`.
   `recusadoPor`.
 - `cancelar(id, motivo, quem)`: no status 2 → 5. Grava `cancelamentoMotivo` e
   `canceladoPor`.
-- `finalizar(id)`: 2 → 3, envia V09.
-- `relatorio(id, dados)`: **C07 · Como foi a visita**, só no status 3 e só do
-  corretor; grava `relatorioCorretor` (notas, interesse, preço), marca
-  `resultadoCorretorEnviado` (o botão some) e envia V12.
+- `relatorio(id, dados)`: **C07 · Avaliar visita**, do comprador em todo pedido.
+  No status 2 finaliza (→ 3, V09) e grava `relatorioComprador`; no 3 só grava
+  as respostas; antes da confirmação avisa e não faz nada. Envia V12. Depois
+  do envio marca `resultadoCompradorEnviado` e o botão some do pedido (sem
+  reenvio). O modal não tem mais botão "Finalizar visita" no rodapé.
 - `maps(id, destinatarios)` e `credito(id)` registram mensagens sem mudar status
   (exceto a marcação de `analiseCredito`). `credito` não tem bloqueio por status:
   funciona inclusive em pedido recusado/cancelado.
@@ -175,9 +176,10 @@ Perfis em `perfil.js`: `comprador`, `corretor`, `lider`, `proprietario`, `adm`.
   nenhum botão de operação. Na C02, o formulário aparece em coluna única e os
   campos usam `.inp-trav`.
 - **Corretor e proprietário**: confirmam/recusam no pedido pendente; cancelam
-  na visita confirmada. O corretor ainda finaliza, envia crédito/chaves.
-- **Comprador**: pede a visita e vê "Imóveis similares" (V13). O relatório
-  "Como foi a visita" (C07) é do corretor, não do comprador.
+  na visita confirmada. O corretor envia crédito/chaves.
+- **Comprador**: pede a visita, vê "Imóveis similares" (V13) e avalia a visita
+  pelo C07 ("Avaliar visita") em todo pedido; o envio finaliza a visita e o
+  botão some.
 - O botão AUTORIZAR não existe mais: `CONFIRMAR` dos dois substitui a autorização.
 
 ---
@@ -195,9 +197,8 @@ Perfis em `perfil.js`: `comprador`, `corretor`, `lider`, `proprietario`, `adm`.
 | `recusar` | `fluxo-recusar` | Recusar pedido | Vai para `#/recusa` (pedido pendente → status 4). |
 | `cancelar` | `fluxo-cancelar` | Cancelar visita | Vai para `#/recusa` (visita confirmada → status 5). |
 | `credito` | `fluxo-credito` | Análise de crédito | Do corretor em **todos** os status de pedido (inclusive recusado/cancelado); envia V04 (ou lembra com V05). |
-| `chaves` | `fluxo-chaves` | Chaves | Abre modal do módulo de chaves (simulado). |
-| `finalizar` | `fluxo-finalizar` | Finalizar visita | 2 → 3 e envia V09. |
-| `resultado` | `fluxo-modal-resultado` | Como foi a visita | C07 · relatório do corretor no status 3; grava respostas e envia V12. |
+| `chaves` | `fluxo-chaves` | Chaves | Do corretor em **todos** os status; abre modal do módulo de chaves (simulado). |
+| `resultado` | `fluxo-modal-resultado` | Avaliar visita | C07 · relatório do comprador em todo pedido; grava respostas, envia V12 e finaliza (2→3). Some após o envio. |
 | `similares` | `fluxo-modal-similares` | Imóveis similares | Sugestão para o comprador (V13), sem mudar status. |
 
 ### Ordem (contrato)
@@ -221,8 +222,8 @@ Eles **só navegam**: não leem nem alteram o cargo — o seletor "Ver como" é 
 define o perfil e pode ser trocado antes ou depois de testar.
 
 ### Modal Zap
-Sempre com os mesmos três botões: **Falar com Vendedor**, **Falar com Líder**,
-**Falar com Proprietário**. Não há botão "Fechar": o ✕ do cabeçalho do modal
+Sempre com três botões rotulados só com o cargo: **Vendedor**, **Líder** e
+**Proprietário**. Não há botão "Fechar": o ✕ do cabeçalho do modal
 serve para isso. O botão correspondente ao perfil logado usa a classe
 `contorno` e **não faz nada** (não faz sentido falar consigo). Os demais mostram
 um toast de WhatsApp simulado.

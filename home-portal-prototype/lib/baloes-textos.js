@@ -247,11 +247,10 @@ const areas = {
       "fluxo-modal-zap": "Abre o WhatsApp para falar com vendedor, líder ou proprietário.",
       "fluxo-confirmar": "Confirma a visita. Corretor e proprietário confirmam; quando os dois confirmam, a visita fica confirmada.",
       "fluxo-recusar": "Recusa o pedido pendente e registra o motivo e quem recusou.",
-      "fluxo-finalizar": "Registra a visita como realizada e avisa a todos.",
       "fluxo-cancelar": "Cancela a visita confirmada e registra o motivo e quem cancelou.",
       "fluxo-credito": "Envia ao comprador o link da análise rápida de crédito.",
       "fluxo-chaves": "Abre o módulo de chaves do imóvel (simulado neste protótipo).",
-      "fluxo-modal-resultado": "Abre o C07 · Como foi a visita: o corretor registra notas, interesse e preço após a visitação.",
+      "fluxo-modal-resultado": "Abre o C07 · Avaliar visita: o comprador registra notas, interesse e preço. O envio finaliza a visita e o botão some do pedido.",
       "fluxo-modal-similares": "Busca imóveis com os mesmos quartos, cidade e preço próximo.",
       "fluxo-enviar-comprador": "Envia ao comprador o pedido de visita com os dados conferidos."
     }

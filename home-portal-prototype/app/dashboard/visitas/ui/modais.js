@@ -54,6 +54,7 @@
             });
             if (ret.erro) { LS.toast(ret.erro); return false; }
             LS.render();
+            if (ret.finalizou) a.mostrarMensagem("V09", id);
             a.mostrarMensagem("V12", id);
             return false;
           } }
@@ -64,7 +65,7 @@
       const perfil = a.perfil;
       const falar = nome => () => LS.toast("WhatsApp simulado com " + nome + " aberto.");
       const botao = (quem, nome) => ({
-        txt: "Falar com " + nome,
+        txt: nome,
         cls: perfil === quem ? "contorno" : "verde",
         // Quem já é o perfil logado não faz nada (não faz sentido falar consigo).
         fn: perfil === quem ? () => {} : falar(nome)

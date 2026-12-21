@@ -12,12 +12,11 @@
     maps:         { id: "maps", ico: "📍", nome: "Maps", act: "fluxo-abrir-maps", balao: "fluxo-abrir-maps" },
     zap:          { id: "zap", ico: "💬", nome: "Zap", act: "fluxo-modal-zap", balao: "fluxo-modal-zap" },
     confirmar:    { id: "confirmar", ico: "✅", nome: "Confirmar visitação", act: "fluxo-confirmar", balao: "fluxo-confirmar" },
-    finalizar:    { id: "finalizar", ico: "🏁", nome: "Finalizar visita", act: "fluxo-finalizar", balao: "fluxo-finalizar" },
     recusar:      { id: "recusar", ico: "🚫", nome: "Recusar pedido", act: "fluxo-recusar", balao: "fluxo-recusar" },
     cancelar:     { id: "cancelar", ico: "🚫", nome: "Cancelar visita", act: "fluxo-cancelar", balao: "fluxo-cancelar" },
     credito:      { id: "credito", ico: "💳", nome: "Análise de crédito", act: "fluxo-credito", balao: "fluxo-credito" },
     chaves:       { id: "chaves", ico: "🔑", nome: "Chaves", act: "fluxo-chaves", balao: "fluxo-chaves" },
-    resultado:    { id: "resultado", ico: "📝", nome: "Resultado da visita", act: "fluxo-modal-resultado", balao: "fluxo-modal-resultado" },
+    resultado:    { id: "resultado", ico: "📝", nome: "Avaliar visita", act: "fluxo-modal-resultado", balao: "fluxo-modal-resultado" },
     similares:    { id: "similares", ico: "🏘️", nome: "Imóveis similares", act: "fluxo-modal-similares", balao: "fluxo-modal-similares" }
   };
 
@@ -29,8 +28,10 @@
   // específicas depois; Recusar/Cancelar sempre por último.
   function pedidos(perfil, r) {
     const botoes = PADRAO.slice();
-    // Análise de crédito vale para todos os status, inclusive encerrados.
-    if (perfil === "corretor") botoes.push(ACAO.credito);
+    // Análise de crédito e Chaves valem para todos os status do corretor.
+    if (perfil === "corretor") botoes.push(ACAO.credito, ACAO.chaves);
+    // "Avaliar visita" é do comprador, em todo pedido; some após o envio.
+    if (perfil === "comprador" && !r.resultadoCompradorEnviado) botoes.push(ACAO.resultado);
     if (!andamento(r)) return botoes;
 
     if (perfil === "comprador") {
@@ -47,10 +48,7 @@
         if (!r.confirmadoCorretor) botoes.push(ACAO.confirmar);
         botoes.push(desistir(r.confirmadoCorretor));
       }
-      if (r.status === 2) botoes.push(ACAO.chaves, ACAO.finalizar, ACAO.cancelar);
-      // C07 · Como foi a visita: relatório do corretor na visita realizada (03),
-      // some depois que ele envia.
-      if (r.status === 3 && !r.resultadoCorretorEnviado) botoes.push(ACAO.resultado);
+      if (r.status === 2) botoes.push(ACAO.cancelar);
       return botoes;
     }
     if (perfil === "proprietario") {

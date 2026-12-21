@@ -14,7 +14,7 @@
   // Ações que passam por executar(): confirmar é de corretor e proprietário;
   // as demais, só do corretor. Maps/Zap/resultado/similares têm seus próprios
   // handlers e verificam o perfil lá.
-  const OPERAR = ["confirmar", "credito", "finalizar", "enviar-comprador"];
+  const OPERAR = ["confirmar", "credito", "enviar-comprador"];
   const podeOperar = () => A.perfil === "corretor";
   const semPermissao = () => LS.toast("Somente o corretor captador opera a visita (Regra 1).");
 
@@ -47,7 +47,6 @@
       // Confirmação parcial: aviso simples; a carta só quando os dois confirmam.
       LS.toast(ret.aviso);
     } else if (nome === "credito") A.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
-    else if (nome === "finalizar") A.mostrarMensagem("V09", id);
     else LS.toast(ret.aviso);
   }
 
@@ -114,8 +113,7 @@
     const quem = A.perfil === "proprietario" ? "Proprietário" : "Corretor captador";
     executar("confirmar", el.dataset.id, quem);
   });
-  ["credito", "finalizar"].forEach(nome =>
-    LS.acao("fluxo-" + nome, el => executar(nome, el.dataset.id)));
+  LS.acao("fluxo-credito", el => executar("credito", el.dataset.id));
 
   // Maps abre a localização do imóvel no Google Maps para qualquer perfil.
   LS.acao("fluxo-abrir-maps", () => {
@@ -133,12 +131,10 @@
 
   ["resultado", "zap", "similares"].forEach(tipo => {
     LS.acao("fluxo-modal-" + tipo, el => {
-      // ZAP é de todos; imóveis similares são do comprador; o relatório
-      // "Como foi a visita" (C07) voltou a ser do corretor captador.
-      if (tipo === "similares" && A.perfil !== "comprador")
+      // ZAP é de todos; imóveis similares e o relatório "Avaliar visita" (C07)
+      // são do comprador.
+      if (["similares", "resultado"].includes(tipo) && A.perfil !== "comprador")
         return LS.toast("Somente o comprador usa esta ação.");
-      if (tipo === "resultado" && A.perfil !== "corretor")
-        return semPermissao();
       const cfg = FT.modal(tipo, el.dataset.id || "");
       if (cfg) LS.modal({ titulo: cfg.titulo, corpo: cfg.corpo, botoes: cfg.botoes, classe: cfg.classe || "" });
     });
@@ -181,7 +177,7 @@
     ativa: 0,
     secoes: [
       { titulo: "Para que serve", itens: ["Pedir a visita de um imóvel pelo botão QUERO VISITAR.", "Enviar o pedido ao corretor e ao proprietário ao mesmo tempo.", "Registrar o resultado depois da visita."] },
-      { titulo: "Vantagens", itens: ["Confirmação em duas pontas: corretor e proprietário aprovam.", "Maps e Zap disponíveis para todos os perfis.", "O corretor registra como foi a visita (C07); o comprador vê imóveis similares."] },
+      { titulo: "Vantagens", itens: ["Confirmação em duas pontas: corretor e proprietário aprovam.", "Maps e Zap disponíveis para todos os perfis.", "O comprador avalia a visita (C07) e vê imóveis similares."] },
       { titulo: "Regras em resumo", itens: ["Pedido pendente até os dois confirmarem.", "Recusar no pedido gera Pedido recusado; cancelar depois de confirmada gera Visita cancelada.", "Recusa e cancelamento registram motivo e quem enviou."] }
     ]
   }));

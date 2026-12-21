@@ -26,7 +26,7 @@
 
   // Faixa do módulo com os atalhos do portal. .info é a classe do kit para
   // bloco com fundo --ls-fundo (a cor da faixa do Voltar), sem CSS local.
-  const barra = () => `<div class="info"><div class="form-top"><h2>Visita de Imóveis ${UI.selo("v2 · fluxo v9", "azul")}</h2>
+  const barra = () => `<div class="info"><div class="form-top"><h2>Visita de Imóveis</h2>
     <div class="linha">
       <a class="btn contorno" href="${esc(RAIZ)}index.html">☰ MENU SITE CLIENTES</a>
       <a class="btn contorno" href="${esc(RAIZ)}dashboard-adm/index.html">🔒 MENU ADM INTERNA</a>

@@ -122,15 +122,6 @@
       return { ok: true, aviso: "Grid 3 · Link de análise rápida enviado (V04)." };
     },
 
-    finalizar(id) {
-      const r = achar(id);
-      if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 2) return { erro: "Só é possível finalizar uma visita confirmada." };
-      mudar(id, 3, "Corretor captador", "Visita realizada → status 03");
-      registrar("V09", id);
-      return { ok: true, aviso: "Visita realizada. V09 enviada a todos." };
-    },
-
     // Recusa no pedido pendente (01): qualquer uma das partes recusa → 04.
     recusar(id, motivo, quem = "Corretor captador") {
       const r = achar(id);
@@ -155,17 +146,25 @@
       return { ok: true, aviso: "Visita cancelada. Motivo e responsável registrados." };
     },
 
-    // C07 · Como foi a visita: relatório preenchido pelo corretor na visita
-    // realizada (03). As respostas ficam no pedido e o botão some após o envio.
+    // C07 · Avaliar visita: relatório do comprador. Na visita confirmada (02),
+    // o envio também finaliza (→ 03); na realizada (03), só grava as respostas.
+    // Antes da confirmação não faz nada e avisa.
     relatorio(id, dados) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 3 || r.resultadoCorretorEnviado)
-        return { erro: "O relatório só é liberado para visitas realizadas." };
-      B.atualizar(id, x => { x.relatorioCorretor = dados; x.resultadoCorretorEnviado = true; });
-      registrarHistorico(id, "Corretor captador", "Relatório 'Como foi a visita' enviado");
+      if (r.status < 2) return { erro: "A visita ainda não foi confirmada." };
+      if (r.status !== 2 && r.status !== 3)
+        return { erro: "A visita não está mais em andamento." };
+      if (r.resultadoCompradorEnviado) return { erro: "O relatório já foi enviado." };
+      const finalizou = r.status === 2;
+      if (finalizou) {
+        mudar(id, 3, "Corretor captador", "Visita realizada → status 03");
+        registrar("V09", id);
+      }
+      B.atualizar(id, x => { x.relatorioComprador = dados; x.resultadoCompradorEnviado = true; });
+      registrarHistorico(id, "Comprador", "Relatório 'Avaliar visita' enviado");
       registrar("V12", id);
-      return { ok: true, aviso: "Relatório enviado ao líder, vendedor e ADM." };
+      return { ok: true, finalizou, aviso: "Relatório enviado ao líder, vendedor e ADM." };
     },
 
     "enviar-comprador"(id) {

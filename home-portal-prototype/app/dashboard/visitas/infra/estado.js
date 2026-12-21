@@ -21,7 +21,7 @@
     maps: "", observacao: "",
     motivoRecusa: "Dia ocupado", textoRecusa: "", envPara: []
   };
-  // C07 · Como foi a visita: rascunho próprio do corretor, separado do C01
+  // C07 · Avaliar visita: rascunho próprio do comprador, separado do C01
   // (que é do comprador). As respostas são gravadas no pedido ao enviar.
   const formRelatorio = {
     notaImovel: "", gostou: [], naoGostou: [], interesse: "",
