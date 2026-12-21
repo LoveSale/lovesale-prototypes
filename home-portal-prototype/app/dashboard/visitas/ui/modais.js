@@ -52,7 +52,10 @@
               interesse: f.interesse, preco: f.preco, sugestaoPreco: f.sugestaoPreco || "",
               decisor: f.decisor, limpeza: Number(f.limpeza), objeto: f.objeto || ""
             });
-            if (ret.erro) { LS.toast(ret.erro); return false; }
+            if (ret.erro) {
+              LS.mensagem({ titulo: "AÇÃO NÃO POSSÍVEL", texto: ret.erro, codigo: "VISITA", botao: "Ok, entendi" });
+              return false;
+            }
             LS.render();
             if (ret.finalizou) a.mostrarMensagem("V09", id);
             a.mostrarMensagem("V12", id);
@@ -63,7 +66,7 @@
     }
     if (tipo === "zap") {
       const perfil = a.perfil;
-      const falar = nome => () => LS.toast("WhatsApp simulado com " + nome + " aberto.");
+      const falar = nome => () => LS.toast("Abrindo o perfil de " + nome + " (simulado neste protótipo).");
       const botao = (quem, nome) => ({
         txt: nome,
         cls: perfil === quem ? "contorno" : "verde",
@@ -71,10 +74,10 @@
         fn: perfil === quem ? () => {} : falar(nome)
       });
       return {
-        titulo: "💬 ZAP",
-        corpo: '<p class="mp">Escolha com quem falar sobre a sua visita:</p>',
+        titulo: "💬 CONTATO",
+        corpo: '<p class="mp">Escolha o perfil que você quer ver:</p>',
         botoes: [
-          botao("corretor", "Vendedor"),
+          botao("corretor", "Corretor Vendas"),
           botao("lider", "Líder"),
           botao("proprietario", "Proprietário")
         ]

@@ -244,7 +244,7 @@ const areas = {
       "fluxo-abrir-visita": "Abre o pedido e a tela de visitação.",
       "fluxo-abrir-imovel": "Abre a página do imóvel (em construção neste protótipo).",
       "fluxo-abrir-maps": "Abre a localização do imóvel no Google Maps.",
-      "fluxo-modal-zap": "Abre o WhatsApp para falar com vendedor, líder ou proprietário.",
+      "fluxo-modal-zap": "Leva ao perfil da pessoa escolhida: Corretor Vendas, Líder ou Proprietário.",
       "fluxo-confirmar": "Confirma a visita. Corretor e proprietário confirmam; quando os dois confirmam, a visita fica confirmada.",
       "fluxo-recusar": "Recusa o pedido pendente e registra o motivo e quem recusou.",
       "fluxo-cancelar": "Cancela a visita confirmada e registra o motivo e quem cancelou.",

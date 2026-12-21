@@ -194,26 +194,42 @@ Perfis em `perfil.js`: `comprador`, `corretor`, `lider`, `proprietario`, `adm`.
 | `pedido` | `fluxo-abrir-visita` | Pedido | Abre a tela de visitação do pedido. |
 | `imovel` | `fluxo-abrir-imovel` | Imóvel | Abre a página do imóvel (em construção no protótipo: mostra aviso). |
 | `maps` | `fluxo-abrir-maps` | Maps | Abre o Google Maps com o endereço do imóvel, em nova aba, **para qualquer perfil**. |
-| `zap` | `fluxo-modal-zap` | Zap | Abre o modal com Vendedor, Líder e Proprietário. |
+| `zap` | `fluxo-modal-zap` | Contato | Abre o modal com Corretor Vendas, Líder e Proprietário; leva ao perfil da pessoa escolhida. |
 | `confirmar` | `fluxo-confirmar` | Confirmar visitação | Registra a confirmação de quem clicou. |
-| `recusar` | `fluxo-recusar` | Recusar pedido | Vai para `#/recusa` (pedido pendente → status 4). |
-| `cancelar` | `fluxo-cancelar` | Cancelar visita | Vai para `#/recusa` (visita confirmada → status 5). |
+| `recusar` | `fluxo-recusar` | Recusar pedido / Cancelar Pedido | Único botão de desistência, sempre presente: diz "Recusar pedido" no 1 e "Cancelar Pedido" depois. O botão só navega a `#/recusa`; a **página** valida o status e, se não for possível, mostra a carta e o Voltar. |
 | `finalizar` | `fluxo-finalizar` | Finalizar visita | Do corretor na visita confirmada (2 → 3); avisa que ela foi realizada (V09). |
 | `credito` | `fluxo-credito` | Análise de crédito | Do corretor em **todos** os status de pedido (inclusive recusado/cancelado); envia V04 (ou lembra com V05). |
 | `chaves` | `fluxo-chaves` | Chaves | Do corretor em **todos** os status; abre modal do módulo de chaves (simulado). |
-| `resultado` | `fluxo-modal-resultado` | Avaliar visita | C07 · relatório do comprador em todo pedido; grava respostas, envia V12 e finaliza (2→3). Some após o envio. |
+| `resultado` | `fluxo-modal-resultado` | Avaliar visita | C07 · relatório do comprador em todo pedido; grava respostas, envia V12 e finaliza (2→3). Fica marcado "feito" após o envio. |
 | `similares` | `fluxo-modal-similares` | Imóveis similares | Sugestão para o comprador (V13), sem mudar status. |
 
 ### Ordem (contrato)
-1. **Quatro botões padrão, sempre, nessa ordem:** Pedido → Imóvel → Maps → Zap.
-2. Depois vêm as ações específicas do perfil/status.
-3. **Recusar/Cancelar sempre por último.**
+1. **Pedido → Imóvel.**
+2. **Confirmar e Recusar/Cancelar logo após Imóvel** (corretor e proprietário).
+3. Maps → Contato.
+4. Ações específicas (crédito, chaves, finalizar, avaliar, similares).
 
 O grid usa o token `--ls-acoes-max` do kit (sem override local). Confira:
 nome do comprador legível, sem barra horizontal e sem botões cortados. Se os
 botões caírem no "Mais...", a correção vai no kit — não se cria CSS no módulo.
 
-Na C02, o botão "Pedido" é removido (levaria à própria tela).
+**Regra dos botões de estado/ação única (contrato do módulo):** todo botão que
+altera estado ou executa uma ação que só acontece uma vez (ou poucas) **fica
+sempre presente** no perfil correto, **em qualquer status**, mesmo depois de
+executado. Depois
+do uso ele recebe a marca do kit `.gb.feito`. Um novo clique **não é silencioso**:
+a API devolve o motivo e o módulo abre uma carta padrão (`LS.mensagem`) com
+título "AÇÃO NÃO POSSÍVEL" e o texto do erro. Aplicam-se: Confirmar, Recusar,
+Cancelar, Finalizar, Avaliar visita e Enviar para comprador. **Não** se aplica a
+ações não únicas (Análise de crédito, Chaves, Maps), que podem ser repetidas.
+
+**Validação nas páginas (botões que navegam):** o botão de recusa só leva a
+`#/recusa`. Quem verifica se a ação é possível é a **página de destino**: nos
+status 3/4/5 ela mostra a carta "Ação não possível" com o motivo e um botão
+**Voltar** no rodapé (`fluxo/recusa.js`), sem formulário de envio.
+
+A C02 (tela de visitação) **não tem mais botões de ação**: mostra o formulário
+completo em coluna única; as ações ficam no grid `#/pedidos`.
 
 ### Atalhos da pilha (parte de baixo)
 
@@ -224,12 +240,12 @@ O antigo botão "Links" (que abria um modal) foi removido. Em seu lugar,
 Eles **só navegam**: não leem nem alteram o cargo — o seletor "Ver como" é que
 define o perfil e pode ser trocado antes ou depois de testar.
 
-### Modal Zap
-Sempre com três botões rotulados só com o cargo: **Vendedor**, **Líder** e
-**Proprietário**. Não há botão "Fechar": o ✕ do cabeçalho do modal
-serve para isso. O botão correspondente ao perfil logado usa a classe
-`contorno` e **não faz nada** (não faz sentido falar consigo). Os demais mostram
-um toast de WhatsApp simulado.
+### Modal Contato (.antigo Zap)
+Botão do grid rotulado **Contato**; balão: "Leva ao perfil da pessoa escolhida".
+O modal tem três botões rotulados só com o cargo: **Corretor Vendas**, **Líder**
+e **Proprietário**. Não há botão "Fechar": o ✕ do cabeçalho serve para isso. O
+botão correspondente ao perfil logado usa `contorno` e **não faz nada**; os
+demais mostram um toast simulado de abertura do perfil.
 
 ---
 
@@ -265,12 +281,15 @@ e variáveis como `[imovel]`, `[dia]`, `[hora]` são preenchidas.
 - O handler global do kit (`ls-campos.js`) aplica máscara com `el.value = novo`,
   o que move o caret. `infra/estado.js` registra `beforeinput`/`input` extras
   para **preservar o ponteiro** após a barra inserida.
-- A regra "posterior a hoje" vive em `erroData` (`infra/validacao.js`) e é
-  reusada no campo (`valida`), no envio (`api.js` → `pedido`) e no feedback
-  imediato: `infra/estado.js` valida ao parar de digitar (debounce) e ao
-  perder o foco, mostrando `.erro` no próprio campo.
+- `erroData` aceita **hoje e datas futuras**; datas passadas e impossíveis são
+  rejeitadas. Usada no campo, no envio e no feedback ao parar de digitar/sair.
+- `erroHoras`: quando a data é **hoje**, horários iguais ou anteriores ao agora
+  são rejeitados — ao selecionar a chip (`infra/estado.js`) e no envio
+  (`api.js` → `pedido`). Em datas futuras qualquer horário da lista serve.
 - Horários: `tipo: "multi"` com `max: 3`, gravados como array e exibidos
   juntos com " · ".
+- O campo `maps` tem o rótulo "Gostaria de receber o local no maps?".
+- **Enviar pedido leva ao grid `#/pedidos`** (não à tela de visitação).
 - Motivos, crédito e qualidade usam `chips`; `maps` é booleano.
 
 ---

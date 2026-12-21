@@ -9,25 +9,6 @@
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
 
-  // Um único renderizador para as ações da C02, alimentado pelo catálogo
-  // botoes.js (o mesmo usado no grid). Usa só botões do kit (.btn grande
-  // w100), com ícone e texto lado a lado; descrição fica no balão editável.
-  const botaoAcao = (a, r) =>
-    `<div class="campo"><button type="button" class="btn grande w100 contorno" data-balao="${esc(a.balao)}" data-act="${esc(a.act)}" data-id="${esc(r.id)}">
-      <span aria-hidden="true">${a.ico}</span>&nbsp; ${esc(a.nome)}
-    </button></div>`;
-
-  const cartoes = (r, perfil) => {
-    const acoes = window.BotoesVisitas.visita(perfil, r);
-    if (!acoes.length) return "";
-    const html = acoes.map(a => botaoAcao(a, r)).join("");
-    const titulo = perfil === "proprietario"
-      ? "RESPOSTA DO PROPRIETÁRIO"
-      : "AÇÕES · " + (window.PerfilVisitas.ROTULO[perfil] || perfil).toUpperCase();
-    return `<div class="card hub-card"><div class="sec-t">${titulo}</div>
-      <div class="campos">${html}</div></div>`;
-  };
-
   P.visita = function visita(id) {
     const comum = window.AppVisitas.comum;
     const a = window.FluxoApp;
@@ -55,40 +36,35 @@
     const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
 
     return comum.topo("Visita ao imóvel · " + r.id) + comum.barra() + `<main class="conteudo">
-      <div class="fc-comparacao">
-        ${cartoes(r, perfil)}
-        <div>
-          <div class="card hub-card">
-            <div class="form-top"><h2>🏠 VISITAÇÃO · ÁREA DE SERVIÇO</h2></div>
-            <p class="mp">${podeEditar
-              ? "Cadastro enviado pelo comprador · operar pelos botões da esquerda."
-              : perfil === "proprietario"
-                ? "Pedido do seu corretor · responda pelos botões da esquerda."
-                : perfil === "comprador"
-                  ? "Acompanhe sua visita e use os botões da esquerda para falar ou cancelar."
-                  : "Acompanhamento da visita. Somente as pessoas envolvidas operam."}</p>
-            <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b></div>
-            <div class="ficha">
-              <div class="card">
-                <div class="campos">
-                  <div class="campo"><span class="rot">Visita</span><span class="cod">${esc(r.id)}</span></div>
-                  <div class="campo"><span class="rot">Nome do comprador</span><span>${esc(r.comprador)}</span></div>
-                  <div class="campo"><span class="rot">Código do imóvel</span><span class="cod">${esc(r.imovel)}</span></div>
-                  ${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}${campo("motivo")}
-                </div>
-              </div>
-              <div class="card">
-                <div class="campos">${campo("credito")}${campo("maps")}${campo("observacao")}</div>
-              </div>
+      <div class="card hub-card">
+        <div class="form-top"><h2>🏠 VISITAÇÃO · ÁREA DE SERVIÇO</h2></div>
+        <p class="mp">${podeEditar
+          ? "Cadastro enviado pelo comprador. Confira os dados e use as ações do grid para operar."
+          : perfil === "proprietario"
+            ? "Pedido do seu corretor. Use as ações do grid para responder."
+            : perfil === "comprador"
+              ? "Acompanhe sua visita e use as ações do grid para falar ou avaliar."
+              : "Acompanhamento da visita. Somente as pessoas envolvidas operam."}</p>
+        <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b></div>
+        <div class="ficha">
+          <div class="card">
+            <div class="campos">
+              <div class="campo"><span class="rot">Visita</span><span class="cod">${esc(r.id)}</span></div>
+              <div class="campo"><span class="rot">Nome do comprador</span><span>${esc(r.comprador)}</span></div>
+              <div class="campo"><span class="rot">Código do imóvel</span><span class="cod">${esc(r.imovel)}</span></div>
+              ${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}${campo("motivo")}
             </div>
-            ${podeEditar ? `<div class="rodape tut-bts">
-              <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}" data-balao="fluxo-enviar-comprador">📨 ENVIAR PARA COMPRADOR</button>
-            </div>` : ""}
           </div>
-          ${r.recusaMotivo ? `<div class="card"><div class="sec-t">RECUSA DO PROPRIETÁRIO · GRID 2-N</div><p class="mp">${esc(r.recusaMotivo)}</p></div>` : ""}
-          <div class="card"><div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul></div>
+          <div class="card">
+            <div class="campos">${campo("credito")}${campo("maps")}${campo("observacao")}</div>
+          </div>
         </div>
+        ${podeEditar ? `<div class="rodape tut-bts">
+          <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}" data-balao="fluxo-enviar-comprador">📨 ENVIAR PARA COMPRADOR</button>
+        </div>` : ""}
       </div>
+      ${r.recusaMotivo ? `<div class="card"><div class="sec-t">RECUSA DO PROPRIETÁRIO · GRID 2-N</div><p class="mp">${esc(r.recusaMotivo)}</p></div>` : ""}
+      <div class="card"><div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul></div>
     </main>`;
   };
 })();

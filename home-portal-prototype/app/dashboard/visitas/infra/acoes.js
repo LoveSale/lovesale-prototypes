@@ -25,6 +25,14 @@
     "enviar-comprador": { titulo: "DADOS ENVIADOS AO COMPRADOR", texto: "Os dados da visita foram enviados ao comprador (V01).", codigo: "V01" }
   };
 
+  // Carta padrão do kit para ação de estado já executada ou não permitida.
+  const erroEstado = motivo => LS.mensagem({
+    titulo: "AÇÃO NÃO POSSÍVEL",
+    texto: motivo,
+    codigo: "VISITA",
+    botao: "Ok, entendi"
+  });
+
   function executar(nome, id, extra) {
     // Confirmar é de corretor e proprietário; os demais são só do corretor.
     const permitido = nome === "confirmar"
@@ -34,7 +42,12 @@
     const fn = API.acoes[nome];
     if (!fn) return LS.toast("Ação não encontrada: " + nome);
     const ret = fn(id, extra);
-    if (ret.erro) return LS.toast(ret.erro);
+    // Ações de estado/única: clique repetido abre carta padrão com o motivo.
+    if (ret.erro) {
+      if (["confirmar", "recusar", "cancelar", "finalizar", "enviar-comprador"].includes(nome))
+        return erroEstado(ret.erro);
+      return LS.toast(ret.erro);
+    }
     LS.render();
     if (NOTIFICACAO[nome]) {
       LS.mensagem({
@@ -99,9 +112,11 @@
   });
 
   LS.acao("fluxo-abrir-visita", el => LS.ir("visita/" + el.dataset.id));
-  // Recusa/cancelamento: abre a tela de recusa para registrar o motivo.
-  LS.acao("fluxo-recusar", el => LS.ir("recusa/" + el.dataset.id));
-  LS.acao("fluxo-cancelar", el => LS.ir("recusa/" + el.dataset.id));
+  // Recusa (01) e cancelamento (02): o botão só navega. Quem decide se a ação
+  // é possível é a página #/recusa (mostra a carta e o Voltar quando não for).
+  const abrirRecusa = el => LS.ir("recusa/" + el.dataset.id);
+  LS.acao("fluxo-recusar", abrirRecusa);
+  LS.acao("fluxo-cancelar", abrirRecusa);
   LS.acao("fluxo-abrir-imovel", () => LS.toast("A página do imóvel está em construção neste protótipo."));
   LS.acao("fluxo-chaves", () => LS.modal({
     titulo: "🔑 Chaves do imóvel · IM-0345",
@@ -155,7 +170,7 @@
     const ret = window.RepoPedidos.criar(A.formState);
     if (ret.erro) return LS.toast(ret.erro);
     // Mensagem padrão do kit (carta .lsm-carta), igual às demais mensagens.
-    A.mostrarMensagem("V01", ret.id, () => LS.ir("visita/" + ret.id));
+    A.mostrarMensagem("V01", ret.id, () => LS.ir("pedidos"));
   });
 
   LS.acao("fluxo-enviar-recusa", el => {
@@ -167,7 +182,7 @@
     const ret = r && r.status === 1
       ? API.acoes.recusar(el.dataset.id, motivo, quem)
       : API.acoes.cancelar(el.dataset.id, motivo, quem);
-    if (ret.erro) return LS.toast(ret.erro);
+    if (ret.erro) return erroEstado(ret.erro);
     LS.ir("visita/" + el.dataset.id);
     A.mostrarMensagem(r && r.status === 1 ? "V07" : "V11", el.dataset.id);
   });

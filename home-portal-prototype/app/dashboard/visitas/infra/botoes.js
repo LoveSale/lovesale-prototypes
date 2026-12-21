@@ -10,10 +10,9 @@
     pedido:       { id: "pedido", ico: "📂", nome: "Pedido", act: "fluxo-abrir-visita", balao: "fluxo-abrir-visita" },
     imovel:       { id: "imovel", ico: "🏠", nome: "Imóvel", act: "fluxo-abrir-imovel", balao: "fluxo-abrir-imovel" },
     maps:         { id: "maps", ico: "📍", nome: "Maps", act: "fluxo-abrir-maps", balao: "fluxo-abrir-maps" },
-    zap:          { id: "zap", ico: "💬", nome: "Zap", act: "fluxo-modal-zap", balao: "fluxo-modal-zap" },
+    zap:          { id: "zap", ico: "💬", nome: "Contato", act: "fluxo-modal-zap", balao: "fluxo-modal-zap" },
     confirmar:    { id: "confirmar", ico: "✅", nome: "Confirmar visitação", act: "fluxo-confirmar", balao: "fluxo-confirmar" },
     recusar:      { id: "recusar", ico: "🚫", nome: "Recusar pedido", act: "fluxo-recusar", balao: "fluxo-recusar" },
-    cancelar:     { id: "cancelar", ico: "🚫", nome: "Cancelar visita", act: "fluxo-cancelar", balao: "fluxo-cancelar" },
     finalizar:    { id: "finalizar", ico: "🏁", nome: "Finalizar visita", act: "fluxo-finalizar", balao: "fluxo-finalizar" },
     credito:      { id: "credito", ico: "💳", nome: "Análise de crédito", act: "fluxo-credito", balao: "fluxo-credito" },
     chaves:       { id: "chaves", ico: "🔑", nome: "Chaves", act: "fluxo-chaves", balao: "fluxo-chaves" },
@@ -21,55 +20,42 @@
     similares:    { id: "similares", ico: "🏘️", nome: "Imóveis similares", act: "fluxo-modal-similares", balao: "fluxo-modal-similares" }
   };
 
-  // Botões que aparecem para TODO perfil, em TODO momento, nessa ordem.
-  const PADRAO = [ACAO.pedido, ACAO.imovel, ACAO.maps, ACAO.zap];
-  const andamento = r => r.status >= 1 && r.status <= 3;
+  // Navegação: aparece para todo perfil, em todo momento.
+  const NAVEGACAO = [ACAO.pedido, ACAO.imovel, ACAO.maps, ACAO.zap];
+  // Ações de estado/ação única: ficam SEMPRE presentes (com marca "feito"
+  // depois de executadas). Crédito, chaves e maps são ações não únicas.
+  const marcar = (acao, feito) => feito ? { ...acao, feito: true } : acao;
+  // No pedido pendente é Recusar; depois de confirmado passa a Cancelar Pedido.
+  const recusa = r => r.status >= 2
+    ? { ...ACAO.recusar, nome: "Cancelar Pedido" }
+    : ACAO.recusar;
 
-  // Botões do grid (#/pedidos). Os quatro padrão vêm primeiro; ações
-  // específicas depois; Recusar/Cancelar sempre por último.
   function pedidos(perfil, r) {
-    const botoes = PADRAO.slice();
-    // Análise de crédito e Chaves valem para todos os status do corretor.
-    if (perfil === "corretor") botoes.push(ACAO.credito, ACAO.chaves);
-    // "Avaliar visita" é do comprador, em todo pedido; some após o envio.
-    if (perfil === "comprador" && !r.resultadoCompradorEnviado) botoes.push(ACAO.resultado);
-    if (!andamento(r)) return botoes;
+    const oportuno = r.status >= 1 && r.status <= 3;
+    const botoes = [ACAO.pedido, ACAO.imovel];
 
-    if (perfil === "comprador") {
-      botoes.push(ACAO.similares);
-      return botoes;
+    // Confirmar e Recusar/Cancelar: SEMPRE presentes para corretor e
+    // proprietário, em qualquer status. A marca "feito" mostra o que já foi
+    // executado; se a ação não for possível, o clique abre a carta com o motivo.
+    if (perfil === "corretor" || perfil === "proprietario") {
+      const confirmado = perfil === "corretor" ? r.confirmadoCorretor : r.confirmadoProprietario;
+      botoes.push(marcar(ACAO.confirmar, !!confirmado));
+      botoes.push(marcar(recusa(r), !!(r.recusaMotivo || r.cancelamentoMotivo)));
     }
-    // No pedido pendente, quem já confirmou não "recusa" mais: desiste da
-    // própria confirmação, então o botão passa a dizer Cancelar. Quem ainda
-    // não confirmou continua vendo Recusar. A ação real segue o status: no 01
-    // ainda é recusa (→ 04), no 02 já é cancelamento (→ 05).
-    const desistir = confirmado => confirmado ? ACAO.cancelar : ACAO.recusar;
-    if (perfil === "corretor") {
-      if (r.status === 1) {
-        if (!r.confirmadoCorretor) botoes.push(ACAO.confirmar);
-        botoes.push(desistir(r.confirmadoCorretor));
-      }
-      if (r.status === 2) botoes.push(ACAO.finalizar, ACAO.cancelar);
-      return botoes;
-    }
-    if (perfil === "proprietario") {
-      if (r.status === 1) {
-        if (!r.confirmadoProprietario) botoes.push(ACAO.confirmar);
-        botoes.push(desistir(r.confirmadoProprietario));
-      }
-      if (r.status === 2) botoes.push(ACAO.cancelar);
-      return botoes;
-    }
-    // ADM e líder: só os quatro padrão (leitura).
+
+    // Navegação restante.
+    botoes.push(ACAO.maps, ACAO.zap);
+
+    // Ações não únicas (corretor): crédito e chaves podem ser repetidas.
+    if (perfil === "corretor") botoes.push(ACAO.credito, ACAO.chaves);
+    // Finalizar: sempre presente para o corretor (feito após a visita realizada).
+    if (perfil === "corretor") botoes.push(marcar(ACAO.finalizar, r.status === 3));
+    // Avaliar visita: do comprador, sempre presente (feito após envio).
+    if (perfil === "comprador")
+      botoes.push(marcar(ACAO.resultado, !!r.resultadoCompradorEnviado));
+    if (perfil === "comprador" && oportuno) botoes.push(ACAO.similares);
     return botoes;
   }
 
-  // Botões da tela de visitação (#/visita): mesmo catálogo do grid, sem
-  // "Pedido" (que levaria à própria tela).
-  function visita(perfil, r) {
-    const doGrid = pedidos(perfil, r);
-    return doGrid.filter(b => b.id !== ACAO.pedido.id);
-  }
-
-  window.BotoesVisitas = { pedidos, visita };
+  window.BotoesVisitas = { pedidos };
 })();

@@ -10,7 +10,7 @@
   const OPCOES_QUALIDADES = ["Localização", "Tamanho", "Acabamento", "Preço", "Condomínio", "Lazer"];
   const NOTAS = ["1", "2", "3", "4", "5"];
 
-  // Data da visita: só a partir de amanhã (hoje e passadas são inválidas).
+  // Data da visita: a partir de hoje (passadas são inválidas).
   function erroData(v) {
     if (!/^\d{2}\/\d{2}\/\d{4}$/.test(String(v || ""))) return "";
     const [d, m, a] = String(v).split("/").map(Number);
@@ -19,21 +19,40 @@
       return "Data inexistente.";
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
-    return escolhida <= hoje ? "Escolha uma data posterior a hoje." : "";
+    return escolhida < hoje ? "Escolha uma data a partir de hoje." : "";
+  }
+
+  // Quando a visita é hoje, os horários não podem ser anteriores ao atual.
+  function erroHoras(dia, horas) {
+    if (erroData(dia) || !Array.isArray(horas) || !horas.length) return "";
+    const [d, m, a] = String(dia).split("/").map(Number);
+    const hoje = new Date();
+    if (new Date(a, m - 1, d).toDateString() !== hoje.toDateString()) return "";
+    const agora = hoje.getHours() * 60 + hoje.getMinutes();
+    const passados = horas.filter(h => {
+      const [hh, mm] = String(h).split(":").map(Number);
+      return hh * 60 + mm <= agora;
+    });
+    return passados.length
+      ? "Horários anteriores ao atual não estão disponíveis hoje: " + passados.join(", ") + "."
+      : "";
   }
 
   const CAMPOS_PEDIDO = [
     {
       id: "dia", l: "Qual data pretende visitar?", tipo: "texto", mask: "data", req: true, ph: "dd/mm/aaaa",
-      // Script v2 · sugestão C01: aceitar só datas posteriores a hoje.
+      // Aceita hoje e datas futuras.
       valida: erroData
     },
-    { id: "hora", l: "Quais os horários disponíveis nesse dia?", tipo: "multi", opcoes: FD.IMOVEL.horarios, max: 3, req: true },
+    {
+      id: "hora", l: "Quais os horários disponíveis nesse dia?", tipo: "multi", opcoes: FD.IMOVEL.horarios, max: 3, req: true,
+      valida(v, d) { return erroHoras(d.dia, v); }
+    },
     { id: "pessoas", l: "Quantas pessoas irão na visita?", tipo: "texto", mask: "num", req: true, ph: "____" },
     { id: "acompanhantes", l: "Estarei visitando o imóvel com estas pessoas", tipo: "texto", req: false, ph: "nomes" },
     { id: "motivo", l: "O motivo da visitação", tipo: "chips", opcoes: OPCOES.motivos, req: true },
     { id: "credito", l: "Já tem seu crédito aprovado no banco?", tipo: "chips", opcoes: OPCOES.credito, req: true },
-    { id: "maps", l: "Peço o envio do local pelo Google Maps", tipo: "bool", req: false },
+    { id: "maps", l: "Gostaria de receber o local no maps?", tipo: "bool", req: false },
     { id: "observacao", l: "Observação (5 linhas)", tipo: "area", linhas: 5, req: false }
   ];
 
@@ -62,6 +81,7 @@
     CAMPOS_RELATORIO,
     EXTRAS,
     erroData,
+    erroHoras,
     validar(d) { return C.validar(CAMPOS_PEDIDO, d); }
   };
 })();

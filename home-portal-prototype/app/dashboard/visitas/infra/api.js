@@ -59,10 +59,12 @@
     pedido(d) {
       if (!LS.valido.data(d.dia || "") || !d.hora || (Array.isArray(d.hora) && !d.hora.length) || !d.pessoas)
         return { erro: "Preencha data (dd/mm/aaaa), horário e número de pessoas." };
-      // Não aceitar visita hoje nem em data passada (script v2 · sugestão C01).
+      // Aceita hoje e datas futuras; horários de hoje não podem ser passados.
       {
         const erro = window.ValidacaoVisitas.erroData(d.dia);
         if (erro) return { erro };
+        const erroHora = window.ValidacaoVisitas.erroHoras(d.dia, d.hora);
+        if (erroHora) return { erro: erroHora };
       }
       // Cada envio do C01 cria um pedido novo (status 01). Pedidos anteriores
       // do mesmo comprador não impedem nem são reaproveitados.

@@ -115,8 +115,31 @@
     agendarValidacaoData(el);
   });
 
-  // Regra de data (posterior a hoje) em um só lugar: infra/validacao.js.
+  // Regras de data e horário em um só lugar: infra/validacao.js.
   const erroData = valor => window.ValidacaoVisitas.erroData(valor);
+  const erroHoras = (dia, horas) => window.ValidacaoVisitas.erroHoras(dia, horas);
+
+  // Feedback imediato dos horários no C01: ao selecionar uma chip ou mudar a
+  // data, mostra no próprio campo se algum horário de hoje já passou.
+  function validarHorasNoForm() {
+    const el = document.querySelector('form[data-forma="pedido"] [data-f="hora"]');
+    if (!el) return;
+    const msg = erroHoras(formState.dia, formState.hora);
+    const campo = el.closest(".campo");
+    let erroEl = campo?.querySelector(".erro");
+    if (msg) {
+      if (!erroEl) {
+        erroEl = document.createElement("div");
+        erroEl.className = "erro";
+        campo?.appendChild(erroEl);
+      }
+      erroEl.textContent = msg;
+      el.classList.add("err");
+    } else if (erroEl) {
+      erroEl.remove();
+      el.classList.remove("err");
+    }
+  }
 
   // Mostra/limpa o erro no próprio campo, sem depender do ENVIAR PEDIDO.
   function validarData(el) {
@@ -135,6 +158,7 @@
       erroEl.remove();
       el.classList.remove("err");
     }
+    validarHorasNoForm();
     return msg;
   }
 
@@ -154,6 +178,11 @@
     if (!ehData(el)) return;
     if (timerData) { clearTimeout(timerData); timerData = null; }
     validarData(el);
+  });
+
+  document.addEventListener("click", ev => {
+    const chip = ev.target.closest?.('form[data-forma="pedido"] [data-act="chip"][data-f="hora"], form[data-forma="pedido"] [data-act="chip-todas"][data-f="hora"]');
+    if (chip) validarHorasNoForm();
   });
 
   // O modal é HTML estático: o kit grava a escolha em camposAtuais() mas não

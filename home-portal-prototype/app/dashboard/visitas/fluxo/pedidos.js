@@ -13,7 +13,7 @@
   // marcador azul-claro de clique que o ADM aplica via gradeCliques.
   const acoesDe = (r, perfil) =>
     window.BotoesVisitas.pedidos(perfil, r).map((a, i) =>
-      `<button type="button" class="gb${i === 0 ? " prim" : ""}" data-act="${esc(a.act)}" data-id="${esc(r.id)}" data-balao="${esc(a.balao)}">` +
+      `<button type="button" class="gb${i === 0 ? " prim" : ""}${a.feito ? " feito" : ""}" data-act="${esc(a.act)}" data-id="${esc(r.id)}" data-balao="${esc(a.balao)}">` +
       `<span aria-hidden="true">${a.ico}</span>${esc(a.nome)}</button>`
     ).join("");
 
