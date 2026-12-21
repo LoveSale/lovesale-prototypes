@@ -248,11 +248,13 @@ function cvCadHTML() {
     'ADM · todos os contratos da rede num só lugar', corpo);
 }
 // importar contrato (21/12/2026): botões acima do campo 5, no padrão do "Cadastro 3 · Importar contrato" (js/7-importar.js)
-const CV_IMP_TIPOS = { txt: '.txt,text/plain', docx: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', pdf: '.pdf,application/pdf' };
+// um botão só para arquivo (22/12/2026): o tipo vem da extensão (.pdf, .docx ou .txt)
+const CV_IMP_ACEITA = '.pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain';
 function cvImpHTML(r) {
-  const arq = (t) => `<label class="btn contorno ct-file"><span aria-hidden="true">📁</span> ENVIAR ARQUIVO .${t.toUpperCase()}<input type="file" id="cv-imp-${t}" data-cvimp="${t}" accept="${CV_IMP_TIPOS[t]}"></label>`;
-  return `<div class="f-campo cv-imp"><span class="f-rot">Importar contrato <small>· opcional · cole o texto no campo 5 e clique em IMPORTAR CONTRATO, ou envie .txt, .docx (Word) ou .pdf com texto selecionável</small></span>
-    <div class="cv-imp-bts"><button type="button" class="btn navy" data-act="cv-imp-texto"><span aria-hidden="true">📥</span> IMPORTAR CONTRATO</button>${arq('txt')}${arq('docx')}${arq('pdf')}
+  return `<div class="f-campo cv-imp"><span class="f-rot">Importar contrato <small>· opcional · envie o arquivo do contrato ou cole o texto no campo 5 e clique em IMPORTAR TEXTO</small></span>
+    <div class="cv-imp-bts"><span class="cv-imp-arq"><label class="btn navy ct-file"><span aria-hidden="true">📁</span> ENVIAR ARQUIVO<input type="file" id="cv-imp-arq" data-cvimp="arquivo" accept="${CV_IMP_ACEITA}" aria-describedby="cv-imp-aceita"></label>
+      <small class="cv-imp-aceita" id="cv-imp-aceita">Aceita PDF, Word (.docx) e TXT</small></span>
+      <button type="button" class="btn contorno" data-act="cv-imp-texto"><span aria-hidden="true">📥</span> IMPORTAR TEXTO</button>
       <button type="button" class="btn contorno cv-imp-limpar" data-act="cv-imp-limpar" ${r.det || r.erros.imp ? '' : 'disabled'} title="Remove o texto importado, o arquivo e as sugestões desta importação. Os campos 1 a 4 ficam como estão."><span aria-hidden="true">🧹</span> LIMPAR IMPORTAÇÃO</button></div>
     <span class="cv-mini" id="cv-imp-res">${cvImpResumo(r)}</span>
     ${r.erros.imp ? `<div class="erro cv-imp-erro" role="alert">${esc(r.erros.imp)}</div>` : ''}
@@ -277,18 +279,17 @@ function cvImpResumo(r) {
 }
 // limpeza de texto de IA (js/6) sem estragar lacunas: "__texto__" (negrito do Markdown) não pode comer "_____" do Word
 const cvLimparTexto = (t) => limparIA(String(t || '').replace(/_{2,}/g, (m) => '\u0001' + m.length + '\u0002')).replace(/\u0001(\d+)\u0002/g, (m, n) => '_'.repeat(Number(n)));
-async function cvLerArquivo(f, tipo) {
+async function cvLerArquivo(f) {
   const ext = (f.name.split('.').pop() || '').toLowerCase();
-  if (tipo && ext !== tipo) throw new Error(`este botão recebe arquivo .${tipo.toUpperCase()} (o escolhido é .${ext || '?'})`);
-  if (ext === 'txt') return await f.text();
+    if (ext === 'txt') return await f.text();
   if (ext === 'docx') return await cvLerDocx(await f.arrayBuffer());
   if (ext === 'pdf') return await cvLerPdf(await f.arrayBuffer());
-  throw new Error('use um arquivo .txt, .docx ou .pdf');
+  throw new Error(`o arquivo .${ext || '?'} não é aceito: envie PDF, Word (.docx) ou TXT${ext === 'doc' ? ' (o .doc antigo precisa ser salvo como .docx no Word)' : ''}`);
 }
-async function cvImportarArquivo(f, tipo) {
+async function cvImportarArquivo(f) {
   const r = S.rasc; if (!r || !r.v3 || !f) return;
   try {
-    const txt = cvLimparTexto(await cvLerArquivo(f, tipo)); if (!txt.trim()) throw new Error('o arquivo está vazio');
+    const txt = cvLimparTexto(await cvLerArquivo(f)); if (!txt.trim()) throw new Error('o arquivo está vazio');
     cvAplicarImportacao(txt, { nome: f.name, tamanho: f.size });
   } catch (e) { r.erros.imp = (e.soImagem ? '📄 Não dá para importar: ' : 'Não foi possível ler o arquivo: ') + e.message + '.'; salvarTela(); render(); }
 }
@@ -303,7 +304,7 @@ function cvAplicarImportacao(txt, arquivo, antes) {
 }
 function cvImportarTexto() {
   const r = S.rasc; if (!r || !r.v3) return; const txt = r.dados.conteudo;
-  if (!txt.trim()) { r.erros.imp = 'Cole o texto do contrato no campo 5 ou envie um arquivo .txt, .docx ou .pdf.'; render(); return; }
+  if (!txt.trim()) { r.erros.imp = 'Para IMPORTAR TEXTO, cole primeiro o texto do contrato no campo 5 (logo abaixo). Para um arquivo, use ENVIAR ARQUIVO.'; render(); return; }
   cvAplicarImportacao(cvLimparTexto(txt), { nome: 'texto colado no campo 5', tamanho: txt.length }, '');
 }
 function cvLimparImportacao() {
@@ -699,7 +700,7 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => {
   const id = ev.target.id; const v = ev.target.value;
   const ti = ev.target.dataset && ev.target.dataset.cvimp;
-  if (ti) { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; cvImportarArquivo(f, ti); return; }
+  if (ti) { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; cvImportarArquivo(f); return; }
   const ren = ev.target.dataset && ev.target.dataset.cvren;
   if (ren) { cvRenomear(ren, v, ev.target); return; }
   if (id === 'cv-mod' && S.rasc && S.rasc.v3) { S.rasc.dados.modulo = v; salvarTela(); return; }

@@ -154,3 +154,7 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
   .cv-vals-prev{position:static}.cv-vals-txt{max-height:60vh}
 }
 @media (max-width:620px){.cv-imp-bts .btn{flex:1 1 calc(50% - 8px);justify-content:center;text-align:center;font-size:12.5px;line-height:1.25;min-height:48px;padding:6px 8px;gap:6px}.cv-imp-bts .btn.navy{flex-basis:100%}}
+/* 22/12/2026 · um botão ENVIAR ARQUIVO com a indicação dos formatos aceitos logo abaixo */
+.cv-imp-arq{display:inline-flex;flex-direction:column;gap:3px}
+.cv-imp-aceita{font-size:11.5px;color:#5B6478;text-align:center}
+@media (max-width:620px){.cv-imp-arq{flex:1 1 100%}.cv-imp-arq .btn{width:100%}.cv-imp-bts .btn.navy{flex-basis:100%}.cv-imp-bts>.btn{flex:1 1 calc(50% - 8px)}}
