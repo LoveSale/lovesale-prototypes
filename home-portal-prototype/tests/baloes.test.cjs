@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { entrarNaCaptacao, contaDaRota } = require('./sessao-fixture.cjs');
 const { blobSimulado } = require('./blob-fixture.cjs');
 const baloes = require('../lib/baloes-textos.js');
 
@@ -21,6 +22,7 @@ function abrir(t, rel, { api, travado = false } = {}) {
   t.after(() => dom.window.close());
   const w = dom.window;
   w.scrollTo = () => {};
+  entrarNaCaptacao(w, 'CRT-0001');
   w.fetch = async (url, opcoes = {}) => {
     const { pathname } = new URL(String(url));
     if (!api || pathname !== '/api/baloes') return new Response('', { status: 404 });
@@ -49,6 +51,7 @@ function abrir(t, rel, { api, travado = false } = {}) {
     await tick(80);
   };
   const ir = rota => {
+    if (contaDaRota(rota) !== undefined) entrarNaCaptacao(w, contaDaRota(rota));
     w.history.replaceState(null, '', '#/' + rota);
     w.LS.render();
   };

@@ -9,9 +9,15 @@
   const op = (id, l, tipo = 'texto', extra = {}) => f(id, l, tipo, { req: false, ...extra });
   const sec = (titulo, sub, campos) => ({ titulo, sub, campos });
 
-  const CORRETOR = 'Carlos Mendes';
-  // Líder de cada corretor de exemplo; na versão real vem do cadastro do corretor.
-  const LIDERES = { 'Carlos Mendes': 'Paula Ribeiro (fictícia)', 'Renata Silva': 'Sérgio Matos (fictício)' };
+  // Captadores das captações de exemplo: as mesmas contas da semente de Corretores e Líderes (botão "Quem sou eu").
+  // O nome e o líder atuais vêm do cadastro de cada um; aqui fica só o que vale quando ele ainda não está neste navegador.
+  const CAPTADORES = {
+    'CRT-0001': { id: 'CRT-0001', nome: 'Mariana Alves Ribeiro', lider: 'LID-0001' },
+    'CRT-0002': { id: 'CRT-0002', nome: 'Rafael Martins Vieira', lider: 'LID-0001' },
+    'LID-0001': { id: 'LID-0001', nome: 'Marcelo Tavares Lima', lider: 'LID-0001' },
+    'LID-0002': { id: 'LID-0002', nome: 'Renata Lopes Andrade', lider: 'LID-0002' }
+  };
+  const CORRETOR = CAPTADORES['CRT-0001'].nome;
   const ADM = 'Rede Love ADM';
   const PRAZO_HORAS = 72;
   const COMISSAO = 6;
@@ -452,7 +458,7 @@
   ];
 
   window.LojasDados = Object.freeze({
-    CORRETOR, LIDERES, ADM, PRAZO_HORAS, COMISSAO, DIAS_LINK, HORAS_REENVIO, HORAS_AVISO, DIAS_EQUIPE, DADOS_LIVRES,
+    CORRETOR, CAPTADORES, ADM, PRAZO_HORAS, COMISSAO, DIAS_LINK, HORAS_REENVIO, HORAS_AVISO, DIAS_EQUIPE, DADOS_LIVRES,
     OUTROS, RUA, SHOPPING, POR_LINK, rotuloPorLink, CASADOS, COMPRA_OUTRO, FIN, OPCOES, CATEGORIAS_FOTO,
     DOCUMENTOS_PROPRIETARIO, DOCUMENTOS_IMOVEL, CERTIDOES_PESSOAIS, CERTIDOES_IMOVEL,
     RESPOSTAS_COD15, PEDIDOS, etapas, OBRIGATORIAS, proprietario, divida, TERMOS, MENSAGENS, ORDEM_MENSAGENS, MAIS_INFO, TUTORIAL,

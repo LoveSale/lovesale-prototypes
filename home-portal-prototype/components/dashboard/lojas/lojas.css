@@ -360,17 +360,17 @@ fieldset.lj-trava:disabled {
 
 /* Notebook: colunas mais justas, para Venda exclusiva e SPC caberem na linha junto com Abrir e Editar */
 @media (max-width: 1500px) {
-  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas']) :is(th, td) {
+  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas'], [data-lj-grade='equipe']) :is(th, td) {
     padding-inline: 5px;
   }
-  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas']) th {
+  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas'], [data-lj-grade='equipe']) th {
     font-size: var(--ls-fonte-legenda);
     letter-spacing: 0;
   }
-  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas']) td b {
+  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas'], [data-lj-grade='equipe']) td b {
     font-size: var(--ls-fonte-pequena);
   }
-  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas']) .g-acoes .gb {
+  .gadv:is([data-lj-grade='g1'], [data-lj-grade='minhas'], [data-lj-grade='equipe']) .g-acoes .gb {
     margin: 1px;
   }
   .lj-tipo {
