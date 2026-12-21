@@ -54,6 +54,7 @@ function cvDetectarImportacao(texto) {
     v.doc = unicos; v.docVezes = vs.length;
     if (unicos.length > 1) { v.opcoes = unicos; v.conferir = 'O documento traz valores diferentes para este campo: escolha qual vale'; }
     else if (unicos.length) { valores[n] = unicos[0]; if (/^sem rótulo|^lacuna sem rótulo/.test(v.conferir || '')) v.conferir = ''; } });
+  cvEmailsDoMarcador(detectadas, valores);
   Object.entries(detectadas).forEach(([n, v]) => { if (v.lacuna || valores[n] || v.opcoes || v.originais.length !== 1) return;
     const o = String(v.originais[0]).trim(); if (cvValorDoModelo(o)) { valores[n] = o; v.doc = [o]; v.doModelo = true; } });
   return { conteudo, detectadas, valores, ignoradas: { caixas: r.caixas, emailsFixos: r.emailsFixos } };
@@ -62,14 +63,25 @@ function cvDetectarImportacao(texto) {
 const CV_EXT_PAL = /^(um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos|mil|e|por|cento|reais|real|dias?|meses|m[eê]s|anos?)$/i;
 const CV_NUM_PAL = /^(um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos|mil)$/i;
 const cvValorDoModelo = (o) => /^\d+(?:[.,]\d+)*%?$/.test(o) || o.split(/\s+/).every((w) => CV_EXT_PAL.test(w)) && o.split(/\s+/).some((w) => CV_NUM_PAL.test(w));
+  // endereço concreto num marcador com alternativa genérica ("[armando@lovesale.com.br / e-mail profissional]"): valor inicial editável;
+  // dois endereços concretos diferentes para o mesmo campo (no marcador ou no documento): pede revisão
+function cvEmailsDoMarcador(detectadas, valores) {
+  Object.entries(detectadas).forEach(([n, v]) => { if (v.lacuna) return;
+    const doMarcador = v.originais.map((o) => { const m = String(o).match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/); return m && m[0] !== String(o).trim() ? m[0] : ''; }).filter(Boolean);
+    if (!doMarcador.length) return;
+    const cand = []; [...(v.doc || []), ...doMarcador].forEach((x) => { if (!cand.some((c) => c.toLowerCase() === x.toLowerCase())) cand.push(x); });
+    if (cand.length > 1) { delete valores[n]; v.opcoes = cand; v.doc = cand; v.conferir = 'O documento traz valores diferentes para este campo: escolha qual vale'; }
+    else { valores[n] = cand[0]; v.doc = cand; v.doModelo = !(v.docVezes > 0); v.nota = 'o modelo sugere este endereço ou outro (“' + v.originais.find((o) => /@/.test(o)) + '”): troque se for outro'; } });
+  return valores;
+}
 // 23/12/2026 · "Precisa de confirmação" só quando há decisão real a tomar:
-// - e-mail misto ("[armando@lovesale.com.br / e-mail profissional]"): já sabemos de quem é; vira um campo único, vazio,
-//   que a pessoa preenche na revisão (o valor vale para todos os trechos; o marcador fica no modelo);
+// - e-mail misto ("[armando@lovesale.com.br / e-mail profissional]"): já sabemos de quem é; sem "a conferir". O endereço concreto
+//   vira o valor inicial editável (cvDetectarImportacao) e vale para todos os trechos; o marcador fica no modelo;
 // - lacuna sem rótulo sugerida pela ordem da tabela da mesma parte não pede confirmação (o nome segue a tabela).
 function cvDecisoes(det) {
   Object.entries(det).forEach(([n, v]) => {
     const fixo = cvEhEmail(n) && v.originais.map((o) => (String(o).match(/[\w.+-]+@lovesale\.com(\.br)?/i) || [])[0]).find(Boolean);
-    if (fixo && v.conferir) { v.campo = 'email'; v.conferir = ''; v.nota = 'o modelo trazia “' + v.originais[0] + '”: digite o e-mail que deve aparecer'; }
+    if (fixo && v.conferir) { v.campo = 'email'; v.conferir = ''; }
     else if (/^sem rótulo: sugerido pela ordem/.test(v.conferir || '')) { v.conferir = ''; v.nota = 'nome pela ordem da tabela da mesma parte'; }
   });
   return det;

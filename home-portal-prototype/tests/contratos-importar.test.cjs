@@ -162,3 +162,20 @@ test('valor que o modelo traz no marcador: números e extenso viram valor; rótu
   const M = vm.createContext({}); vm.runInContext(tre + ';this.f = cvValorDoModelo;', M);
   assert.deepEqual(['6', '120', 'seis por cento', 'cento e vinte', 'Mês', 'Número', 'dias'].map((o) => M.f(o)), [true, true, true, true, false, false, false]);
 });
+
+test('e-mail concreto num marcador com alternativa genérica vira valor inicial; dois endereços diferentes pedem revisão', () => {
+  const tre = js11.slice(js11.indexOf('const CV_EXT_PAL'), js11.indexOf('// 23/12/2026 · "Precisa de confirmação" só quando'));
+  const M = vm.createContext({}); vm.runInContext(tre + ';this.f = cvEmailsDoMarcador;', M);
+  const det = { 'E-MAIL DO CORRETOR': { originais: ['armando@lovesale.com.br / e-mail profissional', 'E-mail'], vezes: 2, conferir: '' },
+    'E-MAIL DO PROPRIETÁRIO 1': { originais: ['E-mail de Contato', 'E-mail'], vezes: 2, conferir: '' },
+    'E-MAIL DO PARCEIRO': { originais: ['parceiro@email.com'], vezes: 1, conferir: '' },
+    'E-MAIL DO GERENTE': { originais: ['gerente@lovesale.com.br / e-mail do gerente', 'outro@lovesale.com.br / e-mail pessoal'], vezes: 2, conferir: '' } };
+  const v = M.f(det, {});
+  assert.equal(v['E-MAIL DO CORRETOR'], 'armando@lovesale.com.br');
+  assert.equal(det['E-MAIL DO CORRETOR'].conferir, '');
+  assert.equal(v['E-MAIL DO PROPRIETÁRIO 1'], undefined);   // sem endereço concreto: continua vazio
+  assert.equal(v['E-MAIL DO PARCEIRO'], undefined);          // só o exemplo, sem alternativa: não vira valor
+  assert.equal(v['E-MAIL DO GERENTE'], undefined);           // dois endereços concretos: revisão
+  assert.equal(det['E-MAIL DO GERENTE'].opcoes.join(' | '), 'gerente@lovesale.com.br | outro@lovesale.com.br');
+  assert.ok(det['E-MAIL DO GERENTE'].conferir);
+});
