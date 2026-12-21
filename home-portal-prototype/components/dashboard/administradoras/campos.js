@@ -24,12 +24,8 @@
   LS.campos.tipos.admiTermoFinal = {
     html(f, d, erros = {}) {
       const erro = erros[f.id];
-      const declId = f.id + '_decl';
-      const declMarcado = d[declId] === undefined ? Boolean(d[f.id]) : Boolean(d[declId]);
       const marcado = d[f.id] ? ' checked' : '';
       return '<div class="campo' + (erro ? ' tem-erro' : '') + '" style="grid-column: span ' + (f.span || 3) + '">' +
-        '<div class="checks um"><label class="ck aviso"><input type="checkbox" data-f="' + esc(declId) + '"' + (declMarcado ? ' checked' : '') + '> ' +
-        '<span>' + esc(textoTermo(d)) + ' <span class="ast">*</span></span></label></div>' +
         '<div class="checks um"><label class="ck"><input type="checkbox" data-f="' + esc(f.id) + '"' + marcado + '> ' +
         '<span>' + esc(f.l) + ' <span class="ast">*</span></span></label></div>' +
         (erro ? '<div class="erro">' + esc(erro) + '</div>' : '') +
@@ -39,9 +35,6 @@
       return v ? 'Assinado · ' + textoTermo(d || {}) : '';
     },
     validar(f, d) {
-      const declId = f.id + '_decl';
-      const declOk = d[declId] === undefined ? Boolean(d[f.id]) : Boolean(d[declId]);
-      if (!declOk) return 'Marque a declaração de responsabilidade acima para continuar.';
       return d[f.id] ? '' : 'Marque para continuar.';
     }
   };

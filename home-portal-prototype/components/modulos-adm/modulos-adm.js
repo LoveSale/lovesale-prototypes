@@ -15,18 +15,18 @@
   // links pela raiz do portal (LS.raiz): kit no Dashboard ADM, moldura-shim.js nas páginas dos módulos
   const raiz = window.LS.raiz;
   const svg = (...p) => '<svg viewBox="0 0 24 24">' + p.join('') + '</svg>';
-  const SUP = raiz + 'app/suporte/';
+  const SUP = raiz + 'app/suporte/index.html';
   const ICONE_SUP = svg('<circle cx="12" cy="12" r="9"></circle>', '<circle cx="12" cy="12" r="4"></circle>');
 
   // grupo: chave do grupo do menu onde o item entra ('tecnologia' e 'marketing' são chaves do catálogo do Roberto)
   const modulos = [
-    { grupo: 'tecnologia', nome: 'Mensagens ADM Interno', chave: 'mensagens-adm', emoji: '💬', href: raiz + 'app/adm/mensagens/',
+    { grupo: 'tecnologia', nome: 'Mensagens ADM Interno', chave: 'mensagens-adm', emoji: '💬', href: raiz + 'app/adm/mensagens/index.html',
       linha: 'Mensagens padrão, envio e grid', icone: svg('<path d="M4 5h16v11H8l-4 4z"></path>', '<path d="M8 9h8M8 12h5"></path>') },
     { grupo: 'tecnologia', nome: 'Mensagens de todos', chave: 'mensagens-de-todos', emoji: '📨', rota: 'mensagens-de-todos',
       linha: 'Mensagens de cada usuário · só leitura', icone: svg('<path d="M3 6h18v12H3z"></path>', '<path d="m3 7 9 6 9-6"></path>') },
-    { grupo: 'tecnologia', nome: 'Controle de Termos', chave: 'controle-de-termos', emoji: '📜', href: raiz + 'app/adm/termos/',
+    { grupo: 'tecnologia', nome: 'Controle de Termos', chave: 'controle-de-termos', emoji: '📜', href: raiz + 'app/adm/termos/index.html',
       linha: 'Termos de aceite e versões', icone: svg('<path d="M14 3H6v18h12V7z"></path>', '<path d="M14 3v4h4"></path>', '<path d="m9 14 2 2 4-4"></path>') },
-    { grupo: 'tecnologia', nome: 'Contratos Digitáveis', chave: 'contratos-assinatura-digital', emoji: '✍️', href: raiz + 'app/adm/contratos/',
+    { grupo: 'tecnologia', nome: 'Contratos Digitáveis', chave: 'contratos-assinatura-digital', emoji: '✍️', href: raiz + 'app/adm/contratos/index.html',
       linha: 'Contratos da rede, variáveis e assinatura D4Sign', icone: svg('<path d="M4 20h16"></path>', '<path d="m14 4 6 6-9 9H5v-6z"></path>') },
     { grupo: 'suporte', nome: 'Suporte · visão geral', chave: 'suporte-visao-geral', emoji: '🆘', href: SUP + '#/adm',
       linha: 'Todos os grids e avisos do Suporte', icone: ICONE_SUP },

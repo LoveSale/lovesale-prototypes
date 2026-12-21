@@ -53,15 +53,15 @@
   // ---------- 2. Suporte v2 nos setores ----------
   const SUPORTE_NOS_SETORES = {
     'suporte-tecnico-help-desk': [
-      { tit: 'Protocolos SUP · grid padrão', emoji: '🛠️', href: LS.raiz + 'app/suporte/#/adm/ti', linha: 'Suporte v2 · grid 2 · T.I.' },
-      { tit: 'Protocolos atrasados (+48 h)', emoji: '⏰', href: LS.raiz + 'app/suporte/#/adm/atrasados', linha: 'Suporte v2 · grid 6 · provisório' }
+      { tit: 'Protocolos SUP · grid padrão', emoji: '🛠️', href: LS.raiz + 'app/suporte/index.html#/adm/ti', linha: 'Suporte v2 · grid 2 · T.I.' },
+      { tit: 'Protocolos atrasados (+48 h)', emoji: '⏰', href: LS.raiz + 'app/suporte/index.html#/adm/atrasados', linha: 'Suporte v2 · grid 6 · provisório' }
     ],
     'vendas-imoveis': [
-      { tit: 'Suporte · pedidos da minha equipe', emoji: '👥', href: LS.raiz + 'app/suporte/#/adm/lider', linha: 'Suporte v2 · grid 1 · líder (provisório)' }
+      { tit: 'Suporte · pedidos da minha equipe', emoji: '👥', href: LS.raiz + 'app/suporte/index.html#/adm/lider', linha: 'Suporte v2 · grid 1 · líder (provisório)' }
     ],
     'diretoria-presidencia': [
-      { tit: 'Sugestões de melhoria', emoji: '💡', href: LS.raiz + 'app/suporte/#/adm/sugestoes', linha: 'Suporte v2 · grid 3 · gestor' },
-      { tit: 'Ouvidoria sigilosa', emoji: '🔐', href: LS.raiz + 'app/suporte/#/adm/ouvidoria', linha: 'Suporte v2 · grid 4 · só o principal gestor' }
+      { tit: 'Sugestões de melhoria', emoji: '💡', href: LS.raiz + 'app/suporte/index.html#/adm/sugestoes', linha: 'Suporte v2 · grid 3 · gestor' },
+      { tit: 'Ouvidoria sigilosa', emoji: '🔐', href: LS.raiz + 'app/suporte/index.html#/adm/ouvidoria', linha: 'Suporte v2 · grid 4 · só o principal gestor' }
     ]
   };
 

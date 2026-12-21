@@ -686,13 +686,15 @@
       '</div></div>'
     );
   };
-  UI.itemNotificacoes = (num, rota) => ({
+  // destino: rota da tela de mensagens da role. Com Todas as Mensagens liberada, passe 'todas-mensagens'
+  // (pedido do Roberto, 21/12/2026: o item leva para Todas as Mensagens, não para o antigo Minhas mensagens).
+  UI.itemNotificacoes = (num, rota, destino = 'mensagens') => ({
     act: 'ir',
-    extra: 'data-v="mensagens"',
+    extra: 'data-v="' + destino + '"',
     icone: 'balao',
     rotulo: 'Mensagens / Notificações',
     num,
-    on: rota === 'mensagens'
+    on: rota === destino
   });
   UI.menuAcompanhamento = ({ nome, papel, naoLidas, rota, acompanhamento = 'acompanhar', area = false }) =>
     UI.menuConta({
@@ -1043,15 +1045,15 @@
       .join('') +
     '</div></section>';
 
-  // Guia compartilhado do resumo: fica no lado direito (mesmo lado do botão ENVIAR CADASTRO),
-  // lista o que faltou preencher quando há pendências e, quando completo, permanece visível apontando para o envio.
+  // Guia compartilhado do resumo: fica no lado esquerdo da tela, lista apenas pendências reais
+  // (campos obrigatórios faltando) e, quando completo, permanece visível apontando para o envio.
   const pendenciasResumo = () => {
     const itens = [];
     document.querySelectorAll('.rs-bloco').forEach(bloco => {
       const titulo = bloco.querySelector('h3')?.textContent?.trim() || 'Etapa';
-      const incompleto = !!bloco.querySelector('.s-vermelho');
+      const incompleto = bloco.classList.contains('falta') || Boolean(bloco.querySelector('.fc-tag.erro'));
       const faltando = [...bloco.querySelectorAll('.rs-l')]
-        .filter(el => /Não preenchido|Não informado|Pendente/i.test(el.querySelector('b')?.textContent || '') && !/Obs\./i.test(el.querySelector('small')?.textContent || ''))
+        .filter(el => Boolean(el.querySelector('.fc-vazio')))
         .map(el => el.querySelector('small')?.textContent?.trim())
         .filter(Boolean);
       if (faltando.length) {
@@ -1067,9 +1069,9 @@
     esc(botao) +
     '"><span class="rs-guia-coracao" aria-hidden="true"><img src="' +
     LS.asset('coracao-3d-clean-fofo.gif') +
-    '" alt=""><span class="rs-guia-coracao-estatico">♥</span></span><span class="rs-guia-txt"><b>' +
+    '" alt=""><span class="rs-guia-coracao-estatico">♥</span></span><span class="rs-guia-txt"><span class="rs-guia-tit">' +
     esc(titulo) +
-    '</b><small class="rs-guia-sub">Desça até o botão ' +
+    '</span><small class="rs-guia-sub">Desça até o botão ' +
     esc(botao) +
     '</small><span class="rs-guia-lista" hidden></span></span><span class="rs-guia-seta" aria-hidden="true">↓</span></button>';
   // Guia scroll: nome oficial do balão com o coração 3D (11/12/2026). UI.guiaResumo continua valendo.
@@ -1083,7 +1085,7 @@
     const itens = pendenciasResumo();
     const lista = guia.querySelector('.rs-guia-lista');
     const sub = guia.querySelector('.rs-guia-sub');
-    const tit = guia.querySelector('b');
+    const tit = guia.querySelector('.rs-guia-tit');
     const seta = guia.querySelector('.rs-guia-seta');
     const r = bt.getBoundingClientRect();
     const vendoEnviar = r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
@@ -1094,7 +1096,7 @@
       if (tit) tit.textContent = itens.length === 1 ? 'Falta 1 item para concluir!' : 'Faltam ' + itens.length + ' itens para concluir!';
       if (sub) sub.textContent = 'Clique para ir ao primeiro campo pendente:';
       if (lista) {
-        const visiveis = itens.slice(0, 4).map(it => '<span class="rs-guia-item">• <b>' + esc(it.titulo) + ':</b> ' + esc(it.campo) + '</span>').join('');
+        const visiveis = itens.slice(0, 4).map(it => '<span class="rs-guia-item"><span class="rs-guia-etapa">' + esc(it.titulo) + ':</span> ' + esc(it.campo) + '</span>').join('');
         const resto = itens.length > 4 ? '<span class="rs-guia-item rs-guia-mais">+ ' + (itens.length - 4) + ' pendência(s)</span>' : '';
         lista.innerHTML = visiveis + resto;
         lista.hidden = false;
@@ -1109,7 +1111,7 @@
         lista.innerHTML = '';
         lista.hidden = true;
       }
-      if (seta) seta.textContent = vendoEnviar ? '←' : '↓';
+      if (seta) seta.textContent = vendoEnviar ? '→' : '↓';
     }
   };
   window.addEventListener('ls:render', () => {
@@ -1121,6 +1123,9 @@
     if (!window.IntersectionObserver) return;
     observadorGuia = new IntersectionObserver(() => atualizarGuiaResumo(), { threshold: [0, 0.85, 1] });
     observadorGuia.observe(bt);
+  });
+  document.addEventListener('change', () => {
+    if (document.querySelector('.rs-guia-fim')) atualizarGuiaResumo();
   });
   LS.acao('rs-guia-fim', () => (alvoGuia || document.querySelector('.rs-enviar'))?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
 

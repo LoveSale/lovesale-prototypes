@@ -237,7 +237,10 @@ test('Integração com a ADM: líder, T.I., gestor e ouvidoria recebem, responde
   clicar(w, '[data-act="sa-meus"]');
   await espera(10);
   assert.equal(w.document.querySelectorAll('.sa-bloco .selo.s-vermelho').length, 4, '4 "resposta nova"');
-  assert.match(w.document.querySelector('.tm-faixa').textContent, /4 novas/);
+  assert.match(w.document.querySelector('.tm-faixa').textContent, /4 respostas novas/);
+  // Destaque (21/12/2026): linha respondida em destaque, selo na coluna Status e botão Meus pedidos com contador.
+  assert.equal(w.document.querySelectorAll('.sa-grade tr.sa-nova .sa-c-status .sa-selo-nova').length, 4);
+  assert.equal(w.document.querySelector('.tm-lado-alerta[data-act="sa-meus"] .tm-lado-num').textContent, '4');
   clicar(w, '.sa-bloco [data-act="sa-abrir"][data-id="' + pt.id + '"]');
   await espera(10);
   const det = w.document.querySelector('.sa-main').textContent;

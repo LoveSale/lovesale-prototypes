@@ -356,7 +356,7 @@ function criarTermoNoControle() {
   const r = S.rasc; if (!r) return;
   r.tela = 'termos'; r.erroTermo = ''; salvarTela();
   try { localStorage.setItem(PONTE_TERMO, JSON.stringify({ de: 'mensagens', msg: codDoRasc(), rotulo: (r.dados.nome || '').trim(), em: Date.now() })); } catch (e) { /* sem armazenamento */ }
-  location.href = RAIZ_PORTAL + 'app/adm/termos/?criar=mensagens';
+  location.href = RAIZ_PORTAL + 'app/adm/termos/index.html?criar=mensagens';
 }
 // volta do Controle de Termos: termo salvo (novo) já vem marcado na seleção; cancelado, a seleção fica como estava
 function voltaDoControleDeTermos() {

@@ -124,7 +124,7 @@ function ponteVoltar(volta, novo) {
   const p = ponteLer() || { de: 'mensagens' };
   try { localStorage.setItem(PONTE_TERMO, JSON.stringify({ ...p, volta, novo: novo || '' })); } catch (e) { /* sem armazenamento */ }
   S.rasc = null; S.view = { t: 'grid' }; if (novo) S.destaque = novo; salvarTela();
-  const destino = RAIZ_PORTAL + 'app/adm/mensagens/';
+  const destino = RAIZ_PORTAL + 'app/adm/mensagens/index.html';
   // 18/12/2026: volta pela própria entrada do histórico da mensagem (o botão voltar do navegador não cai de novo aqui).
   // As telas desta página no histórico são lsI + 1 (components/modulos-adm/voltar-navegador.js).
   let veioDeMensagens = false; try { veioDeMensagens = new URL(document.referrer).pathname === new URL(destino).pathname; } catch (e) { /* sem referência */ }

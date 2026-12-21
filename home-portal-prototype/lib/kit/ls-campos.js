@@ -899,4 +899,58 @@
     delete arquivos[k];
     mudou(k, true);
   });
+
+  // ---------- Preenchimento inteligente (só protótipo) ----------
+  const NOMES_PESSOA = /^(nome|nome_completo|favorecido|responsavel_nome|conjuge_nome|indicador_nome)$/;
+  const CAMPOS_CRECI = /^(creci|creci_pf_numero|creci_fisico|creci_j|creci_pj_numero)$/;
+  C.completarNome = (atual, fallback) => {
+    const limpo = String(atual || '').trim().replace(/\s+/g, ' ');
+    if (!limpo) return fallback || 'Carlos Mendes Silva';
+    const partes = limpo.split(' ').filter(Boolean);
+    if (partes.length >= 2 && partes[1].length >= 2) return limpo;
+    return partes[0] + ' Silva';
+  };
+  C.precisaPreencher = (f, d) => {
+    const v = d[f.id];
+    if (LS.vazio(v)) return true;
+    const txt = String(v).trim();
+    const mask = C.mascaraDe(f, d);
+    if (mask === 'cpf' || f.id === 'cpf') return !LS.validoOficial.cpf(txt);
+    if (mask === 'cnpj' || f.id === 'cnpj') return !LS.validoOficial.cnpj(txt);
+    if (mask === 'doc' || f.id === 'cpf_cnpj') {
+      const n = LS.dig(txt).length;
+      if (n === 11) return !LS.validoOficial.cpf(txt);
+      if (n === 14) return !LS.validoOficial.cnpj(txt);
+      return true;
+    }
+    if (mask === 'cep' || /cep/.test(f.id)) return !LS.valido.cep(txt);
+    if (mask === 'tel' || /whatsapp|celular|telefone/.test(f.id)) return !LS.validoOficial.tel(txt);
+    if (f.tipo === 'email' || mask === 'email') return !LS.valido.email(txt);
+    if (mask === 'data' || /data_nascimento/.test(f.id)) return !LS.valido.data(txt) || (/nascimento/.test(f.id) && LS.valido.idade(txt) < 18);
+    if (NOMES_PESSOA.test(f.id) && txt.split(/\s+/).filter(p => p.length >= 2).length < 2) return true;
+    if (f.id === 'oab_numero' && LS.dig(txt).length < 4) return true;
+    if (CAMPOS_CRECI.test(f.id) && LS.dig(txt).length < 4) return true;
+    if (['select', 'chips', 'bool'].includes(f.tipo)) {
+      const ops = C.ops(f, d);
+      if (ops.length && !ops.includes(v)) return true;
+    }
+    if (f.tipo === 'aceite') return !v;
+    if (C.tipos[f.tipo]?.validar) return Boolean(C.tipos[f.tipo].validar(f, d));
+    return false;
+  };
+  C.valorPadrao = (f, d) => {
+    if (f.tipo === 'bool') return 'Sim';
+    if (f.tipo === 'aceite') return true;
+    if (f.tipo === 'checks') return f.todos ? C.ops(f, d).slice() : C.ops(f, d).slice(0, 2);
+    if (f.tipo === 'multi') return C.ops(f, d).slice(0, Math.min(2, C.ops(f, d).length));
+    if (['chips', 'select'].includes(f.tipo)) return C.ops(f, d)[0];
+    if (f.tipo === 'area') return 'Informação fictícia para teste.';
+    if (f.tipo === 'email' || C.mascaraDe(f, d) === 'email') return 'contato-' + Date.now() + '@example.invalid';
+    const mask = C.mascaraDe(f, d);
+    if (mask === 'cep') return '11060-001';
+    if (mask === 'data') return '14/03/1988';
+    if (mask === 'moeda') return 'R$ 50,00';
+    if (mask === 'num') return '10';
+    return 'Exemplo';
+  };
 })();

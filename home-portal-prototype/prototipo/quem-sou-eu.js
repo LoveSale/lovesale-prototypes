@@ -11,7 +11,15 @@
   const caixa = document.createElement('div');
   caixa.id = 'prototipo-quem-sou-eu';
   document.body.append(caixa);
-  document.body.classList.add('com-quem-sou-eu');
+  // Escondido só na tela de cadastro (formulário aberto, item 49). Na área de trabalho e nas outras telas do
+  // módulo ele aparece (Roberto, 21/12/2026). LS.emTelaDeCadastro vem de prototipo/prototipo.js.
+  const mostrar = () => {
+    const esconder = !!LS.emTelaDeCadastro?.();
+    caixa.hidden = esconder;
+    document.body.classList.toggle('com-quem-sou-eu', !esconder);
+  };
+  mostrar();
+  window.addEventListener('ls:render', mostrar);
   let aberto = false;
 
   const icone = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
