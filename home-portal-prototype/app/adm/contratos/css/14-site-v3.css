@@ -202,3 +202,18 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-rev-campo .inp{height:42px;font-size:14px}
 .cv-rev-campo .inp[aria-invalid="true"]{border-color:#DC2626;background:#FEF2F2}
 .cv-rev-i.esc .link{font-weight:800;padding:0 2px}
+/* 23/12/2026 · revisão com valores do documento: grupos, campo de valor e conflito */
+.cv-rev-gr{margin:6px 0 2px;font-size:13px;font-weight:800;letter-spacing:.02em;color:#7F1D1D}
+.cv-rev-gr.ok{color:#166534}
+.cv-rev-calc{margin:0;color:#475569}
+.cv-rev-i .cv-rev-campo .inp{height:38px;font-size:13.5px}
+.cv-esc{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cv-esc legend{font-weight:800;font-size:13px;color:#7F1D1D;margin-bottom:6px;padding:0}
+.cv-esc-op{display:flex;gap:8px;align-items:center;border:2px solid #D5DCE8;background:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;min-height:44px}
+.cv-esc-op:hover{border-color:var(--azul)}.cv-esc-op.on{border-color:#16A34A;background:#F0FDF4}
+.cv-esc-op input{width:18px;height:18px;margin:0;accent-color:#16A34A;flex:none}
+.cv-esc-op b{font-size:13px;color:var(--texto);overflow-wrap:anywhere}
+.cv-esc-op:focus-within{outline:3px solid #93C5FD;outline-offset:2px}
+.cv-esc-ok{margin:4px 0 0;background:#DCFCE7;color:#14532D;border-radius:8px;padding:8px 10px;font-size:13px}
+@media (max-width:620px){.cv-esc{grid-template-columns:1fr}}
+.cv-rev-l{max-height:none;overflow:visible} /* sem rolagem dentro da rolagem: a página rola */
