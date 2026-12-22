@@ -307,7 +307,7 @@
         sec('PARTE 3 · OBSERVAÇÕES', '', [op('obs', '65. Observações gerais', 'area', { span: 3, linhas: 4 })])
       ]
     },
-    { slug: 'fotos', nome: 'Fotos', titulo: 'Fotos do imóvel', sub: 'Somente anexar fotos', obrigatoria: false, secoes: [] },
+    { slug: 'fotos', nome: 'Fotos', titulo: 'Fotos e vídeos do imóvel', sub: 'Anexar fotos e vídeos', obrigatoria: false, secoes: [] },
     { slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre o imóvel', obrigatoria: false, secoes: [] },
     { slug: 'anexos', nome: 'Anexos', titulo: 'Documentos do(s) proprietário(s) e do imóvel', sub: 'Documentos e observações gerais', obrigatoria: false, secoes: [] },
     {

@@ -16,6 +16,9 @@
     ...Object.fromEntries(LS.modulos.lista.map(({ codigo, nome, caminho }) => [codigo, { nome, caminho, rotas: true }])),
     // ferramentas do corretor: fora do catálogo de cadastros (não entra no Cadastre-se nem nos convites)
     lojas: { nome: 'Lojas Comerciais', caminho: 'app/dashboard/lojas/index.html', rotas: true },
+    terrenos: { nome: 'Terrenos', caminho: 'app/dashboard/terrenos/index.html', rotas: true },
+    apartamentos: { nome: 'Apartamentos', caminho: 'app/dashboard/apartamentos/index.html', rotas: true },
+    galpoes: { nome: 'Galpões', caminho: 'app/dashboard/galpoes/index.html', rotas: true },
     visitas: { nome: 'Visitas', caminho: 'app/dashboard/visitas/index.html', rotas: true },
     compradores: { nome: 'Compradores', caminho: 'app/dashboard/compradores/index.html', rotas: true }
   };

@@ -1,5 +1,6 @@
 /* Quem pode captar imóvel (protótipo): lê a conta deste navegador, a mesma do Login e do botão "Quem sou eu".
-   Usado por Captar Imóvel e Lojas Comerciais. Regra do kit: captação é de corretores e líderes de venda; a ADM acompanha.
+   Usado por Captar Imóvel e pelos cadastros de imóveis (Lojas Comerciais, Terrenos,
+     Apartamentos e Galpões). Regra do kit: captação é de corretores e líderes de venda; a ADM acompanha.
    Vale só no protótipo: no sistema real a permissão vem do backend.
    Depende de lib/modulos.js, lib/kit/ls-base.js, lib/auth/sessao.js e lib/auth/contas-cadastro.js. */
 (() => {
@@ -73,6 +74,19 @@
     LS.contaCadastro.observar(fn);
     window.addEventListener('pageshow', ev => ev.persisted && fn());
   }
+
+  // Cada tipo de imóvel tem a própria lista: acima dela, os atalhos levam às captações dos outros tipos (corretor, líder e ADM).
+  const TIPOS = [['lojas', 'Lojas comerciais'], ['apartamentos', 'Apartamentos'], ['galpoes', 'Galpões'], ['terrenos', 'Terrenos']];
+  window.addEventListener('ls:render', ev => {
+    const tela = String(ev.detail?.id || '');
+    const lista = document.querySelector('#app .conteudo.lj-captacoes > .col-main');
+    if (!lista || !/^(inicio|adm-\d+)$/.test(tela)) return;
+    const destino = tela === 'inicio' ? '#/' : '#/adm/1';
+    const aqui = document.body.dataset.testes;
+    lista.insertAdjacentHTML('afterbegin', '<nav class="lj-ferramentas" aria-label="Captações por tipo de imóvel">' + TIPOS.map(([codigo, nome]) =>
+      '<a class="btn mini ' + (codigo === aqui ? 'azul" aria-current="page' : 'contorno') + '" data-balao="captacoes-' + codigo + '" href="' +
+      LS.esc(LS.raiz + 'app/dashboard/' + codigo + '/index.html' + destino) + '">' + nome + '</a>').join('') + '</nav>');
+  });
 
   LS.acao('escolher-cadastro', () => LS.escolherCadastro?.());
   LS.captacao = Object.freeze({ conta, ehCaptador, cartao, bloqueio, observar });

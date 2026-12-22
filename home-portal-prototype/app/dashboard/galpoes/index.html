@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <link rel="icon" type="image/png" sizes="192x192" href="../../../public/assets/icone-aba.png">
+  <link rel="apple-touch-icon" href="../../../public/assets/icone-aba.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow"> <!-- prévia em validação: fora dos buscadores -->
+  <title>Love Sale · Galpões</title>
+  <!-- Design Kit Love Sale: um único arquivo de estilo para todos os módulos -->
+  <link rel="stylesheet" href="../../../styles/kit/kit.css">
+  <link rel="stylesheet" href="../../../styles/home/area-trabalho.css">
+  <link rel="stylesheet" href="../../../components/dashboard/lojas/lojas.css"> <!-- mesmo desenho de Lojas Comerciais -->
+  <link rel="stylesheet" href="../../../components/dashboard/captacao/videos.css">
+  <link rel="stylesheet" href="../../../components/dashboard/captacao/captacao.css">
+  <link rel="stylesheet" href="../../../prototipo/testes.css">
+  <link rel="stylesheet" href="../../../prototipo/prototipo.css"> <!-- PROTÓTIPO -->
+</head>
+<body data-testes="galpoes">
+  <div id="app"></div>
+  <div id="modal" hidden></div>
+  <div id="toast" role="status" hidden></div>
+
+  <!-- Kit (igual em todos os módulos) -->
+  <script src="../../../lib/modulos.js"></script>
+  <script src="../../../lib/kit/ls-base.js"></script>
+  <script src="../../../lib/kit/ls-campos.js"></script>
+  <script src="../../../lib/kit/ls-enter.js"></script>
+  <script src="../../../lib/kit/ls-cadastro.js"></script>
+  <script src="../../../lib/kit/ls-api.js"></script>
+  <script src="../../../lib/auth/sha256.js"></script>
+  <script src="../../../lib/auth/sessao.js"></script>
+  <script src="../../../lib/auth/contas-cadastro.js"></script>
+  <script src="../../../lib/auth/captacao.js"></script>
+  <script src="../../../lib/baloes-textos.js"></script>
+  <script src="../../../lib/kit/ls-baloes.js"></script>
+  <script src="../../../prototipo/prototipo.js"></script> <!-- PROTÓTIPO -->
+
+  <!-- Módulo Galpões (captação pelo corretor): peças comuns, especificação do tipo, validações, regras e telas.
+       As grades da ADM interna ficam na mesma página (#/adm). -->
+  <script src="../../../components/dashboard/captacao/comum.js"></script>
+  <script src="../../../components/dashboard/galpoes/dados.js"></script>
+  <script src="../../../lib/validation/captacao.js"></script>
+  <script src="../../../lib/api/captacao.js"></script>
+  <script src="../../../components/dashboard/captacao/videos.js"></script>
+  <script src="../../../components/dashboard/captacao/app.js"></script>
+  <script src="../../../prototipo/versoes-testes.js"></script>
+  <script src="../../../prototipo/dados-testes.js"></script>
+  <script src="../../../prototipo/sincronia-testes.js"></script>
+  <script src="../../../prototipo/edicao-testes.js"></script>
+  <script src="../../../prototipo/edicao-baloes.js"></script>
+  <script src="../../../prototipo/botao-testes.js"></script>
+</body>
+</html>
