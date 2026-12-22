@@ -352,15 +352,16 @@ function cvCadHTML() {
 // importar contrato (21/12/2026): botões acima do campo 5, no padrão do "Cadastro 3 · Importar contrato" (js/7-importar.js)
 // um botão só para arquivo (22/12/2026): o tipo vem da extensão (.pdf, .docx ou .txt)
 const CV_IMP_ACEITA = '.pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain';
+const CV_IMP_COLADO = 'texto colado no campo 5';
 function cvImpHTML(r) {
   return `<div class="f-campo cv-imp"><span class="f-rot">Importar contrato <small>· opcional · envie o arquivo do contrato ou cole o texto no campo 5 e clique em IMPORTAR TEXTO</small></span>
     <div class="cv-imp-bts"><span class="cv-imp-arq"><label class="btn navy ct-file"><span aria-hidden="true">📁</span> ENVIAR ARQUIVO<input type="file" id="cv-imp-arq" data-cvimp="arquivo" accept="${CV_IMP_ACEITA}" aria-describedby="cv-imp-aceita"></label>
       <small class="cv-imp-aceita" id="cv-imp-aceita">Aceita PDF, Word (.docx) e TXT</small></span>
       <button type="button" class="btn contorno" data-act="cv-imp-texto"><span aria-hidden="true">📥</span> IMPORTAR TEXTO</button>
       <button type="button" class="btn contorno cv-imp-limpar" data-act="cv-imp-limpar" ${r.det || r.erros.imp ? '' : 'disabled'} title="Remove o texto importado, o arquivo e as sugestões desta importação. Os campos 1 a 4 ficam como estão."><span aria-hidden="true">🧹</span> LIMPAR IMPORTAÇÃO</button></div>
-    <span class="cv-mini" id="cv-imp-res">${cvImpResumo(r)}</span>
+    <span class="cv-mini${r.det ? ' cv-imp-res-arq' : ''}" id="cv-imp-res">${cvImpResumo(r)}</span>
     ${r.erros.imp ? `<div class="erro cv-imp-erro" role="alert">${esc(r.erros.imp)}</div>` : ''}
-    ${cvRevisaoHTML(r)}</div>`;
+    <div id="cv-imp-rev">${cvRevisaoHTML(r)}</div></div>`;
 }
 // revisão das sugestões (21/12/2026): três grupos calculados a partir do resultado de cada importação
 // 1. "Já preenchidos" (aberto, no topo): valor vindo do documento ou digitado, sempre visível e editável;
@@ -374,8 +375,33 @@ function cvGruposRevisao(det) {
   Object.entries(det.detectadas).forEach(([n, v]) => g[v.conferir ? 'confirmar' : pronto(n) ? 'preenchidos' : 'brancos'].push([n, v]));
   return g;
 }
+// 22/12/2026 · importação sem nenhum campo: quase sempre é o arquivo errado ou um modelo sem marcadores. Avisa sem bloquear.
+// O aviso sai quando a pessoa troca o arquivo, limpa a importação ou escreve um [CAMPO] no texto.
+const cvImpZero = (r) => !!(r && r.det && !Object.keys(r.det.detectadas).length);
+const cvImpSemCampos = (r) => cvImpZero(r) && !varsDoTexto(r.dados.conteudo).length;
+const cvImpColado = (r) => r.det.arquivo.nome === CV_IMP_COLADO;
+const cvImpOnde = (r) => cvImpColado(r) ? 'no texto colado' : `em “${esc(r.det.arquivo.nome)}”`;
+function cvSemCamposHTML(r) {
+  const col = cvImpColado(r);
+  return `<section class="cv-aviso-zero" role="alert"><span class="cv-aviso-zero-i" aria-hidden="true">⚠️</span><div>
+    <h3>Nenhum campo encontrado ${cvImpOnde(r)}</h3>
+    <p>O texto foi importado, mas não achamos dados para preencher, como nome, CPF ou valor. <b>${col ? 'Confira se este é o texto certo.' : 'Confira se este é o arquivo certo.'}</b></p>
+    <p>${col ? 'Se for, tente enviar o arquivo do contrato.' : `Se for, tente enviar o mesmo contrato em ${/\.pdf$/i.test(r.det.arquivo.nome) ? 'Word (.docx)' : 'PDF'}.`}</p>
+    <button type="button" class="btn navy" data-act="cv-imp-outro"><span aria-hidden="true">📁</span> ${col ? 'ENVIAR UM ARQUIVO' : 'ENVIAR OUTRO ARQUIVO'}</button></div></section>`;
+}
+// texto do campo 5 mudou: atualiza só o resumo e o aviso, sem redesenhar a tela (o cursor fica no lugar)
+function cvAtualizarAvisoZero() {
+  const r = S.rasc; if (!cvImpZero(r)) return;
+  const res = document.getElementById('cv-imp-res'); if (res) res.innerHTML = cvImpResumo(r);
+  const rev = document.getElementById('cv-imp-rev'); const sem = cvImpSemCampos(r); if (rev && sem !== !!rev.firstElementChild) rev.innerHTML = cvRevisaoHTML(r);
+}
+function cvConfirmarSemCampos() {
+  modal('Salvar contrato sem campos?', `<p class="mp">Este contrato <b>não tem nenhum campo para preencher</b>. Ele vai sair igual para todos os clientes.</p><p class="mp">Texto importado ${cvImpColado(S.rasc) ? 'por colagem no campo 5' : `de <b>${esc(S.rasc.det.arquivo.nome)}</b>`}.</p>`,
+    [{ n: 'Salvar mesmo assim', cls: 'contorno', fn: () => { cvSalvar(true); } }], 'Voltar e revisar', 'cv-m-zero');
+}
 function cvRevisaoHTML(r) {
   if (!r.det) return '';
+  if (cvImpZero(r)) return cvImpSemCampos(r) ? cvSemCamposHTML(r) : '';
   const vals = r.det.valores || {}; const todas = Object.keys(r.det.detectadas); const nomes = todas;
   const calc = (n) => cvBaseCalculada(n, todas);
   const g = cvGruposRevisao(r.det); const aberto = !!r.det.verBrancos;
@@ -436,6 +462,7 @@ function cvImpValor(n, valor, el) {
 }
 function cvImpResumo(r) {
   if (!r.det) return 'O texto do arquivo vai para o campo 5. Cada dado a preencher vira uma variável entre colchetes, como [CPF DO PROPRIETÁRIO 1]. Depois você confere os nomes aqui.';
+  if (cvImpZero(r)) { const n = varsDoTexto(r.dados.conteudo).length; return `📁 <b>${esc(r.det.arquivo.nome)}</b> · ${n ? `${n} campo(s) escrito(s) no texto` : 'nenhum campo encontrado'}`; }
   const g = cvGruposRevisao(r.det);
   return `📁 <b>${esc(r.det.arquivo.nome)}</b> · ${g.total} campo(s) · ${g.preenchidos.length} preenchido(s) · ${g.brancos.length} em branco${g.confirmar.length ? ` · <b class="cv-falta-txt">${g.confirmar.length} precisa(m) de confirmação</b>` : ''}${r.det.ignoradas.caixas ? ` · ${r.det.ignoradas.caixas} caixa(s) [ ] ignorada(s)` : ''}${r.det.ignoradas.emailsFixos.length ? ` · e-mail fixo preservado: ${esc(r.det.ignoradas.emailsFixos.join(', '))}` : ''}`;
 }
@@ -461,13 +488,14 @@ function cvAplicarImportacao(txt, arquivo, antes) {
   r.det = { ...det, valores: { ...det.valores }, valoresDoc: { ...det.valores }, original: txt, arquivo, antes: r.det ? r.det.antes : antes !== undefined ? antes : r.dados.conteudo, base: det.conteudo, revisado: 0 };
   r.dados.conteudo = det.conteudo; delete r.erros.imp; delete r.erros.conteudo;
   salvarTela(); render();
+  if (cvImpZero(r)) { toast(`${arquivo.nome}: texto importado, mas nenhum campo encontrado. Veja o aviso.`); return; }
   const g = cvGruposRevisao(r.det);
   toast(`${arquivo.nome}: ${g.total} campo(s), ${g.preenchidos.length} preenchido(s), ${g.brancos.length} em branco${g.confirmar.length ? `, ${g.confirmar.length} precisa(m) de confirmação` : ''}. Revise abaixo dos botões.`);
 }
 function cvImportarTexto() {
   const r = S.rasc; if (!r || !r.v3) return; const txt = r.dados.conteudo;
   if (!txt.trim()) { r.erros.imp = 'Para IMPORTAR TEXTO, cole primeiro o texto do contrato no campo 5 (logo abaixo). Para um arquivo, use ENVIAR ARQUIVO.'; render(); return; }
-  cvAplicarImportacao(cvLimparTexto(txt), { nome: 'texto colado no campo 5', tamanho: txt.length }, '');
+  cvAplicarImportacao(cvLimparTexto(txt), { nome: CV_IMP_COLADO, tamanho: txt.length }, '');
 }
 // alterações feitas depois da importação: texto do campo 5 editado ou variáveis revisadas (renomeadas/confirmadas)
 const cvImpValMudou = (r) => JSON.stringify(r.det.valores || {}) !== JSON.stringify(r.det.valoresDoc || {});
@@ -526,8 +554,9 @@ function cvDadosParaGravar() {
 // 22/12/2026 · SALVAR CONTRATO: com os campos obrigatórios (1, 2, 4 e 5) preenchidos, grava o modelo com status CADASTRADO e volta
 // para Todos os contratos. As variáveis de cada cliente (e-mails incluídos) podem ficar em branco: não interrompem o salvamento;
 // a falta de e-mail só bloqueia o envio para assinatura, que continua sendo uma ação separada.
-function cvSalvar() {
+function cvSalvar(semCamposOk) {
   if (!cvValidar()) { render(); setTimeout(() => { const el = document.querySelector('.tem-erro .inp'); if (el) el.focus(); }, 0); return; }
+  if (!semCamposOk && cvImpSemCampos(S.rasc)) { cvConfirmarSemCampos(); return; }
   const dados = cvDadosParaGravar();
   const r = S.rasc; const ed = r.modo === 'editar';
   const c = gravarContrato({ cod: ed ? r.cod : '', dados, motivo: ed ? 'Edição' : r.det ? `Importado de ${r.det.arquivo.nome}` : 'Criação', origem: !ed && r.det ? 'IMPORTADO' : undefined, status: 'CADASTRADO' });
@@ -850,6 +879,7 @@ document.addEventListener('click', (ev) => {
     case 'cv-voltar': { const ant = S.cvAnt; if (ant && ant.t !== S.view.t) { if (ant.t === 's-cad') cvIr('s-cad'); else ir(ant); } else cvIr(S.view.t === 's-todos' ? 's-cad' : 's-todos'); break; }
     case 'cv-previa': cvPrevia(); break;
     case 'cv-imp-texto': cvImportarTexto(); break;
+    case 'cv-imp-outro': { const i = document.getElementById('cv-imp-arq'); if (i) i.click(); break; }
     case 'cv-imp-limpar': cvLimparImportacao(); break;
     case 'cv-rev-ok': cvConfirmarSug(el.dataset.n); break;
     case 'cv-rev-brancos': cvAlternarBrancos(el); break;
@@ -884,7 +914,7 @@ document.addEventListener('input', (ev) => {
   const id = ev.target.id; if (!S.rasc || !S.rasc.v3) return;
   const campo = { 'cv-tit': 'titulo', 'cv-res': 'resumo', 'cv-cont': 'conteudo', 'cv-mod': 'modulo' }[id]; if (!campo) return;
   S.rasc.dados[campo] = ev.target.value; if (S.rasc.erros[campo]) { delete S.rasc.erros[campo]; const f = ev.target.closest('.f-campo'); if (f) { f.classList.remove('tem-erro'); const e = f.querySelector('.erro'); if (e) e.remove(); } }
-  if (campo === 'conteudo') { const el = document.getElementById('cv-vtxt'); if (el) el.innerHTML = cvVarsTextoHTML(S.rasc.dados); }
+  if (campo === 'conteudo') { const el = document.getElementById('cv-vtxt'); if (el) el.innerHTML = cvVarsTextoHTML(S.rasc.dados); cvAtualizarAvisoZero(); }
   salvarTela();
 });
 document.addEventListener('change', (ev) => {

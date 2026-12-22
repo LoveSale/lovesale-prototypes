@@ -230,3 +230,15 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-rev-exp{min-height:40px;font-size:13px;font-weight:800;margin:4px 0 8px}
 #cv-rev-brancos-l[hidden]{display:none}
 @media (max-width:620px){.cv-rev-exp{width:100%;justify-content:center}}
+/* 22/12/2026 · importação sem nenhum campo: aviso amarelo (não bloqueia) e nome do arquivo em destaque */
+.cv-imp-res-arq{display:block;font-size:13.5px;color:#334155;margin-top:4px;overflow-wrap:anywhere}
+.cv-imp-res-arq > b:first-of-type{font-size:15px;font-weight:800;color:var(--navy)}
+.cv-aviso-zero{display:flex;gap:12px;margin-top:8px;padding:14px 16px;border:2px solid #F5C242;background:#FFFBEB;border-radius:10px;color:#78350F;font-size:13.5px;line-height:1.5}
+.cv-aviso-zero > div{min-width:0}
+.cv-aviso-zero-i{font-size:22px;line-height:1.2;flex:none}
+.cv-aviso-zero h3{margin:0 0 4px;font-size:15px;font-weight:800;color:#78350F;overflow-wrap:anywhere}
+.cv-aviso-zero p{margin:0 0 4px}
+.cv-aviso-zero .btn{margin-top:8px;min-height:44px}
+@media (max-width:620px){.cv-aviso-zero{padding:12px;gap:8px}.cv-aviso-zero .btn{width:100%;justify-content:center}}
+#modal.cv-m-zero .mcaixa{border-top-color:#F5C242}
+#modal.cv-m-zero .mpe .btn[data-act="mfechar"]{background:var(--navy);border-color:var(--navy);color:#fff}

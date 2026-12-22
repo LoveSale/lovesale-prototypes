@@ -320,3 +320,20 @@ test('status CADASTRADO se mantém ao editar; os demais status seguem a regra de
   assert.equal(M.f({ status: 'PAUSADO', d: pendente }, pendente), 'PAUSADO');
   assert.equal(M.f(null, pendente), 'RASCUNHO');
 });
+
+// 22/12/2026 · importação sem nenhum campo: aviso no lugar da revisão e confirmação ao salvar
+test('importação sem campos mostra o aviso; com campo no texto ou contrato digitado, não', () => {
+  const s = js('11-site-v3.js'); const a = js('3-armazenamento.js');
+  const tre = s.slice(s.indexOf('const cvImpZero'), s.indexOf('function cvAtualizarAvisoZero')) + s.match(/const CV_IMP_COLADO = .*/)[0];
+  const M = vm.createContext({ esc: (t) => String(t).replace(/</g, '&lt;') });
+  vm.runInContext(a.match(/const RX_VAR = .*/)[0] + '\n' + a.slice(a.indexOf('const varsDoTexto'), a.indexOf('const varConhecida')) + tre + '\n;this.sem = cvImpSemCampos; this.html = cvSemCamposHTML;', M);
+  const r = (nome, conteudo, detectadas = {}) => ({ det: { detectadas, arquivo: { nome } }, dados: { conteudo } });
+  assert.equal(M.sem(r('termo.pdf', 'Texto sem campos.')), true);
+  assert.equal(M.sem(r('termo.pdf', 'Nome: [NOME DO CLIENTE]')), false);              // campo escrito depois
+  assert.equal(M.sem(r('a.pdf', 'Nome: [NOME]', { NOME: {} })), false);
+  assert.equal(M.sem({ det: null, dados: { conteudo: 'Digitado.' } }), false);         // sem importação: salva direto
+  assert.match(M.html(r('termo.pdf', '')), /Nenhum campo encontrado em “termo\.pdf”[\s\S]*Word \(\.docx\)[\s\S]*ENVIAR OUTRO ARQUIVO/);
+  assert.match(M.html(r('termo.docx', '')), /mesmo contrato em PDF/);
+  assert.match(M.html(r('texto colado no campo 5', '')), /no texto colado[\s\S]*tente enviar o arquivo do contrato/);
+  assert.ok(!M.html(r('<b>.pdf', '')).includes('<b>.pdf'));
+});
