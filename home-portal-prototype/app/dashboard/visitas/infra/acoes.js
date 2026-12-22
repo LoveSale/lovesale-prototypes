@@ -107,11 +107,25 @@
     LS.ir("pedido");
   });
 
-  // Atalhos da pilha: só navegam. O cargo vem do seletor "Ver como" existente
+  // Helper do "Voltar": history.back() quando há página anterior de fora do
+  // próprio módulo; caso contrário (ou se voltaria para o index.html do módulo,
+  // que reteria as últimas respostas), limpa os rascunhos e abre o grid.
+  const INDEX_MODULO = LS.raiz + "app/dashboard/visitas/index.html";
+  function voltar() {
+    const ref = document.referrer || "";
+    const veioDoModulo = ref.startsWith(INDEX_MODULO) || ref.endsWith("app/dashboard/visitas/index.html");
+    if (history.length > 1 && !veioDoModulo) return history.back();
+    A.limparRascunhos();
+    LS.ir("pedidos");
+  }
+  LS.acao("visitas-voltar", voltar);
+
+  // Atalhos da barra de controles: só navegam. O cargo vem do seletor "Ver como"
   // e não é alterado por eles — o teste troca o cargo depois, se quiser.
   LS.acao("visitas-ir-pedidos", () => LS.ir("pedidos"));
   LS.acao("visitas-ir-formulario", () => {
-    location.href = LS.raiz + "app/dashboard/visitas/index.html";
+    A.limparRascunhos();
+    LS.ir("");
   });
 
   LS.acao("fluxo-abrir-visita", el => LS.ir("visita/" + el.dataset.id));

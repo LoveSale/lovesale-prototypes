@@ -307,12 +307,21 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.match(area, /"fluxo-confirmar": "Confirma a visita\./, 'descrição virou texto do balão');
   assert.match(area, /"fluxo-abrir-maps"/, 'texto do botão Maps');
   assert.match(area, /"fluxo-modal-similares"/, 'um texto por botão de ação');
-  assert.match(cadastro, /data-act="visitas-ir-pedidos"/, 'atalho para o grid em todas as páginas');
-  assert.match(cadastro, /data-act="visitas-ir-formulario"/, 'atalho para o formulário em todas as páginas');
-  assert.doesNotMatch(cadastro, /data-act="visitas-links"/, 'botão Links removido');
-  assert.match(cadastro, /class="pt-pilha"/, 'atalhos empilhados pelo padrão do kit, sem CSS local');
+  assert.match(cadastro, /data-act="visitas-ir-pedidos"[^>]*>Grid de pedidos/, 'atalho Grid de pedidos');
+  assert.match(cadastro, /data-act="visitas-ir-formulario"[^>]*>Novo Pedido/, 'atalho Novo Pedido');
+  assert.match(cadastro, /id="visitas-cargo"/, 'seletor Ver como');
+  assert.doesNotMatch(cadastro, /data-act="visitas-links"|class="pt-pilha"/, 'sem pilha antiga');
+  for (const rota of ['', 'pedidos', 'visita/V-0003', 'recusa/V-0003', 'avaliar/V-0003', 'mensagens']) {
+    const h = abrir(rota);
+    assert.equal((h.match(/data-act="visitas-ir-pedidos"/g) || []).length, 1, rota + ': Grid de pedidos');
+    assert.equal((h.match(/data-act="visitas-ir-formulario"/g) || []).length, 1, rota + ': Novo Pedido');
+    assert.equal((h.match(/id="visitas-cargo"/g) || []).length, 1, rota + ': Ver como');
+    assert.ok(h.indexOf('Visita de Imóveis</h2>') < h.indexOf('id="visitas-cargo"'), rota + ': controles abaixo de Visita de Imóveis');
+    assert.ok(h.indexOf('id="visitas-cargo"') < h.indexOf('MENU SITE CLIENTES'), rota + ': controles antes dos atalhos do portal');
+    assert.match(h, /data-act="visitas-voltar"[^>]*>[\s\S]*?Voltar<\/a>/, rota + ': Voltar pelo helper');
+    assert.doesNotMatch(h, /Voltar para home/, rota + ': nunca "Voltar para home"');
+  }
   assert.equal((c02.match(/data-act="visitas-ir-pedidos"/g) || []).length, 1);
-  assert.equal((c02.match(/data-act="visitas-ir-formulario"/g) || []).length, 1);
 });
 
 test('data e horários: hoje é válido, passado não; horários de hoje não podem ter passado', t => {
@@ -642,6 +651,24 @@ test('SEED traz pedidos suficientes para testar avaliar e confirmação', t => {
   assert.ok(passados.filter(r => r.status === 2).length >= 4,
     'vários confirmados em data/hora passada para testar avaliar');
   assert.ok(seed.filter(r => r.status === 1).length >= 4, 'vários pendentes');
+});
+
+test('helper Voltar limpa rascunhos e não retém últimas respostas', t => {
+  const { w, abrir } = modulo(t);
+  Object.assign(w.FluxoApp.formState, { pessoas: '9', observacao: 'Última resposta' });
+  Object.assign(w.FluxoApp.formRelatorio, { notaImovel: '5' });
+  abrir('');
+  w.LS.acoes['visitas-voltar']();
+  assert.equal(w.LS.rota(), 'pedidos', 'sem histórico externo, vai ao grid');
+  assert.equal(w.FluxoApp.formState.pessoas, '', 'rascunho do pedido limpo');
+  assert.equal(w.FluxoApp.formState.observacao, '', 'observação limpa');
+  assert.equal(w.FluxoApp.formRelatorio.notaImovel, '', 'rascunho da avaliação limpo');
+
+  // Novo Pedido também limpa rascunhos.
+  Object.assign(w.FluxoApp.formState, { pessoas: '8' });
+  w.LS.acoes['visitas-ir-formulario']();
+  assert.equal(w.LS.rota(), '', 'vai ao formulário');
+  assert.equal(w.FluxoApp.formState.pessoas, '', 'rascunho limpo ao abrir novo pedido');
 });
 
 test('campo de data: backspace recua o caret uma posição', t => {

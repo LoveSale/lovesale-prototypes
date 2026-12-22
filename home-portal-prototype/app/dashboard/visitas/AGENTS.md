@@ -241,14 +241,20 @@ leva a `#/avaliar/V-XXXX`, cujo envio finaliza a visita). No topo do formulário
 vêm "Quantas pessoas irão na visita?" e "Estarei visitando o imóvel com estas
 pessoas", antes de data/horário.
 
-### Atalhos da pilha (parte de baixo)
+### Barra de controles (abaixo do cabeçalho, em TODA página)
 
-O antigo botão "Links" (que abria um modal) foi removido. Em seu lugar,
-`infra/app.js` renderiza dois `.pt-fab` do kit na `.pt-pilha`:
-`visitas-ir-pedidos` (`#/pedidos`) e `visitas-ir-formulario`
-(`app/dashboard/visitas/index.html` — o C01 do próprio módulo, **não** a Home).
-Eles **só navegam**: não leem nem alteram o cargo — o seletor "Ver como" é que
-define o perfil e pode ser trocado antes ou depois de testar.
+Logo **abaixo do título "Visita de Imóveis"** (dentro de `barra()`, antes dos
+atalhos do portal), `infra/app.js` renderiza sempre: **Ver como** (`select`), **Grid de pedidos**
+(`visitas-ir-pedidos`) e **Novo Pedido** (`visitas-ir-formulario`). Eles só
+navegam, sem alterar o cargo — o seletor escolhe o perfil de teste. A antiga
+pilha flutuante (`.pt-pilha`) foi removida.
+
+**Voltar** (`visitas-voltar`, em `infra/acoes.js`): o link do topo sempre diz
+apenas "Voltar" (nunca "Voltar para home"). O helper dá `history.back()` quando
+há página anterior externa ao módulo; se não há histórico ou a anterior é o
+`index.html` do próprio módulo, limpa os rascunhos (`FluxoApp.limparRascunhos`)
+e abre o grid, para não ficar com as últimas respostas. "Novo Pedido" também
+limpa os rascunhos.
 
 ### Modal Contato (.antigo Zap)
 Botão do grid rotulado **Contato**; balão: "Leva ao perfil do colaborador dentro

@@ -11,42 +11,40 @@
   const PERFIL = window.PerfilVisitas;
   const RAIZ = LS.raiz;
 
-  const topo = (titulo, voltar) => {
+  // Controles que ficam logo abaixo do título "Visita de Imóveis" na barra do
+  // módulo, presente em TODA tela: cargo de teste + atalhos de navegação.
+  const barraControles = () => {
     const perfil = (window.FluxoApp && window.FluxoApp.perfil) || PERFIL.atual();
-    return UI.topo({
+    return `<div class="info"><div class="form-top"><div class="linha">
+      ${PERFIL.seletor(perfil)}
+      <button type="button" class="btn contorno" data-act="visitas-ir-pedidos">Grid de pedidos</button>
+      <button type="button" class="btn contorno" data-act="visitas-ir-formulario">Novo Pedido</button>
+    </div></div></div>`;
+  };
+
+  const topo = (titulo, voltar) => {
+    const destino = voltar === false ? "" : (voltar || "#/pedidos");
+    // O kit gera o link de Voltar com href; ligamos o helper visitas-voltar
+    // (history.back() ou grid, sem reter respostas) sem criar CSS local.
+    const html = UI.topo({
       titulo,
       trilha: "Rede Love Sale · Visitas",
       tutorial: true,
-      // Padrão do kit: link Voltar junto ao cabeçalho. Cada página pode dar
-      // seu destino; sem destino, volta ao grid do módulo.
-      voltar: voltar === false ? "" : (voltar || "#/pedidos"),
-      nav: PERFIL.seletor(perfil)
-    });
+      rotuloVoltar: "Voltar",
+      voltar: destino
+    }).replace('<a class="topo-voltar"', '<a data-act="visitas-voltar" class="topo-voltar"');
+    return html;
   };
 
-  // Faixa do módulo com os atalhos do portal. .info é a classe do kit para
-  // bloco com fundo --ls-fundo (a cor da faixa do Voltar), sem CSS local.
+  // Faixa do módulo com o título "Visita de Imóveis", os controles (logo abaixo
+  // do título) e os atalhos do portal. .info é a classe do kit, sem CSS local.
   const barra = () => `<div class="info"><div class="form-top"><h2>Visita de Imóveis</h2>
+    ${barraControles()}
     <div class="linha">
       <a class="btn contorno" href="${esc(RAIZ)}index.html">☰ MENU SITE CLIENTES</a>
       <a class="btn contorno" href="${esc(RAIZ)}dashboard-adm/index.html">🔒 MENU ADM INTERNA</a>
       <a class="btn contorno" href="${esc(RAIZ)}app/kit/index.html">📘 DESIGN KIT</a>
     </div></div></div>`;
-
-  // Pilha padrão do kit, sem CSS local: dois atalhos de navegação no lugar do
-  // antigo botão Links. Nenhum deles mexe no cargo ("Ver como"): servem só para
-  // ir ao grid ou ao formulário e depois testar com o cargo escolhido.
-  const fabNavegacao = () =>
-    `<div class="pt-pilha">
-      <button type="button" class="pt-fab" data-act="visitas-ir-pedidos" title="Ir para os pedidos de visita" aria-label="Ir para os pedidos de visita">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
-        <small>Pedidos</small>
-      </button>
-      <button type="button" class="pt-fab" data-act="visitas-ir-formulario" title="Ir para o formulário de pedido" aria-label="Ir para o formulário de pedido">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-        <small>Pedido</small>
-      </button>
-    </div>`;
 
   // Roteiro público. O C01 é o formulário da raiz (sem hash): não há rota #/pedido.
   const idDe = rota => {
@@ -97,7 +95,7 @@
           ? NOMES[id] + " · " + rota.split("/")[1]
           : (NOMES[id] || NOMES.pedido)
       };
-      return '<div class="principal">' + html + "</div>" + fabNavegacao();
+      return '<div class="principal">' + html + "</div>";
     },
 
     tela() {

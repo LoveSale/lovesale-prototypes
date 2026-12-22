@@ -31,9 +31,27 @@
   let erros = {};
   let perfil = window.PerfilVisitas.atual();
 
+  // Limpa os rascunhos para que voltar/novo pedido nunca reaproveite as
+  // últimas respostas digitadas.
+  function limparRascunhos() {
+    Object.assign(formState, {
+      dia: dataPadrao, hora: [], horaOutro: "", pessoas: "", acompanhantes: "",
+      motivo: "", credito: "", maps: "", observacao: "",
+      motivoRecusa: "Dia ocupado", textoRecusa: "", envPara: []
+    });
+    Object.assign(formRelatorio, {
+      notaImovel: "", gostou: [], naoGostou: [], interesse: "",
+      preco: "", sugestaoPreco: "", decisor: "Sim", limpeza: "", objeto: ""
+    });
+    erros = {};
+    window.FluxoApp.formStateVisita = null;
+    window.FluxoApp.formStateVisitaId = "";
+  }
+
   window.FluxoApp = {
     formState,
     formRelatorio,
+    limparRascunhos,
     // Campos 1 a 9 da C02: o corretor pode corrigir sem mexer no rascunho do C01.
     formStateVisita: null,
     formStateVisitaId: "",
