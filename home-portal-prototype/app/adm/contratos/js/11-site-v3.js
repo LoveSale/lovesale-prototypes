@@ -345,7 +345,7 @@ function cvCadHTML() {
     <label class="f-campo ${r.erros.conteudo ? 'tem-erro' : ''}"><span class="f-rot">5. Conteúdo do contrato <span class="ast">*</span> <small>· as variáveis ficam no botão VARIÁVEIS</small></span>
       <textarea class="inp cv-conteudo" id="cv-cont" rows="12" placeholder="Cole ou escreva o texto do contrato. Use [NOME DA VARIÁVEL] onde entra um dado.">${esc(d.conteudo)}</textarea>${cvErro('conteudo')}
       <span class="cv-vtxt" id="cv-vtxt">${cvVarsTextoHTML(d)}</span></label>
-    <div class="cv-bts cv-bts-fixa">${cvVoltar()}<button class="btn contorno cv-bt-previa" data-act="cv-previa"><span aria-hidden="true">👁️</span> <span class="cv-so-largo">PRÉ-VISUALIZAR</span><span class="cv-so-estreito">PRÉVIA</span></button><button class="btn navy" data-act="cv-salvar" ${ed ? '' : 'title="Contrato novo fica como RASCUNHO até as variáveis serem ligadas às tabelas do Diego"'}><span aria-hidden="true">💾</span> <span class="cv-so-largo">${ed ? 'SALVAR CONTRATO' : 'SALVAR COMO RASCUNHO'}</span><span class="cv-so-estreito">SALVAR</span></button></div>`;
+    <div class="cv-bts cv-bts-fixa">${cvVoltar()}<button class="btn contorno cv-bt-previa" data-act="cv-previa"><span aria-hidden="true">👁️</span> <span class="cv-so-largo">PRÉ-VISUALIZAR</span><span class="cv-so-estreito">PRÉVIA</span></button><button class="btn navy" data-act="cv-salvar" ${ed ? '' : 'title="Salva o modelo com status CADASTRADO. As variáveis de cada cliente podem ficar em branco."'}><span aria-hidden="true">💾</span> <span class="cv-so-largo">SALVAR CONTRATO</span><span class="cv-so-estreito">SALVAR</span></button></div>`;
   return cvPagina(ed ? 's-edit' : 's-cad', ed ? '✏️' : '📄', ed ? `EDITAR CONTRATO Nº ${r.cod}` : 'CONTRATOS DIGITÁVEIS · CADASTRAR CONTRATO',
     'ADM · todos os contratos da rede num só lugar', corpo);
 }
@@ -523,20 +523,17 @@ function cvDadosParaGravar() {
   const imp = r.det ? { detectadas: r.det.detectadas, ignoradas: r.det.ignoradas, original: r.det.original, anexo: r.det.arquivo } : {};
   return { ...base, ...imp, modulo: r.dados.modulo, titulo: r.dados.titulo.trim(), resumo: r.dados.resumo.trim(), conteudo: r.dados.conteudo };
 }
-function cvSalvar(confirmado) {
+// 22/12/2026 · SALVAR CONTRATO: com os campos obrigatórios (1, 2, 4 e 5) preenchidos, grava o modelo com status CADASTRADO e volta
+// para Todos os contratos. As variáveis de cada cliente (e-mails incluídos) podem ficar em branco: não interrompem o salvamento;
+// a falta de e-mail só bloqueia o envio para assinatura, que continua sendo uma ação separada.
+function cvSalvar() {
   if (!cvValidar()) { render(); setTimeout(() => { const el = document.querySelector('.tem-erro .inp'); if (el) el.focus(); }, 0); return; }
   const dados = cvDadosParaGravar();
-  if (!confirmado && cvFaltaEmail(dados)) {
-    S.pop = { t: 'cv-sem-email' };
-    popup(cvCaixa('⚠️ CONTRATO SEM E-MAIL DAS PARTES', 'verm', `<p><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL).replace('e-mail das partes', '<b>e-mail das partes</b>').replace('D4Sign app', '<b>D4Sign app</b>')}</p>${cvFaltamTxt(dados)}<p class="cv-mini">Os e-mails ficam no botão <b>VARIÁVEIS</b>. Você pode salvar agora e completar depois; sem os e-mails o envio para assinatura fica bloqueado.</p>`,
-      '<button class="btn contorno" data-act="pop-fechar">✏️ CORRIGIR CONTRATO</button><button class="btn navy" data-act="cv-salvar-assim">💾 SALVAR MESMO ASSIM</button>'));
-    return;
-  }
   const r = S.rasc; const ed = r.modo === 'editar';
-  const c = gravarContrato({ cod: ed ? r.cod : '', dados, motivo: ed ? 'Edição' : r.det ? `Importado de ${r.det.arquivo.nome}` : 'Criação', origem: !ed && r.det ? 'IMPORTADO' : undefined });
+  const c = gravarContrato({ cod: ed ? r.cod : '', dados, motivo: ed ? 'Edição' : r.det ? `Importado de ${r.det.arquivo.nome}` : 'Criação', origem: !ed && r.det ? 'IMPORTADO' : undefined, status: 'CADASTRADO' });
   if (r.det && r.det.valores) Object.keys(r.det.detectadas).forEach((n) => { if (dados.conteudo.includes('[' + n + ']') && (r.det.valores[n] !== undefined || (r.det.valoresDoc || {})[n] !== undefined || cvValores(c.cod)[n] !== undefined)) cvGuardarValor(c.cod, n, r.det.valores[n] || ''); });
   fecharModal(); S.rasc = null; S.destaque = c.cod; S.view = { t: 's-todos' }; salvarTela(); render(); window.scrollTo(0, 0);
-  toast(`Contrato ${c.cod} ${ed ? 'salvo (versão ' + versaoAtual(c).versao + ')' : 'salvo como RASCUNHO'}.${cvConferir(dados).length ? ` ${cvConferir(dados).length} variável(is) a conferir em VARIÁVEIS.` : ''}${cvFaltaEmail(dados) ? ' Complete os e-mails das partes em VARIÁVEIS.' : ''}`);
+  toast(`Contrato salvo · Nº ${c.cod}${ed ? ' · versão ' + versaoAtual(c).versao : ''} · status ${c.status === 'CADASTRADO' ? 'Cadastrado' : c.status}.${cvConferir(dados).length ? ` ${cvConferir(dados).length} variável(is) a conferir em VARIÁVEIS.` : ''}${cvFaltaEmail(dados) ? ' Complete os e-mails das partes em VARIÁVEIS.' : ''}`);
 }
 const cvCaixa = (t, cor, corpo, bts) => `<div class="cv-caixa ${cor}" role="dialog" aria-modal="true" aria-label="${esc(t)}"><div class="cv-caixa-top">${esc(t)}<button class="cv-caixa-x" data-act="pop-fechar" aria-label="Fechar">✕</button></div><div class="cv-caixa-corpo">${corpo}</div><div class="cv-caixa-pe">${bts}</div></div>`;
 function cvFicha(cod, d, c, vals) {
@@ -561,7 +558,7 @@ function cvGrid(cods, vazio) {
     const c = ctrPorCod(cod); const d = dadosAtuais(c);
     return `<tr class="${S.destaque === cod ? 'nova' : ''} ${c.retirado ? 'cv-ret' : ''}">
       <td data-r="Módulo">${esc(d.modulo || '—')}</td>
-      <td data-r="Título"><span class="g-nome">${esc(d.titulo || 'sem título')}</span>${cvFaltaEmail(d) ? '<span class="cv-tag-falta" title="' + esc(CV_ALERTA_EMAIL) + '">⚠ sem e-mail das partes</span>' : ''}${d.detectadas ? `<span class="cv-tag-rasc" title="Variáveis detectadas na importação: vínculo com as tabelas do Diego pendente">${esc(c.status)} · ${varsDoTexto(d.conteudo).length} variáveis${cvConferir(d).length ? ` · ${cvConferir(d).length} a conferir` : ''}</span>` : ''}${c.retirado ? `<span class="cv-tag-ret">fora do grid desde ${esc(c.retirado.em)}</span>` : ''}</td>
+      <td data-r="Título"><span class="g-nome">${esc(d.titulo || 'sem título')}</span>${cvFaltaEmail(d) ? '<span class="cv-tag-falta" title="' + esc(CV_ALERTA_EMAIL) + '">⚠ sem e-mail das partes</span>' : ''}<span class="cv-tag-rasc${c.status === 'CADASTRADO' ? ' cv-tag-cad' : ''}" title="${esc((STATUS[c.status] || ['', ''])[1])}">${c.status === 'CADASTRADO' ? 'Cadastrado' : esc(c.status)}${d.detectadas ? ` · ${varsDoTexto(d.conteudo).length} variáveis${cvConferir(d).length ? ` · ${cvConferir(d).length} a conferir` : ''}` : ''}</span>${c.retirado ? `<span class="cv-tag-ret">fora do grid desde ${esc(c.retirado.em)}</span>` : ''}</td>
       <td data-r="Nº contrato"><b class="g-cod">${cod}</b></td>
       <td><div class="g-acoes">${c.retirado ? `<button class="g-bt" data-act="cv-devolver" data-cod="${cod}"><span aria-hidden="true">↩</span>Devolver</button>` : `
         <button class="g-bt abrir" data-act="cv-abrir" data-cod="${cod}"><span aria-hidden="true">📂</span>Abrir</button>
@@ -680,7 +677,7 @@ function cvDetResumoHTML(d, vs) {
       ${ig.caixas ? `<li>${ig.caixas} caixa(s) de marcar [ ] ignorada(s): ficam no texto como estão.</li>` : ''}
       ${ig.emailsFixos.length ? `<li>E-mail fixo preservado (não é variável): ${esc(ig.emailsFixos.join(', '))}.</li>` : ''}
       <li>${conf.length ? `<b class="cv-falta-txt">${conf.length} a conferir</b>: o contexto não bastou para dar um nome seguro (marcadas em vermelho).` : 'Nenhuma variável ambígua.'}</li>
-      <li><b>Vínculo com as tabelas do Diego: pendente em todas</b> (módulo de tabelas ainda não entregue). Por isso o contrato fica como <b>RASCUNHO</b>.</li>
+      <li><b>Vínculo com as tabelas do Diego: pendente em todas</b> (módulo de tabelas ainda não entregue). Os modelos da planilha ficam como <b>RASCUNHO</b>; o contrato salvo pela ADM fica como <b>CADASTRADO</b>.</li>
       ${d.planilha && d.planilha.aviso ? `<li><b class="cv-falta-txt">⚠ ${esc(d.planilha.aviso)}</b></li>` : ''}
       ${poucas ? '<li><b class="cv-falta-txt">Quase sem marcadores [ ]:</b> o documento parece preenchido com dados de exemplo. Precisa do modelo em branco ou de marcar as variáveis.</li>' : ''}</ul></div>`;
 }
@@ -858,8 +855,7 @@ document.addEventListener('click', (ev) => {
     case 'cv-rev-brancos': cvAlternarBrancos(el); break;
     case 'cv-var-conf': cvConfirmarSalva(cod, el.dataset.n); break;
     case 'cv-val-prev': { const p = document.getElementById('cv-val-prev'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
-    case 'cv-salvar': cvSalvar(false); break;
-    case 'cv-salvar-assim': cvSalvar(true); break;
+    case 'cv-salvar': cvSalvar(); break;
     case 'cv-abrir': cvAbrir(cod); break;
     case 'cv-editar': cvPedirEdicao(cod); break;
     case 'cv-editar-ok': fecharModal(); pedirSenha({ acao: 'editar-v3', cod }); break;

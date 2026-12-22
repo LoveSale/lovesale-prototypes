@@ -48,17 +48,18 @@ const faltaLigar = (d) => (d.escolhidas || []).some((n) => !d.vars[n] || d.vars[
 function statusDepois(c, dados) {
   if (!c) return 'RASCUNHO';
   if (c.status === 'PAUSADO') return 'PAUSADO';
+  if (c.status === 'CADASTRADO') return 'CADASTRADO'; // 22/12/2026 · modelo salvo pela tela v3: editar não muda o status
   if (faltaLigar(dados)) return c.status === 'AGUARDANDO LIGAÇÃO' ? 'AGUARDANDO LIGAÇÃO' : 'RASCUNHO';
   const antes = dadosAtuais(c);
   if ((c.status === 'ATIVO' || c.status === 'EM APROVAÇÃO') && dados.canais.includes('whatsapp') && antes.conteudo !== dados.conteudo) return 'EM APROVAÇÃO';
   return c.status === 'AGUARDANDO LIGAÇÃO' ? 'RASCUNHO' : c.status;
 }
 // grava o contrato novo ou a versão nova (código e data de cadastro nunca mudam)
-function gravarContrato({ cod, dados, motivo, origem }) {
+function gravarContrato({ cod, dados, motivo, origem, status }) {
   const em = agoraTxt(); const c = cod && DB.ctrs[cod];
   if (!c) {
     const n = proximoCodigo();
-    DB.ctrs[n] = { cod: n, data_cadastro: hojeTxt(), status: 'RASCUNHO', origem: origem || 'CADASTRADO', versoes: [{ versao: 1, em, por: ADM_NOME, motivo: motivo || (origem === 'IMPORTADO' ? 'Importado (texto feito fora do sistema)' : 'Criação'), dados }], eventos: [] };
+    DB.ctrs[n] = { cod: n, data_cadastro: hojeTxt(), status: status || 'RASCUNHO', origem: origem || 'CADASTRADO', versoes: [{ versao: 1, em, por: ADM_NOME, motivo: motivo || (origem === 'IMPORTADO' ? 'Importado (texto feito fora do sistema)' : 'Criação'), dados }], eventos: [] };
     gravarDB(); return DB.ctrs[n];
   }
   const st = statusDepois(c, dados);

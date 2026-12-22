@@ -211,7 +211,7 @@ function paginaAtual() {
   if (p === 'comprovante') return ['pop-comprovante', 'Pop-up · Botão 2 · Comprovante (demonstrativo)'];
   if (p === 'envio-hist') return ['pop-envio-historico', 'Pop-up · Botão 2 · Histórico da pessoa'];
   const CV_POPS = { 'cv-previa': 'Pop-up · Pré-visualizar contrato', 'cv-abrir': 'Pop-up · Abrir contrato', 'cv-editar': 'Pop-up · Editar contrato · Atenção',
-    'cv-sem-email': 'Pop-up · Contrato sem e-mail das partes (salvar)', 'cv-sem-email-envio': 'Pop-up · Contrato sem e-mail das partes (assinatura)',
+    'cv-sem-email-envio': 'Pop-up · Contrato sem e-mail das partes (assinatura)',
     'cv-nova-var': 'Pop-up · Nova variável', 'cv-enviar': 'Pop-up · Enviar para assinatura' };
   if (CV_POPS[p]) return ['pop-' + p, CV_POPS[p]];
   const v = S.view;
@@ -240,9 +240,9 @@ function irParaPagina(k) {
   if (k === 'cv-editar') { S.view = { t: 's-todos' }; salvarTela(); render(); pedirSenha({ acao: 'editar-v3', cod: cvCodPadrao() }); return; }
   if (k.startsWith('pop-cv-')) {
     const c0 = cvCodPadrao(); const p = k.slice(4);
-    if (p === 'cv-previa' || p === 'cv-sem-email') { // cadastro novo com um exemplo curto (sem e-mail das partes)
+    if (p === 'cv-previa') { // cadastro novo com um exemplo curto (sem e-mail das partes)
       cvNova(); Object.assign(S.rasc.dados, { modulo: 'Love Repasse de Imóveis', titulo: 'Contrato de exemplo', resumo: 'Exemplo para conferir a tela.', conteudo: 'Contrato entre [NOME DO VENDEDOR] e [NOME DO COMPRADOR].' });
-      salvarTela(); render(); if (p === 'cv-previa') cvPrevia(); else cvSalvar(false); return; }
+      salvarTela(); render(); cvPrevia(); return; }
     if (p === 'cv-nova-var') { S.view = { t: 's-vars', cod: c0 }; salvarTela(); render(); cvNovaVar(c0); return; }
     if (p === 'cv-sem-email-envio') { S.view = { t: 's-ass', cod }; salvarTela(); render(); cvAssEnviar(cod); return; }
     if (p === 'cv-enviar') { S.view = { t: 's-ass', cod: c0 }; salvarTela(); render(); cvAssEnviar(c0); return; }

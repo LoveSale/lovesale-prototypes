@@ -309,3 +309,14 @@ test('caixa ignorada ([ ] e [X]) antes de dois campos preenchidos não desloca o
   assert.match(r.conteudo, /^\[ \] Plantão CRECI nº \[CRECI DO CORRETOR\] \| E-mail: \[E-MAIL DO CORRETOR\]$/m);
   assert.equal(r.caixas, 4);
 });
+
+// 22/12/2026 · SALVAR CONTRATO: modelo salvo pela tela v3 fica CADASTRADO e editar não muda o status
+test('status CADASTRADO se mantém ao editar; os demais status seguem a regra de antes', () => {
+  const a = js('3-armazenamento.js'); const tre = a.slice(a.indexOf('const faltaLigar'), a.indexOf('// grava o contrato novo'));
+  const M = vm.createContext({ dadosAtuais: (c) => c.d }); vm.runInContext(tre + ';this.f = statusDepois;', M);
+  const pendente = { escolhidas: ['CPF DO VENDEDOR'], vars: {}, canais: [] };            // variável ainda não ligada
+  assert.equal(M.f({ status: 'CADASTRADO', d: pendente }, pendente), 'CADASTRADO');
+  assert.equal(M.f({ status: 'RASCUNHO', d: pendente }, pendente), 'RASCUNHO');
+  assert.equal(M.f({ status: 'PAUSADO', d: pendente }, pendente), 'PAUSADO');
+  assert.equal(M.f(null, pendente), 'RASCUNHO');
+});

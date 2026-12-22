@@ -93,6 +93,7 @@ mark.cv-v.email{background:#FFE08A;outline:1px solid #E0A800}
 
 /* ===== Carga da planilha do Armando e variáveis pelo contexto (17/12/2026) ===== */
 .cv-tag-rasc{display:block;width:fit-content;margin:4px 0 0;background:#EEF2F7;color:#334155;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700}
+.cv-tag-cad{background:#DBEAFE;color:#1E40AF} /* status CADASTRADO: mesmo azul do selo s-azul */
 .cv-planilha{border:1px solid #D5DCE8;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:#F8FAFC}
 .cv-planilha-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .cv-pl-link{text-decoration:none;white-space:nowrap}
