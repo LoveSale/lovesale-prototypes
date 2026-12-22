@@ -28,14 +28,14 @@
       sigla: 'FOT',
       ns: 'ls-fotografos-v1',
       scripts: ['precos', 'portfolio', 'contrato', 'documentos-exemplo'],
-      integraCom: ['lideres']
+      integraCom: ['corretores', 'lideres']
     },
     {
       codigo: 'investidores',
       nome: 'Investidores de Leilão',
       sigla: 'INV',
       ns: 'ls-investidores-v1',
-      scripts: ['termo'],
+      scripts: ['termo', 'grade'],
       dependeDe: ['correspondentes', 'corretores', 'lideres'],
       conviteDaRede: true
     },
@@ -62,7 +62,7 @@
       nome: 'Corretores',
       sigla: 'CRT',
       ns: 'ls-corretores-v1',
-      scripts: ['campos', 'municipios'],
+      scripts: ['campos'],
       dependeDe: ['correspondentes'],
       integraCom: ['lideres'],
       conviteDaRede: true

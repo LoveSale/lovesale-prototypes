@@ -66,3 +66,14 @@
 .cmp-grade .tm-grade td {
   vertical-align: middle;
 }
+
+/* WhatsApp do comprador na linha do grid: o número não quebra no meio. */
+.cmp-num {
+  white-space: nowrap;
+}
+
+/* Valor mínimo e máximo: mini tabela de duas colunas iguais. */
+.cmp-faixa {
+  max-width: 560px;
+  table-layout: fixed;
+}

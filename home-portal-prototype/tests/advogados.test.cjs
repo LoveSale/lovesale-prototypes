@@ -428,7 +428,7 @@ test('reabrir exige motivo e recusa CPF ou OAB duplicados', t => {
   assert.match(A.reabrir('ADV-0102', 'Regularizou a inscrição.').erro, /CPF ou OAB/);
   api.atualizar('ADV-0117', r => { r.d.cpf = original; });
   A.reabrir('ADV-0102', 'Regularizou a inscrição.');
-  assert.equal(api.grupoCadastro(api.obter('ADV-0102')), 'pendentes');
+  assert.equal(api.grupoCadastro(api.obter('ADV-0102')), 'preenchendo', 'volta para concluir o perfil');
   assert.ok(api.obter('ADV-0102').hist.at(-1)[1].includes(w.LS.quemAdm() + ' · cadastro reaberto'), 'quem reabriu');
   assert.match(api.obter('ADV-0102').hist.at(-1)[1], /Regularizou/);
 });
@@ -666,7 +666,7 @@ test('grade ADM: abas com Contrato enviado, busca abaixo do título, colunas ID 
   w.LS.render();
   const doc = w.document;
   const abas = [...doc.querySelectorAll('.hub-card .abas button')].map(b => b.firstChild.textContent.trim());
-  assert.deepEqual(abas, ['Todos', 'Pendentes', 'Contrato enviado', 'Cadastrados', 'Recusados']);
+  assert.deepEqual(abas, ['Todos', 'Preenchendo', 'Pendentes', 'Contrato enviado', 'Cadastrados', 'Recusados']);
   assert.equal(doc.querySelector('.g-desc'), null, 'sem o texto explicativo do grid');
   const busca = doc.querySelector('.g-busca-linha .g-busca');
   assert.ok(busca, 'busca em linha própria');
@@ -677,8 +677,9 @@ test('grade ADM: abas com Contrato enviado, busca abaixo do título, colunas ID 
   const linhas = [...doc.querySelectorAll('table.gadv tbody tr')];
   // 16/12/2026: agrupada por status (ordem do fluxo) e, dentro do status, o cadastro mais antigo primeiro.
   const st = Object.values(w.AdvogadosDados.ST);
-  const grupos = ['pendentes', 'contrato', 'cadastrados', 'recusados'];
-  const grupoDe = r => grupos.indexOf(r.status === 'CONTRATO ENVIADO' ? 'contrato' : w.ApiAdvogados.grupoCadastro(r));
+  // 22/12/2026: quem ainda preenche o perfil (sem correção pedida) fica em Preenchendo, no fim da lista.
+  const grupos = ['pendentes', 'contrato', 'cadastrados', 'recusados', 'preenchendo'];
+  const grupoDe = r => grupos.indexOf(r.status === 'CONTRATO ENVIADO' ? 'contrato' : r.status === w.AdvogadosDados.ST.APROV && !r.falta ? 'preenchendo' : w.ApiAdvogados.grupoCadastro(r));
   const regs = linhas.map(tr => w.ApiAdvogados.obter(tr.querySelector('.cod').textContent.trim()));
   const num = r => Number(r.id.replace(/\D/g, ''));
   // FIFO pela data de cadastro (17/12/2026); empate, pelo código.

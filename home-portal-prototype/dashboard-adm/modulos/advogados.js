@@ -37,8 +37,10 @@
   const reg = id => API.obter(id);
 
   const ABAS = { pendentes: D.ABAS_PEND, cadastrados: D.ABAS_CAD, recusados: D.ABAS_REC };
-  const abaDe = r => ABAS[API.grupoCadastro(r)].find(a => a.st.includes(r.status))?.v || 'c4';
+  const abaDe = r => API.grupoCadastro(r) === 'preenchendo' ? 'preenchendo' : ABAS[API.grupoCadastro(r)].find(a => a.st.includes(r.status))?.v || 'c4';
   // Na grade, "Contrato enviado" tem aba própria; nos resumos da ADM continua contando como pendente.
+  // Básico enviado e perfil por concluir: fica em Preenchendo, fora da fila de análise (Roberto, 22/12/2026).
+  const preenchendoPerfil = r => API.grupoCadastro(r) === 'preenchendo';
   const grupoGrade = r => (r.status === ST.CONTRATO ? 'contrato' : API.grupoCadastro(r));
   const motivoStatus = r => r.falta || r.motivo || (A.oabIrregular(r) && r.status === ST.OK ? 'Situação no CNA: ' + r.oab.sit : '');
   const travaStatus = r => 'Travado · ' + (r.status === ST.COMPLETO ? 'reenviar documento' : 'corrigir básico/OAB');
@@ -91,7 +93,8 @@
         ok = ds.filter(f => r.docs?.[f.id]?.st === 'ok').length;
       return 'perfil ' + (r.pct || 0) + '% · docs ' + ok + '/' + ds.length;
     }
-    return 'perfil ' + (r.pct || 0) + '%';
+    const e = preenchendoPerfil(r) && LS.preenchimento.lista('advogados').find(x => x.id === r.id);
+    return 'perfil ' + (r.pct || 0) + '%' + (e ? ' · parou na etapa ' + (e.etapa + 1) + ' de ' + e.total + (e.arquivado ? ' · arquivado há ' + e.dias + ' dias' : '') : '');
   };
   const motivoRenovar = r => {
     if (r.falta) return 'Aguarde o advogado concluir o ajuste solicitado antes de renovar.';
@@ -196,6 +199,7 @@
   // ---------- grade única (todos os cadastros no mesmo grid) ----------
   const FILTROS = [
     { v: 'todos', txt: 'Todos' },
+    { v: 'preenchendo', txt: 'Preenchendo' },
     { v: 'pendentes', txt: 'Pendentes' },
     { v: 'contrato', txt: 'Contrato enviado' },
     { v: 'cadastrados', txt: 'Cadastrados' },
@@ -206,16 +210,17 @@
   function filtroDaRota(rota) {
     const chave = rota || 'advogados';
     const salvo = GRUPO_DA_ESTACAO[E().aba[chave]] || E().aba[chave];
-    const inicial = ['pendentes', 'contrato', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos';
+    const inicial = ['preenchendo', 'pendentes', 'contrato', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos';
     return FILTROS.find(f => f.v === (salvo || inicial)) || FILTROS[0];
   }
   function grade(rota) {
     const todos = API.lista(),
       sel = filtroDaRota(rota);
+    const andamento = ADM.preenchendo('advogados', { busca: E().busca, colunas: 7, separado: true, fora: todos.map(r => r.id) });
     const contadas = FILTROS.map(f => ({
       ...f,
       on: f.v === sel.v,
-      n: f.v === 'todos' ? todos.length : todos.filter(r => grupoGrade(r) === f.v).length
+      n: f.v === 'todos' ? todos.length + andamento.n : todos.filter(r => grupoGrade(r) === f.v).length + (f.v === 'preenchendo' ? andamento.n : 0)
     }));
     const doFiltro = ADM.ordenarCadastros(todos.filter(r => sel.v === 'todos' || grupoGrade(r) === sel.v), {
       grupo: grupoGrade,
@@ -250,6 +255,7 @@
         '</td></tr>'
       );
     });
+    if (['todos', 'preenchendo'].includes(sel.v)) linhas.push(...andamento.linhas);
     return shell(
       [{ txt: 'Todos os advogados' }],
       ADM.grade({
@@ -307,7 +313,7 @@
       LS.render();
       return;
     }
-    sucesso(m, m ? 'Ajuste enviado ao advogado (LS-0119).' : 'Documentos corretos. Escreva o contrato no fim da ficha.', m ? r.id : '');
+    sucesso(m, m ? 'Ajuste enviado ao advogado.' : 'Documentos corretos. Escreva o contrato no fim da ficha.', m ? r.id : '');
   }
   // Contrato de parceria (até 10 linhas): a ADM escreve depois da OAB regular e dos documentos corretos.
   // O texto fica no cadastro do advogado; o envio ao módulo Contratos de Assinatura Digital aguarda a decisão do
@@ -429,6 +435,7 @@
     return shell(
       [{ txt: nomeGrupo, act: 'ir', v: MOD.codigo + '/' + onde }, { txt: 'Ficha do advogado' }],
       ADM.ficha({
+        aceites: { campos: D.aceites, d },
         nome: d.nome,
         linha: r.id + ' · OAB ' + d.oab_numero + '/' + d.oab_uf + ' · ' + d.cidade + '/' + d.estado + ' · cadastro em ' + r.criado,
         selo: estado(r),
@@ -714,14 +721,14 @@
   });
   LS.acao('adv-falta', el => {
     const r = reg(el.dataset.id);
-    motivoModal('Pedir correção · ' + r.d.nome, 'O advogado recebe a mensagem LS-0104 e corrige o cadastro básico.', t =>
-      sucesso(A.pedirCorrecao(r.id, t), 'Pedido enviado (LS-0104).', r.id)
+    motivoModal('Pedir correção · ' + r.d.nome, 'O advogado recebe a mensagem e corrige o cadastro básico.', t =>
+      sucesso(A.pedirCorrecao(r.id, t), 'Pedido enviado.', r.id)
     );
   });
   LS.acao('adv-recusar', el => {
     const r = reg(el.dataset.id);
-    motivoModal('Recusar · ' + r.d.nome, 'O advogado recebe a mensagem LS-0105 com o motivo.', t =>
-      sucesso(A.recusar(r.id, t), 'Cadastro recusado (LS-0105).')
+    motivoModal('Recusar · ' + r.d.nome, 'O advogado recebe uma mensagem com o motivo.', t =>
+      sucesso(A.recusar(r.id, t), 'Cadastro recusado.')
     );
   });
   LS.acao('adv-aprovar', el => {
@@ -731,7 +738,7 @@
       texto: 'Liberar <b>' + esc(r.d.nome) + '</b> para preencher o perfil? O cadastro básico novo já segue direto para o perfil.',
       sim: 'Liberar perfil',
       cls: 'verde',
-      fn: () => sucesso(A.aprovar(r.id), 'Cadastro básico liberado (LS-0106). A linha passou para Preenchendo perfil.', r.id)
+      fn: () => sucesso(A.aprovar(r.id), 'Cadastro básico liberado. A linha passou para Preenchendo perfil.', r.id)
     });
   });
 
@@ -818,7 +825,7 @@
       fn: () => {
         const m = A.registrarAssinatura(r.id);
         if (m?.erro) return sucesso(m);
-        LS.toast('Assinatura registrada. Advogado ATIVO em Cadastrados (LS-0110).');
+        LS.toast('Assinatura registrada. Advogado ATIVO em Cadastrados.');
         LS.ir(MOD.codigo + '/cadastrados');
       }
     });
@@ -841,7 +848,7 @@
       texto: 'Renovar <b>' + esc(r.d.nome) + '</b> por mais seis meses? Média: ' + esc(r.media || '—') + '.',
       sim: 'Renovar +6 meses',
       cls: 'verde',
-      fn: () => sucesso(A.renovar(r.id), 'Parceria renovada (LS-0112).')
+      fn: () => sucesso(A.renovar(r.id), 'Parceria renovada.')
     });
   });
   LS.acao('adv-naorenovar', el => {

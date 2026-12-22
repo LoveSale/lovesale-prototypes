@@ -109,9 +109,13 @@
   };
 
   function grade(rota) {
-    const todos = API.lista();
     const e = E();
-    const grupo = ADM.gruposCadastro[rota];
+    const andamento = ADM.preenchendo('administradoras', { busca: e.busca, colunas: 6 });
+    // Convidada que já criou a conta aparece só em Preenchendo, com o mesmo código do convite.
+    const emAndamento = new Set(LS.preenchimento.lista('administradoras').map(x => x.id));
+    const todos = API.lista().filter(r => !emAndamento.has(r.id));
+    let comAndamento = false;
+    const grupo = rota === 'preenchendo' ? null : ADM.gruposCadastro[rota];
     let navegacao;
     let titulo;
     let lista;
@@ -122,7 +126,7 @@
         '" data-act="ir" data-v="' + MOD.codigo + '/' + v + '">' + esc(g.nome) + ' <span>' +
         todos.filter(r => API.grupoCadastro(r) === v).length + '</span></button>').join('') + '</div>';
     } else {
-      const atual = e.aba[MOD.codigo] || 'todos';
+      const atual = rota === 'preenchendo' ? rota : e.aba[MOD.codigo] || 'todos';
       const estacoes = API.FILAS.map(f => ({
         v: f.v,
         txt: f.txt,
@@ -131,9 +135,10 @@
         adm: todos.some(r => API.naFila(r, f) && API.aguardaAdm(r)),
         on: f.v === atual
       }));
-      const filtros = FILTROS_EXTRA.map(f => ({ ...f, n: doFiltro(todos, f.v).length, on: f.v === atual }));
-      lista = doFiltro(todos, atual);
-      titulo = (API.FILAS.find(f => f.v === atual) || FILTROS_EXTRA.find(f => f.v === atual) || FILTROS_EXTRA[0]).txt;
+      const filtros = FILTROS_EXTRA.map(f => ({ ...f, n: doFiltro(todos, f.v).length + (f.v === 'todos' ? andamento.n : 0), on: f.v === atual }));
+      lista = atual === 'preenchendo' ? [] : doFiltro(todos, atual);
+      comAndamento = ['todos', 'preenchendo'].includes(atual);
+      titulo = atual === 'preenchendo' ? 'Preenchendo' : (API.FILAS.find(f => f.v === atual) || FILTROS_EXTRA.find(f => f.v === atual) || FILTROS_EXTRA[0]).txt;
       navegacao = ADM.linhaProducao(estacoes, { filtros });
     }
     lista = ADM.ordenarCadastros(lista, { grupo: r => API.grupoCadastro(r), status: Object.values(D.ST) });
@@ -144,7 +149,10 @@
       celPerfil(r) +
       '<td><button type="button" class="adv-status" data-act="' + P + 'status" data-id="' + esc(r.id) + '">' + selo(r) + '</button></td>' +
       '<td class="acoes">' + acoesLinha(r) + '</td></tr>');
-    const diretorio = '<a class="btn contorno" href="' + esc(LS.raiz + MOD.caminho + '#/diretorio') + '" target="_blank" rel="noopener">Ver Diretório como corretor</a>';
+    if (comAndamento) linhas.push(...andamento.linhas);
+    const diretorio = '<a class="btn contorno" href="' + esc(LS.raiz + MOD.caminho + '#/diretorio') + '" target="_blank" rel="noopener">Ver Diretório como corretor</a>' +
+      // Preenchendo fica fora da Linha de Produção: ainda não é trabalho da ADM.
+      '<button type="button" class="btn ' + (titulo === 'Preenchendo' ? 'azul' : 'contorno') + '" data-act="aba" data-v="preenchendo">✍️ Preenchendo (' + andamento.n + ')</button>';
     return shell([{ txt: titulo }], '<div class="admi-cadastros">' + ADM.grade({
       titulo: MOD.nome,
       desc: 'Indicação, verificação, perfil, liberação, Diretório e renovação no mesmo grid. Filtre pela fila ou busque por nome, código ou CNPJ.',

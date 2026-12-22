@@ -69,7 +69,8 @@
     [ST.RECUSADO]: { txt: 'RECUSADO', cor: 'cinza', desc: 'A ADM recusou o cadastro. O motivo fica no histórico.' }
   });
 
-  // Mensagens padrão. Os códigos abaixo são PROVISÓRIOS do starter: troque pelos do documento do módulo.
+  // Mensagens padrão. No módulo de verdade, envolva a lista: cada mensagem entra sozinha em Mensagens ADM Interno e ganha número.
+  // LS.mensagensPadrao.catalogar('<módulo>', [...]). Guia: Design Kit → Mensagens com código.
   const MENSAGENS = [
     { id: 'Cód. 1', para: 'usuario', tag: 'CADASTRO', titulo: 'Cadastro enviado',
       texto: '[nome_completo], recebemos o seu cadastro [codigo]. A equipe Love Sale vai conferir os dados e o documento.' },

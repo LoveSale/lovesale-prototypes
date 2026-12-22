@@ -100,7 +100,7 @@
       ...extra
     });
     const imovel = extra => ({
-      tipo_imovel: 'Apartamento',
+      tipo_imovel: ['Apartamento'],
       finalidade: 'Morar',
       nao_pode_faltar: 'Varanda e boa iluminação.',
       cidades_interesse: 'Santos',
@@ -115,7 +115,7 @@
       lazer: ['Piscina', 'Churrasqueira'],
       estado: 'Usado',
       animais: 'Sim',
-      perto_de: ['Praia', 'Comércio'],
+      perto_de: ['Praia', 'Comércio'], praia_distancia: '2 quadras mar',
       prazo: 'Até 6 meses',
       ja_viu: 'Não',
       ...extra
@@ -150,7 +150,7 @@
     });
     const salvas = (...slugs) => Object.fromEntries(slugs.map(s => [s, t - 2 * HORA]));
     const lista = [
-      reg(1, '(13) 90000-1101', { ...basico('Mariana Costa Teixeira'), ...imovel(), ...financeiro }, {
+      reg(1, '(13) 90000-1101', { ...basico('Mariana Costa Teixeira'), ...imovel(), ...financeiro, autoriza_consulta_spc: true }, {
         horas: 70,
         salvas: salvas('basico', 'imovel', 'financeiro'),
         caminho: 'completo',
@@ -172,7 +172,7 @@
           origem: LS.cadastroBasico.INDICADO_CORRETOR,
           corretor_indicacao: indicadoPor(C1)
         }),
-        ...imovel({ tipo_imovel: 'Sobrado', cidades_interesse: 'São Vicente', bairros: 'Itararé', valor_ate: 'R$ 550.000,00' })
+        ...imovel({ tipo_imovel: ['Sobrado'], cidades_interesse: 'São Vicente', bairros: 'Itararé', valor_ate: 'R$ 550.000,00' })
       }, {
         horas: 30,
         salvas: salvas('basico', 'imovel'),
@@ -193,7 +193,7 @@
         resumo: { texto: 'Procuro casa de 2 dormitórios perto da praia, até R$ 450 mil, para mudar em 3 meses.', em: t - 25 * HORA },
         movimentos: [{ tipo: 'resumo', em: t - 25 * HORA }]
       }),
-      reg(4, '(13) 90000-1104', {}, { horas: 2 }),
+      reg(4, '(13) 90000-1104', { nome_completo: 'Sérgio Antunes Braga' }, { horas: 2 }),
       reg(5, '(13) 90000-1105', {
         ...basico('Fernanda Lopes Aguiar', { cidade_compra: 'Guarujá', origem: 'Facebook' }),
         ...imovel({ cidades_interesse: 'Guarujá', bairros: 'Pitangueiras' })
@@ -214,6 +214,8 @@
       l = semente();
       st.gravar('cadastros', l);
     }
+    // Cadastros antigos guardavam um tipo de imóvel só; agora é uma lista.
+    for (const r of l) if (typeof r?.d?.tipo_imovel === 'string') r.d.tipo_imovel = r.d.tipo_imovel ? [r.d.tipo_imovel] : [];
     return l;
   }
   const gravar = l => st.gravar('cadastros', l);
@@ -232,6 +234,18 @@
     r.hist = r.hist || [];
     r.hist.push([quando(agora()), txt]);
   };
+  // Mensagens do cadastro: o comprador, o líder e o corretor recebem em TODAS AS MENSAGENS (lib/api/todas-mensagens.js entrega).
+  const mensagens = () => st.ler('mensagens', []) || [];
+  function avisar(ret, cod, modelo, { destinos = null, total = '', pedido = '' } = {}) {
+    if (!ret.ok) return ret;
+    const r = ret.r;
+    const v = { nome: nome(r), codigo: r.id, total, pedido };
+    const id = 'm-' + agora() + '-' + Math.random().toString(36).slice(2, 10);
+    const nova = { id, ts: agora(), quando: LS.agora(), lida: false, cod, titulo: modelo.titulo,
+      texto: modelo.texto.replace(/\[(nome|codigo|total|pedido)\]/g, (_, k) => v[k]), para: destinos ? 'Rede' : 'Comprador', reg: r.id, ...(destinos ? { destinos } : {}) };
+    st.gravar('mensagens', [nova, ...mensagens()].slice(0, 300));
+    return ret;
+  }
   const lembretes = () => st.ler('lembretes', []) || [];
   const meusLembretes = por => lembretes().filter(x => x.por === por);
   const proximo = () => codigo(lista().reduce((n, r) => Math.max(n, +String(r.id).split('-')[1] || 0), 0) + 1);
@@ -254,11 +268,12 @@
   const etapaPendente = r =>
     D.PASSOS.find(p => !resolvida(r, p.slug) || (r.salvas?.[p.slug] && Object.keys(validar(r, p.slug, r.d)).length)) || null;
   // Primeira tela que falta, na ordem do cadastro. As mensagens (pedido, escolha, troca) ficam entre as etapas.
+  // Quem mandou só o resumo do pedido não terminou o cadastro: segue para a etapa 2 (Roberto, 22/12/2026).
   function proximaTela(r) {
     if (concluido(r)) return 'area';
     if (!r.salvas?.basico) return 'basico';
     if (!r.caminho) return 'pedido';
-    if (r.caminho === 'resumo') return 'resumo';
+    if (r.caminho === 'resumo' && !r.salvas?.imovel) return r.resumo ? 'detalhar' : 'resumo';
     if (!r.salvas?.imovel) return 'imovel';
     if (!resolvida(r, 'financeiro')) return r.escolhaFinanceiro === 'perfil' ? 'financeiro' : 'escolha';
     if (!resolvida(r, 'permuta')) return r.querPermuta ? 'permuta' : 'troca';
@@ -268,7 +283,7 @@
   function liberada(r, slug) {
     if (concluido(r)) return true;
     const i = D.PASSOS.findIndex(p => p.slug === slug);
-    return D.PASSOS.slice(0, i).every(p => resolvida(r, p.slug)) && (i < 1 || r.caminho === 'completo');
+    return D.PASSOS.slice(0, i).every(p => resolvida(r, p.slug)) && (i < 1 || r.caminho === 'completo' || !!r.resumo);
   }
   const nome = r => r.d?.nome_completo || r.d?.lembrar_nome || 'Comprador sem nome';
   const cidade = r => r.d?.cidade_compra || V.lista(r.d?.cidades_interesse)[0] || '';
@@ -290,7 +305,7 @@
   // Imóveis da rede que combinam com o cadastro (cidade de interesse e tipo).
   function compativeis(r) {
     const cidades = V.lista(r.d?.cidades_interesse || r.d?.cidade_compra).map(norm);
-    return D.IMOVEIS.filter(i => (!cidades.length || cidades.includes(norm(i.cidade))) && (!r.d?.tipo_imovel || r.d.tipo_imovel === i.tipo));
+    return D.IMOVEIS.filter(i => (!cidades.length || cidades.includes(norm(i.cidade))) && (!r.d?.tipo_imovel?.length || r.d.tipo_imovel.includes(i.tipo)));
   }
   const imovel = id => D.IMOVEIS.find(i => i.id === id) || null;
 
@@ -320,15 +335,27 @@
   // Sugestão do Claude (seção 20): comprador sem líder há mais de 24 horas.
   const semLider24h = () => lista().filter(r => !r.lider && agora() - r.criadoEm > DIA);
 
+  // ---------- SPC (fila compartilhada do módulo Correspondentes, carregada na ADM) ----------
+  const RESULTADO_SPC = Object.freeze({ SEM_RESTRICOES: 'Sem restrições', COM_RESTRICOES: 'Possui restrições' });
+  const filaSpc = () => window.ApiCorrespondentes?.consultas || null;
+
   // ---------- botões do grid: motivo do bloqueio e ação já feita (regras, não telas) ----------
-  function bloqueio(r, act) {
-    if (act === 'cmp-spc' && !LS.dig(r.d?.cpf)) return 'Falta o CPF do comprador no cadastro básico.';
+  // SPC: só a ADM consulta ou encaminha (Roberto, 22/12/2026). Líder e corretor não veem o resultado (LGPD).
+  function bloqueio(r, act, papel = 'adm') {
+    if (act === 'cmp-spc') return bloqueioSpc(r, papel);
     if (act === 'cmp-imoveis' && !r.salvas?.imovel) return 'Libera depois do cadastro do imóvel desejado.';
     if (act === 'cmp-analise' && !r.salvas?.basico) return 'Libera depois do cadastro básico.';
     return '';
   }
-  const TIPO_ENVIO = { 'cmp-zap': 'zap', 'cmp-analise': 'analise', 'cmp-spc': 'spc', 'cmp-imoveis': 'imoveis' };
-  function feito(r, act) {
+  function bloqueioSpc(r, papel = 'adm') {
+    if (papel !== 'adm') return 'A consulta do SPC é feita pela ADM.';
+    if (!LS.dig(r.d?.cpf)) return 'Falta o CPF do comprador no cadastro básico.';
+    if (!r.d.autoriza_consulta_spc) return 'O comprador ainda não autorizou a consulta do SPC (termo do resumo do cadastro).';
+    return '';
+  }
+  const TIPO_ENVIO = { 'cmp-zap': 'zap', 'cmp-analise': 'analise', 'cmp-imoveis': 'imoveis' };
+  function feito(r, act, papel = 'adm') {
+    if (act === 'cmp-spc') return papel === 'adm' && r.spc?.status === 'respondida';
     if (act === 'cmp-contato') return (r.contatos || []).length > 0;
     if (act === 'cmp-resumo-contato') return (r.resumosContato || []).length > 0;
     const tipo = TIPO_ENVIO[act];
@@ -379,10 +406,20 @@
   // ---------- ações (regras) ----------
   const acoes = {
     // Login rápido pelo WhatsApp. por: quem enviou o convite ("modulo:REG", botão Convidar comprador da área de trabalho).
-    loginRapido(whatsapp, { por = '' } = {}) {
-      if (!LS.valido.tel(whatsapp)) return erro('Informe um WhatsApp com DDD válido.');
+    // nome: entra no básico e aparece no grid da ADM, do líder e do corretor desde o primeiro contato.
+    loginRapido(whatsapp, { por = '', nome: digitado = '' } = {}) {
+      const nomeCompleto = String(digitado || '').trim().replace(/\s+/g, ' ');
+      const erros = {};
+      if (!nomeCompleto) erros.login_nome = 'Informe o seu nome.';
+      if (!LS.valido.tel(whatsapp)) erros.login_whatsapp = 'Informe um WhatsApp com DDD válido.';
+      if (Object.keys(erros).length) return { ok: false, erro: Object.values(erros)[0], erros };
       const existe = porWhatsapp(whatsapp);
       if (existe) {
+        // O nome já cadastrado não muda aqui (só na etapa Básico); quem estava sem nome passa a ter.
+        if (LS.vazio(existe.d.nome_completo)) {
+          st.gravar('sessao', { id: existe.id });
+          return { ...atualizar(existe.id, r => { r.d.nome_completo = nomeCompleto; }), novo: false };
+        }
         st.gravar('sessao', { id: existe.id });
         return { ok: true, r: existe, novo: false };
       }
@@ -395,7 +432,7 @@
         whatsapp: tel,
         criadoEm: agora(),
         fluxo: 2,
-        d: { whatsapp: tel },
+        d: { whatsapp: tel, nome_completo: nomeCompleto },
         salvas: {},
         puladas: {},
         origem: '',
@@ -430,7 +467,8 @@
     rascunho(id, slug, dados) {
       const ids = D.camposDe(slug).map(f => f.id);
       return atualizar(id, r => {
-        for (const k of ids) if (Object.hasOwn(dados, k) && !D.camposDe(slug).find(f => f.id === k)?.travado) r.d[k] = dados[k];
+        for (const k of ids) if (Object.hasOwn(dados, k) && D.camposDe(slug).find(f => f.id === k)?.travado !== true) r.d[k] = dados[k];
+        if (slug === 'conferir' && dados.desmarcados_resumo) r.d.desmarcados_resumo = dados.desmarcados_resumo;
       });
     },
     // CONTINUAR / SALVAR: valida, grava e marca a etapa. Cada cadastro salvo já vai para a ADM.
@@ -439,7 +477,7 @@
       return atualizar(id, r => {
         const campos = D.camposDe(slug);
         const novo = { ...r.d };
-        for (const f of campos) if (Object.hasOwn(dados, f.id) && !f.travado) novo[f.id] = dados[f.id];
+        for (const f of campos) if (Object.hasOwn(dados, f.id) && f.travado !== true) novo[f.id] = dados[f.id];
         novo.whatsapp = r.whatsapp;
         const erros = validar(r, slug, novo);
         if (Object.keys(erros).length) return { ok: false, erro: 'Confira os campos em vermelho.', erros };
@@ -468,20 +506,23 @@
     enviarResumo(id, texto, cidadeCompra) {
       const erros = V.validar('resumo', { resumo_texto: texto, cidade_compra: cidadeCompra });
       if (Object.keys(erros).length) return { ok: false, erro: 'Informe a cidade e escreva o resumo do pedido.', erros };
-      return atualizar(id, r => {
+      const ret = atualizar(id, r => {
         r.d.cidade_compra = cidadeCompra;
         r.d.resumo_texto = texto;
         r.resumo = { texto, em: agora() };
         r.movimentos.push({ tipo: 'resumo', em: agora() });
         historico(r, 'Resumo do pedido enviado ao corretor');
       });
+      return avisar(ret, D.MENSAGENS['P1.3'].codigo, D.MENSAGENS['P1.3']);
     },
     // Tela 1.5: precisa vender um imóvel primeiro (botão novo Precisa vender imóvel).
     precisaVender(id) {
-      return atualizar(id, r => {
-        if (!(r.movimentos || []).some(m => m.tipo === 'vender')) r.movimentos.push({ tipo: 'vender', em: agora() });
+      const repetido = (obter(id)?.movimentos || []).some(m => m.tipo === 'vender');
+      const ret = atualizar(id, r => {
+        if (!repetido) r.movimentos.push({ tipo: 'vender', em: agora() });
         historico(r, 'Mensagem P1.5 · precisa vender um imóvel primeiro');
       });
+      return repetido ? ret : avisar(ret, D.MENSAGENS['P1.5'].codigo, D.MENSAGENS['P1.5']);
     },
     // Mensagem P2.1: preencher o perfil financeiro (etapa 3) ou fazer a análise de crédito (a etapa 3 fica para depois).
     escolherFinanceiro(id, escolha) {
@@ -511,37 +552,44 @@
       });
     },
     // Resumo do cadastro › ENVIAR CADASTRO.
-    concluir(id) {
-      return atualizar(id, r => {
+    concluir(id, d = {}) {
+      const ret = atualizar(id, r => {
         if (concluido(r)) return erro('Este cadastro já foi enviado.');
         const falta = etapaPendente(r);
         if (falta) return erro('Confira a etapa ' + falta.nome + ' antes de enviar.');
+        const termos = D.camposDe('conferir');
+        const dados = { ...r.d, ...Object.fromEntries(termos.filter(f => Object.hasOwn(d, f.id)).map(f => [f.id, d[f.id]])) };
+        if (Object.keys(LS.campos.validar(termos, dados)).length) return erro('Marque os termos obrigatórios do resumo.');
+        r.d = LS.aceitesResumo.gravar(termos, dados);
         r.concluidoEm = agora();
         historico(r, 'Cadastro enviado pelo comprador');
       });
+      return avisar(ret, D.AVISOS.concluido.codigo, D.AVISOS.concluido);
     },
     // Botão LÍDER (ADM): ENVIAR PARA LÍDER COMPRADOR.
     enviarParaLider(id, liderId) {
       const l0 = lider(liderId);
       if (!l0) return erro('Escolha um líder de vendas.');
-      return atualizar(id, r => {
+      const ret = atualizar(id, r => {
         if (r.lider?.id === l0.id) return erro(nome(r) + ' já está com ' + l0.nome + '.');
         r.lider = { id: l0.id, nome: l0.nome, cidade: l0.cidade, em: agora() };
         // Troca de líder: o corretor da equipe anterior deixa de ver o comprador.
         if (r.corretor && !liderados(l0.id).some(c => c.id === r.corretor.id)) r.corretor = null;
         historico(r, 'ADM enviou ao líder ' + l0.nome + ' (' + l0.id + ')');
       });
+      return avisar(ret, D.AVISOS.lider.codigo, D.AVISOS.lider, { destinos: [l0.id] });
     },
     // Botão LIDERADOS (líder): ENVIAR PARA LIDERADO. Só o líder do comprador pode enviar, e só a um liderado dele.
     enviarParaLiderado(id, corretorId, liderId) {
       const c = corretor(corretorId);
       if (!c) return erro('Escolha um liderado.');
-      return atualizar(id, r => {
+      const ret = atualizar(id, r => {
         if (!r.lider || r.lider.id !== liderId) return erro('Este comprador não está com você.');
         if (c.lider !== liderId) return erro(c.nome + ' não é seu liderado.');
         r.corretor = { id: c.id, nome: c.nome, em: agora() };
         historico(r, 'Líder ' + r.lider.nome + ' enviou ao liderado ' + c.nome + ' (' + c.id + ')');
       });
+      return avisar(ret, D.AVISOS.corretor.codigo, D.AVISOS.corretor, { destinos: [c.id] });
     },
     jaFizContato(id, por) {
       return atualizar(id, r => {
@@ -556,7 +604,56 @@
         historico(r, 'Resumo do contato · ' + por);
       });
     },
-    // Envios do grid: zap, análise / crédito, SPC para o correspondente e imóveis compatíveis.
+    // SPC registrado pela própria ADM. Se havia pedido aberto na fila do correspondente, ele é fechado.
+    registrarSpc(id, resultado, pendencias = '') {
+      const texto = String(pendencias || '').trim();
+      if (!RESULTADO_SPC[resultado]) return erro('Escolha o resultado do SPC.');
+      if (resultado === 'COM_RESTRICOES' && !texto) return erro('Com restrições, descreva as pendências.');
+      const ret = atualizar(id, r => {
+        const motivo = bloqueioSpc(r);
+        if (motivo) return erro(motivo);
+        r.spc = { status: 'respondida', resultado, pendencias: resultado === 'COM_RESTRICOES' ? texto : '', por: LS.quemAdm(), em: agora() };
+        historico(r, 'SPC consultado pela ADM · ' + LS.quemAdm());
+      });
+      if (ret.ok) filaSpc()?.fecharPelaOrigem('compradores', id, RESULTADO_SPC[resultado]);
+      return ret;
+    },
+    // SPC encaminhado: a ADM escolhe o correspondente, o pedido entra na fila de consultas (24 horas) e o correspondente é avisado.
+    encaminharSpc(id, correspondenteId) {
+      const r0 = obter(id);
+      if (!r0) return erro('Comprador não encontrado.');
+      const motivo = bloqueioSpc(r0);
+      if (motivo) return erro(motivo);
+      if (r0.spc?.status === 'aguardando') return erro('Já existe um pedido aberto: ' + r0.spc.pedido + '.');
+      if (!correspondenteId) return erro('Escolha o correspondente.');
+      if (!filaSpc()) return erro('A fila de consultas não está disponível nesta página.');
+      const q = filaSpc().solicitar({
+        tipo: 'SPC', modulo: 'compradores', ref_id: id, nome: nome(r0), cpf: r0.d.cpf, cidade: cidade(r0),
+        consentimento: r0.d.autoriza_consulta_spc, correspondente_id: correspondenteId
+      });
+      if (!q.ok) return q;
+      const responsavel = filaSpc().obter(q.id).correspondente_nome;
+      const ret = atualizar(id, r => {
+        r.spc = { status: 'aguardando', pedido: q.id, correspondente_id: correspondenteId, por: responsavel, em: agora() };
+        historico(r, 'SPC encaminhado pela ADM para ' + responsavel + ' · pedido ' + q.id);
+      });
+      if (!ret.ok) {
+        filaSpc().cancelarPelaOrigem('compradores', id, 'o cadastro do comprador não foi salvo');
+        return ret;
+      }
+      // O Superadmin é a própria ADM: não recebe mensagem de correspondente.
+      return correspondenteId === 'SUPERADMIN' ? ret : avisar(ret, D.AVISOS.spc.codigo, D.AVISOS.spc, { destinos: [correspondenteId], pedido: q.id });
+    },
+    // Resposta do correspondente (fila de consultas). Só vale para o pedido que está aberto no cadastro.
+    receberSpc(q) {
+      return atualizar(q.ref_id, r => {
+        if (r.spc?.status !== 'aguardando' || r.spc.pedido !== q.id) return erro('Este pedido não está aberto no cadastro.');
+        r.spc = { ...r.spc, status: 'respondida', resultado: q.resultado, pendencias: q.pendencias_texto || '', correspondente_id: q.correspondente_id,
+          por: q.correspondente_nome || r.spc.por, em: agora() };
+        historico(r, 'SPC respondido por ' + r.spc.por + ' · pedido ' + q.id);
+      });
+    },
+    // Envios do grid: zap, análise / crédito e imóveis compatíveis.
     enviar(id, act, por) {
       const tipo = TIPO_ENVIO[act];
       if (!tipo) return erro('Ação desconhecida.');
@@ -564,7 +661,7 @@
       if (!r0) return erro('Comprador não encontrado.');
       const motivo = bloqueio(r0, act);
       if (motivo) return erro(motivo);
-      return atualizar(id, r => {
+      const ret = atualizar(id, r => {
         const envio = { tipo, em: agora(), por };
         if (tipo === 'imoveis') {
           const ids = compativeis(r).map(i => i.id);
@@ -576,12 +673,13 @@
         const txt = {
           zap: 'Falar no zap',
           analise: 'Cadastro da análise de crédito enviado',
-          spc: 'Dados enviados ao correspondente (SPC)',
           imoveis: 'Imóveis compatíveis enviados'
         };
         historico(r, txt[tipo] + ' · ' + por);
         return { envio };
       });
+      const n = ret.envio?.imoveis?.length || 0;
+      return D.AVISOS[tipo] ? avisar(ret, D.AVISOS[tipo].codigo, D.AVISOS[tipo], { total: n + (n === 1 ? ' imóvel' : ' imóveis') }) : ret;
     },
     // Comprador nos imóveis recebidos: favoritar (liga e desliga), quero visita e quero simulação primeiro.
     movimento(id, tipo, imovelId) {
@@ -641,9 +739,9 @@
         ...extra
       });
       const imovel = {
-        tipo_imovel: 'Apartamento', finalidade: 'Morar', nao_pode_faltar: 'Varanda.', cidades_interesse: l0.cidade || 'Santos', bairros: 'Gonzaga',
+        tipo_imovel: ['Apartamento'], finalidade: 'Morar', nao_pode_faltar: 'Varanda.', cidades_interesse: l0.cidade || 'Santos', bairros: 'Gonzaga',
         valor_de: 'R$ 400.000,00', valor_ate: 'R$ 750.000,00', dormitorios: '2', banheiros: '2', vagas: '1', andar: 'Do 4º ao 7º andar',
-        elevador: 'Sim', lazer: ['Piscina'], estado: 'Usado', animais: 'Sim', perto_de: ['Praia'], prazo: 'Até 6 meses', ja_viu: 'Não'
+        elevador: 'Sim', lazer: ['Piscina'], estado: 'Usado', animais: 'Sim', perto_de: ['Praia'], praia_distancia: '1 quadra mar', prazo: 'Até 6 meses', ja_viu: 'Não'
       };
       const financeiro = {
         forma_pagamento: 'Financiamento', renda: 'R$ 13.000,00', tipo_trabalho: 'CLT', entrada: 'R$ 90.000,00', fgts: 'R$ 25.000,00',
@@ -662,7 +760,7 @@
       const ids = D.IMOVEIS.filter(i => i.tipo === 'Apartamento').map(i => i.id).slice(0, 3);
       const cenarios = [
         // Só login, pelo convite do corretor.
-        novo(3, '9501', {}, { link: { id: c.id, nome: c.nome, papel: 'corretor', modulo: 'corretores', em: t - 3 * HORA } }),
+        novo(3, '9501', { nome_completo: 'Helena Prates Moura' }, { link: { id: c.id, nome: c.nome, papel: 'corretor', modulo: 'corretores', em: t - 3 * HORA } }),
         // Básico + resumo do pedido (para aqui).
         novo(10, '9502', basico('Rita Cardoso Mendes'), {
           salvas: salvas('basico'), caminho: 'resumo',
@@ -677,7 +775,7 @@
           resumosContato: [{ em: t - 22 * HORA, por: c.nome, texto: 'Quer vender o apartamento atual antes. Vou indicar um captador.' }]
         }),
         // Cadastro completo com todos os movimentos e todas as ações do grid já usadas.
-        novo(60, '9504', { ...basico('Beatriz Lemos Arruda', { cpf: LS.cpfTeste(731209) }), ...imovel, ...financeiro, permuta_tipo: 'Casa', permuta_cidade: 'São Vicente', permuta_bairro: 'Centro', permuta_valor: 'R$ 260.000,00', permuta_quitado: 'Sim' }, {
+        novo(60, '9504', { ...basico('Beatriz Lemos Arruda', { cpf: LS.cpfTeste(731209) }), ...imovel, ...financeiro, permuta_tipo: 'Casa', permuta_cidade: 'São Vicente', permuta_bairro: 'Centro', permuta_valor: 'R$ 260.000,00', permuta_quitado: 'Sim', autoriza_consulta_spc: true }, {
           salvas: salvas('basico', 'imovel', 'financeiro', 'permuta'), caminho: 'completo', escolhaFinanceiro: 'perfil',
           recebidos: ids, favoritos: ids.slice(0, 2),
           movimentos: [
@@ -688,7 +786,8 @@
           ],
           contatos: [{ em: t - 50 * HORA, por: c.nome }],
           resumosContato: [{ em: t - 50 * HORA, por: c.nome, texto: 'Aprovação de crédito em andamento; prefere visitas no sábado.' }],
-          envios: ['zap', 'analise', 'spc', 'imoveis'].map((tipo, i) => ({ tipo, em: t - (48 - i * 6) * HORA, por: c.nome, ...(tipo === 'imoveis' ? { imoveis: ids } : {}) }))
+          spc: { status: 'respondida', resultado: 'SEM_RESTRICOES', pendencias: '', por: 'ADM Love Sale', em: t - 36 * HORA },
+          envios: ['zap', 'analise', 'imoveis'].map((tipo, i) => ({ tipo, em: t - (48 - i * 6) * HORA, por: c.nome, ...(tipo === 'imoveis' ? { imoveis: ids } : {}) }))
         }),
         // Com o líder e ainda sem corretor: para o botão LIDERADOS.
         novo(8, '9505', { ...basico('Gustavo Rangel Freire', { origem: 'Google' }), ...imovel }, { salvas: salvas('basico', 'imovel'), caminho: 'completo', corretor: null })
@@ -709,8 +808,12 @@
     }
   };
 
+  // Resposta da fila de consultas (Correspondentes) → SPC do comprador.
+  filaSpc()?.aoResponder('compradores', q => acoes.receberSpc(q));
+
   window.ApiCompradores = Object.freeze({
     NS,
+    RESULTADO_SPC,
     PAGINA,
     st,
     lista,
@@ -750,6 +853,7 @@
     convidante,
     corretorLogado,
     meusLembretes,
+    mensagens,
     liderLogado,
     textoZap,
     linkZap,

@@ -32,8 +32,6 @@
       if (!dt) return 'Data inválida.';
       if (dt < hojeZero()) return 'Escolha hoje ou uma data futura.';
     }
-    if ((f.id === 'cidades_interesse' || f.id === 'bairros') && lista(v).length > 3) return 'Informe no máximo 3, separados por vírgula.';
-    if (f.id === 'valor_ate' && centavos(d.valor_de) && centavos(v) < centavos(d.valor_de)) return 'O valor "até" precisa ser maior que o valor "de".';
     if (f.id === 'cpf' && outroComCpf && outroComCpf(v)) return 'Este CPF já está em outro cadastro de comprador. Fale com o seu corretor.';
     return '';
   }

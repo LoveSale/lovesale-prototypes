@@ -116,6 +116,7 @@
 
   const FILTROS_CRT = [
     { v: 'todos', txt: 'Todos' },
+    { v: 'preenchendo', txt: 'Preenchendo' },
     { v: 'pendentes', txt: 'Pendentes' },
     { v: 'cadastrados', txt: 'Cadastrados' },
     { v: 'recusados', txt: 'Recusados' }
@@ -125,7 +126,7 @@
   function filtroCrt(rota) {
     const chave = rota || 'corretores';
     const salvo = ESTACAO_CRT[E().aba[chave]] || E().aba[chave];
-    const inicial = ['cadastrados', 'recusados'].includes(rota) ? rota
+    const inicial = ['preenchendo', 'cadastrados', 'recusados'].includes(rota) ? rota
       : (rota === 'pendentes' || ESTACAO_CRT[rota]) ? 'pendentes' : 'todos';
     return FILTROS_CRT.find(f => f.v === (salvo || inicial)) || FILTROS_CRT[0];
   }
@@ -213,6 +214,12 @@
     const creciTxt = r.creciVer?.resultado ? link(r, 'creci-ver', 'CRECI') + ' · ' + esc(r.creciVer.resultado) : esc(creci);
     return UI.cel(spcTxt, creciTxt);
   };
+  // CONVIDADO: criou a conta e está preenchendo; mostra a etapa em que parou.
+  const andamentoDe = r => (r.status === 'convidado' ? LS.preenchimento.lista('corretores').find(x => x.id === r.id) : null);
+  const parouEm = r => {
+    const e = andamentoDe(r);
+    return e ? 'Parou na etapa ' + (e.etapa + 1) + ' de ' + e.total + ' · ' + e.nomeEtapa + (e.arquivado ? ' · ARQUIVADO há ' + e.dias + ' dias' : '') : 'Preenchendo cadastro';
+  };
   const celulaLideranca = r => {
     const devolucao = (r.devolucoes || []).at(-1);
     const detalhe = r.status === 'escolher_lider' ? (r.d.indicador_codigo || 'Sem convite')
@@ -221,7 +228,7 @@
           : r.status === 'ativo' ? 'Ativo na rede'
             : r.status === 'inativo' ? (r.antes ? 'Antes: ' + (D.ST[r.antes]?.txt || r.antes) : 'Inativo')
               : r.status === 'recusado' ? 'Cadastro encerrado'
-                : r.status === 'convidado' ? 'Aguardando cadastro'
+                : r.status === 'convidado' ? parouEm(r)
                   : r.vinculo ? 'Liderança definida' : 'A definir';
     const atrasos = API.atrasos(r);
     const pequeno = detalhe + (atrasos.length ? ' · ' + atrasos.join(' · ') : '') +
@@ -239,8 +246,8 @@
     const total = Math.ceil(itens.length / 20);
     const pagina = Math.min(e.pag[rota || 'corretores'] || 1, Math.max(1, total));
     const linhas = itens.slice((pagina - 1) * 20, pagina * 20).map(r =>
-      '<tr>' +
-      ADM.codNome({ cod: r.id, nome: nome(r), tel: LS.mascarar('tel', r.d.whatsapp),
+      '<tr' + (r.status === 'convidado' ? ' class="adm-preenchendo"' : '') + '>' +
+      ADM.codNome({ cod: r.id, nome: andamentoDe(r)?.nome || nome(r), tel: LS.mascarar('tel', r.d.whatsapp),
         detalhe: esc((r.d.especialidades || []).join(' · ') || 'Perfil a completar') }) +
       celulaCreci(r) + celulaAtuacao(r) + celulaVerificacoes(r) + celulaLideranca(r) +
       celulaStatus(r) + '<td class="acoes">' + acoesCrt(r) + '</td></tr>');
@@ -395,6 +402,7 @@
         ? bt(r, '👥', 'Ver líder', 'ver-lider') : '') +
       bt(r, '🔒', 'Nota ADM', 'obs');
     return ADM.ficha({
+      aceites: { campos: D.aceites, d },
       nome: nome(r),
       linha: r.id + ' · CRECI ' + API.creci(d) + ' · ' + API.cidade(d) + ' · cadastro em ' + r.criado + (API.nomeLider(r) ? ' · ' + API.nomeLider(r) : ''),
       selo: selo(r) + (r.status === 'aprovado' ? ' ' + UI.selo('PERFIL ' + API.pct(d) + '%', 'azul') : ''),
@@ -618,7 +626,7 @@
         esc(API.nome(r)) +
         '</b> autorizou a consulta de CPF no Básico (' +
         esc(r.autorizacao_spc_creci?.em || 'registro do envio') +
-        '). O pedido entra na fila de consultas com prazo de 4 horas. A grade mostra o CPF mascarado.</div>',
+        '). O pedido entra na fila de consultas com prazo de 24 horas. A grade mostra o CPF mascarado.</div>',
       defs: [{ id: 'cr_cor', l: 'Correspondente bancário ou Superadmin', tipo: 'select', span: 3, opcoes }],
       d: { cr_cor: opcoes[0] },
       botao: 'Enviar CPF',

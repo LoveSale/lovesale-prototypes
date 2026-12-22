@@ -75,7 +75,8 @@ window.ApiAdministradoras = (() => {
     vistoria: n % 2 ? 'a) Temos nosso próprio vistoriador' : 'b) Usamos vistoriador externo',
     valor_vistoria: 'R$ ' + (250 + n * 10) + ',00',
     quem_paga_vistoria: ['Proprietário', 'Inquilino', 'Dividido entre os dois'][n % 3],
-    autoriza_consulta: true
+    autoriza_consulta: true,
+    autoriza_consulta_spc: true
   });
   const perfilCompleto = n => ({
     sede_cep: '11010-' + String(100 + n).slice(-3),
@@ -243,7 +244,8 @@ window.ApiAdministradoras = (() => {
     ];
   };
 
-  const base = LS.criarApi({ ns: MOD.ns, prefixo: MOD.sigla, semente });
+  const base = LS.criarApi({ ns: MOD.ns, prefixo: MOD.sigla, semente ,
+    inicio: { dono: 'usuario', etapas: () => D.etapas.concat(D.perfil), emAberto: r => r.status === D.ST.CONVIDADA } });
 
   // ---------- consultas usadas pelas telas, pelo contador e pelo agrupamento da ADM ----------
   const nome = r => r.d.nome_fantasia || r.d.ind_nome_fantasia || r.id;
@@ -288,7 +290,7 @@ window.ApiAdministradoras = (() => {
   // Diretório: só ATIVA + perfil 100% (regra 2). Filtros por cidade, serviço, tipo de operação e repasse.
   const diretorio = (filtros = {}) => base.lista()
     .filter(r => r.status === ST.ATIVA && percentual(r) === 100)
-    .filter(r => !filtros.cidade || (r.d.cidades_atuacao || []).includes(filtros.cidade) || r.d.cidade_sede === filtros.cidade)
+    .filter(r => !filtros.cidade || (r.d.cidades_atuacao || []).some(c => c === filtros.cidade || c === 'Todas as cidades') || r.d.cidade_sede === filtros.cidade)
     .filter(r => !filtros.servico || (r.d.servicos || []).includes(filtros.servico))
     .filter(r => !filtros.operacao || (r.d.tipo_operacao || []).includes(filtros.operacao))
     .filter(r => !filtros.repasse || r.d.repasse === filtros.repasse);
@@ -550,12 +552,13 @@ window.ApiAdministradoras = (() => {
       const faltaPerfil = D.perfil.findIndex((_, i) => !V.blocoCompleto(i, d));
       if (faltaPerfil >= 0)
         return resultado(null, 'Complete a etapa ' + (D.etapas.length + faltaPerfil + 1) + ' · ' + D.perfil[faltaPerfil].nome + ' antes de enviar.');
-      if (Object.keys(V.aceites(d)).length) return resultado(null, 'Marque a autorização de consulta do CRECI e do CNPJ.');
+      if (Object.keys(V.aceites(d)).length) return resultado(null, 'Marque os termos obrigatórios do resumo.');
+      d = LS.aceitesResumo.gravar(D.aceitesEnvio, d);
       const lista = base.lista();
       let r = conviteId ? lista.find(x => x.id === conviteId && x.status === ST.CONVIDADA) : null;
       if (!r) {
         r = {
-          id: base.proximoCodigo(),
+          id: base.codigoDoCadastro(d.email),
           status: ST.CONVIDADA,
           criado: LS.agora(),
           d: {},
@@ -576,6 +579,7 @@ window.ApiAdministradoras = (() => {
       registrarTermos(r, ['Termo 1', 'Termo 2', 'Autorização', 'Termo 3', 'Termo 4', 'Termo 5']);
       mudarStatus(r, ST.PENDENTE, r.d.nome_completo + ' (responsável)', 'Cadastro completo enviado (C02 a C04 e perfil 5.1 a 5.6)');
       base.gravarLista(lista);
+      base.fecharCadastro(d.email);
       avisar('AI-02', r);
       return resultado(r, '', { id: r.id });
     },

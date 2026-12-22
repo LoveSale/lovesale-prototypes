@@ -73,7 +73,8 @@ function cadastroInicial(w, n = 1) {
     vistoria: 'a) Temos nosso próprio vistoriador',
     valor_vistoria: 'R$ 280,00',
     quem_paga_vistoria: 'Inquilino',
-    autoriza_consulta: true
+    autoriza_consulta: true,
+    autoriza_consulta_spc: true
   };
 }
 // Tira os campos das etapas finais (documentos e termo) para simular um rascunho na etapa 4.
@@ -156,14 +157,15 @@ test('especificação: 12 cadastros, 14 status, mensagens AI-xx e anotações do
   assert.ok(!idsEmpresa.includes('creci_j_uf'), 'CRECI-J sem UF');
   assert.equal(idsEmpresa.indexOf('creci_fisico'), idsEmpresa.indexOf('creci_j') + 1, 'CRECI-J e CRECI-F lado a lado');
   assert.ok(['sede_cep', 'telefone_fixo', 'site', 'pessoas_obs'].every(id => idsEmpresa.includes(id)), 'sede e contatos na etapa Empresa');
-  assert.equal(campos([D.etapas[1].secoes[2]])[0].id, 'cidade', 'Cidade do responsável na Parte 3 da etapa Empresa');
+  assert.equal(campos([D.etapas[1].secoes[3]])[0].id, 'cidade', 'Cidade do responsável na Parte 4 da etapa Empresa');
+  assert.equal(D.etapas[1].secoes[0].identidade, true, 'nome e CPF do responsável nos dados pessoais (22/12/2026)');
   assert.ok(!empresa.some(f => /redes sociais/i.test(f.l)), 'sem Redes Sociais (Armando)');
   // O "Como conheceu" tem duas versões do mesmo campo (livre e travada pelo convite), como em todas as roles.
   const todos = D.etapas.concat(D.perfil).flatMap(e => campos(e.secoes).map(f => f.id)).filter(id => id !== 'origem');
   assert.equal(todos.length, new Set(todos).size, 'nenhum campo repetido no fluxo');
   assert.ok(!todos.includes('cidade_sede') && !todos.includes('qtd_imoveis'), 'cidade da sede e total de imóveis não são perguntados de novo');
   const atuacao = campos(D.etapas[2].secoes);
-  assert.equal(atuacao.find(f => f.id === 'cidades_atuacao').todas, 'Todas as cidades', 'primeira opção das cidades é Todas');
+  assert.equal(atuacao.find(f => f.id === 'cidades_atuacao').opcoes[0], 'Todas as cidades', 'primeira opção das cidades é Todas');
   assert.ok(!atuacao.some(f => ['cidade', 'servicos'].includes(f.id)), 'Atuação sem a cidade do responsável e sem os serviços');
   assert.equal(campos(D.etapas[3].secoes).map(f => f.id).join(), 'servicos,servico_outro', 'Serviços numa etapa própria');
   const docs = campos(D.perfil[0].secoes);
@@ -183,7 +185,7 @@ test('especificação: 12 cadastros, 14 status, mensagens AI-xx e anotações do
   assert.equal(campos(D.perfil[1].secoes).find(f => f.id === 'termo_final').l, 'Li e concordo com todos os termos e declarações acima');
   igual(D.TUTORIAL.map(s => s.titulo), ['Vantagens em ser parceiro', 'Como funciona passo a passo'], 'tutorial só itens 2 e 3');
   igual([...D.PERIODICIDADES], ['3 meses', '6 meses', '12 meses']);
-  igual(D.aceitesEnvio.map(f => f.id), ['autoriza_consulta'], 'autorização ao final do cadastro');
+  igual(D.aceitesEnvio.map(f => f.id), ['aceite_lgpd', 'autoriza_consulta_spc', 'autoriza_consulta', 'autoriza_oportunidades'], 'autorização ao final do cadastro');
 });
 
 test('sementes fictícias cobrem as filas e o Diretório só mostra ATIVA com perfil 100%', t => {
@@ -458,7 +460,7 @@ test('ADM: Linha de Produção com 8 filas, grade única sem pulso e sem cinza, 
   w.LS.render();
   const ids = [...w.document.querySelectorAll('.ct-id')].map(b => b.textContent);
   assert.equal(ids.length, 13);
-  assert.ok(ids.includes('AI-13') && ids.includes('AI-20'));
+  assert.ok(ids.every(id => /^\d{4}$/.test(id)) && new Set(ids).size === 13);
   igual(w.erros, []);
 });
 
@@ -541,7 +543,7 @@ test('fluxo único: a etapa 5 segue para Documentos na mesma barra e o resumo mo
   w.LS.render();
   assert.equal(w.document.querySelectorAll('.rs-bloco').length, D.etapas.length + D.perfil.length);
   assert.ok(w.document.querySelector('[data-act="enviar-cadastro"]').disabled, 'sem o perfil, o envio fica bloqueado');
-  assert.ok(w.document.querySelector('.rs-guia-fim'), 'balão com o coração 3D no resumo');
+  assert.equal(w.document.querySelector('.rs-guia-fim, .rs-topo'), null, 'sem balão e sem botão no topo (22/12/2026)');
   igual(w.erros, []);
 });
 

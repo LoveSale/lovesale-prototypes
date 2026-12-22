@@ -93,16 +93,6 @@
   function render(rota) {
     const mudouRota = location.hash !== hashAnterior;
     hashAnterior = location.hash;
-    // Catálogo de desenvolvimento: abre as mesmas mensagens padrão e prévias de cada módulo.
-    if (rota === 'catalogo-mensagens') {
-      const itens = modulos.map(m => ({
-        tit: m.nome, icone: m.icone, act: 'ir', v: m.codigo + '/mensagens-padrao', linha: 'Consultar mensagens padrão'
-      }));
-      return ['catalogo-mensagens', 'Catálogo de mensagens', ADM.shell({
-        trilha: [inicio, { txt: 'Catálogo de mensagens' }],
-        voltar: inicio, miolo: ADM.quadros({ itens })
-      })];
-    }
     // Lembrete nas mensagens da ADM de cada módulo: cadastros esperando uma ação da ADM (regra do kit)
     modulos.forEach(m => {
       try {

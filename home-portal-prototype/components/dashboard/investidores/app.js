@@ -1,6 +1,6 @@
 /* Investidores de Leilão · tela do usuário (v3 mesclada). Entrada aberta (Cód. 1) ou ?ref=CODIGO (só o código);
    5 etapas: Básico, Atividade, Busca, Financeiro e Bancários OPCIONAL (antes dela o Cód. 2 deixa pular ou preencher).
-   Compra com até 3 parceiros abre o Cód. 3. Ao finalizar: 100% + Cód. 4 (PARABÉNS) + Cód. 5 (contato em 24 h).
+   Querer mais informações sobre a compra com até 3 parceiros abre o Cód. 3. Ao finalizar: 100% + Cód. 4 (PARABÉNS) + Cód. 5 (contato em 24 h).
    Regras e roteamento ficam em lib/api/investidores.js. */
 (() => {
   'use strict';
@@ -22,8 +22,7 @@
   const novo = () => ({ v: 3, d: { email: sessao().email || '' }, etapa: 0, erros: {}, volta: false, ultimoAvanco: Date.now(), lembretes: [] });
   let R = rascunhos()[sessao().email] || novo(),
     erroConta = {},
-    erroLogin = '',
-    categoria = 'TODAS';
+    erroLogin = '';
   // O VER TERMO preenche os campos [NOME_INVESTIDOR] e [CPF_INVESTIDOR] com os dados abertos do cadastro.
   LS.termos.dados('investidores', () => ({ NOME_INVESTIDOR: R.d.nome_completo || '', CPF_INVESTIDOR: R.d.cpf || '' }));
   const salvar = () => {
@@ -34,41 +33,26 @@
   };
   const sinc = () => {
     R.d.email = sessao().email || R.d.email;
-    // Quer receber os novos imóveis do perfil: já abre em "Sim" (Roberto, 21/12/2026). A pessoa pode trocar.
-    if (LS.vazio(R.d.info_leiloes)) R.d.info_leiloes = 'Sim';
     if (!D.precisaAnaliseCredito(R.d)) delete R.d.autorizou_consulta;
   };
   const OPC = D.OPCIONAL,
     COD = n => D.MENSAGENS.find(m => m.id === 'Cód. ' + n);
-  // Cód. 3 · explicação da compra com até 3 parceiros (aparece ao marcar a opção).
+  // Cód. 3 · explicação da compra com até 3 parceiros (aparece em "Sim, mas quero mais informações").
   const mensagemParceria = () =>
     UI.mensagemCadastro({
       titulo: COD(3).titulo,
-      codigo: '3',
+      codigo: COD(3).codigo,
       texto: COD(3).texto,
-      acoesHTML: '<p class="lsm-carta-link"><button type="button" class="link" data-act="inv-sem-parceria">Voltar e escolher outra forma</button></p>',
-      depois: () => {
-        R.d.parceria_entendida = true;
-        delete R.erros.formas_compra;
-        salvar();
-        LS.render();
-      }
+      acoesHTML: '<p class="lsm-carta-link"><button type="button" class="link" data-act="inv-sem-parceria">Quero comprar sozinho</button></p>'
     });
+  // Cód. 21 · interesse em receber os novos imóveis do perfil.
+  const mensagemOportunidades = () => UI.mensagemCadastro({ titulo: COD(21).titulo, codigo: COD(21).codigo, texto: COD(21).texto });
   // O aviso mostra o próximo passo da captação antes do envio.
   const mensagemVenda = () =>
-    UI.mensagemCadastro({
-      titulo: COD(15).titulo,
-      codigo: '15',
-      texto: 'Após o envio do cadastro, o corretor responsável pela captação entrará em contato para ajudar você a vender seu imóvel.'
-    });
+    UI.mensagemCadastro(LS.mensagensPadrao.usar('investidores:tem-imovel'));
   // Precisa vender antes da compra: ao enviar o cadastro, o pedido entra no grid de captação da ADM (lib/api/investidores.js).
   const mensagemVenderAntes = () =>
-    UI.mensagemCadastro({
-      titulo: COD(15).titulo,
-      codigo: '15',
-      texto: 'Em breve iremos entrar em contato com você para conhecer o imóvel que precisa vender, combinar uma visita e ajudar na venda antes da sua nova compra.\n\n' +
-        'Para isso, é só concluir e enviar o seu cadastro.'
-    });
+    UI.mensagemCadastro(LS.mensagensPadrao.usar('investidores:vender-antes'));
   // Cód. 2 · dados bancários opcionais: pular (finalizar) ou preencher agora.
   const escolherBancarios = opcao => {
     R.d.bancarios_opcao = opcao;
@@ -82,7 +66,7 @@
     '<p class="lsm-carta-link"><button type="button" class="link" data-act="inv-bancarios" data-v="pular">Continuar sem preencher</button></p>';
   const avisoBancarios = () => ({
       titulo: COD(2).titulo,
-      codigo: '2',
+      codigo: COD(2).codigo,
       texto: COD(2).texto,
       botao: false,
       acoesHTML: botoesCod2
@@ -104,21 +88,22 @@
         delete R.d.cpf_cnpj_favorecido;
         delete R.erros.cpf_cnpj_favorecido;
       }
-      const comParceiros = (R.d.formas_compra || []).includes(D.PARCEIROS);
-      if (id === 'formas_compra' && !comParceiros) delete R.d.parceria_entendida; // ao marcar de novo, explica de novo
       sinc();
       salvar();
       if (redesenhar) LS.render();
-      if (id === 'formas_compra' && comParceiros && !R.d.parceria_entendida) mensagemParceria();
+      if (id === 'parceiros' && R.d.parceiros === D.PARCERIA.INFO) mensagemParceria();
+      if (id === 'info_leiloes' && R.d.info_leiloes === 'Sim') mensagemOportunidades();
       if (id === 'imovel_para_venda' && R.d.imovel_para_venda === 'Sim') mensagemVenda();
       if (id === 'vender_antes' && R.d.vender_antes === 'Sim') mensagemVenderAntes();
     }
   );
   const mensagens = r => API.mensagens().filter(m => m.para === 'Investidor' && m.reg === r.id);
+  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  const TM = UI.mensagensDaRole({ papel: 'investidores', nome: r => r.d.nome_completo, mensagens: mensagens });
   const areaLiberada = r => r && API.grupoCadastro(r) === 'cadastrados';
   const topo = (titulo, rota) => {
     const r = meu();
-    const naoLidas = r ? mensagens(r).filter(m => !m.lida).length : 0;
+    const naoLidas = TM.naoLidas(r);
     return UI.topo({
       titulo,
       trilha: 'Rede Love Sale · Investidores de Leilão',
@@ -130,18 +115,18 @@
             itens: [
               { act: 'ir', extra: 'data-v="area"', icone: 'pessoa', rotulo: 'Minha área', on: rota === 'area' },
               { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: rota === 'meus-dados' },
-              UI.itemNotificacoes(naoLidas, rota)
+              UI.itemNotificacoes(naoLidas, rota, 'todas-mensagens')
             ]
           })
         : r
-          ? UI.menuAcompanhamento({ nome: r.d.nome_completo, papel: 'Investidor · ' + r.id, naoLidas, rota, area: true })
-          : ''
+          ? UI.menuAcompanhamento({ nome: r.d.nome_completo, papel: 'Investidor · ' + r.id, naoLidas, rota, mensagens: 'todas-mensagens', area: true })
+          : TM.contaPreenchendo(rota || 'cadastro')
     });
   };
   const pagina = (titulo, miolo, rota = '') => '<div class="principal cheia">' + topo(titulo, rota) + miolo + '</div>';
   const main = h => '<main class="conteudo"><div class="col-main conteudo-centro">' + h + '</div></main>';
   // A etapa opcional só conta como feita depois da escolha do Cód. 2 (pular ou preencher e validar).
-  const completa = i => V.completa(i, R.d, API.usado) && (i !== 0 || R.d.aceite_lgpd === true) && (i !== OPC || !!R.d.bancarios_opcao);
+  const completa = i => V.completa(i, R.d, API.usado) && (i !== 0 || R.d.aceite_lgpd === true || !!R.d.desmarcados_resumo?.includes('aceite_lgpd')) && (i !== OPC || !!R.d.bancarios_opcao);
   const primeiro = () => {
     const i = D.etapas.findIndex((_, i) => !completa(i));
     return i < 0 ? N - 1 : i;
@@ -172,8 +157,6 @@
           ' cadastros. Tudo o que você preencheu está salvo. Lembrete local de demonstração.</div>'
       : '';
   };
-  const aceites = lista =>
-    C.secao({ titulo: 'CONSENTIMENTO E PROTEÇÃO DE DADOS', sub: 'Leia o termo antes de marcar as autorizações.', campos: lista }, R.d, R.erros);
   const preferencias = r => {
     const receber = r.d.autoriza_oportunidades === true;
     return '<section class="card form"><h2>Preferências</h2>' +
@@ -211,7 +194,7 @@
   const status = r => UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor);
   // Depois do cadastro o investidor acompanha o status, quem o atende e os imóveis que recebeu.
   const AVISO_STATUS = {
-    novo: ['Cód. 5 · Contato em até 24 horas', 'Seu perfil foi confirmado. Um especialista da Rede Love Sale vai falar com você pelo WhatsApp em até 24 horas.'],
+    novo: ['Contato em até 24 horas', 'Seu perfil foi confirmado. Um especialista da Rede Love Sale vai falar com você pelo WhatsApp em até 24 horas.'],
     atendimento: ['Atendimento em andamento', 'Seu responsável está buscando imóveis para o seu perfil.'],
     aguardando: ['Aguardando imóvel', 'Avisaremos você quando surgir um imóvel compatível com o seu perfil.'],
     compra: ['Compra realizada', 'Sua compra foi concluída. Obrigado por investir com a Rede Love Sale.'],
@@ -219,13 +202,10 @@
   };
   const analiseCadastro = 'A ADM está verificando seu cadastro. Depois da conferência, seu atendimento seguirá com um especialista em investimentos da Rede Love Sale.';
   const mostrarConclusao = r => UI.confirmacaoCadastro({
-    nome: LS.primeiroNome(r.d.nome_completo),
+    mensagem: 'investidores:cadastro-enviado',
+    valores: { nome: LS.primeiroNome(r.d.nome_completo), situacao: AVISO_STATUS[r.status][0], proximos_passos: AVISO_STATUS[r.status][1] },
     codigo: r.id,
-    etiqueta: 'CADASTRO 100% CONCLUÍDO · CÓD. 4',
-    titulo: 'PARABÉNS ❤️',
-    texto: 'todo o cadastro de investidor foi concluído com sucesso.',
-    avisoTitulo: AVISO_STATUS[r.status][0],
-    avisoTexto: AVISO_STATUS[r.status][1]
+    etiqueta: 'CADASTRO 100% CONCLUÍDO'
   });
   const responsavelTxt = r => {
     const tipo = D.tipoResponsavel(r.responsavel);
@@ -285,22 +265,13 @@
       ];
     }
     const r = meu();
+    const tmAndamento = !r && TM.tela(rota, null);
+    if (tmAndamento) return [tmAndamento.id, tmAndamento.titulo, pagina(tmAndamento.titulo, tmAndamento.html, tmAndamento.id)];
     if (r) {
       if (rota === 'ver-cadastro')
         return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(status(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(mascarado(r.d), false) })), 'area')];
-      if (rota === 'mensagens') {
-        const itens = mensagens(r);
-        if (itens.some(m => !m.lida)) API.marcarLidas(m => m.para === 'Investidor' && m.reg === r.id);
-        return [
-          'mensagens',
-          'Mensagens',
-          pagina(
-            'Mensagens',
-            '<main class="conteudo">' + UI.mensagens({ categorias: ['CADASTRO', 'AVISOS', 'FINANCIAMENTO', 'CAPTAÇÃO'], ativa: categoria, itens }) + '</main>',
-            rota
-          )
-        ];
-      }
+      const tm = TM.tela(rota, r);
+      if (tm) return [tm.id, tm.titulo, pagina(tm.titulo, tm.html, tm.id)];
       if (rota === 'meus-dados')
         return [
           'meus-dados',
@@ -340,6 +311,8 @@
             usuario: r.d.nome_completo,
             cargo: 'Investidor de leilão',
             aviso: r.status === 'novo' ? UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro }) : '',
+            antes: TM.cartoes(r),
+            mensagens: false,
             conteudo: status(r) +
               acompanhamento(r) +
               preferencias(r) +
@@ -371,11 +344,9 @@
           'Resumo do cadastro',
           main(
             progresso(N - 1) +
-              '<div class="card form"><div class="form-top"><div><h2>Confira seus dados</h2><p>Revise os cadastros e confirme as autorizações.</p></div></div>' +
-              UI.concluirTopo({ act: 'enviar-cadastro', termos: aceites(D.aceites) }) +
+              '<div class="card form">' + UI.resumoTitulo() +
               resumo(R.d, true) +
-              '<div class="rodape"><span class="salvo">Rascunho salvo automaticamente</span><button class="btn verm grande rs-enviar" data-act="enviar-cadastro">ENVIAR CADASTRO</button></div>' +
-              UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
+              UI.resumoEnvio({ aceites: D.aceites, d: R.d, erros: R.erros, act: 'enviar-cadastro' }) +
               '</div>'
           )
         )
@@ -406,11 +377,7 @@
               voltar: R.etapa > 0,
               avancar: R.volta || R.etapa === N - 1 ? 'Salvar e ver resumo' : 'Salvar e continuar →',
               corpo:
-                C.secoesVisiveis(e.secoes, R.d).map(s => C.secao(s, R.d, R.erros)).join('') +
-                (R.etapa === OPC
-                  ? '<p class="aviso">Prefere deixar para depois? <button type="button" class="link" data-act="inv-bancarios" data-v="pular">' +
-                    'Pular os dados bancários e finalizar</button></p>'
-                  : '')
+                C.secoesVisiveis(e.secoes, R.d).map(s => C.secao(s, R.d, R.erros)).join('')
             })
         )
       )
@@ -500,7 +467,7 @@
     if (!UI.continuarMensagemCadastro(escolher)) escolher();
   });
   LS.acao('inv-sem-parceria', () => UI.continuarMensagemCadastro(() => {
-    R.d.formas_compra = (R.d.formas_compra || []).filter(f => f !== D.PARCEIROS);
+    R.d.parceiros = D.PARCERIA.SOZINHO;
     salvar();
     LS.render();
   }));
@@ -515,8 +482,7 @@
     const r = meu();
     if (!API.podeSolicitarAnalise(r)) return;
     UI.mensagemCadastro({
-      titulo: 'Solicitar análise de crédito',
-      texto: 'Ao autorizar, você permite que a Rede Love Sale envie seu nome e CPF ao correspondente bancário para análise de crédito.',
+      ...LS.mensagensPadrao.usar('investidores:analise-credito'),
       botao: 'Autorizar e solicitar análise',
       acoesHTML: '<p class="lsm-carta-link"><button type="button" class="link" data-act="inv-cancelar-credito">Voltar para a área de trabalho</button></p>',
       depois: () => {
@@ -544,6 +510,7 @@
     R.erros = V.aceites(R.d);
     if (Object.keys(R.erros).length) {
       LS.render();
+      document.querySelector('.tem-erro')?.scrollIntoView({ block: 'center' });
       return;
     }
     const ret = API.acoes.enviarCadastro(R.d);
@@ -555,10 +522,6 @@
     R = novo();
     salvar();
     LS.ir('area', () => mostrarConclusao(meu()));
-  });
-  LS.acao('msg-cat', el => {
-    categoria = el.dataset.v;
-    LS.render();
   });
   LS.acao('tutorial', () => UI.tutorial({ subtitulo: 'Investidores de Leilão · texto provisório', secoes: D.TUTORIAL }));
   function preencher() {
@@ -582,12 +545,14 @@
     do {
       ex.cpf = LS.cpfTeste(871235000 + n++);
     } while (API.usado(LS.dig(ex.cpf)));
+    // Bancários são opcionais; o Preencher completa a etapa inteira para dar para testar.
+    const preenche = f => f.req !== false || (R.etapa === OPC && LS.rota() !== 'resumo');
     for (const f of LS.rota() === 'resumo' ? D.aceites : V.campos(R.etapa)) {
       if (!C.precisaPreencher(f, R.d) || C.travado(f, R.d) || !C.visivel(f, R.d)) continue;
       if (f.id === 'favorecido' || f.id === 'nome_completo') R.d[f.id] = C.completarNome(R.d[f.id], f.id === 'favorecido' ? R.d.nome_completo : ex.nome_completo);
       else if (f.id === 'cpf_cnpj_favorecido' && R.d.titular_tipo === 'CNPJ') R.d[f.id] = '11.222.333/0001-81';
-      else if (f.req !== false && ex[f.id] !== undefined) R.d[f.id] = ex[f.id];
-      else if (f.req !== false && f.tipo !== 'info') R.d[f.id] = C.valorPadrao(f, R.d);
+      else if (preenche(f) && ex[f.id] !== undefined) R.d[f.id] = ex[f.id];
+      else if (preenche(f) && f.tipo !== 'info') R.d[f.id] = C.valorPadrao(f, R.d);
     }
     sinc();
     R.erros = {};

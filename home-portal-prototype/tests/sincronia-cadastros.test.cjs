@@ -447,6 +447,47 @@ test('registro apagado vira marcação e não volta em outro navegador', async (
   }
 });
 
+test('código desde o início: duas pessoas em navegadores diferentes ficam com códigos diferentes, e a ADM vê as duas', async () => {
+  const blob = blobSimulado();
+  try {
+    const api = await prepararApi();
+    const rel = 'app/dashboard/fotografos/index.html';
+    const a = pagina(rel, api);
+    const b = pagina(rel, api);
+    const adm = pagina('dashboard-adm/index.html', api, { adm: true });
+    const conta = async (w, email) => {
+      await w.ApiFotografos.criarConta(email, 'senha-teste-1');
+      w.LS.store('ls-fotografos-v1').gravar('sessao', { email });
+      return w.LS.preenchimento.obter('fotografos', email).id;
+    };
+    const idA = await conta(a.w, 'pessoa.a@example.invalid');
+    assert.equal(await conta(b.w, 'pessoa.b@example.invalid'), idA, 'sem rede, os dois navegadores geram o mesmo número');
+    await sincronizar(a.w);
+    await sincronizar(b.w);
+    const idB = b.w.LS.preenchimento.obter('fotografos', 'pessoa.b@example.invalid').id;
+    assert.equal(+idB.split('-')[1], +idA.split('-')[1] + 1, 'o segundo código foi renumerado uma única vez');
+    assert.ok(b.w.ApiTodasMensagens.listar('fotografos', idB).todas.some(m => m.titulo === 'SEU CADASTRO FOI INICIADO' && m.texto.includes(idB)), 'as mensagens acompanham o código novo');
+    await sincronizar(adm.w);
+    const vistos = adm.w.LS.preenchimento.lista('fotografos').map(e => e.id);
+    assert.ok(vistos.includes(idA) && vistos.includes(idB));
+    // Quem envia usa o próprio código e o número da outra pessoa continua reservado para ela.
+    const modelo = b.w.ApiFotografos.lista().find(r => r.d.nome_completo).d;
+    const d = { ...JSON.parse(JSON.stringify(modelo)), email: 'pessoa.b@example.invalid', whatsapp: '(13) 99001-7711', cpf: b.w.LS.cpfTeste(777123011) };
+    for (const f of b.w.FotografosDados.aceites) d[f.id] = true;
+    b.w.ApiFotografos.acoes.enviarCadastro(d);
+    await sincronizar(b.w);
+    await sincronizar(adm.w);
+    assert.equal(adm.w.ApiFotografos.obter(idB).d.email, 'pessoa.b@example.invalid');
+    assert.equal(adm.w.LS.preenchimento.lista('fotografos').map(e => e.id).join(), idA);
+    // Um cadastro novo nunca pega o código de quem ainda está preenchendo.
+    const { preenchendo } = await lerServidor(api, 'ls-fotografos-v1');
+    assert.equal(preenchendo.find(x => x.id === idB).apagado, true);
+    for (const p of [a, b, adm]) p.fechar();
+  } finally {
+    blob.restaurar();
+  }
+});
+
 test('sem BLOB_READ_WRITE_TOKEN tudo continua funcionando só no navegador', async () => {
   const blob = blobSimulado();
   const token = process.env.BLOB_READ_WRITE_TOKEN;

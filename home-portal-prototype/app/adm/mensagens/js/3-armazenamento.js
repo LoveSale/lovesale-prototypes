@@ -3,9 +3,11 @@
 const CHAVE_DB = 'lovesale_previa_msgadm_dados_v1';
 let DB = carregarDB();
 function carregarDB() {
-  try { const d = JSON.parse(localStorage.getItem(CHAVE_DB)); if (d && d.msgs) return d; } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem(CHAVE_DB)); if (d && d.msgs) return juntarExemplos(d); } catch (e) {}
   return { msgs: seedMensagens(), varsNovas: {} };
 }
+// As mensagens do portal se cadastram sozinhas aqui (LS.mensagensPadrao, lib/kit/ls-base.js), até com este módulo nunca aberto: nesse caso, os exemplos entram agora.
+function juntarExemplos(d) { if (d.semExemplos) { d.msgs = { ...seedMensagens(), ...d.msgs }; delete d.semExemplos; } return d; }
 function gravarDB() { try { localStorage.setItem(CHAVE_DB, JSON.stringify(DB)); return true; } catch (e) { toast('Não foi possível gravar neste navegador (armazenamento cheio ou bloqueado).'); return false; } }
 function restaurarDemonstracao() {
   try { localStorage.removeItem(CHAVE_DB); localStorage.removeItem(CHAVE_TELA); localStorage.removeItem(CHAVE_SENHA); } catch (e) {}

@@ -98,29 +98,29 @@ async function main() {
   await tick();
   assert.match(w.location.hash, /atividade/);
   assert.ok(w.document.querySelector('[data-f="cidades_investimento"]'));
-  assert.ok(w.document.querySelector('[data-f="cidades_investimento"][data-v="Qualquer cidade aonde leilão seja lucrativo."]'));
-  assert.ok(w.document.querySelector('[data-f="cidades_investimento"][data-v="Outras"]'));
-  assert.equal(w.document.querySelector('[data-f="cidades_outra"]'), null, 'campo de outras cidades aparece só ao marcar Outras');
+  // Cidades numa lista com busca (22/12/2026): marca várias sem fechar; "Outras" saiu, qualquer cidade do Brasil está na lista.
+  clicar(w, 'dd', '[data-f="cidades_investimento"]');
+  assert.ok(w.document.querySelector('[data-act="dd-varias"][data-v="Qualquer cidade aonde leilão seja lucrativo."]'));
+  assert.equal(w.document.querySelector('[data-act="dd-varias"][data-v="Outras"]'), null);
+  assert.equal(w.document.querySelector('[data-f="cidades_outra"]'), null, 'campo antigo não aparece em cadastro novo');
   w.LS.app.preencher();
-  const rascunho = () => Object.values(API.st.ler('rascunhos', {})).find(x => x.d.indicador_codigo === 'CRT-0001');
-  clicar(w, 'chip-todas', '[data-f="cidades_investimento"]');
-  igual(rascunho().d.cidades_investimento, D.cidades, 'Todas seleciona apenas as cidades');
-  assert.equal(w.document.querySelector('[data-f="cidades_outra"]'), null);
-  clicar(w, 'chip', '[data-f="cidades_investimento"][data-v="Outras"]');
-  assert.ok(V.etapa(1, rascunho().d).cidades_outra, 'Outras exige o nome das cidades');
-  clicar(w, 'chip', '[data-f="cidades_investimento"][data-v="Outras"]');
-  clicar(w, 'chip', '[data-f="cidades_investimento"][data-v="' + D.cidades[0] + '"]');
-  // Etapa 2: escolhe 2 cidades; a Etapa 3 vem pré-preenchida com elas.
-  clicar(w, 'chip', '[data-f="cidades_investimento"][data-v="' + D.cidades[2] + '"]');
+  const rascunho = () => Object.values(API.st.ler('rascunhos', {})).find(x => x.d.indicador_codigo === 'CRT-0001' && !/^andamento/.test(x.d.email));
+  clicar(w, 'dd-todas', '[data-f="cidades_investimento"]');
+  igual(rascunho().d.cidades_investimento, D.cidades, 'Todas marca as principais cidades');
+  assert.ok(V.etapa(1, { ...rascunho().d, cidades_investimento: ['Outras'] }).cidades_outra, 'cadastro antigo com Outras ainda pede o nome');
+  const marcar = v => clicar(w, 'dd-varias', '[data-f="cidades_investimento"][data-v="' + v + '"]');
+  // Etapa 2: escolhe 3 cidades; a Etapa 3 vem pré-preenchida com elas.
+  marcar(D.cidades[0]);
+  marcar(D.cidades[2]);
   igual(rascunho().d.cidades_investimento, [D.cidades[0], D.cidades[2]]);
-  clicar(w, 'chip', '[data-f="cidades_investimento"][data-v="Outras"]');
-  const outras = w.document.querySelector('[data-f="cidades_outra"]');
-  outras.value = 'Recife – PE';
-  outras.dispatchEvent(new w.Event('input', { bubbles: true }));
+  const busca = w.document.querySelector('[data-dd-busca="cidades_investimento"]');
+  busca.value = 'recife';
+  busca.dispatchEvent(new w.Event('input', { bubbles: true }));
+  marcar('Recife – PE');
   clicar(w, 'avancar');
   await tick();
   assert.match(w.location.hash, /busca/);
-  igual(rascunho().d.cidades_compra, [D.cidades[0], D.cidades[2], 'Recife – PE'], 'a busca inclui as cidades digitadas em Outras');
+  igual(rascunho().d.cidades_compra, [D.cidades[0], D.cidades[2], 'Recife – PE'], 'a busca começa com as cidades da etapa anterior');
   assert.equal(w.document.querySelector('[data-f="leilao_bancos"]'), null, 'campo de leilão de bancos saiu da Busca');
   assert.equal(w.document.body.textContent.includes('Selecione os tipos de imóvel e as cidades da compra.'), false);
   assert.equal(w.document.body.textContent.includes('Informe a finalidade da compra.'), false);
@@ -145,17 +145,18 @@ async function main() {
   assert.equal(w.document.querySelector('[data-f="credito_aprovado"]').closest('.campo').style.gridColumn, 'span 3');
   // Financiado abre credito_aprovado
   assert.ok(w.document.querySelector('[data-f="credito_aprovado"]'));
-  // Cód. 3: marcar "até 3 parceiros" abre a explicação; "Voltar" desmarca
-  clicar(w, 'chip', '[data-f="formas_compra"][data-v="' + D.PARCEIROS + '"]');
+  // Compra com até 3 parceiros virou pergunta (22/12/2026): "Sim, mas quero mais informações" abre o Cód. 3.
+  igual(V.campos(3).find(f => f.id === 'parceiros').opcoes, ['Sim', 'Sim, mas quero mais informações', 'Quero comprar sozinho']);
+  clicar(w, 'chip', '[data-f="parceiros"][data-v="' + D.PARCERIA.SIM + '"]');
+  assert.equal(w.document.querySelector('.mensagem-cadastro .lsm-carta'), null, 'Sim não abre mensagem');
+  clicar(w, 'chip', '[data-f="parceiros"][data-v="' + D.PARCERIA.INFO + '"]');
   const cartaParceria = w.document.querySelector('.mensagem-cadastro .lsm-carta');
-  assert.match(cartaParceria.textContent, /CÓD 3/);
-  const voltarParceria = cartaParceria.querySelector('[data-act="inv-sem-parceria"]');
-  assert.ok(voltarParceria.classList.contains('link') && voltarParceria.closest('.lsm-carta-link'), 'voltar é texto de link centralizado');
-  mensagemBotao(w, 'Voltar e escolher outra forma');
-  assert.equal(rascunho().d.formas_compra.includes(D.PARCEIROS), false);
-  clicar(w, 'chip', '[data-f="formas_compra"][data-v="' + D.PARCEIROS + '"]');
+  assert.match(cartaParceria.textContent, /CÓD \d{4}/);
+  mensagemBotao(w, 'Quero comprar sozinho');
+  assert.equal(rascunho().d.parceiros, D.PARCERIA.SOZINHO);
+  clicar(w, 'chip', '[data-f="parceiros"][data-v="' + D.PARCERIA.INFO + '"]');
   mensagemBotao(w, 'Continuar');
-  assert.equal(rascunho().d.parceria_entendida, true);
+  assert.equal(rascunho().d.parceiros, D.PARCERIA.INFO);
   // Aviso de captação ao informar imóvel para venda (mensagem padrão Love Sale).
   clicar(w, 'chip', '[data-f="imovel_para_venda"][data-v="Sim"]');
   const cartaVenda = w.document.querySelector('.mensagem-cadastro .lsm-carta');
@@ -164,16 +165,13 @@ async function main() {
   assert.equal(cartaVenda.querySelectorAll('.lsm-carta-att').length, 0, 'sem "Att: Equipe Love Sale" (Roberto, 17/12/2026)');
   mensagemBotao(w, 'Continuar');
   clicar(w, 'chip', '[data-f="imovel_para_venda"][data-v="Não"]');
-  // Aviso da regra da Caixa: FGTS com finalidade sem Moradia (sem apagar o valor)
-  const dFgts = { ...rascunho().d, finalidades: ['Airbnb'], valor_fgts: 'R$ 50.000' };
-  assert.ok(w.LS.campos.visivel(V.campos(3).find(f => f.id === 'aviso_fgts'), dFgts));
-  assert.equal(w.LS.campos.visivel(V.campos(3).find(f => f.id === 'aviso_fgts'), { ...dFgts, finalidades: ['Moradia'] }), false);
+  assert.equal(V.campos(3).some(f => f.id === 'aviso_fgts'), false, 'sem a faixa amarela da regra da Caixa (22/12/2026)');
   clicar(w, 'avancar');
   await tick();
   // Cód. 2 antes da etapa opcional: a ação de continuar pula os dados bancários.
   const cartaBancaria = w.document.querySelector('.mensagem-cadastro .lsm-carta');
   assert.ok(cartaBancaria);
-  assert.match(cartaBancaria.textContent, /CÓD 2/);
+  assert.match(cartaBancaria.textContent, /CÓD \d{4}/);
   const botaoPreencher = cartaBancaria.querySelector('[data-act="inv-bancarios"][data-v="preencher"]');
   assert.ok(botaoPreencher.classList.contains('lsm-carta-btn'), 'botão azul padrão da mensagem Love Sale');
   const pularBancarios = cartaBancaria.querySelector('[data-act="inv-bancarios"][data-v="pular"]');
@@ -183,12 +181,16 @@ async function main() {
   assert.match(w.location.hash, /resumo/);
   assert.equal(rascunho().d.bancarios_opcao, 'pular');
   assert.match(w.document.body.textContent, /Não informados agora \(opcional\)/);
-  // O aceite LGPD fica no cadastro básico unificado (18/12/2026); o resumo traz só os aceites do envio.
-  assert.equal(w.document.querySelectorAll('[data-act="ler-termo"]').length, 0);
-  assert.ok(w.document.querySelector('.rs-guia-fim img').src.includes('coracao-3d-clean-fofo.gif'));
+  // Resumo de 22/12/2026: termos no fim (LGPD já marcado), sem balão e sem botão no topo.
+  assert.equal(w.document.querySelector('.rs-guia-fim, .rs-topo'), null);
+  const lgpd = w.document.querySelector('[data-f="aceite_lgpd"]');
+  assert.ok(lgpd.checked && !lgpd.disabled, 'aceite do básico vem marcado e pode ser desmarcado');
+  assert.equal(w.document.querySelector('[data-f="autoriza_consulta_spc"]').checked, false);
+  clicar(w, 'enviar-cadastro');
+  assert.match(w.location.hash, /resumo/, 'sem a autorização SPC/Serasa não envia');
+  assert.ok(w.document.querySelector('.tem-erro [data-f="autoriza_consulta_spc"], .tem-erro'));
   w.LS.app.preencher();
-  // Os aceites opcionais começam desmarcados, inclusive após o preenchimento de demonstração.
-  assert.equal(w.document.querySelector('[data-f="aceite_lgpd"]'), null);
+  assert.equal(w.document.querySelector('[data-f="autoriza_consulta_spc"]').checked, true);
   assert.equal(rascunho().d.aceite_lgpd, true);
   assert.equal(w.document.querySelector('[data-f="autorizou_consulta"]').checked, false);
   assert.equal(w.document.querySelector('[data-f="autoriza_oportunidades"]').checked, false);
@@ -203,13 +205,13 @@ async function main() {
   const confirmacao = w.document.querySelector('.mensagem-cadastro .lsm-carta');
   assert.match(confirmacao.textContent, /PARABÉNS ❤️/);
   assert.match(confirmacao.textContent, /100% CONCLUÍDO/);
-  assert.match(confirmacao.textContent, /Cód\. 5/);
+  assert.match(confirmacao.textContent, /CÓD \d{4}/);
   assert.equal(confirmacao.querySelector('[data-act="sair"]'), null);
   mensagemBotao(w, 'Continuar para a área de trabalho');
   assert.ok(w.document.querySelector('.area-trabalho-pessoal .area-hero'));
   assert.equal(w.document.getElementById('modal').hidden, true);
   assert.ok(w.document.querySelector('.um-menu [data-v="acompanhar"]'));
-  assert.ok(w.document.querySelector('.um-menu [data-v="mensagens"] .um-num'));
+  assert.ok(w.document.querySelector('.um-menu [data-v="todas-mensagens"] .um-num'));
   assert.ok(w.document.querySelector('.um-menu [data-v="area"]'));
   const r = API.lista().find(x => !ids.includes(x.id));
   assert.ok(r);
@@ -350,14 +352,12 @@ async function main() {
   assert.equal(API.acoes.agendar(capInv.id, { tipo: 'Casa', endereco: 'Rua fictícia', data: '10/12/2026' }).ok, true);
   assert.equal(API.acoes.captar(capInv.id, 'IMO-001').ok, true);
   // interesses (Grids 5, 6 e 8)
-  const inter = novoInv({ info_leiloes: 'Sim', imovel_outro_corretor: 'Apto no Gonzaga', formas_compra: [D.PARCEIROS],
-    parceria_entendida: true });
+  const inter = novoInv({ info_leiloes: 'Sim', imovel_outro_corretor: 'Apto no Gonzaga', parceiros: D.PARCERIA.SIM });
   igual(API.interesses(inter.d).sort(), ['leiloes', 'outro_corretor', 'parceiros']);
-  assert.ok(V.etapa(3, { ...inter.d, parceria_entendida: false }).formas_compra, 'parceria exige o Cód. 3');
+  assert.ok(V.etapa(3, { ...inter.d, parceiros: '' }).parceiros, 'a pergunta dos parceiros é obrigatória');
 
   // ---------- 8. Validações ----------
   assert.ok(V.etapa(1, { ...r.d, cidades_investimento: D.cidades.slice(0, 4) }).cidades_investimento);
-  const opcoesCidades = V.campos(1).find(f => f.id === 'cidades_investimento').opcoes;
   assert.equal(V.etapa(1, { ...r.d, cidades_investimento: [...D.cidades] }).cidades_investimento, undefined, 'Todas antes e depois das opções especiais');
   assert.equal(V.etapa(1, { ...r.d,
     cidades_investimento: [D.cidades[0], 'Qualquer cidade aonde leilão seja lucrativo.', 'Outras'],
@@ -366,9 +366,9 @@ async function main() {
   assert.ok(V.etapa(2, { ...r.d, cidades_compra: [] }).cidades_compra);
   assert.ok(V.etapa(1, { ...r.d, data_nascimento: '01/01/2015' }).data_nascimento, 'menor de 18 (data em Atividade desde 18/12/2026)');
   igual(V.etapa(D.OPCIONAL, { bancarios_opcao: 'pular' }), {}, 'bancários pulados não validam');
-  // Modelo padrão de dados bancários (Corretores, 18/12/2026): a chave Pix é opcional; banco e conta continuam obrigatórios.
+  // Modelo padrão de dados bancários (Corretores, 18/12/2026): a chave Pix é opcional; desde 22/12/2026 os outros também.
   assert.equal(V.etapa(D.OPCIONAL, { ...API.exemplo(1), bancarios_opcao: 'preencher', pix: '' }).pix, undefined, 'preenchendo, PIX opcional');
-  assert.ok(V.etapa(D.OPCIONAL, { ...API.exemplo(1), bancarios_opcao: 'preencher', conta: '' }).conta, 'preenchendo, conta obrigatória');
+  igual(V.etapa(D.OPCIONAL, { bancarios_opcao: 'preencher' }), {}, 'nenhum dado bancário é obrigatório (22/12/2026)');
 
   // ---------- 9. Acompanhamento / Minha área / Meus dados ----------
   w.LS.ir('area');
@@ -380,10 +380,12 @@ async function main() {
   assert.match(w.document.body.textContent, /100% preenchido/);
   assert.ok(w.document.querySelector('.rs-bloco').textContent.includes('Corretor · ' + nomeCrt), 'responsável no acompanhamento');
   assert.match(w.document.querySelector('.rs-bloco').textContent, /NOVO.*Imóveis ofertados \(0\)/);
+  // As mensagens do cadastro entram em Todas as Mensagens (22/12/2026).
   w.LS.ir('mensagens');
   await tick();
-  assert.ok(API.mensagens().filter(m => m.para === 'Investidor' && m.reg === r.id).every(m => m.lida));
-  assert.equal(w.document.querySelector('.um-menu [data-v="mensagens"] .um-num'), null);
+  const doCadastro = API.mensagens().filter(m => m.para === 'Investidor' && m.reg === r.id);
+  const noGrid = w.ApiTodasMensagens.listar('investidores', r.id).todas;
+  assert.ok(doCadastro.length && doCadastro.every(m => noGrid.filter(x => x.origem === m.id).length === 1));
   w.LS.ir('meus-dados');
   await tick();
   assert.match(w.document.body.textContent, /Somente consulta/);
@@ -419,8 +421,8 @@ async function main() {
   assert.match(w.location.hash, /bancarios/);
   assert.match(w.document.body.textContent, /Proteção dos seus dados bancários \(LGPD\)/);
   assert.doesNotMatch(w.document.body.textContent, /salvos e mascarados/);
-  clicar(w, 'avancar');
-  assert.ok(w.document.querySelector('.tem-erro'), 'preenchendo, os campos são obrigatórios');
+  assert.equal(w.document.querySelector('[data-f="favorecido"]').value, '', 'o nome do favorecido não vem sozinho (22/12/2026)');
+  assert.equal(w.document.querySelectorAll('.card.form .campo .ast').length, 0, 'nenhum campo obrigatório');
   w.LS.app.preencher();
   // Chave Pix é opcional no modelo padrão: o Preencher não a completa, então o teste informa uma.
   const pixInp = w.document.querySelector('[data-f="pix"]');
@@ -451,9 +453,6 @@ async function main() {
   a.LS.ir('setor/cadastros');
   await tick();
   assert.equal(a.document.querySelectorAll('.dbq').length, totalCadastros + 2, 'Compradores, todos os cadastros e Dependências');
-  a.LS.ir('catalogo-mensagens');
-  await tick();
-  assert.equal(a.document.querySelectorAll('.dbq').length, totalCadastros);
   assert.equal(a.LS.adm.modulos().find(m => m.codigo === 'investidores').icone, 'leilao');
   a.LS.ir('investidores');
   await tick();
@@ -462,9 +461,16 @@ async function main() {
   assert.match(a.document.querySelector('.gadv').textContent, /Rede Love Sale/);
   assert.match(a.document.querySelector('.gadv').textContent, /Cód\. 4/);
   const abasInv = () => [...a.document.querySelectorAll('.abas button')].map(b => b.dataset.v);
-  igual(abasInv(), ['todos', 'pendentes', 'cadastrados', 'recusados']);
+  igual(abasInv(), ['todos', 'preenchendo', 'pendentes', 'cadastrados', 'recusados']);
   assert.equal(a.document.querySelectorAll('.adv-producao').length, 0, 'sem Linha de Produção');
   assert.equal(a.document.querySelector('[data-act="inv-ofertar"], [data-act="inv-aguardar"], [data-act="inv-compra"]'), null);
+  // Quem ainda está preenchendo já aparece com as opções escolhidas (Roberto, 22/12/2026).
+  const parciais = a.ApiInvestidores.emPreenchimento();
+  assert.ok(parciais.length >= 2);
+  assert.match(a.document.querySelector('.gadv tbody').textContent, /Otávio Ramos Bittencourt.*PREENCHENDO/);
+  assert.equal(parciais.some(p => 'cpf' in p.d || 'banco' in p.d), false, 'sem CPF nem banco no andamento');
+  a.ApiInvestidores.st.gravar('rascunhos', {});
+  a.LS.render();
   const linhaInv = id => [...a.document.querySelectorAll('.gadv tbody tr')]
     .find(tr => tr.querySelector('.cod')?.textContent.trim() === id);
   const btnInv = (tr, txt) => [...tr.querySelectorAll('.gb')].find(b => b.lastChild.textContent.trim() === txt);
@@ -485,7 +491,7 @@ async function main() {
   assert.ok(a.document.querySelector('.gadv td .cod'));
   a.LS.ir('investidores/pendentes');
   await tick();
-  igual(abasInv(), ['todos', 'pendentes', 'cadastrados', 'recusados']);
+  igual(abasInv(), ['todos', 'preenchendo', 'pendentes', 'cadastrados', 'recusados']);
   assert.equal(a.document.querySelector('.abas button.on').dataset.v, 'pendentes');
   assert.equal(a.document.querySelector('[data-act="inv-ofertar"]'), null, 'ADM não oferta imóveis');
   assert.ok(a.document.querySelector('[data-act="inv-desativar"]'));
@@ -596,7 +602,7 @@ async function main() {
       m.localStorage.setItem('ls-investidores-v1:cadastros', JSON.stringify([legado]));
       m.localStorage.setItem('ls-investidores-v1:rascunhos', JSON.stringify({
         'x@example.invalid': { d: { tipos: ['Casa'], cidades: [] }, etapa: 3 },
-        'todas@example.invalid': { d: { cidades_investimento: [...opcoesCidades] }, etapa: 2, v: 3 }
+        'todas@example.invalid': { d: { cidades_investimento: ['Qualquer cidade aonde leilão seja lucrativo.', ...D.cidades, 'Outras'] }, etapa: 2, v: 3 }
       }));
     }
   });

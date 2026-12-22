@@ -7,7 +7,7 @@
   // Atalhos para descrever campos (formato em docs/KIT-E-MODULOS.md §5).
   const f = (id, l, tipo = 'texto', o = {}) => ({ id, l, tipo, ...o });
   const chips = (id, l, opcoes, o = {}) => f(id, l, 'chips', { opcoes, ...o });
-  const sec = (titulo, sub, campos) => ({ titulo, sub, campos });
+  const sec = (titulo, sub, campos, extra = {}) => ({ titulo, sub, campos, ...extra });
   const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 
   // Lista do litoral paulista (C01, C02, C03 e filtros do Diretório).
@@ -135,7 +135,7 @@
   });
   const etapas = [
     // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles (responsável pela administradora).
-    // A cidade do responsável fica na etapa Empresa (Parte 3) e os termos da rede na etapa final.
+    // A cidade do responsável fica na etapa Empresa (Parte 4) e os termos da rede na etapa final.
     LS.cadastroBasico.etapa({ modulo: 'administradoras' }, { codigo: 'C02', nome: 'Cadastro básico', titulo: 'Cadastro básico Love Sale' }),
     {
       slug: 'administradora',
@@ -144,7 +144,13 @@
       titulo: 'Dados da administradora',
       sub: 'Informe os dados da empresa, a sede e os contatos.',
       secoes: [
-        sec('PARTE 1 · EMPRESA', '', [
+        // Quem responde pela administradora, com o nome e o CPF do cadastro básico (Roberto, 22/12/2026).
+        sec('PARTE 1 · DADOS PESSOAIS DO RESPONSÁVEL', '', [
+          f('estado_civil', 'Estado civil do responsável', 'select', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'] }),
+          f('nacionalidade', 'Nacionalidade do responsável', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
+          f('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
+        ], { identidade: true }),
+        sec('PARTE 2 · EMPRESA', '', [
           f('nome_fantasia', 'Nome fantasia', 'texto'),
           f('razao_social', 'Nome da empresa (razão social)', 'texto', { span: 2 }),
           f('cnpj', 'CNPJ da empresa', 'texto', { mask: 'cnpj' }),
@@ -152,21 +158,18 @@
           f('creci_fisico', 'CRECI físico do responsável', 'texto', { ph: 'Ex.: 000000-F' }),
           f('tempo_empresa', 'Tempo da empresa', 'texto', { ph: 'Ex.: 8 anos' })
         ]),
-        sec('PARTE 2 · SEDE', '', [
+        sec('PARTE 3 · SEDE', '', [
           f('sede_cep', 'CEP da sede', 'texto', { mask: 'cep', enderecoCep: { prefixo: 'sede_', estado: 'uf' } }),
           f('sede_logradouro', 'Rua', 'texto', { span: 2 }),
           f('sede_numero', 'Número e complemento', 'texto'),
           f('sede_bairro', 'Bairro', 'texto'),
-          f('sede_cidade', 'Cidade', 'texto'),
+          f('sede_cidade', 'Cidade', 'select', { opcoesDe: d => LS.lugares.cidades(d.sede_uf) }),
           f('sede_uf', 'UF', 'select', { opcoes: UFS })
         ]),
-        sec('PARTE 3 · CONTATOS E EQUIPE', '', [
+        sec('PARTE 4 · CONTATOS E EQUIPE', '', [
           // Cidade do responsável: veio da etapa de Atuação para cá (pedido do Roberto, 18/12/2026).
           f('cidade', 'Cidade do responsável', 'select', { opcoes: CIDADES }),
           f('telefone_fixo', 'Telefone fixo', 'texto', { mask: 'tel', ph: '(00) 0000-0000' }),
-          f('estado_civil', 'Estado civil do responsável', 'select', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'] }),
-          f('nacionalidade', 'Nacionalidade do responsável', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
-          f('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' }),
           f('site', 'Site', 'texto', { ph: 'www.suaadministradora.com.br' }),
           chips('pessoas', 'Quantas pessoas trabalham na administradora?', ['1 a 3', '4 a 10', 'Mais de 10'], { span: 3 }),
           f('pessoas_obs', 'Obs.', 'texto', { req: false, span: 3 })
@@ -182,7 +185,14 @@
       sub: 'Informe onde a administradora atua e a carteira de hoje.',
       secoes: [
         sec('PARTE 1 · ATUAÇÃO', '', [
-          f('cidades_atuacao', 'Em quais cidades administram imóveis? (até 5, ou todas)', 'multi', { opcoes: CIDADES, max: 5, todas: 'Todas as cidades', span: 3 }),
+          f('cidades_atuacao', 'Em quais cidades administram imóveis? (até 5, ou todas)', 'multi', {
+            lista: true,
+            item: 'cidade',
+            opcoes: ['Todas as cidades', ...CIDADES],
+            max: 5,
+            exclusivo: 'Todas as cidades',
+            span: 3
+          }),
           f('tipo_operacao', 'Tipos das Operações', 'multi', { opcoes: OPERACOES, span: 3 })
         ]),
         sec('PARTE 2 · CARTEIRA ADMINISTRADA', '', [
@@ -238,9 +248,11 @@
   ];
 
   // Anotação do Armando: o termo de autorização fica ao final do cadastro (resumo), gravado em log.
-  const aceitesEnvio = [
-    f('autoriza_consulta', 'Autorizo a consulta do CRECI e do CNPJ', 'aceite', { span: 3 })
-  ];
+  // Desde 22/12/2026 (Roberto) ele fica junto com os termos do resumo: LGPD, SPC/Serasa e oportunidades.
+  const aceitesEnvio = LS.aceitesResumo.campos({
+    modulo: 'administradoras',
+    extras: [f('autoriza_consulta', 'Autorizo a consulta do CRECI e do CNPJ', 'aceite', { span: 3 })]
+  });
 
   // ---------- Fluxo único (18/12/2026): as duas últimas etapas (documentos e termos) seguem como "perfil" na API ----------
   const perfil = [
@@ -401,7 +413,7 @@
   ];
 
   // ---------- Mensagens do módulo (códigos oficiais AI-xx) ----------
-  const MENSAGENS = [
+  const MENSAGENS = LS.mensagensPadrao.catalogar('administradoras', [
     { id: 'AI-13', para: 'ADM', tag: 'CADASTRO', titulo: 'Nova indicação de administradora',
       quando: 'Corretor envia o C01 (Indicar Administradora).',
       texto: '[nome_indicador] indicou a administradora *[nome_fantasia]* ([codigo]), de [cidade], WhatsApp [whatsapp_indicada].\n\n' +
@@ -453,7 +465,7 @@
       quando: 'Prazo de revalidação vencido (padrão: a cada 3 meses).',
       texto: 'O prazo da administradora *[nome_fantasia]* ([codigo]) venceu em [prazo].\n\n' +
         'Ações: Liberar por mais meses, Bloquear por dias ou Desligar da rede.' }
-  ];
+  ]);
 
   // Mensagem na tela (sem código AI): indicação ou CNPJ já existente na rede.
   const DUPLICIDADE =

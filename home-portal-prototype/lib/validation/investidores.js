@@ -1,11 +1,12 @@
 /* Investidores de Leilão · validação das 5 etapas (v3). A etapa 5 (bancários) é opcional:
-   só é validada quando o investidor escolheu "QUERO PREENCHER AGORA" no Cód. 2 (bancarios_opcao = 'preencher'). */
+   só é conferida quando o investidor escolheu preencher no Cód. 2 (bancarios_opcao = 'preencher'), e mesmo assim nenhum
+   campo é obrigatório: o que foi escrito passa só pela conferência do formato (Roberto, 22/12/2026). */
 window.ValidacaoInvestidores = (() => {
   const D = window.InvestidoresDados;
   const campos = i => D.etapas[i].secoes.flatMap(s => s.campos);
   // O botão "Todas" seleciona as cidades da lista. As opções especiais contam como escolhas individuais.
   const cidadesOk = (v, opcoes = D.cidades) => Array.isArray(v) && v.length > 0 && new Set(v).size === v.length &&
-    v.every(c => opcoes.includes(c)) && (v.length <= 3 || (v.length === D.cidades.length && D.cidades.every(c => v.includes(c))));
+    v.every(c => c === 'Outras' || opcoes.includes(c)) && (v.length <= 3 || (v.length === D.cidades.length && D.cidades.every(c => v.includes(c))));
   const etapa = (i, d, usado = () => false) => {
     if (i === D.OPCIONAL && d.bancarios_opcao !== 'preencher') return {};
     const e = LS.campos.validar(campos(i), d, (f, v, all) => {
@@ -21,12 +22,9 @@ window.ValidacaoInvestidores = (() => {
       if (!Array.isArray(selecao) || selecao.some(cidade => !D.opcoesCompra(d).includes(cidade)) ||
         (D.compraEmQualquerCidade(d) && selecao.length > 1) ||
         (!D.compraEmQualquerCidade(d) && !D.cidadesCompra(d).length)) {
-        e.cidades_compra = 'Escolha ou digite uma cidade de compra, ou marque “Qualquer cidade”.';
+        e.cidades_compra = 'Escolha uma cidade de compra ou marque “Qualquer cidade”.';
       }
     }
-    // Compra com até 3 parceiros exige ler o Cód. 3 ("Entendi como funciona a parceria").
-    if (i === 3 && (d.formas_compra || []).includes(D.PARCEIROS) && !d.parceria_entendida && !e.formas_compra)
-      e.formas_compra = 'Leia como funciona a compra com até 3 parceiros (Cód. 3).';
     return e;
   };
   const idade = v => {

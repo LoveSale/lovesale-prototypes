@@ -7,7 +7,7 @@
   LS.iniciarEntrada(st);
   const sessao = () => st.ler('sessao', {}), meu = () => API.obter(sessao().reg), rascunhos = () => st.ler('rascunhos', {});
   const novo = () => ({ d: { email: sessao().email || '' }, etapa: 0, erros: {}, volta: false, ultimoAvanco: Date.now() });
-  let R = rascunhos()[sessao().email] || novo(), erroConta = {}, erroLogin = '', categoria = 'TODAS';
+  let R = rascunhos()[sessao().email] || novo(), erroConta = {}, erroLogin = '';
   let cidadeBuscaAnterior = R.d.cidade_busca;
   const salvar = () => {
     if (!sessao().email)
@@ -22,13 +22,10 @@
     R.d.i_cidade = R.d.cidade_busca;
     cidadeBuscaAnterior = R.d.cidade_busca;
   };
-  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)));
+  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceitesResumo));
   C.ligar(() => R.d, (id, redesenhar, preenchidos = []) => {
     if (id === 'cidade_busca' && R.d.cidade_busca !== cidadeBuscaAnterior) {
-      for (const n of [1, 2, 3]) {
-        delete R.d['bairro_' + n];
-        delete R.d['bairro_' + n + '_outro'];
-      }
+      R.d.bairros_busca = [];
     }
     delete R.erros[id];
     for (const campo of preenchidos) delete R.erros[campo];
@@ -39,6 +36,8 @@
   });
   window.LocatariosCampos.ligar(() => R.d, salvar);
   const mensagens = r => API.mensagens().filter(m => m.para === 'Locatário' && m.reg === r.id);
+  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  const TM = UI.mensagensDaRole({ papel: 'locatarios', nome: r => r.d.nome_completo, mensagens: mensagens });
   const status = r => UI.statusbox(r.status, D.cor(r.status), r.status === S.FALTA ? r.motivo : '');
   const liberado = r => !!r && [S.APROV, S.COMPLETO, S.LOC, S.VENC].includes(r.status);
   const emAnalise = r => !!r && [S.NOVO, S.VERIF, S.OK, S.AGU].includes(r.status);
@@ -82,15 +81,15 @@
   };
   const topo = (titulo, rota) => {
     const r = meu();
-    const naoLidas = r ? mensagens(r).filter(m => !m.lida).length : 0;
+    const naoLidas = TM.naoLidas(r);
     return UI.topo({ titulo, trilha: 'Rede Love Sale · Locatários', conta: liberado(r) ? UI.menuConta({
         nome: r.d.nome_completo, papel: 'Locatário · ' + r.id, avisos: naoLidas,
         itens: [{ act: 'ir', extra: 'data-v="area"', icone: 'pessoa', rotulo: 'Minha área', on: rota === 'area' },
           { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: rota === 'meus-dados' },
-          UI.itemNotificacoes(naoLidas, rota)]
+          UI.itemNotificacoes(naoLidas, rota, 'todas-mensagens')]
       }) : r ? UI.menuAcompanhamento({
-      nome: r.d.nome_completo, papel: 'Locatário · ' + r.id, naoLidas, rota, area: emAnalise(r)
-    }) : '' });
+      nome: r.d.nome_completo, papel: 'Locatário · ' + r.id, naoLidas, rota, mensagens: 'todas-mensagens', area: emAnalise(r)
+    }) : TM.contaPreenchendo(rota || 'cadastro') });
   };
   const pagina = (titulo, miolo, rota = '') => {
     if (LS.app?._tela)
@@ -103,7 +102,7 @@
     const dias = Math.floor((Date.now() - (R.ultimoAvanco || Date.now())) / 86400000);
     if (meu() || dias < 1 || dias > 3)
       return '';
-    return '<div class="card form"><div class="aviso"><b>LS-0204 · Vários imóveis estão esperando por você!</b><br>Seu rascunho está salvo.</div>' +
+    return '<div class="card form"><div class="aviso"><b>Vários imóveis estão esperando por você!</b><br>Seu rascunho está salvo.</div>' +
       '<button class="btn azul" data-act="loc-rascunho" data-v="continuar">Completar meu pedido</button> ' +
       '<button class="btn contorno" data-act="loc-rascunho" data-v="sem">Não tenho interesse no momento</button> ' +
       '<button class="btn contorno" data-act="loc-rascunho" data-v="ofertas">Receber ofertas sem compromisso</button></div>';
@@ -163,6 +162,8 @@
         entrar: 'Se você já tem cadastro,' }));
     }
     const r = meu();
+    const tm = TM.tela(rota, r);
+    if (tm) return pagina(tm.titulo, tm.html, tm.id);
     sinc();
     if (!r && [S.SEMINT, S.OFERTAS].includes(situacaoRascunho()))
       return pagina('Meu pedido', main(UI.statusbox(situacaoRascunho(), 'cinza') +
@@ -171,13 +172,6 @@
         ' <button class="btn contorno" data-act="sair">Sair da conta</button></div>'));
     if (r && rota === 'ver-cadastro')
       return pagina('Meu cadastro', main(status(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d, false, r) })), 'area');
-    if (r && rota === 'mensagens') {
-      const itens = mensagens(r);
-      if (itens.some(m => !m.lida)) API.marcarLidas(m => m.para === 'Locatário' && m.reg === r.id);
-      return pagina('Mensagens', '<main class="conteudo">' + UI.mensagens({
-        categorias: ['CADASTRO', 'AVISOS', 'CORRETOR', 'IMÓVEIS'], ativa: categoria, itens, formatar: true
-      }) + '</main>', rota);
-    }
     if (r && rota === 'meus-dados' && liberado(r))
       return pagina('Meus dados', main(status(r) + '<div class="card form">' + resumo(r.d, false, r) + '</div>' + UI.voltarArea()), rota);
     if ((rota === 'area' && liberado(r)) || ((!rota || rota === 'area') && emAnalise(r))) {
@@ -197,6 +191,8 @@
         usuario: r.d.nome_completo,
         cargo: 'Locatário',
         aviso,
+        antes: TM.cartoes(r),
+        mensagens: false,
         conteudo: status(r) + (r.status === S.APROV ? '<button class="btn azul" data-act="loc-retomar">Completar meu cadastro</button>' : '')
       }), 'area');
     }
@@ -211,10 +207,8 @@
       return pagina('Acompanhar cadastro', espera(r), 'acompanhar');
     if (rota === 'resumo' && (!r || r.status === S.APROV) && D.etapas.every((_, j) => completa(j)))
       return pagina('Resumo do cadastro', main(progresso(5, r) + (r ? status(r) : '') +
-        '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2><p>Confira todas as respostas antes de enviar.</p></div></div>' +
-        UI.concluirTopo({ act: 'loc-enviar-perfil' }) +
-        resumo(R.d, true, r) + '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="loc-enviar-perfil">ENVIAR CADASTRO</button></div>' +
-          UI.guiaResumo() + '</div>'));
+        '<div class="card form">' + UI.resumoTitulo() + resumo(R.d, true, r) +
+        UI.resumoEnvio({ aceites: D.aceitesResumo, d: R.d, erros: R.erros, act: 'loc-enviar-perfil' }) + '</div>'));
     const min = r?.status === S.APROV ? 3 : r?.status === S.FALTA && r.fase === 'perfil' ? 2 : 0;
     const max = fase(r) === 'basico' ? 2 : 5, idx = D.etapas.findIndex(e => rota === 'cadastro/' + e.slug);
     R.etapa = Math.max(min, Math.min(idx < 0 ? R.etapa : idx, primeiro(), max));
@@ -364,6 +358,12 @@
   });
   LS.acao('loc-enviar-perfil', () => {
     const r = meu();
+    R.erros = V.aceites(R.d);
+    if (Object.keys(R.erros).length) {
+      LS.render();
+      document.querySelector('.tem-erro')?.scrollIntoView({ block: 'center' });
+      return;
+    }
     // Primeiro envio: as seis etapas de uma vez (padrão de 17/12/2026).
     if (!r) {
       const ret = A.enviar(R.d);
@@ -403,7 +403,6 @@
         fn: i => i === 0 ? irEtapa(3) : LS.ir('area') }) });
   };
   LS.acao('voltar', () => LS.ir('area'));
-  LS.acao('msg-cat', el => { categoria = el.dataset.v; LS.render(); });
   LS.acao('tutorial', () => UI.tutorial({ subtitulo: 'Cadastro de locatários', secoes: D.TUTORIAL }));
   function preencher() {
     if (!window.LS_PROTOTIPO)

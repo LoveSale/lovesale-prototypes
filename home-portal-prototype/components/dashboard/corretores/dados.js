@@ -17,40 +17,6 @@ window.CorretoresDados = (() => {
 
   // ---------- listas fechadas (amostras do protótipo; no sistema real vêm das tabelas auxiliares) ----------
   const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
-  // Bairros por cidade (amostra realista para o chip "até 5 bairros").
-  const BAIRROS_CIDADE = {
-    Santos: ['Gonzaga', 'Boqueirão', 'Embaré', 'Aparecida', 'Ponta da Praia', 'Pompéia', 'José Menino', 'Vila Mathias', 'Campo Grande', 'Centro'],
-    'São Vicente': ['Itararé', 'Gonzaguinha', 'Centro', 'Vila Valença', 'Japuí', 'Parque Bitaru'],
-    Guarujá: ['Pitangueiras', 'Enseada', 'Astúrias', 'Tombo', 'Vicente de Carvalho', 'Jardim Las Palmas'],
-    'Praia Grande': ['Boqueirão', 'Guilhermina', 'Aviação', 'Tupi', 'Ocian', 'Canto do Forte'],
-    Cubatão: ['Centro', 'Vila Nova', 'Jardim Casqueiro', 'Vila Paulista', 'Parque São Luís'],
-    Bertioga: ['Riviera de São Lourenço', 'Centro', 'Indaiá', 'Maitinga', 'Boracéia'],
-    Mongaguá: ['Centro', 'Agenor de Campos', 'Vera Cruz', 'Itaóca', 'Jardim Praia Grande'],
-    Itanhaém: ['Centro', 'Cibratel', 'Suarão', 'Belas Artes', 'Gaivota'],
-    Peruíbe: ['Centro', 'Stella Maris', 'Ruínas', 'Oásis', 'Jardim Ribamar'],
-    Caraguatatuba: ['Centro', 'Martim de Sá', 'Indaiá', 'Massaguaçu', 'Porto Novo'],
-    Ilhabela: ['Vila', 'Perequê', 'Itaquanduba', 'Barra Velha', 'Saco da Capela'],
-    'São Sebastião': ['Centro', 'Maresias', 'Juquehy', 'Boiçucanga', 'Topolândia'],
-    Ubatuba: ['Centro', 'Itaguá', 'Perequê-Açu', 'Toninhas', 'Lagoinha'],
-    Cananéia: ['Centro', 'Retiro das Caravelas', 'Carijo', 'Acaraú'],
-    Iguape: ['Centro', 'Rocio', 'Jardim Silvia', 'Barra do Ribeira'],
-    'Ilha Comprida': ['Balneário Meu Recanto', 'Balneário Ilha Comprida', 'Boqueirão Sul', 'Pedrinhas'],
-    'São Paulo': ['Moema', 'Pinheiros', 'Vila Mariana', 'Tatuapé', 'Santana', 'Perdizes', 'Itaim Bibi', 'Butantã'],
-    Campinas: ['Cambuí', 'Taquaral', 'Barão Geraldo', 'Centro', 'Guanabara', 'Nova Campinas'],
-    'Rio de Janeiro': ['Copacabana', 'Tijuca', 'Barra da Tijuca', 'Botafogo', 'Méier', 'Recreio'],
-    Niterói: ['Icaraí', 'Santa Rosa', 'Ingá', 'São Francisco', 'Centro'],
-    'Angra dos Reis': ['Centro', 'Praia do Anil', 'Frade', 'Japuíba'],
-    'Cabo Frio': ['Centro', 'Braga', 'Passagem', 'Peró', 'Palmeiras'],
-    'Belo Horizonte': ['Savassi', 'Lourdes', 'Pampulha', 'Buritis', 'Funcionários', 'Sion'],
-    'Juiz de Fora': ['Centro', 'São Mateus', 'Cascatinha', 'Granbery'],
-    Uberlândia: ['Centro', 'Santa Mônica', 'Tibery', 'Jardim Karaíba'],
-    Curitiba: ['Batel', 'Água Verde', 'Bigorrilho', 'Cabral', 'Portão', 'Centro'],
-    Londrina: ['Centro', 'Gleba Palhano', 'Jardim Higienópolis', 'Vila Brasil'],
-    Matinhos: ['Centro', 'Caiobá', 'Praia Mansa', 'Flórida'],
-    Florianópolis: ['Centro', 'Trindade', 'Jurerê', 'Lagoa da Conceição', 'Campeche'],
-    'Balneário Camboriú': ['Centro', 'Pioneiros', 'Barra Sul', 'Nações', 'Praia dos Amores'],
-    Itajaí: ['Centro', 'Fazenda', 'Praia Brava', 'São João', 'Cabeçudas']
-  };
   const CIDADES_UF = {
     SP: [
       'Santos',
@@ -78,7 +44,7 @@ window.CorretoresDados = (() => {
     SC: ['Florianópolis', 'Balneário Camboriú', 'Itajaí']
   };
   const cidadesDoEstado = uf => (window.LS_MUNICIPIOS || {})[uf] || [];
-  const bairrosDaCidade = c => BAIRROS_CIDADE[c] || [];
+  const bairrosDaCidade = c => LS.lugares.bairros(c);
   // Até 3 cidades: a 1ª usa os nomes de sempre; a 2ª e a 3ª ganham o sufixo _2 e _3.
   // Cada cidade extra abre pelo botão "Adicionar outra cidade" (mais_cidade_n = 'Sim') e sai pelo "Remover cidade n".
   const sufixoCidade = n => (n === 1 ? '' : '_' + n);
@@ -119,19 +85,14 @@ window.CorretoresDados = (() => {
         opcoesDe: d => cidadesDoEstado(d['estado_desejado' + s]),
         se: d => ativa(d) && !!d['estado_desejado' + s]
       }),
-      F('bairro_add' + s, 'Bairro', 'select', {
-        req: false,
-        resumo: false,
-        opcoesDe: d => bairrosDaCidade(d['cidade_desejada' + s]).filter(b => !(d['bairros_desejados' + s] || []).includes(b)),
-        se: d => ativa(d) && !!bairrosDaCidade(d['cidade_desejada' + s]).length && !d['todos_bairros' + s]
-      }),
-      F('bairro_add' + s, 'Bairro', 'texto', {
-        req: false,
-        resumo: false,
-        se: d => ativa(d) && !!d['cidade_desejada' + s] && !bairrosDaCidade(d['cidade_desejada' + s]).length && !d['todos_bairros' + s]
-      }),
       F('bairros_desejados' + s, 'Bairros de atuação', 'bairros-cr', {
+        item: 'bairro',
         max: 5,
+        livre: true,
+        todas: 'Todos os bairros',
+        todasEm: 'todos_bairros' + s,
+        span: 3,
+        opcoesDe: d => bairrosDaCidade(d['cidade_desejada' + s]),
         se: d => ativa(d) && !!d['cidade_desejada' + s]
       })
     );
@@ -230,7 +191,7 @@ window.CorretoresDados = (() => {
         F('estado_civil', 'Estado civil', 'select', { opcoes: ESTADO_CIVIL }),
         F('nacionalidade', 'Nacionalidade', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
         F('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
-      ]),
+      ], { identidade: true }),
       // Endereço preservado da v2: a promoção a Líder reaproveita estes dados (ROLES-E-INTEGRACOES §3.1). Dá cidade* e estado*.
       sec('ENDEREÇO', 'Digite o CEP: o endereço é preenchido sozinho. Confira e informe o número.', [
         F('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: { logradouro: 'endereco' } }),
@@ -238,7 +199,7 @@ window.CorretoresDados = (() => {
         F('numero', 'Número', 'texto', { mask: 'num' }),
         F('complemento', 'Complemento', 'texto', { req: false }),
         F('bairro', 'Bairro'),
-        F('cidade', 'Cidade'),
+        F('cidade', 'Cidade', 'select', { opcoesDe: d => LS.lugares.cidades(d.estado) }),
         F('estado', 'Estado', 'select', { opcoes: UFS })
       ]),
       sec('CRECI', 'Informe o seu CRECI físico. O CRECI jurídico é opcional.', [
@@ -443,7 +404,7 @@ window.CorretoresDados = (() => {
   // ---------- os 10 status oficiais da v5 (+ INATIVO preservado da v2) ----------
   const status = (txt, cor) => ({ txt, cor });
   const ST = {
-    convidado: status('CONVIDADO', 'cinza'),
+    convidado: status('PREENCHENDO CADASTRO', 'amarelo'),
     pendente: status('NOVO CORRETOR – PENDENTE', 'amarelo'),
     verificacao: status('EM VERIFICAÇÃO', 'amarelo'),
     verificado: status('VERIFICADO', 'azul'),
@@ -477,7 +438,7 @@ window.CorretoresDados = (() => {
     quando,
     ...extra
   });
-  const MENSAGENS = [
+  const MENSAGENS = LS.mensagensPadrao.catalogar('corretores', [
     M(
       1,
       'Corretor',
@@ -501,7 +462,7 @@ window.CorretoresDados = (() => {
       3,
       'Correspondente',
       'Pedido de consulta SPC/Serasa',
-      ['Novo pedido [pedido] da Rede Love Sale: consulta do CPF do corretor [cod_corretor].', 'Responda em até 4 horas na fila de consultas.'],
+      ['Novo pedido [pedido] da Rede Love Sale: consulta do CPF do corretor [cod_corretor].', 'Responda em até 24 horas em Consultas de SPC, na sua área de trabalho.'],
       'AVISOS',
       'ADM envia o CPF ao correspondente (Grid 2)'
     ),
@@ -509,9 +470,9 @@ window.CorretoresDados = (() => {
       4,
       ['ADM interna', 'Correspondente'],
       'Lembrete · consulta SPC pendente',
-      ['O pedido [pedido] (corretor [cod_corretor]) passou do prazo de 4 horas.', 'Lembrete [lembrete]: responda a consulta na fila.'],
+      ['O pedido [pedido] (corretor [cod_corretor]) passou do prazo de 24 horas.', 'Lembrete [lembrete]: responda em Consultas de SPC, na área de trabalho.'],
       'AVISOS',
-      'SPC sem resposta em 4 h e a cada 2 h'
+      'SPC sem resposta em 24 h e a cada 2 h'
     ),
     M(
       5,
@@ -678,10 +639,13 @@ window.CorretoresDados = (() => {
       'CADASTRO',
       'ENVIAR CADASTRO'
     )
-  ];
+  ]);
 
   // Coração do fundador (p04 da v2, preservado) e escolha pós-aprovação.
-  const CORACAO = {
+  const [CORACAO, TELA_ESCOLHA] = LS.mensagensPadrao.catalogar('corretores', [{
+    para: 'Corretor',
+    quando: 'Na tela, depois do cadastro básico e da aprovação: mensagem do fundador, dentro do coração.',
+    especial: 'coracao',
     titulo: '*FICAMOS MUITO CONTENTES COM SUA PRESENÇA!*',
     texto: [
       'Aqui você terá amigos e parceiros corretores.',
@@ -689,9 +653,26 @@ window.CorretoresDados = (() => {
       'Terá ajuda direta de um líder de equipe que irá auxiliar você nas captações e fechamentos de vendas.',
       'Seja bem-vindo à nossa rede de negócios imobiliários.'
     ].join('\n'),
-    codigo: 'Esp. · Coração do fundador'
-  };
-  const ESCOLHA = ['Quero continuar meu cadastro agora', 'Voltar para o menu e completar *depois*'];
+    id: 'coracao'
+  }, {
+    id: 'escolha',
+    para: 'Corretor',
+    quando: 'Na tela, depois do coração (cadastros antigos). Cada linha é um botão.',
+    especial: 'escolha',
+    titulo: '',
+    texto: 'Quero continuar meu cadastro agora\nVoltar para o menu e completar *depois*'
+  }]);
+  // Avisos do dia a dia que saem fora da lista CR-01 a CR-26.
+  const AVISOS = LS.mensagensPadrao.catalogar('corretores', {
+    realocado: { para: 'Líder', quando: 'Quando a ADM troca o corretor de equipe.', titulo: 'Corretor realocado para a sua equipe',
+      texto: 'A ADM realocou [nome] ([codigo]) para a sua equipe. [nota]' },
+    devolvido: { para: 'ADM interna', quando: 'Quando o líder devolve o corretor.', titulo: 'Corretor devolvido pelo líder',
+      texto: '[nome] ([codigo]) foi devolvido por [lider]. Motivo: [motivo]' },
+    aceiteAtrasado: { para: 'ADM interna', quando: 'Quando o líder não responde em 48 horas.', titulo: 'Aceite do líder atrasado',
+      texto: '[nome] ([codigo]) espera o aceite de [lider] há mais de 48 h.' },
+    promocao: { para: 'Corretor', quando: 'Quando a ADM convida o corretor para ser líder.', titulo: 'Você foi convidado para ser Líder de Vendas!',
+      texto: 'Parabéns, [nome]! A equipe Love Sale convidou você para ser promovido a Líder de Vendas ([processo]). Seus dados já foram aproveitados — acesse sua Área de trabalho e clique em "Completar cadastro de líder".' }
+  });
 
   const TUTORIAL = [
     {
@@ -720,8 +701,16 @@ window.CorretoresDados = (() => {
     }
   ];
 
+  // Termos do resumo (Roberto, 22/12/2026): os que a pessoa já marcou nas etapas vêm marcados.
+  const aceites = LS.aceitesResumo.campos({
+    modulo: 'corretores',
+    lgpd: { chave: 'dados' },
+    spc: { id: 'autoriza_consulta_cpf_creci', daEtapa: true, l: 'Autorizo a consulta do meu CPF no SPC e na Serasa e do meu CRECI no conselho regional' }
+  });
+
   return Object.freeze({
     etapas,
+    aceites,
     PERFIL,
     DOCS,
     EXEMPLOS_ADM,
@@ -736,7 +725,8 @@ window.CorretoresDados = (() => {
     RESULTADOS_CRECI,
     MENSAGENS,
     CORACAO,
-    ESCOLHA,
+    TELA_ESCOLHA,
+    AVISOS,
     TUTORIAL,
     UFS,
     CIDADES_UF,

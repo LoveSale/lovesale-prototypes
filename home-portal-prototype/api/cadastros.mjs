@@ -7,10 +7,11 @@ import versoes from '../prototipo/versoes-cadastros.js';
 
 const CONSULTAS = 'ls-consultas-v1';
 const PREFIXO_ARQUIVOS = 'homepage-prototype/cadastros/';
-const CHAVES = ['cadastros', 'mensagens', 'itens'];
+const CHAVES = ['cadastros', 'preenchendo', 'mensagens', 'itens'];
 // Só estes namespaces e estas listas saem do navegador. Sessão, rascunhos, contas e sequências ficam locais.
+// preenchendo: quem criou a conta e ainda não enviou (código, e-mail e etapa; nome e WhatsApp só depois do aceite LGPD).
 const LISTAS = {
-  ...Object.fromEntries(modulos.lista.map(modulo => [modulo.ns, ['cadastros', 'mensagens']])),
+  ...Object.fromEntries(modulos.lista.map(modulo => [modulo.ns, ['cadastros', 'preenchendo', 'mensagens']])),
   [CONSULTAS]: ['itens']
 };
 const LIMITE_REGISTRO = 200000;
@@ -100,11 +101,20 @@ function comId(envelope, id) {
   return { ...envelope, id, dados: { ...envelope.dados, id } };
 }
 
+// "cadastros" e "preenchendo" dividem a mesma sequência de códigos. O mesmo código nas duas listas só vale para a mesma pessoa.
+const emailDe = item => normalizarEmail(item?.dados?.d?.email ?? item?.dados?.email);
+const LISTA_PAR = { cadastros: 'preenchendo', preenchendo: 'cadastros' };
+function deOutraPessoa(entrada, par) {
+  return Boolean(par && !par.apagado && !entrada.apagado && emailDe(par) && emailDe(entrada) && emailDe(par) !== emailDe(entrada));
+}
+
 function mesclarListas(listas, entradas) {
   let mudou = false;
   const renomeados = [];
-  for (const [chave, itens] of Object.entries(entradas)) {
-    if (!CHAVES.includes(chave)) continue;
+  for (const chave of CHAVES) {
+    const itens = entradas[chave];
+    if (!itens) continue;
+    const outra = new Map((listas[LISTA_PAR[chave]] || []).map(item => [item.id, item]));
     const atuais = new Map((listas[chave] || []).map(item => [item.id, item]));
     const porOrigem = new Map([...atuais.values()].map(item => [item.origem, item]));
     for (const entrada of itens) {
@@ -121,13 +131,13 @@ function mesclarListas(listas, entradas) {
         }
         continue;
       }
-      if (!atual) {
+      if (!atual && !deOutraPessoa(entrada, outra.get(entrada.id))) {
         atuais.set(entrada.id, entrada);
         porOrigem.set(entrada.origem, entrada);
         mudou = true;
         continue;
       }
-      if (atual.origem === entrada.origem) {
+      if (atual?.origem === entrada.origem) {
         if (versoes.maisRecente(entrada, atual)) {
           atuais.set(entrada.id, versoes.mesclar(atual, entrada));
           mudou = true;
@@ -135,7 +145,9 @@ function mesclarListas(listas, entradas) {
         continue;
       }
       if (entrada.apagado) continue;
-      const novoId = proximoId(entrada.id, new Set(atuais.keys()), chave);
+      // Registro que nasceu junto com a conta e já foi renumerado neste envio: a entrada acompanha o código novo.
+      const doPar = renomeados.find(x => x.chave === LISTA_PAR[chave] && x.de === entrada.id && emailDe(outra.get(x.para)) === emailDe(entrada));
+      const novoId = doPar?.para || proximoId(entrada.id, new Set([...atuais.keys(), ...outra.keys()]), chave);
       const renomeado = comId(entrada, novoId);
       atuais.set(novoId, renomeado);
       porOrigem.set(entrada.origem, renomeado);
@@ -198,7 +210,7 @@ function lerEntradas(corpo) {
       else recusados.push({ id: String(item?.id ?? ''), chave });
     }
   }
-  if (!total || total > LIMITE_LOTE * 2) return null;
+  if (!total || total > LIMITE_LOTE * 3) return null;
   return { ns, entradas, recusados };
 }
 

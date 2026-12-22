@@ -121,42 +121,23 @@ test('promoção Corretor → Líder reaproveita a nacionalidade estrangeira inf
   assert.equal(w.ApiLideres.obter(resultado.id).d.nacionalidade_outra, 'Argentina');
 });
 
-test('Fotógrafos: "Você atua como" abre o CPF travado ou o CNPJ ao lado, na mesma linha', () => {
+test('Fotógrafos: "Você atua como" abre o CNPJ ao lado; o CPF aparece uma vez só, travado no começo da parte', () => {
   const w = pagina('app/dashboard/fotografos/index.html');
   const D = w.FotografosDados;
   const C = w.LS.campos;
-  const etapaEndereco = D.etapas[1];
-  const campos = etapaEndereco.secoes[0].campos;
+  const parte = D.etapas[1].secoes[0];
+  const campos = parte.campos;
   const tipoPessoa = campos.find(f => f.id === 'tipo_pessoa');
   assert.equal(tipoPessoa.inline, true);
   assert.equal(tipoPessoa.span, 3, 'começa sozinho na linha');
-  const cpfTravado = campos.find(f => f.id === 'cpf_pessoa_fisica');
-  assert.equal(cpfTravado.travado, true);
-  assert.equal(cpfTravado.resumo, false);
-  assert.equal(cpfTravado.valorPadrao({ cpf_cnpj: '111.222.333-44' }), '111.222.333-44');
-  assert.equal(C.visivel(cpfTravado, { tipo_pessoa: 'Pessoa física (CPF)' }), true);
-  assert.equal(C.visivel(cpfTravado, { tipo_pessoa: 'Pessoa jurídica (CNPJ)' }), false);
-
-  // Com CPF escolhido, o campo travado entra ao lado dos pills; com CNPJ, entra o campo do CNPJ.
-  const visiveisPF = campos.filter(f => C.visivel(f, { tipo_pessoa: 'Pessoa física (CPF)', cpf_cnpj: '111.222.333-44' }));
-  const linhaPF = C.linhasSimNao(campos, visiveisPF, { tipo_pessoa: 'Pessoa física (CPF)' });
-  const iTipo = linhaPF.findIndex(f => f.id === 'tipo_pessoa');
-  assert.equal(linhaPF[iTipo].novaLinha, true);
-  assert.equal(linhaPF[iTipo].span, 2, 'pergunta fica com 2 colunas para os pills não empilharem');
-  assert.equal(linhaPF[iTipo + 1].id, 'cpf_pessoa_fisica');
-  assert.equal(linhaPF[iTipo + 1].novaLinha, false);
-  assert.equal(linhaPF[iTipo + 1].span, 1);
+  assert.equal(parte.identidade.cpf, 'cpf_cnpj', 'nome e CPF travados no começo da parte');
+  assert.ok(!campos.some(f => f.l === 'CPF'), 'sem o segundo CPF');
   const visiveisPJ = campos.filter(f => C.visivel(f, { tipo_pessoa: 'Pessoa jurídica (CNPJ)' }));
   const linhaPJ = C.linhasSimNao(campos, visiveisPJ, { tipo_pessoa: 'Pessoa jurídica (CNPJ)' });
   const jTipo = linhaPJ.findIndex(f => f.id === 'tipo_pessoa');
   assert.equal(linhaPJ[jTipo].span, 2);
   assert.equal(linhaPJ[jTipo + 1].id, 'cnpj');
   assert.equal(linhaPJ[jTipo + 1].span, 1);
-
-  // O campo travado mostra o CPF do cadastro básico.
-  const htmlTravado = C.html(cpfTravado, { tipo_pessoa: 'Pessoa física (CPF)', cpf_cnpj: '111.222.333-44' }, {});
-  assert.match(htmlTravado, /inp-trav/);
-  assert.match(htmlTravado, /111\.222\.333-44/);
 });
 
 test('Fotógrafos: termo do drone no fim, pedidos por em linha única e (X) dinâmico nos preços', () => {

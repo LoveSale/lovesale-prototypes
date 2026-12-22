@@ -36,17 +36,17 @@
     const modulos = LS.modulos?.lista || [];
     if (pagina === 'adm') {
       return [
-        ...modulos.filter(modulo => modulo.ns).map(modulo => ({ ns: modulo.ns, chaves: ['cadastros', 'mensagens'] })),
+        ...modulos.filter(modulo => modulo.ns).map(modulo => ({ ns: modulo.ns, chaves: ['cadastros', 'preenchendo', 'mensagens'] })),
         { ns: CONSULTAS, chaves: ['itens'] }
       ];
     }
     const modulo = modulos.find(item => item.codigo === pagina);
     if (!modulo?.ns) return [];
-    const alvos = [{ ns: modulo.ns, chaves: ['cadastros', 'mensagens'] }];
+    const alvos = [{ ns: modulo.ns, chaves: ['cadastros', 'preenchendo', 'mensagens'] }];
     const vistos = new Set([modulo.ns]);
     for (const item of modulos) {
       if (vistos.has(item.ns) || !window[API_DA_ROLE[item.codigo]]) continue;
-      alvos.push({ ns: item.ns, chaves: ['cadastros', 'mensagens'] });
+      alvos.push({ ns: item.ns, chaves: ['cadastros', 'preenchendo', 'mensagens'] });
       vistos.add(item.ns);
     }
     if (window.ApiCorrespondentes?.consultas) alvos.push({ ns: CONSULTAS, chaves: ['itens'] });
@@ -245,7 +245,7 @@
     const { bruto, listas } = lerMeta(ns);
     let mudou = false;
     for (const troca of renomeados) {
-      if (!troca || !['cadastros', 'itens'].includes(troca.chave) || !troca.de || !troca.para) continue;
+      if (!troca || !['cadastros', 'preenchendo', 'itens'].includes(troca.chave) || !troca.de || !troca.para) continue;
       const mapa = new Map((listas[troca.chave] || []).map(item => [item.id, item]));
       const meta = mapa.get(troca.de);
       if (!meta || meta.origem !== troca.origem) continue;
@@ -257,7 +257,7 @@
           item.id = troca.para;
           renomeado = item;
         }
-        if (troca.chave === 'cadastros') {
+        if (troca.chave !== 'itens') {
           const maior = Math.max(0, ...lista.map(item => +String(item.id).split('-')[1] || 0));
           if (maior > st.ler('seq', 0)) st.gravar('seq', maior);
         }
@@ -269,7 +269,7 @@
         }
       }
       mapa.delete(troca.de);
-      mapa.set(troca.para, { ...meta, apagado: false, assinatura: renomeado ? assinatura(renomeado) : meta.assinatura });
+      mapa.set(troca.para, { ...meta, id: troca.para, apagado: false, assinatura: renomeado ? assinatura(renomeado) : meta.assinatura });
       listas[troca.chave] = [...mapa.values()];
       if (troca.chave === 'itens') {
         // O cadastro de origem guarda o id da consulta (spc.pedido, fin.consultaId ou consultaId).
@@ -303,10 +303,6 @@
         mudou = true;
         continue;
       }
-      if (troca.chave !== 'cadastros') {
-        mudou = true;
-        continue;
-      }
       const sessao = st.ler('sessao', {});
       if (sessao?.reg === troca.de) {
         aplicando = true;
@@ -334,7 +330,12 @@
       }
       const mensagens = st.ler('mensagens', []);
       if (Array.isArray(mensagens) && mensagens.some(item => item?.reg === troca.de)) {
-        for (const item of mensagens) if (item?.reg === troca.de) item.reg = troca.para;
+        for (const item of mensagens) {
+          if (item?.reg !== troca.de) continue;
+          item.reg = troca.para;
+          // A mensagem que informa o código também passa a mostrar o novo.
+          if (typeof item.texto === 'string') item.texto = item.texto.replaceAll(troca.de, troca.para);
+        }
         aplicando = true;
         try {
           st.gravar('mensagens', mensagens);
@@ -492,7 +493,7 @@
     if (ativo && ativo.matches?.('input, textarea, select, [contenteditable="true"]')) return false;
     if (pagina === 'adm') return true;
     const rota = LS.rota();
-    return rota === 'area' || rota === 'acompanhar' || rota === 'mensagens' || rota.startsWith('mensagens/');
+    return rota === 'area' || rota === 'acompanhar' || ['mensagens', 'todas-mensagens'].includes(rota) || rota.startsWith('mensagens/');
   }
 
   function redesenhar() {

@@ -74,7 +74,8 @@ async function main() {
   await escolher(w, 'cidade_desejada', 'Campinas');
   assert.ok(campo(w, 'cidade_desejada'), 'cidade da lista de SP');
   assert.equal(perguntaCidade(w, 2), null, 'sem pergunta com bairros vazios');
-  acao(w, 'cr-bairro-todos', '[data-f="bairros_desejados"]');
+  acao(w, 'dd', '[data-f="bairros_desejados"]');
+  acao(w, 'dd-todas', '[data-f="bairros_desejados"]');
   await tick();
   assert.ok(perguntaCidade(w, 2), 'botão da 2ª cidade após os bairros');
   assert.match(perguntaCidade(w, 2).textContent, /Adicionar outra cidade/);
@@ -91,11 +92,9 @@ async function main() {
   await escolher(w, 'estado_desejado_2', 'RJ');
   await escolher(w, 'cidade_desejada_2', 'Niterói');
   assert.equal(perguntaCidade(w, 3), null, 'sem pergunta da 3ª antes de escolher bairros');
-  acao(w, 'cr-bairro-add', '[data-f="bairros_desejados_2"]');
-  await tick();
-  assert.ok(rasc().bairros_desejados_2 === undefined || rasc().bairros_desejados_2.length === 0, 'botão + sem bairro não adiciona');
-  await escolher(w, 'bairro_add_2', 'Icaraí');
-  acao(w, 'cr-bairro-add', '[data-f="bairros_desejados_2"]');
+  acao(w, 'dd', '[data-f="bairros_desejados_2"]');
+  assert.ok(rasc().bairros_desejados_2 === undefined || rasc().bairros_desejados_2.length === 0, 'abrir a lista não escolhe nada');
+  acao(w, 'dd-varias', '[data-f="bairros_desejados_2"][data-v="Icaraí"]');
   await tick();
   assert.equal(JSON.stringify(rasc().bairros_desejados_2), '["Icaraí"]', 'bairro da 2ª cidade guardado no próprio campo');
   assert.equal(JSON.stringify(rasc().bairros_desejados), '[]', 'bairros da 1ª cidade intactos');

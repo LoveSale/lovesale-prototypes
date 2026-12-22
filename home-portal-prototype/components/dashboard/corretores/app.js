@@ -28,8 +28,7 @@
     RD = { d: {}, erros: {} }, // reenvio de documento pedido pela ADM (Tela de Correção Focada e Meus dados)
     reenviandoDocs = false, // a tela aberta é a de correção do perfil: os anexos vão para RD
     erroConta = {},
-    erroLogin = '',
-    categoria = 'TODAS';
+    erroLogin = '';
   const salvar = () => {
     if (!sessao().email) return;
     const rs = rascunhos();
@@ -48,7 +47,7 @@
     RD.reg = r.id;
   };
   const aberto = () => (emDocs() ? RD : R);
-  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos.map(f => (D.DOCS.includes(f.id) ? { ...f, anexoLocal: true } : f)))));
+  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos.map(f => (D.DOCS.includes(f.id) ? { ...f, anexoLocal: true } : f)))).concat(D.aceites));
   const mudou = (id, redesenhar, preenchidos = []) => {
     const alvo = aberto();
     if (id) delete alvo.erros[id];
@@ -62,7 +61,6 @@
         if (cascata[1] === 'estado_desejado') R.d['cidade_desejada' + s] = '';
         R.d['bairros_desejados' + s] = [];
         R.d['todos_bairros' + s] = false;
-        R.d['bairro_add' + s] = '';
       }
       salvar();
     }
@@ -81,13 +79,12 @@
     for (const k of [n, n + 1]) {
       const s = '_' + k;
       d['mais_cidade_' + k] = '';
-      for (const campo of ['estado_desejado', 'cidade_desejada', 'bairro_add', 'bairros_desejados', 'todos_bairros'])
+      for (const campo of ['estado_desejado', 'cidade_desejada', 'bairros_desejados', 'todos_bairros'])
         d[campo + s] = campo === 'bairros_desejados' ? [] : campo === 'todos_bairros' ? false : '';
     }
     salvar();
     LS.render();
   });
-  K.ligar(() => aberto().d, mudou);
 
   // ---------- peças de tela ----------
   const fasePerfil = r => !!r && (r.status === 'aprovado' || (r.status === 'falta' && r.faltaDe === 'perfil'));
@@ -106,10 +103,12 @@
   };
   const analisePerfil = 'A ADM está conferindo seus documentos. Após a aprovação, serão liberadas as funcionalidades de corretor ativo.';
   const mensagens = r => API.mensagens().filter(m => m.para === 'Corretor' && m.reg === r.id);
+  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  const TM = UI.mensagensDaRole({ papel: 'corretores', nome: r => API.nome(r), mensagens: mensagens, semArea: r => r.status === 'convidado' });
   const cargo = r => (API.roles(r).includes('LIDER') ? 'Corretor de imóveis + Líder de vendas' : 'Corretor de imóveis');
   const topo = (titulo, rota) => {
     const r = meu();
-    const naoLidas = r ? mensagens(r).filter(m => !m.lida).length : 0;
+    const naoLidas = TM.naoLidas(r);
     const itens = [
       { act: 'ir', extra: 'data-v="area"', icone: 'pessoa', rotulo: 'Área de trabalho', on: rota === 'area' },
       ...(fasePerfil(r) ? [{
@@ -121,7 +120,7 @@
         on: rota === 'perfil'
       }] : []),
       { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: rota === 'meus-dados' },
-      UI.itemNotificacoes(naoLidas, rota)
+      UI.itemNotificacoes(naoLidas, rota, 'todas-mensagens')
     ];
     return UI.topo({
       titulo,
@@ -129,8 +128,8 @@
       conta: liberado(r)
         ? UI.menuConta({ nome: API.nome(r), papel: 'Corretor · ' + r.id, avisos: naoLidas, itens })
         : r && r.status !== 'convidado'
-          ? UI.menuAcompanhamento({ nome: API.nome(r), papel: 'Corretor · ' + r.id, naoLidas, rota, area: emAnalise(r) })
-          : ''
+          ? UI.menuAcompanhamento({ nome: API.nome(r), papel: 'Corretor · ' + r.id, naoLidas, rota, mensagens: 'todas-mensagens', area: emAnalise(r) })
+          : TM.contaPreenchendo(rota || 'cadastro', r)
     });
   };
   const pagina = (titulo, miolo, rota = '') => '<div class="principal cheia">' + topo(titulo, rota) + miolo + '</div>';
@@ -411,10 +410,13 @@
       aviso: avisoCompleto,
       cadastro: r.status === 'completo' ? 'acompanhar' : fasePerfil(r) ? 'perfil' : 'meus-dados',
       rotulo: r.status === 'completo' ? 'Acompanhar cadastro' : fasePerfil(r) ? 'Meu cadastro' : 'Meus dados',
+      antes: TM.cartoes(r),
+      mensagens: false,
       conteudo: statusbox(r) +
         avisoPerfil +
         promo +
         minhaLinha(r) +
+        (ativo ? window.GradeInvestidores.meus(r.id) : '') +
         (ativo ? UI.linksConvite(r.id) + mural(r) : '') +
         window.VitrineCorrespondentes()
     });
@@ -449,7 +451,7 @@
     if (st.ler('viu-aprovacao-' + r.id, false)) return;
     st.gravar('viu-aprovacao-' + r.id, true);
     const m = API.mensagens().find(x => x.reg === r.id && x.cod === 'CR-09' && x.para === 'Corretor');
-    const escolha = () => UI.escolha({ opcoes: D.ESCOLHA, codigo: 'Esp. · Escolha pós-aprovação', fn: i => LS.ir(i === 0 ? 'perfil' : 'area') });
+    const escolha = () => UI.escolha({ opcoes: D.TELA_ESCOLHA.texto.split('\n'), codigo: D.TELA_ESCOLHA.codigo, fn: i => LS.ir(i === 0 ? 'perfil' : 'area') });
     const coracao = () => UI.coracao({ ...D.CORACAO, depois: r.completo ? () => LS.ir('area') : escolha });
     if (m) setTimeout(() => UI.mensagemCadastro({ titulo: m.titulo, texto: m.texto, codigo: m.cod, depois: coracao }), 60);
   }
@@ -489,21 +491,8 @@
       ];
     }
     const r = meu();
-    if (r && r.status !== 'convidado' && rota === 'mensagens') {
-      const itens = mensagens(r);
-      if (itens.some(m => !m.lida)) API.marcarLidas(m => m.para === 'Corretor' && m.reg === r.id);
-      return [
-        'mensagens',
-        'Mensagens',
-        pagina(
-          'Minhas mensagens',
-          '<main class="conteudo">' +
-            UI.mensagens({ categorias: ['CADASTRO', 'EQUIPE', 'AVISOS'], ativa: categoria, itens }) +
-            '</main>',
-          rota
-        )
-      ];
-    }
+    const tm = r && TM.tela(rota, r);
+    if (tm) return [tm.id, tm.titulo, pagina(tm.titulo, tm.html, tm.id)];
     if (r && rota === 'ver-cadastro')
       return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d) })), 'area')];
     if (r && liberado(r)) {
@@ -525,7 +514,8 @@
       }
       if (rota === 'area' || !fasePerfil(r)) return ['area', 'Área de trabalho', pagina('Minha área de trabalho', area(r), 'area')];
       // Meu Perfil (APROVADO – PERFIL INCOMPLETO ou correção pedida no perfil)
-      if (rota === 'resumo' && API.pct(r.d) >= 100)
+      if (rota === 'resumo' && API.pct(r.d) >= 100) {
+        if (R.reg !== r.id) R = { d: JSON.parse(JSON.stringify(r.d)), etapa: N - 1, erros: {}, volta: false, reg: r.id };
         return [
           'resumo',
           'Resumo do perfil',
@@ -534,17 +524,15 @@
             main(
               progressoPerfil(r, N - 1) +
                 statusbox(r) +
-                '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
-                '<p>Confira as etapas antes de finalizar. Depois os dados ficam somente para consulta.</p></div></div>' +
-                UI.concluirTopo({ act: 'cr-finalizar' }) +
+                '<div class="card form">' + UI.resumoTitulo() +
                 resumo(r.d, PERFIL, 1) +
-                '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="cr-finalizar">ENVIAR CADASTRO</button></div>' +
-                UI.guiaResumo({ titulo: 'Falta só finalizar o seu perfil!', botao: 'ENVIAR CADASTRO' }) +
+                UI.resumoEnvio({ aceites: D.aceites, d: R.d, erros: R.erros, act: 'cr-finalizar' }) +
                 '</div>'
             ),
             'perfil'
           )
         ];
+      }
       const idx = D.etapas.findIndex((e, i) => i > 0 && rota === 'cadastro/' + e.slug);
       if (idx > 0) {
         // rascunho de outro momento (ex.: o básico): recomeça pelos dados salvos no cadastro
@@ -590,7 +578,7 @@
             : 'Seu cadastro básico foi aprovado. Você poderá completar seu perfil assim que a liderança for definida.'
           : analise(r)
       });
-      const conteudo = UI.areaTrabalho({ usuario: API.nome(r), cargo: cargo(r), aviso, conteudo: statusbox(r) });
+      const conteudo = UI.areaTrabalho({ usuario: API.nome(r), cargo: cargo(r), aviso, antes: TM.cartoes(r), mensagens: false, conteudo: statusbox(r) });
       return ['area', 'Área de trabalho', pagina('Área de trabalho', conteudo, 'area')];
     }
     if (r && !editavelBasico(r)) return ['acompanhar', 'Acompanhar cadastro', pagina('Acompanhar cadastro', espera(r), 'acompanhar')];
@@ -607,7 +595,6 @@
     const enviado = r && r.status !== 'convidado';
     const novo9 = todasAbertas(r);
     if (rota === 'resumo-cadastro' && !corrigindoBasico(r) && D.etapas.every((_, k) => completa(k))) {
-      const botao = 'ENVIAR CADASTRO';
       return [
         'resumo-cadastro',
         'Resumo do cadastro',
@@ -615,14 +602,9 @@
           'Resumo do cadastro',
           main(
             progressoNovo(N - 1) +
-              '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
-              '<p>Confira todas as etapas antes de enviar. A ADM verifica o seu CPF e o seu CRECI, define a sua liderança e confere os seus documentos.</p></div></div>' +
-              UI.concluirTopo({ act: 'cr-enviar-cadastro', botao }) +
+              '<div class="card form">' + UI.resumoTitulo() +
               resumo(R.d, D.etapas.map((_, k) => k)) +
-              '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="cr-enviar-cadastro">' +
-              botao +
-              '</button></div>' +
-              UI.guiaResumo({ titulo: 'Falta só enviar o seu cadastro!', botao }) +
+              UI.resumoEnvio({ aceites: D.aceites, d: R.d, erros: R.erros, act: 'cr-enviar-cadastro' }) +
               '</div>'
           )
         )
@@ -677,7 +659,13 @@
     return true;
   };
   const rolarErro = () => document.querySelector('.tem-erro')?.scrollIntoView({ block: 'center' });
-  // Conserva o rascunho ao alternar entre etapas. Os dados bancários vêm com o favorecido do cadastro.
+  // Bancários: o CPF do titular vem do cadastro; o nome do favorecido fica em branco para a pessoa escrever (Roberto, 22/12/2026).
+  const documentoTitular = i => {
+    if (D.etapas[i].slug !== 'bancarios') return;
+    R.d.titular_tipo = R.d.titular_tipo || 'CPF';
+    R.d.cpf_cnpj_titular = R.d.cpf_cnpj_titular || R.d.cpf;
+  };
+  // Conserva o rascunho ao alternar entre etapas.
   const irEtapa = i => {
     const r = meu();
     if (!fasePerfil(r)) return;
@@ -685,23 +673,15 @@
     if (R.reg !== r.id) R = { d: JSON.parse(JSON.stringify(r.d)), etapa: i, erros: {}, volta: false, reg: r.id };
     if (R.etapa !== i) R.erros = {};
     R.etapa = i;
-    if (D.etapas[i].slug === 'bancarios') {
-      R.d.favorecido = R.d.favorecido || r.d.nome_completo;
-      R.d.titular_tipo = R.d.titular_tipo || 'CPF';
-      R.d.cpf_cnpj_titular = R.d.cpf_cnpj_titular || r.d.cpf;
-    }
+    documentoTitular(i);
     salvar();
     LS.ir('cadastro/' + D.etapas[i].slug);
   };
-  // Cadastro completo de uma vez: abre a etapa no rascunho; Bancários vem com o favorecido e o CPF do próprio corretor.
+  // Cadastro completo de uma vez: abre a etapa no rascunho.
   const irNovo = i => {
     if (R.etapa !== i) R.erros = {};
     R.etapa = i;
-    if (D.etapas[i].slug === 'bancarios') {
-      R.d.favorecido = R.d.favorecido || R.d.nome_completo;
-      R.d.titular_tipo = R.d.titular_tipo || 'CPF';
-      R.d.cpf_cnpj_titular = R.d.cpf_cnpj_titular || R.d.cpf;
-    }
+    documentoTitular(i);
     salvar();
     LS.ir('cadastro/' + D.etapas[i].slug);
   };
@@ -769,7 +749,7 @@
     const depois = reg?.status === 'ativo' && UI.depoisDeEntrar();
     if (depois) return location.assign(depois);
     if (corrigindoBasico(reg) || corrigindoPerfil(reg)) return LS.ir('correcao');
-    LS.ir(editavelBasico(reg) ? 'cadastro/basico' : fasePerfil(reg) ? 'perfil' : liberado(reg) || emAnalise(reg) ? 'area' : 'acompanhar');
+    LS.ir(reg?.status === 'convidado' && D.etapas[R.etapa] ? 'cadastro/' + D.etapas[R.etapa].slug : editavelBasico(reg) ? 'cadastro/basico' : fasePerfil(reg) ? 'perfil' : liberado(reg) || emAnalise(reg) ? 'area' : 'acompanhar');
   });
   LS.acao('sair', () => {
     limparReenvio();
@@ -867,10 +847,19 @@
     abrirNovo(i + 1);
   });
   // ENVIAR CADASTRO: as 9 etapas, os documentos e os termos de uma vez (CR-02).
+  // Termos obrigatórios do resumo: marca o que falta e rola até ele.
+  const faltaAceite = () => {
+    R.erros = V.aceites(R.d);
+    if (!Object.keys(R.erros).length) return false;
+    LS.render();
+    rolarErro();
+    return true;
+  };
   LS.acao('cr-enviar-cadastro', () => {
     const r = meu();
     const falta = D.etapas.findIndex((_, i) => !completa(i));
     if (falta >= 0) return irNovo(falta);
+    if (faltaAceite()) return;
     const ret = A.enviarCadastro(R.d, r ? r.id : '');
     if (!tratar(ret)) return;
     st.gravar('sessao', { email: sessao().email, reg: ret.id || r.id });
@@ -970,7 +959,8 @@
   LS.acao('cr-finalizar', () => {
     const r = meu();
     if (!r) return;
-    if (!tratar(A.concluirPerfil(r.id))) return;
+    if (faltaAceite()) return;
+    if (!tratar(A.concluirPerfil(r.id, R.d))) return;
     UI.abrirAreaCadastro({ nome: API.nome(r), codigo: r.id, avisoTexto: analisePerfil });
   });
   LS.acao('cr-reenviar-doc', () => {
@@ -1035,10 +1025,6 @@
     });
   });
   LS.acao('voltar', () => LS.ir('area'));
-  LS.acao('msg-cat', el => {
-    categoria = el.dataset.v;
-    LS.render();
-  });
   LS.acao('tutorial', () => UI.tutorial({ subtitulo: 'Corretores', secoes: D.TUTORIAL }));
 
   // ---------- simulações do protótipo (decisões da ADM/líder e passagem do tempo) ----------

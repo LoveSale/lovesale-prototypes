@@ -100,14 +100,14 @@ async function main() {
   const spc = Q.daOrigem('locatarios', loc.id);
   assert.ok(spc && /^SPC-\d{4}$/.test(spc.id) && spc.status === 'aguardando');
   assert.equal(Q.solicitar(pedido(true)).ok, false, 'sem duplicar');
-  // SLA: 4 h → 1º lembrete; +2 h → 2º
-  Q.verificarPrazos(spc.solicitadoEm + 3.9 * 3600000);
+  // SLA: 24 h → 1º lembrete; +2 h → 2º
+  Q.verificarPrazos(spc.solicitadoEm + 23.9 * 3600000);
   assert.equal(Q.obter(spc.id).lembretes, 0);
-  Q.verificarPrazos(spc.solicitadoEm + 4.1 * 3600000);
+  Q.verificarPrazos(spc.solicitadoEm + 24.1 * 3600000);
   assert.equal(Q.obter(spc.id).lembretes, 1);
-  Q.verificarPrazos(spc.solicitadoEm + 6.2 * 3600000);
+  Q.verificarPrazos(spc.solicitadoEm + 26.2 * 3600000);
   assert.equal(Q.obter(spc.id).lembretes, 2);
-  assert.ok(Q.prazo(Q.obter(spc.id), spc.solicitadoEm + 5 * 3600000).atrasada);
+  assert.ok(Q.prazo(Q.obter(spc.id), spc.solicitadoEm + 25 * 3600000).atrasada);
   // com restrições: texto obrigatório; o comprovante é opcional
   const resp = (pendencias_texto, anexo, correspondente_id = cor.id) =>
     Q.responderSPC(spc.id, { resultado: 'COM_RESTRICOES', pendencias_texto, anexo, correspondente_id });
@@ -164,7 +164,7 @@ async function conferirQuadros(a) {
   const grupos = ['pendentes', 'cadastrados', 'recusados'];
   const cenarios = [
     ['advogados', a.ApiAdvogados, [
-      [adv.ST.NOVO, adv.ST.VERIF, adv.ST.FALTA, adv.ST.OK, adv.ST.APROV, adv.ST.COMPLETO, adv.ST.RENOV],
+      [adv.ST.NOVO, adv.ST.VERIF, adv.ST.FALTA, adv.ST.OK, adv.ST.COMPLETO, adv.ST.RENOV],
       [adv.ST.ATIVO], [adv.ST.REC, adv.ST.NAOREN]
     ]],
     ['correspondentes', a.ApiCorrespondentes, [['concluido', 'corrigir', 'verificado'], ['ativo'], ['inativo']]],
@@ -176,7 +176,7 @@ async function conferirQuadros(a) {
     ]],
     ['lideres', a.ApiLideres, [['analise', 'ajuste', 'promocao'], ['verificado', 'ativo'], ['bloqueado']]],
     ['corretores', a.ApiCorretores, [
-      ['convidado', 'pendente', 'verificacao', 'verificado', 'falta', 'aguardando_lider', 'aprovado', 'completo'], ['ativo'], ['recusado', 'inativo']
+      ['pendente', 'verificacao', 'verificado', 'falta', 'aguardando_lider', 'aprovado', 'completo'], ['ativo'], ['recusado', 'inativo']
     ]]
   ];
   const ir = async rota => { a.LS.ir(rota); await tick(); };

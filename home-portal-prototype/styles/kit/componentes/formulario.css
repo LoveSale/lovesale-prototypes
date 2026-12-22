@@ -484,6 +484,75 @@ textarea.inp:focus {
   font-size: var(--ls-fonte-compacta);
   color: var(--ls-texto-suave);
 }
+/* Lista de escolher vários (cidades e bairros): painel com ajuda em cima, caixas de marcar e o botão Pronto embaixo. */
+.dd-painel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  background: var(--ls-branco);
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-nav);
+  box-shadow: var(--ls-sombra-flutuante);
+  overflow: hidden;
+}
+.dd-painel .dd-lista {
+  position: static;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  max-height: 264px;
+}
+.dd-ajuda {
+  padding: 10px 14px;
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-azul-escuro);
+  background: var(--ls-azul-claro-2);
+}
+.dd-lista button.dd-varias {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+}
+.dd-lista button.dd-varias.on {
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul-escuro);
+}
+.dd-lista button.dd-varias.cheio {
+  color: var(--ls-texto-apagado);
+}
+.dd-lista button.dd-todas,
+.dd-lista button.dd-novo {
+  font-weight: var(--ls-peso-titulo);
+  color: var(--ls-azul);
+}
+.dd-caixa {
+  flex: 0 0 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--ls-azul);
+  border-radius: var(--ls-raio-p);
+  background: var(--ls-branco);
+  font-weight: var(--ls-peso-titulo);
+  line-height: 1;
+}
+.dd-varias.on .dd-caixa {
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+}
+.dd-pe {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--ls-borda);
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-texto-2);
+}
 .chip.todas {
   border: 1.5px dashed var(--ls-azul);
   font-weight: var(--ls-peso-titulo);

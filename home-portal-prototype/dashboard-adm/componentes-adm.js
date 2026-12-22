@@ -135,12 +135,14 @@
     cadastrados: { nome: 'Cadastrados', icone: 'cadastrados', desc: 'Cadastros com ingresso confirmado na rede.' },
     recusados: { nome: 'Recusados', icone: 'alerta', desc: 'Cadastros recusados, inativos, bloqueados ou encerrados.' }
   };
+  // Preenchendo (22/12/2026) tem filtro, rota e nome, mas fica fora dos quadros e dos totais acima: não depende da ADM.
+  Object.defineProperty(ADM.gruposCadastro, 'preenchendo', { value: { nome: 'Preenchendo', icone: 'documento', desc: 'Criaram a conta e ainda não enviaram o cadastro.' } });
   // Ordem das grades de cadastro (pedido do Roberto, 16/12/2026): a lista vem agrupada por status, na ordem do fluxo
   // (pendentes → contrato enviado → cadastrados → recusados; dentro do grupo, a ordem dos status do módulo) e,
   // dentro de cada status, por ordem de chegada (FIFO: o cadastro mais antigo primeiro, pela data de cadastro
   // "criado"; empate ou sem data, pelo código, que é sequencial). Correção de 17/12/2026: antes valia só o código.
   // status: lista dos status do módulo na ordem do fluxo (ex.: Object.values(D.ST)); sem ela, vale a ordem de chegada.
-  const ORDEM_GRUPOS = ['pendentes', 'contrato', 'cadastrados', 'recusados'];
+  const ORDEM_GRUPOS = ['pendentes', 'contrato', 'cadastrados', 'recusados', 'preenchendo'];
   const numeroCodigo = r => Number(String(r?.id || '').replace(/\D/g, '')) || 0;
   // "dd/mm/aaaa" ou "dd/mm/aaaa hh:mm" (também com vírgula) → milissegundos; sem data válida, Infinity (vai para o fim).
   const dataCadastro = r => {
@@ -206,6 +208,46 @@
     '</small>' +
     (detalhe ? '<small>' + detalhe + '</small>' : '') +
     '</td>';
+
+  // ---------- quem ainda está preenchendo (Roberto, 22/12/2026) ----------
+  // Filtro "Preenchendo" das grades: código definitivo, etapa em que parou e situação (PREENCHENDO CADASTRO ou ARQUIVADO após 30 dias).
+  // Não entra na fila de análise nem em Pendentes. Antes do aceite LGPD a pessoa só deu o e-mail, que aparece mascarado.
+  // separado: a grade tem uma coluna para o código e outra para o nome. fora: códigos que a grade já mostra em outra linha.
+  ADM.preenchendo = (papel, { busca = '', colunas, separado = false, fora = [] }) => {
+    const todos = LS.preenchimento.lista(papel).filter(e => !fora.includes(e.id));
+    const termo = String(busca).trim().toLowerCase();
+    const linhas = todos.filter(e => !termo || [e.id, e.nome, e.email].some(v => String(v || '').toLowerCase().includes(termo))).map(e => {
+      const nome = e.nome || LS.mascarar('email', e.email);
+      const desde = 'Conta criada em ' + e.criado;
+      const parado = e.dias ? 'Parado há ' + e.dias + (e.dias === 1 ? ' dia' : ' dias') : 'Último avanço hoje';
+      return '<tr class="adm-preenchendo">' +
+        (separado
+          ? ADM.cel('<span class="cod">' + esc(e.id) + '</span>') + ADM.cel('<span class="nm">' + esc(nome) + '</span>', esc(desde))
+          : ADM.codNome({ cod: e.id, nome, detalhe: esc(desde) })) +
+        '<td colspan="' + (colunas - (separado ? 4 : 3)) + '">Parou na etapa ' + (e.etapa + 1) + ' de ' + e.total + ' · ' + esc(e.nomeEtapa) + '<small>' + esc(parado) + '</small></td>' +
+        '<td>' + LS.ui.selo(e.status, e.cor) + '</td>' +
+        '<td class="acoes">' + ADM.gbGrade({ ico: '📂', txt: 'Abrir', act: 'adm-preenchendo', id: e.id, valor: papel, prim: true }) + '</td></tr>';
+    });
+    return { n: todos.length, linhas };
+  };
+  LS.acao('adm-preenchendo', el => {
+    const e = LS.preenchimento.lista(el.dataset.v).find(x => x.id === el.dataset.id);
+    if (!e) return;
+    const item = (rotulo, valor) => '<p class="mp"><b>' + esc(rotulo) + ':</b> ' + esc(valor) + '</p>';
+    LS.modal({
+      titulo: 'Cadastro em preenchimento · ' + e.id,
+      corpo: '<p class="mp">' + LS.ui.selo(e.status, e.cor) + '</p><p class="mp">' + (e.arquivado
+        ? 'Parado há mais de ' + LS.preenchimento.ARQUIVO_DIAS + ' dias. Nada foi apagado: ao entrar e continuar, a pessoa volta para PREENCHENDO CADASTRO.'
+        : 'A pessoa criou a conta e ainda não enviou o cadastro. O código continua o mesmo depois do envio.') + '</p>' +
+        item('Nome', e.nome || 'Ainda não informado') +
+        item('E-mail', LS.mascarar('email', e.email)) +
+        item('WhatsApp', LS.mascarar('tel', e.whatsapp) || 'Ainda não informado') +
+        item('Etapa em que parou', (e.etapa + 1) + ' de ' + e.total + ' · ' + e.nomeEtapa) +
+        item('Conta criada em', e.criado) +
+        item('Último avanço', e.avanco),
+      botoes: [{ txt: 'Fechar', cls: 'contorno' }]
+    });
+  });
 
   // A sequência é numerada. Os filtros ficam à direita da divisória, sem número de estação; `ico` (opcional) ocupa esse lugar.
   ADM.linhaProducao = (estacoes, { filtros = [], act = 'aba' } = {}) => {
@@ -634,7 +676,21 @@
   };
 
   // Ações em barra no topo (decisão 15); "ETAPA x DE n" (decisão 13); sem "Voltar" repetido dentro do cartão (decisão 17).
-  ADM.ficha = ({ nome, linha, selo, acoes = '', consulta, conferir = null, prog, etapas, historico = [] }) => {
+  // Termos do resumo do cadastro (22/12/2026) na ficha: aceites: { campos, d }. Quem se cadastrou antes deles aparece como "Não informado".
+  const blocoAceites = ({ campos, d }) => ({
+    avulsa: 'RESUMO DO CADASTRO',
+    titulo: 'Termos e autorizações',
+    secoes: [{
+      t: 'O QUE A PESSOA AUTORIZOU',
+      campos: campos.filter(f => LS.campos.visivel(f, d)).map(f => ({
+        l: f.l,
+        largo: true,
+        v: LS.campos.travado(f, d) || d[f.id] ? 'Sim ✓' : Object.hasOwn(d, f.id) ? 'Não' : '<span class="fc-opcional">Não informado</span>'
+      }))
+    }]
+  });
+  ADM.ficha = ({ nome, linha, selo, acoes = '', consulta, conferir = null, prog, etapas: etapasCadastro, aceites = null, historico = [] }) => {
+    const etapas = aceites ? [...etapasCadastro, blocoAceites(aceites)] : etapasCadastro;
     if (consulta) registrarAbertura(consulta);
     // Bloco `avulsa` (ex.: roteamento) não é etapa do cadastro: fica sem número e fora da barra de progresso.
     const total = etapas.filter(e => !e.avulsa).length;
@@ -971,7 +1027,7 @@
     });
 
   // ---------- Mensagens padrão do módulo (só ADM) ----------
-  // Lista + prévia. A edição dos textos fica com o Endio (reorganização das mensagens de todos os módulos).
+  // Lista + prévia. O código e a edição ficam no catálogo: Tecnologia › Mensagens de todos › Catálogo de mensagens.
   ADM.mensagensPadrao = ({ itens, sel, previa, formatar = false }) => {
     const atual = itens.find(m => m.id === sel) || itens[0];
     return (
@@ -986,7 +1042,7 @@
             '" data-act="ct-linha" data-v="' +
             esc(m.id) +
             '" tabindex="0"><td><b class="ct-id">' +
-            esc(m.id) +
+            esc(m.codigo || m.id) +
             '</b><small>' +
             esc(m.para) +
             '</small></td><td><b>' +
@@ -999,10 +1055,10 @@
         )
         .join('') +
       '</tbody></table></div><aside class="ct-lado"><div class="ct-lado-t"><small>PRÉVIA DA MENSAGEM</small><b>' +
-      esc(atual.id) +
+      esc(atual.codigo || atual.id) +
       '</b></div><div class="ct-prev">' +
       previa(atual) +
-      '</div><p class="ct-mini">A prévia usa dados de exemplo. A organização e a edição dos textos de todos os módulos ficam com o Endio.</p></aside></div></div></div></div>'
+      '</div><p class="ct-mini">A prévia usa dados de exemplo. Para mudar um texto, abra Tecnologia › Mensagens de todos › Catálogo de mensagens.</p><button type="button" class="btn azul" data-act="ir" data-v="mensagens-de-todos/catalogo">Abrir o catálogo</button></aside></div></div></div></div>'
     );
   };
   // Mini-prévia no formato da mensagem padrão Love Sale (mesma carta do LS.mensagem).

@@ -2,7 +2,7 @@
    O mesmo grid nas três visões, atualizado na hora (mesma base). Montado só com peças do kit:
    botões à esquerda (.tm-lado-bt), grade .gadv com as ações numa linha (.g-acoes + "+ Mais..." do kit), LS.modal e lider-lista.
    - Movimentos do comprador: botões automáticos com contorno amarelo (LS.ui.gb destaque).
-   - Ações: Abrir · Zap · Análise / crédito · SPC p/ corresp. · Já fiz contato · Resumo do contato · Imóveis compatíveis.
+   - Ações: Abrir · Zap · Análise / crédito · SPC (só a ADM: dashboard-adm/compradores-adm.js) · Já fiz contato · Resumo do contato · Imóveis compatíveis.
    - Balões "como funciona": lib/baloes-textos.js (áreas compradores e adm).
    Uso: CompradoresGrade.tela({ perfil, voltar }) na rota da página. perfil: { papel: 'adm'|'lider'|'corretor', id, nome }.
    Regras em lib/api/compradores.js (ApiCompradores). */
@@ -68,8 +68,12 @@
   }
   const acoesLinha = r =>
     D.ACOES.map(a =>
-      UI.gbGrade({ ico: a.ico, txt: a.txt, act: a.act, id: r.id, prim: a.act === 'cmp-abrir', motivo: API.bloqueio(r, a.act), feito: API.feito(r, a.act) })
+      UI.gbGrade({ ico: a.ico, txt: a.txt, act: a.act, id: r.id, prim: a.act === 'cmp-abrir', motivo: API.bloqueio(r, a.act, perfilAtual.papel),
+        feito: API.feito(r, a.act, perfilAtual.papel) })
     );
+  // Situação do SPC: só a ADM vê (LGPD).
+  const situacaoSpc = r =>
+    r.spc.status === 'aguardando' ? 'SPC: aguardando ' + r.spc.por + ' (' + r.spc.pedido + ')' : 'SPC: ' + API.RESULTADO_SPC[r.spc.resultado];
   // Corretor escolhido no básico unificado ou, nos cadastros antigos, o nome digitado.
   const quemIndicou = r => r.d?.corretor_indicacao || r.d?.indicou_nome || '';
   function linha(r) {
@@ -82,8 +86,9 @@
         : UI.cel(esc(r.lider?.nome || 'Sem líder'), esc(r.corretor?.nome ? 'Corretor: ' + r.corretor.nome : 'Sem corretor'));
     return (
       '<tr data-cmp="' + esc(r.id) + '">' +
-      UI.cel(esc(API.nome(r)), esc([r.id, API.cidade(r), origem + indicou].filter(Boolean).join(' · '))) +
-      '<td>' + UI.selo(etapa, CORES_ETAPA[etapa]) + '<small>' + esc(API.quando(r.criadoEm)) + '</small></td>' +
+      UI.cel(esc(API.nome(r)), '<span class="cmp-num">📱 ' + esc(r.whatsapp) + '</span> · ' + esc([r.id, API.cidade(r), origem + indicou].filter(Boolean).join(' · '))) +
+      '<td>' + UI.selo(etapa, CORES_ETAPA[etapa]) + '<small>' + esc(API.quando(r.criadoEm)) + '</small>' +
+      (perfilAtual.papel === 'adm' && r.spc ? '<small>' + esc(situacaoSpc(r)) + '</small>' : '') + '</td>' +
       celMovimentos(r) +
       resp +
       '<td class="acoes"><div class="g-acoes">' + acoesLinha(r).join('') + '</div></td></tr>'
@@ -141,7 +146,7 @@
         i,
         total: cadastros.length,
         titulo: c.nome + (API.pulada(r, c.slug) ? ' (pulado pelo comprador)' : ''),
-        campos: LS.cadastroBasico.semAceiteRetroativo(D.camposDe(c.slug), r.d).filter(f => LS.campos.visivel(f, r.d)),
+        campos: LS.cadastroBasico.semAceiteRetroativo(D.camposDe(c.slug), r.d).filter(f => !f.auxiliar && LS.campos.visivel(f, r.d)),
         d: r.d,
         ok: !!r.salvas?.[c.slug],
         editar: false,
@@ -168,9 +173,15 @@
         linhaInfo('Origem', API.origem(r) + (quemIndicou(r) ? ' · indicou ' + quemIndicou(r) + ' ' + (r.d.indicou_whatsapp || '') : '')) +
         linhaInfo('Líder', r.lider ? r.lider.nome + ' (' + r.lider.id + ')' : 'Sem líder') +
         linhaInfo('Corretor', r.corretor ? r.corretor.nome + ' (' + r.corretor.id + ')' : 'Sem corretor') +
+        (perfilAtual.papel === 'adm' && r.spc ? linhaInfo('Consulta', situacaoSpc(r)) : '') +
         (r.d?.lembrar_data ? linhaInfo('Iniciar trabalhos em', r.d.lembrar_data + (r.d.lembrar_obs ? ' · ' + r.d.lembrar_obs : '')) : '') +
         '<p class="cmp-acoes-ficha">' + botoes + '</p>' +
-        resumo + blocos + contatos +
+        resumo + blocos +
+        (API.concluido(r)
+          ? '<section class="secao"><div class="sec-t">TERMOS E AUTORIZAÇÕES</div>' +
+            D.camposDe('conferir').map(f => linhaInfo(f.l, r.d[f.id] ? 'Sim' : Object.hasOwn(r.d, f.id) ? 'Não' : 'Não informado')).join('') + '</section>'
+          : '') +
+        contatos +
         (hist ? '<section class="secao"><div class="sec-t">HISTÓRICO</div><ul class="mp">' + hist + '</ul></section>' : ''),
       botoes: [{ txt: 'Fechar', cls: 'contorno' }]
     });
@@ -357,7 +368,6 @@
   });
   const ENVIADO = {
     'cmp-analise': 'Cadastro da análise de crédito enviado ao comprador (simulação). O módulo de análise de crédito entra depois.',
-    'cmp-spc': 'Dados enviados ao correspondente bancário para consultar o SPC (simulação).',
     'cmp-imoveis': 'Imóveis compatíveis enviados pelo WhatsApp (simulação).'
   };
   for (const act of Object.keys(ENVIADO)) {
@@ -405,5 +415,5 @@
     });
   });
 
-  window.CompradoresGrade = Object.freeze({ tela, ficha, perfil: () => perfilAtual });
+  window.CompradoresGrade = Object.freeze({ tela, ficha, opcao, escolhido, resultado, perfil: () => perfilAtual });
 })();

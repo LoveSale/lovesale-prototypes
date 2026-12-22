@@ -2,37 +2,14 @@
 window.LocatariosDados = (() => {
   'use strict';
   const F = (id, l, tipo = 'texto', extra = {}) => ({ id, l, tipo, ...extra });
-  const sec = (titulo, sub, campos) => ({ titulo, sub, campos });
+  const sec = (titulo, sub, campos, extra = {}) => ({ titulo, sub, campos, ...extra });
   const etapa = (slug, nome, titulo, secoes) => ({
     slug, nome, titulo, secoes: secoes.map((s, i) => ({ ...s, titulo: 'PARTE ' + (i + 1) + ' · ' + s.titulo }))
   });
   const cidades = ['Bertioga', 'Cubatão', 'Guarujá', 'Itanhaém', 'Mongaguá', 'Peruíbe', 'Praia Grande', 'Santos', 'São Vicente',
     'Caraguatatuba', 'Ilhabela', 'São Sebastião', 'Ubatuba', 'Cananéia', 'Iguape', 'Ilha Comprida'];
-  // Catálogo local de referência, até integração com a tabela oficial de bairros da Love Sale.
-  const bairros = {
-    Bertioga: ['Centro', 'Indaiá', 'Riviera de São Lourenço', 'Vista Linda'],
-    Cubatão: ['Centro', 'Vila Nova', 'Jardim Casqueiro', 'Vila Natal'],
-    Guarujá: ['Pitangueiras', 'Enseada', 'Astúrias', 'Tombo', 'Vicente de Carvalho'],
-    Itanhaém: ['Centro', 'Cibratel', 'Praia dos Sonhos', 'Belas Artes'],
-    Mongaguá: ['Centro', 'Agenor de Campos', 'Vila Atlântica', 'Balneário Itaóca'],
-    Peruíbe: ['Centro', 'Oásis', 'Estância Balneária', 'Guaraú'],
-    'Praia Grande': ['Boqueirão', 'Guilhermina', 'Canto do Forte', 'Aviação', 'Ocian'],
-    Santos: ['Gonzaga', 'Embaré', 'Boqueirão', 'Ponta da Praia', 'Aparecida', 'Campo Grande', 'Marapé', 'José Menino', 'Vila Mathias', 'Centro'],
-    'São Vicente': ['Centro', 'Itararé', 'Gonzaguinha', 'Parque Bitaru', 'Catiapoã'],
-    Caraguatatuba: ['Centro', 'Martim de Sá', 'Indaiá', 'Massaguaçu'],
-    Ilhabela: ['Perequê', 'Vila', 'Barra Velha', 'Itaguassu'],
-    'São Sebastião': ['Centro', 'Maresias', 'Boiçucanga', 'Juquehy'],
-    Ubatuba: ['Centro', 'Itaguá', 'Praia Grande', 'Perequê-Açu'],
-    Cananéia: ['Centro', 'Carijo', 'Acaraú', 'Porto Cubatão'],
-    Iguape: ['Centro', 'Rocio', 'Barra do Ribeira', 'Icapara'],
-    'Ilha Comprida': ['Boqueirão Norte', 'Pedrinhas', 'Balneário Adriana', 'Balneário Araçá']
-  };
-  const bairrosDaCidade = cidade => [...(bairros[cidade] || []), 'Outro'];
+  const bairrosDaCidade = cidade => LS.lugares.bairros(cidade);
   const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
-  const bairrosCampos = [1, 2, 3].flatMap(n => [
-    F('bairro_' + n, 'Bairro ' + n, 'select', { opcoesDe: d => bairrosDaCidade(d.cidade_busca), se: d => !!d.cidade_busca }),
-    F('bairro_' + n + '_outro', 'Qual é o bairro ' + n + '?', 'texto', { se: d => d['bairro_' + n] === 'Outro' })
-  ]);
   const tipos = ['Casa', 'Apartamento', 'Loja comercial'];
   const garantias = ['Fiador', 'Seguro fiança', 'Caução (até 3 aluguéis)', 'Título de capitalização'];
   const fiador = d => d.tipo_garantia === 'Fiador';
@@ -71,7 +48,10 @@ window.LocatariosDados = (() => {
       sec('ONDE', 'Escolha uma cidade do litoral paulista e três bairros.', [
         F('cidade_busca', 'Cidade onde busca imóvel', 'select', { opcoes: cidades, span: 2 }),
         F('cod_imovel', 'Código do imóvel de interesse', 'texto', { req: false, ph: 'IMV-0345' }),
-        ...bairrosCampos
+        F('bairros_busca', 'Bairros onde busca imóvel (3 bairros)', 'multi', {
+          lista: true, item: 'bairro', min: 3, max: 3, livre: true, span: 3,
+          opcoesDe: d => bairrosDaCidade(d.cidade_busca), se: d => !!d.cidade_busca
+        })
       ]),
       sec('COMO', 'Escolha uma opção por pergunta.', [
         F('tipo_imovel', 'Tipo de imóvel', 'chips', { opcoes: tipos, span: 3 }),
@@ -102,7 +82,7 @@ window.LocatariosDados = (() => {
       sec('INFORMAÇÕES COMPLEMENTARES', 'Informe detalhes da garantia.', [
         F('caucao_parcelas', 'Em quantas vezes pode pagar a caução?', 'chips', { opcoes: ['À vista', '2×', '3×'], span: 3, se: d =>
           d.tipo_garantia === garantias[2] }),
-        F('fiador_cidade_imovel', 'Cidade do imóvel do fiador', 'texto', { se: d => fiador(d) && d.fiador_imovel_proprio === 'Sim' }),
+        F('fiador_cidade_imovel', 'Cidade do imóvel do fiador', 'select', { opcoesDe: () => LS.lugares.cidadesRede(), se: d => fiador(d) && d.fiador_imovel_proprio === 'Sim' }),
         F('simular_seguro', 'Quer receber simulação do seguro fiança?', 'bool', { se: d => d.tipo_garantia === garantias[1], span: 2 })
       ]),
       sec('ACEITES OBRIGATÓRIOS', 'Leia e aceite os dois termos antes de continuar.', aceites.slice(1))
@@ -110,15 +90,16 @@ window.LocatariosDados = (() => {
     etapa('pessoais', 'Pessoais', 'Dados pessoais', [
       sec('DOCUMENTO E ESTADO CIVIL', 'Confira os dados do cadastro básico e complete os demais.', [
         F('i_cidade', 'Cidade onde busca imóvel', 'texto', { travado: true, resumo: false }),
-        F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }), F('rg', 'RG', 'texto', { mask: 'rg' }), F('profissao', 'Profissão', 'texto', { span: 2 }),
+        F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }), F('rg', 'RG', 'texto', { mask: 'rg' }),
+        F('rg_orgao', 'Órgão emissor', 'texto', { ph: 'Ex.: SSP/SP' }), F('profissao', 'Profissão', 'texto', { span: 2 }),
         F('estado_civil', 'Estado civil', 'chips', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'], span: 3 }),
         F('nacionalidade', 'Nacionalidade', 'chips', { opcoes: ['Brasileira', 'Estrangeira'], span: 3, inline: true, larguras: [1, 1], largura: '341px' }),
         F('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
-      ]),
+      ], { identidade: true }),
       sec('ENDEREÇO E CONTATO', 'Informe seu endereço atual.', [
         F('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: { numero: 'numero_complemento' } }),
         F('logradouro', 'Rua / Logradouro', 'texto', { span: 2 }),
-        F('bairro', 'Bairro'), F('cidade', 'Cidade'), F('estado', 'UF', 'select', { opcoes: UFS }),
+        F('bairro', 'Bairro'), F('cidade', 'Cidade', 'select', { opcoesDe: d => LS.lugares.cidades(d.estado) }), F('estado', 'UF', 'select', { opcoes: UFS }),
         F('numero_complemento', 'Número e complemento'), F('telefone', 'Telefone (DDD)', 'texto', { mask: 'tel', req: false })
       ]),
       sec('INFORMAÇÕES COMPLEMENTARES', 'Informe sua situação atual.', [
@@ -144,7 +125,7 @@ window.LocatariosDados = (() => {
         span: 3 }),
         F('horario_contato', 'Melhor horário para contato', 'multi', { opcoes: ['Manhã', 'Tarde', 'Noite'], span: 3 }),
         F('horario_visitas', 'Melhor horário para visitas', 'multi', { opcoes: ['Dias úteis', 'Sábado', 'Domingo'], span: 3 }),
-        F('aceite_ofertas', 'Aceito receber imóveis no app e por e-mail.', 'aceite', { span: 3 }),
+        F('aceite_ofertas', 'Aceito receber imóveis no app e por e-mail (opcional).', 'aceite', { req: false, span: 3 }),
         F('app_notificacoes', 'Ativar notificações do aplicativo (opcional).', 'aceite', { req: false, span: 3 })]),
       sec('INFORMAÇÕES COMPLEMENTARES', 'Informe suas preferências de recebimento.', [F('ofertas_zap', 'Quer receber imóveis novos pelo WhatsApp?', 'bool',
         { span: 2 }),
@@ -191,12 +172,15 @@ window.LocatariosDados = (() => {
     { titulo: 'Regras em resumo', itens: ['Três etapas básicas, verificação, três etapas de perfil e aprovação por 90 dias.'] }];
   // Preserva os valores antigos sem apagar respostas; novas informações são confirmadas pelo usuário.
   const normalizar = d => {
+    // Até 21/12/2026 eram três campos (bairro_1 a bairro_3, com "Outro" à parte); hoje é uma lista só.
+    if (!Array.isArray(d.bairros_busca)) {
+      const antigos = [1, 2, 3].map(n => (d['bairro_' + n] === 'Outro' ? d['bairro_' + n + '_outro'] : d['bairro_' + n])).filter(Boolean);
+      if (antigos.length)
+        d.bairros_busca = [...new Set(antigos)];
+    }
     for (const n of [1, 2, 3]) {
-      const k = 'bairro_' + n;
-      if (d[k] && !bairrosDaCidade(d.cidade_busca).includes(d[k])) {
-        d[k + '_outro'] = d[k];
-        d[k] = 'Outro';
-      }
+      delete d['bairro_' + n];
+      delete d['bairro_' + n + '_outro'];
     }
     if (d.endereco && !d.endereco_migrado && !d.logradouro) {
       const [rua, bairro, cidade] = d.endereco.split(',').map(x => x.trim());
@@ -217,5 +201,13 @@ window.LocatariosDados = (() => {
     }
     return d;
   };
-  return { etapas, cidades, bairrosDaCidade, tipos, garantias, aceites, ST, STATUS_ADM, MOTIVOS_RECUSA, MOTIVOS_OBJETIVOS, ESTACOES_ADM, cor, TUTORIAL, normalizar };
+  // Termos do resumo, acima de ENVIAR CADASTRO (Roberto, 22/12/2026): os que já foram marcados nas etapas vêm marcados.
+  const aceitesResumo = LS.aceitesResumo.campos({
+    modulo: 'locatarios',
+    lgpd: { chave: 'aceite_lgpd' },
+    spc: { daEtapa: true, chave: 'autoriza_consulta_spc' },
+    extras: [aceites[1]],
+    oportunidades: { id: 'aceite_ofertas' }
+  });
+  return { etapas, aceitesResumo, cidades, bairrosDaCidade, tipos, garantias, aceites, ST, STATUS_ADM, MOTIVOS_RECUSA, MOTIVOS_OBJETIVOS, ESTACOES_ADM, cor, TUTORIAL, normalizar };
 })();

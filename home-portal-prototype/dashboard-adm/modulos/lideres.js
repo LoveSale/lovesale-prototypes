@@ -75,6 +75,7 @@
   const cidadeUF = r => [r.d.cidade_atuacao, r.d.uf_atuacao].filter(Boolean).join('/');
   const FILTROS_LID = [
     { v: 'todos', txt: 'Todos' },
+    { v: 'preenchendo', txt: 'Preenchendo' },
     { v: 'pendentes', txt: 'Pendentes' },
     { v: 'cadastrados', txt: 'Cadastrados' },
     { v: 'recusados', txt: 'Recusados' }
@@ -83,14 +84,14 @@
   function filtroLid(rota) {
     const chave = rota || 'lideres';
     const salvo = ESTACAO_LID[E().aba[chave]] || E().aba[chave];
-    const inicial = ['cadastrados', 'recusados'].includes(rota) ? rota
+    const inicial = ['preenchendo', 'cadastrados', 'recusados'].includes(rota) ? rota
       : (rota === 'pendentes' || rota === 'lideres' || ESTACAO_LID[rota]) ? 'pendentes' : 'todos';
     return FILTROS_LID.find(f => f.v === (salvo || inicial)) || FILTROS_LID[0];
   }
   const FILTROS = [
     ['cidade', 'Todas as cidades', cidadeUF],
     ['espec', 'Todas as especialidades', r => [...API.prefVendas(r.d), ...API.prefLocacao(r.d).map(x => x + ' (locação)')]],
-    ['equipe', 'Todas as equipes', r => r.d.capacidade_equipe],
+    ['equipe', 'Todas as equipes', r => (API.capacidade(r) ? 'Até ' + API.capacidade(r) + ' corretores' : '')],
     ['nivel', 'Todos os níveis', r => r.nivel || 'Sem nível']
   ];
   const FILTROS_CONVITE = [
@@ -182,8 +183,9 @@
 
   function grade(rota) {
     const e = E(), sel = filtroLid(rota), todos = API.lista();
+    const andamento = ADM.preenchendo('lideres', { busca: e.busca, colunas: 7 });
     const contadas = FILTROS_LID.map(f => ({ ...f, on: f.v === sel.v,
-      n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length }));
+      n: f.v === 'todos' ? todos.length + andamento.n : f.v === 'preenchendo' ? andamento.n : todos.filter(r => API.grupoCadastro(r) === f.v).length }));
     // Agrupado por status, na ordem do fluxo, e FIFO dentro do status (16/12/2026).
     const itens = ADM.ordenarCadastros(todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
       passaFiltros(r, FILTROS) && buscaOk(r, e.busca)), { grupo: r => API.grupoCadastro(r), status: Object.values(D.ST) });
@@ -195,6 +197,8 @@
         '</span><button class="btn contorno" data-act="lid-pagina" data-v="' + (pagina + 1) +
         '"' + (pagina >= total ? ' disabled' : '') + '>Próxima</button></div>'
       : '';
+    const linhas = itens.slice((pagina - 1) * 20, pagina * 20).map(linhaLider);
+    if (sel.v === 'preenchendo' || (sel.v === 'todos' && pagina >= total)) linhas.push(...andamento.linhas);
     return '<div class="lid-cadastros lid-grid">' + ADM.grade({
       titulo: 'Líderes de Vendas',
       desc: 'Todos os líderes no mesmo grid. Filtre por grupo, cidade, especialidade, equipe ou nível.',
@@ -207,7 +211,7 @@
       acaoExtra: '<button type="button" class="btn azul lid-promover" data-act="lid-promover-corretor">⭐ Promover corretor</button>',
       gpadT: 'LÍDERES · ' + (sel.v === 'todos' ? 'TODOS' : sel.txt.toUpperCase()) + ' (ADM)',
       colunas: ['Líder', 'CRECI', 'Especialidades', 'Equipe', 'Nível', 'Status', 'Ações'],
-      linhas: itens.slice((pagina - 1) * 20, pagina * 20).map(linhaLider),
+      linhas,
       vazio: 'Nenhum líder com esses filtros.',
       rodape: pag
     }) + '</div>';
@@ -302,7 +306,7 @@
     const docDoCampo = f => enviados.find(doc => doc.chave === f.id);
     const valorCampo = f => {
       if (docDoCampo(f)) return valorDoc(docDoCampo(f));
-      const campo = r.corretor_origem_id && (f.id === 'rg' || f.tipo === 'upload') ? { ...f, req: false } : f;
+      const campo = r.corretor_origem_id && (['rg', 'rg_orgao'].includes(f.id) || f.tipo === 'upload') ? { ...f, req: false } : f;
       return ADM.valorFicha(campo, d);
     };
     const ix = slug => D.etapas.findIndex(e => e.slug === slug);
@@ -374,7 +378,7 @@
     const etapas = D.etapas.map((e, i) => ({
       titulo: e.titulo,
       tag: doCorretor(i) ? ADM.tag('Do corretor ' + r.corretor_origem_id + ' ✓') : okEtapa(i) ? ADM.tag('Completa ✓') : ADM.tag('Pendente', 'erro'),
-      restrito: i === 3
+      restrito: i === ix('bancarios')
         ? r.corretor_origem_id
           ? 'Dados bancários protegidos no cadastro de origem (Corretores).'
           : 'Dados bancários restritos à ADM financeira (RN-13). Cada abertura fica registrada no histórico.'
@@ -391,6 +395,7 @@
         'Confira um documento por linha e use <b>Confirmar</b> ou <b>Recusar</b>. Já revisados: <b>' +
         revisados + ' de ' + pendentesDocs.length + '</b>.</div></div>';
     return ADM.ficha({
+      aceites: { campos: D.aceites, d },
       nome: d.nome_completo,
       linha:
         r.id +
@@ -425,7 +430,7 @@
       comCadastro = new Set(l.map(r => String(r.d.email).toLowerCase()));
     const parados = Object.entries(API.st.ler('rascunhos', {}))
       .filter(([email, R]) => !comCadastro.has(email) && R.ultimoAvanco && Date.now() - R.ultimoAvanco >= API.DIA && Date.now() - R.ultimoAvanco <= 3 * API.DIA)
-      .map(([email, R]) => 'Cadastro parado: ' + email + ' · etapa ' + ((R.etapa || 0) + 1) + ' de 9 (lembrete enviado ao líder)');
+      .map(([email, R]) => 'Cadastro parado: ' + email + ' · etapa ' + ((R.etapa || 0) + 1) + ' de ' + D.etapas.length + ' (lembrete enviado ao líder)');
     API.lembrarAdm('ADM interna', [
       ...l.filter(r => r.status === 'analise').map(r => r.id + ' · ' + r.d.nome_completo + ': ' +
         (!API.docsOk(r) ? 'conferir os documentos' : API.motivoAprovacao(r) ? 'consultar o CRECI' : 'aprovar o cadastro')),
@@ -554,7 +559,7 @@
   };
   bind('status', fichaStatus);
   bind('especialidades', r => LS.modal({
-    titulo: 'Especialidades preferidas · ' + r.id,
+    titulo: 'Conhece muito · ' + r.id,
     corpo: especialidades(r).map(([tipo, itens]) => '<p><b>' + tipo + '</b></p><ul class="hist">' +
       (itens.length ? itens.map(x => '<li>' + esc(x) + '</li>').join('') : '<li>Nenhuma informada.</li>') + '</ul>').join('')
   }));
@@ -722,8 +727,8 @@
   // Consulta do CRECI (peça ADM.consultar): situação + registro de quem consultou e quando, sem comprovante.
   bind('creci', r => ADM.consultarCreci({
     nome: r.d.nome_completo, opcoes: API.RESULTADOS_CRECI,
-    registro: r.d.creci_fisico + '-F/' + r.d.creci_fisico_uf +
-      (r.d.creci_juridico ? ' · ' + r.d.creci_juridico + '-J/' + r.d.creci_juridico_uf + ' (' + r.d.imobiliaria_nome + ')' : ''),
+    registro: r.d.creci_fisico + '-F' + (r.d.creci_fisico_uf ? '/' + r.d.creci_fisico_uf : '') +
+      (r.d.creci_juridico ? ' · ' + r.d.creci_juridico + '-J' + (r.d.creci_juridico_uf ? '/' + r.d.creci_juridico_uf : '') + (r.d.imobiliaria_nome ? ' (' + r.d.imobiliaria_nome + ')' : '') : ''),
     aoRegistrar: resultado => executar(A.consultarCreci(r.id, resultado),
       resultado === 'ATIVO' ? 'Consulta registrada. A ação Aprovar está liberada.' : 'Consulta do CRECI registrada.')
   }));

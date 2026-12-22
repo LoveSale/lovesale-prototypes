@@ -3,7 +3,14 @@
      { id, l (rótulo), tipo, req (padrão: true), span (1 a 3), se: d => mostrar?, ph, mask, opcoes, max, exclusivo, travado, dica }
    Tipos: texto · email · senha · area · select · chips (1 opção) · multi (várias) · bool (Sim/Não) · aceite (1 caixa) · checks (lista de caixas) · upload · info
    Máscaras (mask): cpf · cnpj · doc (CPF ou CNPJ conforme d.tipo_pessoa) · cep · tel · data · moeda · num
-   select com busca: 'texto de ajuda' deixa digitar para achar a opção · lDe: d => rótulo que muda com outra resposta
+   select com muitas opções (mais de 7: cidades, estados, bancos…) já deixa digitar para achar · busca: 'texto de ajuda' troca o texto ou
+   liga a busca em lista curta · busca: false desliga · semRotulo: a pergunta é o próprio título da seção · abaixo: o campo aberto por
+   Sim/Não fica na linha de baixo · seção com identidade: true mostra o nome e o CPF do cadastro básico (só leitura) · lDe: d => rótulo que muda com outra resposta
+   lista: true: VÁRIAS cidades ou bairros numa lista de marcar, com busca (padrão de todos os cadastros desde 22/12/2026). Vale em:
+     multi (guarda ['A', 'B']) ou texto (guarda "A, B", para quem já lê o texto com vírgula).
+     item: 'bairro' ou 'cidade' (palavra usada nos textos) · max · min · livre: true (adiciona o que não está na lista) ·
+     exclusivo: 'Todas as cidades' (1ª opção, vale sozinha) · todas + opcoesTodas (marca várias de uma vez) · todasEm: 'campo' (guarda true em outro campo)
+   Cidades e bairros prontos: LS.lugares (ls-lugares.js). UM bairro ou UMA cidade: select (livre: true deixa usar o que foi digitado).
    O exemplo de preenchimento (placeholder) sai da máscara: 000.000.000-00, (00) 00000-0000…
    Erro: contorno vermelho de 1 px no campo e mensagem curta abaixo (regra de regrasimportantes.md). */
 (() => {
@@ -26,6 +33,8 @@
   };
   // campo travado: true, ou uma função d => bool (ex.: favorecido igual ao cadastro básico até a pessoa pedir para editar)
   C.travado = (f, d) => (typeof f.travado === 'function' ? !!f.travado(d || {}) : !!f.travado);
+  // Aceite pré-marcado (preMarcado: d => bool): vale marcado até a pessoa mexer; depois vale a escolha dela.
+  C.aceito = (f, d) => (d[f.id] === undefined && f.preMarcado ? !!f.preMarcado(d) : !!d[f.id]);
   // Tipos próprios de um módulo (ex.: tabela de preços dos Fotógrafos). O módulo registra:
   //   LS.campos.tipos.<tipo> = { html(f, d, erros), valor(f, v, d) → texto do resumo, validar(f, d) → mensagem de erro ou '' }
   C.tipos = {};
@@ -35,6 +44,7 @@
 
   // lHtml: rótulo já escapado com link (ex.: "· VER TERMO" de LS.termos.rotulo); sem ele, o rótulo é o texto de f.l.
   const rot = (f, extra = '', travado = false) =>
+    f.semRotulo ? '' :
     '<div class="rot">' + (f.lHtml || esc(f.l)) + (C.obrig(f) && !travado ? '&nbsp;<span class="ast">*</span>' : '') + extra + '</div>';
   const erroHTML = msg => (msg ? '<div class="erro">' + esc(msg) + '</div>' : '');
   const dicaHTML = f => (f.dica ? '<small class="up-dica">' + esc(f.dica) + '</small>' : '');
@@ -46,15 +56,38 @@
   // Rótulo que muda com outra resposta (lDe: d => texto). Ex.: "CPF do titular" ou "CNPJ do titular".
   C.rotulo = (f, d) => (f.lDe ? f.lDe(d || {}) : f.l);
   // Lista com busca (Roberto, 21/12/2026): select com busca: true deixa digitar para achar a opção, sem diferenciar acento.
+  // Lista longa (Roberto, 22/12/2026): com mais de 7 opções (cidades, estados, bancos…) a busca liga sozinha em todos os cadastros.
+  const MUITAS_OPCOES = 7;
+  const textoBusca = (f, d) =>
+    f.busca === false ? '' : f.busca || (f.lista || f.livre || C.ops(f, d).length > MUITAS_OPCOES ? 'Digite para procurar' : '');
   const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const achadas = (f, d) => {
-    const partes = f.busca ? semAcento(procurado).split(/\s+/).filter(Boolean) : [];
+    const partes = textoBusca(f, d) ? semAcento(procurado).split(/\s+/).filter(Boolean) : [];
     return C.ops(f, d).filter(o => partes.every(p => semAcento(f.rotulo ? f.rotulo(o) : o).includes(p)));
   };
+  // Lista muito grande (todas as cidades do Brasil): mostra as primeiras e pede para digitar.
+  const MOSTRAR = 860; // o maior estado (MG) tem 853 cidades e aparece inteiro
+  const maisHTML = n =>
+    n > MOSTRAR ? '<li class="dd-nada" role="presentation">Digite o nome para achar as outras ' + (n - MOSTRAR).toLocaleString('pt-BR') + '.</li>' : '';
+  const NADA = '<li class="dd-nada" role="presentation">Nenhum resultado. Confira o nome ou procure de outro jeito.</li>';
+  // livre: true → o que foi digitado e não está na lista vira uma opção ("+ Adicionar …").
+  const digitado = (f, d) => {
+    const novo = procurado.replace(/[,;]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!f.livre || novo.length < 2) return '';
+    const conhecidos = [...C.ops(f, d), ...(f.lista ? C.itens(f, d) : [])];
+    return conhecidos.some(o => semAcento(o) === semAcento(novo)) ? '' : novo;
+  };
+  const livreHTML = (f, d, act) => {
+    const novo = digitado(f, d);
+    return novo ? '<li><button type="button" role="option" aria-selected="false" class="dd-novo" data-act="' + act + '" data-f="' + f.id + '" data-v="' + esc(novo) + '">+ Adicionar “' + esc(novo) + '”</button></li>' : '';
+  };
   const opcoesLista = (f, d) => {
-    const ops = achadas(f, d);
-    if (!ops.length) return '<li class="dd-nada" role="presentation">Nenhum resultado. Confira o nome ou procure de outro jeito.</li>';
+    if (f.lista) return opcoesVarias(f, d);
+    const ops = achadas(f, d),
+      novo = livreHTML(f, d, 'dd-op');
+    if (!ops.length) return novo || NADA;
     return ops
+      .slice(0, MOSTRAR)
       .map(
         o =>
           '<li><button type="button" role="option" aria-selected="' +
@@ -69,7 +102,92 @@
           esc(f.rotulo ? f.rotulo(o) : o) +
           '</button></li>'
       )
+      .join('') + maisHTML(ops.length) + novo;
+  };
+
+  // ---------- lista de escolher vários (lista: true) ----------
+  const nomeItem = f => f.item || 'opção';
+  const plural = f => (nomeItem(f) === 'opção' ? 'opções' : nomeItem(f) + 's');
+  const feminino = f => ['opção', 'cidade', 'comarca'].includes(nomeItem(f));
+  // Itens escolhidos, venha o valor guardado como lista ou como texto com vírgula.
+  C.itens = (f, d) => {
+    const v = d[f.id];
+    const itens = Array.isArray(v) ? v : String(v || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+    // Registro antigo com "todas" gravadas uma a uma (todasAntes: d => lista da época): hoje vale só a opção "Todas…".
+    if (!f.exclusivo || !f.max || itens.length <= f.max) return itens;
+    const antes = f.todasAntes ? f.todasAntes(d) : C.ops(f, d).filter(o => o !== f.exclusivo);
+    return itens.length === antes.length && antes.every(o => itens.includes(o)) ? [f.exclusivo] : itens;
+  };
+  const guardar = (f, d, itens) => {
+    d[f.id] = f.tipo === 'texto' ? itens.join(', ') : itens;
+  };
+  const todasLigada = (f, d) => (f.todasEm ? !!d[f.todasEm] : todasSelecionadas(f, d, C.itens(f, d)));
+  const linhaVarias = (f, o, txt, on, act, cls = '') =>
+    '<li><button type="button" role="option" aria-selected="' + on + '" class="dd-varias' + (on ? ' on' : '') + cls + '" data-act="' + act + '" data-f="' + f.id +
+    '" data-v="' + esc(o) + '"><span class="dd-caixa" aria-hidden="true">' + (on ? '✓' : '') + '</span><span>' + esc(txt) + '</span></button></li>';
+  function opcoesVarias(f, d) {
+    const todas = todasLigada(f, d),
+      itens = todas ? [] : C.itens(f, d),
+      cheio = !!f.max && itens.length >= f.max && !itens.includes(f.exclusivo);
+    const ops = achadas(f, d);
+    // Sem busca, a opção "Todas…" e as já escolhidas que não são da lista também aparecem.
+    const topo = f.todas && !procurado.trim() ? linhaVarias(f, '', f.todas, todas, 'dd-todas', ' dd-todas') : '';
+    const fora = procurado.trim() ? [] : itens.filter(o => !ops.includes(o));
+    const linhas = [...fora, ...ops].slice(0, MOSTRAR);
+    const novo = livreHTML(f, d, 'dd-varias');
+    if (!linhas.length && !topo) return novo || NADA;
+    return (
+      topo +
+      linhas
+        .map(o => {
+          const on = itens.includes(o);
+          return linhaVarias(f, o, f.rotulo ? f.rotulo(o) : o, on, 'dd-varias', (o === f.exclusivo ? ' dd-todas' : '') + (cheio && !on && o !== f.exclusivo ? ' cheio' : ''));
+        })
+        .join('') +
+      maisHTML(fora.length + ops.length) +
+      novo
+    );
+  }
+  const contagem = (f, n) => (f.max ? n + ' de ' + f.max : n === 1 ? '1 ' + (feminino(f) ? 'escolhida' : 'escolhido') : n + ' ' + (feminino(f) ? 'escolhidas' : 'escolhidos'));
+  C.listaHTML = (f, d, erros = {}) => {
+    const on = aberto === f.id,
+      err = erros[f.id],
+      todas = todasLigada(f, d),
+      itens = todas ? [] : C.itens(f, d),
+      so = f.exclusivo && itens.includes(f.exclusivo);
+    const conta = todas ? f.todas : so ? f.exclusivo : contagem(f, itens.length);
+    const chamada = todas || so ? 'Trocar a escolha' : itens.length ? 'Escolher mais ou trocar' : 'Escolha ' + (f.max === 1 ? '' : 'um' + (feminino(f) ? 'a' : '') + ' ou mais ' + plural(f));
+    const fichas = (todas ? [f.todas] : itens)
+      .map(
+        o =>
+          '<button type="button" class="chip on" data-act="' + (todas ? 'dd-todas' : 'dd-tirar') + '" data-f="' + f.id + '" data-v="' + esc(o) + '" aria-label="' +
+          esc('Remover ' + o) + '">' + esc(f.rotulo && !todas ? f.rotulo(o) : o) + ' ✕</button>'
+      )
       .join('');
+    const campo = on
+      ? '<div class="dd busca aberto"><input class="inp dd-in" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-label="' +
+        esc('Procurar: ' + f.l) + '" autocomplete="off" data-dd-busca="' + f.id + '" value="' + esc(procurado) + '" placeholder="' + esc(textoBusca(f, d) || 'Digite para procurar') +
+        '"><button type="button" class="dd-seta-bt" data-act="dd" data-f="' + f.id + '" aria-label="Fechar a lista"><span class="dd-seta" aria-hidden="true">▾</span></button>' +
+        '<div class="dd-painel"><div class="dd-ajuda">Toque em cada ' + esc(nomeItem(f)) + ' que quiser' + (f.max === 1 ? '' : '. Pode escolher mais de ' + (feminino(f) ? 'uma' : 'um')) + '.</div>' +
+        '<ul class="dd-lista" role="listbox" aria-multiselectable="true" aria-label="' + esc(f.l) + '">' + opcoesVarias(f, d) + '</ul>' +
+        '<div class="dd-pe"><span aria-live="polite">' + esc(conta) + '</span><button type="button" class="btn azul mini" data-act="dd" data-f="' + f.id + '">Pronto</button></div></div></div>'
+      : '<div class="dd"><button type="button" class="inp dd-btn ' + (fichas ? 'ok' : 'vazio') + '" data-act="dd" data-f="' + f.id + '" aria-haspopup="listbox" aria-expanded="false"><span>' +
+        esc(chamada) + '</span><span class="dd-seta" aria-hidden="true">▾</span></button></div>';
+    return (
+      '<div class="campo campo-lista' + (err ? ' tem-erro' : '') + '" data-lista="' + f.id + '"' + estilo(f) + '>' +
+      rot(f, ' <span class="cont">' + esc(conta) + '</span>') + campo +
+      (fichas ? '<div class="chips dd-escolhidos">' + fichas + '</div>' : '') +
+      dicaHTML(f) + erroHTML(err) + '</div>'
+    );
+  };
+  // Mensagem de erro da quantidade (vazio quando está certo).
+  C.conferirLista = (f, d) => {
+    if (todasLigada(f, d)) return '';
+    const itens = C.itens(f, d);
+    if (!itens.length) return C.obrig(f) ? 'Escolha pelo menos ' + (feminino(f) ? 'uma ' : 'um ') + nomeItem(f) + '.' : '';
+    if (f.max && itens.length > f.max && !todasSelecionadas(f, d, itens)) return 'Escolha no máximo ' + f.max + '.';
+    if (f.min && itens.length < f.min && !itens.includes(f.exclusivo)) return 'Escolha ' + f.min + ' ' + plural(f) + '.';
+    return '';
   };
 
   C.html = (f, d, erros = {}) => {
@@ -79,6 +197,7 @@
     if (f.valorPadrao && d && LS.vazio(d[f.id])) d[f.id] = f.valorPadrao(d) || '';
     if (typeof f.span === 'function') f = { ...f, span: f.span(d) };
     if (C.tipos[f.tipo]) return C.tipos[f.tipo].html(f, d, erros);
+    if (f.lista && !C.travado(f, d)) return C.listaHTML(f, d, erros);
     const v = d[f.id],
       err = erros[f.id],
       cls = 'campo' + (err ? ' tem-erro' : '');
@@ -118,7 +237,8 @@
       case 'select': {
         const on = aberto === f.id;
         const lista = on ? '<ul class="dd-lista" role="listbox" aria-label="' + esc(f.l) + '">' + opcoesLista(f, d) + '</ul>' : '';
-        if (f.busca && on)
+        const busca = textoBusca(f, d);
+        if (busca && on)
           return (
             '<div class="' +
             cls +
@@ -133,7 +253,7 @@
             '" value="' +
             esc(procurado) +
             '" placeholder="' +
-            esc(v || f.busca) +
+            esc(v || busca) +
             '"><button type="button" class="dd-seta-bt" data-act="dd" data-f="' +
             f.id +
             '" aria-label="Fechar a lista"><span class="dd-seta" aria-hidden="true">▾</span></button>' +
@@ -183,7 +303,7 @@
           estilo(f) +
           '>' +
           rot(f, f.todas && todasOn ? ' <span class="cont">' + esc(f.todas) + '</span>' : cont) +
-          '<div class="chips">' +
+          '<div class="chips"' + (f.semRotulo ? ' role="group" aria-label="' + esc(f.l) + '"' : '') + '>' +
           todasBt +
           ops
             .map(
@@ -205,7 +325,9 @@
           '</div>'
         );
       }
-      case 'aceite':
+      case 'aceite': {
+        // travado: aceite só para leitura. No resumo do cadastro o aceite vem pré-marcado e pode ser desmarcado (preMarcado).
+        const travado = C.travado(f, d);
         return (
           '<div class="' +
           cls +
@@ -214,7 +336,9 @@
           '><div class="checks um"><label class="ck"><input type="checkbox" data-f="' +
           f.id +
           '"' +
-          (v ? ' checked' : '') +
+          (f.noResumo ? ' data-no-resumo' : '') +
+          (C.aceito(f, d) || travado ? ' checked' : '') +
+          (travado ? ' disabled' : '') +
           '> <span>' +
           (f.html || esc(f.l)) +
           (C.obrig(f) ? '&nbsp;<span class="ast">*</span>' : '') +
@@ -222,6 +346,7 @@
           erroHTML(err) +
           '</div>'
         );
+      }
       case 'checks': {
         const sel = v || [];
         // Opção exclusiva marcada (ex.: "Todas..."): as demais ficam cinzas e bloqueadas até desmarcar.
@@ -362,13 +487,16 @@
     let quebrar = false;
     for (const f of visiveis) {
       if (usados.has(f)) continue;
-      const abertos = abreAoLado(f) && todos.some(g => abre(g, f, d)) ? visiveis.filter(g => g !== f && abre(g, f, d)) : null;
-      if (!abertos) {
+      const todosAbertos = abreAoLado(f) && todos.some(g => abre(g, f, d)) ? visiveis.filter(g => g !== f && abre(g, f, d)) : null;
+      if (!todosAbertos) {
         saida.push(quebrar ? { ...f, novaLinha: true } : f);
         quebrar = false;
         continue;
       }
-      abertos.forEach(g => usados.add(g));
+      todosAbertos.forEach(g => usados.add(g));
+      // abaixo: true no campo aberto: ele ocupa inteiro a linha de baixo; os outros continuam ao lado da pergunta.
+      const abertos = todosAbertos.filter(g => !g.abaixo);
+      const embaixo = todosAbertos.filter(g => g.abaixo).map(g => ({ ...g, novaLinha: true, span: 3 }));
       const personalizada = Array.isArray(f.larguras) && f.larguras.length === abertos.length + 1 ? f.larguras : null;
       const larguras = personalizada
         ? personalizada.slice(1)
@@ -379,11 +507,23 @@
             : abertos.map(g => g.span || 1);
       saida.push(
         { ...f, novaLinha: true, span: personalizada ? personalizada[0] : abertos.length ? 1 : 3 },
-        ...abertos.map((g, i) => ({ ...g, novaLinha: false, span: larguras[i] }))
+        ...abertos.map((g, i) => ({ ...g, novaLinha: false, span: larguras[i] })),
+        ...embaixo
       );
       quebrar = true;
     }
     return saida;
+  };
+  // Dados pessoais (Roberto, 22/12/2026, todos os cadastros): a seção com `identidade` abre com o nome e o CPF do cadastro básico,
+  // só para leitura. São só exibição: não entram nos campos, na validação, no resumo nem na ficha da ADM.
+  const identidade = (s, d) => {
+    if (!s.identidade) return '';
+    const { nome = 'nome_completo', cpf = 'cpf' } = s.identidade === true ? {} : s.identidade;
+    const doc = d[cpf];
+    return (
+      C.html({ id: nome, l: 'Nome completo', tipo: 'texto', travado: true, span: 2 }, d) +
+      C.html({ id: cpf, l: LS.dig(doc).length > 11 ? 'CNPJ' : 'CPF', tipo: 'texto', travado: true }, d)
+    );
   };
   C.secao = (s, d, erros) => {
     const visiveis = s.campos.filter(f => C.visivel(f, d));
@@ -394,9 +534,11 @@
       (s.sugestao ? ' sug' : '') +
       '"><div class="sec-t">' +
       esc(s.titulo) +
+      (campos.some(f => f.semRotulo && C.obrig(f)) ? '&nbsp;<span class="ast">*</span>' : '') +
       '</div>' +
       (s.info ? '<div class="sec-sub">' + esc(s.info) + '</div>' : '') +
       '<div class="campos ' + (s.fluxo ? 'fluxo' : 'tres') + '">' +
+      identidade(s, d || {}) +
       campos.map((f, i) => (s.fluxo && f.novaLinha && i ? '<div class="campo-quebra"></div>' : '') + C.html(f, d, erros)).join('') +
       '</div></section>'
     );
@@ -418,8 +560,17 @@
         if (x) e[f.id] = x;
         continue;
       }
-      const v = d[f.id];
+      if (f.lista) {
+        const x = C.conferirLista(f, d);
+        if (x) {
+          e[f.id] = x;
+          continue;
+        }
+      }
+      const v = f.tipo === 'aceite' ? C.aceito(f, d) : d[f.id];
       if (LS.vazio(v)) {
+        // Termo desmarcado só no resumo: quem cobra é o resumo, não a etapa em que ele já tinha sido aceito.
+        if (f.tipo === 'aceite' && !f.noResumo && d.desmarcados_resumo?.includes(f.id)) continue;
         if (C.obrig(f))
           e[f.id] =
             f.tipo === 'upload'
@@ -438,7 +589,7 @@
       else if (m === 'cep' && !LS.valido.cep(v)) e[f.id] = 'CEP incompleto.';
       else if (m === 'tel' && !LS.valido.tel(v)) e[f.id] = 'Informe um DDD válido e o número completo.';
       else if (m === 'data' && !LS.valido.data(v)) e[f.id] = 'Data inválida.';
-      else if (f.tipo === 'multi' && f.max && v.length > f.max && !todasSelecionadas(f, d, v)) e[f.id] = 'Escolha no máximo ' + f.max + '.';
+      else if (f.tipo === 'multi' && !f.lista && f.max && v.length > f.max && !todasSelecionadas(f, d, v)) e[f.id] = 'Escolha no máximo ' + f.max + '.';
       else if (f.tipo === 'checks' && f.todos && v.length < f.opcoes.length) e[f.id] = 'Marque todas as opções para continuar.';
       if (!e[f.id] && f.valida) {
         const x = f.valida(v, d);
@@ -557,7 +708,12 @@
           if (f?.exclusivo && el.checked) s.delete(f.exclusivo);
           d[id] = [...s];
         }
-      } else d[id] = el.checked;
+      } else {
+        d[id] = el.checked;
+        const outros = (d.desmarcados_resumo || []).filter(x => x !== id);
+        if ('noResumo' in el.dataset && !el.checked) outros.push(id);
+        if (outros.length || d.desmarcados_resumo) d.desmarcados_resumo = outros;
+      }
       mudou(id, true);
     } else mudou(id, !!(def(id) && def(id).redesenhar));
   });
@@ -594,9 +750,48 @@
   LS.acao('dd', el => {
     aberto = aberto === el.dataset.f ? null : el.dataset.f;
     procurado = '';
-    mudou(el.dataset.f, true);
+    mudou(null, true); // só abre ou fecha: a resposta não mudou
     document.querySelector('[data-dd-busca]')?.focus();
   });
+  // Lista de vários: marca ou desmarca e continua aberta, na mesma posição, para escolher o próximo.
+  const trocar = (f, d, itens) => {
+    if (f.todasEm) d[f.todasEm] = false;
+    guardar(f, d, itens);
+    const caixa = () => document.querySelector('[data-lista="' + f.id + '"]');
+    const rolagem = procurado ? 0 : caixa()?.querySelector('.dd-lista')?.scrollTop || 0;
+    const ativo = document.activeElement?.dataset || {};
+    procurado = '';
+    mudou(f.id, true);
+    const lista = caixa()?.querySelector('.dd-lista');
+    if (!lista) return;
+    lista.scrollTop = rolagem;
+    if (ativo.ddBusca) caixa().querySelector('[data-dd-busca]').focus();
+    else if (ativo.v !== undefined) [...lista.querySelectorAll('button')].find(b => b.dataset.v === ativo.v)?.focus({ preventScroll: true });
+  };
+  const marcar = (f, d, v) => {
+    const itens = todasLigada(f, d) ? [] : C.itens(f, d);
+    if (itens.includes(v)) return trocar(f, d, itens.filter(x => x !== v));
+    if (v === f.exclusivo) return trocar(f, d, [v]);
+    const resto = itens.filter(x => x !== f.exclusivo);
+    if (f.max && resto.length >= f.max)
+      return LS.toast('Você já escolheu ' + f.max + ' ' + plural(f) + '. Tire ' + (feminino(f) ? 'uma' : 'um') + ' para trocar.');
+    trocar(f, d, [...resto, v]);
+  };
+  const naLista = fn => el => {
+    const d = obter(),
+      f = def(el.dataset.f);
+    if (d && f) fn(f, d, el.dataset.v);
+  };
+  LS.acao('dd-varias', naLista(marcar));
+  LS.acao('dd-tirar', naLista((f, d, v) => trocar(f, d, C.itens(f, d).filter(x => x !== v))));
+  LS.acao('dd-todas', naLista((f, d) => {
+    const ligada = todasLigada(f, d);
+    trocar(f, d, ligada || f.todasEm ? [] : opcoesTodas(f, d).slice());
+    if (f.todasEm && !ligada) {
+      d[f.todasEm] = true;
+      mudou(f.id, true);
+    }
+  }));
   // Digitar filtra só a lista, sem redesenhar a tela (o cursor não se perde).
   document.addEventListener('input', ev => {
     const id = ev.target.dataset?.ddBusca,
@@ -613,7 +808,7 @@
     const id = ev.target.dataset?.ddBusca;
     if (!id || !['Enter', 'ArrowDown', 'Escape'].includes(ev.key)) return;
     ev.preventDefault();
-    const primeira = ev.target.closest('.dd').querySelector('[data-act="dd-op"]');
+    const primeira = ev.target.closest('.dd').querySelector('.dd-lista button');
     if (ev.key === 'ArrowDown') primeira?.focus();
     else if (ev.key === 'Enter') {
       if (procurado.trim()) primeira?.click();
@@ -622,6 +817,21 @@
       mudou(null, true);
       document.querySelector('.dd-btn[data-f="' + id + '"]')?.focus();
     }
+  });
+  // Dentro da lista: setas andam pelas opções e Esc fecha.
+  document.addEventListener('keydown', ev => {
+    const bt = ev.target.closest?.('.dd-lista button');
+    if (!bt || !['ArrowDown', 'ArrowUp', 'Escape'].includes(ev.key)) return;
+    ev.preventDefault();
+    if (ev.key === 'Escape') {
+      aberto = null;
+      mudou(null, true);
+      document.querySelector('.dd-btn[data-f="' + bt.dataset.f + '"]')?.focus();
+      return;
+    }
+    const todos = [...bt.closest('.dd-lista').querySelectorAll('button')];
+    const proximo = todos[todos.indexOf(bt) + (ev.key === 'ArrowDown' ? 1 : -1)];
+    (proximo || bt.closest('.dd').querySelector('[data-dd-busca]'))?.focus();
   });
   LS.acao('dd-op', el => {
     const d = obter();
@@ -1005,6 +1215,10 @@
   C.valorPadrao = (f, d) => {
     if (f.tipo === 'bool') return 'Sim';
     if (f.tipo === 'aceite') return true;
+    if (f.lista) {
+      const itens = C.ops(f, d).filter(o => o !== f.exclusivo).slice(0, f.min || 2);
+      return f.tipo === 'texto' ? itens.join(', ') : itens;
+    }
     if (f.tipo === 'checks') return f.todos ? C.ops(f, d).slice() : C.ops(f, d).slice(0, 2);
     if (f.tipo === 'multi') return C.ops(f, d).slice(0, Math.min(2, C.ops(f, d).length));
     if (['chips', 'select'].includes(f.tipo)) return C.ops(f, d)[0];

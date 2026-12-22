@@ -322,5 +322,183 @@ window.TERMOS_CADASTROS = Object.freeze([
       "Comprador"
     ],
     "conteudo": "DECLARAÇÃO\n\nDeclaro que as informações do meu perfil financeiro são verdadeiras e que vou avisar o meu corretor se alguma delas mudar.\n\nTexto fictício para demonstração da prévia."
+  },
+  {
+    "codigo": "0034",
+    "origem": "cadastro:advogados:spc",
+    "titulo": "Advogados · Autorização de consulta ao SPC e à Serasa",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Advogado"
+    ],
+    "conteudo": "AUTORIZAÇÃO DE CONSULTA AO SPC E À SERASA\n\nAutorizo a Rede Love Sale a consultar o meu nome e o meu CPF nos órgãos de proteção ao crédito (SPC e Serasa) para verificar se existem restrições bancárias.\n\nA consulta é usada somente para analisar este cadastro e os negócios que eu fizer na rede. O resultado fica restrito às pessoas que cuidam da análise.\n\nPosso retirar esta autorização a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0035",
+    "origem": "cadastro:advogados:oportunidades",
+    "titulo": "Advogados · Autorização para receber oportunidades de imóveis",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Advogado"
+    ],
+    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0036",
+    "origem": "cadastro:correspondentes:oportunidades",
+    "titulo": "Correspondentes Bancários · Autorização para receber oportunidades de imóveis",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Correspondente"
+    ],
+    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0037",
+    "origem": "cadastro:fotografos:spc",
+    "titulo": "Fotógrafos · Autorização de consulta ao SPC e à Serasa",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Fotógrafo"
+    ],
+    "conteudo": "AUTORIZAÇÃO DE CONSULTA AO SPC E À SERASA\n\nAutorizo a Rede Love Sale a consultar o meu nome e o meu CPF nos órgãos de proteção ao crédito (SPC e Serasa) para verificar se existem restrições bancárias.\n\nA consulta é usada somente para analisar este cadastro e os negócios que eu fizer na rede. O resultado fica restrito às pessoas que cuidam da análise.\n\nPosso retirar esta autorização a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0038",
+    "origem": "cadastro:fotografos:oportunidades",
+    "titulo": "Fotógrafos · Autorização para receber oportunidades de imóveis",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Fotógrafo"
+    ],
+    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0039",
+    "origem": "cadastro:investidores:spc",
+    "titulo": "Investidores de Leilão · Autorização de consulta ao SPC e à Serasa",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Investidor"
+    ],
+    "conteudo": "AUTORIZAÇÃO DE CONSULTA AO SPC E À SERASA\n\nAutorizo a Rede Love Sale a consultar o meu nome e o meu CPF nos órgãos de proteção ao crédito (SPC e Serasa) para verificar se existem restrições bancárias.\n\nA consulta é usada somente para analisar este cadastro e os negócios que eu fizer na rede. O resultado fica restrito às pessoas que cuidam da análise.\n\nPosso retirar esta autorização a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0040",
+    "origem": "cadastro:investidores:oportunidades",
+    "titulo": "Investidores de Leilão · Autorização para receber oportunidades de imóveis",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Investidor"
+    ],
+    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0041",
+    "origem": "cadastro:locatarios:oportunidades",
+    "titulo": "Locatários · Autorização para receber oportunidades de imóveis",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Locatário"
+    ],
+    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0042",
+    "origem": "cadastro:lideres:spc",
+    "titulo": "Líderes de Vendas · Autorização de consulta ao SPC e à Serasa",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Líder de vendas"
+    ],
+    "conteudo": "AUTORIZAÇÃO DE CONSULTA AO SPC E À SERASA\n\nAutorizo a Rede Love Sale a consultar o meu nome e o meu CPF nos órgãos de proteção ao crédito (SPC e Serasa) para verificar se existem restrições bancárias.\n\nA consulta é usada somente para analisar este cadastro e os negócios que eu fizer na rede. O resultado fica restrito às pessoas que cuidam da análise.\n\nPosso retirar esta autorização a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0043",
+    "origem": "cadastro:lideres:oportunidades",
+    "titulo": "Líderes de Vendas · Autorização para receber oportunidades de imóveis",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Líder de vendas"
+    ],
+    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0044",
+    "origem": "cadastro:corretores:spc",
+    "titulo": "Corretores · Autorização de consulta ao SPC e à Serasa",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Corretor captador",
+      "Corretor de venda"
+    ],
+    "conteudo": "AUTORIZAÇÃO DE CONSULTA AO SPC E À SERASA\n\nAutorizo a Rede Love Sale a consultar o meu nome e o meu CPF nos órgãos de proteção ao crédito (SPC e Serasa) para verificar se existem restrições bancárias.\n\nA consulta é usada somente para analisar este cadastro e os negócios que eu fizer na rede. O resultado fica restrito às pessoas que cuidam da análise.\n\nPosso retirar esta autorização a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0045",
+    "origem": "cadastro:corretores:oportunidades",
+    "titulo": "Corretores · Autorização para receber oportunidades de imóveis",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Corretor captador",
+      "Corretor de venda"
+    ],
+    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0046",
+    "origem": "cadastro:administradoras:spc",
+    "titulo": "Administradoras de Imóveis · Autorização de consulta ao SPC e à Serasa",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Administradora"
+    ],
+    "conteudo": "AUTORIZAÇÃO DE CONSULTA AO SPC E À SERASA\n\nAutorizo a Rede Love Sale a consultar o meu nome e o meu CPF nos órgãos de proteção ao crédito (SPC e Serasa) para verificar se existem restrições bancárias.\n\nA consulta é usada somente para analisar este cadastro e os negócios que eu fizer na rede. O resultado fica restrito às pessoas que cuidam da análise.\n\nPosso retirar esta autorização a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0047",
+    "origem": "cadastro:administradoras:oportunidades",
+    "titulo": "Administradoras de Imóveis · Autorização para receber oportunidades de imóveis",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Administradora"
+    ],
+    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0048",
+    "origem": "cadastro:compradores:spc",
+    "titulo": "Compradores · Autorização de consulta ao SPC e à Serasa",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Comprador"
+    ],
+    "conteudo": "AUTORIZAÇÃO DE CONSULTA AO SPC E À SERASA\n\nAutorizo a Rede Love Sale a consultar o meu nome e o meu CPF nos órgãos de proteção ao crédito (SPC e Serasa) para verificar se existem restrições bancárias.\n\nA consulta é usada somente para analisar este cadastro e os negócios que eu fizer na rede. O resultado fica restrito às pessoas que cuidam da análise.\n\nPosso retirar esta autorização a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0049",
+    "origem": "cadastro:compradores:oportunidades",
+    "titulo": "Compradores · Autorização para receber oportunidades de imóveis",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Comprador"
+    ],
+    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
   }
 ]);

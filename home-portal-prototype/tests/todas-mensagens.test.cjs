@@ -1,4 +1,4 @@
-/* Todas as Mensagens (job v3, 17/12/2026) · fase 1: Advogados + MENSAGENS DE TODOS na ADM.
+/* Todas as Mensagens (job v3, 17/12/2026) · todas as roles (22/12/2026) + MENSAGENS DE TODOS na ADM.
    Regras do PDF: isolamento por usuário (2 advogados), não lidas em cima, termo sem aceite em cima, "Já li" separado do aceite,
    aceite que não se desfaz, correção como nova mensagem, 50 por vez, ADM só leitura com registro de acesso.
    Dados fictícios. Não substitui a conferência no navegador. */
@@ -43,8 +43,8 @@ test('API: cada advogado só vê as próprias mensagens (teste com 2 advogados, 
   const alheia = a.find(m => m.cod === 'MSG-000230');
   assert.ok(T.marcarLida('advogados', 'ADV-0104', alheia.id).erro);
   assert.ok(T.aceitarTermo('advogados', 'ADV-0104', alheia.id, 'Outro').erro);
-  // Role ainda não liberada não lista nada e não é aceita.
-  assert.equal(T.liberado('corretores'), false);
+  // Role que não existe não lista nada e não é aceita.
+  assert.equal(T.liberado('lojistas'), false);
   assert.equal(T.listar('lojistas', 'X').total, 0);
 });
 
@@ -231,13 +231,17 @@ test('ADM: MENSAGENS DE TODOS pede a senha master e lista os usuários', async (
   const contratos = () => w.document.querySelector('#mt-setores input[value="Contratos"]');
   contratos().click();
   assert.ok(w.document.querySelector('#mt-setores').open);
-  const previstos = T.resumoUsuarios(w.ApiAdvogados.lista().map(r => ({ papel: 'advogados', reg: r.id })))
-    .filter(u => u.setores.includes('Contratos')).map(u => 'advogados|' + u.reg).sort();
+  const previstos = T.resumoUsuarios(T.usuarios()).filter(u => u.setores.includes('Contratos')).map(u => u.papel + '|' + u.reg).sort();
   const exibidos = [...w.document.querySelectorAll('[data-act="mt-ver"]')].map(b => b.dataset.id).sort();
   assert.deepEqual(exibidos, [...previstos]);
-  // Corretores ainda não liberados (fase 1).
-  w.document.querySelector('.chip[data-act="mt-aba"][data-v="corretores"]').click();
-  assert.match(w.document.querySelector('.tm-grade').textContent, /depois do OK do gestor/);
+  // Uma aba por role: cada uma mostra só os usuários dela.
+  contratos().click();
+  for (const papel of Object.keys(T.PAPEIS)) {
+    w.document.querySelector('.chip[data-act="mt-aba"][data-v="' + papel + '"]').click();
+    const ids = [...w.document.querySelectorAll('[data-act="mt-ver"]')].map(b => b.dataset.id);
+    assert.equal(ids.length, T.usuarios().filter(u => u.papel === papel).length, papel);
+    assert.ok(ids.length > 1 && ids.every(id => id.startsWith(papel + '|')), papel);
+  }
 });
 
 test('Filtra por vários setores sem pop-up nas mensagens do advogado', async () => {
@@ -316,7 +320,7 @@ test('ADM: marcar todos no dropdown de setores da lista de usuários', async () 
   w.LS.ir('mensagens-de-todos');
   await espera(20);
   const todos = () => w.document.querySelectorAll('[data-act="mt-ver"]').length;
-  const total = w.ApiTodasMensagens.resumoUsuarios(w.ApiAdvogados.lista().map(r => ({ papel: 'advogados', reg: r.id }))).length;
+  const total = w.ApiTodasMensagens.usuarios().length;
   w.document.querySelector('#mt-setores input[value="Contratos"]').click();
   await espera(20);
   assert.ok(todos() < total, 'um setor filtra a lista');
@@ -360,7 +364,7 @@ test('ADM: Ver mensagens é só leitura e registra o acesso; reenviar e lembrete
   assert.ok(T.relatorio([{ papel: 'advogados', reg: 'ADV-0105' }]).length > 0);
 });
 
-test('Design Kit: sem hex, sem <dialog>, sem base64 e sem CJK nos arquivos novos; plugado só em Advogados', () => {
+test('Design Kit: sem hex, sem <dialog>, sem base64 e sem CJK nos arquivos novos; plugado em todas as roles', () => {
   const arquivos = ['lib/api/todas-mensagens.js', 'lib/kit/ls-todas-mensagens.js', 'dashboard-adm/mensagens-todos.js', 'styles/kit/componentes/todas-mensagens.css'];
   for (const rel of arquivos) {
     const texto = ler(rel);
@@ -370,9 +374,10 @@ test('Design Kit: sem hex, sem <dialog>, sem base64 e sem CJK nos arquivos novos
     assert.ok(!/[぀-ヿ㐀-鿿가-힯]/.test(texto), rel + ' sem CJK');
   }
   assert.match(ler('styles/kit/kit.css'), /componentes\/todas-mensagens\.css/);
-  assert.match(ler('app/dashboard/advogados/index.html'), /ls-todas-mensagens\.js/);
-  for (const m of ['corretores', 'correspondentes', 'locatarios', 'lideres', 'fotografos', 'investidores', 'administradoras'])
-    assert.doesNotMatch(ler('app/dashboard/' + m + '/index.html'), /todas-mensagens/, m + ' só depois do OK do gestor');
+  for (const m of ['advogados', 'corretores', 'correspondentes', 'locatarios', 'lideres', 'fotografos', 'investidores', 'administradoras', 'compradores']) {
+    for (const s of ['lib/api/todas-mensagens.js', 'lib/kit/ls-todas-mensagens.js', 'lib/api/suporte-area.js', 'lib/kit/ls-suporte-area.js'])
+      assert.equal(ler('app/dashboard/' + m + '/index.html').split(s).length, 2, m + ' carrega ' + s + ' uma vez');
+  }
   assert.equal(ler('app/adm/mensagens/index.html').includes('todas-mensagens'), false, 'Mensagens ADM Interno intocado');
 });
 
@@ -453,14 +458,14 @@ test('Migração v1 → v2 não destrutiva: aceite, leitura, acessos e mensagens
   const lidas = T2.listar('advogados', 'ADV-0105').todas.filter(m => m.lida).length;
   assert.ok(lidas >= 50, 'leituras preservadas');
   const salvo = JSON.parse(w2.localStorage.getItem('ls-todas-mensagens-v1:base'));
-  assert.equal(salvo.versao, 3);
+  assert.equal(salvo.versao, 4);
   assert.ok(salvo.seq >= v1.seq, 'sequência de códigos não volta');
 });
 
 test('v4: cores dos setores, botão visível em Advogados e na ADM, Voltar na senha master e selo Somente leitura', async () => {
   const wAdv = pagina('app/dashboard/advogados/index.html');
   const T = wAdv.ApiTodasMensagens;
-  assert.equal(T.oculto, false, 'liberado na fase 1 (Advogados)');
+  assert.equal(T.oculto, false, 'liberado');
   assert.equal(T.setor('Jurídico').cor, 'azul');
   assert.equal(T.setor('Contratos').cor, 'verde');
   assert.equal(T.setor('ADM Rede').cor, 'amarelo');
@@ -568,7 +573,7 @@ test('v4 integração: migração v2→v3, termo V2 sincroniza texto/aceite e le
   assert.doesNotMatch(msgLem.texto, /NÃO USAR PAUSADA/);
   assert.equal(msgLem.rodape.direita, 'P1 · COD 0006');
   assert.equal(msgLem.acao.rotulo, 'ABRIR TODAS AS MENSAGENS');
-  assert.equal(JSON.parse(w.localStorage.getItem('ls-todas-mensagens-v1:base')).versao, 3);
+  assert.equal(JSON.parse(w.localStorage.getItem('ls-todas-mensagens-v1:base')).versao, 4);
 });
 
 test('v4 bordas: bloqueia aceite se versão mudar durante confirmação e ignora template alheio com canônico pausado', async () => {
@@ -722,4 +727,149 @@ test('Correção item 50 (Testador): V1 → V2 → V3 antes de ler a V2 avisa, b
   btn(/^Confirmar$/).click();
   await espera(20);
   assert.equal(T.listar('advogados', 'ADV-0105').todas.find(m => m.id === lgpd.id).aceite?.referencia, 'COD 0005 · V3');
+});
+
+// ---------- todas as roles (pedido do Roberto, 22/12/2026) ----------
+const ROLES = {
+  advogados: ['ADV-0105', 'ADV-0104'],
+  corretores: ['CRT-0001', 'CRT-0002'],
+  lideres: ['LID-0001', 'LID-0002'],
+  correspondentes: ['COR-0001', 'COR-0002'],
+  fotografos: ['FOT-0001', 'FOT-0010'],
+  investidores: ['INV-0006', 'INV-0003'],
+  locatarios: ['LOC-0005', 'LOC-0015'],
+  administradoras: ['ADMI-0009', 'ADMI-0010'],
+  compradores: ['CMP-0001', 'CMP-0002']
+};
+const apiDe = (w, papel) => w['Api' + papel[0].toUpperCase() + papel.slice(1)];
+// Entra com a conta e devolve o começo das rotas do módulo (Compradores leva o código na rota).
+function entrarNaRole(w, papel, reg) {
+  const api = apiDe(w, papel);
+  w.LS.store(api.NS || w.LS.modulos.obter(papel).ns).gravar('sessao', papel === 'compradores' ? { id: reg } : { email: api.obter(reg).d.email, reg });
+  return papel === 'compradores' ? 'c/' + reg + '/' : '';
+}
+
+for (const [papel, regs] of Object.entries(ROLES)) {
+  test('Todas as roles · ' + papel + ': cartão na área, grid isolado para 2 usuários, menu e Suporte', async () => {
+    const w = pagina('app/dashboard/' + papel + '/index.html');
+    const T = w.ApiTodasMensagens;
+    const doc = w.document;
+    const soDele = reg => T.listar(papel, reg).todas.filter(m => m.para.reg === reg && m.termo);
+    for (const [i, reg] of regs.entries()) {
+      const outro = regs[1 - i];
+      const de = entrarNaRole(w, papel, reg);
+      if (papel === 'locatarios') w.ApiLocatarios.st.gravar('bem-vindo-' + reg, true); // já viu a mensagem do coração
+      w.LS.ir(de + 'area');
+      await espera(80);
+      w.LS.fecharModal();
+      const cartao = doc.querySelector('.area-card[data-v="' + de + 'todas-mensagens"]');
+      assert.ok(cartao, reg + ': cartão TODAS AS MENSAGENS');
+      assert.equal(doc.querySelector('.area-card[data-v="mensagens"]'), null, 'sem o antigo Minhas mensagens');
+      assert.match(cartao.querySelector('.area-card-sino').textContent, new RegExp('\\b' + T.naoLidas(papel, reg) + '$'));
+      assert.ok(doc.querySelector('.um-menu [data-v="' + de + 'todas-mensagens"] .um-num'), 'menu da conta com o número');
+      cartao.click();
+      await espera(20);
+      const grade = doc.querySelector('.tm-layout[data-tm-usuario="' + papel + '|' + reg + '"]');
+      assert.ok(grade, reg + ': grid aberto');
+      const [meu] = soDele(reg);
+      const [alheio] = soDele(outro);
+      assert.ok(meu && alheio && meu.cod !== alheio.cod);
+      assert.ok(grade.textContent.includes(meu.cod));
+      assert.ok(!grade.textContent.includes(alheio.cod), 'não vê o documento de ' + outro);
+      assert.ok(T.aceitarTermo(papel, reg, alheio.id, 'Outra pessoa').erro);
+      // Endereço antigo e ida e volta do Suporte.
+      doc.querySelector('[data-act="tm-suporte"]').click();
+      await espera(20);
+      assert.equal(w.LS.rota(), de + 'suporte');
+      assert.ok(doc.querySelector('[data-act="sa-tipo"]'), 'Suporte dentro da área');
+      doc.querySelector('[data-act="sa-voltar"]').click();
+      await espera(20);
+      assert.equal(w.LS.rota(), de + 'todas-mensagens');
+      w.LS.ir(de + 'mensagens');
+      await espera(20);
+      assert.ok(doc.querySelector('.tm-layout'), '#/mensagens abre Todas as Mensagens');
+      doc.querySelector('.tm-voltar').click();
+      await espera(20);
+      assert.equal(w.LS.rota(), de + 'area');
+    }
+    // Termo LGPD da role: texto oficial do Controle de Termos, sem campo por preencher, e aceite gravado.
+    const reg = regs[0];
+    w.LS.ir(entrarNaRole(w, papel, reg) + 'todas-mensagens');
+    await espera(20);
+    const lgpd = T.listar(papel, reg).todas.find(m => m.cod === 'MSG-000231');
+    assert.match(T.termoOficial(lgpd.termo).codigo, /^\d{4}$/, 'termo catalogado');
+    doc.querySelector('[data-act="tm-abrir"][data-id="' + lgpd.id + '"]').click();
+    doc.querySelector('#modal [data-act="tm-ler-doc"]').click();
+    assert.doesNotMatch(doc.querySelector('#modal .tm-doc').textContent, /\[(nome_completo|NOME_INVESTIDOR|CPF_INVESTIDOR)\]/, 'dados da pessoa preenchidos');
+    [...doc.querySelectorAll('#modal .mpe .btn')].find(b => /Aceitar termo/.test(b.textContent)).click();
+    await espera(10);
+    [...doc.querySelectorAll('#modal .mpe .btn')].find(b => b.textContent === 'Confirmar').click();
+    await espera(20);
+    assert.ok(T.listar(papel, reg).todas.find(m => m.id === lgpd.id).aceite.por.endsWith('(' + reg + ')'));
+    assert.deepEqual([...(w.LS.acoesDuplicadas || [])], []);
+    w.close();
+  });
+}
+
+test('Todas as roles: mensagem do cadastro entra no grid uma vez só e soma no sino', async () => {
+  const w = pagina('app/dashboard/corretores/index.html');
+  const T = w.ApiTodasMensagens;
+  entrarNaRole(w, 'corretores', 'CRT-0002');
+  const antes = T.naoLidas('corretores', 'CRT-0002');
+  w.ApiCorretores.st.gravar('mensagens', [{ id: 'm-teste-1', ts: Date.now(), cod: 'CR-99', tag: 'AVISOS', titulo: 'Aviso de teste', texto: 'Texto.', para: 'Corretor', reg: 'CRT-0002', lida: false }]);
+  w.LS.ir('todas-mensagens');
+  await espera(20);
+  w.LS.render();
+  assert.equal(T.listar('corretores', 'CRT-0002').todas.filter(m => m.cod === 'CR-99').length, 1);
+  assert.equal(T.naoLidas('corretores', 'CRT-0002'), antes + 1);
+  assert.equal(T.listar('corretores', 'CRT-0001').todas.filter(m => m.cod === 'CR-99').length, 0);
+});
+
+test('Compradores: a equipe que abre o cadastro não vê as mensagens do comprador (LGPD)', async () => {
+  const w = pagina('app/dashboard/compradores/index.html');
+  w.LS.ir('c/CMP-0001/area');
+  await espera(20);
+  assert.equal(w.document.querySelector('.area-card[data-v$="todas-mensagens"]'), null);
+  for (const tela of ['todas-mensagens', 'mensagens', 'suporte']) {
+    w.LS.ir('c/CMP-0001/' + tela);
+    await espera(20);
+    assert.equal(w.document.querySelector('.tm-layout'), null, tela);
+  }
+});
+
+test('ADM: abre as mensagens de cada role só para leitura; quem só recebeu convite fica fora e quem está preenchendo entra', async () => {
+  const w = pagina('dashboard-adm/index.html', abrirPin);
+  const T = w.ApiTodasMensagens;
+  const lista = T.usuarios();
+  assert.ok(lista.some(u => u.reg === 'CRT-0028'), 'criou a conta e ainda preenche: já recebe mensagens');
+  for (const fora of ['LID-0008', 'ADMI-0001', 'ADMI-0002']) assert.ok(!lista.some(u => u.reg === fora), fora);
+  for (const [papel, [reg]] of Object.entries(ROLES)) {
+    w.LS.ir('mensagens-de-todos/' + papel + '/' + reg);
+    await espera(20);
+    assert.ok(w.document.querySelector('.tm-layout[data-tm-usuario="' + papel + '|' + reg + '"]'), papel);
+    assert.equal(T.acessos()[0].reg, reg, 'acesso registrado');
+    assert.ok([...w.document.querySelectorAll('[data-act="tm-lido"]')].every(c => c.disabled), papel + ' só leitura');
+    assert.equal(T.lembrarTermo(papel, reg, 'Gestor (ADM)').ok, true, papel + ' recebe lembrete');
+  }
+});
+
+test('Migração v3 → v4: quem já usava a prévia ganha os exemplos das outras roles sem perder nada', () => {
+  const w1 = pagina('app/dashboard/advogados/index.html');
+  w1.ApiTodasMensagens.listar('advogados', 'ADV-0105');
+  const v3 = JSON.parse(w1.localStorage.getItem('ls-todas-mensagens-v1:base'));
+  v3.versao = 3;
+  v3.seq = 240;
+  v3.mensagens = v3.mensagens.filter(m => m.para.papel === 'advogados');
+  v3.estado = { 'advogados|ADV-0105': v3.estado['advogados|ADV-0105'] };
+  v3.usuarios = { 'advogados|ADV-0105': { ultimoAcesso: '20/12/2026 08:00' } };
+  const w2 = pagina('app/dashboard/corretores/index.html', w => w.localStorage.setItem('ls-todas-mensagens-v1:base', JSON.stringify(v3)));
+  const T = w2.ApiTodasMensagens;
+  assert.equal(T.listar('advogados', 'ADV-0105').todas.length, v3.mensagens.filter(m => !m.para.reg || m.para.reg === 'ADV-0105').length);
+  const crt = T.listar('corretores', 'CRT-0001').todas;
+  assert.equal(crt.length, 7);
+  assert.equal(crt.filter(m => m.lida).length, 2);
+  const salvo = JSON.parse(w2.localStorage.getItem('ls-todas-mensagens-v1:base'));
+  assert.equal(salvo.seq, 240);
+  assert.equal(salvo.usuarios['advogados|ADV-0105'].ultimoAcesso, '20/12/2026 08:00');
+  assert.equal(new Set(salvo.mensagens.map(m => m.id)).size, salvo.mensagens.length, 'ids únicos');
 });

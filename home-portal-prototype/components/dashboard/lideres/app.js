@@ -23,12 +23,12 @@
   const sessao = () => st.ler('sessao', {}),
     meu = () => API.obter(sessao().reg),
     rascunhos = () => st.ler('rascunhos', {});
-  const novo = () => ({ d: { email: sessao().email || '' }, etapa: 0, erros: {}, volta: false, ultimoAvanco: Date.now() });
+  // v: 2 = ordem das etapas com Bancários por último (22/12/2026).
+  const novo = () => ({ v: 2, d: { email: sessao().email || '' }, etapa: 0, erros: {}, volta: false, ultimoAvanco: Date.now() });
   let R = rascunhos()[sessao().email] || novo(),
     RV = null, // rascunho da reavaliação de 6 meses
     erroConta = {},
-    erroLogin = '',
-    categoria = 'TODAS';
+    erroLogin = '';
   const salvar = () => {
     if (!sessao().email) return;
     const rs = rascunhos();
@@ -50,10 +50,9 @@
   })();
   const sinc = d => {
     d.email = sessao().email || d.email;
-    // Favorecido e documento abrem com o nome e o CPF do cadastro (valorPadrao do kit) e podem ser trocados.
   };
   const dadosAbertos = () => (RV && LS.rota() === 'reavaliacao' ? RV : R.d);
-  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat([D.aceite]));
+  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceites));
   const mudou = (id, redesenhar, preenchidos = []) => {
     const erros = RV && LS.rota() === 'reavaliacao' ? RV.erros : R.erros;
     if (id) delete erros[id];
@@ -63,11 +62,6 @@
       R.d.doc_favorecido = '';
       delete erros.favorecido;
       delete erros.doc_favorecido;
-    }
-    if (id === 'capacidade_supervisao_opcao') {
-      const opcao = R.d.capacidade_supervisao_opcao;
-      if (opcao) R.d.capacidade_supervisao = /^\d+$/.test(opcao) ? opcao : '';
-      delete erros.capacidade_supervisao;
     }
     if (!(RV && LS.rota() === 'reavaliacao')) {
       sinc(R.d);
@@ -98,13 +92,11 @@
     [...API.mensagens().filter(m => m.para === 'Líder' && m.reg === r.id), ...daEquipe(r)].sort((a, b) =>
       quandoChave(b.quando).localeCompare(quandoChave(a.quando))
     );
-  const marcarLidas = r => {
-    API.marcarLidas(m => m.para === 'Líder' && m.reg === r.id);
-    if (CR()) CR().marcarLidas(m => m.para === 'Líder' && m.lider === r.id);
-  };
+  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  const TM = UI.mensagensDaRole({ papel: 'lideres', nome: r => r.d.nome_completo, mensagens: mensagens });
   const topo = (titulo, rota) => {
     const r = meu();
-    const naoLidas = r ? mensagens(r).filter(m => !m.lida).length : 0;
+    const naoLidas = TM.naoLidas(r);
     return UI.topo({
       titulo,
       trilha: 'Rede Love Sale · Líderes de Vendas',
@@ -116,12 +108,12 @@
             itens: [
               { act: 'ir', extra: 'data-v="area"', icone: 'pessoa', rotulo: 'Área do Líder', on: rota === 'area' },
               { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: rota === 'meus-dados' },
-              UI.itemNotificacoes(naoLidas, rota)
+              UI.itemNotificacoes(naoLidas, rota, 'todas-mensagens')
             ]
           })
         : r && r.status !== 'promocao'
-          ? UI.menuAcompanhamento({ nome: r.d.nome_completo, papel: 'Líder de Vendas · ' + r.id, naoLidas, rota, area: r.status === 'analise' })
-          : ''
+          ? UI.menuAcompanhamento({ nome: r.d.nome_completo, papel: 'Líder de Vendas · ' + r.id, naoLidas, rota, mensagens: 'todas-mensagens', area: r.status === 'analise' })
+          : TM.contaPreenchendo(rota || 'cadastro')
     });
   };
   const pagina = (titulo, miolo, rota = '') => '<div class="principal cheia">' + topo(titulo, rota) + miolo + '</div>';
@@ -136,6 +128,8 @@
     while (k < N && reaproveitada(k)) k++;
     return Math.min(k, N - 1);
   };
+  // Promoção: Bancários (a última etapa) vem do cadastro de corretor, então Equipe já segue para o resumo.
+  const ultimaAberta = i => i === N - 1 || D.etapas.slice(i + 1).every((_, k) => reaproveitada(i + 1 + k));
   const primeiro = () => {
     const i = D.etapas.findIndex((_, k) => !completa(k));
     return i < 0 ? N - 1 : i;
@@ -172,7 +166,7 @@
       codigo: r.id, status: D.ST.ajuste.txt, motivo: r.motivo, d: R.d, original, total: N, salvas: R.salvas, etapas,
       docs: erros.map(doc => ({ campo: V.campos(I_DADOS).find(f => f.id === doc.chave), motivo: API.parecerDoc(r, doc).motivo })),
       extra: Object.keys(V.aceite(r.d)).length ? termoSecao() : '',
-      extraPendencia: Object.keys(V.aceite(R.d)).length ? 'Aceite o termo.' : ''
+      extraPendencia: Object.keys(V.aceite(R.d)).length ? 'Marque os termos obrigatórios.' : ''
     };
   };
   const statusbox = r => UI.statusbox(D.ST[r.status].txt, D.ST[r.status].cor, r.status === 'ajuste' ? r.motivo : '');
@@ -184,7 +178,7 @@
     return (
       '<div class="aviso"><b>Cód. 2 · Continue o seu cadastro</b><br>Seu cadastro de líder está na etapa ' +
       (primeiro() + 1) +
-      ' de 9. Faltam ' +
+      ' de ' + N + '. Faltam ' +
       faltam +
       ' cadastros para concluir. Tudo o que você preencheu está salvo.</div>'
     );
@@ -198,7 +192,7 @@
           titulo: e.titulo,
           d,
           campos: V.campos(i).filter(f => C.visivel(f, d) && f.resumo !== false)
-            .map(f => f.id === 'rg' && emPromocao() ? { ...f, req: false } : f),
+            .map(f => ['rg', 'rg_orgao'].includes(f.id) && emPromocao() ? { ...f, req: false } : f),
           ok: editar ? completa(i) : true,
           editar: botao && !reaproveitada(i)
         })
@@ -213,7 +207,7 @@
         'exclusivas de líder e aceite o termo.') + '</div>'
       : '';
   const termoSecao = () =>
-    C.secao({ titulo: 'TERMO DE ACEITE', sub: 'Leia o termo de uso das suas informações antes de concluir.', campos: [D.aceite] }, R.d, R.erros);
+    C.secao({ titulo: 'TERMOS E AUTORIZAÇÕES', campos: D.aceites }, R.d, R.erros);
   // A própria linha do grid (o líder vê só a dele · RN-29).
   const minhaLinha = r =>
     '<div class="gpad"><div class="gpad-t">MEU CADASTRO DE LÍDER · ' +
@@ -466,21 +460,8 @@
     const r = meu();
     if (r && rota === 'ver-cadastro')
       return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d, false) })), 'area')];
-    if (r && r.status !== 'promocao' && rota === 'mensagens') {
-      const itens = mensagens(r);
-      if (itens.some(m => !m.lida)) marcarLidas(r);
-      return [
-        'mensagens',
-        'Mensagens',
-        pagina(
-          'Mensagens',
-          '<main class="conteudo">' +
-            UI.mensagens({ categorias: ['CADASTRO', 'AVISOS', 'NÍVEL', 'EQUIPE'], ativa: categoria, itens }) +
-            '</main>',
-          rota
-        )
-      ];
-    }
+    const tm = r?.status !== 'promocao' && TM.tela(rota, r);
+    if (tm) return [tm.id, tm.titulo, pagina(tm.titulo, tm.html, tm.id)];
     if (r && liberado(r)) {
       if (rota === 'meus-dados')
         return [
@@ -500,7 +481,7 @@
         ];
       if (rota === 'reavaliacao' && r.reavaliar) {
         if (!RV) RV = { d: JSON.parse(JSON.stringify(r.d)), erros: {} };
-        const secoes = [4, 6, 7].flatMap(i => C.secoesVisiveis(D.etapas[i].secoes, RV.d).map(s => ({ ...s, titulo: s.titulo.replace(/^PARTE \d+ · /, '') })));
+        const secoes = D.REAVALIACAO.flatMap(i => C.secoesVisiveis(D.etapas[i].secoes, RV.d).map(s => ({ ...s, titulo: s.titulo.replace(/^PARTE \d+ · /, '') })));
         const numeradas = secoes.map((s, i) => ({ ...s, titulo: 'PARTE ' + (i + 1) + ' · ' + s.titulo }));
         return [
           'reavaliacao',
@@ -541,12 +522,15 @@
             cargo: 'Líder de vendas',
             cadastro: 'meus-dados',
             rotulo: 'Meus dados',
+            antes: TM.cartoes(r),
+            mensagens: false,
             conteudo: statusbox(r) +
               selos(r) +
               minhaLinha(r) +
               reavaliacaoCard(r) +
               (['verificado', 'ativo'].includes(r.status) ? aceiteCard(r) : '') +
               equipeCard(r) +
+              (['verificado', 'ativo'].includes(r.status) ? window.GradeInvestidores.meus(r.id) : '') +
               (['verificado', 'ativo'].includes(r.status) ? muralCard(r) : '') +
               // Líder (CORRETOR + LIDER) convida Corretores, Locatários e Investidores (?ref=LID-0000).
               (['verificado', 'ativo'].includes(r.status) ? UI.linksConvite(r.id) : '') +
@@ -558,7 +542,7 @@
     }
     if (r?.status === 'analise' && (!rota || rota === 'area')) {
       const aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro });
-      const conteudo = UI.areaTrabalho({ usuario: r.d.nome_completo, cargo: 'Líder de vendas', aviso, conteudo: statusbox(r) });
+      const conteudo = UI.areaTrabalho({ usuario: r.d.nome_completo, cargo: 'Líder de vendas', aviso, antes: TM.cartoes(r), mensagens: false, conteudo: statusbox(r) });
       return ['area', 'Área do Líder', pagina('Área do Líder', conteudo, 'area')];
     }
     if (r && !editavel(r)) return ['acompanhar', 'Acompanhar cadastro', pagina('Acompanhar cadastro', espera(r), 'acompanhar')];
@@ -570,7 +554,6 @@
     }
     sinc(R.d);
     if (rota === 'resumo' && D.etapas.every((_, i) => completa(i))) {
-      const botao = 'ENVIAR CADASTRO';
       return [
         'resumo',
         'Resumo do cadastro',
@@ -580,14 +563,9 @@
             progresso(N - 1) +
               (r ? statusbox(r) : '') +
               avisoPromocao(r) +
-              '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
-              '<p>Confira as 10 etapas e aceite o termo antes de concluir.</p></div></div>' +
-              UI.concluirTopo({ act: 'lid-concluir', botao, termos: termoSecao() }) +
+              '<div class="card form">' + UI.resumoTitulo() +
               resumo(R.d, true) +
-              '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="lid-concluir">' +
-              botao +
-              '</button></div>' +
-              UI.guiaResumo({ botao }) +
+              UI.resumoEnvio({ aceites: D.aceites, d: R.d, erros: R.erros, act: 'lid-concluir' }) +
               '</div>'
           )
         )
@@ -621,7 +599,7 @@
                 '. Tudo é salvo na hora.',
               nErros: Object.keys(R.erros).length,
               voltar: emAjuste(r) || R.etapa > 0 && !(emPromocao() && D.etapas.slice(0, R.etapa).every((_, k) => reaproveitada(k))),
-              avancar: emAjuste(r) ? 'Salvar e voltar à correção' : R.volta || R.etapa === N - 1 ? 'Salvar e ver resumo' : 'Salvar e continuar →',
+              avancar: emAjuste(r) ? 'Salvar e voltar à correção' : R.volta || ultimaAberta(R.etapa) ? 'Salvar e ver resumo' : 'Salvar e continuar →',
               corpo: C.secoesVisiveis(secoes, R.d)
                 .map(s => C.secao(s, R.d, R.erros))
                 .join('')
@@ -694,7 +672,7 @@
     if (depois) return location.assign(depois);
     // Promoção: o rascunho começa pelos dados reaproveitados do corretor.
     if (reg && reg.status === 'promocao' && R.reg !== reg.id) {
-      R = { d: JSON.parse(JSON.stringify(reg.d)), etapa: 0, erros: {}, volta: false, ultimoAvanco: Date.now(), reg: reg.id };
+      R = { v: 2, d: JSON.parse(JSON.stringify(reg.d)), etapa: 0, erros: {}, volta: false, ultimoAvanco: Date.now(), reg: reg.id };
       salvar();
       return LS.ir('cadastro/' + D.etapas[primeiro()].slug);
     }
@@ -733,7 +711,7 @@
       return LS.ir('correcao');
     }
     salvar();
-    if (R.volta || R.etapa === N - 1) {
+    if (R.volta || ultimaAberta(R.etapa)) {
       R.volta = false;
       salvar();
       LS.ir('resumo');
@@ -930,7 +908,7 @@
   LS.acao('lid-salvar-reavaliacao', () => {
     const r = meu();
     if (!r || !RV) return;
-    RV.erros = Object.assign({}, ...[4, 6, 7].map(i => V.etapa(i, RV.d)));
+    RV.erros = Object.assign({}, ...D.REAVALIACAO.map(i => V.etapa(i, RV.d)));
     if (Object.keys(RV.erros).length) {
       LS.render();
       document.querySelector('.tem-erro')?.scrollIntoView({ block: 'center' });
@@ -942,10 +920,6 @@
     LS.toast('Reavaliação salva. As notas anteriores ficaram guardadas.');
   });
   LS.acao('voltar', () => LS.ir('area'));
-  LS.acao('msg-cat', el => {
-    categoria = el.dataset.v;
-    LS.render();
-  });
   LS.acao('tutorial', () => UI.tutorial({ subtitulo: 'Líderes de Vendas', secoes: D.TUTORIAL }));
 
   LS.acao('lid-sim-6meses', () => {
@@ -981,8 +955,8 @@
     while (API.usado('cpf', LS.dig(ex.cpf), meu()?.id));
     n = 0;
     do ex.creci_fisico = LS.mascara('creci', String(187420 + n++ * 13));
-    while (API.usado('creci', LS.dig(ex.creci_fisico) + '/SP', meu()?.id));
-    const lista = LS.rota() === 'resumo' ? [D.aceite] : LS.rota() === 'reavaliacao' ? [4, 6, 7].flatMap(i => V.campos(i)) : V.campos(R.etapa);
+    while (API.usado('creci', LS.dig(ex.creci_fisico), meu()?.id));
+    const lista = LS.rota() === 'resumo' ? D.aceites : LS.rota() === 'reavaliacao' ? D.REAVALIACAO.flatMap(i => V.campos(i)) : V.campos(R.etapa);
     for (const f of lista) {
       const vazio = C.precisaPreencher(f, alvo.d) || (typeof alvo.d[f.id] === 'object' && !Array.isArray(alvo.d[f.id]) && !Object.keys(alvo.d[f.id]).length);
       if (!vazio || C.travado(f, alvo.d) || !C.visivel(f, alvo.d) || f.req === false || f.tipo === 'info') continue;

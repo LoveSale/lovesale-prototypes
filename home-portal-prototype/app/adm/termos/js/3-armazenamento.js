@@ -1,6 +1,7 @@
 // ===== ARMAZENAMENTO DA PRÉVIA DE TERMOS: só no navegador (localStorage), com chaves próprias de Termos =====
 // No sistema real: tabelas de termos e de versões no banco, com validação no back-end.
 const CHAVE_DB = 'lovesale_previa_termos_dados_v1';
+const CHAVE_MENSAGENS_ADM = 'lovesale_previa_msgadm_dados_v1';
 const CHAVE_FILA_CADASTROS = 'lovesale_termos_entrada_v1';
 let DB = carregarDB();
 function carregarDB() {
@@ -27,17 +28,58 @@ function termoEquivalenteSemOrigem(termo, item) {
   const curto = assinaturaTermo(String(item.titulo || '').split(' · ').pop(), item.destinatarios);
   return curto !== alvo && atual === curto;
 }
-// Catálogo-base dos 8 cadastros (lib/termos-cadastros.js): garante todos os termos no Controle de Termos sem
+// Código fixo (Roberto, 22/12/2026): o termo que entrou sozinho com um número qualquer passa para o código oficial do catálogo-base.
+// Texto, versões e histórico continuam iguais. Termo criado à mão nunca muda de código: se ele ocupa o número, o outro fica como está.
+function acertarCodigosOficiais(d, base) {
+  const oficiais = new Map(base.filter((x) => x && x.origem && /^\d{4}$/.test(x.codigo)).map((x) => [x.origem, x]));
+  const fora = Object.entries(d.termos).filter(([cod, t]) => t && oficiais.has(t.origem) && oficiais.get(t.origem).codigo !== cod);
+  let mudou = false;
+  for (const t of Object.values(d.termos)) {
+    // Compradores entrou na fila sem nome nem destinatário próprios.
+    const o = t && oficiais.get(t.origem);
+    const dados = t?.versoes?.length === 1 && t.versoes[0].dados;
+    if (!o || !dados || !/^compradores · /.test(dados.titulo || '')) continue;
+    Object.assign(dados, { titulo: o.titulo, destinatarios: o.destinatarios });
+    mudou = true;
+  }
+  if (!fora.length) return mudou;
+  const saem = new Set(fora.map(([cod]) => cod));
+  const podem = fora.filter(([, t]) => { const c = oficiais.get(t.origem).codigo; return !d.termos[c] || saem.has(c); });
+  // Quem não pode ir para o código oficial mantém o número atual; repete até ninguém disputar o mesmo número.
+  let lista = podem;
+  for (;;) {
+    const livres = new Set(lista.map(([cod]) => cod));
+    const ok = lista.filter(([, t]) => { const c = oficiais.get(t.origem).codigo; return !d.termos[c] || livres.has(c); });
+    if (ok.length === lista.length) break;
+    lista = ok;
+  }
+  if (!lista.length) return mudou;
+  const troca = {};
+  lista.forEach(([cod]) => { delete d.termos[cod]; });
+  lista.forEach(([cod, t]) => { const c = oficiais.get(t.origem).codigo; troca[cod] = c; d.termos[c] = { ...t, cod: c, codigo_anterior: cod }; });
+  // As mensagens da ADM que levam um desses termos continuam apontando para o mesmo termo.
+  try {
+    const m = JSON.parse(localStorage.getItem(CHAVE_MENSAGENS_ADM));
+    for (const msg of Object.values(m?.msgs || {})) for (const v of msg.versoes || []) {
+      const id = String(v.dados?.termo?.id || '').replace(/^TC-/, '');
+      if (troca[id]) v.dados.termo.id = troca[id];
+    }
+    if (m) localStorage.setItem(CHAVE_MENSAGENS_ADM, JSON.stringify(m));
+  } catch (e) { /* sem mensagens salvas neste navegador */ }
+  return true;
+}
+// Catálogo-base dos cadastros (lib/termos-cadastros.js): garante todos os termos no Controle de Termos sem
 // sobrescrever registros já existentes (o que já está cadastrado aqui é o texto oficial). Código em conflito é renumerado.
 // Termo manual já salvo sem origem, com mesmo título e destinatário normalizados, é adotado pela origem oficial.
 function garantirTermosBase(d) {
   const base = typeof termosCadastrosBase === 'function' ? termosCadastrosBase() : [];
   if (!Array.isArray(base) || !base.length) return d;
+  const acertou = acertarCodigosOficiais(d, base);
   const origens = new Set(Object.values(d.termos).map((t) => t && t.origem).filter(Boolean));
   const codigos = new Set(Object.keys(d.termos));
   let maior = Math.max(0, ...Object.keys(d.termos).map(Number).filter((n) => Number.isFinite(n)));
   const em = agoraTxt();
-  let mudou = false;
+  let mudou = acertou;
   const semOrigem = Object.values(d.termos).filter((t) => t && !t.origem);
   for (const item of base) {
     if (!item || !item.origem || origens.has(item.origem)) continue;

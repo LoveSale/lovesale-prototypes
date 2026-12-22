@@ -52,3 +52,15 @@
   justify-content: center;
   flex: none;
 }
+
+/* Consultas de SPC na área do correspondente (22/12/2026). */
+.consultas-spc {
+  display: grid;
+  gap: 14px;
+}
+.consultas-spc > * {
+  margin: 0;
+}
+.sem-quebra {
+  white-space: nowrap;
+}

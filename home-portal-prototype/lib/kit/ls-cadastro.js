@@ -121,7 +121,8 @@
     fotografos: ['Fotógrafo'],
     investidores: ['Investidor'],
     lideres: ['Líder de vendas'],
-    locatarios: ['Locatário']
+    locatarios: ['Locatário'],
+    compradores: ['Comprador']
   };
   const lerJsonTermos = (chave, padrao) => {
     try {
@@ -181,7 +182,8 @@
     for (const t of termosRegistrados.values()) {
       const origem = origemTermo(t.modulo, t.chave);
       if (atual.some(x => x?.origem === origem)) continue;
-      const nomeModulo = LS.modulos?.obter(t.modulo)?.nome || t.modulo;
+      // Compradores fica fora de lib/modulos.js: o nome sai do código.
+      const nomeModulo = LS.modulos?.obter(t.modulo)?.nome || t.modulo.charAt(0).toUpperCase() + t.modulo.slice(1);
       let original = '';
       try {
         original = typeof t.texto === 'function' ? t.texto() : t.texto;
@@ -473,7 +475,8 @@
   };
   // ---------- dados bancários padrão (modelo de Corretores · todas as roles, 18/12/2026) ----------
   // ids: nomes dos campos no módulo (ex.: { conta: 'numero_conta' }). req: false deixa a etapa opcional (o Pix já é opcional).
-  // nome/cpf: campos do cadastro que preenchem o favorecido e o documento do titular.
+  // cpf: campo do cadastro que preenche o documento do titular. O favorecido abre vazio (Roberto, 22/12/2026) e a pessoa escreve o nome;
+  // só com travarFavorecido ele vem do cadastro (campo `nome`).
   // travarDocumento: conta só no CPF/CNPJ do cadastro (regra do módulo). travarFavorecido: nome do favorecido fixo também.
   // documentoLivre: o documento abre vazio (não copia o CPF do cadastro) e o campo vira CPF ou CNPJ conforme a escolha.
   const BANCOS_COMPE = Object.freeze([
@@ -519,7 +522,7 @@
         { id: id.agencia, l: 'Agência', tipo: 'texto', mask: 'num', ph: '0000', ...opcional },
         { id: id.conta, l: 'Conta com dígito', tipo: 'texto', ph: '00000000-0', ...opcional },
         { id: id.tipoConta, l: 'Tipo de conta', tipo: 'chips', opcoes: ['Poupança', 'Corrente'], ...opcional },
-        { id: id.favorecido, l: 'Nome do favorecido', tipo: 'texto', span: 2, valorPadrao: d => d[nome], ...opcional, ...fixoNome },
+        { id: id.favorecido, l: 'Nome do favorecido', tipo: 'texto', span: 2, ...opcional, ...fixoNome, ...(travarFavorecido ? { valorPadrao: d => d[nome] } : {}) },
         { id: id.titularTipo, l: 'Documento do titular', tipo: 'chips', opcoes: ['CPF', 'CNPJ'], valorPadrao: d => (!documentoLivre && LS.dig(d[cpf]).length > 11 ? 'CNPJ' : 'CPF'), ...opcional, ...fixo },
         {
           id: id.documento,
@@ -533,16 +536,6 @@
         { id: id.pix, l: 'Chave Pix', tipo: 'texto', req: false, span: 2, ph: 'CPF, e-mail, celular ou chave aleatória' }
       ];
     }
-  });
-  // Coração do fundador padrão do Cadastro Básico (o módulo pode trocar o texto).
-  const CORACAO_BASICO = Object.freeze({
-    titulo: 'FICAMOS MUITO CONTENTES\nCOM SUA PRESENÇA!',
-    texto: [
-      '*Aqui você terá* amigos e parceiros em toda a rede.',
-      '*Terá apoio direto* da equipe Love Sale em cada etapa do seu cadastro.',
-      '*Seja bem-vindo à nossa* rede de negócios imobiliários.'
-    ].join('\n'),
-    codigo: 'Coração do fundador · Cadastro básico'
   });
   LS.cadastroBasico = Object.freeze({
     INDICADO_CORRETOR,
@@ -568,17 +561,8 @@
       R.boasVindasBasico = true;
       salvar();
       const primeiro = String(R.d?.[IDS_BASICO.nome] || R.d?.nome || '').trim().split(/\s+/)[0];
-      const c = { ...CORACAO_BASICO, ...(coracao || {}) };
-      UI.mensagemCadastro({
-        titulo: 'Recebemos seu cadastro básico',
-        texto:
-          (primeiro ? 'Olá, ' + primeiro + '! ' : '') +
-          'Recebemos seu cadastro básico na Rede Love Sale.\n\nAgora é só completar o seu cadastro' +
-          (papel ? ' de ' + papel : '') +
-          '.',
-        codigo: 'Cadastro básico',
-        depois: () => UI.coracao({ titulo: c.titulo, texto: c.texto, codigo: c.codigo, depois })
-      });
+      const m = LS.mensagensPadrao.usar('basico-recebido', { saudacao: primeiro ? 'Olá, ' + primeiro + '! ' : '', de_quem: papel ? ' de ' + papel : '' });
+      UI.mensagemCadastro({ ...m, depois: () => UI.coracao({ ...LS.mensagensPadrao.usar('coracao'), ...(coracao || {}), depois }) });
     },
     // Registro enviado antes do básico unificado: tira os aceites que a pessoa nunca viu (sem aceite retroativo).
     semAceiteRetroativo: (campos, d = {}) =>
@@ -597,6 +581,57 @@
     },
     true
   );
+
+  // ---------- termos do resumo (Roberto, 22/12/2026, todos os cadastros) ----------
+  // Ficam no fim do resumo, logo acima de ENVIAR CADASTRO: LGPD e consulta SPC/Serasa (obrigatórios) e oportunidades (opcional).
+  // O que a pessoa já aceitou em outra etapa vem só pré-marcado: ela pode desmarcar (Roberto, 22/12/2026). Obrigatório desmarcado não envia.
+  // O que ela nunca viu abre desmarcado.
+  // campos({ modulo, spc: { id, marcado, chave, l }, lgpd, extras }) → lista de campos `aceite` (o módulo valida com LS.campos.validar).
+  //   lgpd: { id, chave } · marcado: d => bool, quando a autorização está dentro de outro campo de uma etapa anterior
+  //   daEtapa: true quando o campo do SPC é de uma etapa anterior · extras: aceites próprios do módulo.
+  const TEXTO_SPC = [
+    'AUTORIZAÇÃO DE CONSULTA AO SPC E À SERASA',
+    'Autorizo a Rede Love Sale a consultar o meu nome e o meu CPF nos órgãos de proteção ao crédito (SPC e Serasa) para verificar se existem restrições bancárias.',
+    'A consulta é usada somente para analisar este cadastro e os negócios que eu fizer na rede. O resultado fica restrito às pessoas que cuidam da análise.',
+    'Posso retirar esta autorização a qualquer momento pelo suporte da Rede Love Sale.',
+    'Texto a confirmar pelo jurídico da rede.'
+  ].join('\n\n');
+  const TEXTO_OPORTUNIDADES = [
+    'AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS',
+    'Autorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.',
+    'Esta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.',
+    'Texto a confirmar pelo jurídico da rede.'
+  ].join('\n\n');
+  LS.aceitesResumo = Object.freeze({
+    campos: ({ modulo, lgpd = {}, spc = {}, oportunidades = {}, extras = [], act = 'ls-ver-termo' }) => {
+      const termo = (chave, titulo, texto) => {
+        if (!termosRegistrados.has(origemTermo(modulo, chave))) LS.termos.registrar(modulo, chave, { titulo, texto });
+        return l => LS.termos.rotulo(l, modulo, chave, { act });
+      };
+      const idLgpd = lgpd.id || IDS_BASICO.lgpd;
+      const lLgpd = 'Li e aceito a Política de Privacidade (LGPD)';
+      const lSpc = spc.l || 'Autorizo a consulta do meu CPF no SPC e na Serasa para verificar restrições bancárias';
+      const lOport = 'Autorizo o envio de oportunidades de imóveis pelo WhatsApp e pelo e-mail (opcional)';
+      const idSpc = spc.id || 'autoriza_consulta_spc';
+      const jaDado = spc.marcado || (spc.daEtapa ? d => !!d[idSpc] : null);
+      const lista = [
+        { id: idLgpd, l: lLgpd, tipo: 'aceite', span: 3,
+          html: termo(lgpd.chave || 'lgpd', 'Política de Privacidade (LGPD)', TEXTO_LGPD_BASICO)(lLgpd) },
+        { id: idSpc, l: lSpc, tipo: 'aceite', span: 3, ...(jaDado ? { preMarcado: jaDado } : {}),
+          html: termo(spc.chave || 'spc', 'Autorização de consulta ao SPC e à Serasa', TEXTO_SPC)(lSpc) },
+        ...extras,
+        { id: oportunidades.id || 'autoriza_oportunidades', l: lOport, tipo: 'aceite', span: 3, req: false,
+          html: termo(oportunidades.chave || 'oportunidades', 'Autorização para receber oportunidades de imóveis', TEXTO_OPORTUNIDADES)(lOport) }
+      ];
+      // noResumo: desmarcar aqui não invalida a etapa em que o termo foi aceito (a pessoa continua no resumo).
+      return lista.map(f => ({ ...f, noResumo: true }));
+    },
+    // Na hora do envio: vale o que está na tela. O termo pré-marcado e não mexido entra como aceito; o opcional fica Sim ou Não.
+    gravar: (lista, { desmarcados_resumo, ...d } = {}) => ({
+      ...d,
+      ...Object.fromEntries(lista.filter(f => LS.campos.visivel(f, d)).map(f => [f.id, LS.campos.aceito(f, d)]))
+    })
+  });
 
   // ---------- cabeçalho do usuário ----------
   // O link "← Voltar" fica em uma linha própria abaixo do cabeçalho, alinhado à logo.
@@ -698,7 +733,7 @@
     num,
     on: rota === destino
   });
-  UI.menuAcompanhamento = ({ nome, papel, naoLidas, rota, acompanhamento = 'acompanhar', area = false }) =>
+  UI.menuAcompanhamento = ({ nome, papel, naoLidas, rota, acompanhamento = 'acompanhar', area = false, mensagens = 'mensagens' }) =>
     UI.menuConta({
       nome,
       papel,
@@ -706,7 +741,7 @@
       itens: [
         ...(area ? [{ act: 'ir', extra: 'data-v="area"', icone: 'pessoa', rotulo: 'Área de trabalho', on: rota === 'area' }] : []),
         { act: 'ir', extra: 'data-v="' + acompanhamento + '"', icone: 'ficha', rotulo: 'Acompanhar cadastro', on: rota === acompanhamento },
-        UI.itemNotificacoes(naoLidas, rota)
+        UI.itemNotificacoes(naoLidas, rota, mensagens)
       ]
     });
   const fecharMenus = () =>
@@ -1091,104 +1126,17 @@
       .join('') +
     '</div></section>';
 
-  // Topo do resumo (Roberto, 21/12/2026, todos os cadastros): os termos para aceitar ficam só aqui em cima e o botão de
-  // concluir aparece também no topo. O botão do fim da página continua (classe rs-enviar).
-  // act: a mesma ação do botão do fim · bloqueio: atributos quando ainda não pode enviar · termos: HTML dos aceites.
-  UI.concluirTopo = ({ act, botao = 'ENVIAR CADASTRO', bloqueio = '', termos = '' }) =>
-    '<div class="rs-topo">' + termos +
-    '<div class="rs-topo-acao"><button type="button" class="btn verm grande rs-enviar-topo" data-act="' + esc(act) + '"' + bloqueio + '>' +
-    esc(botao) + '</button></div></div>';
-
-  // Guia compartilhado do resumo: fica no lado esquerdo da tela, lista apenas pendências reais
-  // (campos obrigatórios faltando) e, quando completo, permanece visível apontando para o envio.
-  const pendenciasResumo = () => {
-    const itens = [];
-    // Termo obrigatório ainda desmarcado (fica no topo do resumo) também é pendência.
-    document.querySelectorAll('.rs-topo .ck').forEach(termo => {
-      if (!termo.querySelector('.ast') || termo.querySelector('input')?.checked) return;
-      itens.push({ titulo: 'Termos', campo: 'marque o aceite', el: termo });
-    });
-    document.querySelectorAll('.rs-bloco').forEach(bloco => {
-      const titulo = bloco.querySelector('h3')?.textContent?.trim() || 'Etapa';
-      const incompleto = bloco.classList.contains('falta') || Boolean(bloco.querySelector('.fc-tag.erro'));
-      const faltando = [...bloco.querySelectorAll('.rs-l')]
-        .filter(el => Boolean(el.querySelector('.fc-vazio')))
-        .map(el => el.querySelector('small')?.textContent?.trim())
-        .filter(Boolean);
-      if (faltando.length) {
-        faltando.forEach(campo => itens.push({ titulo, campo, el: bloco }));
-      } else if (incompleto) {
-        itens.push({ titulo, campo: 'Etapa incompleta', el: bloco });
-      }
-    });
-    return itens;
-  };
-  UI.guiaResumo = ({ titulo = 'Falta só concluir seu cadastro!', botao = 'ENVIAR CADASTRO' } = {}) =>
-    '<button type="button" class="rs-guia-fim" data-act="rs-guia-fim" aria-label="Ir para o botão ' +
-    esc(botao) +
-    '"><span class="rs-guia-coracao" aria-hidden="true"><img src="' +
-    LS.asset('coracao-3d-clean-fofo.gif') +
-    '" alt=""><span class="rs-guia-coracao-estatico">♥</span></span><span class="rs-guia-txt"><span class="rs-guia-tit">' +
-    esc(titulo) +
-    '</span><small class="rs-guia-sub">Desça até o botão ' +
-    esc(botao) +
-    '</small><span class="rs-guia-lista" hidden></span></span><span class="rs-guia-seta" aria-hidden="true">↓</span></button>';
-  // Guia scroll: nome oficial do balão com o coração 3D (11/12/2026). UI.guiaResumo continua valendo.
-  UI.guiaScroll = UI.guiaResumo;
-  let observadorGuia = null;
-  let alvoGuia = null;
-  const atualizarGuiaResumo = () => {
-    const guia = document.querySelector('.rs-guia-fim'),
-      bt = document.querySelector('.rs-enviar');
-    if (!guia || !bt) return;
-    const itens = pendenciasResumo();
-    const lista = guia.querySelector('.rs-guia-lista');
-    const sub = guia.querySelector('.rs-guia-sub');
-    const tit = guia.querySelector('.rs-guia-tit');
-    const seta = guia.querySelector('.rs-guia-seta');
-    const vendoEnviar = [...document.querySelectorAll('.rs-enviar, .rs-enviar-topo')].some(botao => {
-      const r = botao.getBoundingClientRect();
-      return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
-    });
-    guia.hidden = false;
-    if (itens.length) {
-      alvoGuia = itens[0].el;
-      guia.classList.remove('rs-guia-pronto');
-      if (tit) tit.textContent = itens.length === 1 ? 'Falta 1 item para concluir!' : 'Faltam ' + itens.length + ' itens para concluir!';
-      if (sub) sub.textContent = 'Clique para ir ao primeiro campo pendente:';
-      if (lista) {
-        const visiveis = itens.slice(0, 4).map(it => '<span class="rs-guia-item"><span class="rs-guia-etapa">' + esc(it.titulo) + ':</span> ' + esc(it.campo) + '</span>').join('');
-        const resto = itens.length > 4 ? '<span class="rs-guia-item rs-guia-mais">+ ' + (itens.length - 4) + ' pendência(s)</span>' : '';
-        lista.innerHTML = visiveis + resto;
-        lista.hidden = false;
-      }
-      if (seta) seta.textContent = '↑';
-    } else {
-      alvoGuia = bt;
-      guia.classList.add('rs-guia-pronto');
-      if (tit) tit.textContent = vendoEnviar ? 'Tudo pronto para enviar!' : 'Falta só concluir seu cadastro!';
-      if (sub) sub.textContent = vendoEnviar ? 'Clique no botão ENVIAR CADASTRO ao lado' : 'Desça até o botão ENVIAR CADASTRO';
-      if (lista) {
-        lista.innerHTML = '';
-        lista.hidden = true;
-      }
-      if (seta) seta.textContent = vendoEnviar ? '→' : '↓';
-    }
-  };
-  window.addEventListener('ls:render', () => {
-    observadorGuia?.disconnect();
-    const guia = document.querySelector('.rs-guia-fim'),
-      bt = document.querySelector('.rs-enviar');
-    if (!guia || !bt) return;
-    atualizarGuiaResumo();
-    if (!window.IntersectionObserver) return;
-    observadorGuia = new IntersectionObserver(() => atualizarGuiaResumo(), { threshold: [0, 0.85, 1] });
-    document.querySelectorAll('.rs-enviar, .rs-enviar-topo').forEach(botao => observadorGuia.observe(botao));
-  });
-  document.addEventListener('change', () => {
-    if (document.querySelector('.rs-guia-fim')) atualizarGuiaResumo();
-  });
-  LS.acao('rs-guia-fim', () => (alvoGuia || document.querySelector('.rs-enviar'))?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  // Resumo do cadastro (Roberto, 22/12/2026, todos os cadastros): título centralizado, sem subtítulo, sem balão e sem botão no topo.
+  // Os termos (LS.aceitesResumo.campos) e o botão ENVIAR CADASTRO ficam no fim da página.
+  UI.resumoTitulo = (titulo = 'Confira seus dados e envie seu cadastro abaixo') =>
+    '<div class="rs-titulo"><h2>' + esc(titulo) + '</h2></div>';
+  // act: ação do botão · bloqueio: atributos quando ainda não pode enviar · antes: HTML acima do botão.
+  UI.resumoEnvio = ({ aceites = [], d = {}, erros = {}, act, botao = 'ENVIAR CADASTRO', bloqueio = '', antes = '' }) =>
+    (aceites.length ? LS.campos.secao({ titulo: 'TERMOS E AUTORIZAÇÕES', campos: aceites }, d, erros) : '') +
+    '<div class="rs-fim">' + antes +
+    '<button type="button" class="btn verm grande rs-enviar" data-act="' + esc(act) + '"' + bloqueio + '>' + esc(botao) + '</button></div>';
+  // Nomes antigos (balão com o coração 3D e botão no topo, retirados em 22/12/2026): não desenham nada, para não quebrar outros módulos.
+  UI.guiaResumo = UI.guiaScroll = UI.concluirTopo = () => '';
 
   // ---------- Tela de Correção Focada (ajuste pedido ou documento reprovado pela ADM) ----------
   // Só desenha e confere a tela; a regra de reenvio continua em lib/api/<modulo>.js. O módulo registra cf-etapa e cf-reenviar e monta:
@@ -1391,12 +1339,11 @@
     return true;
   };
 
-  UI.confirmacaoCadastro = ({ titulo, nome, texto, codigo, etiqueta, avisoTitulo, avisoTexto }) =>
+  // mensagem: id no catálogo, como 'cadastro-enviado' (o texto é o da ADM). valores: campos automáticos da mensagem. codigo: protocolo da pessoa.
+  UI.confirmacaoCadastro = ({ mensagem, valores, codigo, etiqueta }) =>
     UI.mensagemCadastro({
-      titulo,
-      texto: nome + ', ' + texto + '\n\n' + avisoTitulo + '. ' + avisoTexto,
+      ...LS.mensagensPadrao.usar(mensagem, valores),
       destaque: etiqueta + ' · Protocolo ' + codigo,
-      codigo,
       botao: 'Continuar para a área de trabalho'
     });
 
@@ -1419,13 +1366,10 @@
 
   UI.abrirAreaCadastro = ({ nome, codigo, basico = false, avisoTexto }) =>
     LS.ir('area', () => UI.confirmacaoCadastro({
-      nome: LS.primeiroNome(nome),
+      mensagem: basico ? 'basico-enviado' : 'cadastro-enviado',
+      valores: { nome: LS.primeiroNome(nome), proximos_passos: avisoTexto },
       codigo,
-      etiqueta: basico ? 'CADASTRO BÁSICO ENVIADO' : 'CADASTRO ENVIADO',
-      titulo: basico ? 'Cadastro básico recebido!' : 'Parabéns! Cadastro concluído',
-      texto: basico ? 'recebemos o seu cadastro básico na Rede Love Sale.' : 'recebemos o seu cadastro completo na Rede Love Sale.',
-      avisoTitulo: 'Próximos passos',
-      avisoTexto
+      etiqueta: basico ? 'CADASTRO BÁSICO ENVIADO' : 'CADASTRO ENVIADO'
     }));
 
   // Atualiza o acompanhamento somente se o cadastro da sessão ou seu contador mudou.
@@ -1504,7 +1448,7 @@
       '">' +
       esc(m.tag) +
       '</span><b>' +
-      esc(m.cod || '') +
+      esc(LS.mensagensPadrao.exibir(m.modulo || LS.app?.modulo?.codigo, m.cod, m.titulo)) +
       '</b></div><h5>' +
       ligar(formatar ? UI.formatar(m.titulo) : esc(m.titulo)) +
       '</h5><p>' +
@@ -1562,7 +1506,7 @@
     '<div class="cor-pe"><button class="btn verm grande"' +
     (inerte ? ' tabindex="-1"' : ' data-act="cor-continuar"') +
     '>Continuar →</button><div class="cor-cod">Código da mensagem: <b>' +
-    esc(codigo) +
+    esc(LS.mensagensPadrao.exibir(LS.app?.modulo?.codigo, codigo)) +
     '</b></div></div></div>';
   UI.coracao = opts => UI.mensagemCadastro({ conteudo: UI.coracaoHTML(opts), depois: opts.depois });
   LS.acao('cor-continuar', () => UI.continuarMensagemCadastro());
@@ -1582,7 +1526,7 @@
       )
       .join('') +
     '</div><div class="lsm-cod">Código da mensagem: <b>' +
-    esc(codigo) +
+    esc(LS.mensagensPadrao.exibir(LS.app?.modulo?.codigo, codigo)) +
     '</b></div><div class="lsm-rede">' +
     I.coracao +
     ' Rede de Negócios Imobiliários</div><div class="lsm-bar"></div></div>';

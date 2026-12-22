@@ -38,7 +38,7 @@
     const s = sessao();
     return s.reg ? API.obter(s.reg) : null;
   };
-  const mem = { erroConta: {}, erroLogin: '', msgCat: 'TODAS' };
+  const mem = { erroConta: {}, erroLogin: '' };
   const usado = doc => API.usado(doc, meu()?.id);
   // pode alterar o cadastro: antes de enviar ou quando a equipe pediu correção
   const podeAlterar = () => {
@@ -72,16 +72,13 @@
   const favDiferente = d => d.cpf_cnpj && d.favorecido_cpf_cnpj && LS.dig(d.cpf_cnpj) !== LS.dig(d.favorecido_cpf_cnpj);
   const sincronizar = d => {
     d.email = sessao().email || d.email;
-    // CPF travado da etapa 2: sempre o CPF do cadastro básico quando atua como pessoa física.
-    if (D.PF(d)) d.cpf_pessoa_fisica = d.cpf_cnpj || '';
   };
-  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)));
+  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceites));
   C.ligar(
     () => R.d,
     (id, redesenhar, preenchidos = []) => {
       if (id === 'tipo_pessoa') {
         R.d.cnpj = '';
-        delete R.d.cpf_pessoa_fisica;
       }
       if (id === 'tipo_chave_pix') R.d.chave_pix = '';
       if (id === 'tem_estudio' && R.d.tem_estudio !== 'Sim') {
@@ -116,18 +113,20 @@
 
   // ---------- cabeçalho do usuário ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'fotografo' && r && m.reg === r.id);
+  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  const TM = UI.mensagensDaRole({ papel: 'fotografos', nome: r => r.d.nome_completo || r.d.email, mensagens: msgsUsuario });
   const ativo = r => r && [ST.ATIVO, ST.INATIVO].includes(r.status);
   const analiseCadastro = 'A ADM está verificando seu cadastro. Após a aprovação, você poderá receber indicações de serviços da Rede Love Sale.';
   const topoUsuario = (titulo, trilha, onde = '') => {
     const r = meu(),
       lib = ativo(r);
-    const nl = r ? msgsUsuario(r).filter(m => !m.lida).length : 0;
+    const nl = TM.naoLidas(r);
     const conta = lib
       ? UI.menuConta({
           nome: r.d.nome_completo,
           papel: 'Fotógrafo parceiro · ' + r.id,
           avisos: nl,
-          itens: [{ act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: onde === 'meus-dados' }, UI.itemNotificacoes(nl, onde)]
+          itens: [{ act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: onde === 'meus-dados' }, UI.itemNotificacoes(nl, onde, 'todas-mensagens')]
         })
       : r
         ? UI.menuAcompanhamento({
@@ -135,9 +134,10 @@
             papel: 'Fotógrafo parceiro · ' + r.id,
             naoLidas: nl,
             rota: onde,
+            mensagens: 'todas-mensagens',
             area: D.EM_ANALISE.includes(r.status)
           })
-        : '';
+        : TM.contaPreenchendo(onde);
     return UI.topo({
       titulo,
       trilha,
@@ -207,7 +207,8 @@
         )
       ];
     }
-    if (r && rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens(r)];
+    const tm = TM.tela(rota, r);
+    if (tm) return [tm.id, tm.titulo, pagina(topoUsuario(tm.titulo, tm.trilha, tm.id), tm.html)];
     if (r && rota === 'ver-cadastro')
       return ['ver-cadastro', 'Meu cadastro', pagina(
         topoUsuario('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', 'area'),
@@ -592,29 +593,27 @@
     let fim;
     if (!r)
       fim =
-        '<div class="rs-fim"><p>Confira tudo. Se precisar, clique em <b>EDITAR</b> na etapa que quer mudar. Contrato aceito em ' +
-        esc(d.contrato_em) +
-        '. <button type="button" class="mini" data-act="contrato-ver">Ver contrato aceito</button></p><button class="btn verm grande rs-enviar" data-act="enviar-cadastro">ENVIAR CADASTRO</button></div>';
+        UI.resumoEnvio({
+          aceites: D.aceites,
+          d,
+          erros: R.erros,
+          act: 'enviar-cadastro',
+          antes: '<p>Contrato aceito em ' + esc(d.contrato_em) + '. <button type="button" class="mini" data-act="contrato-ver">Ver contrato aceito</button></p>'
+        });
     else
       fim =
         '<div class="rs-fim"><p>Cadastro enviado. A equipe Love Sale está analisando e responde em até 48 horas, aqui em Mensagens.</p><button class="btn contorno" data-act="ir" data-v="enviado">← Voltar</button></div>';
-    const guia = editar ? UI.guiaResumo() : '';
     return pagina(
       topoUsuario(TITULO, 'Início · Cadastro · Resumo', r ? 'acompanhar' : ''),
       colMain(
         progresso(-1) +
           status(r) +
-          '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2><p>Todas as respostas das ' +
-          N +
-          ' etapas' +
-          (editar ? ', com o botão EDITAR em cada uma' : '') +
-          '.</p></div><span class="pill">' +
-          (r ? esc(r.id) : 'Rascunho') +
-          '</span></div>' +
-          (r ? '' : UI.concluirTopo({ act: 'enviar-cadastro' })) +
+          '<div class="card form">' +
+          (r
+            ? '<div class="form-top"><div><h2>Resumo do cadastro</h2><p>Todas as respostas das ' + N + ' etapas.</p></div><span class="pill">' + esc(r.id) + '</span></div>'
+            : UI.resumoTitulo()) +
           blocosResumo(editar) +
           fim +
-          guia +
           '</div>'
       )
     );
@@ -641,6 +640,12 @@
     if (!contratoOk()) {
       irPara(CONTRATO_I);
       LS.toast('Os dados mudaram. Confira e aceite o contrato de novo antes de enviar.');
+      return;
+    }
+    R.erros = V.aceites(R.d);
+    if (Object.keys(R.erros).length) {
+      LS.render();
+      document.querySelector('.tem-erro')?.scrollIntoView({ block: 'center' });
       return;
     }
     const { id, erro } = A.enviarCadastro(R.d);
@@ -687,11 +692,12 @@
   });
 
   function telaEspera(r) {
+    // A mesma mensagem que o envio registrou (texto do catálogo).
+    const m = msgsUsuario(r).find(x => x.cod === 'LS-0307') || LS.mensagensPadrao.usar('fotografos:LS-0307', { primeiro: LS.primeiroNome(r.d.nome_completo), cod: r.id, data: r.contrato?.em || '', hora: '' });
     return UI.paginaMensagemCadastro({
-        titulo: 'Parabéns! Cadastro concluído',
-        texto: 'Olá, ' + LS.primeiroNome(r.d.nome_completo) + '! Você concluiu 100% do seu cadastro de fotógrafo.\n\n' +
-          'A equipe de gestão da Love Sale vai analisar as informações e dar um retorno em até 48 horas. Você pode acompanhar a análise pelo app.',
-        destaque: 'Protocolo: ' + r.id,
+        titulo: m.titulo,
+        texto: m.texto,
+        destaque: m.destaque,
         codigo: 'LS-0307',
         botao: false,
         acoesHTML: '<button class="lsm-carta-btn" data-act="ir" data-v="area">Continuar</button>'
@@ -728,6 +734,8 @@
         aviso,
         cadastro: aviso ? 'acompanhar' : 'meus-dados',
         rotulo: aviso ? 'Acompanhar cadastro' : 'Meus dados',
+        antes: TM.cartoes(r),
+        mensagens: false,
         conteudo: UI.statusbox(r.status, D.COR[r.status])
       })
     );
@@ -759,26 +767,6 @@
       )
     );
   }
-  function telaMensagens(r) {
-    const itens = msgsUsuario(r);
-    if (itens.some(m => !m.lida)) API.marcarLidas(m => m.para === 'fotografo' && m.reg === r.id);
-    const html = pagina(
-      topoUsuario('Minhas mensagens', 'Início · Mensagens', 'mensagens'),
-      '<main class="conteudo">' +
-        UI.mensagens({
-          categorias: ['CADASTRO', 'CONTRATO', 'DRONE', 'AVISOS'],
-          ativa: mem.msgCat,
-          itens,
-          vazioTexto: 'As mensagens da equipe Love Sale aparecem aqui.'
-        }) +
-        '</main>'
-    );
-    return html;
-  }
-  LS.acao('msg-cat', el => {
-    mem.msgCat = el.dataset.v;
-    LS.render();
-  });
   LS.acao('voltar', () => LS.ir(''));
 
   // aprovado: LS-0317 → coração do fundador LS-0321 → escolha LS-0322 (uma vez só)
@@ -803,7 +791,7 @@
   // ao entrar: mostra a resposta da equipe que ainda não foi lida (correção, recusa ou aprovação)
   function respostaPendente() {
     const r = meu();
-    if (!r || LS.rota() === 'mensagens') return;
+    if (!r || ['mensagens', 'todas-mensagens', 'suporte'].includes(LS.rota())) return;
     if (r.status === ST.ATIVO && !r.coracaoVisto) return boasVindas(msgsUsuario(r).find(m => m.cod === 'LS-0317' && !m.lida));
     const m = msgsUsuario(r).find(x => !x.lida && ['LS-0312', 'LS-0316'].includes(x.cod));
     if (m)
@@ -852,7 +840,8 @@
     mem.erroLogin = '';
     const reg = API.lista().find(x => (x.d.email || '').toLowerCase() === email.toLowerCase());
     gravarSessao({ email, reg: reg ? reg.id : undefined });
-    R = novoR();
+    // Quem ainda não enviou volta para o rascunho guardado, na etapa em que parou.
+    R = (!reg && LS.preenchimento.rascunho('fotografos', email)) || novoR();
     R.d.email = email;
     salvarR();
     LS.ir(reg && D.EM_ANALISE.includes(reg.status) ? 'area' : '', respostaPendente);
@@ -971,6 +960,12 @@
       LS.toast(n ? 'Dados fictícios preenchidos. Confira e clique em criar.' : 'Os campos já estavam preenchidos.');
       return;
     }
+    if (LS.rota() === 'resumo') {
+      for (const f of D.aceites) if (f.req !== false) R.d[f.id] = true;
+      R.erros = {};
+      salvarR();
+      return LS.render();
+    }
     if (LS.app.tela().id === 'correcao') {
       UI.correcaoPreencher(correcao(meu()));
       salvarR();
@@ -1050,7 +1045,7 @@
       return (
         r === 'criar-conta' ||
         LS.app.tela().id === 'correcao' ||
-        (!!sessao().email && podeAlterar() && (/^cadastro\//.test(r) || r === '') && R.etapa !== ANEXOS_I)
+        (!!sessao().email && podeAlterar() && ((/^cadastro\//.test(r) || r === '') && R.etapa !== ANEXOS_I || (r === 'resumo' && !meu())))
       );
     },
     preencher,
@@ -1065,6 +1060,7 @@
   };
   UI.atualizarEspera({ st, meu, mensagens: msgsUsuario, depois: respostaPendente, naArea: true });
   document.addEventListener('DOMContentLoaded', () => {
+    A.verificarPrazos();
     LS.render();
     setTimeout(respostaPendente, 300);
   });

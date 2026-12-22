@@ -88,6 +88,7 @@
       secoes: [
         {
           titulo: 'DADOS PESSOAIS',
+          identidade: { nome: 'nome' },
           campos: [
             f('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
             f('estado', 'Estado', 'select', { opcoes: ESTADOS, rotulo: rotuloUF }),
@@ -102,7 +103,15 @@
           campos: [
             f('oab_numero', 'Número da OAB', 'texto', { ph: 'Ex.: 123.456' }),
             f('oab_uf', 'UF da OAB (seccional)', 'select', { opcoes: UFS, rotulo: rotuloUF }),
-            f('comarcas', 'Comarcas onde atende (até 5, ou todas)', 'multi', { opcoes: COMARCAS, max: 5, todas: 'Todas as comarcas', span: 3 }),
+            f('comarcas', 'Comarcas onde atende (até 5, ou todas)', 'multi', {
+              lista: true,
+              item: 'comarca',
+              max: 5,
+              exclusivo: 'Todas as comarcas',
+              todasAntes: () => COMARCAS,
+              opcoesDe: () => ['Todas as comarcas', ...COMARCAS, ...LS.lugares.cidades('SP').filter(c => !COMARCAS.includes(c))],
+              span: 3
+            }),
             f('aceites', 'Autorização de consulta', 'checks', { span: 3, opcoes: [ACEITE_CONSULTA_CADASTRAL] })
           ]
         }
@@ -311,7 +320,7 @@
   // Mensagens padrão (LS-0101 a LS-0120 = AD-01 a AD-12 do fluxograma + complementos). {variáveis} preenchidas com os dados.
   // Ajuste do kit: "(5.1 a 5.7)" virou "(etapas 2 a 8)" porque as etapas agora são numeradas 1 a 8 (decisão 21).
   const M = (id, para, tag, titulo, texto, destaque, quando) => ({ id, para, tag, titulo, texto, destaque, quando });
-  const MENSAGENS = [
+  const MENSAGENS = LS.mensagensPadrao.catalogar('advogados', [
     M(
       'LS-0101',
       'advogado',
@@ -456,7 +465,7 @@
       '',
       'Quando o perfil é liberado no Diretório Jurídico.'
     )
-  ];
+  ]);
 
   const TUTORIAL = [
     {
@@ -518,8 +527,15 @@
     ].join('\n\n')
   });
 
+  // Termos do resumo (Roberto, 22/12/2026): a autorização de consulta da etapa OAB já inclui as restrições no nome e vem marcada.
+  const aceites = LS.aceitesResumo.campos({
+    modulo: 'advogados',
+    spc: { marcado: d => (Array.isArray(d.aceites) ? d.aceites : []).includes(ACEITE_CONSULTA_CADASTRAL) }
+  });
+
   window.AdvogadosDados = Object.freeze({
     etapas,
+    aceites,
     DOCS,
     ST,
     COR,

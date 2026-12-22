@@ -4,7 +4,7 @@ window.ValidacaoLocatarios = (() => {
   const campos = i => D.etapas[i].secoes.flatMap(s => s.campos);
   const etapa = (i, d, usado = () => false) => {
     const erros = LS.campos.validar(campos(i), d, (f, v) => {
-      if (['select', 'chips', 'multi', 'bool'].includes(f.tipo)) {
+      if (!f.livre && ['select', 'chips', 'multi', 'bool'].includes(f.tipo)) {
         const ops = LS.campos.ops(f, d), valores = Array.isArray(v) ? v : [v];
         if (valores.some(x => !ops.includes(x)))
           return 'Escolha uma opção da lista.';
@@ -29,12 +29,9 @@ window.ValidacaoLocatarios = (() => {
     // A renda saiu do básico unificado (18/12/2026) e fica na etapa Imóvel.
     if (D.etapas[i].slug === 'imovel' && !K.renda(d))
       erros.renda_bruta_marido = 'RL-08 · Informe pelo menos uma renda maior que zero.';
-    const bairros = [1, 2, 3].map(n => d['bairro_' + n] === 'Outro' ? d['bairro_' + n + '_outro'] : d['bairro_' + n]);
-    if (i === 1 && bairros.every(Boolean) && new Set(bairros.map(x => x.trim().toLowerCase())).size !== 3) {
-      erros.bairro_3 = 'Informe três bairros diferentes.';
-    }
     return erros;
   };
   const completa = (i, d, usado) => !Object.keys(etapa(i, d, usado)).length;
-  return { campos, etapa, completa };
+  const aceites = d => LS.campos.validar(D.aceitesResumo, d);
+  return { campos, etapa, completa, aceites };
 })();

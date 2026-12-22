@@ -1,8 +1,7 @@
 /* Líderes de Vendas · dois campos próprios, registrados no kit em LS.campos.tipos:
    - matriz-lid: tabela de linhas com duas colunas de marcação.
        Etapa 2 (canais): "Usa hoje" ou "Já usou" (uma das duas por linha, `exclusivas`).
-       Etapa 6 (especialidades): "Conheço" e "Preferida"; preferida também marca "Conheço";
-       exatamente `preferidas` (3) preferidas por grupo (RN-14 e RN-15).
+       Especializações: "Conheço muito" ou "Conheço pouco" (uma ou outra por linha). `vazio`: mensagem quando nada foi marcado.
      Valor guardado: { idDaLinha: { coluna: true } }.
    - notas-lid: nota de 1 a 5 em todas as linhas (RN-16). Valor guardado: { idDaLinha: 1..5 }.
    Os eventos usam atributos próprios (data-lid-*) para não interferir nos outros módulos da página da ADM. */
@@ -16,24 +15,12 @@
   const erroCampo = (erros, f) => (erros[f.id] ? '<div class="erro">' + esc(erros[f.id]) + '</div>' : '');
 
   // ---------- matriz de marcação ----------
-  const erroMatriz = (f, d) => {
-    if (f.preferidas) {
-      const n = marcadas(d, f, 'preferida').length;
-      if (n !== f.preferidas)
-        return n < f.preferidas
-          ? 'Escolha exatamente ' + f.preferidas + ' preferidas (faltam ' + (f.preferidas - n) + ').'
-          : 'Escolha exatamente ' + f.preferidas + ' preferidas (há ' + (n - f.preferidas) + ' a mais).';
-      return '';
-    }
-    return f.colunas.some(([c]) => marcadas(d, f, c).length) ? '' : 'Marque pelo menos um canal.';
-  };
+  const erroMatriz = (f, d) => (f.colunas.some(([c]) => marcadas(d, f, c).length) ? '' : f.vazio || 'Marque pelo menos um canal.');
   LS.campos.tipos['matriz-lid'] = {
     html(f, d, erros) {
       const v = valor(d, f),
         err = erros[f.id];
-      const contador = f.preferidas
-        ? '<span class="cont">' + marcadas(d, f, 'preferida').length + ' de ' + f.preferidas + ' preferidas</span>'
-        : '<span class="cont">' + f.linhas.filter(l => f.colunas.some(([c]) => v[l.id]?.[c])).length + ' marcados</span>';
+      const contador = '<span class="cont">' + f.linhas.filter(l => f.colunas.some(([c]) => v[l.id]?.[c])).length + ' marcados</span>';
       const caixa = (l, [c, nome]) =>
         '<td class="esc-col"><label class="esc-ck"><input type="checkbox" data-lid-mat="' +
         f.id +
@@ -100,17 +87,6 @@
       c = el.dataset.c;
     linha[c] = el.checked;
     if (f.exclusivas && el.checked) f.colunas.forEach(([outra]) => outra !== c && (linha[outra] = false));
-    if (f.preferidas) {
-      if (c === 'preferida' && el.checked) {
-        if (marcadas(d, f, 'preferida').length >= f.preferidas) {
-          el.checked = false;
-          LS.toast('Você já escolheu ' + f.preferidas + ' preferidas. Desmarque uma para trocar.');
-          return;
-        }
-        linha.conhece = true; // preferida também é conhecida (RN-15)
-      }
-      if (c === 'conhece' && !el.checked) linha.preferida = false;
-    }
     v[el.dataset.r] = linha;
     d[id] = v;
     mudou(id, true);
@@ -195,8 +171,8 @@
       ns = itens.map(i => v[i.id]).filter(Boolean);
     return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : 0;
   };
-  // Nomes das preferidas (grid, mensagens e ficha).
-  const preferidas = (d, id, linhas) => linhas.filter(l => d[id]?.[l.id]?.preferida).map(l => l.nome);
+  // Nomes do que o líder conhece muito (grid, mensagens e ficha).
+  const conheceMuito = (d, id, linhas) => linhas.filter(l => d[id]?.[l.id]?.muito).map(l => l.nome);
 
   window.LideresCampos = Object.freeze({
     ligar: (fnObter, fnMudou) => {
@@ -204,6 +180,6 @@
       mudou = fnMudou;
     },
     media,
-    preferidas
+    conheceMuito
   });
 })();

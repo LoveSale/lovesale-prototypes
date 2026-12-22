@@ -21,7 +21,30 @@
     'Terreno',
     'Galpão comercial / industrial'
   ];
-  const COM_ANDAR = ['Apartamento', 'Kitnet / Studio / Living'];
+  // A pessoa pode escolher mais de um tipo (Roberto, 22/12/2026). O andar só aparece quando um deles é apartamento.
+  const COM_ANDAR = 'Apartamento';
+  const NAO_SEI = 'Não sei';
+  const DISTANCIAS_PRAIA = ['Vista mar', 'Vista lateral mar', '1 quadra mar', '2 quadras mar', '3 quadras mar', '4 quadras mar'];
+  // Valor de compra: mini tabela com as colunas Valor mínimo e Valor máximo. valor_de desenha as duas; valor_ate só valida.
+  const centavos = v => Number(LS.dig(v) || 0);
+  const entradaValor = (id, rotulo, d, erros) =>
+    '<td><input class="inp ' + (erros[id] ? 'err' : LS.vazio(d[id]) ? 'vazio' : 'ok') + '" data-f="' + id + '" type="text" inputmode="numeric" autocomplete="off" ' +
+    'aria-label="' + rotulo + '" placeholder="R$ 0,00" value="' + LS.esc(d[id] || '') + '"></td>';
+  const erroValor = {
+    valor_de: d => (centavos(d.valor_de) ? '' : 'Preencha o valor mínimo.'),
+    valor_ate: d => (!centavos(d.valor_ate) ? 'Preencha o valor máximo.' : centavos(d.valor_ate) < centavos(d.valor_de) ? 'O valor máximo precisa ser maior que o valor mínimo.' : '')
+  };
+  LS.campos.tipos['cmp-faixa-valor'] = {
+    html: (f, d, erros = {}) => {
+      const falta = [erros.valor_de, erros.valor_ate].filter(Boolean);
+      return '<div class="campo' + (falta.length ? ' tem-erro' : '') + '" style="grid-column: 1 / -1"><div class="rot">Valor de compra estimado&nbsp;<span class="ast">*</span></div>' +
+        '<div class="esc-wrap"><table class="esc-tab cmp-faixa"><thead><tr><th>Valor mínimo</th><th>Valor máximo</th></tr></thead><tbody><tr>' +
+        entradaValor('valor_de', 'Valor mínimo', d, erros) + entradaValor('valor_ate', 'Valor máximo', d, erros) + '</tr></tbody></table></div>' +
+        falta.map(t => '<div class="erro">' + LS.esc(t) + '</div>').join('') + '</div>';
+    },
+    validar: (f, d) => erroValor.valor_de(d)
+  };
+  LS.campos.tipos['cmp-faixa-ate'] = { html: () => '', validar: (f, d) => erroValor.valor_ate(d) };
 
   // ---------- termos (catalogados em lib/termos-cadastros.js · Controle de Termos) ----------
   const TEXTO_LGPD =
@@ -80,7 +103,7 @@
       {
         titulo: 'O QUE VOCÊ PROCURA',
         campos: [
-          { id: 'tipo_imovel', l: 'Tipo de imóvel', tipo: 'chips', opcoes: TIPOS_IMOVEL, span: 3 },
+          { id: 'tipo_imovel', l: 'Tipo de imóvel (pode escolher mais de um)', tipo: 'multi', opcoes: TIPOS_IMOVEL, span: 3 },
           {
             id: 'finalidade',
             l: 'Para que vai comprar?',
@@ -89,21 +112,23 @@
             span: 3
           },
           { id: 'nao_pode_faltar', l: 'O que não pode faltar no imóvel', tipo: 'area', linhas: 4, span: 3, ph: '4 linhas livres...' },
-          { id: 'cidades_interesse', l: 'Cidades de interesse (até 3)', tipo: 'texto', span: 2, ph: 'Ex.: Santos, São Vicente', dica: 'Separe por vírgula.' },
-          { id: 'bairros', l: 'Bairros preferidos (até 3 bairros)', tipo: 'texto', span: 2, req: false, ph: 'Ex.: Gonzaga, Embaré', dica: 'Separe por vírgula.' },
-          { id: 'valor_de', l: 'Qual o valor de compra estimado? De', tipo: 'texto', mask: 'moeda', span: 1 },
-          { id: 'valor_ate', l: 'Até', tipo: 'texto', mask: 'moeda', span: 1 },
-          { id: 'dormitorios', l: 'Dormitórios', tipo: 'chips', opcoes: ['Sala living', '1', '2', '3', '4 ou mais'], span: 3 },
+          { id: 'cidades_interesse', l: 'Cidades de interesse (até 3)', tipo: 'texto', lista: true, item: 'cidade', max: 3, opcoesDe: () => LS.lugares.cidadesRede(), span: 3 },
+          { id: 'bairros', l: 'Bairros preferidos (até 3 bairros)', tipo: 'texto', lista: true, item: 'bairro', max: 3, livre: true, opcoesDe: d => LS.lugares.bairros(d.cidades_interesse), span: 3, req: false },
+          { id: 'valor_de', l: 'Valor mínimo', tipo: 'cmp-faixa-valor', mask: 'moeda', span: 1 },
+          { id: 'valor_ate', l: 'Valor máximo', tipo: 'cmp-faixa-ate', mask: 'moeda', span: 1 },
+          { id: 'dormitorios', l: 'Dormitórios', tipo: 'chips', opcoes: ['Sala living', '1', '2', '3', '4 ou mais'], span: 3, inline: true, larguras: [2, 1] },
+          { id: 'dormitorios_obs', l: 'Observação', tipo: 'texto', req: false, ph: 'Ex.: 5 dormitórios, 2 suítes', se: d => d.dormitorios === '4 ou mais' },
           { id: 'banheiros', l: 'Banheiros incluindo suítes', tipo: 'chips', opcoes: ['0', '1', '2', '3 ou mais'], span: 3 },
           { id: 'vagas', l: 'Vagas de garagem', tipo: 'chips', opcoes: ['0', '1', '2', '3 ou mais'], span: 3 },
-          { id: 'area_minima', l: 'Área mínima interna do imóvel (m²)', tipo: 'texto', mask: 'num', span: 1, req: false },
+          { id: 'area_minima', l: 'Área mínima interna do imóvel (m²)', tipo: 'texto', mask: 'num', span: 1, req: false, travado: d => d.area_nao_sei === NAO_SEI },
+          { id: 'area_nao_sei', l: 'Não sabe a área?', tipo: 'chips', opcoes: [NAO_SEI], req: false, auxiliar: true },
           {
             id: 'andar',
             l: 'Andar (apartamento)',
             tipo: 'chips',
             opcoes: ['Somente térreo', 'Do 1º ao 3º andar', 'Do 4º ao 7º andar', 'Do 8º ao 10º andar', '11º andar ou acima'],
             span: 3,
-            se: d => COM_ANDAR.includes(d.tipo_imovel)
+            se: d => (d.tipo_imovel || []).includes(COM_ANDAR)
           },
           { id: 'elevador', l: 'Precisa de elevador?', tipo: 'chips', opcoes: ['Sim', 'Não', 'Indiferente'], span: 3 },
           {
@@ -114,19 +139,23 @@
             exclusivo: 'Indiferente para mim',
             span: 3
           },
-          { id: 'estado', l: 'Estado do imóvel', tipo: 'chips', opcoes: ['Novo', 'Usado', 'Na planta', 'Para reformar', 'Indiferente'], span: 3 },
+          { id: 'estado', l: 'Estado do imóvel', tipo: 'chips', opcoes: ['Usado', 'Novo', 'Na planta', 'Para reformar', 'Indiferente'], span: 3 },
           { id: 'animais', l: 'Precisa aceitar animais?', tipo: 'chips', opcoes: ['Sim', 'Não'], span: 3 },
+          { id: 'animais_obs', l: 'Observação', tipo: 'texto', req: false, ph: 'Descreva o pet e o tamanho aproximado', se: d => d.animais === 'Sim' },
           {
             id: 'perto_de',
             l: 'Perto de',
             tipo: 'multi',
             opcoes: ['Indiferente', 'Praia', 'Escola', 'Transporte', 'Comércio', 'Hospital'],
             exclusivo: 'Indiferente',
+            inline: true,
+            larguras: [2, 1],
             span: 3
           },
-          { id: 'prazo', l: 'Prazo para comprar', tipo: 'chips', opcoes: ['Imediato', 'Até 3 meses', 'Até 6 meses', 'Até 1 ano'], span: 3 },
+          { id: 'praia_distancia', l: 'Praia: qual a distância?', tipo: 'select', opcoes: DISTANCIAS_PRAIA, se: d => (d.perto_de || []).includes('Praia') },
+          { id: 'prazo', l: 'Prazo para comprar', tipo: 'chips', opcoes: ['Imediato', '1 mês', 'Até 3 meses', 'Até 6 meses', 'Até 1 ano'], span: 3 },
           { id: 'ja_viu', l: 'Já viu algum imóvel que gostou?', tipo: 'chips', opcoes: ['Não', 'Sim'], span: 1, inline: true },
-          { id: 'ja_viu_obs', l: 'Qual? (1 linha)', tipo: 'texto', span: 2, se: d => d.ja_viu === 'Sim' },
+          { id: 'ja_viu_obs', l: 'Descreva um pouco esse imóvel', tipo: 'texto', span: 2, se: d => d.ja_viu === 'Sim' },
           { id: 'horario', l: 'Melhor horário para contato', tipo: 'chips', opcoes: ['Manhã', 'Tarde', 'Noite', 'Qualquer horário'], span: 3 },
           { id: 'atendimento', l: 'Prefere ser atendido por', tipo: 'chips', opcoes: ['WhatsApp', 'Ligação', 'E-mail'], span: 3 }
         ]
@@ -207,8 +236,8 @@
         titulo: 'IMÓVEL PARA DAR NA TROCA',
         campos: [
           { id: 'permuta_tipo', l: 'Tipo do imóvel', tipo: 'chips', opcoes: TIPOS_IMOVEL, span: 3 },
-          { id: 'permuta_cidade', l: 'Cidade', tipo: 'texto', span: 2 },
-          { id: 'permuta_bairro', l: 'Bairro', tipo: 'texto', span: 2 },
+          { id: 'permuta_cidade', l: 'Cidade', tipo: 'select', opcoesDe: () => LS.lugares.cidadesRede(), span: 2 },
+          { id: 'permuta_bairro', l: 'Bairro', tipo: 'select', livre: true, opcoesDe: d => LS.lugares.bairros(d.permuta_cidade), span: 1 },
           { id: 'permuta_valor', l: 'Quanto acha que vale', tipo: 'texto', mask: 'moeda', span: 1 },
           { id: 'permuta_quitado', l: 'Está quitado?', tipo: 'chips', opcoes: ['Sim', 'Não'], span: 3 },
           { id: 'permuta_obs', l: 'Observações', tipo: 'area', linhas: 3, span: 3, req: false }
@@ -225,7 +254,7 @@
       {
         titulo: 'RESUMO DO PEDIDO DE COMPRA',
         campos: [
-          { id: 'cidade_compra', l: 'Cidade onde deseja comprar', tipo: 'texto', span: 3 },
+          { id: 'cidade_compra', l: 'Cidade onde deseja comprar', tipo: 'select', opcoesDe: () => LS.lugares.cidadesRede(), span: 3 },
           {
             id: 'resumo_texto',
             l: 'Escreva livremente o que você procura: tipo de imóvel, cidade, bairro, valor, prazo...',
@@ -240,7 +269,7 @@
   };
 
   // Respiro (Roberto, 20/12/2026): cada cadastro em partes, uma pergunta por linha (span 3).
-  // Só ficam lado a lado as respostas que andam juntas (valor de/até, quem indicou, renda e explicação, veículo).
+  // Só ficam lado a lado as respostas que andam juntas (valor mínimo/máximo, observação da escolha, quem indicou, renda e explicação, veículo).
   // grupos: [título, [[id, span], ...]]; a numeração PARTE n acompanha só as partes visíveis (LS.campos.secoesVisiveis).
   function dividir(form, grupos) {
     const campos = form.secoes.flatMap(sec => sec.campos);
@@ -252,8 +281,8 @@
   dividir(imovel, [
     ['O IMÓVEL', [['tipo_imovel', 3], ['finalidade', 3], ['nao_pode_faltar', 3]]],
     ['ONDE E QUANTO', [['cidades_interesse', 3], ['bairros', 3], ['valor_de', 1], ['valor_ate', 1]]],
-    ['TAMANHO', [['dormitorios', 3], ['banheiros', 3], ['vagas', 3], ['area_minima', 3], ['andar', 3], ['elevador', 3]]],
-    ['O QUE MAIS IMPORTA', [['lazer', 3], ['estado', 3], ['animais', 3], ['perto_de', 3]]],
+    ['TAMANHO', [['dormitorios', 3], ['dormitorios_obs', 1], ['banheiros', 3], ['vagas', 3], ['area_minima', 1], ['area_nao_sei', 2], ['andar', 3], ['elevador', 3]]],
+    ['O QUE MAIS IMPORTA', [['lazer', 3], ['estado', 3], ['animais', 1], ['animais_obs', 2], ['perto_de', 3], ['praia_distancia', 1]]],
     ['PRAZO', [['prazo', 3], ['ja_viu', 1], ['ja_viu_obs', 2]]],
     ['COMO PREFERE SER ATENDIDO', [['horario', 3], ['atendimento', 3]]]
   ]);
@@ -270,7 +299,13 @@
 
   // Os 3 cadastros que contam para a etapa do grid, na ordem do CONTINUAR (básico → imóvel desejado → perfil financeiro).
   const CADASTROS = [basico, imovel, financeiro];
-  const FORMULARIOS = { lembrar, basico, imovel, financeiro, permuta, resumo };
+  // Resumo do cadastro: termos acima de ENVIAR CADASTRO (Roberto, 22/12/2026). O que já foi aceito vem marcado.
+  const conferir = {
+    slug: 'conferir',
+    nome: 'Resumo do cadastro',
+    secoes: [{ titulo: 'TERMOS E AUTORIZAÇÕES', campos: LS.aceitesResumo.campos({ modulo: MODULO }) }]
+  };
+  const FORMULARIOS = { lembrar, basico, imovel, financeiro, permuta, resumo, conferir };
   const camposDe = slug => FORMULARIOS[slug].secoes.flatMap(s => s.campos);
 
   // ---------- etapas do cadastro do comprador (padrão dos outros cadastros · Roberto, 21/12/2026) ----------
@@ -293,18 +328,34 @@
 
   // ---------- mensagens (Template Canônico da Mensagem Padrão · M – COMPRADORES) ----------
   // Como enviar: zap, e-mail ou área de trabalho. De: Rede Love ADM · Para: comprador.
-  // Os códigos (COD ____) são gerados no Controle de Mensagens da ADM ([TELA-ADM-04]); até lá, o rodapé fica em branco.
-  const RODAPE = tela => ({ esquerda: 'M – COMPRADORES', direita: tela + ' · COD ____' });
+  // O número vem de Tecnologia › Mensagens ADM Interno, onde a mensagem se cadastra sozinha.
+  const RODAPE = tela => ({ esquerda: 'M – COMPRADORES', direita: tela + ' · CÓD ' + LS.mensagensPadrao.exibir('compradores', tela) });
   const OP_RESUMO = 'Quero somente passar um resumo do pedido de compra que estou fazendo.';
   const OP_COMPLETO = 'Quero fazer meu pedido de imóvel completo.';
-  const MENSAGENS = {
-    'P1.1': { titulo: 'PREZADO COMPRADOR!', texto: 'Como você prefere seguir?', opcoes: [OP_RESUMO, OP_COMPLETO], botao: 'CONTINUAR' },
+  // Avisos que chegam em TODAS AS MENSAGENS (Roberto, 22/12/2026). P1.3 e P1.5 usam o texto oficial de MENSAGENS.
+  // Textos aprovados pelo Roberto em 22/12/2026. Colchetes: dados do comprador.
+  const AVISOS = LS.mensagensPadrao.catalogar('compradores', {
+    concluido: { para: 'Comprador', quando: 'Quando o comprador envia o cadastro.', titulo: 'Parabéns! Cadastro concluído', texto: '[nome], recebemos o seu cadastro de comprador na Rede Love Sale.\nO sistema separa os imóveis do seu perfil e o seu corretor fala com você.' },
+    analise: { para: 'Comprador', quando: 'Quando a equipe usa o botão Análise / crédito.', titulo: 'Análise de crédito', texto: '[nome], o seu corretor vai falar com você sobre a análise de crédito.' },
+    imoveis: { para: 'Comprador', quando: 'Quando a equipe envia imóveis compatíveis.', titulo: 'Imóveis do seu perfil', texto: '[nome], separamos [total] para a sua análise.\nVeja os imóveis na sua área de trabalho.' },
+    lider: { para: 'Líder', quando: 'Quando a ADM envia o comprador a um líder.', titulo: 'Novo comprador para a sua equipe', texto: 'A ADM enviou para você o comprador [nome] ([codigo]).\nEscolha o corretor da sua equipe que vai atender.' },
+    corretor: { para: 'Corretor', quando: 'Quando o líder envia o comprador a um corretor.', titulo: 'Novo comprador para você atender', texto: 'Seu líder enviou para você o comprador [nome] ([codigo]).\nAbra a ficha dele no grid de compradores e faça o primeiro contato.' },
+    // Mensagem da tela, ao enviar o cadastro.
+    enviado: { para: 'Comprador', quando: 'Na tela, ao enviar o cadastro.', titulo: 'Parabéns! Cadastro concluído', texto: '[nome], recebemos o seu cadastro de comprador na Rede Love Sale.\n\nPróximos passos. O sistema separa os imóveis do seu perfil e o seu corretor fala com você pelo [canal].' },
+    spc: { para: 'Correspondente', quando: 'Quando a ADM encaminha a consulta de SPC.', titulo: 'Nova consulta de SPC para você', texto: 'A ADM enviou para você a consulta de SPC do comprador [nome] ([codigo]).\nPedido [pedido]: responda em até 24 horas.' }
+  });
+  const MENSAGENS = LS.mensagensPadrao.catalogar('compradores', {
+    'P1.1': { para: 'Comprador', quando: 'Na tela, depois do cadastro básico.', titulo: 'PREZADO COMPRADOR!', texto: 'Como você prefere seguir?', opcoes: [OP_RESUMO, OP_COMPLETO], botao: 'CONTINUAR' },
     'P1.3': {
+      para: 'Comprador',
+      quando: 'Quando o comprador envia só o resumo do pedido.',
       titulo: 'RESUMO ENVIADO!',
       texto: 'Seu resumo de compra foi enviado ao seu corretor.\nAguarde o contato de retorno no seu WhatsApp.',
       botao: 'OK'
     },
     'P1.4': {
+      para: 'Comprador',
+      quando: 'Na tela, antes da etapa Imóvel desejado.',
       titulo: 'VAMOS DETALHAR O SEU PEDIDO',
       texto:
         '1. Pedimos que você coloque os detalhes do seu pedido de compra nos próximos cadastros.\n' +
@@ -313,11 +364,15 @@
       botao: 'CONTINUAR'
     },
     'P1.5': {
+      para: 'Comprador',
+      quando: 'Quando o comprador precisa vender um imóvel antes.',
       titulo: 'VAMOS AJUDAR NA SUA VENDA!',
       texto: 'Como você está vendendo um imóvel, nosso corretor irá ajudar você nessa venda.\nAguarde o seu contato, mas pode continuar o seu cadastro.',
       botao: 'CONTINUAR MEU CADASTRO'
     },
     'P2.1': {
+      para: 'Comprador',
+      quando: 'Na tela, antes do perfil financeiro.',
       titulo: 'PERFIL FINANCEIRO',
       texto: 'Quer enviar o seu perfil financeiro agora?\nEle facilita a busca do seu imóvel e mostra como você pretende pagar.',
       botao: 'SIM, QUERO PREENCHER',
@@ -325,12 +380,14 @@
       analise: 'Prefiro fazer minha análise de crédito junto aos bancos'
     },
     'P3.1': {
+      para: 'Comprador',
+      quando: 'Na tela, antes da permuta.',
       titulo: 'DESEJA FAZER PERMUTA?',
       texto: 'Você tem um imóvel para dar na troca pelo imóvel que procura?\nSe tiver, cadastre os dados dele na próxima etapa.',
       botao: 'SIM, QUERO FAZER PERMUTA',
       pular: 'Não, pular esta etapa'
     }
-  };
+  });
 
   // ---------- movimentos do comprador (botões automáticos com contorno amarelo no grid) ----------
   const MOVIMENTOS = {
@@ -341,7 +398,7 @@
     resumo: { ico: '📝', txt: 'Resumo do pedido', balao: 'O comprador enviou um resumo do pedido. Abra para ler.' }
   };
 
-  // ---------- ações do grid (mesmas para ADM, líder e corretor; texto do balão "como funciona") ----------
+  // ---------- ações do grid (mesmas para ADM, líder e corretor; o SPC só a ADM usa; texto do balão "como funciona") ----------
   const ACOES = [
     { act: 'cmp-abrir', ico: '👁', txt: 'Abrir', balao: 'Abre os 3 cadastros do comprador.' },
     { act: 'cmp-zap', ico: '💬', txt: 'Zap', balao: 'Abre o WhatsApp do comprador com uma mensagem pronta da Love Sale.' },
@@ -351,7 +408,7 @@
       txt: 'Análise / crédito',
       balao: 'Envia ao comprador o cadastro da análise de crédito (módulo de compradores · análise de crédito financeira).'
     },
-    { act: 'cmp-spc', ico: '📄', txt: 'SPC p/ corresp.', balao: 'Envia os dados para o correspondente bancário consultar o SPC.' },
+    { act: 'cmp-spc', ico: '📄', txt: 'SPC', balao: 'A ADM consulta o SPC ou encaminha para um correspondente bancário.' },
     { act: 'cmp-contato', ico: '☑', txt: 'Já fiz contato', balao: 'Marca que o corretor falou com o comprador (dia e hora).' },
     { act: 'cmp-resumo-contato', ico: '📝', txt: 'Resumo do contato', balao: 'Campo para escrever o que foi conversado.' },
     { act: 'cmp-imoveis', ico: '🏠', txt: 'Imóveis compatíveis', balao: 'Manda pelo WhatsApp os imóveis da rede que combinam com o cadastro do comprador.' }
@@ -396,6 +453,7 @@
     NOME: 'Compradores',
     ORIGENS: LS.cadastroBasico.ORIGENS,
     TIPOS_IMOVEL,
+    NAO_SEI,
     BEM_VEICULO,
     BEM_IMOVEL,
     SIMULACAO_SIM,
@@ -404,6 +462,7 @@
     camposDe,
     ETAPAS,
     MENSAGENS,
+    AVISOS,
     RODAPE,
     OP_RESUMO,
     OP_COMPLETO,
