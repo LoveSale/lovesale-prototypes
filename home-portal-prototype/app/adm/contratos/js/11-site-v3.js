@@ -5,7 +5,7 @@
 // no lugar do módulo de tabelas do Diego (js/1-dados.js · CV_TABELAS), até essa fonte estar disponível.
 const CV_BOTOES = [
   ['s-cad', '➕', 'CADASTRAR CONTRATO', 'novo modelo'],
-  ['s-todos', '📚', 'TODOS OS CONTRATOS', '0001, 0002, 0003…'],
+  ['s-todos', '📚', 'TODOS OS CONTRATOS', 'mais recentes primeiro'],
   ['s-mod', '🗂️', 'CONTRATOS POR MÓDULO', 'consulta por módulo'],
   ['s-vars', '🔤', 'VARIÁVEIS', 'variáveis de cada contrato'],
   ['s-ass', '✍️', 'ASSINATURA DIGITAL', 'envio pelo D4Sign'],
@@ -37,7 +37,12 @@ function cvDetectar(texto) {
 function cvDetectarImportacao(texto) {
   // 23/12/2026 · valores já preenchidos no documento viram lacunas (js/13 · cvValoresDoc) e voltam como valor do campo
   const pre = cvValoresDoc(texto); const lac = cvLacunas(pre.texto);
-  const doDoc = {}; if (lac.marcas.length === pre.slots.length) pre.slots.forEach((v, i) => { if (v !== null) (doDoc[lac.marcas[i]] = doDoc[lac.marcas[i]] || []).push(v); }); const r = cvDetectarVariaveis(lac.texto, { importacao: true });
+  const r = cvDetectarVariaveis(lac.texto, { importacao: true });
+  // 22/12/2026 · cada valor vai para o nome FINAL do seu trecho (o js/12 completa "CRECI" → "CRECI DO CORRETOR" pela parte do quadro):
+  // o mesmo dado no quadro e na assinatura vira um campo só, e dois valores diferentes pedem confirmação
+  const linC = r.conteudo.split('\n'); const nomeFinalDe = (i) => { const p = lac.posicoes && lac.posicoes[i]; const m = p && linC[p.l] && linC[p.l].match(/\[[^\[\]\n]{0,80}\]/g);
+    return m && m[p.k] ? m[p.k].slice(1, -1) : lac.marcas[i]; };
+  const doDoc = {}; if (lac.marcas.length === pre.slots.length) pre.slots.forEach((v, i) => { if (v !== null) { const n = nomeFinalDe(i); (doDoc[n] = doDoc[n] || []).push(v); } });
   const doWord = Object.fromEntries(lac.variaveis.map((v) => [v.nome, v])); let conteudo = r.conteudo; const detectadas = {};
   r.variaveis.forEach((v) => { const w = doWord[v.nome];
     detectadas[v.nome] = w ? { originais: w.originais, vezes: v.vezes, conferir: w.conferir || v.conferir || '', contexto: w.contexto || '', lacuna: true }
@@ -285,6 +290,7 @@ const cvDet = (d, n) => (d.detectadas && d.detectadas[n]) || null;
 const cvConferir = (d) => Object.entries(d.detectadas || {}).filter(([n, v]) => v.conferir && varsDoTexto(d.conteudo).includes(n)).map(([n]) => n);
 const cvLinkSeguro = (u) => (/^https:\/\/(docs|drive)\.google\.com\//.test(u || '') ? u : '');
 const cvRealce = (t) => esc(t || '').replace(/\[([^\[\]\n]{1,40})\]/g, (m) => `<mark class="cv-v">${m}</mark>`);
+const cvCodsRecentes = (comRetirados) => cvCods(comRetirados).sort((a, b) => (Number(b) - Number(a)) || b.localeCompare(a));
 const cvCods = (comRetirados) => Object.keys(DB.ctrs).sort((a, b) => a.localeCompare(b)).filter((k) => comRetirados || !DB.ctrs[k].retirado);
 const cvCodPadrao = () => { const l = cvCods(); return l.find((k) => !cvFaltaEmail(dadosAtuais(DB.ctrs[k]))) || l[0] || ''; };
 
@@ -447,7 +453,7 @@ async function cvImportarArquivo(f) {
   try {
     const txt = cvLimparTexto(await cvLerArquivo(f)); if (!txt.trim()) throw new Error('o arquivo está vazio');
     cvAplicarImportacao(txt, { nome: f.name, tamanho: f.size });
-  } catch (e) { r.erros.imp = (e.soImagem ? '📄 Não dá para importar: ' : 'Não foi possível ler o arquivo: ') + e.message + '.'; salvarTela(); render(); }
+  } catch (e) { r.erros.imp = (e.soImagem || e.semTexto ? '📄 Não dá para importar: ' : 'Não foi possível ler o arquivo: ') + e.message + '.'; salvarTela(); render(); }
 }
 // antes = o campo 5 antes da primeira importação (o LIMPAR volta para ele); texto colado conta como importado
 function cvAplicarImportacao(txt, arquivo, antes) {
@@ -568,8 +574,9 @@ function cvGrid(cods, vazio) {
 function cvRetiradosBt(n) { return n ? `<button class="link cv-ret-bt" data-act="cv-ret-ver">${S.cvRet ? 'Esconder' : 'Mostrar'} os ${n} contrato(s) fora do grid</button>` : ''; }
 function cvTodosHTML() {
   const ret = cvCods(true).length - cvCods().length;
-  return cvPagina('s-todos', '📚', 'TODOS OS CONTRATOS', 'Em ordem do número do contrato · 0001, 0002, 0003…',
-    `${cvGrid(cvCods(S.cvRet), 'Nenhum contrato cadastrado.')}
+  // 22/12/2026 · do maior número para o menor (0025 → 0024 → 0023): o contrato recém-criado fica na primeira linha
+  return cvPagina('s-todos', '📚', 'TODOS OS CONTRATOS', 'Mais recentes primeiro',
+    `${cvGrid(cvCodsRecentes(S.cvRet), 'Nenhum contrato cadastrado.')}
     <div class="cv-linha">${cvRetiradosBt(ret)}</div>
     ${cvPlanilhaHTML()}
     <div class="cv-bts"><button class="btn navy" data-act="cv-ir" data-v="s-cad"><span aria-hidden="true">📄</span> CADASTRAR CONTRATO</button></div>`);

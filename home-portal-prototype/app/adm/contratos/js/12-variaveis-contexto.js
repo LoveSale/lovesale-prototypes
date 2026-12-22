@@ -89,10 +89,14 @@ function cvDetectarVariaveis(texto, opcoes) {
     const s = linha.trim(); if (!s) return;
     // cabeçalhos: cláusula "3. DO ALUGUEL…", item do quadro "7 Valor do Aluguel Mensal", ficha de assinatura "LOCADOR(A) Nome:", bloco em maiúsculas
     const cl = s.match(/^(\d{1,2})\.\s+([^\[]{3,90})$/);
-    const it = !cl && s.match(/^(\d{1,2})\s+([A-Za-zÀ-ú][^\[\]:|]{2,70}?)(?=\s*\[|\s*$)/);
+    // 22/12/2026 · item do quadro seguido de um rótulo curto com valor (coluna do PDF): "3 Imobiliária / Razão social: …"
+    const it = !cl && (s.match(/^(\d{1,2})\s+([A-Za-zÀ-ú][^\[\]:|]{2,70}?)(?=\s*\[|\s*$)/) || s.match(/^(\d{1,2})\s+([A-Za-zÀ-ú][^\[\]:|]{2,70}?)(?=\s+[A-ZÀ-Ú][a-zà-ú]+(?:\s[a-zà-ú]+){0,2}:)/));
     const ficha = s.match(FICHA);
     if (cl) { clausula = cl[2].trim(); item = ''; parte = null; }
-    else if (it) { item = it[2].trim().replace(/\s+R\$\s*$/, '').replace(/\s*\([^)]*$/, '').trim(); parte = cvxParteDe(item); if (!itens[it[1]]) itens[it[1]] = item; }
+    else if (it) { item = it[2].trim().replace(/\s+R\$\s*$/, '').replace(/\s*\([^)]*$/, '').trim();
+      // 22/12/2026 · título do item quebrado no PDF: a linha seguinte só com 1 a 3 palavras minúsculas é o resto dele ("Comissão de" + "intermediação")
+      const resto = imp && /\[/.test(s) && (linhas[l + 1] || '').trim(); if (resto && /^[a-zà-ú]+(?: [a-zà-ú]+){0,2}$/.test(resto)) item += ' ' + resto;
+      parte = cvxParteDe(item); if (!itens[it[1]]) itens[it[1]] = item; }
     else if (ficha) { parte = cvxParteDe(ficha[1]); item = ''; }
     else if (!/\[/.test(s) && s.length <= 70 && s === s.toUpperCase()) { const p = cvxParteDe(s); if (p) parte = p; else if (!/^(R\$|•)/.test(s)) { item = ''; parte = null; } }
     let parteLinha = parte; let fim = 0;
@@ -110,6 +114,8 @@ function cvDetectarVariaveis(texto, opcoes) {
         else if (o === 'CIDADE/UF' && /^\s*,\s*\[Dia\]/i.test(linha.slice(fim))) nomeI = 'CIDADE DA ASSINATURA';
         else if (o === 'COMARCA') nomeI = 'COMARCA DO CARTÓRIO (CRI)';
         else if (/^E-?MAIL( DE CONTATO)?$/.test(o) && pI) nomeI = cvxCurto('E-MAIL ' + cvxParteTxt(pI, true));
+        // 22/12/2026 · documento sem a parte no rótulo (lacuna do js/13 chamada só "CRECI", "CPF"…): a parte vem do item do quadro
+        else if (/^(CPF|CNPJ|RG|CRECI|TELEFONE)$/.test(o) && pI) nomeI = cvxCurto(o + ' ' + cvxParteTxt(pI, true));
         else if (/^NOME COMPLETO OU N\/A$/.test(o) && pI) nomeI = cvxCurto('NOME COMPLETO ' + cvxParteTxt(pI, true));
         else if (/^NOME D[OA] /.test(o) && cvxParteDe(orig) && !/\d/.test(o) && !/ OU |\//.test(o)) { const pp = cvxParteDe(orig); nomeI = cvxCurto('NOME ' + cvxParteTxt(pp, false)); parteLinha = pp; }
         else if (/^DESCRICAO D[OA] [A-Z ]+:/.test(o)) nomeI = cvxCurto(cvxUp(orig.split(':')[0]));
