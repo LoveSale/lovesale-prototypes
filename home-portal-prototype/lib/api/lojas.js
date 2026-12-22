@@ -105,12 +105,11 @@
   const completo = loja => CONTAM.every(s => preenchida(loja, s));
   const percentual = loja => Math.round((CONTAM.filter(s => preenchida(loja, s)).length / CONTAM.length) * 100);
   // Cadastros liberados: os já salvos, todos depois dos obrigatórios e, antes disso, até o primeiro obrigatório pendente.
-  // Com o link do vendedor (cadastro 2 pelo link), o corretor segue até as chaves enquanto espera.
+  // Com o cadastro 2 pelo link, o proprietário preenche os obrigatórios: o corretor segue até o fim enquanto espera.
   function acessivel(loja, slug) {
     if (salva(loja, slug) || obrigatoriasCompletas(loja)) return true;
     const primeira = indice(pendenciasObrigatorias(loja)[0]);
-    const limite = viaLink(loja) && !salva(loja, 'proprietarios') ? Math.max(primeira, indice('chaves')) : primeira;
-    return indice(slug) <= limite;
+    return viaLink(loja) && !salva(loja, 'proprietarios') ? true : indice(slug) <= primeira;
   }
   const prazoFim = loja => (loja.prazoInicio ? new Date(loja.prazoInicio).getTime() + D.PRAZO_HORAS * HORA : null);
   const horasRestantes = (loja, ms = agora()) => {
@@ -220,7 +219,7 @@
     avisosNovos.push({ cod: 'COD ' + cod, tag: 'AVISOS', titulo: D.MENSAGENS[cod].titulo, texto, para: 'corretor', reg: loja.id });
   };
   const aceitar = (loja, termo, por) => {
-    if (!termoAceito(loja, termo)) loja.aceites.push({ termo, versao: 'v1', aceitoEm: iso(), aceitoPor: por });
+    if (!termoAceito(loja, termo)) loja.aceites.push({ termo, versao: D.TERMOS[termo].versao || 'v1', aceitoEm: iso(), aceitoPor: por });
   };
   // Devolve null quando a captação não existe ou o navegador não conseguiu gravar (espaço cheio): nada muda.
   let avisosNovos = [];

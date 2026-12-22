@@ -44,6 +44,11 @@
   const avisar = (gravou, txt) => LS.toast(gravou ? txt : SEM_ESPACO);
   const limpar = d => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith('_')));
 
+  // Tipo de loja marcado no cadastro 1, mesmo antes de salvar: o cadastro 3 mostra só a parte de rua ou só a de shopping.
+  function tipoMarcado(loja, ctx) {
+    const rascunho = ctx.leitura || ctx.vendedor ? null : rascunhos()[loja.id + ':inicial'];
+    return (rascunho || loja.dados.inicial).tipo_loja || '';
+  }
   function abrirForm(loja, slug, ctx = {}) {
     const chave = (ctx.vendedor ? 'vendedor:' + ctx.token : loja.id) + ':' + slug;
     if (!F || F.chave !== chave) {
@@ -52,11 +57,11 @@
       mem.cep = '';
       mem.cepBuscado = '';
       if (slug === 'proprietarios') {
-        if (ctx.vendedor) F.d.por_link = D.POR_LINK.NAO;
-        if (F.d.por_link === D.POR_LINK.NAO && !(+F.d.n)) Object.assign(F.d, { n: 1, qtd: '1', contato: 'p1' });
+        F.d.por_link = D.POR_LINK.NAO; // o formulário abre sempre pronto para preencher
+        if (!(+F.d.n)) Object.assign(F.d, { n: 1, qtd: '1', contato: 'p1' });
       }
     }
-    F.d._tipo_loja = loja.dados.inicial.tipo_loja || '';
+    F.d._tipo_loja = tipoMarcado(loja, F.ctx);
     C.definir(V.campos(slug, F.d, F.ctx));
     return F;
   }
@@ -114,10 +119,8 @@
       if (comissao) comissao.textContent = V.textoComissao(d);
     }
     if (F.slug === 'proprietarios') {
-      if (id === 'por_link' && d.por_link === D.POR_LINK.SIM) copiarLink(F.codigo);
-      if (id === 'por_link' && d.por_link === D.POR_LINK.NAO && !(+d.n)) Object.assign(d, { n: 1, qtd: '1', contato: 'p1' });
       if (id === 'qtd') ajustarDonos(d);
-      return id === 'por_link' || id === 'qtd';
+      return id === 'qtd';
     }
     if (F.slug === 'dividas') {
       if (id === 'tipos') sincronizarDividas(d);
@@ -212,11 +215,12 @@
   });
 
   // ---------- textos e cartas (mensagem padrão do kit) ----------
-  // [campo] preenchido pelo app (negrito), ~~alerta~~ em vermelho e __sublinhado__.
+  // [campo] preenchido pelo app (negrito), ~~alerta~~ em vermelho, ^^destaque^^ em azul e __sublinhado__.
   const texto = (t, v = {}) =>
     esc(t)
       .replace(/\[([^\]]+)\]/g, (x, k) => (v[k] ? '<b>' + esc(v[k]) + '</b>' : x))
       .replace(/~~(.+?)~~/g, '<span class="lj-alerta">$1</span>')
+      .replace(/\^\^(.+?)\^\^/g, '<b class="lj-azul">$1</b>')
       .replace(/__(.+?)__/g, '<u>$1</u>');
   // botoes: [[texto, fn(respostas), secundario, exige as escolhas obrigatórias (o clique diz o que falta)]]
   function cartaHTML(cod, valores, { botoes = [], extra = '', fechar = false, inerte = false, act = 'lj-carta' } = {}) {
@@ -401,7 +405,7 @@
       tr.hidden = !!q && !tr.textContent.toLowerCase().includes(q);
     });
   });
-  const SO_DEPOIS_DE_ENVIAR = 'Libera depois de ENVIAR CADASTRO DO IMÓVEL.';
+  const SO_DEPOIS_DE_ENVIAR = 'Libera depois de FINALIZAR CADASTRO.';
   const abrirBt = codigo => gb({ ico: '📂', txt: 'Abrir', act: 'lj-abrir', id: codigo, prim: true });
   const selo = (txt, cor) => UI.selo(txt, cor);
 
@@ -486,7 +490,7 @@
       msg: 'Termine os cadastros obrigatórios (*) anteriores para abrir este.'
     }));
   function rotuloContinuar(loja, slug) {
-    if (slug === ULTIMA) return loja.finalizadoEm ? 'VER TELA FINAL' : 'ENVIAR CADASTRO DO IMÓVEL';
+    if (slug === ULTIMA) return loja.finalizadoEm ? 'VER TELA FINAL' : 'FINALIZAR CADASTRO';
     return 'CONTINUAR PARA O CADASTRO ' + (ETAPA[slug].i + 2);
   }
   const faixaEditar = () => '<div class="aviso azulbox">Este cadastro já foi salvo. Para mudar, pressione EDITAR. ' +
@@ -525,23 +529,31 @@
   }
   function corpoProprietarios(loja, secoes) {
     const d = F.d;
-    let html = '';
+    let html = F.ctx.vendedor || F.ctx.leitura ? '' : linkProprietario(loja);
     C.secoesVisiveis(secoes, d).forEach(s => {
       html += C.secao(s, d, F.erros);
       const m = /^PROPRIETÁRIO (\d+)$/.exec(s.titulo);
       if (m && +d.n > 1) html += '<div class="lj-linha-bt">' + botao('Remover proprietário ' + m[1], 'lj-rem-dono', { cls: 'contorno mini', v:
         m[1] }) + '</div>';
       if (m && +m[1] === +d.n) html += '<div class="lj-linha-bt">' + botao('➕ ADICIONAR OUTRO PROPRIETÁRIO', 'lj-add-dono', { cls: 'azul' }) + '</div>';
-      if (/QUEM PREENCHE/.test(s.titulo) && d.por_link === D.POR_LINK.SIM) {
-        const link = loja.linkVendedor;
-        html += '<div class="aviso azulbox">Link com o nome de <b>' + esc(loja.captador) + '</b>. Cole no WhatsApp do proprietário: o que ele ' +
-          'preencher nos cadastros 1 - 2 - 3 volta para cá. Você pode seguir para o cadastro 3 enquanto isso.' +
-          (link ? campoLink(link) : '') + '<div class="lj-linha-bt">' + botao('📋 Copiar link', 'lj-link-copiar', { cls: 'azul mini', id: loja.id }) +
-          (link ? botao('Abrir como vendedor (simulação)', 'lj-vendedor', { cls: 'contorno mini', id: link.token }) : '') + '</div></div>';
-      }
     });
     return html;
   }
+  // Link opcional: o corretor preenche o formulário ou manda para o proprietário e segue com os campos em branco.
+  const linkEnviado = loja => loja.linkVendedor?.situacao === 'ENVIADO' && !API.linkExpirado(loja);
+  function linkProprietario(loja) {
+    if (loja.linkVendedor?.situacao === 'PREENCHIDO') return '<div class="okbox">O proprietário já preencheu os cadastros 1 - 2 - 3 pelo link ✓</div>';
+    const enviado = linkEnviado(loja);
+    return '<div class="aviso azulbox lj-link-dono">' + (enviado
+      ? 'Link com o nome de <b>' + esc(loja.captador) + '</b>. Cole no WhatsApp do proprietário: o que ele preencher nos cadastros 1 - 2 - 3 volta ' +
+        'para cá.' + (API.salva(loja, 'proprietarios') ? '' : ' Enquanto espera, você pode deixar os campos abaixo em branco e continuar.') + campoLink(loja.linkVendedor)
+      : 'Prefere que o proprietário preencha? Copie o link e mande para ele pelo WhatsApp.') +
+      '<div class="lj-linha-bt">' + botao('📋 Copiar link para o proprietário', 'lj-link-copiar', { cls: 'azul mini', id: loja.id }) +
+      (enviado ? botao('Abrir como vendedor (simulação)', 'lj-vendedor', { cls: 'contorno mini', id: loja.linkVendedor.token }) : '') + '</div></div>';
+  }
+  // Link enviado e nenhum dado digitado: salva como "o proprietário preenche", sem cobrar os campos.
+  const esperaProprietario = loja => F.slug === 'proprietarios' && linkEnviado(loja) && !API.salva(loja, 'proprietarios') &&
+    !lerDonos(F.d).some(({ uid, ...x }) => Object.values(x).some(Boolean));
   // Sem limite de pessoas: cada proprietário novo ganha um bloco na própria página.
   LS.acao('lj-add-dono', () => {
     escrever(F.d, 'p', CAMPOS_DONO, [...lerDonos(F.d), novoDono()]);
@@ -692,8 +704,8 @@
   function totalDividasHTML(loja) {
     const total = API.totalDividas(F.d);
     const entrada = API.centavos(loja.dados.financeiro.valor_entrada);
-    return '<div class="aviso azulbox">72. Total das dívidas: <b>🔒 ' + (total ? API.moeda(total) : 'R$ 0,00') +
-      '</b> (soma das dívidas informadas)</div>' +
+    return '<p class="lj-total-txt">Total das dívidas: <b>🔒 ' + (total ? API.moeda(total) : 'R$ 0,00') +
+      '</b> (soma das dívidas informadas)</p>' +
       (entrada > 0 && total > entrada ? '<div class="aviso" role="status">⚠️ O total das dívidas passa do valor de entrada informado no cadastro ' +
         D.cad('financeiro') + ' (' +
         API.moeda(entrada) + ').</div>' : '');
@@ -803,6 +815,8 @@
     LS.render();
   });
 
+  // No cadastro 3, o subtítulo diz qual tipo de loja está sendo preenchido.
+  const subtitulo = e => (e.slug === 'especificacoes' && F.d._tipo_loja) || e.sub;
   function telaEtapa(loja, slug) {
     const e = ETAPA[slug];
     const trilha = 'Lojas comerciais · ' + loja.id + ' · Cadastro ' + (e.i + 1) + ' de ' + N;
@@ -823,7 +837,7 @@
         n: e.i + 1,
         total: N,
         titulo: e.titulo,
-        sub: e.sub,
+        sub: subtitulo(e),
         nErros: Object.keys(F.erros).length,
         voltar: true,
         avancar: (bloq ? '' : 'SALVAR · ') + (leitura && slug === ULTIMA ? 'VER TELA FINAL' : rotuloContinuar(loja, slug)) + ' →',
@@ -876,20 +890,26 @@
   LS.acao('lj-salvar', () => {
     const loja = lojaAtual();
     if (!loja || !F || !API.podeEditar(EU, loja)) return;
-    F.erros = V.etapa(F.slug, F.d, F.ctx, { duplicada: (cep, n, compl) => API.duplicada(cep, n, loja.id, compl) });
+    const espera = esperaProprietario(loja);
+    F.erros = espera ? {} : V.etapa(F.slug, F.d, F.ctx, { duplicada: (cep, n, compl) => API.duplicada(cep, n, loja.id, compl) });
     if (Object.keys(F.erros).length) {
       LS.render();
       rolarErro();
       return;
     }
     const { slug, chave } = F;
-    const d = limpar(F.d);
+    const tipo = F.d._tipo_loja;
+    const d = espera ? { destino: F.d.destino || [], obs: F.d.obs || '', n: 0, por_link: D.POR_LINK.SIM } : limpar(F.d);
     apagarRascunho(chave); // as fotos não cabem duas vezes no navegador: o rascunho sai antes de salvar
     const r = API.acoes.salvar(loja.id, slug, d, EU.adm ? D.ADM : EU.nome);
     if (!r.loja) {
       gravarRascunho();
       LS.toast(SEM_ESPACO);
       return;
+    }
+    // o cadastro 3 foi salvo com o tipo trocado no 1 e ainda não salvo lá: grava o tipo junto, para os dois combinarem
+    if (slug === 'especificacoes' && tipo && tipo !== r.loja.dados.inicial.tipo_loja) {
+      r.loja = API.acoes.guardar(loja.id, 'inicial', { ...r.loja.dados.inicial, tipo_loja: tipo }) || r.loja;
     }
     mem.editando = '';
     mem.fotoProblemas = [];
@@ -939,14 +959,14 @@
   function finalizar(codigo) {
     const loja = API.acoes.finalizar(codigo);
     if (!loja) return LS.toast('Não foi possível enviar o cadastro neste navegador.');
-    LS.ir(rota(codigo, 'final'), () => carta(13, loja, [['VER BOTÕES DE ACESSO DO IMÓVEL', () => abrirMaisInfo(codigo)]]));
+    LS.ir(rota(codigo, 'final'), () => carta(13, loja, [['CONCLUIR', () => LS.ir(listaDeVolta())]]));
   }
 
   // ---------- COD 5, COD 6 e os pop-ups das ações do imóvel ----------
   function cod5(loja) {
     const extra = '<div class="lj-pilulas" role="radiogroup" aria-label="Prazo só com a minha equipe">' +
       D.DIAS_EQUIPE.map(n => '<label class="lj-pilula"><input type="radio" name="lj_cod5" value="' + n + '"> ' + n + ' dias</label>').join('') + '</div>' +
-      '<label class="lj-opcao"><input type="radio" name="lj_cod5" value="REDE"><span>Quero enviar agora mesmo <b>para toda a rede</b> poder vender.</span></label>' +
+      '<label class="lj-opcao"><input type="radio" name="lj_cod5" value="REDE"><span>Quero enviar agora mesmo <b class="lj-azul">para toda a rede</b> poder vender.</span></label>' +
       termoCaixa(1, { numero: false }) + termoCaixa(2, { numero: false }) +
       '<p class="dica">Escolha uma opção e marque os dois termos para confirmar.</p>';
     carta(5, loja, [['CONFIRMAR E CONTINUAR', r => {
@@ -976,9 +996,9 @@
         const trava = tipo === 'final' && !liberado;
         return '<button type="button" class="btn contorno' + (tipo === 'obra' ? ' obra' : '') + '" data-act="' + actImovel(v) + '" data-v="' + v + '" data-id="' +
           esc(codigo) + '"' + (trava ? ' disabled' : '') + '><span>' + esc(txt.toUpperCase()) + '</span>' +
-          (tipo === 'obra' ? '<small>em construção</small>' : '') + (trava ? '<small>🔒 após enviar o cadastro</small>' : '') + '</button>';
+          (tipo === 'obra' ? '<small>em construção</small>' : '') + (trava ? '<small>🔒 após finalizar o cadastro</small>' : '') + '</button>';
       }).join('') + '</div></section>').join('') +
-      (liberado || !grupos.some(g => g.botoes.some(b => b[3] === 'final')) ? '' : '<p class="dica">🔒 = libera depois de ENVIAR CADASTRO DO IMÓVEL ou FAZER DEPOIS · FINALIZAR AGORA</p>');
+      (liberado || !grupos.some(g => g.botoes.some(b => b[3] === 'final')) ? '' : '<p class="dica">🔒 = libera depois de FINALIZAR CADASTRO ou FAZER DEPOIS · FINALIZAR AGORA</p>');
     LS.modal({ titulo: 'MAIS INFORMAÇÕES · ' + codigo + ' · P12', corpo, classe: 'lj-modal-acoes', botoes: [{ txt: '✖ Fechar', cls: 'contorno' }] });
   }
   LS.acao('lj-mais', el => abrirMaisInfo(el.dataset.id, [...(el.closest('.g-acoes')?.querySelectorAll('.gb[data-v]') || [])].map(b => b.dataset.v)));
@@ -1200,7 +1220,7 @@
         n: fase + 1,
         total: 3,
         titulo: e.titulo,
-        sub: e.sub,
+        sub: subtitulo(e),
         nErros: Object.keys(F.erros).length,
         voltar: fase > 0,
         avancar: ultimo ? 'ENVIAR MEUS CADASTROS AO CORRETOR →' : 'SALVAR · CONTINUAR PARA O CADASTRO ' + (fase + 2) + ' →',

@@ -205,6 +205,10 @@ fieldset.lj-trava:disabled {
   color: var(--ls-vermelho);
   font-weight: var(--ls-peso-extra);
 }
+.lj-azul {
+  color: var(--ls-azul-medio);
+  font-weight: var(--ls-peso-extra);
+}
 .lj-carta-extra {
   display: grid;
   gap: 10px;
@@ -285,15 +289,21 @@ fieldset.lj-trava:disabled {
   background: var(--ls-amarelo-claro);
 }
 
+/* Link opcional para o proprietário (topo do cadastro 2) */
+.lj-link-dono .lj-linha-bt {
+  margin: 8px 0 0;
+}
+
 /* Total das dívidas e aviso da entrada (atualizados enquanto o valor é digitado) */
 .lj-total {
   display: grid;
   gap: 12px;
 }
-.lj-total .azulbox {
+.lj-total-txt {
+  margin: 0 0 14px;
   font-size: var(--ls-fonte-subtitulo);
 }
-.lj-total .azulbox b {
+.lj-total-txt b {
   font-size: var(--ls-fonte-titulo-g);
 }
 
