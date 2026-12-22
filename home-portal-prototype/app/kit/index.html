@@ -1351,7 +1351,9 @@
               '<code>ico</code>, <code>sub</code> e <code>demo</code> com o código do registro completo. Se a conta precisar de cenários ' +
               'de outras roles para mostrar todas as telas, crie a regra na API do módulo e chame em <code>preparar</code>.</li>' +
             '<li>Cadastro de <code>lib/modulos.js</code> já carrega sozinho na página Quem sou eu. Role fora do catálogo informa ' +
-              '<code>ns</code>, <code>api</code>, <code>scripts</code>, <code>sessao</code> e <code>destino</code>, como Compradores.</li>' +
+              '<code>ns</code>, <code>api</code>, <code>scripts</code> e <code>sessao</code>, como Compradores.</li>' +
+            '<li><strong>Para onde vai:</strong> a ADM abre o Dashboard ADM e todas as outras roles abrem a Home. ' +
+              'No módulo, todo <code>LS.acao(\'sair\', ...)</code> limpa a sessão e termina com <code>LS.irHome()</code>.</li>' +
             '<li>Rode <code>npm test</code>: <code>tests/contas-demo.test.cjs</code> falha se um cadastro do catálogo ficar sem conta demo. ' +
               'Depois abra <strong>Quem sou eu → Todas as situações de cada role</strong> e entre em cada conta.</li>' +
           '</ol>' +

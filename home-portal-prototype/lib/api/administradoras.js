@@ -16,7 +16,6 @@ window.ApiAdministradoras = (() => {
   const PRAZO_PERFIL_DIAS = 5;
   const LEMBRETES_PERFIL = 5;
   const HORA_LEMBRETE = 12;
-  const INDICADOR_PADRAO = 'CRT-0001';
   const codigo = n => MOD.sigla + '-' + String(n).padStart(4, '0');
   const quem = () => LS.quemAdm();
 
@@ -317,6 +316,25 @@ window.ApiAdministradoras = (() => {
     return r ? 'Administradora já na rede.' : '';
   };
 
+  // Quem pode indicar e reportar problema (Roberto, 22/12/2026): só corretor ou líder liberado e com a conta aberta neste navegador.
+  // Devolve { id, papel, liberado, area } ou null para o visitante. O código do link (?ref=) não vale como login.
+  const INDICADORES = [
+    { modulo: 'corretores', papel: 'corretor', liberados: ['ativo'] },
+    { modulo: 'lideres', papel: 'líder', liberados: ['verificado', 'ativo'] }
+  ];
+  function indicadorLogado() {
+    for (const { modulo, papel, liberados } of INDICADORES) {
+      const item = LS.modulos.obter(modulo);
+      const loja = LS.store(item.ns);
+      const s = loja.ler('sessao', {}) || {};
+      if (!s.email) continue;
+      const email = String(s.email).toLowerCase();
+      const r = loja.ler('cadastros', []).find(x => x.id === s.reg && String(x.d?.email || '').toLowerCase() === email);
+      return { id: r ? LS.convite.normalizar(r.id) : '', papel, liberado: !!r && liberados.includes(r.status), area: item.caminho + '#/area' };
+    }
+    return null;
+  }
+
   // Regra A5: o CPF já existente na rede (qualquer cadastro) pré-preenche nome, WhatsApp e cidade.
   function pessoaNaRede(cpf) {
     const alvo = LS.dig(cpf);
@@ -421,7 +439,12 @@ window.ApiAdministradoras = (() => {
     suspender: r => (em(r, [ST.ATIVA, ST.RENOVACAO, ST.BLOQUEADA]) ? '' : 'Só administradoras ativas, em renovação ou bloqueadas podem ser suspensas.'),
     recusar: r => (em(r, [ST.INDICADA, ST.CONVIDADA, ST.PENDENTE, ST.VERIFICACAO, ST.VERIFICADA, ST.FALTA_INFO, ST.PERFIL_INCOMPLETO])
       ? ''
-      : 'Recusar ou arquivar só vale antes da liberação. Para ativas, use Suspender ou a renovação.')
+      : 'Recusar ou arquivar só vale antes da liberação. Para ativas, use Suspender ou a renovação.'),
+    reabrir: r => {
+      if (r.status !== ST.RECUSADA) return 'Só cadastros recusados ou arquivados podem ser reabertos.';
+      const outra = duplicada({ nomeFantasia: nome(r), whatsapp: telefone(r), cnpj: r.d.cnpj }, r.id);
+      return outra ? 'Já existe outro cadastro desta administradora na rede (' + outra.id + '). Não é possível reabrir.' : '';
+    }
   };
   const feito = {
     convite: r => !!r.convite,
@@ -451,7 +474,8 @@ window.ApiAdministradoras = (() => {
     indicar(d, indicador) {
       const erros = V.indicacao(d);
       if (Object.keys(erros).length) return resultado(null, 'Preencha os campos obrigatórios.', { erros });
-      const por = LS.convite.normalizar(indicador) || INDICADOR_PADRAO;
+      const por = LS.convite.normalizar(indicador);
+      if (!por) return resultado(null, 'Entre com a sua conta de corretor ou líder para indicar.');
       const existente = duplicada({ nomeFantasia: d.ind_nome_fantasia, whatsapp: d.ind_whatsapp });
       if (existente) {
         base.atualizar(existente.id, r => {
@@ -678,6 +702,32 @@ window.ApiAdministradoras = (() => {
       return res;
     },
 
+    // Reabrir (Roberto, 22/12/2026): a recusada volta para nova análise, com motivo, e a verificação é refeita.
+    // Arquivadas antes do envio voltam para onde estavam: indicação, convite ou perfil incompleto (com novo prazo).
+    reabrir(id, motivo) {
+      const erro = textoObrigatorio(motivo, 'Informe o motivo da reabertura.');
+      if (erro) return resultado(null, erro);
+      return mudar(id, bloqueio.reabrir, r => {
+        const antes = (r.transicoes || []).filter(t => t.para === ST.RECUSADA).pop()?.de;
+        delete r.recusa;
+        if (!r.d.creci_j) {
+          mudarStatus(r, r.convite ? ST.CONVIDADA : ST.INDICADA, quem(), 'Cadastro reaberto', motivo);
+          return;
+        }
+        if (antes === ST.PERFIL_INCOMPLETO) {
+          r.perfilPrazo = somarDias(agora(), PRAZO_PERFIL_DIAS).toISOString();
+          r.lembretesPerfil = 0;
+          delete r.aviso09;
+          mudarStatus(r, ST.PERFIL_INCOMPLETO, quem(), 'Cadastro reaberto com mais 5 dias para o perfil', motivo);
+          return;
+        }
+        delete r.verificacao;
+        delete r.aprovado1;
+        delete r.ajuste;
+        mudarStatus(r, ST.PENDENTE, quem(), 'Cadastro reaberto para nova análise', motivo);
+      });
+    },
+
     // Perfil (C05 a C10): salvamento automático a cada alteração.
     salvarPerfil(id, d) {
       return mudar(id, r => (r.status === ST.PERFIL_INCOMPLETO ? '' : 'O perfil só pode ser editado enquanto está incompleto.'), r => {
@@ -790,11 +840,13 @@ window.ApiAdministradoras = (() => {
     reportar(id, texto, por) {
       const erros = V.reporte({ rp_texto: texto });
       if (Object.keys(erros).length) return resultado(null, 'Descreva o problema.', { erros });
+      const autor = LS.convite.normalizar(por);
+      if (!autor) return resultado(null, 'Entre com a sua conta de corretor ou líder para reportar.');
       return mudar(id, r => (r.status === ST.ATIVA ? '' : 'Só administradoras ativas no Diretório recebem relatos.'), r => {
         r.reportes = r.reportes || [];
         r.reportes.push({
           id: 'RP-' + (r.reportes.length + 1),
-          por: LS.convite.normalizar(por) || INDICADOR_PADRAO,
+          por: autor,
           em: LS.agora(),
           texto: String(texto).trim(),
           st: 'aberto'
@@ -886,7 +938,7 @@ window.ApiAdministradoras = (() => {
     verificacaoRegular,
     camposDocs,
     nomeDoc,
-    indicadorPadrao: INDICADOR_PADRAO,
+    indicadorLogado,
     bloqueio,
     feito,
     acoes,

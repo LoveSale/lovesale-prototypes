@@ -83,29 +83,20 @@ window.ValidacaoLojas = (() => {
   };
 
   // ---------- seções de cada cadastro ----------
-  // d: dados do cadastro aberto. ctx: { vendedor, total } (modo vendedor esconde a pergunta do link).
+  // d: dados do cadastro aberto. ctx: { vendedor, total } (modo vendedor esconde o link do anúncio externo).
   function secoes(slug, d, ctx = {}) {
     const dd = D();
     if (slug === 'proprietarios') {
-      const lista = [];
-      if (!ctx.vendedor) {
-        lista.push(sec('PARTE 1 · QUEM PREENCHE', 'Se Sim: copie o link com o seu nome e mande para o proprietário. Você não digita os dados duas vezes.', [
-          { id: 'por_link', l: '78. O proprietário vai preencher pelo link?', tipo: 'chips', span: 3, opcoes: dd.OPCOES.porLink, rotulo: dd.rotuloPorLink }
-        ]));
-      }
-      if (d.por_link === dd.POR_LINK.NAO) {
-        lista.push(sec('PARTE 2 · PROPRIETÁRIOS', 'Informe quantos são; cada um ganha o seu bloco. Não há limite: use ADICIONAR OUTRO PROPRIETÁRIO.', [
-          { id: 'qtd', l: '8. Quantos proprietários?', tipo: 'chips', span: 3, opcoes: dd.OPCOES.quantidade }
-        ]));
-        for (let i = 1; i <= (+d.n || 0); i++) lista.push(sec('PROPRIETÁRIO ' + i, '', dd.proprietario(i)));
-        lista.push(sec('PARTE 3 · CONTATO PARA VENDA', '', [{ id: 'contato', l: '16. Qual proprietário será o contato para venda?', tipo: 'lj-contato' }]));
-      }
-      if (d.por_link) {
-        lista.push(sec('PARTE ' + (lista.length + 1) + ' · DESTINO E OBSERVAÇÕES', '', [
-          { id: 'destino', l: '17. Após a venda, qual será o destino do capital?', tipo: 'multi', span: 3, req: false, opcoes: dd.OPCOES.destino },
-          { id: 'obs', l: '18. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false }
-        ]));
-      }
+      // O formulário fica sempre aberto (22/12/2026); o link para o proprietário é opcional e fica no topo da tela do corretor.
+      const lista = [sec('PARTE 1 · PROPRIETÁRIOS', 'Informe quantos são; cada um ganha o seu bloco. Não há limite: use ADICIONAR OUTRO PROPRIETÁRIO.', [
+        { id: 'qtd', l: '8. Quantos proprietários?', tipo: 'chips', span: 3, opcoes: dd.OPCOES.quantidade }
+      ])];
+      for (let i = 1; i <= (+d.n || 0); i++) lista.push(sec('PROPRIETÁRIO ' + i, '', dd.proprietario(i)));
+      lista.push(sec('PARTE 2 · CONTATO PARA VENDA', '', [{ id: 'contato', l: '16. Qual proprietário será o contato para venda?', tipo: 'lj-contato' }]));
+      lista.push(sec('PARTE 3 · DESTINO E OBSERVAÇÕES', '', [
+        { id: 'destino', l: '17. Após a venda, qual será o destino do capital?', tipo: 'multi', span: 3, req: false, opcoes: dd.OPCOES.destino },
+        { id: 'obs', l: '18. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false }
+      ]));
       return lista;
     }
     if (slug === 'dividas') {
@@ -143,16 +134,15 @@ window.ValidacaoLojas = (() => {
       if (dup) e.numero = 'Imóvel já cadastrado na rede: ' + dup.id + ' (captador ' + dup.captador + ') tem o mesmo CEP e número.';
     }
     if (slug === 'proprietarios') {
-      if (!ctx.vendedor && !d.por_link) e.por_link = 'Responda se o proprietário vai preencher pelo link.';
-      if (d.por_link === D().POR_LINK.NAO) {
-        const vistos = new Set();
-        for (let i = 1; i <= (+d.n || 0); i++) {
-          const doc = LS.dig(d['p' + i + '_doc']);
-          if (!D().DADOS_LIVRES && doc && vistos.has(doc) && !e['p' + i + '_doc']) e['p' + i + '_doc'] = 'Há proprietários com o mesmo CPF/CNPJ.';
-          vistos.add(doc);
-        }
+      const vistos = new Set();
+      for (let i = 1; i <= (+d.n || 0); i++) {
+        const doc = LS.dig(d['p' + i + '_doc']);
+        if (!D().DADOS_LIVRES && doc && vistos.has(doc) && !e['p' + i + '_doc']) e['p' + i + '_doc'] = 'Há proprietários com o mesmo CPF/CNPJ.';
+        vistos.add(doc);
       }
     }
+    // Certidões em branco não travam o fim do cadastro: o termo 4 só é exigido quando há algo para declarar.
+    if (slug === 'certidoes' && ![d.pessoais, d.imovel].some(x => Object.keys(x || {}).length) && !String(d.obs || '').trim()) delete e.termo4;
     return e;
   }
 

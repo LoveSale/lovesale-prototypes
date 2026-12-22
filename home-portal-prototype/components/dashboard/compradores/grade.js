@@ -70,9 +70,11 @@
     D.ACOES.map(a =>
       UI.gbGrade({ ico: a.ico, txt: a.txt, act: a.act, id: r.id, prim: a.act === 'cmp-abrir', motivo: API.bloqueio(r, a.act), feito: API.feito(r, a.act) })
     );
+  // Corretor escolhido no básico unificado ou, nos cadastros antigos, o nome digitado.
+  const quemIndicou = r => r.d?.corretor_indicacao || r.d?.indicou_nome || '';
   function linha(r) {
     const origem = API.origem(r);
-    const indicou = r.d?.indicou_nome ? ' · indicou ' + r.d.indicou_nome : '';
+    const indicou = quemIndicou(r) ? ' · indicou ' + quemIndicou(r) : '';
     const etapa = API.etapa(r);
     const resp =
       perfilAtual.papel === 'corretor'
@@ -132,12 +134,14 @@
   // ---------- ficha (Abrir: os 3 cadastros do comprador) ----------
   const linhaInfo = (rot, val) => '<p class="mp"><b>' + esc(rot) + ':</b> ' + esc(val) + '</p>';
   function ficha(r) {
-    const blocos = D.CADASTROS.map((c, i) =>
+    // A permuta (etapa opcional) aparece quando o comprador preencheu.
+    const cadastros = [...D.CADASTROS, ...(r.salvas?.permuta ? [D.FORMULARIOS.permuta] : [])];
+    const blocos = cadastros.map((c, i) =>
       UI.resumoBloco({
         i,
-        total: D.CADASTROS.length,
-        titulo: c.nome,
-        campos: D.camposDe(c.slug).filter(f => LS.campos.visivel(f, r.d)),
+        total: cadastros.length,
+        titulo: c.nome + (API.pulada(r, c.slug) ? ' (pulado pelo comprador)' : ''),
+        campos: LS.cadastroBasico.semAceiteRetroativo(D.camposDe(c.slug), r.d).filter(f => LS.campos.visivel(f, r.d)),
         d: r.d,
         ok: !!r.salvas?.[c.slug],
         editar: false,
@@ -161,7 +165,7 @@
       corpo:
         linhaInfo('WhatsApp', r.whatsapp) +
         linhaInfo('Etapa', API.etapa(r)) +
-        linhaInfo('Origem', API.origem(r) + (r.d?.indicou_nome ? ' · indicou ' + r.d.indicou_nome + ' ' + (r.d.indicou_whatsapp || '') : '')) +
+        linhaInfo('Origem', API.origem(r) + (quemIndicou(r) ? ' · indicou ' + quemIndicou(r) + ' ' + (r.d.indicou_whatsapp || '') : '')) +
         linhaInfo('Líder', r.lider ? r.lider.nome + ' (' + r.lider.id + ')' : 'Sem líder') +
         linhaInfo('Corretor', r.corretor ? r.corretor.nome + ' (' + r.corretor.id + ')' : 'Sem corretor') +
         (r.d?.lembrar_data ? linhaInfo('Iniciar trabalhos em', r.d.lembrar_data + (r.d.lembrar_obs ? ' · ' + r.d.lembrar_obs : '')) : '') +

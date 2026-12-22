@@ -49,8 +49,7 @@
     const bruto = new URLSearchParams(location.search).get('convite') || '';
     return /^ADMI-\d{4}$/.test(bruto) ? API.acoes.conviteAberto(bruto) : null;
   };
-  // Quem indica: código do link (?ref=CRT-0000) ou o corretor fictício do protótipo. Nunca o nome.
-  const indicador = () => LS.convite.lerRef() || API.indicadorPadrao;
+  // Quem indica ou reporta problema precisa entrar: vale o código da conta, API.indicadorLogado() (Roberto, 22/12/2026).
 
   // ---------- campos: uma definição para todas as telas; os dados abertos dependem da rota ----------
   const FILTRO_TODAS = 'Todas';
@@ -182,7 +181,7 @@
         naoLidas: nl,
         rota: rotaAtiva,
         acompanhamento: 'acompanhamento',
-        area: r.status === ST.PERFIL_INCOMPLETO || EM_ANALISE.includes(r.status)
+        area: !API.encerrada(r)
       }) : '';
     const nav = liberada ? UI.navUsuario([{ act: 'ir', extra: ' data-v="area"', txt: 'Área de trabalho', on: rotaAtiva === 'area' }]) : '';
     return UI.topo({ titulo, trilha, conta, nav });
@@ -237,8 +236,9 @@
       if (i >= 0) return ['perfil-' + lista[i].slug, 'Perfil · ' + lista[i].nome, telaBloco(i)];
       return ['perfil', 'Perfil da administradora', telaPerfil()];
     }
-    if (r.status === ST.ATIVA || EM_ANALISE.includes(r.status)) return ['area', 'Área de trabalho', telaArea()];
-    return ['acompanhamento', 'Acompanhamento do cadastro', telaAcompanhamento()];
+    // Recusada ou desligada: tela de encerramento. Todos os outros status têm área de trabalho (Roberto, 22/12/2026).
+    if (API.encerrada(r)) return ['encerrado', 'Cadastro encerrado', telaEncerrada(r)];
+    return ['area', 'Área de trabalho', telaArea()];
   }
 
   function abrirEtapaDaRota(rota) {
@@ -248,8 +248,33 @@
   }
 
   // ---------- C01 · Indicar Administradora (corretor) ----------
+  const podeIndicar = () => !!API.indicadorLogado()?.liberado;
+  // Sem conta aberta: pede para entrar (?depois= traz a pessoa de volta). Conta ainda não liberada: explica e leva à área dela.
+  // Mesmo conteúdo na tela Indicar e no pop-up Reportar problema.
+  const pedidoDeLogin = (quem, { verbo, motivo, depois }) => {
+    const link = (codigo, extra = '') => esc(LS.raiz + LS.modulos.obter(codigo).caminho + extra);
+    return quem
+      ? '<p class="mp">Seu cadastro de ' + esc(quem.papel) + ' ainda não está liberado. Você poderá ' + verbo + ' assim que ele estiver ativo na Rede Love Sale.</p>' +
+        '<a class="btn azul grande w100" href="' + esc(LS.raiz + quem.area) + '">Ir para minha área de trabalho</a>'
+      : '<p class="mp">Entre com a sua conta de corretor ou de líder de vendas. ' + motivo + '</p>' +
+        '<div class="espera-acoes"><a class="btn verm grande w100" href="' + link('corretores', '?depois=' + depois + '#/entrar') + '">Entrar como corretor</a>' +
+        '<a class="btn azul grande w100" href="' + link('lideres', '?depois=' + depois + '#/entrar') + '">Entrar como líder de vendas</a></div>' +
+        '<p class="mp centro">Ainda não tem conta? <a class="link" href="' + link('corretores') + '">Cadastre-se como corretor</a></p>';
+  };
+  function telaIndicarEntrar(quem) {
+    const miolo = pedidoDeLogin(quem, {
+      verbo: 'indicar',
+      motivo: 'A indicação fica registrada no seu código, para a prioridade do repasse.',
+      depois: 'indicar'
+    });
+    return pagina(topoCorretor('Indicar Administradora', 'Administradoras · Indicar'),
+      '<main class="site estreito"><section class="card auth"><div class="conv-tag">REDE LOVE SALE</div>' +
+      '<h1>' + (quem ? 'Cadastro ainda não liberado' : 'Entre para indicar') + '</h1>' + miolo + '</section></main>');
+  }
   function telaIndicar() {
-    const cod = indicador();
+    const quem = API.indicadorLogado();
+    if (!quem?.liberado) return telaIndicarEntrar(quem);
+    const cod = quem.id;
     const corpo = C.secoesVisiveis(D.indicacao, mem.ind).map(s => C.secao(s, mem.ind, mem.errosInd)).join('');
     return pagina(topoCorretor('Indicar Administradora', 'Área de trabalho · Administradoras · Indicar'), colMain(
       '<div class="card form"><div class="form-top"><div><h2>Indicar Administradora</h2>' +
@@ -264,7 +289,12 @@
     ));
   }
   LS.acao('admi-indicar', () => {
-    const res = API.acoes.indicar(mem.ind, indicador());
+    // A conta pode ter sido encerrada em outra aba: volta para o pedido de login.
+    if (!podeIndicar()) {
+      LS.render();
+      return;
+    }
+    const res = API.acoes.indicar(mem.ind, API.indicadorLogado().id);
     if (res.erros) {
       mem.errosInd = res.erros;
       LS.render();
@@ -334,9 +364,21 @@
   // Reportar Problema: discreto, só a ADM lê o relato (LGPD).
   LS.acao('admi-dir-reportar', el => {
     const r = API.obter(el.dataset.id);
+    const quem = API.indicadorLogado();
+    if (!quem?.liberado) {
+      LS.modal({
+        titulo: quem ? 'Cadastro ainda não liberado' : 'Entre para reportar',
+        corpo: pedidoDeLogin(quem, {
+          verbo: 'reportar',
+          motivo: 'O relato fica registrado no seu código, e só a ADM Love Sale vê.',
+          depois: 'diretorio'
+        })
+      });
+      return;
+    }
     LS.modal({
       titulo: 'Reportar problema · ' + API.nome(r),
-      corpo: '<p class="mp">O relato é sigiloso: só a ADM Love Sale lê. A administradora não vê quem reportou.</p>' +
+      corpo: '<p class="mp">Você reporta como <b>' + esc(quem.id) + '</b>. O relato é sigiloso: só a ADM Love Sale lê. A administradora não vê quem reportou.</p>' +
         '<label class="campo"><div class="rot">O que aconteceu? <span class="ast">*</span></div>' +
         '<textarea class="inp" id="admi-rp-texto" rows="4"></textarea></label>',
       botoes: [
@@ -344,7 +386,9 @@
           txt: 'Enviar à ADM',
           cls: 'verm',
           fn: caixa => {
-            const res = API.acoes.reportar(r.id, caixa.querySelector('#admi-rp-texto').value, indicador());
+            // A conta pode ter mudado em outra aba: vale quem está logado na hora do envio.
+            const autor = podeIndicar() ? API.indicadorLogado().id : '';
+            const res = API.acoes.reportar(r.id, caixa.querySelector('#admi-rp-texto').value, autor);
             LS.toast(res.ok ? 'Relato enviado à ADM Love Sale.' : res.erro);
             return res.ok;
           }
@@ -545,7 +589,8 @@
         '<p>Confira tudo. Se precisar, clique em EDITAR no bloco que quer mudar.</p></div><span class="pill">Resumo</span></div>' +
         // Balão padrão com o coração 3D: leva até o botão de envio (pedido do Roberto, 18/12/2026).
         UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
-        blocosResumo(true) + blocosPerfilResumo(true) + aceitesHTML() +
+        UI.concluirTopo({ act: 'enviar-cadastro', bloqueio, termos: aceitesHTML() }) +
+        blocosResumo(true) + blocosPerfilResumo(true) +
         '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
         '<button class="btn contorno" data-act="rs-editar" data-i="' + (N + NP - 1) + '">← Voltar</button>' +
         '<button class="btn verm grande rs-enviar" data-act="enviar-cadastro"' + bloqueio + '>ENVIAR CADASTRO</button></div></div></div>'));
@@ -607,9 +652,30 @@
         UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(temPerfil ? [...etapas, ...perfil] : etapas, r.d) +
           '<h3>Histórico do protocolo</h3>' + historicoHTML(r) })));
   }
+  const motivoDe = r => r.recusa?.motivo || r.suspensao?.motivo || r.desligamento?.motivo || '';
+  const voltarInicio = r => '<p class="linha"><button class="btn contorno" data-act="ir" data-v="area">' +
+    (API.encerrada(r) ? '← Voltar' : '← Área de trabalho') + '</button></p>';
+  function telaEncerrada(r) {
+    const recusada = r.status === ST.RECUSADA;
+    const motivo = motivoDe(r);
+    return pagina(topo('Cadastro · ' + MOD.nome, 'Início · Cadastro encerrado'), UI.espera({
+      nome: LS.primeiroNome(r.d.nome_completo),
+      codigo: r.id,
+      alerta: true,
+      etiqueta: recusada ? 'CADASTRO NÃO APROVADO' : 'CADASTRO DESLIGADO',
+      titulo: 'Sobre o seu cadastro',
+      texto: (recusada ? 'neste momento não conseguimos aprovar o cadastro da administradora na Rede Love Sale.'
+        : 'a administradora foi desligada da Rede Love Sale.') + (motivo ? ' Motivo: ' + motivo : ''),
+      status: D.STATUS[r.status].txt,
+      statusCor: 'cinza',
+      avisoTitulo: 'Ficou com dúvida?',
+      avisoTexto: 'Fale com o suporte Love Sale. Seus dados continuam guardados.',
+      acoesHTML: '<button class="btn contorno" data-act="ir" data-v="acompanhamento">Acompanhar cadastro</button>'
+    }));
+  }
   function telaAcompanhamento() {
     const r = meu();
-    const motivo = r.recusa?.motivo || r.suspensao?.motivo || r.desligamento?.motivo || '';
+    const motivo = motivoDe(r);
     const prazo = r.revalidarEm ? '<p class="mp">Próxima revalidação: <b>' + esc(API.dataBR(r.revalidarEm)) + '</b>.</p>' : '';
     const perfil = r.status === ST.AGUARDANDO_LIBERACAO
       ? '<div class="aviso">Perfil 100% e termos assinados. A ADM confere os 8 documentos e libera a administradora no Diretório.</div>'
@@ -617,7 +683,7 @@
     return pagina(topo('Cadastro · ' + MOD.nome, 'Início · Acompanhamento', 'acompanhamento'),
       colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor, motivo ? 'Motivo: ' + motivo : D.STATUS[r.status].desc) + perfil +
         '<div class="card"><h3>Acompanhamento do cadastro</h3><p class="mp">Protocolo <b>' + esc(r.id) + '</b> · ' + esc(API.nome(r)) +
-        ' · aberto em ' + esc(r.criado) + '.</p>' + prazo + historicoHTML(r) + '</div>'));
+        ' · aberto em ' + esc(r.criado) + '.</p>' + prazo + historicoHTML(r) + '</div>' + voltarInicio(r)));
   }
 
   // Correção pedida pela ADM: Tela de Correção Focada do kit (padrão de Advogados, 17/12/2026).
@@ -810,17 +876,23 @@
     LS.ir('acompanhamento');
   });
 
-  // ---------- área de trabalho (em análise e ATIVA) e mensagens ----------
+  // ---------- área de trabalho (todos os status abertos) e mensagens ----------
   function telaArea() {
     const r = meu();
     const analise = EM_ANALISE.includes(r.status);
+    const ativa = r.status === ST.ATIVA;
+    const motivo = motivoDe(r);
+    // Aguardando liberação, suspensa, renovação e bloqueada: status com o motivo e o caminho para falar com a equipe.
+    const situacao = UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor, motivo ? 'Motivo: ' + motivo : D.STATUS[r.status].desc);
     const aviso = analise
       ? UI.cadastroEmAnalise({ codigo: r.id, texto: analiseInicial })
+      : !ativa ? situacao
       : statusDe(r) +
         '<div class="aviso">Próxima revalidação do CRECI-J, do CRECI físico e do CNPJ: <b>' + esc(API.dataBR(r.revalidarEm)) + '</b>. ' +
         'Irregularidade suspende a administradora automaticamente.</div>';
     const conteudo = analise
       ? statusDe(r)
+      : !ativa ? '<p class="linha">' + UI.botaoSuporte() + '</p>'
       : '<section class="area-secao"><h2 class="area-secao-titulo">Diretório</h2><div class="area-grade rotina">' +
         '<a class="qcard area-card" href="#/diretorio/' + esc(r.id) + '"><span class="area-card-emoji" aria-hidden="true">🏢</span>' +
         '<strong>Ver meu perfil no Diretório</strong><small>Como os corretores veem</small></a></div></section>';
@@ -846,6 +918,7 @@
       vazioTexto: 'As mensagens da equipe Love Sale aparecem aqui.'
     }) + '</main>');
   }
+  LS.acao('voltar', () => LS.ir('area'));
   LS.acao('msg-cat', el => {
     mem.msgCat = el.dataset.v;
     LS.render();
@@ -900,7 +973,7 @@
   LS.acao('sair', () => {
     gravarSessao({});
     mem.perfil = null;
-    LS.ir('');
+    LS.irHome();
   });
   LS.acao('ir', el => LS.ir(el.dataset.v));
   LS.acao('tutorial', () => UI.tutorial({
@@ -1066,7 +1139,8 @@
     podeReiniciar: () => !!sessao().email || rotaAtual() === 'criar-conta',
     podePreencher: () => {
       const rota = rotaAtual();
-      if (rota === 'criar-conta' || rota === 'indicar') return true;
+      if (rota === 'criar-conta') return true;
+      if (rota === 'indicar') return podeIndicar();
       if (!sessao().email) return false;
       const r = meu();
       if (!r) return rota === 'resumo' || /^cadastro\//.test(rota) || /^perfil\//.test(rota) || !rota;

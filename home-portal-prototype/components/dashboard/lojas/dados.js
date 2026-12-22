@@ -31,16 +31,14 @@
   // ---------- opções (o texto é o valor gravado) ----------
   const RUA = 'Loja térrea (de rua)';
   const SHOPPING = 'Loja de shopping';
+  // Quem preenche os proprietários. O padrão é o corretor; SIM = ele mandou o link e salvou sem preencher (22/12/2026).
   const POR_LINK = { SIM: 'Sim · enviar o link agora', NAO: 'Não · eu preencho' };
-  // O valor gravado continua o mesmo; só o texto do botão mudou (16/12/2026).
-  const rotuloPorLink = v => (v === POR_LINK.SIM ? 'Sim. Copiar link' : v);
   const CASADOS = ['Casado(a)', 'União estável'];
   const COMPRA_OUTRO = 'Compra de outro imóvel'; // destino do capital que vira oportunidade de negócio
   const FIN = { VENDA: 'Venda', LOCACAO: 'Locação', AMBOS: 'Venda ou locação, o que acontecer primeiro' };
   const OUTROS = 'Outros'; // abre um campo de texto
   const OPCOES = {
     tipoLoja: [RUA, SHOPPING],
-    porLink: [POR_LINK.SIM, POR_LINK.NAO],
     quantidade: ['1', '2', '3', '4 ou mais'],
     estadoCivil: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'],
     destino: ['Bolsa', COMPRA_OUTRO, 'Aplicações financeiras', 'Compra de imóvel de leilão mais barato', 'Comprar apto ou casa para alugar'],
@@ -66,7 +64,7 @@
   const CATEGORIAS_FOTO = [
     { v: 'FACHADA', txt: 'Fachada', ico: '🏢', max: 3 },
     { v: 'IMOVEL', txt: 'Fotos do imóvel', ico: '📷', max: 20 },
-    { v: 'PLANILHA', txt: 'Anexar planilha', ico: '📊', max: 3 }
+    { v: 'PLANILHA', txt: 'Anexar planilha', ico: '📊', max: 20 }
   ];
   const DOCUMENTOS_PROPRIETARIO = [['RG', 'RG', '🪪'], ['CPF', 'CPF', '🪪'], ['CNH', 'CNH', '🪪']];
   const DOCUMENTOS_IMOVEL = [
@@ -131,13 +129,14 @@
   // CPF ou CNPJ no mesmo campo: até 11 dígitos é CPF; a partir do 12º vira CNPJ.
   const cpfOuCnpj = id => d => (LS.dig(d[id]).length > 11 ? 'cnpj' : 'cpf');
 
-  // ---------- termos (versão gravada em cada aceite) ----------
+  // ---------- termos (versão gravada em cada aceite; sem versao = v1) ----------
+  // ^^trecho^^ aparece em azul e negrito nas mensagens.
   const TERMOS = {
     1: { titulo: 'Captação exclusiva na rede', quem: 'Corretor captador',
-      texto: 'Estou ciente e concordo que o imóvel será minha captação exclusiva quando estiver na rede disponível a todos os corretores.' },
-    2: { titulo: 'Prazo somente com minha equipe', quem: 'Corretor captador',
+      texto: 'Estou ciente e concordo que o imóvel será minha captação exclusiva ^^quando estiver na rede disponível a todos os corretores.^^' },
+    2: { titulo: 'Prazo somente com minha equipe', quem: 'Corretor captador', versao: 'v2',
       texto: 'Entendo, pelas regras da Love Sale, que durante o prazo escolhido qualquer outro corretor poderá cadastrar e conseguir a ' +
-        'exclusividade na rede.' },
+        '^^exclusividade PERMANENTE na rede.^^' },
     3: { titulo: 'Venda exclusiva', quem: 'Corretor captador',
       texto: 'Concordo que qualquer corretor da rede vende este imóvel e que meus honorários de serviço serão de 20% do total da venda.' },
     4: { titulo: 'Declaração do corretor sobre o cadastro', quem: 'Corretor captador',
@@ -236,7 +235,7 @@
             span: 3, linhas: 3, ph: 'Ex.: 50% na assinatura e o restante em 10 parcelas', se: d => d.ponto === 'Sim'
           })
         ]),
-        sec('PARTE 2 · SE FOR LOJA DE RUA', '', [
+        sec('PARTE 2 · LOJA DE RUA', '', [
           op('local_rua', '33. Localização', 'chips', { span: 3, opcoes: OPCOES.localRua, se: ehRua }),
           op('movimento', '34. Movimento de pedestres', 'chips', { span: 3, opcoes: OPCOES.movimento, se: ehRua }),
           op('estacionamento', '35. Estacionamento em frente à loja?', 'chips', { opcoes: OPCOES.estacionamento, se: ehRua }),
@@ -247,7 +246,7 @@
           }),
           op('ancoras', '37. Comércios fortes próximos da loja? (âncoras)', 'texto', { span: 3, ph: 'Ex.: supermercado, banco, farmácia', se: ehRua })
         ]),
-        sec('PARTE 2 · SE FOR LOJA DE SHOPPING', 'Dados do shopping e custos mensais.', [
+        sec('PARTE 2 · LOJA DE SHOPPING', 'Dados do shopping e custos mensais.', [
           op('shopping', '38. Nome do shopping', 'texto', { ph: 'Ex.: Praiamar Shopping', se: ehShopping }),
           op('piso', '39. Piso / pavimento', 'texto', { ph: 'Ex.: Piso L2', se: ehShopping }),
           op('luc', '40. Número da loja (LUC)', 'texto', { ph: 'Ex.: 214', se: ehShopping }),
@@ -395,10 +394,10 @@
       'Faltam [horas] horas para completar 100% do cadastro do imóvel [código do imóvel].',
       '~~Cuidado!~~ Após o prazo, esse imóvel poderá ser cadastrado com exclusividade por qualquer outro corretor da rede.'
     ], ['COMPLETAR CADASTRO AGORA'], { quando: 'Antes de vencer o prazo de 72 horas com o cadastro incompleto', sugerida: true }),
-    13: m('Cadastro do imóvel enviado!', DE_ADM, AO_CORRETOR, [
+    13: m('Cadastro do imóvel finalizado!', DE_ADM, AO_CORRETOR, [
       'O cadastro do imóvel [código do imóvel] foi enviado para a Rede Love Sale.',
-      'Agora você já pode usar os botões de acesso do imóvel: SPC e Serasa, contrato de exclusividade e anúncios.'
-    ], ['VER BOTÕES DE ACESSO DO IMÓVEL'], { quando: 'Ao enviar o cadastro ou FAZER DEPOIS · FINALIZAR AGORA', sugerida: true }),
+      'Se algum cadastro ficou em branco, você pode completar depois.'
+    ], ['CONCLUIR'], { quando: 'Ao FINALIZAR CADASTRO ou FAZER DEPOIS · FINALIZAR AGORA', sugerida: true }),
     14: m('Informações dos proprietários!', DE_ADM, AO_CORRETOR, [
       'Vale lembrar que os dados dos vendedores serão mantidos em sigilo pela Rede Love Sale.',
       'A rede irá enviar uma mensagem ao zap dos vendedores confirmando a autenticidade.',
@@ -452,14 +451,14 @@
       'Depois do cadastro 3, a mensagem COD 5 pergunta se o imóvel fica só com a equipe (5 a 45 dias) ou vai para toda a rede.',
       'O proprietário pode preencher os cadastros 1 - 2 - 3 pelo link 📲 (COD 9) e confirma a venda pelo zap (COD 15).',
       'Se um proprietário responder "Não sou proprietário", a exclusividade trava até a ADM verificar.',
-      'Os botões de SPC, contrato e anúncios liberam depois de ENVIAR CADASTRO DO IMÓVEL.'
+      'Os botões de SPC, contrato e anúncios liberam depois de FINALIZAR CADASTRO.'
     ] },
     { titulo: 'Prévia', itens: ['Dados fictícios, guardados só neste navegador. Nada é enviado por zap, e-mail ou API.'] }
   ];
 
   window.LojasDados = Object.freeze({
     CORRETOR, CAPTADORES, ADM, PRAZO_HORAS, COMISSAO, DIAS_LINK, HORAS_REENVIO, HORAS_AVISO, DIAS_EQUIPE, DADOS_LIVRES,
-    OUTROS, RUA, SHOPPING, POR_LINK, rotuloPorLink, CASADOS, COMPRA_OUTRO, FIN, OPCOES, CATEGORIAS_FOTO,
+    OUTROS, RUA, SHOPPING, POR_LINK, CASADOS, COMPRA_OUTRO, FIN, OPCOES, CATEGORIAS_FOTO,
     DOCUMENTOS_PROPRIETARIO, DOCUMENTOS_IMOVEL, CERTIDOES_PESSOAIS, CERTIDOES_IMOVEL,
     RESPOSTAS_COD15, PEDIDOS, etapas, OBRIGATORIAS, proprietario, divida, TERMOS, MENSAGENS, ORDEM_MENSAGENS, MAIS_INFO, TUTORIAL,
     temVenda, temLocacao, temVaga, metros, metrosQuadrados, cad

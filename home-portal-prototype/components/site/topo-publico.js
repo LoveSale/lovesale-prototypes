@@ -33,11 +33,11 @@
 
   LS.acao('abrir-meu-cadastro', () => {
     const agora = LS.contaCadastro.atual();
-    if (agora) location.href = LS.raiz + agora.caminho;
+    if (agora) location.href = LS.raiz + agora.cadastro;
   });
   LS.acao('sair', () => {
     LS.contaCadastro.sair();
-    location.reload();
+    LS.irHome();
   });
   // Entrou ou saiu em outra aba: o cabeçalho é montado uma vez, então a página recarrega.
   const assinatura = c => (c ? c.modulo + '|' + c.email + '|' + c.reg : '');

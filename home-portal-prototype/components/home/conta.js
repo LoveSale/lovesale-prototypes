@@ -53,7 +53,7 @@
     location.href = LS.raiz + 'app/area-trabalho/index.html';
   });
   LS.acao('abrir-meu-cadastro', () => {
-    if (cadastroAtual) location.href = LS.raiz + cadastroAtual.caminho;
+    if (cadastroAtual) location.href = LS.raiz + cadastroAtual.cadastro;
   });
 
   // O menu de tipos de cadastro é peça do kit (lib/kit/ls-cadastro.js), igual ao do Login.

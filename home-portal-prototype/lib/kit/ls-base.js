@@ -600,6 +600,10 @@
     else location.hash = novo;
   };
 
+  // Saiu da conta: toda role vai para a Home (pedido do Roberto, 22/12/2026). Todo LS.acao('sair') termina aqui.
+  // replace: o Voltar do navegador não reabre a tela da conta encerrada.
+  LS.irHome = () => location.replace(LS.raiz + 'index.html');
+
   // ---------- montagem da página ----------
   // O módulo define LS.app = { render(rota) → HTML, tela() → {id, nome}, ... }.
   LS.render = () => {
@@ -808,6 +812,19 @@
   const ROLES_DO_PREFIXO = { ADM: ['ADMIN'], LID: ['CORRETOR', 'LIDER'], CRT: ['CORRETOR'], CR: ['CORRETOR'] };
   // Quem pode convidar quem (§3.3). Líderes: convite da ADM, promoção de corretor ou cadastro aberto pelo site.
   const fontes = {};
+  // Cadastro encerrado não convida (Roberto, 22/12/2026). Sem a fonte do módulo na página, lê o cadastro salvo no navegador.
+  // Código que não existe aqui continua aceito: a ADM vê "código não encontrado" na ficha.
+  const ENCERRADOS = ['recusado', 'bloqueado', 'inativo'];
+  const MODULO_DO_PREFIXO = { LID: 'lideres', CRT: 'corretores' };
+  const conviteEncerrado = codigo => {
+    const c = LS.convite.normalizar(codigo);
+    const achado = LS.roles.resolver(c);
+    if (achado) return ENCERRADOS.includes(achado.status);
+    const item = LS.modulos.obter(MODULO_DO_PREFIXO[LS.roles.prefixo(c)]);
+    if (!item) return false;
+    const salvo = LS.store(item.ns).ler('cadastros', []).find(r => LS.convite.normalizar(r.id) === c);
+    return !!salvo && ENCERRADOS.includes(salvo.status);
+  };
   LS.roles = Object.freeze({
     // prefixo do código: 'ADM' | 'LID' | 'CRT' ('' se o código não é de convite)
     prefixo(codigo) {
@@ -819,7 +836,7 @@
     podeConvidar(codigo, modulo) {
       const item = LS.modulos.obter(modulo);
       const prefixo = LS.roles.prefixo(codigo);
-      return !!item && (prefixo === 'ADM' || (item.conviteDaRede && (prefixo === 'LID' || prefixo === 'CRT')));
+      return !!item && (prefixo === 'ADM' || (item.conviteDaRede && (prefixo === 'LID' || prefixo === 'CRT') && !conviteEncerrado(codigo)));
     },
     // Cada módulo registra quem resolve os seus códigos: LS.roles.fonte('LID', cod => ({ nome, status, ativo })).
     fonte(prefixo, fn) {

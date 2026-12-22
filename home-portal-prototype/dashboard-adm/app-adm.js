@@ -130,9 +130,25 @@
       }
       const r = mod.rotas(pagina);
       if (r) return r;
+      return telaNaoEncontrada(mod, pagina);
     }
     if (rota === rotaCadastros) return telaCadastros();
     return telaSetor(rota);
+  }
+
+  // Ficha ou página que não existe: avisa e mostra o caminho de volta, em vez de abrir o início em silêncio (Roberto, 22/12/2026).
+  function telaNaoEncontrada(mod, pagina) {
+    const ficha = /^(?:[a-z]+-)?ficha\/(.+)$/.exec(pagina);
+    const titulo = ficha ? 'Cadastro não encontrado' : 'Página não encontrada';
+    const texto = ficha
+      ? 'Não existe cadastro com o código <b>' + LS.esc(ficha[1]) + '</b> em ' + LS.esc(mod.nome) + '.'
+      : 'Este endereço não existe em ' + LS.esc(mod.nome) + '.';
+    return ['adm-nao-encontrado', 'ADM · ' + titulo, ADM.shell({
+      trilha: [inicio, { txt: mod.nome, act: 'ir', v: mod.codigo }, { txt: titulo }],
+      voltar: { act: 'ir', v: mod.codigo },
+      miolo: '<section class="card db-setor-vazio" role="status"><h2>' + titulo + '</h2><p class="mp">' + texto + '</p>' +
+        '<p><button type="button" class="btn azul" data-act="ir" data-v="' + LS.esc(mod.codigo) + '">Ver todos em ' + LS.esc(mod.nome) + '</button></p></section>'
+    })];
   }
 
   function telaCadastros() {
@@ -172,14 +188,19 @@
     const chave = rota.startsWith('setor/') ? rota.slice('setor/'.length) : '';
     const grupo = catalogo.find(cat => cat.chave === chave || cat.setores.some(setor => setor.chave === chave));
     const setor = grupo?.setores.find(item => item.chave === chave);
+    const perdido = !!rota && !grupo;
     const trilha = [raiz];
+    if (perdido) trilha.push({ txt: 'Setor não encontrado' });
     if (grupo) trilha.push({ txt: grupo.nome, act: 'adm-setor', v: grupo.chave });
     if (setor) trilha.push({ txt: setor.nome });
 
     const voltar = trilha.at(-2);
     const caminho = LS.adm.caminho(trilha, voltar);
     const itens = grupo ? grupo.setores : catalogo;
-    const conteudo = setor
+    const aviso = perdido
+      ? '<section class="card db-setor-vazio" role="status"><h2>Setor não encontrado</h2><p class="mp">Este endereço não existe no Dashboard ADM. Escolha um setor abaixo.</p></section>'
+      : '';
+    const conteudo = aviso + (setor
       ? '<section class="card db-setor-vazio"><h2>Em breve</h2><p class="mp">Este setor aguarda integração ao Dashboard ADM.</p></section>'
       : LS.adm.quadros({
         numerar: false,
@@ -192,9 +213,9 @@
           linha: grupo ? 'Abrir setor' : 'Ver setores',
           pendencias: item.chave === 'cadastros' ? ADM.totalPendencias() : 0
         }))
-      });
+      }));
 
-    return [chave || 'adm', setor?.nome || grupo?.nome || raiz.txt,
+    return [perdido ? 'adm-nao-encontrado' : chave || 'adm', perdido ? 'Setor não encontrado' : setor?.nome || grupo?.nome || raiz.txt,
       LS.moldura.adm({ conta: LS.auth.atual(), caminho, conteudo, grupo, setor })];
   }
 

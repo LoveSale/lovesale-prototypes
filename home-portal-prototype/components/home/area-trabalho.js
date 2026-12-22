@@ -10,8 +10,8 @@
 
   function irParaAreaDaRole() {
     const conta = LS.contaCadastro?.atual?.();
-    if (!conta?.caminho) return false;
-    const destino = LS.raiz + conta.caminho + '#/area';
+    if (!conta?.area) return false;
+    const destino = LS.raiz + conta.area;
     document.documentElement.dataset.areaDestino = destino;
     location.replace(destino);
     return true;

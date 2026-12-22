@@ -10,10 +10,6 @@
   const MODULO = 'compradores';
 
   // ---------- opções (texto do Armando no job v11) ----------
-  const INDICACAO_REDE = 'Indicação de alguém da rede';
-  const INDICACAO_FORA = 'Indicação de fora da rede';
-  const ORIGENS = ['Instagram', 'Facebook', 'TikTok', INDICACAO_REDE, INDICACAO_FORA, 'Google', 'Outro'];
-  const ehIndicacao = d => d.origem === INDICACAO_REDE || d.origem === INDICACAO_FORA;
   const TIPOS_IMOVEL = [
     'Apartamento',
     'Casa',
@@ -39,7 +35,6 @@
     'Texto fictício para demonstração da prévia.';
   LS.termos.registrar(MODULO, 'lgpd', { titulo: 'Autorização de uso de dados (LGPD)', texto: TEXTO_LGPD });
   LS.termos.registrar(MODULO, 'declaracao', { titulo: 'Declaração do perfil financeiro', texto: TEXTO_DECLARACAO });
-  const ROTULO_LGPD = 'Autorizo a Love Sale a usar meus dados para me atender (LGPD)';
   const ROTULO_DECLARACAO = 'Declaro que as informações são verdadeiras';
 
   // ---------- Tela 0 · Quero lembrar ----------
@@ -60,45 +55,20 @@
     ]
   };
 
-  // ---------- Tela 1 · Cadastro básico (10 campos) ----------
+  // ---------- Etapa 1 · Cadastro básico unificado (igual ao das outras roles · Roberto, 21/12/2026) ----------
+  // Aqui o login é pelo WhatsApp: ele vem travado, e o e-mail é digitado. Sem ?ref=, não há origem travada nem código de convite.
+  // Cidade, horário e forma de atendimento ficam na etapa Imóvel desejado (a cidade também no resumo do pedido).
+  const TRAVADO = { whatsapp: true, email: false };
   const basico = {
-    slug: 'basico',
-    nome: 'Cadastro básico',
-    titulo: 'Cadastro básico · quem é você',
-    sub: 'Comece pelo cadastro básico. CONTINUAR salva e abre a próxima etapa.',
-    secoes: [
-      {
-        titulo: 'QUEM É VOCÊ',
-        campos: [
-          { id: 'nome_completo', l: 'Nome completo', tipo: 'texto', span: 2 },
-          {
-            id: 'whatsapp',
-            l: 'WhatsApp com DDD (é o seu login)',
-            tipo: 'texto',
-            mask: 'tel',
-            span: 1,
-            travado: true,
-            dica: 'Automático · vem do login rápido.'
-          },
-          { id: 'email', l: 'E-mail', tipo: 'email', span: 2 },
-          { id: 'cpf', l: 'CPF', tipo: 'texto', mask: 'cpf', span: 1, req: false, dica: 'Opcional agora.' },
-          { id: 'cidade_compra', l: 'Cidade onde deseja comprar', tipo: 'texto', span: 2 },
-          { id: 'origem', l: 'Como conheceu a Love Sale?', tipo: 'chips', opcoes: ORIGENS, span: 3 },
-          { id: 'indicou_nome', l: 'Quem indicou? (nome)', tipo: 'texto', span: 2, se: ehIndicacao },
-          { id: 'indicou_whatsapp', l: 'WhatsApp de quem indicou', tipo: 'texto', mask: 'tel', span: 1, se: ehIndicacao },
-          { id: 'horario', l: 'Melhor horário para contato', tipo: 'chips', opcoes: ['Manhã', 'Tarde', 'Noite', 'Qualquer horário'], span: 3 },
-          { id: 'atendimento', l: 'Prefere ser atendido por', tipo: 'chips', opcoes: ['WhatsApp', 'Ligação', 'E-mail'], span: 3 },
-          {
-            id: 'aceite_lgpd',
-            l: ROTULO_LGPD,
-            tipo: 'aceite',
-            span: 3,
-            html: LS.termos.rotulo(ROTULO_LGPD, MODULO, 'lgpd')
-          }
-        ]
-      }
-    ]
+    ...LS.cadastroBasico.etapa({ modulo: MODULO }),
+    nome: 'Cadastro básico'
   };
+  basico.secoes = basico.secoes.map(sec => ({
+    ...sec,
+    campos: sec.campos
+      .filter(f => f.id !== 'indicador_codigo' && !(f.id === 'origem' && f.travado))
+      .map(f => (f.id in TRAVADO ? { ...f, travado: TRAVADO[f.id] } : f))
+  }));
 
   // ---------- Tela 2 · Imóvel desejado (18 campos) ----------
   const imovel = {
@@ -156,7 +126,9 @@
           },
           { id: 'prazo', l: 'Prazo para comprar', tipo: 'chips', opcoes: ['Imediato', 'Até 3 meses', 'Até 6 meses', 'Até 1 ano'], span: 3 },
           { id: 'ja_viu', l: 'Já viu algum imóvel que gostou?', tipo: 'chips', opcoes: ['Não', 'Sim'], span: 1, inline: true },
-          { id: 'ja_viu_obs', l: 'Qual? (1 linha)', tipo: 'texto', span: 2, se: d => d.ja_viu === 'Sim' }
+          { id: 'ja_viu_obs', l: 'Qual? (1 linha)', tipo: 'texto', span: 2, se: d => d.ja_viu === 'Sim' },
+          { id: 'horario', l: 'Melhor horário para contato', tipo: 'chips', opcoes: ['Manhã', 'Tarde', 'Noite', 'Qualquer horário'], span: 3 },
+          { id: 'atendimento', l: 'Prefere ser atendido por', tipo: 'chips', opcoes: ['WhatsApp', 'Ligação', 'E-mail'], span: 3 }
         ]
       }
     ]
@@ -253,6 +225,7 @@
       {
         titulo: 'RESUMO DO PEDIDO DE COMPRA',
         campos: [
+          { id: 'cidade_compra', l: 'Cidade onde deseja comprar', tipo: 'texto', span: 3 },
           {
             id: 'resumo_texto',
             l: 'Escreva livremente o que você procura: tipo de imóvel, cidade, bairro, valor, prazo...',
@@ -276,19 +249,13 @@
       campos: itens.map(([id, span]) => ({ ...campos.find(f => f.id === id), span }))
     }));
   }
-  dividir(basico, [
-    ['QUEM É VOCÊ', [['nome_completo', 3], ['whatsapp', 3], ['email', 3], ['cpf', 3]]],
-    ['ONDE QUER COMPRAR', [['cidade_compra', 3]]],
-    ['COMO CONHECEU A LOVE SALE', [['origem', 3], ['indicou_nome', 2], ['indicou_whatsapp', 1]]],
-    ['COMO PREFERE SER ATENDIDO', [['horario', 3], ['atendimento', 3]]],
-    ['AUTORIZAÇÃO', [['aceite_lgpd', 3]]]
-  ]);
   dividir(imovel, [
     ['O IMÓVEL', [['tipo_imovel', 3], ['finalidade', 3], ['nao_pode_faltar', 3]]],
     ['ONDE E QUANTO', [['cidades_interesse', 3], ['bairros', 3], ['valor_de', 1], ['valor_ate', 1]]],
     ['TAMANHO', [['dormitorios', 3], ['banheiros', 3], ['vagas', 3], ['area_minima', 3], ['andar', 3], ['elevador', 3]]],
     ['O QUE MAIS IMPORTA', [['lazer', 3], ['estado', 3], ['animais', 3], ['perto_de', 3]]],
-    ['PRAZO', [['prazo', 3], ['ja_viu', 1], ['ja_viu_obs', 2]]]
+    ['PRAZO', [['prazo', 3], ['ja_viu', 1], ['ja_viu_obs', 2]]],
+    ['COMO PREFERE SER ATENDIDO', [['horario', 3], ['atendimento', 3]]]
   ]);
   dividir(financeiro, [
     ['PAGAMENTO E RENDA', [['forma_pagamento', 3], ['renda', 1], ['renda_obs', 2], ['tipo_trabalho', 3]]],
@@ -306,6 +273,16 @@
   const FORMULARIOS = { lembrar, basico, imovel, financeiro, permuta, resumo };
   const camposDe = slug => FORMULARIOS[slug].secoes.flatMap(s => s.campos);
 
+  // ---------- etapas do cadastro do comprador (padrão dos outros cadastros · Roberto, 21/12/2026) ----------
+  // Básico › mensagem do resumo do pedido › Imóvel desejado › mensagem do perfil financeiro › Perfil financeiro (dá para pular)
+  // › mensagem da permuta › Permuta (dá para pular) › Resumo do cadastro.
+  const PASSOS = [
+    { slug: 'basico', nome: 'Básico' },
+    { slug: 'imovel', nome: 'Imóvel desejado' },
+    { slug: 'financeiro', nome: 'Perfil financeiro', opcional: true },
+    { slug: 'permuta', nome: 'Permuta', opcional: true }
+  ];
+
   // ---------- etapa do grid ----------
   const ETAPAS = {
     LOGIN: 'Só login',
@@ -315,14 +292,11 @@
   };
 
   // ---------- mensagens (Template Canônico da Mensagem Padrão · M – COMPRADORES) ----------
+  // Como enviar: zap, e-mail ou área de trabalho. De: Rede Love ADM · Para: comprador.
   // Os códigos (COD ____) são gerados no Controle de Mensagens da ADM ([TELA-ADM-04]); até lá, o rodapé fica em branco.
   const RODAPE = tela => ({ esquerda: 'M – COMPRADORES', direita: tela + ' · COD ____' });
-  const COMO_ENVIAR = 'Como enviar: a) Zap · b) E-mail · c) Área de trabalho.';
-  const DE_PARA = nome => 'De: Rede Love ADM · Para: Comprador – ' + (nome || '[Nome]');
   const OP_RESUMO = 'Quero somente passar um resumo do pedido de compra que estou fazendo.';
   const OP_COMPLETO = 'Quero fazer meu pedido de imóvel completo.';
-  const OP_PERFIL = 'Quero enviar meu perfil financeiro para facilitar a busca do meu imóvel.';
-  const OP_ANALISE = 'Prefiro fazer minha análise financeira e saber se terei impedimento de crédito junto aos bancos.';
   const MENSAGENS = {
     'P1.1': { titulo: 'PREZADO COMPRADOR!', texto: 'Como você prefere seguir?', opcoes: [OP_RESUMO, OP_COMPLETO], botao: 'CONTINUAR' },
     'P1.3': {
@@ -343,19 +317,20 @@
       texto: 'Como você está vendendo um imóvel, nosso corretor irá ajudar você nessa venda.\nAguarde o seu contato, mas pode continuar o seu cadastro.',
       botao: 'CONTINUAR MEU CADASTRO'
     },
-    'P2.1': { titulo: 'PREZADO COMPRADOR, PEDIMOS QUE SELECIONE:', texto: '', opcoes: [OP_PERFIL, OP_ANALISE], botao: 'CONTINUAR' }
+    'P2.1': {
+      titulo: 'PERFIL FINANCEIRO',
+      texto: 'Quer enviar o seu perfil financeiro agora?\nEle facilita a busca do seu imóvel e mostra como você pretende pagar.',
+      botao: 'SIM, QUERO PREENCHER',
+      pular: 'Não, pular esta etapa',
+      analise: 'Prefiro fazer minha análise de crédito junto aos bancos'
+    },
+    'P3.1': {
+      titulo: 'DESEJA FAZER PERMUTA?',
+      texto: 'Você tem um imóvel para dar na troca pelo imóvel que procura?\nSe tiver, cadastre os dados dele na próxima etapa.',
+      botao: 'SIM, QUERO FAZER PERMUTA',
+      pular: 'Não, pular esta etapa'
+    }
   };
-
-  // ---------- botões à esquerda do cadastro (MEU CADASTRO) ----------
-  // Convidar comprador e Quero lembrar ficam na área de trabalho de todas as roles; Meus favoritos e Falar com meu corretor,
-  // na área de trabalho e no menu da conta do comprador (Roberto, 20/12/2026).
-  const MENU = [
-    { v: 'basico', ico: '👤', titulo: 'Cadastro básico', sub: 'quem é você' },
-    { v: 'resumo', ico: '📝', titulo: 'Resumo pedido de compra', sub: 'escreva do seu jeito' },
-    { v: 'imovel', ico: '🏠', titulo: 'Imóvel desejado', sub: 'o que você procura' },
-    { v: 'financeiro', ico: '💰', titulo: 'Perfil financeiro', sub: 'como vai pagar' },
-    { v: 'permuta', ico: '🔁', titulo: 'Quero fazer permuta', sub: 'imóvel para dar na troca' }
-  ];
 
   // ---------- movimentos do comprador (botões automáticos com contorno amarelo no grid) ----------
   const MOVIMENTOS = {
@@ -405,7 +380,8 @@
     {
       titulo: 'Como funciona',
       itens: [
-        'O comprador faz o login rápido pelo WhatsApp e preenche o cadastro básico, o imóvel desejado e o perfil financeiro.',
+        'O comprador faz o login rápido pelo WhatsApp e segue 4 etapas: básico, imóvel desejado, perfil financeiro e permuta. As duas últimas podem ser puladas.',
+        'No fim, o resumo mostra tudo para conferir, editar e enviar.',
         'A ADM envia o comprador ao líder de vendas da cidade (botão LÍDER); o líder envia a um liderado (botão LIDERADOS).',
         'Cada movimento do comprador (favoritou, quer visita, quer simulação, precisa vender, resumo do pedido) cria um botão novo no grid.',
         'Cada corretor vê só os compradores dele (LGPD).'
@@ -418,10 +394,7 @@
     MODULO,
     SIGLA: 'CMP',
     NOME: 'Compradores',
-    ORIGENS,
-    INDICACAO_REDE,
-    INDICACAO_FORA,
-    ehIndicacao,
+    ORIGENS: LS.cadastroBasico.ORIGENS,
     TIPOS_IMOVEL,
     BEM_VEICULO,
     BEM_IMOVEL,
@@ -432,13 +405,9 @@
     ETAPAS,
     MENSAGENS,
     RODAPE,
-    COMO_ENVIAR,
-    DE_PARA,
     OP_RESUMO,
     OP_COMPLETO,
-    OP_PERFIL,
-    OP_ANALISE,
-    MENU,
+    PASSOS,
     MOVIMENTOS,
     ACOES,
     IMOVEIS,

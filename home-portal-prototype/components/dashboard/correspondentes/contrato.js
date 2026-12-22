@@ -91,7 +91,7 @@
       ) +
       p(
         '6.4 Aceite eletrônico.',
-        'O aceite por clique tem validade jurídica (MP 2.200-2/2001 e Lei 14.063/2020). O sistema registra data, hora, IP e versão deste termo ([versao_termo]).'
+        'O aceite por clique tem validade jurídica (MP 2.200-2/2001 e Lei 14.063/2020). O sistema registra data, hora, IP e versão deste termo (' + VERSAO + ').'
       ) +
       p('6.5 Foro.', 'Fica eleito o foro da comarca de Santos/SP para resolver questões deste termo.') +
       '</article>'

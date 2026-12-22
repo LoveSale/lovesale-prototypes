@@ -1,5 +1,5 @@
 // ===== IMPORTAR CONTRATO · leitura de .TXT, .DOCX e .PDF no navegador, sem biblioteca (21/12/2026) =====
-// .PDF  · só PDF com texto selecionável: lê os objetos, descompacta (FlateDecode) e monta o texto pela posição de cada
+// .PDF  · só PDF com texto selecionável: lê os objetos, aplica os filtros na ordem declarada (ASCII85, ASCIIHex, Flate) e monta o texto pela posição de cada
 //         caractere (ToUnicode). Tabelas (retângulos preenchidos) viram "1 Rótulo" + valor, no formato da carga da planilha,
 //         e blocos em colunas (assinaturas lado a lado) saem coluna por coluna, para o contexto achar a parte certa.
 //         PDF 1.5+ com object streams (/ObjStm) também é lido (cvpObjStm).
@@ -32,13 +32,40 @@ function cvpObjetos(bin, lat) {
   }
   return objs;
 }
-async function cvpStream(o) {
+// 22/12/2026 · ASCII85 (<~ ... ~>): grupos de 5 caracteres "!".."u" = 4 bytes; "z" = 4 zeros; espaços ignorados
+function cvpAscii85(u8) {
+  let s = CVP_LAT(u8).replace(/^\s*<~/, ''); const fim = s.indexOf('~>'); if (fim >= 0) s = s.slice(0, fim);
+  s = s.replace(/\s+/g, ''); const out = []; let g = [];
+  const grupo = (n) => { let v = 0; for (let i = 0; i < 5; i++) v = v * 85 + ((i < g.length ? g[i] : 84)); for (let i = 0; i < n; i++) out.push((v >>> (24 - 8 * i)) & 255); };
+  for (const ch of s) {
+    if (ch === 'z' && !g.length) { out.push(0, 0, 0, 0); continue; }
+    const c = ch.charCodeAt(0) - 33; if (c < 0 || c > 84) return null;
+    g.push(c); if (g.length === 5) { grupo(4); g = []; }
+  }
+  if (g.length === 1) return null; if (g.length) grupo(g.length - 1);
+  return new Uint8Array(out);
+}
+function cvpAsciiHex(u8) {
+  let s = CVP_LAT(u8); const fim = s.indexOf('>'); if (fim >= 0) s = s.slice(0, fim); s = s.replace(/\s+/g, '');
+  if (/[^0-9a-fA-F]/.test(s)) return null; if (s.length % 2) s += '0';
+  const out = new Uint8Array(s.length / 2); for (let i = 0; i < out.length; i++) out[i] = parseInt(s.substr(2 * i, 2), 16); return out;
+}
+// lista de filtros na ordem declarada: "/FlateDecode" ou "[ /ASCII85Decode /FlateDecode ]" (abreviações A85, AHx, Fl também)
+const cvpFiltros = (dict) => { const f = (String(dict).match(/\/Filter\s*(\[[^\]]*\]|\/\w+)/) || [])[1] || ''; return (f.match(/\/\w+/g) || []).map((x) => x.slice(1)); };
+const CVP_FILTRO = { FlateDecode: cvpInflar, Fl: cvpInflar, ASCII85Decode: cvpAscii85, A85: cvpAscii85, ASCIIHexDecode: cvpAsciiHex, AHx: cvpAsciiHex };
+// filtros de imagem: o stream não é texto (não conta como formato incompatível)
+const CVP_FILTRO_IMG = /^(DCTDecode|DCT|JPXDecode|JBIG2Decode|CCITTFaxDecode|CCF)$/;
+async function cvpStream(o, avisos) {
   if (!o || !o.bytes) return '';
   if (o._txt !== undefined) return o._txt;
-  const f = (o.dict.match(/\/Filter\s*(\[[^\]]*\]|\/\w+)/) || [])[1] || '';
   let u8 = o.bytes;
-  if (/FlateDecode/.test(f)) u8 = await cvpInflar(u8);
-  else if (f) u8 = null; // DCT (imagem), LZW etc.: não é texto
+  for (const f of cvpFiltros(o.dict)) {
+    if (CVP_FILTRO_IMG.test(f)) { u8 = null; break; }
+    const dec = CVP_FILTRO[f];
+    if (!dec) { u8 = null; if (avisos) avisos.add(f); break; }            // LZW, RunLength, Crypt etc.: não sabe ler
+    u8 = await dec(u8);
+    if (!u8) { if (avisos) avisos.add(f + ' (dados inválidos)'); break; }
+  }
   o._txt = u8 ? CVP_LAT(u8) : '';
   return o._txt;
 }
@@ -263,10 +290,10 @@ function cvpTextoPagina(glifos, rets) {
 }
 // PDF 1.5+: dicionários (catálogo, páginas, fontes) guardados compactados dentro de /Type /ObjStm. A tabela xref
 // em stream não é necessária: os objetos são achados pela varredura. Objeto avulso no arquivo vale mais (atualização).
-async function cvpObjStm(objs) {
+async function cvpObjStm(objs, avisos) {
   for (const k of Object.keys(objs)) {
     const o = objs[k]; if (!o.bytes || !/\/Type\s*\/ObjStm\b/.test(o.dict)) continue;
-    const txt = await cvpStream(o); const n = Number(cvpValor(o.dict, 'N')) || 0; const first = Number(cvpValor(o.dict, 'First')) || 0;
+    const txt = await cvpStream(o, avisos); const n = Number(cvpValor(o.dict, 'N')) || 0; const first = Number(cvpValor(o.dict, 'First')) || 0;
     if (!txt || !first) continue;
     const cab = txt.slice(0, first).trim().split(/\s+/).map(Number);
     for (let i = 0; i < n && 2 * i + 1 < cab.length; i++) {
@@ -280,7 +307,7 @@ async function cvLerPdf(buf) {
   if (!lat.startsWith('%PDF')) throw new Error('não é um PDF válido');
   if (/\/Encrypt\s/.test(lat)) throw new Error('o PDF está protegido por senha: exporte uma cópia sem senha');
   const objs = cvpObjetos(bin, lat);
-  await cvpObjStm(objs);
+  const avisos = new Set(); await cvpObjStm(objs, avisos);
   // páginas na ordem da árvore /Pages
   const paginas = []; const visitar = (ref, prof) => { const o = objs[ref]; if (!o || prof > 20) return;
     if (/\/Type\s*\/Pages\b/.test(o.dict)) (cvpValor(o.dict, 'Kids').match(/\d+\s+\d+\s+R/g) || []).forEach((k) => visitar(cvpRef(k), prof + 1));
@@ -296,14 +323,16 @@ async function cvLerPdf(buf) {
     const fontes = {}; const fd = cvpDict(objs, cvpValor(res, 'Font'));
     for (const m of String(fd).matchAll(/\/([^\s/<>\[\]]+)\s+(\d+)\s+\d+\s+R/g)) fontes[m[1]] = m[2];
     const cont = cvpValor(d, 'Contents'); const refs = (cont.match(/\d+\s+\d+\s+R/g) || []).map(cvpRef);
-    let s = ''; for (const r of refs) s += (await cvpStream(objs[r])) + '\n';
+    let s = ''; for (const r of refs) s += (await cvpStream(objs[r], avisos)) + '\n';
     const { glifos, rets } = await cvpPagina(objs, s, fontes, cache);
     textos.push(cvpTextoPagina(glifos, rets));
   }
   const texto = textos.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   if (texto.replace(/\s/g, '').length < 20) {
-    const e = new Error(temImagem ? 'este PDF é só imagem (documento digitalizado): o texto precisa ser extraído antes, por OCR ou exportando o original como .docx ou .txt' : 'não foi encontrado texto selecionável neste PDF');
-    e.soImagem = temImagem; throw e;
+    // 22/12/2026 · mensagens distintas: formato de leitura incompatível (compressão que o importador não lê) × PDF sem texto extraível
+    if (avisos.size) { const e = new Error('formato de leitura incompatível: o texto deste PDF usa uma compressão que o importador não lê (' + [...avisos].join(', ') + '). Salve uma cópia do PDF (Imprimir › Salvar como PDF) ou exporte o original como .docx ou .txt'); e.formatoIncompativel = true; throw e; }
+    const e = new Error(temImagem ? 'este PDF é só imagem (documento digitalizado): o texto precisa ser extraído antes, por OCR ou exportando o original como .docx ou .txt' : 'este PDF não tem texto extraível (as páginas não trazem texto selecionável): exporte o original como .docx ou .txt');
+    e.soImagem = temImagem; e.semTexto = true; throw e;
   }
   return texto;
 }
@@ -351,6 +380,7 @@ async function cvLerDocx(buf) { return cvDocxTexto(cvDocxBlocos(await cvZipArqui
 
 // ---------------------------------------------------------------- LACUNAS ----------------------------------------------------------------
 const CVL_LACUNA = /_{3,}(?:\s*\/\s*_{2,}\s*\/\s*_{2,})?/g; // "_____" ou data "__/__/____"
+const CVL_MARCADOR = /\[[^\[\]\n]{0,80}\]/g;                     // mesmo marcador que o js/12 lê (RX de cvDetectarVariaveis)
 const CVL_ASSINATURA = /^\s*_{25,}\s*$/;                        // linha só de sublinhado longa = assinatura (fica como está)
 // linha que fica como está: assinatura (sublinhado longo) ou rubrica
 const cvlPula = (s) => CVL_ASSINATURA.test(s) || /RUBRICA/i.test(s) && !/[A-Za-z]{3,}\s*_{3,}.*_{3,}/.test(s.replace(/RUBRICAS?:?/i, ''));
@@ -365,7 +395,7 @@ function cvlParte(txt) {
 }
 // campo pelo rótulo (tabela ou texto antes da lacuna) · ordem importa
 const CVL_CAMPOS = [
-  [/NOME COMPLETO|^NOME$|NOME:?$/, 'NOME COMPLETO'], [/NACIONALIDADE/, 'NACIONALIDADE'], [/ESTADO CIVIL/, 'ESTADO CIVIL'], [/PROFISSAO/, 'PROFISSÃO'],
+  [/NOME COMPLETO|^NOME$|NOME:?$/, 'NOME COMPLETO'], [/RAZAO SOCIAL/, 'RAZÃO SOCIAL'], [/NACIONALIDADE/, 'NACIONALIDADE'], [/ESTADO CIVIL/, 'ESTADO CIVIL'], [/PROFISSAO/, 'PROFISSÃO'],
   [/\bCPF\b/, 'CPF'], [/\bCNPJ\b/, 'CNPJ'], [/\bRG\b/, 'RG'], [/TELEFONE|CELULAR|WHATSAPP/, 'TELEFONE'], [/E-?MAIL/, 'E-MAIL'],
   [/ENDERECO|RESIDENTE|DOMICILIAD|COM SEDE/, 'ENDEREÇO'], [/CHAVE PIX|TIPO DE CONTA|CONTA BANCARIA/, 'TIPO DE CONTA (PIX)'], [/AGENCIA/, 'AGÊNCIA'],
   [/CONTA CORRENTE|^CONTA$/, 'CONTA CORRENTE'], [/\bBANCO\b/, 'BANCO'], [/FAVORECIDO/, 'FAVORECIDO'], [/CRECI/, 'CRECI'], [/RESPONSAVEL/, 'RESPONSÁVEL']
@@ -378,6 +408,7 @@ function cvlCampoContrato(rot, antes) {
   if (/INICIO/.test(t)) return 'DATA DE INÍCIO';
   if (/ENTREGA/.test(t) && /DATA|^ENTREGA/.test(t) && !/R\$|VALOR|%/.test(t)) return 'DATA DE ENTREGA';
   if (/DATA DA ASSINATURA/.test(t)) return 'DATA DA ASSINATURA';
+  if (/MATRICULA/.test(t) && !/R\$|VALOR/.test(t)) return 'MATRÍCULA DO IMÓVEL'; // 22/12/2026 · mesmo nome do js/12
   if (/R\$|VALOR|SINAL|%/.test(a)) {
     if (/75\s*%|PRODUTO FINAL|SALDO/.test(a)) return 'SALDO NA ENTREGA (75%)';
     if (/25\s*%|SINAL/.test(a)) return 'SINAL DO CONTRATADO 1 (25%)';
@@ -388,7 +419,9 @@ function cvlCampoContrato(rot, antes) {
   return '';
 }
 function cvlCampo(rot) { const t = cvlNorm(rot).replace(/[:\-–\s]+$/, '').trim(); for (const [rx, n] of CVL_CAMPOS) if (rx.test(t)) return n; return ''; }
-const cvlNome = (campo, parte) => (typeof cvxCurto === 'function' ? cvxCurto : (s) => s)(campo + (parte && !/\bDO (CONTRATADO|CONTRATANTE)/.test(campo) ? (/^CONTRATANTE/.test(parte) ? ' DA ' : ' DO ') + parte : ''));
+// artigo da parte pela lista do js/12 (DA IMOBILIÁRIA, DA TESTEMUNHA 1); CONTRATANTE leva DA, as demais DO
+const cvlArt = (parte) => { const p = typeof CVX_PARTES !== 'undefined' && CVX_PARTES.find((x) => parte === x[1] || parte.startsWith(x[1] + ' ')); return p ? p[2] : /^CONTRATANTE/.test(parte) ? 'DA' : 'DO'; };
+const cvlNome = (campo, parte) => (typeof cvxCurto === 'function' ? cvxCurto : (s) => s)(campo + (parte && !/\bDO (CONTRATADO|CONTRATANTE)/.test(campo) ? ' ' + cvlArt(parte) + ' ' + parte : ''));
 // texto do docx com as tabelas em "Rótulo: valor" (lacuna quando o valor está vazio)
 function cvDocxTexto(blocos) {
   return blocos.map((b) => {
@@ -405,6 +438,7 @@ function cvDocxTexto(blocos) {
 function cvLacunas(texto) {
   const linhas = String(texto || '').split('\n'); const vars = {}; let n = 0; const marcas = []; // marcas: nome de cada lacuna, na ordem
   const ordemTab = {}; // parte → campos da tabela da parte, em ordem (para lacunas sem rótulo: "____, ____, ____")
+  const posicoes = []; // 22/12/2026 · onde ficou cada lacuna: linha e ordem do marcador [..] na linha (para achar o nome final depois do js/12)
   let secao = ''; // título de tabela / cabeçalho com parte
   // 1ª passada: tabelas "Rótulo: ____" por seção
   let titAnt = false; // linha anterior foi título com parte: um título sem parte logo abaixo é a continuação dele
@@ -437,7 +471,11 @@ function cvLacunas(texto) {
       const doTrecho = rotLinha.split(/[;.]|,\s(?=[a-zà-ú])/).pop();
       const pRot = cvlParte(doTrecho.slice(-40)); const parte = pRot || parteP || secao;
       if (extenso) { a.nome = achados[k - 1].nome ? achados[k - 1].nome + ' POR EXTENSO' : ''; a.conferir = achados[k - 1].conferir; return; }
-      if (/R\$\s*$/.test(a.antes)) { const trecho = l.slice(k ? achados[k - 1].fim : 0, a.ini); const c = cvlCampoContrato('VALOR', trecho); a.nome = c || cvlNome('VALOR', parte); if (!c) a.conferir = 'valor sem rótulo conhecido'; return; }
+      if (/R\$\s*$/.test(a.antes)) { const trecho = l.slice(k ? achados[k - 1].fim : 0, a.ini); const c = cvlCampoContrato('VALOR', trecho);
+        // 22/12/2026 · item do quadro "6 Valor de venda autorizado R$ ____": o nome do item é o nome do campo
+        const itq = !c && !k && trecho.match(/^\s*\d{1,2}\s+([A-Za-zÀ-ú][^:\[\]|]{2,60}?)\s+R\$\s*$/);
+        if (itq) { a.nome = cvxCurto(itq[1]); return; }
+        a.nome = c || cvlNome('VALOR', parte); if (!c) a.conferir = 'valor sem rótulo conhecido'; return; }
       if (/^\s*de\s*$/i.test(a.antes) && k > 0 && /(DIA|MÊS) DA ASSINATURA$/.test(achados[k - 1].nome || '')) { a.nome = /DIA/.test(achados[k - 1].nome) ? 'MÊS DA ASSINATURA' : 'ANO DA ASSINATURA'; return; }
       if (/^[A-Za-zÀ-ú ]+,\s*$/.test(a.antes) && k === 0 && /\bde\s*_{3,}\s*de\s*_{3,}/.test(l)) { a.nome = 'DIA DA ASSINATURA'; return; }
       const cc = cvlCampoContrato(doTrecho, doTrecho);
@@ -462,11 +500,12 @@ function cvLacunas(texto) {
       const rotOrig = a.antes.trim().split(/[,;]/).pop().trim(); const corte = rotOrig.length > 32 ? rotOrig.slice(rotOrig.indexOf(' ', rotOrig.length - 32) + 1) : rotOrig;
       const original = corte ? ((corte.length < rotOrig.length ? '… ' : '') + corte + ' ' + a.txt.replace(/_{6,}/g, '_____')).trim() : 'lacuna sem rótulo ' + a.txt.replace(/_{6,}/g, '_____');
       registrar(a.nome, original, ctx, a.conferir || ''); marcas.push(a.nome);
-      out += l.slice(ult, a.ini) + '[' + a.nome + ']'; ult = a.fim;
+      out += l.slice(ult, a.ini); posicoes.push({ l: i, k: (out.match(CVL_MARCADOR) || []).length });
+      out += '[' + a.nome + ']'; ult = a.fim;
     });
     return out + l.slice(ult);
   });
-  return { texto: saida.join('\n'), variaveis: Object.values(vars), marcas };
+  return { texto: saida.join('\n'), variaveis: Object.values(vars), marcas, posicoes };
 }
 
 // ------------------------------------------------- VALORES JÁ PREENCHIDOS (23/12/2026) -------------------------------------------------
@@ -508,7 +547,13 @@ function cvValoresDoc(texto) {
       const rs = v.match(/^R\$\s*(.+)$/); const valor = rs ? rs[1] : v;
       conhecidos.push({ v: valor, parte: pRot || parte, forte: cvvForte(valor) || !!rs || data });
       return `${m[1]}${rot}: ${rs ? 'R$ ' : ''}${tok(valor, data)}${fim}`;
-    }).join(' | ');
+    }).join(' | ')
+    // 1b. (22/12/2026) dados escritos sem "Rótulo:": valor em R$ no item do quadro ("6 Valor de venda autorizado R$ 485.000,00")
+    //     e matrícula no meio da frase ("Matrícula nº 48291 do Registro"); o extenso entre parênteses é ligado no passo 4
+      .replace(/^(\s*\d{1,2}\s+[A-Za-zÀ-ú][^:\[\]|\u0003]{2,60}?\s+R\$\s*)(\d{1,3}(?:\.\d{3})*,\d{2})(?![\d,])/, (x, a, n) => { conhecidos.push({ v: n, parte, forte: true }); return a + tok(n); })
+      .replace(/(\bMatr[íi]cula\s+(?:n[º°o.]?\s*)?)(\d[\d.]{2,14}\d)(?![\d\w])/gi, (x, a, n) => { conhecidos.push({ v: n, parte: '', forte: n.length >= 6 }); return a + tok(n); })
+    //     e CRECI no meio da linha ("CRECI nº 98765 | E-mail: …"); "CRECI J-[Número]" (marcador do modelo) fica como está
+      .replace(/(\bCRECI\s+(?:n[º°o.]?\s*)?)(\d[\d.\-\/]{2,12}[\dA-Z])(?![\d\w])/g, (x, a, n) => { conhecidos.push({ v: n, parte, forte: false }); return a + tok(n); });
   });
   conhecidos.sort((a, b) => b.v.length - a.v.length);
   const final = out.map((l, i) => {

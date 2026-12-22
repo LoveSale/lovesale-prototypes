@@ -492,7 +492,8 @@
               statusbox(r) +
                 '<div class="card form"><h2>Meus dados</h2><p>Somente consulta. Para alterações, fale com o suporte.</p>' +
                 resumo(r.d, false) +
-                '</div>'
+                '</div>' +
+                UI.voltarArea()
             ),
             rota
           )
@@ -581,8 +582,8 @@
               avisoPromocao(r) +
               '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
               '<p>Confira as 10 etapas e aceite o termo antes de concluir.</p></div></div>' +
+              UI.concluirTopo({ act: 'lid-concluir', botao, termos: termoSecao() }) +
               resumo(R.d, true) +
-              termoSecao() +
               '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="lid-concluir">' +
               botao +
               '</button></div>' +
@@ -689,6 +690,8 @@
     const reg = API.lista().find(x => String(x.d.email).toLowerCase() === email);
     st.gravar('sessao', { email, reg: reg?.id });
     R = rascunhos()[email] || novo();
+    const depois = ['verificado', 'ativo'].includes(reg?.status) && UI.depoisDeEntrar();
+    if (depois) return location.assign(depois);
     // Promoção: o rascunho começa pelos dados reaproveitados do corretor.
     if (reg && reg.status === 'promocao' && R.reg !== reg.id) {
       R = { d: JSON.parse(JSON.stringify(reg.d)), etapa: 0, erros: {}, volta: false, ultimoAvanco: Date.now(), reg: reg.id };
@@ -702,7 +705,7 @@
     st.gravar('sessao', {});
     R = novo();
     RV = null;
-    LS.ir('convite');
+    LS.irHome();
   });
   LS.acao('etapa', el => irEtapa(+el.dataset.i));
   LS.acao('voltar-etapa', () => (emAjuste(meu()) ? LS.ir('correcao') : irEtapa(R.etapa - 1)));
@@ -938,6 +941,7 @@
     LS.ir('area');
     LS.toast('Reavaliação salva. As notas anteriores ficaram guardadas.');
   });
+  LS.acao('voltar', () => LS.ir('area'));
   LS.acao('msg-cat', el => {
     categoria = el.dataset.v;
     LS.render();

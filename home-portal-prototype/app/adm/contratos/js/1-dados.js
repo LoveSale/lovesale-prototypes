@@ -52,6 +52,7 @@ const VARIAVEIS_SISTEMA = {
 // status (tarefa v3 · passo 7)
 const STATUS = {
   'RASCUNHO': ['s-cinza', 'Contrato salvo e ainda não liberado.'],
+  'CADASTRADO': ['s-azul', 'Modelo salvo pela ADM; as variáveis de cada cliente são preenchidas no envio.'],
   'AGUARDANDO LIGAÇÃO': ['s-amarelo', 'Variáveis enviadas ao programador e ainda não ligadas.'],
   'EM APROVAÇÃO': ['s-amarelo', 'Texto de WhatsApp oficial aguardando aprovação da Meta.'],
   'ATIVO': ['s-verde', 'Contrato em uso pelo aplicativo.'],

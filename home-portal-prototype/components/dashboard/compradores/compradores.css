@@ -22,10 +22,12 @@
   gap: 14px;
 }
 
-/* Login rápido: cartão estreito no centro. */
-.cmp-login {
+/* Login rápido: cartão estreito no centro da tela, dentro do .bv do kit. */
+.principal.cheia > .topo-fixo + .bv > .cmp-login {
+  grid-row: 2;
+  width: 100%;
   max-width: 640px;
-  margin: 0 auto;
+  margin-block: 28px;
 }
 
 /* Link ao comprador: a imagem 1080 × 1080 em prévia reduzida, ao lado do envio. */

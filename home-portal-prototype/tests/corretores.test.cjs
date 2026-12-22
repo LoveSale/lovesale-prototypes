@@ -99,7 +99,9 @@ async function main() {
   assert.match(id, /^CRT-\d{4}$/);
   assert.equal(reg().status, 'convidado');
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-01'));
-  assert.equal(w.document.querySelector('.passo.bloq'), null, 'cadastro completo de uma vez: nenhuma etapa travada (17/12/2026)');
+  // 17/12/2026: nenhuma etapa espera a ADM. 22/12/2026: a etapa seguinte tem cadeado só até a anterior ser concluída.
+  const travas = [...w.document.querySelectorAll('.passo.bloq')].map(p => p.dataset.msg);
+  assert.ok(travas.length && travas.every(msg => msg === 'Conclua as etapas anteriores.'), 'cadastro completo de uma vez: nada espera a ADM');
   click(w, 'avancar');
   assert.ok(w.document.querySelector('.erro-geral'), 'básico vazio não avança');
   w.LS.app.preencher();

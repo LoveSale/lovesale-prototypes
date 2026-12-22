@@ -453,6 +453,7 @@
             id: id.corretor,
             l: 'Corretor que indicou',
             tipo: 'select',
+            busca: 'Digite o nome ou a cidade do corretor',
             span: 2,
             largura: '70%',
             opcoesDe: d => [...new Set([...corretoresAtivos(), ...(d[id.corretor] ? [d[id.corretor]] : [])])],
@@ -474,6 +475,7 @@
   // ids: nomes dos campos no módulo (ex.: { conta: 'numero_conta' }). req: false deixa a etapa opcional (o Pix já é opcional).
   // nome/cpf: campos do cadastro que preenchem o favorecido e o documento do titular.
   // travarDocumento: conta só no CPF/CNPJ do cadastro (regra do módulo). travarFavorecido: nome do favorecido fixo também.
+  // documentoLivre: o documento abre vazio (não copia o CPF do cadastro) e o campo vira CPF ou CNPJ conforme a escolha.
   const BANCOS_COMPE = Object.freeze([
     '001 · Banco do Brasil',
     '104 · Caixa Econômica Federal',
@@ -499,7 +501,7 @@
   LS.bancarios = Object.freeze({
     BANCOS: BANCOS_COMPE,
     IDS: IDS_BANCARIOS,
-    campos: ({ ids = {}, req = true, nome = 'nome_completo', cpf = 'cpf', travarDocumento = false, travarFavorecido = false } = {}) => {
+    campos: ({ ids = {}, req = true, nome = 'nome_completo', cpf = 'cpf', travarDocumento = false, travarFavorecido = false, documentoLivre = false } = {}) => {
       const id = { ...IDS_BANCARIOS, ...ids };
       const opcional = req ? {} : { req: false };
       const fixo = travarDocumento ? { travado: true } : {};
@@ -518,13 +520,13 @@
         { id: id.conta, l: 'Conta com dígito', tipo: 'texto', ph: '00000000-0', ...opcional },
         { id: id.tipoConta, l: 'Tipo de conta', tipo: 'chips', opcoes: ['Poupança', 'Corrente'], ...opcional },
         { id: id.favorecido, l: 'Nome do favorecido', tipo: 'texto', span: 2, valorPadrao: d => d[nome], ...opcional, ...fixoNome },
-        { id: id.titularTipo, l: 'Documento do titular', tipo: 'chips', opcoes: ['CPF', 'CNPJ'], valorPadrao: d => (LS.dig(d[cpf]).length > 11 ? 'CNPJ' : 'CPF'), ...opcional, ...fixo },
+        { id: id.titularTipo, l: 'Documento do titular', tipo: 'chips', opcoes: ['CPF', 'CNPJ'], valorPadrao: d => (!documentoLivre && LS.dig(d[cpf]).length > 11 ? 'CNPJ' : 'CPF'), ...opcional, ...fixo },
         {
           id: id.documento,
           l: 'CPF ou CNPJ do titular',
           tipo: 'texto',
           mask: d => (d[id.titularTipo] === 'CNPJ' ? 'cnpj' : 'cpf'),
-          valorPadrao: d => d[cpf],
+          ...(documentoLivre ? { lDe: d => (d[id.titularTipo] === 'CNPJ' ? 'CNPJ' : 'CPF') + ' do titular' } : { valorPadrao: d => d[cpf] }),
           ...opcional,
           ...fixo
         },
@@ -794,7 +796,8 @@
     const botao = voltar ? 'type="submit"' : 'type="button" data-act="login"';
     const rodape = voltar
       ? '<a class="link" href="' + esc(voltar) + '">Voltar para a Home</a>'
-      : 'Ainda não tem conta? Volte à página do cadastro e use Criar conta.';
+      : 'Ainda não tem conta? <button type="button" class="link" data-act="bv-criar">Criar conta</button>';
+    const esqueci = voltar ? '' : '<p class="mp centro"><button type="button" class="link" data-act="esqueci-senha">Esqueci minha senha</button></p>';
     return `<main class="site estreito"><${tag} class="card auth">
       <div class="conv-tag">REDE LOVE SALE</div>
       <h1>Entrar</h1>
@@ -807,9 +810,52 @@
         <span id="l_erro" class="erro" role="alert">${esc(erro)}</span>
       </label>
       <button class="btn verm grande w100" ${botao}>Entrar</button>
+      ${esqueci}
       <p class="mp centro">${rodape}</p>
     </${tag}></main>`;
   };
+  // Volta para a tela que pediu o login (?depois=...). Só destinos desta lista: o endereço nunca vem do link.
+  const DEPOIS_DE_ENTRAR = {
+    indicar: 'app/dashboard/administradoras/index.html#/indicar',
+    diretorio: 'app/dashboard/administradoras/index.html#/diretorio'
+  };
+  UI.depoisDeEntrar = () => {
+    const chave = new URLSearchParams(location.search).get('depois') || '';
+    return Object.hasOwn(DEPOIS_DE_ENTRAR, chave) ? LS.raiz + DEPOIS_DE_ENTRAR[chave] : '';
+  };
+  // "Esqueci minha senha" do login dos cadastros (Roberto, 22/12/2026): recuperação simulada, igual à do login do portal.
+  // Nenhum e-mail sai do protótipo, e a resposta é a mesma quando o e-mail não tem conta (não revela quem está cadastrado).
+  LS.acao('esqueci-senha', () => {
+    const digitado = document.getElementById('l_email')?.value.trim() || '';
+    LS.modal({
+      titulo: 'Recuperar senha',
+      corpo: '<p class="mp">Informe seu e-mail para receber instruções de redefinição de senha.</p>' +
+        '<label class="campo"><div class="rot">E-mail <span class="ast">*</span></div>' +
+        '<input id="rec_email" class="inp" type="email" autocomplete="email" placeholder="' + LS.exemplos.email + '" value="' + esc(digitado) + '" aria-describedby="rec_erro">' +
+        '<span id="rec_erro" class="erro" role="alert"></span></label>',
+      botoes: [
+        {
+          txt: 'Enviar instruções',
+          cls: 'verm',
+          fn: caixa => {
+            const campo = caixa.querySelector('#rec_email');
+            if (!LS.valido.email(campo.value.trim())) {
+              caixa.querySelector('#rec_erro').textContent = 'Informe um e-mail válido.';
+              campo.focus();
+              return false;
+            }
+            LS.modal({
+              titulo: 'Recuperar senha',
+              corpo: '<p class="lp-sucesso" role="status">Enviamos instruções de redefinição para o e-mail informado.</p>' +
+                (window.LS_PROTOTIPO ? '<p class="mp">Simulação do protótipo: nenhum e-mail é enviado de verdade.</p>' : '')
+            });
+            return false;
+          }
+        },
+        { txt: 'Cancelar', cls: 'contorno' }
+      ]
+    });
+  });
 
   // ---------- login do portal (tela do Diego, 12/12/2026; 2 passos desde 14/12/2026) ----------
   // tela: 'entrar' | 'recuperar'. passo (só quando tela:'entrar'): 'email' | 'senha'.
@@ -1037,7 +1083,7 @@
           '<div class="rs-l ' +
           ((f.span || 1) >= 3 || f.tipo === 'aceite' ? 'largo' : '') +
           '"><small>' +
-          esc(f.l) +
+          esc(LS.campos.rotulo(f, d)) +
           '</small><b>' +
           UI.valor(f, d[f.id], d) +
           '</b></div>'
@@ -1045,10 +1091,23 @@
       .join('') +
     '</div></section>';
 
+  // Topo do resumo (Roberto, 21/12/2026, todos os cadastros): os termos para aceitar ficam só aqui em cima e o botão de
+  // concluir aparece também no topo. O botão do fim da página continua (classe rs-enviar).
+  // act: a mesma ação do botão do fim · bloqueio: atributos quando ainda não pode enviar · termos: HTML dos aceites.
+  UI.concluirTopo = ({ act, botao = 'ENVIAR CADASTRO', bloqueio = '', termos = '' }) =>
+    '<div class="rs-topo">' + termos +
+    '<div class="rs-topo-acao"><button type="button" class="btn verm grande rs-enviar-topo" data-act="' + esc(act) + '"' + bloqueio + '>' +
+    esc(botao) + '</button></div></div>';
+
   // Guia compartilhado do resumo: fica no lado esquerdo da tela, lista apenas pendências reais
   // (campos obrigatórios faltando) e, quando completo, permanece visível apontando para o envio.
   const pendenciasResumo = () => {
     const itens = [];
+    // Termo obrigatório ainda desmarcado (fica no topo do resumo) também é pendência.
+    document.querySelectorAll('.rs-topo .ck').forEach(termo => {
+      if (!termo.querySelector('.ast') || termo.querySelector('input')?.checked) return;
+      itens.push({ titulo: 'Termos', campo: 'marque o aceite', el: termo });
+    });
     document.querySelectorAll('.rs-bloco').forEach(bloco => {
       const titulo = bloco.querySelector('h3')?.textContent?.trim() || 'Etapa';
       const incompleto = bloco.classList.contains('falta') || Boolean(bloco.querySelector('.fc-tag.erro'));
@@ -1087,8 +1146,10 @@
     const sub = guia.querySelector('.rs-guia-sub');
     const tit = guia.querySelector('.rs-guia-tit');
     const seta = guia.querySelector('.rs-guia-seta');
-    const r = bt.getBoundingClientRect();
-    const vendoEnviar = r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+    const vendoEnviar = [...document.querySelectorAll('.rs-enviar, .rs-enviar-topo')].some(botao => {
+      const r = botao.getBoundingClientRect();
+      return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+    });
     guia.hidden = false;
     if (itens.length) {
       alvoGuia = itens[0].el;
@@ -1122,7 +1183,7 @@
     atualizarGuiaResumo();
     if (!window.IntersectionObserver) return;
     observadorGuia = new IntersectionObserver(() => atualizarGuiaResumo(), { threshold: [0, 0.85, 1] });
-    observadorGuia.observe(bt);
+    document.querySelectorAll('.rs-enviar, .rs-enviar-topo').forEach(botao => observadorGuia.observe(botao));
   });
   document.addEventListener('change', () => {
     if (document.querySelector('.rs-guia-fim')) atualizarGuiaResumo();
@@ -1244,6 +1305,8 @@
   };
 
   // ---------- cartão de agradecimento / espera (mesmo cartão em todos os módulos) ----------
+  // alerta: true = tela de encerramento (recusado, inativo, bloqueado, vencido); ganha o botão do suporte (Roberto, 22/12/2026).
+  UI.botaoSuporte = () => '<a class="btn azul" href="' + esc(LS.raiz + 'app/suporte/index.html') + '">🛟 Falar com o suporte</a>';
   UI.espera = ({
     nome,
     codigo,
@@ -1287,7 +1350,7 @@
     '</b><br>' +
     esc(avisoTexto) +
     '</div></div>' +
-    (acoesHTML ? '<div class="espera-acoes">' + acoesHTML + '</div>' : '') +
+    (acoesHTML || alerta ? '<div class="espera-acoes">' + (alerta ? UI.botaoSuporte() : '') + acoesHTML + '</div>' : '') +
     (sair ? '<p class="espera-sair"><button class="link" data-act="sair">Sair da conta</button></p>' : '') +
     '</section></main>';
 
@@ -1343,7 +1406,8 @@
     LS.render();
   });
   UI.avisoEtapaCadastro = (aviso, conta, etapa) => {
-    if (!aviso) return '';
+    // Na área de trabalho o aviso não aparece: ele só abre a etapa do cadastro (Roberto, 22/12/2026).
+    if (!aviso || LS.rota() === 'area') return '';
     const chave = conta + '/' + etapa;
     if (avisosEtapaLidos.has(chave)) return '';
     return UI.paginaMensagemCadastro({
@@ -1640,8 +1704,10 @@
         })
       )
       .join('');
+  // Volta para a área de trabalho no fim de Meus dados e de Ver cadastro (Roberto, 22/12/2026).
+  UI.voltarArea = () => '<p class="linha"><button type="button" class="btn contorno" data-act="ir" data-v="area">← Área de trabalho</button></p>';
   UI.fichaCadastro = ({ codigo, corpo, texto = 'Dados que você enviou, só para consulta. Para alterar, fale com o suporte.' }) =>
-    '<div class="card form ficha-cadastro"><div class="form-top"><div><h2>Meu cadastro</h2><p>' + esc(texto) + '</p></div><span class="pill">' + esc(codigo) + '</span></div>' + corpo + '</div>';
+    '<div class="card form ficha-cadastro"><div class="form-top"><div><h2>Meu cadastro</h2><p>' + esc(texto) + '</p></div><span class="pill">' + esc(codigo) + '</span></div>' + corpo + '</div>' + UI.voltarArea();
 
   // ---------- links de convite (?ref=CODIGO) de quem pode convidar (ROLES-E-INTEGRACOES §3.3) ----------
   // Mostra só os módulos que o código pode convidar. O link leva apenas o código, nunca o nome de quem convida.

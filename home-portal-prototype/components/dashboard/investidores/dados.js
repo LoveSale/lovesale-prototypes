@@ -66,8 +66,7 @@ window.InvestidoresDados = (() => {
       ]),
       sec('ATIVIDADE ATUAL', 'Informe o que você faz hoje.', [
         F('trabalho_atual', 'Trabalho atual?'),
-        F('tempo_servico', 'Tempo de serviço?'),
-        F('ocupacao_atual', 'Ocupação atual?')
+        F('tempo_servico', 'Tempo de serviço?')
       ]),
       sec('ONDE QUER INVESTIR', 'Escolha de 1 a 3 cidades ou marque todas.', [
         F('cidades_investimento', 'Em quais cidades quer investir?', 'multi', {
@@ -92,8 +91,6 @@ window.InvestidoresDados = (() => {
         F('cidades_compra', 'Onde quer comprar?', 'multi', {
           req: false,
           opcoesDe: opcoesCompra,
-          todas: 'Todas da lista',
-          opcoesTodas: cidades,
           exclusivo: QUALQUER_COMPRA,
           span: 3
         }),
@@ -131,10 +128,10 @@ window.InvestidoresDados = (() => {
         })
       ]),
       sec('EXPERIÊNCIA E IMÓVEIS', '', [
-        F('experiencia', 'Experiência com investimento em imóveis', 'chips', { opcoes: EXPERIENCIAS, span: 3 }),
-        F('imovel_para_venda', 'Tem algum imóvel para colocar à venda?', 'bool', { span: 2 }),
+        F('experiencia', 'Experiência com investimento em imóveis', 'multi', { opcoes: EXPERIENCIAS, span: 3 }),
+        F('imovel_para_venda', 'Tem algum imóvel para colocar à venda em qualquer cidade do estado de São Paulo?', 'bool', { span: 3 }),
         F('vender_antes', 'Precisa vender algum imóvel antes da compra?', 'bool', { span: 2 }),
-        F('info_leiloes', 'Tem interesse em novidades sobre imóveis de leilão?', 'bool', {
+        F('info_leiloes', 'Você tem interesse em receber os novos imóveis que se encontram dentro do seu perfil financeiro?', 'bool', {
           span: 3,
           dica: 'As oportunidades podem ter descontos de até 50% sobre o valor de mercado.'
         })
@@ -149,8 +146,8 @@ window.InvestidoresDados = (() => {
             'Seus dados bancários são tratados conforme a Lei nº 13.709/2018, com acesso restrito e registrado, e não são repassados ' +
             'para propaganda de terceiros. Você pode pedir a correção ou a exclusão a qualquer momento.</div>'
         }),
-        // Modelo padrão de dados bancários (kit, igual a Corretores). A conta fica no CPF do investidor.
-        ...LS.bancarios.campos({ ids: { documento: 'cpf_cnpj_favorecido' }, travarDocumento: true })
+        // Modelo padrão de dados bancários (kit). A conta pode ser no CPF ou no CNPJ que a pessoa informar (Roberto, 21/12/2026).
+        ...LS.bancarios.campos({ ids: { documento: 'cpf_cnpj_favorecido' }, documentoLivre: true })
       ])
     ])
   ];
@@ -218,7 +215,7 @@ window.InvestidoresDados = (() => {
       3,
       'Investidor',
       'Compra com até 3 parceiros',
-      'Na compra com parceiros, até 3 investidores da rede dividem o valor do imóvel e o lucro na mesma proporção. ' +
+      'Vamos explicar como funcionam as parcerias. Na compra com parceiros, até 3 investidores da rede dividem o valor do imóvel e o lucro na mesma proporção. ' +
         'Tudo fica registrado em contrato, com o apoio do seu responsável na Rede Love Sale.'
     ),
     M(4, 'Investidor', 'PARABÉNS ❤️', 'PARABÉNS, [nome_investidor]! ❤️ Seu cadastro de investidor está 100% concluído. Protocolo: [cod_investidor].'),
@@ -348,7 +345,7 @@ window.InvestidoresDados = (() => {
   ];
   const FILTRO_ATRASADOS = { v: 'atrasado', txt: 'Passou de 24h', guia: 'Realoque o responsável.', ico: '⏰', adm: true };
   const INTERESSES = {
-    leiloes: { txt: 'Mais informações de leilões', se: d => d.info_leiloes === 'Sim' },
+    leiloes: { txt: 'Quer receber novos imóveis do perfil', se: d => d.info_leiloes === 'Sim' },
     outro_corretor: { txt: 'Já viu imóvel com outro corretor', se: d => !!String(d.imovel_outro_corretor || '').trim() },
     parceiros: { txt: 'Compra com até 3 parceiros', se: d => (d.formas_compra || []).includes(PARCEIROS) }
   };

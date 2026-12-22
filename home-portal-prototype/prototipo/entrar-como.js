@@ -1,5 +1,5 @@
 /* Love Sale · Página "Quem sou eu" da prévia (prototipo/entrar-como.html).
-   ?papel=<role>[&reg=<código>]: entra direto na conta (sem senha) e abre a Área de trabalho da role.
+   ?papel=<role>[&reg=<código>]: entra direto na conta (sem senha). A ADM abre o Dashboard ADM e as outras roles abrem a Home.
    Sem parâmetros: lista as roles, a conta demo completa de cada uma e todas as situações da semente. */
 (() => {
   'use strict';
@@ -62,8 +62,7 @@
   raiz.addEventListener('click', ev => {
     if (!ev.target.closest('[data-qse-sair]')) return;
     D.sairDeTudo();
-    LS.toast('Você saiu de todas as contas deste navegador.');
-    listar();
+    LS.irHome();
   });
 
   if (q.get('papel')) entrar(q.get('papel'), q.get('reg') || '');
