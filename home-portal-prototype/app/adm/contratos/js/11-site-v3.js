@@ -781,7 +781,7 @@ function cvAssHTML() {
     <p class="cv-sub"><b>Partes que vão assinar · e-mail vem das variáveis</b></p>
     <div class="tabwrap"><table class="g-tab cv-tab cv-ass"><thead><tr><th>PARTE</th><th>NOME</th><th>E-MAIL</th><th>STATUS D4SIGN</th><th><span class="sr">Simulação</span></th></tr></thead>
     <tbody>${linhas || '<tr><td colspan="5" class="vazio-t">Nenhuma parte reconhecida nas variáveis deste contrato.</td></tr>'}</tbody></table></div>
-    ${falta ? `<div class="cv-aviso-verm" role="alert"><b>ENVIO BLOQUEADO:</b> cada signatário precisa de um e-mail válido preenchido. Falta para:${cvBloqueioTxt(bloq)}<button class="btn navy cv-bt-compl" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 PREENCHER EM VARIÁVEIS</button> <span class="cv-mini">O rascunho pode ser salvo normalmente; só o envio fica bloqueado.</span></div>` : ''}
+    ${falta ? `<div class="cv-aviso-verm" role="alert"><b>ENVIO BLOQUEADO:</b> cada signatário precisa de um e-mail válido preenchido. Falta para:${cvBloqueioTxt(bloq)}<button class="btn navy cv-bt-compl" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 PREENCHER EM VARIÁVEIS</button> <span class="cv-mini">O contrato está salvo. Só o envio fica bloqueado.</span></div>` : ''}
     ${reg ? `<p class="cv-mini">Enviado para assinatura em ${esc(reg.em)} por ${esc(reg.por)} · versão ${reg.versao}${todas ? ' · <b>todas as partes assinaram</b>' : ''}.${mudou ? ` <b>O contrato mudou depois do envio (agora v${versaoAtual(c).versao}): envie de novo.</b>` : ''}</p>` : ''}
     <div class="sim-box"><b>SIMULAÇÃO · só nesta prévia</b><span>Nada é enviado ao D4Sign nem por e-mail. O envio real depende da integração com a API D4Sign.</span>${reg ? `<div class="sim-bts"><button class="btn-sim2" data-act="cv-ass-zerar" data-cod="${cod}">↺ Recomeçar a simulação</button></div>` : ''}</div>
     <div class="cv-bts">${cvVoltar()}<button class="btn navy ${falta ? 'cv-bloq' : ''}" data-act="cv-ass-enviar" data-cod="${cod}" ${falta ? 'aria-disabled="true"' : ''}><span aria-hidden="true">✍️</span> ${reg && !mudou ? 'REENVIAR' : 'ENVIAR'} PARA ASSINATURA</button></div>`);
@@ -791,7 +791,7 @@ function cvAssEnviar(cod) {
   const bloq = cvBloqueiaEnvio(cod, d);
   if (bloq.length) {
     S.pop = { t: 'cv-sem-email-envio' };
-    popup(cvCaixa('⚠️ ENVIO BLOQUEADO · FALTA E-MAIL', 'verm', `<p><b>Não dá para enviar para assinatura.</b> Cada signatário precisa de um e-mail válido, preenchido em VARIÁVEIS. Falta para:</p>${cvBloqueioTxt(bloq)}<p class="cv-mini">O rascunho continua salvo. Depois de preencher, volte aqui e envie.</p>`,
+    popup(cvCaixa('⚠️ ENVIO BLOQUEADO · FALTA E-MAIL', 'verm', `<p><b>Não dá para enviar para assinatura.</b> Cada signatário precisa de um e-mail válido, preenchido em VARIÁVEIS. Falta para:</p>${cvBloqueioTxt(bloq)}<p class="cv-mini">O contrato está salvo. Depois de preencher, volte aqui e envie.</p>`,
       `<button class="btn contorno" data-act="pop-fechar">FECHAR</button><button class="btn navy" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 COMPLETAR VARIÁVEIS</button>`));
     return;
   }
