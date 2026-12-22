@@ -249,14 +249,13 @@ const areas = {
       "fluxo-abrir-visita": "Abre o pedido e a tela de visitação.",
       "fluxo-abrir-imovel": "Abre a página do imóvel (em construção neste protótipo).",
       "fluxo-abrir-maps": "Abre a localização do imóvel no Google Maps.",
-      "fluxo-modal-zap": "Leva ao perfil da pessoa escolhida: Corretor Vendas, Líder ou Proprietário.",
+      "fluxo-modal-zap": "Leva ao perfil do colaborador dentro do site: Corretor Vendas, Líder ou Proprietário (ficha do imóvel).",
       "fluxo-confirmar": "Confirma a visita. Corretor e proprietário confirmam; quando os dois confirmam, a visita fica confirmada.",
       "fluxo-recusar": "Recusa o pedido pendente e registra o motivo e quem recusou.",
       "fluxo-cancelar": "Cancela a visita confirmada e registra o motivo e quem cancelou.",
-      "fluxo-finalizar": "Finaliza a visita confirmada: o corretor avisa que ela foi realizada.",
       "fluxo-credito": "Envia ao comprador o link da análise rápida de crédito.",
       "fluxo-chaves": "Abre o módulo de chaves do imóvel (simulado neste protótipo).",
-      "fluxo-modal-resultado": "Abre o C07 · Avaliar visita: o comprador registra notas, interesse e preço. O envio finaliza a visita e o botão some do pedido.",
+      "fluxo-avaliar-visita": "Abre a página de avaliação: o corretor registra como foi a visita após a data/hora. O envio finaliza a visita.",
       "fluxo-modal-similares": "Busca imóveis com os mesmos quartos, cidade e preço próximo.",
       "fluxo-enviar-comprador": "Envia ao comprador o pedido de visita com os dados conferidos."
     }

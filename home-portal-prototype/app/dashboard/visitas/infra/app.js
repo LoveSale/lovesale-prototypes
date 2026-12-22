@@ -56,6 +56,7 @@
     // Alias antigo: #/detalhes/V-... abre a mesma tela de visitação (#/visita).
     if (rota.startsWith("detalhes/") || rota.startsWith("visita/") || rota.startsWith("proprietario/")) return "visita";
     if (rota.startsWith("recusa/")) return "recusa";
+    if (rota.startsWith("avaliar/")) return "avaliar";
     return "";
   };
 
@@ -64,6 +65,7 @@
     pedidos: "Pedidos de visitas",
     visita: "Visita ao imóvel",
     recusa: "Recusa da visita",
+    avaliar: "Avaliar visita",
     mensagens: "Mensagens"
   };
 
@@ -85,12 +87,13 @@
         pedidos: () => P.pedidos && P.pedidos(),
         visita: () => P.visita && P.visita(rota.split("/")[1]),
         recusa: () => P.recusa && P.recusa(rota.split("/")[1]),
+        avaliar: () => P.avaliar && P.avaliar(rota.split("/")[1]),
         mensagens: () => P.mensagens && P.mensagens()
       }[id];
       const html = (pagina && pagina()) || '<main class="conteudo"><div class="card"><p>Tela não encontrada.</p></div></main>';
       this._tela = {
         id,
-        nome: id === "visita" || id === "recusa"
+        nome: ["visita", "recusa", "avaliar"].includes(id)
           ? NOMES[id] + " · " + rota.split("/")[1]
           : (NOMES[id] || NOMES.pedido)
       };

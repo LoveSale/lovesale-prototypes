@@ -7,7 +7,7 @@
   const C = LS.campos;
   const FD = window.FluxoDados;
   const OPCOES = window.MapsVisitas.opcoes;
-  const OPCOES_QUALIDADES = ["Localização", "Tamanho", "Acabamento", "Preço", "Condomínio", "Lazer"];
+  const OPCOES_QUALIDADES = ["Localização", "Tamanho", "Acabamento", "Iluminação", "Ventilação", "Condomínio", "Lazer", "Segurança", "Preço"];
   const NOTAS = ["1", "2", "3", "4", "5"];
 
   // Data da visita: a partir de hoje (passadas são inválidas).
@@ -38,6 +38,22 @@
       : "";
   }
 
+  // A avaliação só é liberada depois da data/hora da visita. Com mais de um
+  // horário, considera-se o último deles.
+  function visitaAindaNaoAconteceu(r) {
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(String(r.dia || ""))) return "Data da visita inválida.";
+    const [d, m, a] = String(r.dia).split("/").map(Number);
+    const data = new Date(a, m - 1, d);
+    if (data.getFullYear() !== a || data.getMonth() !== m - 1 || data.getDate() !== d)
+      return "Data da visita inexistente.";
+    const horas = Array.isArray(r.hora) ? r.hora : [r.hora];
+    const ultima = horas.filter(Boolean).sort().pop();
+    if (!ultima || !/^\d{2}:\d{2}$/.test(ultima)) return "Horário da visita inválido.";
+    const [hh, mm] = ultima.split(":").map(Number);
+    const fim = new Date(a, m - 1, d, hh, mm);
+    return fim > new Date() ? "A visita ainda não aconteceu; a avaliação será liberada após " + r.dia + " às " + ultima + "." : "";
+  }
+
   const CAMPOS_PEDIDO = [
     {
       id: "dia", l: "Qual data pretende visitar?", tipo: "texto", mask: "data", req: true, ph: "dd/mm/aaaa",
@@ -56,16 +72,21 @@
     { id: "observacao", l: "Observação (5 linhas)", tipo: "area", linhas: 5, req: false }
   ];
 
+  // Ordem do formulário de avaliação: avaliação do imóvel → interesse/negociação
+  // → campos livres (textbox) no final.
   const CAMPOS_RELATORIO = [
-    { id: "notaImovel", l: "23. Nota do imóvel", tipo: "chips", opcoes: NOTAS, req: true },
-    { id: "gostou", l: "24. O que mais gostou", tipo: "multi", opcoes: OPCOES_QUALIDADES },
-    { id: "naoGostou", l: "25. O que não gostou", tipo: "multi", opcoes: OPCOES_QUALIDADES },
-    { id: "interesse", l: "26. Interesse agora", tipo: "chips", opcoes: ["fazer proposta", "visitar de novo", "ver outros parecidos", "não tenho interesse nesse imóvel"], req: true },
-    { id: "preco", l: "27. O preço está", tipo: "chips", opcoes: ["abaixo do mercado", "justo para o mercado", "acima do mercado"], req: true },
-    { id: "sugestaoPreco", l: "28. Sugestão do corretor para o preço", tipo: "area", linhas: 2 },
-    { id: "decisor", l: "29. A pessoa que decide esteve na visita?", tipo: "bool", req: true },
-    { id: "limpeza", l: "30. Limpeza e boa aparência", tipo: "chips", opcoes: NOTAS, req: true },
-    { id: "objeto", l: "31. Objeto quebrado para comunicar", tipo: "area", linhas: 2 }
+    { id: "notaImovel", l: "Qual a nota final do imóvel?", tipo: "chips", opcoes: NOTAS, req: true },
+    { id: "limpeza", l: "Qual a nota final para limpeza e aparência?", tipo: "chips", opcoes: NOTAS, req: true },
+    { id: "gostou", l: "O que mais gostou no imóvel?", tipo: "multi", opcoes: OPCOES_QUALIDADES },
+    { id: "naoGostou", l: "O que não gostou no imóvel?", tipo: "multi", opcoes: OPCOES_QUALIDADES },
+    { id: "interesse", l: "Quais os interesses do comprador, após a visita?", tipo: "multi",
+      opcoes: ["Fazer proposta", "Visitar de novo", "Ver outros imóveis parecidos", "Sem interesse neste imóvel"], req: true },
+    { id: "decisor", l: "A pessoa que decide esteve na visita?", tipo: "bool", req: true },
+    { id: "preco", l: "O preço pedido está", tipo: "chips",
+      opcoes: ["Abaixo do mercado", "Justo para o mercado", "Acima do mercado"], req: true },
+    // Campos de texto livre sempre no final.
+    { id: "sugestaoPreco", l: "Sugestão de valor / observações sobre o preço", tipo: "area", linhas: 3 },
+    { id: "objeto", l: "Objeto quebrado ou pendência para comunicar", tipo: "area", linhas: 3 }
   ];
 
   const EXTRAS = [
@@ -82,6 +103,7 @@
     EXTRAS,
     erroData,
     erroHoras,
+    visitaAindaNaoAconteceu,
     validar(d) { return C.validar(CAMPOS_PEDIDO, d); }
   };
 })();

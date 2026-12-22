@@ -14,14 +14,19 @@
   // Ações que passam por executar(): confirmar é de corretor e proprietário;
   // as demais, só do corretor. Maps/Zap/resultado/similares têm seus próprios
   // handlers e verificam o perfil lá.
-  const OPERAR = ["confirmar", "credito", "finalizar", "enviar-comprador"];
+  const OPERAR = ["confirmar", "credito", "enviar-comprador"];
   const podeOperar = () => A.perfil === "corretor";
-  const semPermissao = () => LS.toast("Somente o corretor captador opera a visita (Regra 1).");
+  const semPermissao = () => LS.mensagem({
+    titulo: "AÇÃO NÃO POSSÍVEL",
+    texto: "Somente o corretor captador executa esta ação. Troque o cargo em \"Ver como\" para testar.",
+    codigo: "VISITA",
+    botao: "Ok, entendi"
+  });
 
   // Avisos de ação também usam a mensagem padrão do kit (carta .lsm-carta),
   // com o mesmo desenho das mensagens padrão.
   const NOTIFICACAO = {
-    confirmar: { titulo: "CONFIRMAÇÃO REGISTRADA", texto: "Sua confirmação foi registrada.", codigo: "V08" },
+    confirmar: { titulo: "CONFIRMAÇÃO REGISTRADA", texto: "Sua confirmação foi registrada. A outra parte ainda precisa confirmar; quando as duas confirmarem, a visita fica confirmada (V08 e V09 a todos).", codigo: "V08" },
     "enviar-comprador": { titulo: "DADOS ENVIADOS AO COMPRADOR", texto: "Os dados da visita foram enviados ao comprador (V01).", codigo: "V01" }
   };
 
@@ -44,7 +49,7 @@
     const ret = fn(id, extra);
     // Ações de estado/única: clique repetido abre carta padrão com o motivo.
     if (ret.erro) {
-      if (["confirmar", "recusar", "cancelar", "finalizar", "enviar-comprador"].includes(nome))
+      if (["confirmar", "recusar", "cancelar", "enviar-comprador"].includes(nome))
         return erroEstado(ret.erro);
       return LS.toast(ret.erro);
     }
@@ -52,15 +57,13 @@
     if (NOTIFICACAO[nome]) {
       LS.mensagem({
         titulo: "✅ " + NOTIFICACAO[nome].titulo,
-        texto: NOTIFICACAO[nome].texto + (ret.confirmada ? "\nCorretor e proprietário confirmaram: visita confirmada." : ""),
+        texto: NOTIFICACAO[nome].texto +
+          (ret.confirmada ? "\nCorretor e proprietário confirmaram: a visita está confirmada (status 02). V08 ao corretor e ao comprador, V09 a todos." : ""),
         codigo: NOTIFICACAO[nome].codigo,
         botao: "Ok, entendi"
       });
-    } else if (nome === "confirmar") {
-      // Confirmação parcial: aviso simples; a carta só quando os dois confirmam.
-      LS.toast(ret.aviso);
     } else if (nome === "credito") A.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
-    else LS.toast(ret.aviso);
+    else LS.mensagem({ titulo: "AÇÃO CONCLUÍDA", texto: ret.aviso, codigo: "VISITA", botao: "Ok, entendi" });
   }
 
   // Seletor de cargos: altera o perfil corrente e redesenha a tela sem sair dela.
@@ -118,10 +121,12 @@
   LS.acao("fluxo-recusar", abrirRecusa);
   LS.acao("fluxo-cancelar", abrirRecusa);
   LS.acao("fluxo-abrir-imovel", () => LS.toast("A página do imóvel está em construção neste protótipo."));
-  LS.acao("fluxo-chaves", () => LS.modal({
-    titulo: "🔑 Chaves do imóvel · IM-0345",
-    corpo: '<p class="mp">Módulo chaves do imóvel (simulado neste protótipo).</p>',
-    botoes: [{ txt: "Fechar", cls: "contorno" }]
+  // Mensagem nova (V14): local das chaves no módulo do imóvel (simulado).
+  LS.acao("fluxo-chaves", () => LS.mensagem({
+    titulo: "CHAVES DO IMÓVEL · IM-0345",
+    texto: "Neste protótipo o módulo de chaves é simulado. No sistema, o corretor consulta aqui o local das chaves cadastrado no imóvel e combina a retirada com o comprador.",
+    codigo: "V14",
+    botao: "Ok, entendi"
   }));
 
   LS.acao("fluxo-confirmar", el => {
@@ -129,27 +134,45 @@
     executar("confirmar", el.dataset.id, quem);
   });
   LS.acao("fluxo-credito", el => executar("credito", el.dataset.id));
-  LS.acao("fluxo-finalizar", el => executar("finalizar", el.dataset.id));
+  // Avaliar visita: navega para a página #/avaliar/V-XXXX (só corretor).
+  LS.acao("fluxo-avaliar-visita", el => LS.ir("avaliar/" + el.dataset.id));
+  LS.acao("fluxo-enviar-avaliacao", el => {
+    if (A.perfil !== "corretor") return semPermissao();
+    const f = A.formRelatorio;
+    if (!f.notaImovel || !f.limpeza || !f.interesse || !f.preco || !f.decisor) {
+      return erroEstado("Preencha nota, limpeza, interesse, preço e decisor para enviar a avaliação.");
+    }
+    const ret = API.acoes.relatorio(el.dataset.id, {
+      nota: Number(f.notaImovel), gostou: f.gostou || [], naoGostou: f.naoGostou || [],
+      interesse: f.interesse, preco: f.preco, sugestaoPreco: f.sugestaoPreco || "",
+      decisor: f.decisor, limpeza: Number(f.limpeza), objeto: f.objeto || ""
+    });
+    if (ret.erro) return erroEstado(ret.erro);
+    A.mostrarMensagem("V12", el.dataset.id, () => LS.ir("pedidos"),
+      { texto: ret.aviso + "\nAtt. Equipe Love Sale." });
+  });
 
-  // Maps abre a localização do imóvel no Google Maps para qualquer perfil.
+  // Maps abre a localização do imóvel e mostra a carta padrão V03.
   LS.acao("fluxo-abrir-maps", () => {
     const url = FD.IMOVEL.maps || ("https://www.google.com/maps/search/?api=1&query=" +
       encodeURIComponent(FD.IMOVEL.endereco));
     window.open(url, "_blank", "noopener,noreferrer");
+    A.mostrarMensagem("V03", "");
   });
 
   LS.acao("fluxo-enviar-comprador", el => {
     if (!podeOperar()) return semPermissao();
-    const ret = API.acoes.salvarCampos(el.dataset.id, A.formStateVisita);
-    if (ret.erro) return LS.toast(ret.erro);
+    if (A.formStateVisita) {
+      const ret = API.acoes.salvarCampos(el.dataset.id, A.formStateVisita);
+      if (ret.erro) return erroEstado(ret.erro);
+    }
     return executar("enviar-comprador", el.dataset.id);
   });
 
-  ["resultado", "zap", "similares"].forEach(tipo => {
+  ["zap", "similares"].forEach(tipo => {
     LS.acao("fluxo-modal-" + tipo, el => {
-      // ZAP é de todos; imóveis similares e o relatório "Avaliar visita" (C07)
-      // são do comprador.
-      if (["similares", "resultado"].includes(tipo) && A.perfil !== "comprador")
+      // Contato é de todos; imóveis similares são do comprador.
+      if (tipo === "similares" && A.perfil !== "comprador")
         return LS.toast("Somente o comprador usa esta ação.");
       const cfg = FT.modal(tipo, el.dataset.id || "");
       if (cfg) LS.modal({ titulo: cfg.titulo, corpo: cfg.corpo, botoes: cfg.botoes, classe: cfg.classe || "" });
@@ -160,15 +183,14 @@
     const erros = V.validar(A.formState);
     if (Object.keys(erros).length) {
       A.erros = erros;
-      LS.toast("Confira os campos destacados.");
       LS.render();
-      return;
+      return erroEstado("Confira os campos destacados no formulário antes de enviar o pedido.");
     }
     A.erros = {};
     // ENVIAR PEDIDO sempre cria um pedido NOVO (status 01), nunca reaproveita
     // um antigo: cada envio é um pedido distante com seu próprio código.
     const ret = window.RepoPedidos.criar(A.formState);
-    if (ret.erro) return LS.toast(ret.erro);
+    if (ret.erro) return erroEstado(ret.erro);
     // Mensagem padrão do kit (carta .lsm-carta), igual às demais mensagens.
     A.mostrarMensagem("V01", ret.id, () => LS.ir("pedidos"));
   });

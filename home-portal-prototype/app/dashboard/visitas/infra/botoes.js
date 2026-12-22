@@ -7,16 +7,15 @@
 
   // Ações padronizadas (rótulo curto, maiúsculas, como no grid do kit).
   const ACAO = {
-    pedido:       { id: "pedido", ico: "📂", nome: "Pedido", act: "fluxo-abrir-visita", balao: "fluxo-abrir-visita" },
+    pedido:       { id: "pedido", ico: "📂", nome: "Abrir", act: "fluxo-abrir-visita", balao: "fluxo-abrir-visita" },
     imovel:       { id: "imovel", ico: "🏠", nome: "Imóvel", act: "fluxo-abrir-imovel", balao: "fluxo-abrir-imovel" },
     maps:         { id: "maps", ico: "📍", nome: "Maps", act: "fluxo-abrir-maps", balao: "fluxo-abrir-maps" },
     zap:          { id: "zap", ico: "💬", nome: "Contato", act: "fluxo-modal-zap", balao: "fluxo-modal-zap" },
     confirmar:    { id: "confirmar", ico: "✅", nome: "Confirmar visitação", act: "fluxo-confirmar", balao: "fluxo-confirmar" },
     recusar:      { id: "recusar", ico: "🚫", nome: "Recusar pedido", act: "fluxo-recusar", balao: "fluxo-recusar" },
-    finalizar:    { id: "finalizar", ico: "🏁", nome: "Finalizar visita", act: "fluxo-finalizar", balao: "fluxo-finalizar" },
     credito:      { id: "credito", ico: "💳", nome: "Análise de crédito", act: "fluxo-credito", balao: "fluxo-credito" },
     chaves:       { id: "chaves", ico: "🔑", nome: "Chaves", act: "fluxo-chaves", balao: "fluxo-chaves" },
-    resultado:    { id: "resultado", ico: "📝", nome: "Avaliar visita", act: "fluxo-modal-resultado", balao: "fluxo-modal-resultado" },
+    resultado:    { id: "resultado", ico: "📝", nome: "Avaliar visita", act: "fluxo-avaliar-visita", balao: "fluxo-avaliar-visita" },
     similares:    { id: "similares", ico: "🏘️", nome: "Imóveis similares", act: "fluxo-modal-similares", balao: "fluxo-modal-similares" }
   };
 
@@ -48,11 +47,10 @@
 
     // Ações não únicas (corretor): crédito e chaves podem ser repetidas.
     if (perfil === "corretor") botoes.push(ACAO.credito, ACAO.chaves);
-    // Finalizar: sempre presente para o corretor (feito após a visita realizada).
-    if (perfil === "corretor") botoes.push(marcar(ACAO.finalizar, r.status === 3));
-    // Avaliar visita: do comprador, sempre presente (feito após envio).
-    if (perfil === "comprador")
-      botoes.push(marcar(ACAO.resultado, !!r.resultadoCompradorEnviado));
+    // Avaliar visita (substitui Finalizar): do corretor, sempre presente;
+    // marca "feito" após o envio, que também finaliza a visita.
+    if (perfil === "corretor")
+      botoes.push(marcar(ACAO.resultado, !!r.resultadoCorretorEnviado));
     if (perfil === "comprador" && oportuno) botoes.push(ACAO.similares);
     return botoes;
   }

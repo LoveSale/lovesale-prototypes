@@ -112,6 +112,7 @@ perder o foco (`focusout`). A máscara do kit joga o caret para o fim ao trocar
 | `#/visita/V-0005` | Visita ao imóvel | `visita` |
 | `#/detalhes/V-0005`, `#/proprietario/V-0005` | aliases de `#/visita` | `visita` |
 | `#/recusa/V-0005` | Recusa/cancelamento | `recusa` |
+| `#/avaliar/V-0005` | Avaliação da visita (corretor, após data/hora) | `avaliar` |
 | `#/mensagens` | Mensagens padrão | `mensagens` |
 
 `#/pedido` não é tela: o formulário é a raiz. Links antigos com esse hash são
@@ -120,7 +121,7 @@ redirecionados para a raiz (`app.js`).
 O `document.title` vem de `ls-base.js`: `'Love Sale · ' + LS.app.tela().nome`.
 Os nomes ficam em `NOMES` (`app.js`) e **não** incluem códigos como C01/Grid P2:
 são "Pedido de visita", "Pedidos de visitas", "Visita ao imóvel", "Recusa da
-visita" e "Mensagens".
+visita", "Avaliar visita" e "Mensagens".
 
 ---
 
@@ -130,7 +131,7 @@ Fonte: `records/maps.js` → `STATUS`, reutilizado por `dados.js`.
 
 | # | Nome | Classe do selo | Significado |
 |---|---|---|---|
-| 1 | Pedido pendente | `s-amarelo` | Pedido enviado ao corretor **e** ao proprietário ao mesmo tempo. |
+| 1 | Pedido pendente | `s-amarelo` | Pedido enviado ao corretor **e** ao proprietário ao mesmo tempo. No grid, para corretor/proprietário/ADM/líder, o selo detalha "AGUARDANDO CORRETOR" ou "AGUARDANDO PROPRIETÁRIO" quando só um confirmou; o comprador vê "PEDIDO PENDENTE". |
 | 2 | Visita confirmada | `s-verde` | Corretor **e** proprietário confirmaram. |
 | 3 | Visita realizada | `s-azul` | Corretor finalizou a visita. |
 | 4 | Pedido recusado | `s-vermelho` | Alguém recusou ainda no pedido pendente. |
@@ -191,23 +192,22 @@ Perfis em `perfil.js`: `comprador`, `corretor`, `lider`, `proprietario`, `adm`.
 ### Catálogo
 | Ação | `data-act` | Rótulo | O que faz |
 |---|---|---|---|
-| `pedido` | `fluxo-abrir-visita` | Pedido | Abre a tela de visitação do pedido. |
+| `pedido` | `fluxo-abrir-visita` | Abrir | Abre a tela de visitação do pedido. |
 | `imovel` | `fluxo-abrir-imovel` | Imóvel | Abre a página do imóvel (em construção no protótipo: mostra aviso). |
-| `maps` | `fluxo-abrir-maps` | Maps | Abre o Google Maps com o endereço do imóvel, em nova aba, **para qualquer perfil**. |
-| `zap` | `fluxo-modal-zap` | Contato | Abre o modal com Corretor Vendas, Líder e Proprietário; leva ao perfil da pessoa escolhida. |
+| `maps` | `fluxo-abrir-maps` | Maps | Abre o Google Maps em nova aba e mostra a carta V03, **para qualquer perfil**. |
+| `zap` | `fluxo-modal-zap` | Contato | Abre o modal com Corretor Vendas, Líder e Proprietário; leva ao perfil do colaborador dentro do site (nova aba) e mostra V15. |
 | `confirmar` | `fluxo-confirmar` | Confirmar visitação | Registra a confirmação de quem clicou. |
 | `recusar` | `fluxo-recusar` | Recusar pedido / Cancelar Pedido | Único botão de desistência, sempre presente: diz "Recusar pedido" no 1 e "Cancelar Pedido" depois. O botão só navega a `#/recusa`; a **página** valida o status e, se não for possível, mostra a carta e o Voltar. |
-| `finalizar` | `fluxo-finalizar` | Finalizar visita | Do corretor na visita confirmada (2 → 3); avisa que ela foi realizada (V09). |
 | `credito` | `fluxo-credito` | Análise de crédito | Do corretor em **todos** os status de pedido (inclusive recusado/cancelado); envia V04 (ou lembra com V05). |
-| `chaves` | `fluxo-chaves` | Chaves | Do corretor em **todos** os status; abre modal do módulo de chaves (simulado). |
-| `resultado` | `fluxo-modal-resultado` | Avaliar visita | C07 · relatório do comprador em todo pedido; grava respostas, envia V12 e finaliza (2→3). Fica marcado "feito" após o envio. |
+| `chaves` | `fluxo-chaves` | Chaves | Do corretor em **todos** os status; mostra carta V14 (módulo simulado). |
+| `resultado` | `fluxo-avaliar-visita` | Avaliar visita | Do corretor, em todo pedido; navega a `#/avaliar/V-XXXX`. Substituiu "Finalizar visita": o envio finaliza (2→3, V09), grava respostas e envia V12. |
 | `similares` | `fluxo-modal-similares` | Imóveis similares | Sugestão para o comprador (V13), sem mudar status. |
 
 ### Ordem (contrato)
 1. **Pedido → Imóvel.**
 2. **Confirmar e Recusar/Cancelar logo após Imóvel** (corretor e proprietário).
 3. Maps → Contato.
-4. Ações específicas (crédito, chaves, finalizar, avaliar, similares).
+4. Ações específicas (crédito, chaves, avaliar, similares).
 
 O grid usa o token `--ls-acoes-max` do kit (sem override local). Confira:
 nome do comprador legível, sem barra horizontal e sem botões cortados. Se os
@@ -220,8 +220,14 @@ executado. Depois
 do uso ele recebe a marca do kit `.gb.feito`. Um novo clique **não é silencioso**:
 a API devolve o motivo e o módulo abre uma carta padrão (`LS.mensagem`) com
 título "AÇÃO NÃO POSSÍVEL" e o texto do erro. Aplicam-se: Confirmar, Recusar,
-Cancelar, Finalizar, Avaliar visita e Enviar para comprador. **Não** se aplica a
-ações não únicas (Análise de crédito, Chaves, Maps), que podem ser repetidas.
+Cancelar, Avaliar visita e Enviar para comprador. **Não** se aplica a ações não
+únicas (Análise de crédito, Chaves, Maps), que podem ser repetidas.
+
+**Regra global de mensagem padrão:** todo botão de ação ou submissão de
+formulário mostra uma carta do kit (`LS.mensagem` → `.lsm-carta`) explicando o
+que aconteceu e o que pode acontecer a seguir — inclusive erros de validação e
+sem permissão. Mensagens novas criadas para isso: **V14** (Chaves) e **V15**
+(Contato / perfil aberto), listadas na seção 7.
 
 **Validação nas páginas (botões que navegam):** o botão de recusa só leva a
 `#/recusa`. Quem verifica se a ação é possível é a **página de destino**: nos
@@ -241,19 +247,25 @@ Eles **só navegam**: não leem nem alteram o cargo — o seletor "Ver como" é 
 define o perfil e pode ser trocado antes ou depois de testar.
 
 ### Modal Contato (.antigo Zap)
-Botão do grid rotulado **Contato**; balão: "Leva ao perfil da pessoa escolhida".
-O modal tem três botões rotulados só com o cargo: **Corretor Vendas**, **Líder**
-e **Proprietário**. Não há botão "Fechar": o ✕ do cabeçalho serve para isso. O
-botão correspondente ao perfil logado usa `contorno` e **não faz nada**; os
-demais mostram um toast simulado de abertura do perfil.
+Botão do grid rotulado **Contato**; balão: "Leva ao perfil do colaborador dentro
+do site: Corretor Vendas, Líder ou Proprietário (ficha do imóvel)". O modal tem
+três botões rotulados só com o cargo. Não há botão "Fechar": o ✕ do cabeçalho
+serve para isso. Os links abrem em nova aba:
+
+- **Corretor Vendas** → `dashboard-adm/index.html#/corretores/ficha/CRT-0001`
+- **Líder** → `dashboard-adm/index.html#/lideres/ficha/LID-0001`
+- **Proprietário** → `app/dashboard/lojas/index.html#/imovel/LJ-0101/proprietarios`
+
+Todos mostram a carta **V15**; o botão do próprio perfil usa `contorno` e
+apenas explica que você já está nele.
 
 ---
 
 ## 7. Mensagens padrão (`dados.js` → `MENSAGENS`)
 
-V01 a V13 do script, com V06 e V10 fora do código (nunca enviadas no protótipo).
-As mensagens do fluxo usam a carta padrão do kit
-(`LS.mensagem` → `.lsm-carta`) com título, texto, código e rodapé.
+V01 a V13 do script (com V06 e V10 fora do código) **mais V14 e V15, criadas
+neste módulo** para a regra de carta padrão em todo botão. As mensagens usam a
+carta do kit (`LS.mensagem` → `.lsm-carta`) com título, texto, código e rodapé.
 
 | Cód | Uso típico |
 |---|---|
@@ -267,6 +279,8 @@ As mensagens do fluxo usam a carta padrão do kit
 | V11 | Cancelamento da visita (motivo + quem). |
 | V12 | Relatório enviado. |
 | V13 | Imóveis similares ao comprador. |
+| **V14** | **Criada aqui**: Chaves do imóvel (módulo simulado; no sistema, mostra o local das chaves e combina a retirada). |
+| **V15** | **Criada aqui**: Perfil aberto em outra aba (Contato → Corretor Vendas, Líder ou Proprietário). |
 
 Ao registrar via `ApiVisitas.registrar`, o texto passa por `FluxoDados.mensagem`
 e variáveis como `[imovel]`, `[dia]`, `[hora]` são preenchidas.
@@ -290,6 +304,16 @@ e variáveis como `[imovel]`, `[dia]`, `[hora]` são preenchidas.
   juntos com " · ".
 - O campo `maps` tem o rótulo "Gostaria de receber o local no maps?".
 - **Enviar pedido leva ao grid `#/pedidos`** (não à tela de visitação).
+- **Forms de pedido e de avaliação são de coluna única** (`.campos`, sem
+  `.ficha`/seções). O formulário de avaliação mora em `#/avaliar/V-XXXX`
+  (`fluxo/avaliar.js`): só do corretor e só depois da data/hora da visita
+  (considerando o **último horário** do pedido); o envio finaliza (2→3, V09),
+  grava `relatorioCorretor` e envia V12. O retorno ao grid acontece **só ao
+  fechar a carta** V12; reenvio é permitido **apenas se alguma resposta mudou**
+  (caso contrário, carta "A avaliação já foi enviada e nada foi alterado").
+- **Ordem do formulário de avaliação**: nota do imóvel → limpeza → o que
+  gostou → o que não gostou → interesse → decisor → preço → **campos de texto
+  livre no final** (sugestão de valor e objetos quebrados/pendências).
 - Motivos, crédito e qualidade usam `chips`; `maps` é booleano.
 
 ---
@@ -297,7 +321,9 @@ e variáveis como `[imovel]`, `[dia]`, `[hora]` são preenchidas.
 ## 9. Dados de teste e limpeza
 
 - `dados/records/maps.js` → `dataTeste` (base das datas do SEED) e `opcoes`.
-- `dados/records/dados.js` → `SEED` (6 registros cobrindo os 5 status) e `IMOVEL` (endereço e
+- `dados/records/dados.js` → `SEED` (16 registros cobrindo os 5 status; vários
+  confirmados em data/hora passada para testar `#/avaliar` e vários pendentes)
+  e `IMOVEL` (endereço e
   URL do Google Maps usada pelo botão Maps).
 - Namespace do localStorage: `ls-visitas-v1:`; chave de cadastros:
   `ls-visitas-v1:cadastros`.
@@ -310,7 +336,10 @@ e variáveis como `[imovel]`, `[dia]`, `[hora]` são preenchidas.
   ```js
   Object.keys(localStorage).filter(k => k.startsWith('ls-visitas-v1'))
   ```
-  Não há expiração automática nem outras operações de restauração.
+  **Reset automático silencioso a cada 6 horas** (`dados/repositorio.js`): um
+  `setInterval` de 6h chama `resetar()`; o timestamp fica em
+  `ls-visitas-reset-ts` (fora do namespace do módulo), então se a aba ficou
+  fechada mais de 6h o reset ocorre ao reabrir. Vale por navegador/aba.
 
 ---
 

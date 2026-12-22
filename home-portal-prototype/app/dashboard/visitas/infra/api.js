@@ -124,16 +124,6 @@
       return { ok: true, aviso: "Grid 3 · Link de análise rápida enviado (V04)." };
     },
 
-    // Finalizar: o corretor avisa que a visita foi realizada (2 → 3).
-    finalizar(id) {
-      const r = achar(id);
-      if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 2) return { erro: "Só é possível finalizar uma visita confirmada." };
-      mudar(id, 3, "Corretor captador", "Visita realizada → status 03");
-      registrar("V09", id);
-      return { ok: true, aviso: "Visita realizada. V09 enviada a todos." };
-    },
-
     // Recusa no pedido pendente (01): qualquer uma das partes recusa → 04.
     recusar(id, motivo, quem = "Corretor captador") {
       const r = achar(id);
@@ -158,25 +148,43 @@
       return { ok: true, aviso: "Visita cancelada. Motivo e responsável registrados." };
     },
 
-    // C07 · Avaliar visita: relatório do comprador. Na visita confirmada (02),
-    // o envio também finaliza (→ 03); na realizada (03), só grava as respostas.
-    // Antes da confirmação não faz nada e avisa.
+    // #/avaliar: relatório do corretor, liberado só depois da data/hora da
+    // visita (último horário do pedido). Não altera o status.
     relatorio(id, dados) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status < 2) return { erro: "A visita ainda não foi confirmada." };
-      if (r.status !== 2 && r.status !== 3)
-        return { erro: "A visita não está mais em andamento." };
-      if (r.resultadoCompradorEnviado) return { erro: "O relatório já foi enviado." };
+      if (r.status === 4 || r.status === 5)
+        return { erro: r.status === 4 ? "Este pedido foi recusado." : "Esta visita foi cancelada." };
+      const erro = window.ValidacaoVisitas.visitaAindaNaoAconteceu(r);
+      if (erro) return { erro };
+      // Reenvio só quando houve alteração nas respostas (comparação normalizada
+      // para ignorar campos de texto/chips vazios omitidos).
+      const normalizar = d => JSON.stringify({
+        nota: Number(d.nota) || 0, limpeza: Number(d.limpeza) || 0,
+        gostou: d.gostou || [], naoGostou: d.naoGostou || [],
+        interesse: d.interesse || "", preco: d.preco || "",
+        sugestaoPreco: d.sugestaoPreco || "", decisor: d.decisor || "",
+        objeto: d.objeto || ""
+      });
+      const iguais = r.resultadoCorretorEnviado &&
+        normalizar(r.relatorioCorretor || {}) === normalizar(dados);
+      if (iguais) return { erro: "A avaliação já foi enviada e nada foi alterado." };
+      const reenvio = !!r.resultadoCorretorEnviado;
       const finalizou = r.status === 2;
       if (finalizou) {
         mudar(id, 3, "Corretor captador", "Visita realizada → status 03");
         registrar("V09", id);
       }
-      B.atualizar(id, x => { x.relatorioComprador = dados; x.resultadoCompradorEnviado = true; });
-      registrarHistorico(id, "Comprador", "Relatório 'Avaliar visita' enviado");
+      B.atualizar(id, x => { x.relatorioCorretor = dados; x.resultadoCorretorEnviado = true; });
+      registrarHistorico(id, "Corretor captador",
+        reenvio ? "Avaliação da visita atualizada e reenviada" : "Avaliação da visita enviada");
       registrar("V12", id);
-      return { ok: true, finalizou, aviso: "Relatório enviado ao líder, vendedor e ADM." };
+      return {
+        ok: true, finalizou, reenvio,
+        aviso: reenvio
+          ? "Avaliação atualizada e reenviada ao líder, vendedor e ADM."
+          : "Visita realizada e avaliação enviada ao líder, vendedor e ADM."
+      };
     },
 
     "enviar-comprador"(id) {

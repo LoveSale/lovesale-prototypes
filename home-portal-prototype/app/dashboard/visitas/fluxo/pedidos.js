@@ -25,13 +25,23 @@
     const pedidos = perfil === "comprador"
       ? window.RepoPedidos.listar().filter(r => r.comprador === comprador || comprador === "Visitante Love Sale")
       : window.RepoPedidos.listar();
-    const linhas = pedidos.map(r => {
+    // No pedido pendente, quem já confirmou sabe quem falta: o comprador vê
+    // "PEDIDO PENDENTE"; os demais veem "AGUARDANDO CORRETOR/PROPRIETÁRIO".
+    const seloStatus = (r, perfil) => {
       const st = FD.status(r.status);
-      return `<tr><td><b><span class="nm">${esc(r.comprador)}</span></b></td>
+      let nome = st.nome;
+      if (r.status === 1 && perfil !== "comprador") {
+        if (r.confirmadoCorretor && !r.confirmadoProprietario) nome = "AGUARDANDO PROPRIETÁRIO";
+        else if (r.confirmadoProprietario && !r.confirmadoCorretor) nome = "AGUARDANDO CORRETOR";
+      }
+      return UI.selo(nome, st.cor.replace(/^s-/, ""));
+    };
+    const linhas = pedidos.map(r =>
+      `<tr><td><b><span class="nm">${esc(r.comprador)}</span></b></td>
         ${UI.cel(r.dia)}${UI.cel(Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
-        <td>${UI.selo(st.nome, st.cor.replace(/^s-/, ""))}</td>
-        <td class="acoes">${acoesDe(r, perfil)}</td></tr>`;
-    });
+        <td>${seloStatus(r, perfil)}</td>
+        <td class="acoes">${acoesDe(r, perfil)}</td></tr>`
+    );
     return comum.topo("Pedidos de visitas") + comum.barra() + `<main class="conteudo">${ADM.grade({
       titulo: perfil === "comprador" ? "MEUS PEDIDOS DE VISITA" : "Pedidos de visitas",
       desc: perfil === "comprador"

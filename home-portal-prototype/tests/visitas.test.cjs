@@ -145,7 +145,7 @@ test('proprietário: SIM registra a confirmação e marca o botão como feito', 
   assert.equal(w.ApiVisitas.acoes.confirmar('V-0006', 'Proprietário').erro, undefined);
   assert.equal(w.ApiVisitas.achar('V-0006').confirmadoProprietario, true);
   const depois = abrir('pedidos', 'proprietario').split('</tr>').find(parte => parte.includes('data-id="V-0006"')) || '';
-  assert.match(depois, /PEDIDO PENDENTE/, 'ainda pendente: falta o corretor confirmar');
+  assert.match(depois, /AGUARDANDO CORRETOR/, 'agora aguardando o corretor confirmar');
   assert.match(depois, /data-act="fluxo-confirmar"[^>]*|gb[^"]*feito/, 'botão permanece, agora como feito');
   assert.match(depois, /feito/, 'marca de ação concluída');
   // Quando o corretor também confirma, a visita vira confirmada (02).
@@ -165,55 +165,71 @@ test('Imóveis similares é sugestão do comprador, sem envio ao corretor', t =>
   assert.equal(cfg.botoes.length, 1, 'só o botão de encerrar a sugestão');
 });
 
-test('C07 · Como foi a visita: painel do comprador em todo pedido', t => {
+test('#/avaliar: página separada do corretor, coluna única, só após a visita', t => {
   const { w, abrir } = modulo(t);
-  const gradeComprador = abrir('pedidos', 'comprador');
-  for (const id of ['V-0006', 'V-0005', 'V-0004', 'V-0003', 'V-0002', 'V-0001']) {
-    const status = w.ApiVisitas.achar(id).status;
-    assert.match(gradeComprador, new RegExp('data-act="fluxo-modal-resultado"[^>]*data-id="' + id + '"'),
-      'comprador vê Avaliar visita no status ' + status);
-  }
   const gradeCorretor = abrir('pedidos', 'corretor');
-  assert.doesNotMatch(gradeCorretor, /data-act="fluxo-modal-resultado"/, 'corretor não vê o relatório');
+  for (const id of ['V-0006', 'V-0005', 'V-0004', 'V-0003', 'V-0002', 'V-0001']) {
+    assert.match(gradeCorretor, new RegExp('data-act="fluxo-avaliar-visita"[^>]*data-id="' + id + '"'),
+      'corretor vê Avaliar visita no status ' + w.ApiVisitas.achar(id).status);
+  }
+  const gradeComprador = abrir('pedidos', 'comprador');
+  assert.doesNotMatch(gradeComprador, /data-act="fluxo-avaliar-visita"/, 'comprador não avalia');
 
-  const cfg = w.PaginasVisitas.modal('resultado', 'V-0003');
-  assert.match(cfg.titulo, /COMO FOI A VISITA/);
-  assert.match(cfg.corpo, /data-forma="relatorio"/, 'rascunho próprio do comprador');
-  assert.match(cfg.corpo, /data-f="notaImovel"/, 'notas do imóvel');
-  assert.match(cfg.corpo, /data-f="interesse"/, 'interesse e preço');
-  assert.equal(cfg.botoes[1].txt, '📨 ENVIAR RELATÓRIO');
-  assert.equal(cfg.botoes.length, 2, 'sem botão Finalizar no rodapé');
+  // Página: formulário em coluna única, todos os campos do relatório.
+  // V-0003 (status 3, data/hora passada) libera o formulário.
+  const html = abrir('avaliar/V-0003', 'corretor');
+  assert.equal(w.LS.app.tela().id, 'avaliar');
+  assert.match(html, /data-forma="avaliar"/);
+  assert.match(html, /class="campos"/);
+  assert.doesNotMatch(html, /class="secao"|class="ficha"/, '1 coluna, sem seções');
+  const ordem = ['notaImovel', 'limpeza', 'gostou', 'naoGostou', 'interesse', 'decisor', 'preco', 'sugestaoPreco', 'objeto'];
+  let anterior = -1;
+  for (const id of ordem) {
+    const pos = html.indexOf('data-f="' + id + '"');
+    assert.ok(pos > anterior, 'campo ' + id + ' na ordem');
+    anterior = pos;
+  }
+  // Campos de texto livre (textarea) no final.
+  const primeiroTexto = html.indexOf('<textarea');
+  assert.ok(primeiroTexto > html.indexOf('data-f="preco"'), 'textboxes após as escolhas');
+  assert.doesNotMatch(html, /<div class="rot">\d+\.\s/, 'sem numeração nos rótulos');
 
-  // O envio grava as respostas e o botão fica marcado como feito.
-  w.FluxoApp.perfil = 'comprador';
-  const f = w.FluxoApp.formRelatorio;
-  Object.assign(f, { notaImovel: '5', limpeza: '4', interesse: 'fazer proposta', preco: 'justo para o mercado', decisor: 'Sim' });
-  assert.equal(cfg.botoes[1].fn(), false, 'modal fecha após enviar');
-  const r = w.ApiVisitas.achar('V-0003');
-  assert.equal(r.resultadoCompradorEnviado, true);
-  assert.equal(r.relatorioComprador.nota, 5);
-  assert.equal(r.relatorioComprador.interesse, 'fazer proposta');
-  const gradeDepois = abrir('pedidos', 'comprador');
-  const linha3 = gradeDepois.split('</tr>').find(parte => parte.includes('data-id="V-0003"')) || '';
-  assert.match(linha3, /fluxo-modal-resultado/, 'botão permanece');
-  assert.match(linha3, /feito/, 'e fica marcado como feito');
+  // Outro perfil: carta padrão com Voltar, sem formulário.
+  const bloqueado = abrir('avaliar/V-0003', 'comprador');
+  assert.match(bloqueado, /lsm-carta/);
+  assert.match(bloqueado, /Somente o corretor/);
+  assert.match(bloqueado, /Voltar/);
+  assert.doesNotMatch(bloqueado, /data-forma="avaliar"/);
 });
 
-test('C07: enviar relatório finaliza (2→3); antes da confirmação não avalia', t => {
-  const { w } = modulo(t);
-  w.FluxoApp.perfil = 'comprador';
+test('#/avaliar: envio finaliza a visita e libera só após data/hora (último horário)', t => {
+  const { w, abrir } = modulo(t);
+  w.FluxoApp.perfil = 'corretor';
+  // V-0006 é amanhã (data de teste + 3), ainda não aconteceu.
+  const bloqueio = abrir('avaliar/V-0006', 'corretor');
+  assert.match(bloqueio, /A visita ainda não aconteceu/, 'bloqueia antes da data/hora');
+  assert.match(w.ApiVisitas.acoes.relatorio('V-0006', {}).erro || '', /ainda não aconteceu/);
 
-  // Enviar relatório finaliza quando ainda estava no status 2.
-  assert.equal(w.ApiVisitas.achar('V-0004').status, 2);
-  const cfg = w.PaginasVisitas.modal('resultado', 'V-0004');
-  Object.assign(w.FluxoApp.formRelatorio, { notaImovel: '4', limpeza: '5', interesse: 'fazer proposta', preco: 'justo para o mercado', decisor: 'Sim' });
-  assert.equal(cfg.botoes[1].fn(), false);
-  assert.equal(w.ApiVisitas.achar('V-0004').status, 3, 'visita finalizada pelo envio');
-  assert.equal(w.ApiVisitas.achar('V-0004').relatorioComprador.nota, 4);
+  // Data de hoje: o último horário decide. 23:00 ainda não passou → bloqueia;
+  // com último horário 00:02 (já passado) → libera.
+  const hoje = (() => {
+    const d = new Date();
+    return [d.getDate(), d.getMonth() + 1, d.getFullYear()]
+      .map((n, i) => String(n).padStart(i === 2 ? 4 : 2, '0')).join('/');
+  })();
+  w.ApiVisitas.atualizar('V-0004', r => { r.dia = hoje; r.hora = ['00:01', '23:00']; r.status = 2; });
+  assert.match(w.ValidacaoVisitas.visitaAindaNaoAconteceu(w.ApiVisitas.achar('V-0004')) || '', /ainda não aconteceu/,
+    'último horário (23:00) ainda não passou: bloqueado');
+  w.ApiVisitas.atualizar('V-0004', r => { r.hora = ['00:01', '00:02']; });
+  assert.equal(w.ValidacaoVisitas.visitaAindaNaoAconteceu(w.ApiVisitas.achar('V-0004')), '',
+    'último horário (00:02) já passou: liberado');
 
-  // Pedido pendente (01): avaliar não faz nada e avisa.
-  const ret = w.ApiVisitas.acoes.relatorio('V-0006', { nota: 5 });
-  assert.match(ret.erro || '', /ainda não foi confirmada/, 'não avalia antes da confirmação');
+  // V-0003 tem data/hora passada: envio finaliza (status 3) e grava as respostas.
+  assert.equal(w.ApiVisitas.achar('V-0003').status, 3);
+  const ret = w.ApiVisitas.acoes.relatorio('V-0003', { nota: 5 });
+  assert.equal(ret.erro, undefined);
+  assert.equal(w.ApiVisitas.achar('V-0003').relatorioCorretor.nota, 5);
+  assert.equal(w.ApiVisitas.achar('V-0003').resultadoCorretorEnviado, true);
 });
 
 test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem inline', t => {
@@ -221,7 +237,7 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.doesNotMatch(html, /suporte\.css/, 'não carrega o CSS do módulo Suporte');
   assert.doesNotMatch(html, /landing\.css/, 'só CSS do kit/portal, não da Home');
   assert.doesNotMatch(html, /components\/dashboard\/visitas|lib\/api\/visitas|lib\/validation\/visitas|dashboard-adm\/modulos\/visitas/, 'nenhum arquivo do módulo fora da própria pasta');
-  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 16, 'todos os scripts do módulo carregados da própria pasta');
+  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 17, 'todos os scripts do módulo carregados da própria pasta');
   assert.match(html, /\.\/infra\/botoes\.js/, 'catálogo único de botões carregado');
   assert.match(html, /\.\/dados\/records\/maps\.js/, 'maps de status/opções/data carregados');
   assert.doesNotMatch(html, /paginas\/detalhes\.js/, '#/detalhes não tem página própria: usa a visitação');
@@ -231,7 +247,8 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.match(html, /lib\/kit\/ls-baloes\.js/, 'balões do kit carregados');
   assert.match(html, /prototipo\/edicao-baloes\.js/, 'gestor edita os balões pelo menu Testes');
   const cadastro = abrir('pedido');
-  assert.match(cadastro, /class="ficha"/);
+  assert.match(cadastro, /class="campos"/, 'formulário de pedido em coluna única');
+  assert.doesNotMatch(cadastro, /class="ficha"/, 'sem duas colunas');
   assert.doesNotMatch(cadastro, /class="duo"/);
   assert.doesNotMatch(cadastro, /Cadastro padrão de pedido de visita/, 'sem texto redundante no formulário');
   assert.doesNotMatch(cadastro, /◀ VOLTAR|data-act="fluxo-voltar"/, 'sem Voltar dentro do formulário: só o do topo');
@@ -321,32 +338,28 @@ test('data e horários: hoje é válido, passado não; horários de hoje não po
   assert.equal(campo.closest('.campo')?.querySelector('.erro'), null, 'hoje aceito: erro removido');
 });
 
-test('C07: clicar nas chips e nos campos atualiza o rascunho e aparece marcado', t => {
+test('#/avaliar: clicar nas chips e nos campos atualiza o rascunho e aparece marcado', t => {
   const { w, abrir } = modulo(t);
-  w.FluxoApp.perfil = 'comprador';
-  abrir('visita/V-0003', 'comprador');
-  w.LS.acoes['fluxo-modal-resultado']({ dataset: { id: 'V-0003' } });
+  w.FluxoApp.perfil = 'corretor';
+  abrir('avaliar/V-0003', 'corretor');
 
-  const chip = w.document.querySelector('#modal [data-act="chip"][data-f="notaImovel"][data-v="5"]');
-  const interesse = w.document.querySelector('#modal [data-act="chip"][data-f="interesse"][data-v="fazer proposta"]');
-  assert.ok(chip && interesse, 'chips do C07 renderizadas');
+  const chip = w.document.querySelector('[data-act="chip"][data-f="notaImovel"][data-v="5"]');
+  assert.ok(chip, 'chips do formulário renderizadas');
 
   chip.click();
-  assert.deepEqual(w.FluxoApp.formRelatorio.notaImovel, '5', 'clique grava no rascunho do corretor');
-  assert.ok(chip.classList.contains('on'), 'chip aparece marcada após o clique');
+  assert.equal(w.FluxoApp.formRelatorio.notaImovel, '5', 'clique grava no rascunho do corretor');
+  assert.ok(w.document.querySelector('[data-f="notaImovel"][data-v="5"]').classList.contains('on'),
+    'chip aparece marcada após o clique');
 
-  interesse.click();
-  assert.equal(w.FluxoApp.formRelatorio.interesse, 'fazer proposta');
-  assert.ok(interesse.classList.contains('on'), 'chip de interesse aparece marcada');
+  w.document.querySelector('[data-f="interesse"][data-v="Fazer proposta"]').click();
+  assert.deepEqual([...w.FluxoApp.formRelatorio.interesse], ['Fazer proposta']);
+  assert.ok(w.document.querySelector('[data-f="interesse"][data-v="Fazer proposta"]').classList.contains('on'),
+    'chip de interesse aparece marcada');
 
-  // Campos de texto também gravam no rascunho do C07.
-  const area = w.document.querySelector('#modal [data-f="sugestaoPreco"]');
+  const area = w.document.querySelector('[data-f="sugestaoPreco"]');
   area.value = 'R$ 800.000';
   area.dispatchEvent(new w.Event('input', { bubbles: true }));
   assert.equal(w.FluxoApp.formRelatorio.sugestaoPreco, 'R$ 800.000');
-
-  // O modal permanece aberto após as interações.
-  assert.equal(w.document.getElementById('modal').hidden, false);
 });
 
 test('Análise de crédito do corretor disponível em todos os status de pedido', t => {
@@ -377,7 +390,7 @@ test('pedido pendente: Confirmar e Recusar sempre presentes; um só botão de de
     assert.ok(botoesDe('V-0005', perfil).includes('confirmar'), perfil + ': Confirmar permanece após uso');
     assert.equal(botoesDe('V-0005', perfil).filter(id => id === 'cancelar').length, 0, 'sem botão Cancelar separado');
   }
-  assert.ok(botoesDe('V-0004', 'corretor').includes('finalizar'));
+  assert.ok(botoesDe('V-0004', 'corretor').includes('resultado'), 'Avaliar visita no lugar de Finalizar');
 });
 
 test('ação única: botão fica feito e clique repetido abre carta com o motivo', t => {
@@ -442,6 +455,100 @@ test('botão de recusa muda para Cancelar Pedido quando o pedido é confirmado',
   assert.equal(nome('V-0006'), 'Recusar pedido', 'pedido pendente');
   assert.equal(nome('V-0005'), 'Recusar pedido', 'pedido pendente');
   assert.equal(nome('V-0004'), 'Cancelar Pedido', 'visita confirmada');
+});
+
+test('todo botão de ação mostra carta padrão; Contato leva aos perfis', t => {
+  const { w, abrir } = modulo(t);
+  w.FluxoApp.perfil = 'corretor';
+  const modal = w.document.getElementById('modal');
+  const abrirCarta = act => {
+    modal.hidden = true;
+    modal.innerHTML = '';
+    w.LS.acoes[act]({ dataset: { id: 'V-0003' } });
+    assert.equal(modal.hidden, false, act + ': carta aberta');
+    assert.match(modal.innerHTML, /lsm-carta/, act + ': desenho padrão');
+  };
+  for (const act of ['fluxo-chaves', 'fluxo-abrir-maps', 'fluxo-confirmar', 'fluxo-credito', 'fluxo-enviar-comprador'])
+    abrirCarta(act);
+
+  // Contato: botões apontam para os perfis dentro do site.
+  const cfg = w.PaginasVisitas.modal('zap', 'V-0003');
+  assert.equal(cfg.botoes.map(b => b.txt).join(' | '), 'Corretor Vendas | Líder | Proprietário');
+  cfg.botoes[0].fn();
+  assert.match(modal.innerHTML, /PERFIL ABERTO|V15/, 'carta V15 ao abrir perfil');
+});
+
+test('avaliação: mensagem antes de voltar ao grid; reenvio só se houve alteração', t => {
+  const { w, abrir } = modulo(t);
+  w.FluxoApp.perfil = 'corretor';
+  abrir('avaliar/V-0012', 'corretor'); // status 3, data/hora passada
+  Object.assign(w.FluxoApp.formRelatorio, {
+    notaImovel: '4', limpeza: '4', interesse: 'Fazer proposta',
+    preco: 'Justo para o mercado', decisor: 'Sim'
+  });
+  w.LS.acoes['fluxo-enviar-avaliacao']({ dataset: { id: 'V-0012' } });
+  assert.equal(w.LS.rota(), 'avaliar/V-0012', 'não saiu da página antes de ver a mensagem');
+  const modal = w.document.getElementById('modal');
+  assert.equal(modal.hidden, false, 'carta aberta');
+  assert.match(modal.innerHTML, /AVALIAÇÃO|RELATÓRIO ENVIADO/i);
+  assert.equal(w.ApiVisitas.achar('V-0012').resultadoCorretorEnviado, true);
+
+  // Mesmos dados: reenvio barrado.
+  const repetido = w.ApiVisitas.acoes.relatorio('V-0012', {
+    nota: 4, limpeza: 4, interesse: 'Fazer proposta', preco: 'Justo para o mercado', decisor: 'Sim'
+  });
+  assert.match(repetido.erro || '', /nada foi alterado/, 'sem alteração não reenvia');
+
+  // Dado alterado: reenvio permitido e sinalizado.
+  const alterado = w.ApiVisitas.acoes.relatorio('V-0012', {
+    nota: 5, limpeza: 4, interesse: 'Fazer proposta', preco: 'Justo para o mercado', decisor: 'Sim'
+  });
+  assert.equal(alterado.erro, undefined);
+  assert.equal(alterado.reenvio, true, 'marca reenvio');
+  assert.equal(w.ApiVisitas.achar('V-0012').relatorioCorretor.nota, 5);
+});
+
+test('grid mostra quem falta confirmar no pedido pendente', t => {
+  const { w, abrir } = modulo(t);
+  const linha = (html, id) => html.split('</tr>').find(parte => parte.includes('data-id="' + id + '"')) || '';
+  const gradeCorretor = abrir('pedidos', 'corretor');
+  const gradeComprador = abrir('pedidos', 'comprador');
+  // V-0006: ninguém confirmou → PEDIDO PENDENTE.
+  assert.match(linha(gradeCorretor, 'V-0006'), /PEDIDO PENDENTE/);
+  // V-0005: corretor confirmou → AGUARDANDO PROPRIETÁRIO.
+  assert.match(linha(gradeCorretor, 'V-0005'), /AGUARDANDO PROPRIETÁRIO/);
+  // V-0016: proprietário confirmou → AGUARDANDO CORRETOR.
+  assert.match(linha(gradeCorretor, 'V-0016'), /AGUARDANDO CORRETOR/);
+  // Comprador sempre vê PEDIDO PENDENTE.
+  assert.match(linha(gradeComprador, 'V-0005'), /PEDIDO PENDENTE/);
+  assert.match(linha(gradeComprador, 'V-0016'), /PEDIDO PENDENTE/);
+});
+
+test('reset automático dispara quando passaram 6 horas desde o último', t => {
+  const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
+  const dom = new JSDOM(html, {
+    url: 'http://localhost/app/dashboard/visitas/index.html',
+    runScripts: 'outside-only', virtualConsole: new VirtualConsole()
+  });
+  t.after(() => dom.window.close());
+  // Simula último reset há mais de 6h e um registro manual qualquer.
+  dom.window.localStorage.setItem('ls-visitas-reset-ts', String(Date.now() - 7 * 3600 * 1000));
+  dom.window.localStorage.setItem('ls-visitas-v1:cadastros', JSON.stringify([{ id: 'V-9999', status: 1 }]));
+  for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g))
+    dom.window.eval(fs.readFileSync(path.resolve(DIR, src), 'utf8'));
+  const lista = JSON.parse(dom.window.localStorage.getItem('ls-visitas-v1:cadastros'));
+  assert.equal(lista.length, dom.window.FluxoDados.SEED.length, 'voltou ao SEED automaticamente');
+  assert.ok(!lista.some(r => r.id === 'V-9999'), 'registro manual apagado');
+});
+
+test('SEED traz pedidos suficientes para testar avaliar e confirmação', t => {
+  const { w } = modulo(t);
+  const seed = w.FluxoDados.SEED;
+  assert.ok(seed.length >= 16, 'ao menos 16 pedidos de teste');
+  const passados = seed.filter(r => w.ValidacaoVisitas.visitaAindaNaoAconteceu(r) === '');
+  assert.ok(passados.filter(r => r.status === 2).length >= 4,
+    'vários confirmados em data/hora passada para testar avaliar');
+  assert.ok(seed.filter(r => r.status === 1).length >= 4, 'vários pendentes');
 });
 
 test('campo de data: backspace recua o caret uma posição', t => {
@@ -604,9 +711,10 @@ test('corretor e proprietário confirmam: só com os dois a visita fica confirma
   assert.ok(aoComprador, 'uma V08 é destinada ao comprador');
   assert.match(aoComprador.texto, /visita está confirmada/, 'texto da V08 faz sentido para o comprador');
 
-  // Corretor finaliza: 2 → 3 e V09 a todos.
-  w.FluxoApp.perfil = 'corretor';
-  w.LS.acoes['fluxo-finalizar']({ dataset: { id } });
+  // Enviar a avaliação finaliza: 2 → 3 e V09 a todos (data/hora já passada).
+  w.ApiVisitas.atualizar(id, r => { r.dia = '01/01/2020'; r.hora = ['10:00']; });
+  const ret = w.ApiVisitas.acoes.relatorio(id, { nota: 5 });
+  assert.equal(ret.erro, undefined, 'avaliação enviada');
   assert.equal(w.ApiVisitas.achar(id).status, 3, 'visita realizada');
   assert.ok(w.ApiVisitas.mensagens().some(m => m.cod === 'V09' && m.reg === id), 'V09 enviada');
 });

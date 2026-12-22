@@ -66,7 +66,10 @@
     V09: { titulo: "VISITA CONFIRMADA", para: "ADM · Líder · Corretor · Comprador · Vendedor", texto: "A visita foi confirmada pelo corretor.\nDia: [dia]\nHora: [hora]\nComprador: [comprador]\nNossa rede irá lembrá-los 2 horas antes da visita.\nAtt. Equipe Love Sale." },
     V11: { titulo: "CANCELAMENTO DA VISITA (RECUSADO)", para: "Líder de vendas · Comprador · Proprietário", texto: "Cancelamento da visita.\nImóvel: [imovel]\nComprador: [comprador]\nMotivo do cancelamento: [motivo]" },
     V12: { titulo: "RELATÓRIO ENVIADO (na tela)", para: "Corretor (na tela) · Líder · Vendedor · ADM", texto: "Esse relatório será enviado para o líder de vendas, o vendedor e a ADM Rede Love Sale.\nAtt. Equipe Love Sale." },
-    V13: { titulo: "IMÓVEIS SIMILARES", para: "Comprador", texto: "Separamos imóveis parecidos com o que você visitou: mesmo número de quartos, na mesma cidade e com preço próximo.\n[lista]\nCorretor: [corretor]" }
+    V13: { titulo: "IMÓVEIS SIMILARES", para: "Comprador", texto: "Separamos imóveis parecidos com o que você visitou: mesmo número de quartos, na mesma cidade e com preço próximo.\n[lista]\nCorretor: [corretor]" },
+    // Mensagens criadas para a regra de carta padrão em todo botão.
+    V14: { titulo: "CHAVES DO IMÓVEL", para: "Corretor", texto: "Neste protótipo o módulo de chaves é simulado. No sistema, o corretor consulta o local das chaves cadastrado no imóvel e combina a retirada com o comprador." },
+    V15: { titulo: "PERFIL ABERTO", para: "Todos", texto: "Abrimos o perfil de [nome] em outra aba. Você pode voltar a esta visita a qualquer momento para continuar os testes." }
   };
   const mensagem = (codigo, dados = {}) => {
     const m = MENSAGENS[codigo];
@@ -173,6 +176,97 @@
         ["11/12/2026 11:30", "Corretor e proprietário · Visita confirmada → status 02"],
         ["12/12/2026 11:30", "Corretor captador · Visita cancelada (Imóvel em reforma) → status 05"]
       ]
+    },
+    // Pedidos de teste adicionais: confirmados em data/hora passada para testar
+    // #/avaliar (o envio finaliza 2 → 3), e pendentes para testar confirmação/recusa.
+    {
+      id: "V-0007", imovel: "IM-0345", comprador: "Aline Ferreira Costa",
+      dia: diaTeste(-2), hora: ["09:00", "10:00"], pessoas: 2, acompanhantes: "Esposo",
+      motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[1],
+      maps: true, observacao: "",
+      status: 2, confirmadoCorretor: true, confirmadoProprietario: true,
+      historico: [["18/12/2026 09:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["18/12/2026 10:00", "Corretor e proprietário · Visita confirmada → status 02"]]
+    },
+    {
+      id: "V-0008", imovel: "IM-0345", comprador: "Bruno Almeida Santos",
+      dia: diaTeste(-2), hora: ["14:00", "15:00"], pessoas: 1, acompanhantes: "",
+      motivo: MAPS.opcoes.motivos[2], credito: MAPS.opcoes.credito[2],
+      maps: false, observacao: "Interesse em financiamento.",
+      status: 2, confirmadoCorretor: true, confirmadoProprietario: true,
+      historico: [["18/12/2026 09:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["18/12/2026 10:00", "Corretor e proprietário · Visita confirmada → status 02"]]
+    },
+    {
+      id: "V-0009", imovel: "IM-0345", comprador: "Carla Mendes Ribeiro",
+      dia: diaTeste(-1), hora: ["11:00"], pessoas: 3, acompanhantes: "Mãe e irmã",
+      motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[0],
+      maps: true, observacao: "",
+      status: 2, confirmadoCorretor: true, confirmadoProprietario: true,
+      historico: [["19/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["19/12/2026 09:00", "Corretor e proprietário · Visita confirmada → status 02"]]
+    },
+    {
+      id: "V-0010", imovel: "IM-0345", comprador: "Daniel Souza Lima",
+      dia: diaTeste(-1), hora: ["16:00"], pessoas: 2, acompanhantes: "Companheira",
+      motivo: MAPS.opcoes.motivos[1], credito: MAPS.opcoes.credito[1],
+      maps: false, observacao: "",
+      status: 2, confirmadoCorretor: true, confirmadoProprietario: true,
+      historico: [["19/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["19/12/2026 09:00", "Corretor e proprietário · Visita confirmada → status 02"]]
+    },
+    {
+      id: "V-0011", imovel: "IM-0345", comprador: "Elisa Martins Prado",
+      dia: diaTeste(-3), hora: ["10:00", "11:00"], pessoas: 2, acompanhantes: "Pai",
+      motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[2],
+      maps: true, observacao: "Comprando à vista.",
+      status: 2, confirmadoCorretor: true, confirmadoProprietario: true,
+      historico: [["17/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["17/12/2026 09:00", "Corretor e proprietário · Visita confirmada → status 02"]]
+    },
+    {
+      id: "V-0012", imovel: "IM-0345", comprador: "Felipe Rocha Nogueira",
+      dia: diaTeste(-2), hora: ["15:00"], pessoas: 1, acompanhantes: "",
+      motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[0],
+      maps: false, observacao: "Visitou e gostou muito.",
+      status: 3, confirmadoCorretor: true, confirmadoProprietario: true,
+      historico: [["18/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["18/12/2026 09:00", "Corretor e proprietário · Visita confirmada → status 02"],
+        ["18/12/2026 16:00", "Corretor captador · Visita realizada → status 03"]]
+    },
+    {
+      id: "V-0013", imovel: "IM-0345", comprador: "Gabriela Costa Dias",
+      dia: diaTeste(1), hora: ["09:00", "10:00"], pessoas: 2, acompanhantes: "Marido",
+      motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[1],
+      maps: false, observacao: "",
+      status: 1, confirmadoCorretor: false, confirmadoProprietario: false,
+      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"]]
+    },
+    {
+      id: "V-0014", imovel: "IM-0345", comprador: "Henrique Barbosa Neto",
+      dia: diaTeste(2), hora: ["14:00"], pessoas: 3, acompanhantes: "Filhos",
+      motivo: MAPS.opcoes.motivos[2], credito: MAPS.opcoes.credito[2],
+      maps: true, observacao: "",
+      status: 1, confirmadoCorretor: true, confirmadoProprietario: false,
+      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["21/12/2026 11:00", "Corretor captador · Confirmou o pedido de visita"]]
+    },
+    {
+      id: "V-0015", imovel: "IM-0345", comprador: "Isabela Nunes Alves",
+      dia: diaTeste(3), hora: ["11:00", "16:00"], pessoas: 2, acompanhantes: "Amiga",
+      motivo: MAPS.opcoes.motivos[1], credito: MAPS.opcoes.credito[1],
+      maps: false, observacao: "",
+      status: 1, confirmadoCorretor: false, confirmadoProprietario: false,
+      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"]]
+    },
+    {
+      id: "V-0016", imovel: "IM-0345", comprador: "João Pedro Carvalho",
+      dia: diaTeste(4), hora: ["09:00"], pessoas: 1, acompanhantes: "",
+      motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[0],
+      maps: true, observacao: "",
+      status: 1, confirmadoCorretor: false, confirmadoProprietario: true,
+      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["21/12/2026 11:00", "Proprietário · Confirmou o pedido de visita"]]
     }
   ];
 

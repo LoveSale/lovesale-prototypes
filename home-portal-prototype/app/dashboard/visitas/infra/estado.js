@@ -42,27 +42,27 @@
     get perfil() { return perfil; },
     set perfil(v) { perfil = v; },
 
-    mostrarMensagem(codigo, id, depois) {
+    mostrarMensagem(codigo, id, depois, extras) {
       const r = id ? API.achar(id) : null;
-      const dados = r ? API.dados(r) : FD.dadosPadrao();
+      const dados = Object.assign({}, r ? API.dados(r) : FD.dadosPadrao(), extras || {});
       const m = FD.mensagem(codigo, dados);
       if (!m) return;
       // Mensagem padrão do kit: carta .lsm-carta, com título, traço, CTA,
       // assinatura e rodapé. O texto V já traz as variáveis preenchidas.
       LS.mensagem({
         titulo: "✅ " + m.titulo.replace(" (na tela)", ""),
-        texto: m.texto,
+        texto: extras?.texto || m.texto,
         codigo,
         depois
       });
     }
   };
 
-  // Campos editados = os do modal, os da C02, os do C01 ou os do C07.
+  // Campos editados = os da página de avaliação, do modal, da C02 ou do C01.
   const camposAtuais = () => {
     const modal = document.getElementById("modal");
     const modalAberto = modal && !modal.hidden;
-    if (modalAberto && modal.querySelector?.('[data-forma="relatorio"]')) return formRelatorio;
+    if (document.querySelector?.('form[data-forma="avaliar"]')) return formRelatorio;
     const rota = LS.rota();
     const emVisita = rota.startsWith("visita/") || rota.startsWith("proprietario/");
     return emVisita && formStateVisitaAtual() && !modalAberto ? window.FluxoApp.formStateVisita : formState;
@@ -185,14 +185,15 @@
     if (chip) validarHorasNoForm();
   });
 
-  // O modal é HTML estático: o kit grava a escolha em camposAtuais() mas não
-  // redesenha o modal, então espelhamos a seleção nas chips após cada clique.
-  // Usar camposAtuais() (e não formState) faz isto valer também para o C07,
-  // que edita formRelatorio, e para os demais modais.
+  // O kit grava a escolha em camposAtuais() mas não redesenha o modal nem as
+  // chips da página (formulário de avaliação), então espelhamos a seleção após
+  // cada clique. Usar camposAtuais() cobre todos os formulários e modais.
   document.addEventListener("click", ev => {
-    if (!ev.target.closest?.('#modal [data-act="chip"], #modal [data-act="chip-todas"]')) return;
+    const alvo = ev.target.closest?.('[data-act="chip"], [data-act="chip-todas"]');
+    if (!alvo) return;
+    const raiz = alvo.closest("#modal") || alvo.closest("form") || document;
     const dados = camposAtuais();
-    document.querySelectorAll("#modal .chips").forEach(grupo => {
+    raiz.querySelectorAll(".chips").forEach(grupo => {
       const chips = [...grupo.querySelectorAll(".chip[data-f]")];
       const id = chips[0]?.dataset.f;
       if (!id) return;

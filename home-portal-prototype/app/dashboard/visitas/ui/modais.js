@@ -31,55 +31,30 @@
         ]
       };
     }
-    if (tipo === "resultado") {
-      return {
-        titulo: "C07 · COMO FOI A VISITA",
-        classe: "modal-formulario",
-        corpo: '<div data-forma="relatorio">' +
-          C.secao({ titulo: "O IMÓVEL", sub: "Notas e o que mais chamou atenção.", campos: V.CAMPOS_RELATORIO.slice(0, 3) }, a.formRelatorio, a.erros) +
-          C.secao({ titulo: "INTERESSE E PREÇO", sub: "Dados para negociar.", campos: V.CAMPOS_RELATORIO.slice(3) }, a.formRelatorio, a.erros) +
-          "</div>",
-        botoes: [
-          { txt: "Cancelar", cls: "contorno" },
-          { txt: "📨 ENVIAR RELATÓRIO", cls: "azul", fn: () => {
-            const f = a.formRelatorio;
-            if (!f.notaImovel || !f.limpeza || !f.interesse || !f.preco || !f.decisor) {
-              LS.toast("Preencha nota, limpeza, interesse, preço e decisor.");
-              return false;
-            }
-            const ret = API.acoes.relatorio(id, {
-              nota: Number(f.notaImovel), gostou: f.gostou || [], naoGostou: f.naoGostou || [],
-              interesse: f.interesse, preco: f.preco, sugestaoPreco: f.sugestaoPreco || "",
-              decisor: f.decisor, limpeza: Number(f.limpeza), objeto: f.objeto || ""
-            });
-            if (ret.erro) {
-              LS.mensagem({ titulo: "AÇÃO NÃO POSSÍVEL", texto: ret.erro, codigo: "VISITA", botao: "Ok, entendi" });
-              return false;
-            }
-            LS.render();
-            if (ret.finalizou) a.mostrarMensagem("V09", id);
-            a.mostrarMensagem("V12", id);
-            return false;
-          } }
-        ]
-      };
-    }
     if (tipo === "zap") {
       const perfil = a.perfil;
-      const falar = nome => () => LS.toast("Abrindo o perfil de " + nome + " (simulado neste protótipo).");
-      const botao = (quem, nome) => ({
+      // Leva ao perfil do colaborador dentro do site (em outra aba) e mostra
+      // a carta padrão V15 explicando o que aconteceu.
+      const abrirPerfil = (caminho, nome) => () => {
+        window.open(LS.raiz + caminho, "_blank", "noopener,noreferrer");
+        a.mostrarMensagem("V15", "", undefined, { nome });
+        return false;
+      };
+      const botao = (quem, nome, caminho) => ({
         txt: nome,
         cls: perfil === quem ? "contorno" : "verde",
-        // Quem já é o perfil logado não faz nada (não faz sentido falar consigo).
-        fn: perfil === quem ? () => {} : falar(nome)
+        // Quem já é o perfil logado mostra carta explicando.
+        fn: perfil === quem
+          ? () => { a.mostrarMensagem("V15", "", undefined, { nome: "Você já está neste perfil" }); return false; }
+          : abrirPerfil(caminho, nome)
       });
       return {
         titulo: "💬 CONTATO",
         corpo: '<p class="mp">Escolha o perfil que você quer ver:</p>',
         botoes: [
-          botao("corretor", "Corretor Vendas"),
-          botao("lider", "Líder"),
-          botao("proprietario", "Proprietário")
+          botao("corretor", "Corretor Vendas", "dashboard-adm/index.html#/corretores/ficha/CRT-0001"),
+          botao("lider", "Líder", "dashboard-adm/index.html#/lideres/ficha/LID-0001"),
+          botao("proprietario", "Proprietário", "app/dashboard/lojas/index.html#/imovel/LJ-0101/proprietarios")
         ]
       };
     }
@@ -88,7 +63,11 @@
       return {
         titulo: "🏘️ IMÓVEIS SIMILARES",
         corpo: `<p class="mp">${FD.html(FD.MENSAGENS.V13.texto, dados)}</p>`,
-        botoes: [{ txt: "Ok, entendi", cls: "azul", fn: () => { API.acoes.similares(id); return false; } }]
+        botoes: [{ txt: "Ok, entendi", cls: "azul", fn: () => {
+          API.acoes.similares(id);
+          a.mostrarMensagem("V13", "");
+          return false;
+        } }]
       };
     }
     return null;
