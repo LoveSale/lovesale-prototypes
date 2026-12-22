@@ -217,3 +217,15 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-esc-ok{margin:4px 0 0;background:#DCFCE7;color:#14532D;border-radius:8px;padding:8px 10px;font-size:13px}
 @media (max-width:620px){.cv-esc{grid-template-columns:1fr}}
 .cv-rev-l{max-height:none;overflow:visible} /* sem rolagem dentro da rolagem: a página rola */
+/* revisão da importação em três grupos (21/12/2026): Já preenchidos no topo · Precisa de confirmação · Campos em branco recolhido */
+.cv-rev{padding:10px 12px 12px}
+.cv-rev-cab{margin:0;font-size:14px;font-weight:800;color:var(--navy)}
+.cv-rev-tot{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.cv-rev-tot .cv-st{font-size:12px}
+.cv-rev-l{max-height:none;overflow:visible}
+.cv-rev-gr.br{color:#334155}
+.cv-rev-vazio{margin:2px 0 6px}
+.cv-rev-brancos{margin-top:10px;border-top:1px dashed #C7D2FE;padding-top:6px}
+.cv-rev-exp{min-height:40px;font-size:13px;font-weight:800;margin:4px 0 8px}
+#cv-rev-brancos-l[hidden]{display:none}
+@media (max-width:620px){.cv-rev-exp{width:100%;justify-content:center}}

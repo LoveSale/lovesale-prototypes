@@ -58,7 +58,22 @@ function cvDetectarImportacao(texto) {
   conteudo = cvCamposEscritos(conteudo, detectadas, valores);
   Object.entries(detectadas).forEach(([n, v]) => { if (v.lacuna || valores[n] || v.opcoes || v.originais.length !== 1) return;
     const o = String(v.originais[0]).trim(); if (cvValorDoModelo(o)) { valores[n] = o; v.doc = [o]; v.doModelo = true; } });
+  conteudo = cvDataSemRotulo(conteudo, detectadas, valores);
   return { conteudo, detectadas, valores, ignoradas: { caixas: r.caixas, emailsFixos: r.emailsFixos } };
+}
+// 21/12/2026 · data sem rótulo com o mesmo valor de uma única data nomeada do documento ("Data: 04/01/2027" no fim e
+// "Data da assinatura: 04/01/2027" no quadro): é a mesma data; vira o campo nomeado e não pede confirmação.
+// Sem valor, ou com valor igual a nenhuma/várias datas, continua em "Precisa de confirmação".
+function cvDataSemRotulo(conteudo, detectadas, valores) {
+  Object.entries(detectadas).forEach(([n, v]) => {
+    if (!/^data sem rótulo/.test(v.conferir || '') || !valores[n]) return;
+    const iguais = Object.keys(detectadas).filter((k) => k !== n && /\bDATA\b/.test(k) && !/^data sem rótulo/.test(detectadas[k].conferir || '') && String(valores[k] || '').trim() === String(valores[n]).trim());
+    if (iguais.length !== 1) return; const alvo = detectadas[iguais[0]];
+    conteudo = conteudo.split('[' + n + ']').join('[' + iguais[0] + ']');
+    alvo.vezes += v.vezes; alvo.originais = [...new Set([...alvo.originais, ...v.originais])]; alvo.docVezes = (alvo.docVezes || 0) + (v.docVezes || 0);
+    alvo.nota = 'a data sem rótulo (“' + (v.contexto || '').replace(/▢/g, valores[n]).trim().slice(0, 60) + '”) tem o mesmo valor e virou este campo';
+    delete detectadas[n]; delete valores[n]; });
+  return conteudo;
 }
 // valor já escrito dentro do marcador do modelo: número ("6", "120") ou número por extenso ("seis por cento", "cento e vinte")
 const CV_EXT_PAL = /^(um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos|mil|e|por|cento|reais|real|dias?|meses|m[eê]s|anos?)$/i;
@@ -341,16 +356,23 @@ function cvImpHTML(r) {
     ${r.erros.imp ? `<div class="erro cv-imp-erro" role="alert">${esc(r.erros.imp)}</div>` : ''}
     ${cvRevisaoHTML(r)}</div>`;
 }
-// revisão das sugestões: marcador original, trecho, nome sugerido (editável) e o que precisa conferir
+// revisão das sugestões (21/12/2026): três grupos calculados a partir do resultado de cada importação
+// 1. "Já preenchidos" (aberto, no topo): valor vindo do documento ou digitado, sempre visível e editável;
+// 2. "Precisa de confirmação": só quando há dúvida real (valores diferentes no documento, data ou parte sem rótulo);
+// 3. "Campos em branco" (recolhido): abre pelo botão MOSTRAR; os detalhes técnicos ficam em "Ver detalhes".
+function cvGruposRevisao(det) {
+  const vals = det.valores || {}; const doc = det.valoresDoc || {}; const todas = Object.keys(det.detectadas);
+  const tem = (n) => !!String(vals[n] || '').trim();
+  const pronto = (n) => { const b = cvBaseCalculada(n, todas); return b ? tem(b) || doc[b] !== undefined : tem(n) || doc[n] !== undefined; };
+  const g = { preenchidos: [], confirmar: [], brancos: [], total: todas.length };
+  Object.entries(det.detectadas).forEach(([n, v]) => g[v.conferir ? 'confirmar' : pronto(n) ? 'preenchidos' : 'brancos'].push([n, v]));
+  return g;
+}
 function cvRevisaoHTML(r) {
   if (!r.det) return '';
   const vals = r.det.valores || {}; const todas = Object.keys(r.det.detectadas); const nomes = todas;
   const calc = (n) => cvBaseCalculada(n, todas);
-  const vs = Object.entries(r.det.detectadas);
-  const revisar = vs.filter(([n, v]) => v.conferir || (!calc(n) && !String(vals[n] || '').trim()));
-  const prontos = vs.filter(([n, v]) => !v.conferir && (calc(n) || String(vals[n] || '').trim()));
-  revisar.sort((a, b) => (b[1].conferir ? 1 : 0) - (a[1].conferir ? 1 : 0));
-  const conf = vs.filter(([, v]) => v.conferir).length;
+  const g = cvGruposRevisao(r.det); const aberto = !!r.det.verBrancos;
   const detalhes = (n, v) => `<details class="cv-rev-det"><summary>Ver detalhes</summary>
       ${v.doc && v.doc.length ? `<div class="cv-rev-c"><small>${v.doModelo ? 'valor que veio no modelo' : 'valor no documento'}</small>${v.doc.map((x) => esc(x)).join(' · ')}</div>` : ''}
       <div class="cv-rev-o"><small>marcador no documento</small>${v.originais.map((o) => `<code>${esc(cvOrigTxt(v, o))}</code>`).join(' ')}</div>
@@ -358,17 +380,34 @@ function cvRevisaoHTML(r) {
       ${v.contexto ? `<div class="cv-rev-c"><small>trecho</small>…${esc(v.contexto)}</div>` : ''}${v.nota ? `<div class="cv-rev-c"><small>observação</small>${esc(v.nota)}</div>` : ''}
       <label class="cv-rev-n"><small>nome da variável no sistema · mude só se estiver errado</small><input class="inp" data-cvren="${esc(n)}" value="${esc(n)}" maxlength="40"></label></details>`;
   const campo = (n, v) => { if (calc(n)) return `<p class="cv-mini cv-rev-calc">Calculado automaticamente a partir de ${esc(cvRotuloClaro(calc(n), nomes))}.</p>`;
-    const val = vals[n] || ''; const mail = cvEhEmail(n); const id = 'cv-cmp-' + cvNorm(n).replace(/ /g, '-');
+    const val = vals[n] || ''; const mail = cvEhEmail(n);
     return `<label class="cv-rev-campo"><input class="inp" ${mail ? 'type="email" inputmode="email"' : 'type="text"'} autocomplete="off" data-cvimpval="${esc(n)}" value="${esc(val)}" placeholder="${v.opcoes ? 'escolha acima ou digite' : 'vazio · preencha aqui'}" maxlength="200" aria-label="${esc(cvRotuloClaro(n, nomes))}"${mail && val && !CV_RX_EMAIL.test(val.trim()) ? ' aria-invalid="true"' : ''}></label>`; };
   const opcoes = (n, v) => `<fieldset class="cv-esc"><legend>Qual valor vale para este campo?</legend>${v.opcoes.map((o) => `<label class="cv-esc-op ${vals[n] === o ? 'on' : ''}"><input type="radio" name="op-${esc(n)}" data-cvop="${esc(n)}" value="${esc(o)}" ${vals[n] === o ? 'checked' : ''}><span><b>${esc(o)}</b></span></label>`).join('')}</fieldset>`;
+  const selo = (n, v) => v.conferir ? ' <span class="cv-st conf">⚠ Precisa de confirmação</span>' : v.confirmado ? ' <span class="cv-st ok">✔ confirmado</span>'
+    : !calc(n) && !String(vals[n] || '').trim() && (r.det.valoresDoc || {})[n] !== undefined ? ' <span class="cv-st pend">valor apagado</span>' : '';
   const item = (n, v) => `<div class="cv-rev-i ${v.conferir ? 'conf' : ''}">
-      <div class="cv-rev-tit"><b>${esc(cvRotuloClaro(n, nomes))}</b>${v.conferir ? ' <span class="cv-st conf">⚠ Precisa de confirmação</span>' : v.confirmado ? ' <span class="cv-st ok">✔ confirmado</span>' : ''}${!v.conferir && !calc(n) && !String(vals[n] || '').trim() ? ' <span class="cv-st pend">falta preencher</span>' : ''}</div>
+      <div class="cv-rev-tit"><b>${esc(cvRotuloClaro(n, nomes))}</b>${selo(n, v)}</div>
       ${v.opcoes && v.conferir ? `<p class="cv-rev-q">O documento traz ${v.opcoes.length} valores diferentes.</p>${opcoes(n, v)}` : v.conferir ? `<p class="cv-rev-q">${esc(cvPergunta(v.conferir))}</p><button type="button" class="btn contorno cv-rev-ok" data-act="cv-rev-ok" data-n="${esc(n)}">✔ ESTÁ CERTO</button>` : ''}
       ${campo(n, v)}${detalhes(n, v)}</div>`;
-  return `<details class="cv-rev" open><summary>🔎 Revisar os campos do contrato · ${vs.length} campo(s)${prontos.length ? ` · ${prontos.length} já preenchido(s)` : ''}${conf ? ` · <b class="cv-falta-txt">${conf} precisa(m) de confirmação</b>` : ''}</summary>
-    <p class="cv-mini">Cada campo é um dado do contrato e vale para todos os trechos em que aparece. Os valores ficam guardados no rascunho e podem ser mudados aqui ou depois em VARIÁVEIS; o texto do modelo continua com os marcadores. Confira em <button type="button" class="link" data-act="cv-previa">PRÉ-VISUALIZAR</button>.</p>
-    ${revisar.length ? `<h4 class="cv-rev-gr">Para revisar agora · ${revisar.length}</h4><div class="cv-rev-l">${revisar.map(([n, v]) => item(n, v)).join('')}</div>` : '<p class="cv-esc-ok">✔ Nada pendente: todos os campos vieram preenchidos do documento.</p>'}
-    ${prontos.length ? `<h4 class="cv-rev-gr ok">Já preenchidos pelo documento · ${prontos.length}</h4><div class="cv-rev-l">${prontos.map(([n, v]) => item(n, v)).join('')}</div>` : ''}</details>`;
+  const lista = (xs) => `<div class="cv-rev-l">${xs.map(([n, v]) => item(n, v)).join('')}</div>`;
+  const qtd = (k, um, varios) => `${k} ${k === 1 ? um : varios}`;
+  return `<section class="cv-rev" aria-label="Revisar os campos do contrato">
+    <h3 class="cv-rev-cab">🔎 Revisar os campos do contrato · ${qtd(g.total, 'campo', 'campos')}</h3>
+    <p class="cv-rev-tot"><span class="cv-st ok">${qtd(g.preenchidos.length, 'preenchido', 'preenchidos')}</span>${g.confirmar.length ? ` <span class="cv-st conf">${g.confirmar.length} para confirmar</span>` : ''} <span class="cv-st pend">${g.brancos.length} em branco</span></p>
+    <p class="cv-mini">Cada campo vale para todos os trechos em que aparece. Os valores ficam no rascunho e podem ser mudados aqui ou depois em VARIÁVEIS; o texto do modelo continua com os marcadores. Confira em <button type="button" class="link" data-act="cv-previa">PRÉ-VISUALIZAR</button>.</p>
+    <h4 class="cv-rev-gr ok">✔ Já preenchidos · ${g.preenchidos.length}</h4>
+    ${g.preenchidos.length ? lista(g.preenchidos) : '<p class="cv-mini cv-rev-vazio">O documento não trouxe nenhum valor preenchido.</p>'}
+    ${g.confirmar.length ? `<h4 class="cv-rev-gr">⚠ Precisa de confirmação · ${g.confirmar.length}</h4>${lista(g.confirmar)}` : ''}
+    ${g.brancos.length ? `<div class="cv-rev-brancos"><h4 class="cv-rev-gr br">Campos em branco · ${g.brancos.length}</h4>
+      <button type="button" class="btn contorno cv-rev-exp" data-act="cv-rev-brancos" aria-expanded="${aberto}" aria-controls="cv-rev-brancos-l"><span aria-hidden="true">${aberto ? '▴' : '▾'}</span> ${aberto ? 'ESCONDER OS CAMPOS EM BRANCO' : `MOSTRAR OS ${g.brancos.length} CAMPOS EM BRANCO`}</button>
+      <div id="cv-rev-brancos-l"${aberto ? '' : ' hidden'}>${lista(g.brancos)}</div></div>` : '<p class="cv-esc-ok">✔ Nenhum campo em branco.</p>'}</section>`;
+}
+// abre/fecha os campos em branco sem redesenhar a tela (o que foi digitado continua no lugar)
+function cvAlternarBrancos(bt) {
+  const r = S.rasc; if (!r || !r.det) return; r.det.verBrancos = !r.det.verBrancos; salvarTela();
+  const l = document.getElementById('cv-rev-brancos-l'); const n = cvGruposRevisao(r.det).brancos.length;
+  if (l) l.hidden = !r.det.verBrancos;
+  if (bt) { bt.setAttribute('aria-expanded', String(r.det.verBrancos)); bt.innerHTML = `<span aria-hidden="true">${r.det.verBrancos ? '▴' : '▾'}</span> ${r.det.verBrancos ? 'ESCONDER OS CAMPOS EM BRANCO' : `MOSTRAR OS ${n} CAMPOS EM BRANCO`}`; }
 }
 // texto da decisão em forma de pergunta
 function cvPergunta(c) {
@@ -391,8 +430,8 @@ function cvImpValor(n, valor, el) {
 }
 function cvImpResumo(r) {
   if (!r.det) return 'O texto do arquivo vai para o campo 5. Cada dado a preencher vira uma variável entre colchetes, como [CPF DO PROPRIETÁRIO 1]. Depois você confere os nomes aqui.';
-  const vs = Object.entries(r.det.detectadas); const conf = vs.filter(([, v]) => v.conferir).length;
-  return `📁 <b>${esc(r.det.arquivo.nome)}</b> · ${vs.length} campo(s) encontrado(s)${conf ? ` · <b class="cv-falta-txt">${conf} precisa(m) de confirmação</b>` : ''}${r.det.ignoradas.caixas ? ` · ${r.det.ignoradas.caixas} caixa(s) [ ] ignorada(s)` : ''}${r.det.ignoradas.emailsFixos.length ? ` · e-mail fixo preservado: ${esc(r.det.ignoradas.emailsFixos.join(', '))}` : ''}`;
+  const g = cvGruposRevisao(r.det);
+  return `📁 <b>${esc(r.det.arquivo.nome)}</b> · ${g.total} campo(s) · ${g.preenchidos.length} preenchido(s) · ${g.brancos.length} em branco${g.confirmar.length ? ` · <b class="cv-falta-txt">${g.confirmar.length} precisa(m) de confirmação</b>` : ''}${r.det.ignoradas.caixas ? ` · ${r.det.ignoradas.caixas} caixa(s) [ ] ignorada(s)` : ''}${r.det.ignoradas.emailsFixos.length ? ` · e-mail fixo preservado: ${esc(r.det.ignoradas.emailsFixos.join(', '))}` : ''}`;
 }
 // limpeza de texto de IA (js/6) sem estragar lacunas: "__texto__" (negrito do Markdown) não pode comer "_____" do Word
 const cvLimparTexto = (t) => limparIA(String(t || '').replace(/_{2,}/g, (m) => '\u0001' + m.length + '\u0002')).replace(/\u0001(\d+)\u0002/g, (m, n) => '_'.repeat(Number(n)));
@@ -416,8 +455,8 @@ function cvAplicarImportacao(txt, arquivo, antes) {
   r.det = { ...det, valores: { ...det.valores }, valoresDoc: { ...det.valores }, original: txt, arquivo, antes: r.det ? r.det.antes : antes !== undefined ? antes : r.dados.conteudo, base: det.conteudo, revisado: 0 };
   r.dados.conteudo = det.conteudo; delete r.erros.imp; delete r.erros.conteudo;
   salvarTela(); render();
-  const conf = Object.values(det.detectadas).filter((v) => v.conferir).length; const ja = Object.keys(det.valores).length;
-  toast(`${arquivo.nome}: ${Object.keys(det.detectadas).length} campo(s)${ja ? `, ${ja} com valor do documento` : ''}${conf ? `, ${conf} precisa(m) de confirmação` : ''}. Revise abaixo dos botões.`);
+  const g = cvGruposRevisao(r.det);
+  toast(`${arquivo.nome}: ${g.total} campo(s), ${g.preenchidos.length} preenchido(s), ${g.brancos.length} em branco${g.confirmar.length ? `, ${g.confirmar.length} precisa(m) de confirmação` : ''}. Revise abaixo dos botões.`);
 }
 function cvImportarTexto() {
   const r = S.rasc; if (!r || !r.v3) return; const txt = r.dados.conteudo;
@@ -809,6 +848,7 @@ document.addEventListener('click', (ev) => {
     case 'cv-imp-texto': cvImportarTexto(); break;
     case 'cv-imp-limpar': cvLimparImportacao(); break;
     case 'cv-rev-ok': cvConfirmarSug(el.dataset.n); break;
+    case 'cv-rev-brancos': cvAlternarBrancos(el); break;
     case 'cv-var-conf': cvConfirmarSalva(cod, el.dataset.n); break;
     case 'cv-val-prev': { const p = document.getElementById('cv-val-prev'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
     case 'cv-salvar': cvSalvar(false); break;

@@ -195,3 +195,35 @@ test('dado escrito fora dos colchetes que o documento identifica: razão social 
   assert.match(out, /^\[CIDADE DA ASSINATURA\], \[DIA DA ASSINATURA\]/m);
   assert.equal(det['CIDADE DA ASSINATURA'].vezes, 2); assert.equal(val['CIDADE DA ASSINATURA'], 'São Vicente/SP');
 });
+
+test('revisão em três grupos com totais da própria importação: preenchidos, para confirmar e em branco', () => {
+  const tre = js11.slice(js11.indexOf('function cvGruposRevisao'), js11.indexOf('function cvRevisaoHTML'));
+  const M = vm.createContext({ cvBaseCalculada: (n, todas) => (/ POR EXTENSO$/.test(n) && todas.includes(n.replace(/ POR EXTENSO$/, '')) ? n.replace(/ POR EXTENSO$/, '') : '') });
+  vm.runInContext(tre + ';this.f = cvGruposRevisao;', M);
+  const det = { detectadas: { 'E-MAIL DO CORRETOR': { conferir: '' }, 'CPF DO PROPRIETÁRIO 1': { conferir: '' }, 'DATA': { conferir: 'data sem rótulo' },
+    'VALOR': { conferir: '' }, 'VALOR POR EXTENSO': { conferir: '' }, 'CIDADE': { conferir: '' } },
+    valores: { 'E-MAIL DO CORRETOR': 'outro@lovesale.com.br', 'VALOR': '100' }, valoresDoc: { 'E-MAIL DO CORRETOR': 'armando@lovesale.com.br', 'CIDADE': 'São Vicente/SP' } };
+  const nomes = (xs) => xs.map(([n]) => n).join(' | ');
+  let g = M.f(det);
+  assert.equal(g.total, 6);
+  assert.equal(nomes(g.preenchidos), 'E-MAIL DO CORRETOR | VALOR | VALOR POR EXTENSO | CIDADE');  // CIDADE apagada continua no grupo, marcada
+  assert.equal(nomes(g.confirmar), 'DATA');
+  assert.equal(nomes(g.brancos), 'CPF DO PROPRIETÁRIO 1');
+  det.valores = {}; det.valoresDoc = {}; det.detectadas.DATA.conferir = '';
+  g = M.f(det);
+  assert.deepEqual([g.preenchidos.length, g.confirmar.length, g.brancos.length], [0, 0, 6]);   // outra importação, outros totais
+});
+
+test('data sem rótulo com o mesmo valor de uma só data nomeada vira esse campo; sem par continua para confirmar', () => {
+  const tre = js11.slice(js11.indexOf('function cvDataSemRotulo'), js11.indexOf('// valor já escrito dentro do marcador do modelo'));
+  const M = vm.createContext({}); vm.runInContext(tre + ';this.f = cvDataSemRotulo;', M);
+  const mk = () => ({ 'DATA DA ASSINATURA': { originais: ['Data da assinatura: ___'], vezes: 1, conferir: '' }, 'DATA DE ENTREGA': { originais: ['___'], vezes: 1, conferir: '' },
+    DATA: { originais: ['Data: ___'], vezes: 1, conferir: 'data sem rótulo: confirmar qual data', contexto: 'Data: ▢' } });
+  let det = mk(); let val = { 'DATA DA ASSINATURA': '04/01/2027', 'DATA DE ENTREGA': '05/03/2027', DATA: '04/01/2027' };
+  const out = M.f('Data da assinatura: [DATA DA ASSINATURA]\nData: [DATA]', det, val);
+  assert.equal(out, 'Data da assinatura: [DATA DA ASSINATURA]\nData: [DATA DA ASSINATURA]');
+  assert.equal(det.DATA, undefined); assert.equal(det['DATA DA ASSINATURA'].vezes, 2); assert.equal(val.DATA, undefined);
+  det = mk(); val = { 'DATA DA ASSINATURA': '04/01/2027', 'DATA DE ENTREGA': '04/01/2027', DATA: '04/01/2027' };   // duas datas iguais: dúvida real
+  M.f('Data: [DATA]', det, val); assert.ok(det.DATA.conferir);
+  det = mk(); val = { 'DATA DA ASSINATURA': '04/01/2027', DATA: '09/09/2027' }; M.f('Data: [DATA]', det, val); assert.ok(det.DATA.conferir);
+});
