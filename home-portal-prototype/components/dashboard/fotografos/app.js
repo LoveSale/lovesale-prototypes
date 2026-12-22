@@ -611,6 +611,7 @@
           '.</p></div><span class="pill">' +
           (r ? esc(r.id) : 'Rascunho') +
           '</span></div>' +
+          (r ? '' : UI.concluirTopo({ act: 'enviar-cadastro' })) +
           blocosResumo(editar) +
           fim +
           guia +
@@ -753,7 +754,8 @@
                   })
             )
             .join('') +
-          '</div>'
+          '</div>' +
+          UI.voltarArea()
       )
     );
   }
@@ -802,7 +804,7 @@
   function respostaPendente() {
     const r = meu();
     if (!r || LS.rota() === 'mensagens') return;
-    if (ativo(r) && !r.coracaoVisto) return boasVindas(msgsUsuario(r).find(m => m.cod === 'LS-0317' && !m.lida));
+    if (r.status === ST.ATIVO && !r.coracaoVisto) return boasVindas(msgsUsuario(r).find(m => m.cod === 'LS-0317' && !m.lida));
     const m = msgsUsuario(r).find(x => !x.lida && ['LS-0312', 'LS-0316'].includes(x.cod));
     if (m)
       mostrarMsg(m, () => {

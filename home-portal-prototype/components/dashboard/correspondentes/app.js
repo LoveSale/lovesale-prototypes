@@ -363,16 +363,17 @@
     sincronizar(R.d);
     const completas = D.etapas.map((_, i) => V.completa(i, R.d, docUsado));
     const pronto = completas.every(Boolean) && !Object.keys(V.aceites(R.d)).length;
+    const bloqueio = pronto ? '' : ' disabled title="Complete as etapas e marque as autorizações"';
     return pagina(
       topoUsuario('Cadastro de Correspondente Bancário', 'Início · Cadastro · Resumo'),
       colMain(
         UI.progresso({ etapas: estadosEtapas(R.d, -1), atual: N - 1, pct: pct(R.d) }) +
           '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2><p>Confira tudo. Se precisar, clique em EDITAR no cadastro que quer mudar.</p></div><span class="pill">Resumo</span></div>' +
           UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
+          UI.concluirTopo({ act: 'enviar-cadastro', bloqueio, termos: aceitesHTML() }) +
           blocosResumo(true) +
-          aceitesHTML() +
           '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha"><button class="btn verm grande rs-enviar" data-act="enviar-cadastro"' +
-          (pronto ? '' : ' disabled title="Complete as etapas e marque as autorizações"') +
+          bloqueio +
           '>ENVIAR CADASTRO</button></div></div></div>'
       )
     );
@@ -649,7 +650,8 @@
               })
             )
             .join('') +
-          '</div>'
+          '</div>' +
+          UI.voltarArea()
       )
     );
   }

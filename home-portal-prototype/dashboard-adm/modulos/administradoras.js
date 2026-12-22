@@ -83,6 +83,7 @@
       b('⚑', 'Problemas', 'reportes', regra('reportes')) +
       b('⏸️', 'Suspender', 'suspender', regra('suspender')) +
       b('⛔', 'Recusar', 'recusar', regra('recusar')) +
+      b('♻️', 'Reabrir', 'reabrir', regra('reabrir')) +
       b('🕘', 'Histórico', 'hist');
   };
 
@@ -620,6 +621,12 @@
     pedirTexto(arquivar ? 'Arquivar cadastro' : 'Recusar cadastro (AI-05)', arquivar ? 'Motivo do arquivamento' : 'Pendências (motivo da recusa)',
       arquivar ? 'Arquivar' : 'Recusar',
       motivo => concluir(A.recusar(r.id, motivo), arquivar ? 'Cadastro arquivado.' : 'Cadastro recusado.'));
+  });
+  LS.acao(P + 'reabrir', el => {
+    const r = reg(el.dataset.id);
+    pedirTexto('Reabrir cadastro', 'Motivo da reabertura', 'Reabrir',
+      motivo => concluir(A.reabrir(r.id, motivo), 'Cadastro reaberto.'),
+      'O cadastro volta para nova análise. Se foi arquivado antes do envio, volta para a fase em que estava. O motivo fica no histórico.');
   });
   LS.acao(P + 'hist', el => {
     const r = reg(el.dataset.id);

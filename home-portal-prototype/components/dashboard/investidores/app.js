@@ -18,7 +18,8 @@
   const sessao = () => st.ler('sessao', {}),
     meu = () => API.obter(sessao().reg),
     rascunhos = () => st.ler('rascunhos', {});
-  const novo = () => ({ d: { email: sessao().email || '' }, etapa: 0, erros: {}, volta: false, ultimoAvanco: Date.now(), lembretes: [] });
+  // v: 3 = ordem atual das etapas; sem ela a migração da API devolveria o rascunho para a etapa 1.
+  const novo = () => ({ v: 3, d: { email: sessao().email || '' }, etapa: 0, erros: {}, volta: false, ultimoAvanco: Date.now(), lembretes: [] });
   let R = rascunhos()[sessao().email] || novo(),
     erroConta = {},
     erroLogin = '',
@@ -33,7 +34,8 @@
   };
   const sinc = () => {
     R.d.email = sessao().email || R.d.email;
-    R.d.cpf_cnpj_favorecido = R.d.cpf || '';
+    // Quer receber os novos imóveis do perfil: já abre em "Sim" (Roberto, 21/12/2026). A pessoa pode trocar.
+    if (LS.vazio(R.d.info_leiloes)) R.d.info_leiloes = 'Sim';
     if (!D.precisaAnaliseCredito(R.d)) delete R.d.autorizou_consulta;
   };
   const OPC = D.OPCIONAL,
@@ -59,6 +61,14 @@
       codigo: '15',
       texto: 'Após o envio do cadastro, o corretor responsável pela captação entrará em contato para ajudar você a vender seu imóvel.'
     });
+  // Precisa vender antes da compra: ao enviar o cadastro, o pedido entra no grid de captação da ADM (lib/api/investidores.js).
+  const mensagemVenderAntes = () =>
+    UI.mensagemCadastro({
+      titulo: COD(15).titulo,
+      codigo: '15',
+      texto: 'Em breve iremos entrar em contato com você para conhecer o imóvel que precisa vender, combinar uma visita e ajudar na venda antes da sua nova compra.\n\n' +
+        'Para isso, é só concluir e enviar o seu cadastro.'
+    });
   // Cód. 2 · dados bancários opcionais: pular (finalizar) ou preencher agora.
   const escolherBancarios = opcao => {
     R.d.bancarios_opcao = opcao;
@@ -82,19 +92,26 @@
     ...d,
     conta: d.conta ? LS.mascarar('conta', d.conta) : d.conta,
     pix: d.pix ? 'Chave cadastrada (mascarada)' : d.pix,
-    cpf_cnpj_favorecido: d.cpf_cnpj_favorecido ? LS.mascarar('cpf', d.cpf_cnpj_favorecido) : d.cpf_cnpj_favorecido
+    cpf_cnpj_favorecido: d.cpf_cnpj_favorecido ? LS.mascarar('doc', d.cpf_cnpj_favorecido) : d.cpf_cnpj_favorecido
   });
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceites));
   C.ligar(
     () => R.d,
     (id, redesenhar) => {
       delete R.erros[id];
+      // Trocou entre CPF e CNPJ: o número do outro documento não serve mais.
+      if (id === 'titular_tipo' && (LS.dig(R.d.cpf_cnpj_favorecido).length > 11) !== (R.d.titular_tipo === 'CNPJ')) {
+        delete R.d.cpf_cnpj_favorecido;
+        delete R.erros.cpf_cnpj_favorecido;
+      }
+      const comParceiros = (R.d.formas_compra || []).includes(D.PARCEIROS);
+      if (id === 'formas_compra' && !comParceiros) delete R.d.parceria_entendida; // ao marcar de novo, explica de novo
       sinc();
       salvar();
       if (redesenhar) LS.render();
-      if (id === 'formas_compra' && (R.d.formas_compra || []).includes(D.PARCEIROS) && !R.d.parceria_entendida) mensagemParceria();
+      if (id === 'formas_compra' && comParceiros && !R.d.parceria_entendida) mensagemParceria();
       if (id === 'imovel_para_venda' && R.d.imovel_para_venda === 'Sim') mensagemVenda();
-      if (id === 'vender_antes' && R.d.vender_antes === 'Sim' && R.d.imovel_para_venda !== 'Sim') mensagemVenda();
+      if (id === 'vender_antes' && R.d.vender_antes === 'Sim') mensagemVenderAntes();
     }
   );
   const mensagens = r => API.mensagens().filter(m => m.para === 'Investidor' && m.reg === r.id);
@@ -294,7 +311,8 @@
               status(r) +
                 '<div class="card form"><h2>Meus dados</h2><p>Somente consulta. Para alterações, fale com o suporte.</p>' +
                 resumo(mascarado(r.d), false) +
-                '</div>'
+                '</div>' +
+                UI.voltarArea()
             ),
             rota
           )
@@ -353,9 +371,9 @@
           'Resumo do cadastro',
           main(
             progresso(N - 1) +
-              '<div class="card form"><h2>Confira seus dados</h2><p>Revise os cadastros e confirme as autorizações.</p>' +
+              '<div class="card form"><div class="form-top"><div><h2>Confira seus dados</h2><p>Revise os cadastros e confirme as autorizações.</p></div></div>' +
+              UI.concluirTopo({ act: 'enviar-cadastro', termos: aceites(D.aceites) }) +
               resumo(R.d, true) +
-              aceites(D.aceites) +
               '<div class="rodape"><span class="salvo">Rascunho salvo automaticamente</span><button class="btn verm grande rs-enviar" data-act="enviar-cadastro">ENVIAR CADASTRO</button></div>' +
               UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
               '</div>'
@@ -567,6 +585,7 @@
     for (const f of LS.rota() === 'resumo' ? D.aceites : V.campos(R.etapa)) {
       if (!C.precisaPreencher(f, R.d) || C.travado(f, R.d) || !C.visivel(f, R.d)) continue;
       if (f.id === 'favorecido' || f.id === 'nome_completo') R.d[f.id] = C.completarNome(R.d[f.id], f.id === 'favorecido' ? R.d.nome_completo : ex.nome_completo);
+      else if (f.id === 'cpf_cnpj_favorecido' && R.d.titular_tipo === 'CNPJ') R.d[f.id] = '11.222.333/0001-81';
       else if (f.req !== false && ex[f.id] !== undefined) R.d[f.id] = ex[f.id];
       else if (f.req !== false && f.tipo !== 'info') R.d[f.id] = C.valorPadrao(f, R.d);
     }

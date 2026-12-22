@@ -156,7 +156,7 @@
   function filtroLoc(rota) {
     const chave = rota || 'locatarios';
     const salvo = GRUPO_LOC[E().aba[chave]] || E().aba[chave];
-    const inicial = ['pendentes', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos';
+    const inicial = GRUPO_LOC[rota] || (['pendentes', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos');
     return FILTROS_LOC.find(f => f.v === (salvo || inicial)) || FILTROS_LOC[0];
   }
   function gradeLoc(rota) {
@@ -458,7 +458,7 @@
     rotas(rota) {
       if (!rota) return ['loc-grid', MOD.nome, shell([{ txt: 'Todos os locatários' }], gradeLoc(''), '')];
       if (D.ESTACOES_ADM.some(a => a.v === rota))
-        return ['loc-grid', 'ADM · Locatários · Pendentes', shell([{ txt: 'Pendentes' }], gradeLoc('pendentes'), MOD.codigo)];
+        return ['loc-grid', 'ADM · Locatários · Pendentes', shell([{ txt: 'Pendentes' }], gradeLoc(rota), MOD.codigo)];
       if (Object.hasOwn(ADM.gruposCadastro, rota)) {
         const nome = ADM.gruposCadastro[rota].nome;
         return ['loc-grid', 'ADM · Locatários · ' + nome, shell([{ txt: nome }], gradeLoc(rota), MOD.codigo)];

@@ -179,9 +179,9 @@
       }) + '</main>', rota);
     }
     if (r && rota === 'meus-dados' && liberado(r))
-      return pagina('Meus dados', main(status(r) + '<div class="card form">' + resumo(r.d, false, r) + '</div>'), rota);
+      return pagina('Meus dados', main(status(r) + '<div class="card form">' + resumo(r.d, false, r) + '</div>' + UI.voltarArea()), rota);
     if ((rota === 'area' && liberado(r)) || ((!rota || rota === 'area') && emAnalise(r))) {
-      if (r.completo && r.corretor && liberado(r) && !st.ler('bem-vindo-' + r.id, false)) setTimeout(() => boasVindas(r));
+      if (r.completo && r.corretor && liberado(r) && r.status !== S.VENC && !st.ler('bem-vindo-' + r.id, false)) setTimeout(() => boasVindas(r));
       let aviso = '';
       if (r.status === S.AGU) {
         aviso = UI.cadastroEmAnalise({
@@ -212,6 +212,7 @@
     if (rota === 'resumo' && (!r || r.status === S.APROV) && D.etapas.every((_, j) => completa(j)))
       return pagina('Resumo do cadastro', main(progresso(5, r) + (r ? status(r) : '') +
         '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2><p>Confira todas as respostas antes de enviar.</p></div></div>' +
+        UI.concluirTopo({ act: 'loc-enviar-perfil' }) +
         resumo(R.d, true, r) + '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="loc-enviar-perfil">ENVIAR CADASTRO</button></div>' +
           UI.guiaResumo() + '</div>'));
     const min = r?.status === S.APROV ? 3 : r?.status === S.FALTA && r.fase === 'perfil' ? 2 : 0;
@@ -396,6 +397,7 @@
     UI.coracao({ titulo: c.titulo, texto: c.texto, codigo: c.id, depois: () => UI.escolha({ opcoes: e.texto.split('\n'), codigo: e.id,
         fn: i => i === 0 ? irEtapa(3) : LS.ir('area') }) });
   };
+  LS.acao('voltar', () => LS.ir('area'));
   LS.acao('msg-cat', el => { categoria = el.dataset.v; LS.render(); });
   LS.acao('tutorial', () => UI.tutorial({ subtitulo: 'Cadastro de locatários', secoes: D.TUTORIAL }));
   function preencher() {

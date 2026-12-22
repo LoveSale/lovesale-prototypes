@@ -133,7 +133,7 @@ async function main() {
   w.LS.app.preencher();
   assert.equal(w.document.body.textContent.includes('Marque todas as formas que você considera.'), false);
   assert.equal(w.document.body.textContent.includes('Responda para direcionarmos o atendimento.'), false);
-  assert.match(w.document.body.textContent, /Tem interesse em novidades sobre imóveis de leilão\?/);
+  assert.match(w.document.body.textContent, /Você tem interesse em receber os novos imóveis que se encontram dentro do seu perfil financeiro\?/);
   assert.match(w.document.body.textContent, /descontos de até 50% sobre o valor de mercado/);
   assert.ok(V.campos(3).find(f => f.id === 'valor_fgts').opcoes.includes('R$ 5.000'));
   assert.ok(V.campos(3).find(f => f.id === 'valor_fgts').opcoes.includes('R$ 15.000'));
@@ -431,7 +431,7 @@ async function main() {
   mensagemBotao(w, 'Continuar para a área de trabalho');
   const comBanco = API.lista().find(x => !ids2.includes(x.id));
   assert.ok(comBanco.d.conta && comBanco.d.pix);
-  assert.equal(comBanco.d.cpf_cnpj_favorecido, comBanco.d.cpf);
+  assert.ok(w.LS.valido.cpf(comBanco.d.cpf_cnpj_favorecido), 'documento do titular informado na etapa');
   w.LS.ir('meus-dados');
   await tick();
   assert.equal(w.document.body.textContent.includes(comBanco.d.conta), false, 'conta mascarada em Meus dados');
@@ -604,7 +604,7 @@ async function main() {
     igual(lg.d.cidades_compra, ['Santos – SP']);
     igual(lg.d.cidades_investimento, ['Santos – SP']);
     igual(lg.d.formas_compra, [D.formas[0]]);
-    assert.equal(lg.d.experiencia, D.EXPERIENCIAS[0]);
+    igual(lg.d.experiencia, [D.EXPERIENCIAS[0]]);
     assert.equal(lg.d.cpf_cnpj_favorecido, '000');
     assert.equal(lg.d.bancarios_opcao, 'preencher');
     assert.equal(lg.d.rg, '12.345.678-9', 'dado antigo preservado no registro');

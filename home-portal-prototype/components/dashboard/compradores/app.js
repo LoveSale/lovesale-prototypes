@@ -3,8 +3,10 @@
      #/                      Login rápido pelo WhatsApp (?por=modulo:REG quando veio do convite)
      #/link?por=modulo:REG   CONVIDAR COMPRADOR (área de trabalho de todas as roles): imagem 1080 × 1080 com o nome de quem convida
      #/lembrar?por=modulo:REG QUERO LEMBRAR (Tela 0, área de trabalho de todas as roles): lembretes de quem convida
-     #/c/<CMP-0000>/<tela>   MEU CADASTRO: basico (1) · pedido (1.1) · resumo (1.2) · enviado (1.3) · detalhar (1.4)
-                             · vender (1.5) · imovel (2) · escolha (2.1) · financeiro (3) · permuta
+     #/c/<CMP-0000>/<tela>   MEU CADASTRO em 4 etapas (Roberto, 21/12/2026), com as mensagens padrão entre elas:
+                             basico (etapa 1) · pedido (1.1) · detalhar (1.4) · vender (1.5) · imovel (etapa 2) · escolha (2.1)
+                             · financeiro (etapa 3, opcional) · troca (3.1) · permuta (etapa 4, opcional) · conferir (resumo e envio)
+                             Só o resumo do pedido: resumo (1.2) · enviado (1.3)
      #/c/<CMP-0000>/area     Área de trabalho do comprador: Meus favoritos · Falar com meu corretor (também no menu da conta)
      #/meus · #/lider        Tela 4 · grid do corretor e do líder logados (o da ADM fica em Cadastros › Compradores, #/compradores)
    Regras em lib/api/compradores.js. Dados fictícios. */
@@ -54,12 +56,14 @@
       papel: 'Comprador',
       itens: [
         ir('area', 'ficha', 'Área de trabalho'),
-        ir('basico', 'pessoa', 'Meu cadastro'),
+        ir(telaCadastro(r), 'pessoa', 'Meu cadastro'),
         ir('favoritos', 'certo', 'Meus favoritos'),
         ir('corretor', 'balao', 'Falar com meu corretor')
       ]
     });
   }
+  // Meu cadastro: a etapa que falta ou, depois do envio, o resumo com EDITAR.
+  const telaCadastro = r => (API.concluido(r) ? 'conferir' : API.proximaTela(r));
   const topoCadastro = (trilha, r = null, titulo = 'Cadastro do comprador') =>
     UI.topo({ titulo, trilha: 'Início › Compradores › ' + trilha, voltar: LS.raiz + 'index.html', conta: contaComprador(r) });
   const botao = (txt, act, { cls = 'contorno', v = '', id = '' } = {}) =>
@@ -67,46 +71,54 @@
     (v ? ' data-v="' + esc(v) + '"' : '') +
     (id ? ' data-id="' + esc(id) + '"' : '') +
     '>' + txt + '</button>';
-  // Menu MEU CADASTRO, com o botão da tela aberta destacado.
-  function menu(r, ativo) {
-    const salva = v => (r?.salvas?.[v] ? ' ✓' : '');
-    const botoes = D.MENU.map(m =>
-      UI.tmBotaoLado({ ico: m.ico, titulo: m.titulo + salva(m.v), sub: m.sub, act: 'cmp-menu', v: m.v, on: m.v === ativo })
-    );
-    return UI.tmLado('Meu cadastro', botoes);
-  }
-  // A tela aberta pelo menu e as mensagens que abrem no lugar do conteúdo.
-  function casca(r, ativo, trilha, conteudo) {
-    const equipe = r && API.sessao()?.id !== r.id
+  // Página do cadastro: aviso da visão da equipe, barra das etapas e o conteúdo, como nos outros cadastros.
+  function casca(r, trilha, conteudo, passo = -1) {
+    const equipe = API.sessao()?.id !== r.id
       ? '<div class="aviso azulbox" role="note">Visão da equipe: você está completando o cadastro de <b>' + esc(API.nome(r)) + '</b> (' +
         esc(r.id) + ') pelo telefone.</div>'
       : '';
     // Menu da conta só para o próprio comprador; a equipe completando pelo telefone não vê a conta dele.
-    return pagina(
-      topoCadastro(trilha, equipe ? null : r),
-      '<div class="tm-container">' + equipe + '<div class="tm-layout">' + menu(r, ativo) + '<div class="tm-main">' + conteudo + '</div></div></div>'
-    );
+    return '<div class="principal cheia">' + topoCadastro(trilha, equipe ? null : r) +
+      '<main class="conteudo"><div class="col-main conteudo-centro">' + equipe + (passo < 0 ? '' : progresso(r, passo)) + conteudo + '</div></main></div>';
   }
-  const cabecalhoForm = (r, titulo, sub) =>
-    '<div class="form-top"><div><h2>' + esc(titulo) + '</h2>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div>' +
-    '<span class="pill">Login rápido · ' + esc(r?.whatsapp || '[WhatsApp do comprador]') + '</span></div>';
-  function telaForm(r, slug, { botaoTxt = 'CONTINUAR ➜', topo = '' } = {}) {
+  // Barra padrão das etapas. A etapa pulada fica sem ✓, mas não conta como falta.
+  function progresso(r, atual) {
+    const resolvidas = D.PASSOS.filter(p => API.resolvida(r, p.slug)).length;
+    return UI.progresso({
+      etapas: D.PASSOS.map((p, i) => ({
+        nome: p.nome,
+        estado: i === atual && atual < D.PASSOS.length ? 'atual' : r.salvas?.[p.slug] ? 'ok' : API.liberada(r, p.slug) ? '' : 'bloq',
+        contar: !API.pulada(r, p.slug),
+        msg: 'Conclua as etapas anteriores.'
+      })),
+      atual: Math.min(atual, D.PASSOS.length - 1),
+      pct: API.concluido(r) ? 100 : Math.min(99, Math.round((resolvidas / D.PASSOS.length) * 99))
+    });
+  }
+  const opcoesPular = (slug, txt) =>
+    '<button type="button" class="link" data-act="cmp-pular" data-v="' + slug + '">' + esc(txt) + '</button>';
+  function telaForm(r, slug, { topo = '' } = {}) {
     const f = abrirForm(r, slug);
     const form = D.FORMULARIOS[slug];
-    const nErros = Object.keys(f.erros).length;
-    return casca(
-      r,
-      slug,
-      form.nome,
-      '<div class="card form">' + cabecalhoForm(r, form.titulo, form.sub) + topo +
-        (nErros ? '<div class="erro-geral">Faltam ' + nErros + (nErros === 1 ? ' item' : ' itens') + '. Veja os campos em vermelho.</div>' : '') +
-        C.secoesVisiveis(form.secoes, f.d).map(s => C.secao(s, f.d, f.erros)).join('') +
-        '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
-        botao(esc(botaoTxt), 'cmp-continuar', { cls: 'verm' }) + '</div></div></div>'
-    );
+    const i = D.PASSOS.findIndex(p => p.slug === slug);
+    const ultima = API.concluido(r) || D.PASSOS.every(p => p.slug === slug || API.resolvida(r, p.slug));
+    return casca(r, form.nome, UI.formEtapa({
+      n: i + 1,
+      total: D.PASSOS.length,
+      titulo: slug === 'basico' ? form.titulo : form.nome,
+      sub: slug === 'basico' ? form.sub : '',
+      nErros: Object.keys(f.erros).length,
+      voltar: i > 0,
+      avancar: ultima ? 'Salvar e ver resumo' : 'Salvar e continuar →',
+      actAvancar: 'cmp-continuar',
+      corpo: topo + C.secoesVisiveis(form.secoes, f.d).map(s => C.secao(s, f.d, f.erros)).join('') +
+        (D.PASSOS[i].opcional && !r.salvas?.[slug]
+          ? '<p class="aviso">Prefere deixar para depois? ' + opcoesPular(slug, 'Pular esta etapa') + '</p>'
+          : '')
+    }), i);
   }
-  // Mensagem no Template Canônico (carta), aberta no lugar do conteúdo. opcoes: rádios dentro da carta.
-  function carta(r, cod, { opcoes = null, marcada = '', botaoTxt, act, extra = '' } = {}) {
+  // Mensagem padrão em tela cheia, entre as etapas. opcoes: rádios dentro da carta. extra: links abaixo do botão.
+  function carta(cod, { opcoes = null, marcada = '', act, extra = '' } = {}) {
     const m = D.MENSAGENS[cod];
     const radios = opcoes
       ? '<div class="lider-lista">' +
@@ -117,17 +129,14 @@
           .join('') +
         '</div>'
       : '';
-    return (
-      LS.mensagemHTML({
-        titulo: m.titulo,
-        texto: m.texto,
-        botao: '',
-        tela: true,
-        rodape: D.RODAPE(cod),
-        acoesHTML: radios + '<button type="button" class="lsm-carta-btn" data-act="' + act + '">👉 ' + esc(botaoTxt || m.botao) + '</button>' + extra
-      }) +
-      '<p class="mp"><small>' + esc(D.DE_PARA(r ? API.nome(r) : '')) + ' · ' + esc(D.COMO_ENVIAR) + '</small></p>'
-    );
+    return UI.paginaMensagemCadastro({
+      titulo: m.titulo,
+      texto: m.texto,
+      botao: '',
+      rodape: D.RODAPE(cod),
+      acoesHTML: radios + '<button type="button" class="lsm-carta-btn" data-act="' + act + '">👉 ' + esc(m.botao) + '</button>' +
+        (extra ? '<p class="lsm-carta-link">' + extra + '</p>' : '')
+    });
   }
 
   // ---------- Login rápido ([TELA-PUB-02]) ----------
@@ -140,14 +149,16 @@
     const s = API.sessao();
     const aberto = s && API.obter(s.id);
     const conteudo =
-      '<div class="card form cmp-login">' +
+      '<main class="bv"><div class="card form cmp-login">' +
       '<div class="form-top"><div><h2>Vamos encontrar seu imóvel?</h2><p>Login rápido pelo WhatsApp: ele vira o seu acesso e já abre o cadastro.</p></div></div>' +
       (por ? '<div class="aviso azulbox">Enviado por <b>' + esc(por.nome) + '</b> · ' + esc(por.papel) + ' Love Sale</div>' : '') +
       C.secao({ titulo: 'LOGIN RÁPIDO', fluxo: true, campos: [CAMPO_LOGIN] }, login, F.erros) +
       '<div class="rodape"><span class="salvo">O mesmo WhatsApp abre sempre o mesmo cadastro.</span><div class="linha">' +
       (aberto ? botao('Continuar como ' + esc(API.nome(aberto)), 'ir', { v: 'c/' + aberto.id + '/area' }) : '') +
-      botao('CONTINUAR ➜', 'cmp-login', { cls: 'verm' }) + '</div></div></div>';
-    return pagina(UI.topo({ titulo: 'Compradores', trilha: 'Rede Love Sale · login rápido do comprador', voltar: LS.raiz + 'index.html' }), conteudo);
+      botao('CONTINUAR ➜', 'cmp-login', { cls: 'verm' }) + '</div></div></div></main>';
+    // Cartão no centro da tela, como o convite dos outros cadastros (.bv).
+    return '<div class="principal cheia">' +
+      UI.topo({ titulo: 'Compradores', trilha: 'Rede Love Sale · login rápido do comprador', voltar: LS.raiz + 'index.html' }) + conteudo + '</div>';
   }
   LS.acao('cmp-login', () => {
     const ret = API.acoes.loginRapido(login.login_whatsapp, { por: porDoLink() });
@@ -158,18 +169,8 @@
     login = { login_whatsapp: '' };
     F = null;
     LS.toast(ret.novo ? 'Cadastro aberto. Ele já está no grid da ADM.' : 'Bem-vindo de volta! Abrimos o seu cadastro.');
-    LS.ir('c/' + ret.r.id + '/' + (ret.novo ? 'basico' : proximaTela(ret.r)));
+    LS.ir('c/' + ret.r.id + '/' + API.proximaTela(ret.r));
   });
-  // Primeira tela que ainda falta, na ordem do CONTINUAR.
-  function proximaTela(r) {
-    if (!r.salvas?.basico) return 'basico';
-    if (!r.caminho) return 'pedido';
-    if (r.caminho === 'resumo') return 'resumo';
-    if (!r.salvas?.imovel) return 'imovel';
-    if (!r.salvas?.financeiro) return 'financeiro';
-    return 'area';
-  }
-
   // ---------- CONVIDAR COMPRADOR (área de trabalho de todas as roles · imagem 1080 × 1080) ----------
   let envio = { link_whatsapp: '' };
   const CAMPO_LINK = { id: 'link_whatsapp', l: 'WhatsApp do comprador', tipo: 'texto', mask: 'tel', span: 1 };
@@ -333,13 +334,8 @@
 
   // ---------- Tela 1.1 a 1.5 e 2.1 ----------
   const valorOp = () => document.querySelector('input[name="cmp-op"]:checked')?.value || '';
-  function telaPedido(r) {
-    return casca(r, 'resumo', 'Resumo pedido de compra', carta(r, 'P1.1', {
-      opcoes: [['resumo', D.OP_RESUMO], ['completo', D.OP_COMPLETO]],
-      marcada: r.caminho || '',
-      act: 'cmp-p11'
-    }));
-  }
+  // Depois da etapa 1: só um resumo do pedido ou o pedido completo (segue para a etapa 2).
+  const telaPedido = r => carta('P1.1', { opcoes: [['resumo', D.OP_RESUMO], ['completo', D.OP_COMPLETO]], marcada: r.caminho || '', act: 'cmp-p11' });
   LS.acao('cmp-p11', () => {
     const v = valorOp();
     if (!v) return LS.toast('Escolha uma opção.');
@@ -350,29 +346,25 @@
   });
   function telaResumo(r) {
     const f = abrirForm(r, 'resumo');
-    return casca(r, 'resumo', 'Resumo pedido de compra',
-      '<div class="card form">' + cabecalhoForm(r, 'Resumo do pedido de compra', 'Escreva do seu jeito. Não segue para os outros cadastros: para aqui.') +
+    return casca(r, 'Resumo pedido de compra',
+      '<div class="card form"><div class="form-top"><div><h2>Resumo do pedido de compra</h2><p>Escreva do seu jeito e envie ao seu corretor.</p></div></div>' +
       D.FORMULARIOS.resumo.secoes.map(s => C.secao(s, f.d, f.erros)).join('') +
       '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
       botao('← Voltar', 'ir', { v: 'c/' + r.id + '/pedido' }) +
-      botao('📲 ENVIAR AO MEU CORRETOR', 'cmp-enviar-resumo', { cls: 'verm' }) + '</div></div></div>' +
-      '<p class="mp"><small>' + esc(D.RODAPE('P1.2').esquerda + ' · ' + D.RODAPE('P1.2').direita) + ' · ' + esc(D.DE_PARA(API.nome(r))) + '</small></p>');
+      botao('📲 ENVIAR AO MEU CORRETOR', 'cmp-enviar-resumo', { cls: 'verm' }) + '</div></div></div>');
   }
   LS.acao('cmp-enviar-resumo', () => {
-    const ret = API.acoes.enviarResumo(F.id, F.d.resumo_texto);
+    const ret = API.acoes.enviarResumo(F.id, F.d.resumo_texto, F.d.cidade_compra);
     if (!ret.ok) {
       F.erros = ret.erros || {};
       return LS.render();
     }
     LS.ir('c/' + F.id + '/enviado');
   });
-  const telaEnviado = r => casca(r, 'resumo', 'Resumo enviado', carta(r, 'P1.3', { act: 'cmp-p13' }));
+  const telaEnviado = () => carta('P1.3', { act: 'cmp-p13' });
   LS.acao('cmp-p13', () => LS.ir('c/' + atual().id + '/area'));
-  const telaDetalhar = r =>
-    casca(r, 'imovel', 'Vamos detalhar o seu pedido', carta(r, 'P1.4', {
-      act: 'cmp-p14',
-      extra: '<p class="mp"><button type="button" class="link" data-act="cmp-vender">Preciso vender meu imóvel primeiro</button></p>'
-    }));
+  const telaDetalhar = () =>
+    carta('P1.4', { act: 'cmp-p14', extra: '<button type="button" class="link" data-act="cmp-vender">Preciso vender meu imóvel primeiro</button>' });
   LS.acao('cmp-p14', () => LS.ir('c/' + atual().id + '/imovel'));
   LS.acao('cmp-vender', () => {
     const r = atual();
@@ -380,37 +372,49 @@
     if (!ret.ok) return LS.toast(ret.erro);
     LS.ir('c/' + r.id + '/vender');
   });
-  const telaVender = r => casca(r, 'imovel', 'Vamos ajudar na sua venda', carta(r, 'P1.5', { act: 'cmp-p14' }));
-  function telaEscolha(r) {
-    return casca(r, 'financeiro', 'Antes do perfil financeiro', carta(r, 'P2.1', {
-      opcoes: [['perfil', D.OP_PERFIL], ['analise', D.OP_ANALISE]],
-      marcada: r.escolhaFinanceiro || '',
-      act: 'cmp-p21'
-    }));
-  }
+  const telaVender = () => carta('P1.5', { act: 'cmp-p14' });
+  // Antes da etapa 3: preencher o perfil financeiro, pular ou pedir a análise de crédito.
+  const telaEscolha = () =>
+    carta('P2.1', {
+      act: 'cmp-p21',
+      extra: opcoesPular('financeiro', D.MENSAGENS['P2.1'].pular) + '<br><br>' +
+        '<button type="button" class="link" data-act="cmp-analise-credito">' + esc(D.MENSAGENS['P2.1'].analise) + '</button>'
+    });
   LS.acao('cmp-p21', () => {
-    const v = valorOp();
-    if (!v) return LS.toast('Escolha uma opção.');
     const r = atual();
-    const ret = API.acoes.escolherFinanceiro(r.id, v);
+    const ret = API.acoes.escolherFinanceiro(r.id, 'perfil');
     if (!ret.ok) return LS.toast(ret.erro);
-    if (v === 'perfil') return LS.ir('c/' + r.id + '/financeiro');
-    abrirAnaliseCredito(r);
+    LS.ir('c/' + r.id + '/financeiro');
+  });
+  LS.acao('cmp-analise-credito', () => {
+    const ret = API.acoes.escolherFinanceiro(atual().id, 'analise');
+    if (!ret.ok) return LS.toast(ret.erro);
+    LS.ir('c/' + ret.r.id + '/' + API.proximaTela(ret.r), abrirAnaliseCredito);
+  });
+  // Antes da etapa 4: cadastrar o imóvel da troca ou pular.
+  const telaTroca = () => carta('P3.1', { act: 'cmp-p31', extra: opcoesPular('permuta', D.MENSAGENS['P3.1'].pular) });
+  LS.acao('cmp-p31', () => {
+    const ret = API.acoes.querPermuta(atual().id);
+    if (!ret.ok) return LS.toast(ret.erro);
+    LS.ir('c/' + ret.r.id + '/permuta');
+  });
+  // Pular: vale na mensagem e dentro da etapa. Segue para a próxima mensagem ou para o resumo.
+  LS.acao('cmp-pular', el => {
+    const ret = API.acoes.pularEtapa(atual().id, el.dataset.v);
+    if (!ret.ok) return LS.toast(ret.erro);
+    F = null;
+    LS.ir('c/' + ret.r.id + '/' + telaCadastro(ret.r));
   });
   // O módulo de análise de crédito ainda não existe no portal: a prévia avisa e registra o movimento "Quer simulação".
-  function abrirAnaliseCredito(r) {
+  function abrirAnaliseCredito() {
     LS.modal({
       titulo: 'Análise de crédito',
       corpo: '<p class="mp">O seu pedido de análise foi registrado e o seu corretor já foi avisado. O módulo de análise de crédito entra no portal em breve.</p>',
-      botoes: [
-        { txt: 'Enviar meu perfil financeiro', cls: 'azul', fn: () => LS.ir('c/' + r.id + '/financeiro') },
-        { txt: 'Fechar', cls: 'contorno' }
-      ]
+      botoes: [{ txt: 'Ok, entendi', cls: 'azul' }]
     });
   }
 
   // ---------- CONTINUAR (salva e abre o próximo) ----------
-  const DEPOIS = { basico: 'pedido', imovel: 'escolha', financeiro: 'area', permuta: 'permuta' };
   LS.acao('cmp-continuar', () => {
     if (!F || !D.FORMULARIOS[F.slug]) return;
     const ret = API.acoes.salvar(F.id, F.slug, F.d);
@@ -424,18 +428,72 @@
     const r = ret.r;
     F = null;
     LS.toast(D.FORMULARIOS[slug].nome + ' salvo. Ele já está no grid da ADM.');
-    if (slug === 'financeiro' && r.d.simulacao_agora === D.SIMULACAO_SIM) {
-      LS.ir('c/' + r.id + '/area', () => abrirAnaliseCredito(r));
-      return;
-    }
-    LS.ir('c/' + r.id + '/' + DEPOIS[slug]);
+    const analise = slug === 'financeiro' && r.d.simulacao_agora === D.SIMULACAO_SIM;
+    LS.ir('c/' + r.id + '/' + telaCadastro(r), analise ? abrirAnaliseCredito : undefined);
+  });
+  // Barra das etapas, ← Voltar e EDITAR do resumo. A etapa opcional ainda sem resposta abre pela mensagem dela.
+  const MENSAGEM_ANTES = { imovel: 'pedido', financeiro: 'escolha', permuta: 'troca' };
+  function irEtapa(i, editar = false) {
+    const r = atual();
+    const passo = D.PASSOS[i];
+    if (!r || !passo) return;
+    const aberta = editar || i === 0 || API.resolvida(r, passo.slug) || API.proximaTela(r) === passo.slug;
+    LS.ir('c/' + r.id + '/' + (aberta ? passo.slug : MENSAGEM_ANTES[passo.slug]));
+  }
+  LS.acao('etapa', el => irEtapa(+el.dataset.i));
+  LS.acao('voltar-etapa', () => irEtapa(D.PASSOS.findIndex(p => p.slug === F?.slug) - 1));
+  LS.acao('rs-editar', el => irEtapa(+el.dataset.i, true));
+
+  // ---------- Resumo do cadastro (padrão dos outros cadastros: EDITAR em cada etapa e ENVIAR em cima e embaixo) ----------
+  // Cadastro já enviado antes do aceite de WhatsApp: a pergunta que a pessoa nunca viu não aparece como falta.
+  const CADA_ACEITE = { aceite_lgpd: '', aceite_whatsapp: '' };
+  const NAO_INFORMADO = { id: 'nao_informado', l: 'Situação', tipo: 'texto', span: 3 };
+  function telaConferir(r) {
+    const enviado = API.concluido(r);
+    const falta = API.etapaPendente(r);
+    const bloqueio = falta ? ' disabled title="Confira a etapa ' + esc(falta.nome) + '"' : '';
+    const blocos = D.PASSOS.map((p, i) => {
+      const salva = !!r.salvas?.[p.slug];
+      return UI.resumoBloco({
+        i,
+        total: D.PASSOS.length,
+        titulo: (i ? D.FORMULARIOS[p.slug].nome : D.FORMULARIOS.basico.titulo) + (p.opcional ? ' (opcional)' : ''),
+        // Na etapa é uma pergunta por linha; no resumo, as 3 colunas dos outros cadastros (só texto longo ocupa a linha).
+        campos: salva ? LS.cadastroBasico.semAceiteRetroativo(D.camposDe(p.slug), enviado ? r.d : CADA_ACEITE).filter(f => C.visivel(f, r.d)).map(f => ({ ...f, span: f.tipo === 'area' ? 3 : 1 })) : [NAO_INFORMADO],
+        d: salva ? r.d : { nao_informado: 'Não informado agora. Clique em EDITAR se quiser preencher.' },
+        ok: salva ? enviado || !Object.keys(API.validar(r, p.slug, r.d)).length : !!p.opcional
+      });
+    }).join('');
+    return casca(r, 'Resumo do cadastro',
+      '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2><p>Confira tudo. Se precisar, clique em EDITAR na etapa que quer mudar.</p></div>' +
+      '<span class="pill">' + esc(enviado ? r.id : 'Resumo') + '</span></div>' +
+      (enviado ? '' : UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) + UI.concluirTopo({ act: 'cmp-concluir', bloqueio })) +
+      blocos +
+      (enviado
+        ? '<div class="rs-fim">' + botao('← Área de trabalho', 'ir', { v: 'c/' + r.id + '/area' }) + '</div>'
+        : '<div class="rs-fim"><button type="button" class="btn verm grande rs-enviar" data-act="cmp-concluir"' + bloqueio + '>ENVIAR CADASTRO</button></div>') +
+      '</div>', D.PASSOS.length);
+  }
+  LS.acao('cmp-concluir', () => {
+    const ret = API.acoes.concluir(atual().id);
+    if (!ret.ok) return LS.toast(ret.erro);
+    const r = ret.r;
+    LS.ir('c/' + r.id + '/area', () => UI.confirmacaoCadastro({
+      nome: LS.primeiroNome(API.nome(r)),
+      codigo: r.id,
+      etiqueta: 'CADASTRO ENVIADO',
+      titulo: 'Parabéns! Cadastro concluído',
+      texto: 'recebemos o seu cadastro de comprador na Rede Love Sale.',
+      avisoTitulo: 'Próximos passos',
+      avisoTexto: 'O sistema separa os imóveis do seu perfil e o seu corretor fala com você pelo ' + (r.d.atendimento || 'WhatsApp') + '.'
+    }));
   });
 
   // ---------- Perfil financeiro: valor máximo da compra no topo ----------
   function telaFinanceiro(r) {
     const max = API.valorMaximo(r);
     const topo = '<div class="aviso azulbox"><b>VALOR MÁXIMO DA COMPRA</b> (do cadastro do imóvel desejado): ' +
-      (max ? 'até <b>' + esc(max) + '</b>' : 'preencha o imóvel desejado') + ' · CONTINUAR salva tudo.</div>';
+      (max ? 'até <b>' + esc(max) + '</b>' : 'preencha o imóvel desejado') + '</div>';
     return telaForm(r, 'financeiro', { topo });
   }
 
@@ -443,14 +501,13 @@
   const paginaComprador = (r, trilha, titulo, miolo) =>
     pagina(topoCadastro(trilha, r, titulo), '<p class="cmp-acoes-ficha">' + botao('← Área de trabalho', 'ir', { v: 'c/' + r.id + '/area' }) + '</p>' + miolo);
   function telaArea(r) {
-    const proxima = proximaTela(r);
-    const completo = proxima === 'area';
+    const completo = API.concluido(r);
     const topo = UI.topo({ titulo: 'Área de trabalho · Comprador', trilha: 'Início › Compradores › Área de trabalho', conta: contaComprador(r) });
     return '<div class="principal cheia">' + topo +
       UI.areaTrabalho({
         usuario: API.nome(r),
         cargo: 'Comprador',
-        cadastro: 'c/' + r.id + '/' + (completo ? 'basico' : proxima),
+        cadastro: 'c/' + r.id + '/' + telaCadastro(r),
         rotulo: completo ? 'Meu cadastro' : 'Continuar meu cadastro',
         mensagens: false,
         antes: [['c/' + r.id + '/favoritos', 'Meus favoritos', '⭐'], ['c/' + r.id + '/corretor', 'Falar com meu corretor', '💬']]
@@ -500,7 +557,7 @@
   });
   LS.acao('cmp-im-simulacao', el => {
     movimento('simulacao', 'Pedido de simulação enviado ao seu corretor.')(el);
-    abrirAnaliseCredito(atual());
+    abrirAnaliseCredito();
   });
   LS.acao('cmp-im-abrir', el => {
     const i = API.imovel(el.dataset.id);
@@ -558,7 +615,9 @@
     imovel: r => telaForm(r, 'imovel'),
     escolha: telaEscolha,
     financeiro: telaFinanceiro,
-    permuta: r => telaForm(r, 'permuta', { botaoTxt: '💾 SALVAR' }),
+    troca: telaTroca,
+    permuta: r => telaForm(r, 'permuta'),
+    conferir: telaConferir,
     favoritos: telaFavoritos,
     corretor: telaCorretor,
     area: telaArea
@@ -568,7 +627,9 @@
     enviado: 'Resumo enviado',
     detalhar: 'Vamos detalhar o seu pedido',
     vender: 'Vamos ajudar na sua venda',
-    escolha: 'Antes do perfil financeiro',
+    escolha: 'Perfil financeiro',
+    troca: 'Deseja fazer permuta?',
+    conferir: 'Resumo do cadastro',
     area: 'Área de trabalho',
     favoritos: 'Meus favoritos',
     corretor: 'Falar com meu corretor'
@@ -587,21 +648,16 @@
           '<div class="card"><div class="errbox">Comprador ' + esc(p[1] || '') + ' não encontrado neste navegador.</div><p class="cmp-acoes-ficha">' +
           botao('← Login rápido', 'ir', { v: '' }) + '</p></div>')];
       }
-      const tela = TELAS[p[2]] ? p[2] : proximaTela(r);
+      // Endereço de uma etapa que ainda não abriu (ou do resumo antes da hora): vai para a que falta.
+      const passo = D.PASSOS.some(x => x.slug === p[2]);
+      const fechada = (passo && !API.liberada(r, p[2])) || (p[2] === 'conferir' && !API.concluido(r) && API.proximaTela(r) !== 'conferir');
+      const tela = TELAS[p[2]] && !fechada ? p[2] : API.proximaTela(r);
       if (F && (F.id !== r.id || F.slug !== tela)) F = null;
-      const nome = D.FORMULARIOS[tela]?.nome || NOMES[tela] || D.MENU.find(m => m.v === tela)?.titulo || 'Cadastro';
+      const nome = D.FORMULARIOS[tela]?.nome || NOMES[tela] || 'Cadastro';
       return ['cadastro-' + tela, nome + ' · ' + r.id, TELAS[tela](r)];
     }
     return ['login', 'Login rápido do comprador', telaLogin()];
   }
-  LS.acao('cmp-menu', el => {
-    const v = el.dataset.v;
-    const r = atual() || API.obter(API.sessao()?.id || '');
-    if (!r) return LS.toast('Faça o login rápido do comprador primeiro.');
-    // RESUMO PEDIDO DE COMPRA abre a Tela 1.1 (ou o resumo, se já escolheu só passar o resumo).
-    const destino = v === 'resumo' ? (r.caminho === 'resumo' ? 'resumo' : 'pedido') : v;
-    LS.ir('c/' + r.id + '/' + destino);
-  });
   LS.acao('ir', el => LS.ir(el.dataset.v || ''));
   LS.acao('tutorial', () => UI.tutorial({ subtitulo: MOD.nome + ' · primeira página do módulo', secoes: D.TUTORIAL }));
 
@@ -621,13 +677,12 @@
         nome_completo: 'Cláudia Ferraz Monteiro',
         email: 'claudia.ferraz@example.invalid',
         cpf: LS.cpfTeste(+n * 13),
-        cidade_compra: 'Santos',
         origem: 'Instagram',
-        horario: 'Tarde',
-        atendimento: 'WhatsApp',
-        aceite_lgpd: true
+        corretor_indicacao: LS.cadastroBasico.corretoresAtivos()[0],
+        aceite_lgpd: true,
+        aceite_whatsapp: true
       },
-      resumo: { resumo_texto: 'Apartamento de 2 dormitórios em Santos, perto da praia, até R$ 600 mil, para mudar em até 6 meses.' },
+      resumo: { cidade_compra: 'Santos', resumo_texto: 'Apartamento de 2 dormitórios em Santos, perto da praia, até R$ 600 mil, para mudar em até 6 meses.' },
       imovel: {
         tipo_imovel: 'Apartamento',
         finalidade: 'Morar',
@@ -647,7 +702,9 @@
         animais: 'Sim',
         perto_de: ['Praia'],
         prazo: 'Até 6 meses',
-        ja_viu: 'Não'
+        ja_viu: 'Não',
+        horario: 'Tarde',
+        atendimento: 'WhatsApp'
       },
       financeiro: {
         forma_pagamento: 'Financiamento',
@@ -686,6 +743,12 @@
       return this._tela;
     },
     podePreencher: () => !!F,
+    // Etapas, mensagens entre elas e resumo antes do envio (prototipo/prototipo.js esconde o Quem sou eu).
+    emCadastro: () => {
+      const [c, id, tela] = LS.rota().split('/');
+      const r = c === 'c' && !['area', 'favoritos', 'corretor'].includes(tela) ? API.obter(id) : null;
+      return !!r && !API.concluido(r);
+    },
     podeReiniciar: () => true,
     preencher,
     reiniciar() {

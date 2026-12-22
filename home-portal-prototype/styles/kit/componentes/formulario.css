@@ -439,6 +439,7 @@ textarea.inp:focus {
 }
 .dd.busca {
   position: relative;
+  width: 100%;
 }
 .dd.busca .dd-in {
   width: 100%;

@@ -80,6 +80,7 @@
 
   // ---------- semente (compradores fictícios) ----------
   const codigo = n => D.SIGLA + '-' + String(n).padStart(4, '0');
+  const indicadoPor = c => c.nome + (c.cidade ? ' · ' + c.cidade : ''); // mesmo texto da lista "Corretor que indicou"
   const pessoa = (l, campos) => (l ? { id: l.id, nome: l.nome, ...campos } : null);
   function semente() {
     const t = agora();
@@ -89,11 +90,13 @@
     const basico = (nome, extra) => ({
       nome_completo: nome,
       email: LS.primeiroNome(nome).toLowerCase() + '.compradora@example.invalid',
+      cpf: LS.cpfTeste(731300 + nome.length * 7 + nome.charCodeAt(0)),
       cidade_compra: 'Santos',
       origem: 'Instagram',
       horario: 'Tarde',
       atendimento: 'WhatsApp',
       aceite_lgpd: true,
+      aceite_whatsapp: true,
       ...extra
     });
     const imovel = extra => ({
@@ -166,9 +169,8 @@
       reg(2, '(13) 90000-1102', {
         ...basico('Paulo Roberto Siqueira', {
           cidade_compra: 'São Vicente',
-          origem: D.INDICACAO_REDE,
-          indicou_nome: 'Ana Beatriz Falcão',
-          indicou_whatsapp: '(13) 90000-1190'
+          origem: LS.cadastroBasico.INDICADO_CORRETOR,
+          corretor_indicacao: indicadoPor(C1)
         }),
         ...imovel({ tipo_imovel: 'Sobrado', cidades_interesse: 'São Vicente', bairros: 'Itararé', valor_ate: 'R$ 550.000,00' })
       }, {
@@ -181,9 +183,8 @@
       reg(3, '(13) 90000-1103', {
         ...basico('Ana Lúcia Brandão', {
           cidade_compra: 'Praia Grande',
-          origem: D.INDICACAO_FORA,
-          indicou_nome: 'Roberta Pires',
-          indicou_whatsapp: '(13) 90000-1191'
+          origem: 'Outro',
+          origem_outro: 'Indicação de uma amiga'
         })
       }, {
         horas: 26,
@@ -194,7 +195,7 @@
       }),
       reg(4, '(13) 90000-1104', {}, { horas: 2 }),
       reg(5, '(13) 90000-1105', {
-        ...basico('Fernanda Lopes Aguiar', { cidade_compra: 'Guarujá', origem: 'TikTok' }),
+        ...basico('Fernanda Lopes Aguiar', { cidade_compra: 'Guarujá', origem: 'Facebook' }),
         ...imovel({ cidades_interesse: 'Guarujá', bairros: 'Pitangueiras' })
       }, {
         horas: 8,
@@ -243,8 +244,34 @@
     if (s.basico) return D.ETAPAS.BASICO;
     return D.ETAPAS.LOGIN;
   }
+  // ---------- etapas do cadastro (Roberto, 21/12/2026) ----------
+  // Etapa resolvida: salva ou, nas opcionais (perfil financeiro e permuta), pulada pelo comprador.
+  const resolvida = (r, slug) => !!r.salvas?.[slug] || !!r.puladas?.[slug];
+  const pulada = (r, slug) => !r.salvas?.[slug] && !!r.puladas?.[slug];
+  // Cadastros de antes das etapas (sem r.fluxo) com os 3 cadastros salvos já contam como concluídos.
+  const concluido = r => !!r.concluidoEm || (!r.fluxo && etapa(r) === D.ETAPAS.COMPLETO);
+  // Etapa que impede o envio: obrigatória sem salvar ou resposta apagada numa edição não salva (o rascunho grava ao digitar).
+  const etapaPendente = r =>
+    D.PASSOS.find(p => !resolvida(r, p.slug) || (r.salvas?.[p.slug] && Object.keys(validar(r, p.slug, r.d)).length)) || null;
+  // Primeira tela que falta, na ordem do cadastro. As mensagens (pedido, escolha, troca) ficam entre as etapas.
+  function proximaTela(r) {
+    if (concluido(r)) return 'area';
+    if (!r.salvas?.basico) return 'basico';
+    if (!r.caminho) return 'pedido';
+    if (r.caminho === 'resumo') return 'resumo';
+    if (!r.salvas?.imovel) return 'imovel';
+    if (!resolvida(r, 'financeiro')) return r.escolhaFinanceiro === 'perfil' ? 'financeiro' : 'escolha';
+    if (!resolvida(r, 'permuta')) return r.querPermuta ? 'permuta' : 'troca';
+    return 'conferir';
+  }
+  // Uma etapa só abre depois das anteriores; quem ainda não respondeu a mensagem dela passa pela mensagem antes.
+  function liberada(r, slug) {
+    if (concluido(r)) return true;
+    const i = D.PASSOS.findIndex(p => p.slug === slug);
+    return D.PASSOS.slice(0, i).every(p => resolvida(r, p.slug)) && (i < 1 || r.caminho === 'completo');
+  }
   const nome = r => r.d?.nome_completo || r.d?.lembrar_nome || 'Comprador sem nome';
-  const cidade = r => r.d?.cidade_compra || '';
+  const cidade = r => r.d?.cidade_compra || V.lista(r.d?.cidades_interesse)[0] || '';
   const origem = r => r.d?.origem || (r.link ? 'Convite de ' + r.link.nome : '');
   const valorMaximo = r => r.d?.valor_ate || '';
   const outroComCpf = id => cpf => !!LS.dig(cpf) && lista().some(x => x.id !== id && LS.dig(x.d?.cpf) === LS.dig(cpf));
@@ -367,8 +394,10 @@
         id: proximo(),
         whatsapp: tel,
         criadoEm: agora(),
+        fluxo: 2,
         d: { whatsapp: tel },
         salvas: {},
+        puladas: {},
         origem: '',
         link: quem ? { id: quem.id, nome: quem.nome, papel: quem.papel, modulo: quem.modulo, em: agora() } : null,
         lider: null,
@@ -416,9 +445,12 @@
         if (Object.keys(erros).length) return { ok: false, erro: 'Confira os campos em vermelho.', erros };
         // Limpa as respostas condicionais que ficaram escondidas (ex.: "Quem indicou?" depois de trocar a origem).
         for (const f of campos) if (f.se && !f.se(novo)) delete novo[f.id];
+        // A cidade da compra (escolha do líder e filtro do grid) é a primeira das cidades de interesse.
+        if (slug === 'imovel') novo.cidade_compra = V.lista(novo.cidades_interesse)[0];
         r.d = novo;
         const primeira = !r.salvas[slug];
         r.salvas[slug] = agora();
+        if (r.puladas) delete r.puladas[slug];
         if (slug === 'basico') r.origem = novo.origem;
         historico(r, D.FORMULARIOS[slug].nome + (primeira ? ' salvo · já está no grid da ADM' : ' atualizado'));
         if (slug === 'financeiro' && novo.simulacao_agora === D.SIMULACAO_SIM) r.movimentos.push({ tipo: 'simulacao', em: agora() });
@@ -433,9 +465,11 @@
       });
     },
     // Tela 1.2 → 1.3: o corretor recebe o resumo no grid (botão novo Resumo do pedido).
-    enviarResumo(id, texto) {
-      if (LS.vazio(texto)) return { ok: false, erro: 'Escreva o resumo do pedido.', erros: { resumo_texto: 'Preencha este campo.' } };
+    enviarResumo(id, texto, cidadeCompra) {
+      const erros = V.validar('resumo', { resumo_texto: texto, cidade_compra: cidadeCompra });
+      if (Object.keys(erros).length) return { ok: false, erro: 'Informe a cidade e escreva o resumo do pedido.', erros };
       return atualizar(id, r => {
+        r.d.cidade_compra = cidadeCompra;
         r.d.resumo_texto = texto;
         r.resumo = { texto, em: agora() };
         r.movimentos.push({ tipo: 'resumo', em: agora() });
@@ -449,13 +483,41 @@
         historico(r, 'Mensagem P1.5 · precisa vender um imóvel primeiro');
       });
     },
-    // Tela 2.1: enviar perfil financeiro ou fazer a análise financeira (módulo de análise de crédito).
+    // Mensagem P2.1: preencher o perfil financeiro (etapa 3) ou fazer a análise de crédito (a etapa 3 fica para depois).
     escolherFinanceiro(id, escolha) {
       if (!['perfil', 'analise'].includes(escolha)) return erro('Escolha uma opção.');
       return atualizar(id, r => {
         r.escolhaFinanceiro = escolha;
+        if (escolha === 'analise' && !r.salvas.financeiro) r.puladas = { ...r.puladas, financeiro: agora() };
         if (escolha === 'analise') r.movimentos.push({ tipo: 'simulacao', em: agora() });
         historico(r, 'Mensagem P2.1 · ' + (escolha === 'perfil' ? 'vai enviar o perfil financeiro' : 'quer fazer a análise financeira'));
+      });
+    },
+    // Mensagem P3.1: quer cadastrar o imóvel para dar na troca (etapa 4).
+    querPermuta(id) {
+      return atualizar(id, r => {
+        r.querPermuta = true;
+        historico(r, 'Mensagem P3.1 · quer fazer permuta');
+      });
+    },
+    // Pular uma etapa opcional. O que já foi salvo não se perde.
+    pularEtapa(id, slug) {
+      const passo = D.PASSOS.find(p => p.slug === slug);
+      if (!passo?.opcional) return erro('Esta etapa é obrigatória.');
+      return atualizar(id, r => {
+        if (r.salvas?.[slug]) return;
+        r.puladas = { ...r.puladas, [slug]: agora() };
+        historico(r, D.FORMULARIOS[slug].nome + ' · etapa pulada pelo comprador');
+      });
+    },
+    // Resumo do cadastro › ENVIAR CADASTRO.
+    concluir(id) {
+      return atualizar(id, r => {
+        if (concluido(r)) return erro('Este cadastro já foi enviado.');
+        const falta = etapaPendente(r);
+        if (falta) return erro('Confira a etapa ' + falta.nome + ' antes de enviar.');
+        r.concluidoEm = agora();
+        historico(r, 'Cadastro enviado pelo comprador');
       });
     },
     // Botão LÍDER (ADM): ENVIAR PARA LÍDER COMPRADOR.
@@ -569,11 +631,13 @@
       const basico = (nome, extra = {}) => ({
         nome_completo: nome,
         email: LS.primeiroNome(nome).toLowerCase() + '.cenario@example.invalid',
+        cpf: LS.cpfTeste(732300 + nome.length * 7 + nome.charCodeAt(0)),
         cidade_compra: l0.cidade || 'Santos',
         origem: 'Instagram',
         horario: 'Tarde',
         atendimento: 'WhatsApp',
         aceite_lgpd: true,
+        aceite_whatsapp: true,
         ...extra
       });
       const imovel = {
@@ -606,7 +670,7 @@
           movimentos: [{ tipo: 'resumo', em: t - 9 * HORA }]
         }),
         // Básico + imóvel, precisa vender o imóvel dele; contato já feito, com resumo.
-        novo(26, '9503', { ...basico('Otávio Pires Lacerda', { origem: D.INDICACAO_REDE, indicou_nome: 'Sônia Prado', indicou_whatsapp: '(13) 90000-9590' }), ...imovel }, {
+        novo(26, '9503', { ...basico('Otávio Pires Lacerda', { origem: LS.cadastroBasico.INDICADO_CORRETOR, corretor_indicacao: indicadoPor(c) }), ...imovel }, {
           salvas: salvas('basico', 'imovel'), caminho: 'completo', escolhaFinanceiro: 'perfil',
           movimentos: [{ tipo: 'vender', em: t - 24 * HORA }],
           contatos: [{ em: t - 22 * HORA, por: c.nome }],
@@ -654,6 +718,12 @@
     porWhatsapp,
     sessao: () => st.ler('sessao', null),
     etapa,
+    resolvida,
+    pulada,
+    concluido,
+    etapaPendente,
+    proximaTela,
+    liberada,
     nome,
     cidade,
     origem,

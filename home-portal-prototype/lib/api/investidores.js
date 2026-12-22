@@ -85,7 +85,6 @@ window.ApiInvestidores = (() => {
     aceite_whatsapp: true,
     trabalho_atual: 'Empresa fictícia',
     tempo_servico: '5 anos',
-    ocupacao_atual: 'Analista',
     cidades_investimento: [D.cidades[0]],
     tipos_imovel: ['Apartamento'],
     cidades_compra: [D.cidades[0]],
@@ -95,7 +94,7 @@ window.ApiInvestidores = (() => {
     credito_aprovado: n === 1 ? 'Não' : '',
     valor_dinheiro: 'R$ 200.000',
     valor_fgts: 'Não disponho de FGTS',
-    experiencia: D.EXPERIENCIAS[1],
+    experiencia: [D.EXPERIENCIAS[1]],
     imovel_para_venda: 'Não',
     vender_antes: n === 1 ? 'Sim' : 'Não',
     info_leiloes: n === 1 ? 'Sim' : 'Não',
@@ -106,12 +105,13 @@ window.ApiInvestidores = (() => {
     tipo_conta: 'Corrente',
     pix: 'investidor' + n + '@example.invalid',
     favorecido: nomes[(n - 1) % nomes.length],
+    titular_tipo: 'CPF',
     cpf_cnpj_favorecido: LS.cpfTeste(871234000 + n),
     aceite_lgpd: true,
     autorizou_consulta: n === 1,
     autoriza_oportunidades: true
   });
-  const BANCARIOS = ['banco', 'agencia', 'conta', 'tipo_conta', 'pix', 'favorecido', 'cpf_cnpj_favorecido'];
+  const BANCARIOS = ['banco', 'agencia', 'conta', 'tipo_conta', 'pix', 'favorecido', 'titular_tipo', 'cpf_cnpj_favorecido'];
   const semBancarios = d => {
     if (d.bancarios_opcao !== 'preencher') BANCARIOS.forEach(k => delete d[k]);
     return d;
@@ -194,7 +194,7 @@ window.ApiInvestidores = (() => {
 
   // ---------- migração v2 → v3 (registros e rascunhos), sem apagar valores antigos ----------
   // tipos → tipos_imovel · cidades → cidades_compra (+ cidades_investimento) · forma_compra → formas_compra ·
-  // doc_favorecido → cpf_cnpj_favorecido · experiencia Sim/Não → escolha única · corretor → responsavel.
+  // doc_favorecido → cpf_cnpj_favorecido · experiencia Sim/Não ou escolha única → lista · corretor → responsavel.
   // Campos que saíram da tela na v3 (rg, endereco, cep, cidade_atuacao) ficam guardados no registro (Regra 7 no HANDOFF).
   function migrarDados(d) {
     let mudou = false;
@@ -214,6 +214,11 @@ window.ApiInvestidores = (() => {
     }
     if (d.experiencia === 'Sim' || d.experiencia === 'Não') {
       d.experiencia = D.EXPERIENCIAS[d.experiencia === 'Sim' ? 0 : 1];
+      mudou = true;
+    }
+    // 21/12/2026: a pessoa pode marcar as duas opções de experiência.
+    if (typeof d.experiencia === 'string') {
+      d.experiencia = d.experiencia ? [d.experiencia] : [];
       mudou = true;
     }
     if (d.bancarios_opcao === undefined && (d.banco || d.pix)) {
@@ -256,6 +261,15 @@ window.ApiInvestidores = (() => {
       const investimento = R.d.cidades_investimento;
       if (Array.isArray(investimento) && investimento.length > D.cidades.length && D.cidades.every(c => investimento.includes(c))) {
         R.d.cidades_investimento = D.cidades.slice();
+        rsMudou = true;
+      }
+      // 21/12/2026: experiência virou lista, e o documento do titular não copia mais o CPF do cadastro.
+      if (typeof R.d.experiencia === 'string' && !['Sim', 'Não'].includes(R.d.experiencia)) {
+        R.d.experiencia = R.d.experiencia ? [R.d.experiencia] : [];
+        rsMudou = true;
+      }
+      if (R.d.bancarios_opcao !== 'preencher' && R.d.cpf_cnpj_favorecido) {
+        delete R.d.cpf_cnpj_favorecido;
         rsMudou = true;
       }
       if (R.v === 3) continue;
@@ -370,7 +384,6 @@ window.ApiInvestidores = (() => {
         D.etapas.some((_, i) => !V.completa(i, d, usado)) ||
         !['pular', 'preencher'].includes(d.bancarios_opcao) ||
         Object.keys(V.aceites(d)).length ||
-        (d.bancarios_opcao === 'preencher' && d.cpf_cnpj_favorecido !== d.cpf) ||
         usado(LS.dig(d.cpf)) ||
         B.lista().some(r => r.d.email.toLowerCase() === d.email.toLowerCase())
       )

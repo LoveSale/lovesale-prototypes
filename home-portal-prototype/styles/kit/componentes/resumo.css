@@ -205,6 +205,18 @@
   color: var(--ls-texto);
   overflow-wrap: anywhere;
 }
+/* Topo do resumo: termos para aceitar e o botão de concluir, antes das etapas. */
+.rs-topo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ls-borda);
+}
+.rs-topo-acao {
+  display: flex;
+  justify-content: flex-end;
+}
 .rs-fim {
   display: flex;
   flex-direction: column;

@@ -152,12 +152,19 @@
       pct: completa(0) ? 11 : 0,
       legendaBloqueio: 'Liberada depois da aprovação'
     });
-  const progressoNovo = i =>
-    UI.progresso({
-      etapas: D.etapas.map((e, k) => ({ nome: e.nome, estado: k === i ? 'atual' : completa(k) ? 'ok' : '', msg: 'Complete as etapas anteriores.' })),
+  // Etapa depois da primeira incompleta fica com cadeado e aviso (Roberto, 22/12/2026). Na correção pedida pela ADM todas abrem.
+  const progressoNovo = i => {
+    const limite = corrigindoBasico(meu()) ? N - 1 : primeiraIncompleta();
+    return UI.progresso({
+      etapas: D.etapas.map((e, k) => ({
+        nome: e.nome,
+        estado: k === i ? 'atual' : k > limite ? 'bloq' : completa(k) ? 'ok' : '',
+        msg: 'Conclua as etapas anteriores.'
+      })),
       atual: i,
       pct: Math.min(99, Math.round((D.etapas.filter((_, k) => completa(k)).length / N) * 100))
     });
+  };
   // O percentual do perfil acompanha as etapas salvas depois da aprovação do Básico.
   const progressoPerfil = (r, i, legendaAtual) =>
     UI.progresso({
@@ -432,7 +439,8 @@
         '<div class="card form"><h2>Meus dados</h2><p>Somente consulta. Para alterações, fale com o suporte. Dados bancários aparecem mascarados.</p>' +
         reenvio +
         resumo(r.d) +
-        '</div>'
+        '</div>' +
+        UI.voltarArea()
     );
   }
 
@@ -528,6 +536,7 @@
                 statusbox(r) +
                 '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
                 '<p>Confira as etapas antes de finalizar. Depois os dados ficam somente para consulta.</p></div></div>' +
+                UI.concluirTopo({ act: 'cr-finalizar' }) +
                 resumo(r.d, PERFIL, 1) +
                 '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="cr-finalizar">ENVIAR CADASTRO</button></div>' +
                 UI.guiaResumo({ titulo: 'Falta só finalizar o seu perfil!', botao: 'ENVIAR CADASTRO' }) +
@@ -608,6 +617,7 @@
             progressoNovo(N - 1) +
               '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
               '<p>Confira todas as etapas antes de enviar. A ADM verifica o seu CPF e o seu CRECI, define a sua liderança e confere os seus documentos.</p></div></div>' +
+              UI.concluirTopo({ act: 'cr-enviar-cadastro', botao }) +
               resumo(R.d, D.etapas.map((_, k) => k)) +
               '<div class="rs-fim"><button class="btn verm grande rs-enviar" data-act="cr-enviar-cadastro">' +
               botao +
@@ -756,6 +766,8 @@
     const reg = API.lista().find(x => String(x.d.email).toLowerCase() === email);
     st.gravar('sessao', { email, reg: reg?.id });
     R = rascunhos()[email] || novo();
+    const depois = reg?.status === 'ativo' && UI.depoisDeEntrar();
+    if (depois) return location.assign(depois);
     if (corrigindoBasico(reg) || corrigindoPerfil(reg)) return LS.ir('correcao');
     LS.ir(editavelBasico(reg) ? 'cadastro/basico' : fasePerfil(reg) ? 'perfil' : liberado(reg) || emAnalise(reg) ? 'area' : 'acompanhar');
   });
@@ -1022,6 +1034,7 @@
       ]
     });
   });
+  LS.acao('voltar', () => LS.ir('area'));
   LS.acao('msg-cat', el => {
     categoria = el.dataset.v;
     LS.render();

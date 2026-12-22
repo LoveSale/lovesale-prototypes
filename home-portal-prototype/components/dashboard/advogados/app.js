@@ -59,6 +59,12 @@
     return { codigo: r.id, motivo: r.falta, d: R.d, original: r.d, total: N, salvas: R.salvas, docs, etapas };
   };
   // etapas que o advogado pode editar agora
+  // Retomar o perfil: a etapa em que a pessoa parou; sem rascunho aberto (novo login), a primeira incompleta (Roberto, 22/12/2026).
+  const etapaDoPerfil = r => {
+    if (R.etapa > 0) return R.etapa;
+    const falta = D.etapas.findIndex((_, k) => k > 0 && !V.completa(k, r.d, usado));
+    return falta > 0 ? falta : N - 1;
+  };
   const podeEditar = i => {
     const r = meu();
     if (!r) return i === 0;
@@ -232,7 +238,7 @@
     }
     const m = /^cadastro\/(.+)$/.exec(rota);
     let i = m ? D.etapas.findIndex(e => e.slug === m[1]) : -1;
-    if (i < 0) i = r && r.aprovado ? Math.max(1, R.etapa) : 0;
+    if (i < 0) i = r && r.aprovado ? etapaDoPerfil(r) : 0;
     R.etapa = i;
     return ['cadastro-' + D.etapas[i].slug, 'Cadastro · ' + D.etapas[i].nome, telaEtapa()];
   };
@@ -456,15 +462,17 @@
       atual: N - 1,
       pct: Math.min(99, API.progresso(R.d))
     });
+    const bloqueio = completos ? '' : ' disabled title="Complete todas as etapas para enviar"';
     const corpo =
       '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
       '<p>Confira tudo. Se precisar, clique em EDITAR no bloco que quer mudar.</p></div><span class="pill">Resumo</span></div>' +
       UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
+      UI.concluirTopo({ act: 'enviar-resumo', bloqueio }) +
       blocos +
       '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
       '<button type="button" class="btn contorno" data-act="rs-editar" data-i="' + DOCS_I + '">← Voltar</button>' +
       '<button type="button" class="btn verm grande rs-enviar" data-act="enviar-resumo"' +
-      (completos ? '' : ' disabled title="Complete todas as etapas para enviar"') +
+      bloqueio +
       '>ENVIAR CADASTRO</button></div></div></div>';
     return pagina(topoUsuario('Cadastro de Advogado Parceiro', 'Início · Cadastro · Resumo', 'cad'), colMain(progresso + corpo));
   }
@@ -630,7 +638,7 @@
     } else if (r.status === ST.CONTRATO) {
       aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: analiseContrato });
     } else if (r.status === ST.APROV && !r.falta) {
-      aviso = '<div class="card form"><button class="btn azul" data-act="ir" data-v="cadastro/' + D.etapas[1].slug + '">Completar meu cadastro</button></div>';
+      aviso = '<div class="card form"><button class="btn azul" data-act="ir" data-v="cadastro/' + D.etapas[etapaDoPerfil(r)].slug + '">Completar meu cadastro</button></div>';
     }
     return pagina(
       topoUsuario('Área de trabalho · Advogado', 'Início · Área de trabalho', 'area'),
@@ -673,7 +681,8 @@
               })
             )
             .join('') +
-          '</div>'
+          '</div>' +
+          UI.voltarArea()
       )
     );
   }

@@ -3,6 +3,7 @@
      { id, l (rótulo), tipo, req (padrão: true), span (1 a 3), se: d => mostrar?, ph, mask, opcoes, max, exclusivo, travado, dica }
    Tipos: texto · email · senha · area · select · chips (1 opção) · multi (várias) · bool (Sim/Não) · aceite (1 caixa) · checks (lista de caixas) · upload · info
    Máscaras (mask): cpf · cnpj · doc (CPF ou CNPJ conforme d.tipo_pessoa) · cep · tel · data · moeda · num
+   select com busca: 'texto de ajuda' deixa digitar para achar a opção · lDe: d => rótulo que muda com outra resposta
    O exemplo de preenchimento (placeholder) sai da máscara: 000.000.000-00, (00) 00000-0000…
    Erro: contorno vermelho de 1 px no campo e mensagem curta abaixo (regra de regrasimportantes.md). */
 (() => {
@@ -11,6 +12,7 @@
     esc = LS.esc;
   const C = (LS.campos = {});
   let aberto = null; // lista (dd) aberta
+  let procurado = ''; // texto digitado na lista com busca (select com busca: true)
   const arquivos = {}; // arquivos anexados nesta sessão (prévia); no sistema real vão para a API
 
   C.visivel = (f, d) => !f.se || f.se(d);
@@ -41,8 +43,38 @@
   const estilo = f => ' style="grid-column: ' + (f.novaLinha ? '1 / ' : '') + 'span ' + (f.span || 1) + (f.largura ? '; max-width: ' + f.largura : '') + '"';
   const classeInp = (v, err) => 'inp ' + (err ? 'err' : LS.vazio(v) ? 'vazio' : 'ok');
 
+  // Rótulo que muda com outra resposta (lDe: d => texto). Ex.: "CPF do titular" ou "CNPJ do titular".
+  C.rotulo = (f, d) => (f.lDe ? f.lDe(d || {}) : f.l);
+  // Lista com busca (Roberto, 21/12/2026): select com busca: true deixa digitar para achar a opção, sem diferenciar acento.
+  const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const achadas = (f, d) => {
+    const partes = f.busca ? semAcento(procurado).split(/\s+/).filter(Boolean) : [];
+    return C.ops(f, d).filter(o => partes.every(p => semAcento(f.rotulo ? f.rotulo(o) : o).includes(p)));
+  };
+  const opcoesLista = (f, d) => {
+    const ops = achadas(f, d);
+    if (!ops.length) return '<li class="dd-nada" role="presentation">Nenhum resultado. Confira o nome ou procure de outro jeito.</li>';
+    return ops
+      .map(
+        o =>
+          '<li><button type="button" role="option" aria-selected="' +
+          (o === d[f.id]) +
+          '" class="' +
+          (o === d[f.id] ? 'on' : '') +
+          '" data-act="dd-op" data-f="' +
+          f.id +
+          '" data-v="' +
+          esc(o) +
+          '">' +
+          esc(f.rotulo ? f.rotulo(o) : o) +
+          '</button></li>'
+      )
+      .join('');
+  };
+
   C.html = (f, d, erros = {}) => {
     if (!C.visivel(f, d)) return '';
+    if (f.lDe) f = { ...f, l: C.rotulo(f, d) };
     // valorPadrao(d): o campo vazio já abre preenchido (ex.: favorecido = nome do cadastro). A pessoa pode trocar.
     if (f.valorPadrao && d && LS.vazio(d[f.id])) d[f.id] = f.valorPadrao(d) || '';
     if (typeof f.span === 'function') f = { ...f, span: f.span(d) };
@@ -85,6 +117,31 @@
         );
       case 'select': {
         const on = aberto === f.id;
+        const lista = on ? '<ul class="dd-lista" role="listbox" aria-label="' + esc(f.l) + '">' + opcoesLista(f, d) + '</ul>' : '';
+        if (f.busca && on)
+          return (
+            '<div class="' +
+            cls +
+            '"' +
+            estilo(f) +
+            '>' +
+            rot(f) +
+            '<div class="dd busca aberto"><input class="inp dd-in" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-label="' +
+            esc('Procurar: ' + f.l) +
+            '" autocomplete="off" data-dd-busca="' +
+            f.id +
+            '" value="' +
+            esc(procurado) +
+            '" placeholder="' +
+            esc(v || f.busca) +
+            '"><button type="button" class="dd-seta-bt" data-act="dd" data-f="' +
+            f.id +
+            '" aria-label="Fechar a lista"><span class="dd-seta" aria-hidden="true">▾</span></button>' +
+            lista +
+            '</div>' +
+            erroHTML(err) +
+            '</div>'
+          );
         return (
           '<div class="' +
           cls +
@@ -103,28 +160,7 @@
           '"><span>' +
           esc(v || 'Selecione') +
           '</span><span class="dd-seta" aria-hidden="true">▾</span></button>' +
-          (on
-            ? '<ul class="dd-lista" role="listbox" aria-label="' +
-              esc(f.l) +
-              '">' +
-              C.ops(f, d)
-                .map(
-                  o =>
-                    '<li><button type="button" role="option" aria-selected="' +
-                    (o === v) +
-                    '" class="' +
-                    (o === v ? 'on' : '') +
-                    '" data-act="dd-op" data-f="' +
-                    f.id +
-                    '" data-v="' +
-                    esc(o) +
-                    '">' +
-                    esc(f.rotulo ? f.rotulo(o) : o) +
-                    '</button></li>'
-                )
-                .join('') +
-              '</ul>'
-            : '') +
+          lista +
           '</div>' +
           erroHTML(err) +
           '</div>'
@@ -557,7 +593,35 @@
   });
   LS.acao('dd', el => {
     aberto = aberto === el.dataset.f ? null : el.dataset.f;
+    procurado = '';
     mudou(el.dataset.f, true);
+    document.querySelector('[data-dd-busca]')?.focus();
+  });
+  // Digitar filtra só a lista, sem redesenhar a tela (o cursor não se perde).
+  document.addEventListener('input', ev => {
+    const id = ev.target.dataset?.ddBusca,
+      d = obter(),
+      f = def(id);
+    if (!id || !d || !f) return;
+    procurado = ev.target.value;
+    const lista = ev.target.closest('.dd').querySelector('.dd-lista');
+    lista.innerHTML = opcoesLista(f, d);
+    lista.scrollTop = 0;
+  });
+  // Enter escolhe a primeira opção achada, seta para baixo entra na lista e Esc fecha.
+  document.addEventListener('keydown', ev => {
+    const id = ev.target.dataset?.ddBusca;
+    if (!id || !['Enter', 'ArrowDown', 'Escape'].includes(ev.key)) return;
+    ev.preventDefault();
+    const primeira = ev.target.closest('.dd').querySelector('[data-act="dd-op"]');
+    if (ev.key === 'ArrowDown') primeira?.focus();
+    else if (ev.key === 'Enter') {
+      if (procurado.trim()) primeira?.click();
+    } else {
+      aberto = null;
+      mudou(null, true);
+      document.querySelector('.dd-btn[data-f="' + id + '"]')?.focus();
+    }
   });
   LS.acao('dd-op', el => {
     const d = obter();

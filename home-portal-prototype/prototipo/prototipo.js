@@ -12,7 +12,7 @@
 
   // Tela de cadastro (formulário aberto): é onde o Preencher aparece e onde o Quem sou eu fica escondido.
   // Fora dela (área de trabalho, mensagens, suporte...), sem Preencher e com Quem sou eu (Roberto, 21/12/2026).
-  LS.emTelaDeCadastro = () => !!LS.app?.podePreencher?.() || /^(cadastro|resumo|correcao)(\/|$)/.test(LS.rota?.() || '');
+  LS.emTelaDeCadastro = () => !!LS.app?.podePreencher?.() || !!LS.app?.emCadastro?.() || /^(cadastro|resumo|correcao)(\/|$)/.test(LS.rota?.() || '');
   function html(app) {
     if (!app?.podeReiniciar?.()) return '';
     return '<div class="pt-pilha">' +
