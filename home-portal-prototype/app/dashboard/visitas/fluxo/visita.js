@@ -46,18 +46,12 @@
               ? "Acompanhe sua visita e use as ações do grid para falar ou avaliar."
               : "Acompanhamento da visita. Somente as pessoas envolvidas operam."}</p>
         <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b></div>
-        <div class="ficha">
-          <div class="card">
-            <div class="campos">
-              <div class="campo"><span class="rot">Visita</span><span class="cod">${esc(r.id)}</span></div>
-              <div class="campo"><span class="rot">Nome do comprador</span><span>${esc(r.comprador)}</span></div>
-              <div class="campo"><span class="rot">Código do imóvel</span><span class="cod">${esc(r.imovel)}</span></div>
-              ${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}${campo("motivo")}
-            </div>
-          </div>
-          <div class="card">
-            <div class="campos">${campo("credito")}${campo("maps")}${campo("observacao")}</div>
-          </div>
+        <div class="campos">
+          <div class="campo"><span class="rot">Visita</span><span class="cod">${esc(r.id)}</span></div>
+          <div class="campo"><span class="rot">Nome do comprador</span><span>${esc(r.comprador)}</span></div>
+          <div class="campo"><span class="rot">Código do imóvel</span><span class="cod">${esc(r.imovel)}</span></div>
+          ${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}${campo("motivo")}
+          ${campo("credito")}${campo("maps")}${campo("observacao")}
         </div>
         ${podeEditar ? `<div class="rodape tut-bts">
           <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}" data-balao="fluxo-enviar-comprador">📨 ENVIAR PARA COMPRADOR</button>

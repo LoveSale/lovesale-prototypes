@@ -304,8 +304,9 @@ e variáveis como `[imovel]`, `[dia]`, `[hora]` são preenchidas.
   juntos com " · ".
 - O campo `maps` tem o rótulo "Gostaria de receber o local no maps?".
 - **Enviar pedido leva ao grid `#/pedidos`** (não à tela de visitação).
-- **Forms de pedido e de avaliação são de coluna única** (`.campos`, sem
-  `.ficha`/seções). O formulário de avaliação mora em `#/avaliar/V-XXXX`
+- **Todos os formulários e exibições de respostas são de coluna única**
+  (`.campos`, sem `.ficha`/seções/`.campos.tres`): pedido (C01), visitação
+  (C02), recusa e avaliação. O formulário de avaliação mora em `#/avaliar/V-XXXX`
   (`fluxo/avaliar.js`): só do corretor e só depois da data/hora da visita
   (considerando o **último horário** do pedido); o envio finaliza (2→3, V09),
   grava `relatorioCorretor` e envia V12. O retorno ao grid acontece **só ao

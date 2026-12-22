@@ -101,6 +101,8 @@ test('C02 mostra só o formulário; ações ficam no grid', t => {
     const html = abrir('visita/V-0006', perfil);
     assert.match(html, /ÁREA DE SERVIÇO/, perfil + ': formulário da visita');
     assert.match(html, /STATUS DA VISITA/, perfil + ': status visível');
+    assert.match(html, /class="campos"/, perfil + ': respostas em coluna única');
+    assert.doesNotMatch(html, /class="ficha"|class="campos tres"/, perfil + ': sem grades');
     assert.doesNotMatch(html, /data-act="fluxo-(confirmar|recusar|cancelar|finalizar|modal-resultado)"/,
       perfil + ': sem botões de ação na C02');
   }
