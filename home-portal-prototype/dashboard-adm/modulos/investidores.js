@@ -37,7 +37,7 @@
       nome: 'Investidores cadastrados',
       status: D.STATUS,
       chave: r => r.status,
-      col: ['Investidor', 'Nome', 'Busca', 'Compra', 'Responsável', 'Status', 'Ações']
+      col: ['Código', 'Nome', 'Busca', 'Compra', 'Responsável', 'Status', 'Ações']
     },
     responsavel: {
       nome: 'Meus investidores (visão do responsável)',
@@ -202,7 +202,10 @@
     const l = itens || [];
     return (l[0] || '—') + (l.length > 1 ? ' · +' + (l.length - 1) : '');
   };
-  const formaCurta = forma => ['À vista', 'Dinheiro + FGTS', 'Financiado', 'Até 3 parceiros'][D.formas.indexOf(forma)] || forma;
+  const formaCurta = forma => ['À vista', 'Dinheiro + FGTS', 'Financiado'][D.formas.indexOf(forma)] || forma;
+  const G = window.GradeInvestidores;
+  const buscaCel = d => cel(resumoLista(d.tipos_imovel), [resumoLista(D.regioesCompra(d)), resumoLista(d.finalidades)].filter(x => x && x !== '—').join(' · '));
+  const compraCel = d => cel(formasCurtas(d), [G.parceria(d), d.valor_dinheiro, resumoLista(G.interesses(d))].filter(x => x && x !== '—').join(' · '));
   const formasCurtas = d => resumoLista((d.formas_compra || []).map(formaCurta));
   const prazo = r =>
     r.status !== 'novo'
@@ -249,8 +252,8 @@
         UI.cel('<span class="nm">' + esc(d.nome_completo) + '</span>', esc(resumoLista(d.cidades_investimento)));
       if (tipo === 'investidores')
         campos +=
-          cel(resumoLista(d.tipos_imovel), resumoLista(D.regioesCompra(d))) +
-          cel(resumoLista(d.finalidades), formasCurtas(d)) +
+          buscaCel(d) +
+          compraCel(d) +
           // Nos cadastrados importa o andamento; a origem do roteamento continua na ficha.
           UI.cel(esc(r.responsavel?.nome || '—'), esc(tipoResp(r.responsavel) + ' · ') +
             (cadastrados ? esc(qtdOfertas(r)) : origemHtml(r.origem_roteamento)));
@@ -311,6 +314,7 @@
   // ---------- grid único dos investidores (todos os status no mesmo grid) ----------
   const FILTROS_INV = [
     { v: 'todos', txt: 'Todos' },
+    { v: 'preenchendo', txt: 'Preenchendo' },
     { v: 'pendentes', txt: 'Pendentes' },
     { v: 'cadastrados', txt: 'Cadastrados' },
     { v: 'recusados', txt: 'Recusados' }
@@ -323,21 +327,35 @@
     const inicial = ['pendentes', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos';
     return FILTROS_INV.find(f => f.v === (salvo || inicial)) || FILTROS_INV[0];
   }
+  const linhaParcial = r => '<tr class="adm-preenchendo">' +
+    UI.cel('<span class="cod">' + esc(r.codigo || '—') + '</span>', esc(G.etapa(r))) +
+    UI.cel('<span class="nm">' + esc(r.d.nome_completo) + '</span>', esc(resumoLista(r.d.cidades_investimento))) +
+    buscaCel(r.d) +
+    compraCel(r.d) +
+    UI.cel(esc(r.responsavel.nome), esc(tipoResp(r.responsavel) + ' · ') + origemHtml(r.origem_roteamento)) +
+    UI.cel(UI.selo('PREENCHENDO CADASTRO', 'amarelo'), 'ainda não enviado') +
+    '<td class="acoes"><div class="inv-acoes">' + G.botaoOpcoes(r) + '</div></td></tr>';
   function gradeInvestidores(rota) {
     const e = E(), sel = filtroInv(rota), todos = API.lista();
+    // Quem ainda está preenchendo já aparece com as opções de investimento (Roberto, 22/12/2026).
+    const parciais = API.emPreenchimento();
+    const inicio = ADM.preenchendo('investidores', { busca: e.busca, colunas: cfg.investidores.col.length, separado: true, fora: parciais.map(r => r.codigo) });
     const contadas = FILTROS_INV.map(f => ({ ...f, on: f.v === sel.v,
-      n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length }));
+      n: f.v === 'todos' ? todos.length + parciais.length + inicio.n : f.v === 'preenchendo' ? parciais.length + inicio.n : todos.filter(r => API.grupoCadastro(r) === f.v).length }));
     const int = e.interesse || '';
     // Agrupado por status e FIFO dentro do status (16/12/2026).
     const list = ADM.ordenarCadastros(todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
       filtroValor(r, e.busca) && (!int || API.interesses(r.d).includes(int))), { grupo: r => API.grupoCadastro(r) });
+    if (['todos', 'preenchendo'].includes(sel.v))
+      list.unshift(...parciais.filter(r => (!int || API.interesses(r.d).includes(int)) && filtroValor(r, e.busca)));
     const paginaAtual = Math.min(e.pag?.[rota || 'investidores'] || 1, Math.max(1, Math.ceil(list.length / 20)));
     const linhas = list.slice((paginaAtual - 1) * 20, paginaAtual * 20).map(r => {
       const d = r.d;
+      if (r.parcial) return linhaParcial(r);
       const campos = UI.cel('<span class="cod">' + esc(r.id) + '</span>') +
         UI.cel('<span class="nm">' + esc(d.nome_completo) + '</span>', esc(resumoLista(d.cidades_investimento))) +
-        cel(resumoLista(d.tipos_imovel), resumoLista(D.regioesCompra(d))) +
-        cel(resumoLista(d.finalidades), formasCurtas(d)) +
+        buscaCel(d) +
+        compraCel(d) +
         UI.cel(esc(r.responsavel?.nome || '—'), esc(tipoResp(r.responsavel) + ' · ') +
           (r.status === 'novo'
             ? origemHtml(r.origem_roteamento)
@@ -345,6 +363,7 @@
       return '<tr>' + campos + UI.cel(seloClicavel(r), '❤️ Cód. 4 · Cód. 5') +
         '<td class="acoes">' + acoesInvestidor(r) + '</td></tr>';
     });
+    if (!int && ['todos', 'preenchendo'].includes(sel.v) && paginaAtual * 20 >= list.length) linhas.push(...inicio.linhas);
     const pag = list.length > 20
       ? '<div class="linha"><button class="btn contorno" data-act="inv-pagina" data-v="' + (paginaAtual - 1) + '"' +
         (paginaAtual <= 1 ? ' disabled' : '') + '>Anterior</button><span>Página ' + paginaAtual + ' de ' +
@@ -353,7 +372,7 @@
       : '';
     return shell([{ txt: 'Todos os investidores' }], '<div class="inv-cadastrados inv-grid">' + ADM.grade({
       titulo: 'Investidores de Leilão',
-      desc: 'Todos os investidores no mesmo grid, com o responsável e o andamento do atendimento. Filtre por grupo ou busque por nome, código, CPF ou cidade.',
+      desc: 'Todos os investidores no mesmo grid, com o responsável e o andamento do atendimento. Quem ainda está preenchendo aparece com as opções já escolhidas. Filtre por grupo ou busque por nome, código, CPF ou cidade.',
       busca: e.busca, buscaPh: 'Buscar por nome, código, CPF ou cidade',
       filtro: filtros('investidores'),
       abas: contadas,
@@ -433,6 +452,7 @@
       return r.cap ? bot(r, 'Não captado', 'nao-captar', '✕', ativo(r) && ['contato', 'visita'].includes(r.cap.status)) : '';
     };
     return ADM.ficha({
+      aceites: restrita ? null : { campos: D.aceites, d },
       nome: d.nome_completo,
       linha: r.id + (restrita ? '' : ' · ' + ADM.identificacaoFicha('cpf', d.cpf)) +
         ' · ' + resumoLista(D.regioesCompra(d)) + ' · responsável ' + resp.nome,

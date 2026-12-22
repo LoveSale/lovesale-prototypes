@@ -48,7 +48,7 @@ const BASICO = {
   aceite_whatsapp: true
 };
 const IMOVEL = {
-  tipo_imovel: 'Casa',
+  tipo_imovel: ['Casa'],
   finalidade: 'Morar',
   nao_pode_faltar: 'Quintal.',
   cidades_interesse: 'Santos',
@@ -96,7 +96,7 @@ test('campos dos 3 cadastros: básico unificado e, no job v11, imóvel desejado 
   assert.deepEqual([...D.ORIGENS], ['Instagram', 'Facebook', 'Google', 'Indicado pelo corretor', 'Outro']);
   assert.ok(!ids('basico').includes('cidade_mora'), 'saiu "cidade onde mora hoje"');
   const imovel = ids('imovel');
-  assert.equal(imovel.length, 22, '18 perguntas (valor de/até e "Já viu?" com observação) + horário e forma de atendimento');
+  assert.equal(imovel.length, 26, 'perguntas do job + observações de dormitórios e animais, "Não sei" da área e distância da praia');
   assert.deepEqual([...D.camposDe('imovel').find(f => f.id === 'tipo_imovel').opcoes].length, 9);
   const fin = ids('financeiro');
   assert.ok(!fin.some(id => /pessoas|compor/.test(id)), 'saiu "Quantas pessoas vão compor a renda?"');
@@ -109,7 +109,7 @@ test('campos dos 3 cadastros: básico unificado e, no job v11, imóvel desejado 
   assert.equal(D.camposDe('lembrar').find(f => f.id === 'lembrar_obs').linhas, 5);
   assert.equal(D.camposDe('resumo').find(f => f.id === 'resumo_texto').linhas, 10);
   // Respiro (Roberto, 20/12/2026): cada cadastro em partes, uma pergunta por linha; só pares que andam juntos dividem a linha.
-  const PARES = ['valor_de', 'valor_ate', 'ja_viu', 'ja_viu_obs', 'renda', 'renda_obs', 'veiculo_valor', 'veiculo_obs'];
+  const PARES = ['valor_de', 'valor_ate', 'ja_viu', 'ja_viu_obs', 'dormitorios_obs', 'area_minima', 'area_nao_sei', 'animais', 'animais_obs', 'praia_distancia', 'renda', 'renda_obs', 'veiculo_valor', 'veiculo_obs'];
   for (const c of D.CADASTROS.slice(1)) {
     assert.ok(c.secoes.length >= 3, c.slug + ' dividido em partes');
     assert.ok(c.secoes.every(sec => /^PARTE \d+ · /.test(sec.titulo) && !sec.fluxo), c.slug);
@@ -122,16 +122,18 @@ test('campos dos 3 cadastros: básico unificado e, no job v11, imóvel desejado 
 test('login rápido: o mesmo WhatsApp abre o mesmo cadastro e já cai no grid da ADM como "Só login"', t => {
   const { w, API, abrir } = comprador(t);
   assert.equal(API.acoes.loginRapido('(13) 9000').ok, false);
-  const a = API.acoes.loginRapido('13 90000-7001');
+  const a = API.acoes.loginRapido('13 90000-7001', { nome: 'Helena Prado' });
   assert.ok(a.ok && a.novo);
   assert.equal(a.r.whatsapp, '(13) 90000-7001');
-  const b = API.acoes.loginRapido('(13) 90000-7001');
+  const b = API.acoes.loginRapido('(13) 90000-7001', { nome: 'Helena Prado' });
   assert.equal(b.novo, false);
   assert.equal(b.r.id, a.r.id, 'nunca dois compradores com o mesmo WhatsApp');
   assert.equal(API.etapa(API.obter(a.r.id)), 'Só login');
   assert.ok(API.grade({ papel: 'adm' }).some(r => r.id === a.r.id), 'só com o login já vai para a ADM');
   // Pela tela: CONTINUAR do login abre o cadastro básico com o WhatsApp travado.
   abrir('');
+  w.document.querySelector('[data-f="login_nome"]').value = 'Helena Prado';
+  w.document.querySelector('[data-f="login_nome"]').dispatchEvent(new w.Event('input', { bubbles: true }));
   w.document.querySelector('[data-f="login_whatsapp"]').value = '(13) 90000-7002';
   w.document.querySelector('[data-f="login_whatsapp"]').dispatchEvent(new w.Event('input', { bubbles: true }));
   clicar(w, '[data-act="cmp-login"]');
@@ -161,7 +163,7 @@ test('CONVIDAR COMPRADOR: imagem 1080 × 1080 com quem convida; o convite do cor
   w.LS.render();
   assert.match(w.document.getElementById('app').textContent, new RegExp('Enviado por ' + c.nome));
   assert.doesNotMatch(w.document.getElementById('app').textContent, /Para a equipe/, 'sem os atalhos da equipe no login');
-  const ret = API.acoes.loginRapido('(13) 90000-7010', { por });
+  const ret = API.acoes.loginRapido('(13) 90000-7010', { por, nome: 'Helena Prado' });
   assert.equal(ret.r.corretor.id, c.id);
   assert.match(ret.r.hist.at(-1)[1], /convite enviado por/, 'grava dia, hora e quem indicou');
 });
@@ -207,7 +209,7 @@ test('cadastro básico igual ao do corretor: mesmos campos, ordem, tamanhos, ter
   assert.deepEqual(resumir(D.FORMULARIOS.basico.secoes), resumir(crt.secoes));
   assert.equal(D.FORMULARIOS.basico.titulo, crt.titulo);
   for (const m of ['corretores', 'compradores']) assert.match(ler('app/dashboard/' + m + '/index.html'), /<body [^>]*data-escala-cadastro/, m + ': mesma escala de fontes');
-  const { r } = API.acoes.loginRapido('(13) 90000-7022');
+  const { r } = API.acoes.loginRapido('(13) 90000-7022', { nome: 'Helena Prado' });
   const app = abrir('c/' + r.id + '/basico');
   assert.match(app.querySelector('.form-top').textContent, /1 · Cadastro básico Love SalePreencha seus dados/);
   assert.ok(app.querySelector('input[data-f="email"]'), 'e-mail digitável: aqui o login é o WhatsApp');
@@ -218,7 +220,7 @@ test('cadastro básico igual ao do corretor: mesmos campos, ordem, tamanhos, ter
 
 test('cadastro básico: termos e CPF obrigatórios, "Corretor que indicou" só na indicação e CPF sem repetir em outro comprador', t => {
   const { API } = comprador(t);
-  const { r } = API.acoes.loginRapido('(13) 90000-7020');
+  const { r } = API.acoes.loginRapido('(13) 90000-7020', { nome: 'Helena Prado' });
   let ret = API.acoes.salvar(r.id, 'basico', { ...BASICO, aceite_lgpd: false });
   assert.equal(ret.ok, false);
   assert.ok(ret.erros.aceite_lgpd);
@@ -226,7 +228,7 @@ test('cadastro básico: termos e CPF obrigatórios, "Corretor que indicou" só n
   ret = API.acoes.salvar(r.id, 'basico', { ...BASICO, origem: 'Indicado pelo corretor' });
   assert.ok(ret.erros.corretor_indicacao, 'corretor obrigatório na indicação');
   assert.ok(API.acoes.salvar(r.id, 'basico', { ...BASICO, cpf: '' }).erros.cpf, 'CPF obrigatório, como nos outros cadastros');
-  const outro = API.acoes.loginRapido('(13) 90000-7021').r;
+  const outro = API.acoes.loginRapido('(13) 90000-7021', { nome: 'Helena Prado' }).r;
   API.acoes.salvar(r.id, 'basico', { ...BASICO, cpf: '529.982.247-25' });
   ret = API.acoes.salvar(outro.id, 'basico', { ...BASICO, cpf: '529.982.247-25' });
   assert.match(ret.erros.cpf, /já está em outro cadastro/, 'avisa quando o CPF já existe');
@@ -241,7 +243,7 @@ test('cadastro básico: termos e CPF obrigatórios, "Corretor que indicou" só n
 
 test('fluxo completo: 1.1 → 1.4 → imóvel → 2.1 → perfil financeiro, com a etapa do grid em cada CONTINUAR', t => {
   const { w, API, abrir } = comprador(t);
-  const { r } = API.acoes.loginRapido('(13) 90000-7030');
+  const { r } = API.acoes.loginRapido('(13) 90000-7030', { nome: 'Helena Prado' });
   abrir('c/' + r.id + '/basico');
   // Preenche pela ferramenta do protótipo e continua.
   w.LS.app.preencher();
@@ -253,7 +255,7 @@ test('fluxo completo: 1.1 → 1.4 → imóvel → 2.1 → perfil financeiro, com
   assert.match(carta.textContent, /PREZADO COMPRADOR!/);
   assert.equal(carta.querySelectorAll('input[name="cmp-op"]').length, 2);
   assert.match(carta.querySelector('.lsm-carta-pe').textContent, /M – COMPRADORES/);
-  assert.match(carta.querySelector('.lsm-carta-pe').textContent, /P1\.1 · COD ____/);
+  assert.match(carta.querySelector('.lsm-carta-pe').textContent, /P1\.1 · CÓD \d{4}$/);
   assert.ok(app.querySelector('.mensagem-cadastro .lsm-carta'), 'mensagem padrão em tela cheia');
   carta.querySelector('input[value="completo"]').checked = true;
   clicar(w, '[data-act="cmp-p11"]');
@@ -291,7 +293,8 @@ test('fluxo completo: 1.1 → 1.4 → imóvel → 2.1 → perfil financeiro, com
   w.LS.render();
   app = w.document.getElementById('app');
   assert.equal(app.querySelectorAll('.rs-bloco').length, 4);
-  assert.ok(app.querySelector('.rs-enviar-topo') && app.querySelector('.rs-enviar'), 'ENVIAR em cima e embaixo');
+  assert.equal(app.querySelectorAll('.rs-enviar').length, 1, 'ENVIAR só no fim (22/12/2026)');
+  assert.match(app.querySelector('.rs-titulo').textContent, /Confira seus dados e envie seu cadastro abaixo/);
   // EDITAR abre a etapa e, ao salvar, volta ao resumo.
   clicar(w, '[data-act="rs-editar"][data-i="1"]');
   assert.match(w.location.hash, /\/imovel$/);
@@ -300,7 +303,12 @@ test('fluxo completo: 1.1 → 1.4 → imóvel → 2.1 → perfil financeiro, com
   assert.match(w.location.hash, /\/conferir$/);
   w.LS.render();
   assert.equal(API.concluido(API.obter(r.id)), false);
-  clicar(w, '.rs-enviar-topo');
+  clicar(w, '.rs-enviar');
+  assert.equal(API.concluido(API.obter(r.id)), false, 'sem a autorização SPC/Serasa não envia');
+  w.document.querySelector('[data-f="autoriza_consulta_spc"]').click();
+  clicar(w, '.rs-enviar');
+  assert.equal(API.obter(r.id).d.autoriza_consulta_spc, true);
+  assert.equal(API.obter(r.id).d.autoriza_oportunidades, false, 'oportunidades é opcional');
   assert.equal(API.concluido(API.obter(r.id)), true);
   assert.match(w.location.hash, /\/area$/);
   assert.equal(API.acoes.concluir(r.id).ok, false, 'não envia duas vezes');
@@ -308,7 +316,7 @@ test('fluxo completo: 1.1 → 1.4 → imóvel → 2.1 → perfil financeiro, com
 
 test('etapas: pular perfil financeiro e permuta leva ao resumo; etapa fechada não abre pelo endereço', t => {
   const { w, API, abrir } = comprador(t);
-  const { r } = API.acoes.loginRapido('(13) 90000-7031');
+  const { r } = API.acoes.loginRapido('(13) 90000-7031', { nome: 'Helena Prado' });
   const rota = () => w.location.hash.split('/').pop();
   assert.match(abrir('c/' + r.id + '/imovel').textContent, /1 · Cadastro básico/, 'imóvel só depois do básico');
   assert.equal(w.document.querySelectorAll('.passos-card .passo').length, 4);
@@ -339,13 +347,14 @@ test('etapas: pular perfil financeiro e permuta leva ao resumo; etapa fechada n�
   API.acoes.rascunho(r.id, 'basico', { nome_completo: '' });
   assert.match(API.acoes.concluir(r.id).erro, /Básico/);
   API.acoes.rascunho(r.id, 'basico', { nome_completo: BASICO.nome_completo });
-  assert.equal(API.acoes.concluir(r.id).ok, true);
+  assert.match(API.acoes.concluir(r.id).erro, /termos obrigatórios/);
+  assert.equal(API.acoes.concluir(r.id, { autoriza_consulta_spc: true }).ok, true);
   assert.equal(API.proximaTela(API.obter(r.id)), 'area');
 });
 
 test('análise de crédito na mensagem do perfil financeiro: avisa o corretor e segue para a permuta', t => {
   const { w, API, abrir } = comprador(t);
-  const { r } = API.acoes.loginRapido('(13) 90000-7032');
+  const { r } = API.acoes.loginRapido('(13) 90000-7032', { nome: 'Helena Prado' });
   API.acoes.salvar(r.id, 'basico', BASICO);
   API.acoes.escolherCaminho(r.id, 'completo');
   API.acoes.salvar(r.id, 'imovel', IMOVEL);
@@ -355,9 +364,9 @@ test('análise de crédito na mensagem do perfil financeiro: avisa o corretor e 
   assert.ok(API.movimentos(API.obter(r.id)).some(m => m.tipo === 'simulacao'));
 });
 
-test('resumo do pedido (1.2 → 1.3): para no resumo e cria o botão "Resumo do pedido" para o corretor', t => {
+test('resumo do pedido (1.2 → 1.3): cria o botão "Resumo do pedido" para o corretor', t => {
   const { w, API, abrir } = comprador(t);
-  const { r } = API.acoes.loginRapido('(13) 90000-7040');
+  const { r } = API.acoes.loginRapido('(13) 90000-7040', { nome: 'Helena Prado' });
   API.acoes.salvar(r.id, 'basico', BASICO);
   abrir('c/' + r.id + '/pedido');
   w.document.querySelector('input[value="resumo"]').checked = true;
@@ -376,6 +385,14 @@ test('resumo do pedido (1.2 → 1.3): para no resumo e cria o botão "Resumo do 
   assert.equal(c.caminho, 'resumo');
   assert.equal(API.cidade(c), 'Santos');
   assert.deepEqual([...API.movimentos(c).map(m => m.tipo)], ['resumo']);
+  // O resumo não termina o cadastro: o OK segue para a etapa 2, e a área de trabalho também continua de lá.
+  clicar(w, '[data-act="cmp-p13"]');
+  assert.match(w.location.hash, /\/detalhar$/);
+  assert.equal(API.concluido(c), false);
+  assert.ok(API.liberada(c, 'imovel'));
+  w.LS.render();
+  clicar(w, '[data-act="cmp-p14"]');
+  assert.match(w.location.hash, /\/imovel$/);
   // Tela 1.5 (precisa vender) cria o botão "Precisa vender imóvel" uma vez só.
   API.acoes.precisaVender(r.id);
   API.acoes.precisaVender(r.id);
@@ -384,7 +401,7 @@ test('resumo do pedido (1.2 → 1.3): para no resumo e cria o botão "Resumo do 
 
 test('validações: data do QUERO LEMBRAR, até 3 cidades, faixa de valor e campos de Veículo / Imóvel no financeiro', t => {
   const { API, D, w } = comprador(t);
-  const { r } = API.acoes.loginRapido('(13) 90000-7050');
+  const { r } = API.acoes.loginRapido('(13) 90000-7050', { nome: 'Helena Prado' });
   // QUERO LEMBRAR é das roles (lembretes de quem convida), não do cadastro do comprador.
   assert.equal(API.acoes.lembrar('', { lembrar_nome: 'Teste', lembrar_data: '01/01/2030' }).ok, false, 'sem conta não salva');
   let ret = API.acoes.lembrar('corretores:CRT-0001', { lembrar_nome: 'Teste', lembrar_data: '01/01/2020' });
@@ -430,7 +447,7 @@ test('permuta e favoritos: imóveis recebidos no zap com abrir · favoritar · q
 
 test('distribuição ADM → líder da cidade → liderado, com isolamento LGPD nos grids', t => {
   const { API } = comprador(t);
-  const { r } = API.acoes.loginRapido('(13) 90000-7060');
+  const { r } = API.acoes.loginRapido('(13) 90000-7060', { nome: 'Helena Prado' });
   API.acoes.salvar(r.id, 'basico', BASICO);
   const { lista, daCidade } = API.lideresDaCidade('Santos');
   assert.ok(lista.length);
@@ -465,7 +482,8 @@ test('grid (Tela 4): 7 ações na ordem do job, bloqueio explicado, movimentos c
   const acts = [...linha.querySelectorAll('.g-acoes .gb')].map(b => b.dataset.act === 'g-bloq' ? b.dataset.acao : b.dataset.act);
   assert.deepEqual(acts, ['cmp-abrir', 'cmp-zap', 'cmp-analise', 'cmp-spc', 'cmp-contato', 'cmp-resumo-contato', 'cmp-imoveis']);
   const spc = linha.querySelector('[data-acao="cmp-spc"]');
-  assert.match(spc.dataset.motivo, /CPF/, 'SPC sem CPF explica o motivo');
+  assert.match(spc.dataset.motivo, /feita pela ADM/, 'SPC é só da ADM');
+  assert.match(API.bloqueio(API.obter('CMP-0001'), 'cmp-spc'), /CPF/, 'SPC sem CPF explica o motivo');
   const movs = [...linha.querySelectorAll('.cmp-movs .gb.proxima')].map(b => b.textContent);
   assert.deepEqual(movs, ['⭐Favoritou · 2', '📅Quer visita'], 'um botão por movimento, com contorno amarelo');
   assert.ok(!app.querySelector('.gb.pulsa, [class*="pulso"]'), 'sem pulso');
@@ -540,8 +558,8 @@ test('ADM: Compradores é o primeiro quadro de Pessoas & contratação › Cadas
 test('termos LGPD e Declaração catalogados no Controle de Termos, com VER TERMO no cadastro', t => {
   const { w, API, abrir } = comprador(t);
   const base = w.TERMOS_CADASTROS.filter(x => x.origem.startsWith('cadastro:compradores:'));
-  assert.deepEqual([...base.map(x => x.origem)].sort(), ['cadastro:compradores:declaracao', 'cadastro:compradores:lgpd']);
-  const { r } = API.acoes.loginRapido('(13) 90000-7070');
+  assert.deepEqual([...base.map(x => x.origem)].sort(), ['cadastro:compradores:declaracao', 'cadastro:compradores:lgpd', 'cadastro:compradores:oportunidades', 'cadastro:compradores:spc']);
+  const { r } = API.acoes.loginRapido('(13) 90000-7070', { nome: 'Helena Prado' });
   const app = abrir('c/' + r.id + '/basico');
   assert.ok(app.querySelector('[data-termo="compradores:lgpd"]'), 'VER TERMO da LGPD');
 });
@@ -632,4 +650,87 @@ test('login rápido: cenários com todas as etapas, movimentos e ações para o 
   assert.match(html, /prototipo\/contas-demo\.js/);
   assert.match(js, /LS\.contasDemo\.PAPEIS\.map/, 'todas as roles');
   assert.match(js, /contasDemo\.pagina/, 'mesma página do Quem sou eu');
+});
+
+test('correções do Roberto (22/12): nome no login, sem "Continuar como", imóvel desejado com as novas opções', t => {
+  const { w, API, D, abrir } = comprador(t);
+  assert.ok(API.acoes.loginRapido('(13) 90000-7080').erros.login_nome, 'nome obrigatório no pré-cadastro');
+  const { r } = API.acoes.loginRapido('(13) 90000-7080', { nome: 'Olívia  Reis Prado' });
+  assert.doesNotMatch(abrir('').textContent, /Continuar como/);
+  assert.equal(API.nome(API.obter(r.id)), 'Olívia Reis Prado');
+  const caixa = w.document.createElement('div');
+  caixa.innerHTML = w.CompradoresGrade.tela({ perfil: { papel: 'adm' }, voltar: { href: '#', sub: '' } });
+  assert.match(caixa.querySelector('[data-cmp="' + r.id + '"]').textContent, /Olívia Reis Prado.*\(13\) 90000-7080/, 'nome e WhatsApp no grid');
+  API.acoes.salvar(r.id, 'basico', { ...BASICO, email: 'olivia.reis@example.invalid' });
+  API.acoes.escolherCaminho(r.id, 'completo');
+  const app = abrir('c/' + r.id + '/imovel');
+  const chip = (f, v) => clicar(w, '[data-act="chip"][data-f="' + f + '"][data-v="' + v + '"]');
+  const campo = f => w.document.querySelector('[data-f="' + f + '"]');
+  chip('tipo_imovel', 'Casa');
+  assert.ok(!campo('andar'), 'andar só com apartamento');
+  chip('tipo_imovel', 'Kitnet / Studio / Living');
+  assert.ok(!campo('andar'));
+  chip('tipo_imovel', 'Apartamento');
+  assert.ok(campo('andar'));
+  assert.deepEqual([...API.obter(r.id).d.tipo_imovel], ['Casa', 'Kitnet / Studio / Living', 'Apartamento']);
+  assert.deepEqual([...app.querySelectorAll('.cmp-faixa th')].map(x => x.textContent), ['Valor mínimo', 'Valor máximo']);
+  assert.ok(!campo('dormitorios_obs'));
+  chip('dormitorios', '4 ou mais');
+  assert.ok(campo('dormitorios_obs'));
+  chip('area_nao_sei', 'Não sei');
+  assert.equal(API.obter(r.id).d.area_minima, 'Não sei');
+  chip('area_nao_sei', 'Não sei');
+  assert.equal(API.obter(r.id).d.area_minima, '');
+  assert.equal(w.document.querySelector('[data-act="chip"][data-f="estado"]').dataset.v, 'Usado');
+  chip('animais', 'Sim');
+  assert.match(campo('animais_obs').placeholder, /pet e o tamanho aproximado/);
+  chip('perto_de', 'Praia');
+  const definicao = id => D.camposDe('imovel').find(f => f.id === id);
+  assert.deepEqual([...definicao('praia_distancia').opcoes], ['Vista mar', 'Vista lateral mar', '1 quadra mar', '2 quadras mar', '3 quadras mar', '4 quadras mar']);
+  assert.ok(campo('praia_distancia'));
+  assert.ok(definicao('prazo').opcoes.includes('1 mês'));
+  assert.equal(definicao('ja_viu_obs').l, 'Descreva um pouco esse imóvel');
+});
+
+test('SPC do comprador: a ADM consulta e registra, com CPF e autorização; líder e corretor não veem', t => {
+  const { w, API, abrir, erros } = pagina(t, 'dashboard-adm/index.html', { adm: true });
+  assert.match(API.bloqueio(API.obter('CMP-0002'), 'cmp-spc'), /não autorizou/);
+  assert.equal(API.acoes.registrarSpc('CMP-0002', 'SEM_RESTRICOES').ok, false, 'sem autorização não consulta');
+  assert.equal(API.acoes.encaminharSpc('CMP-0002', 'SUPERADMIN').ok, false, 'sem autorização não encaminha');
+  assert.equal(API.acoes.registrarSpc('CMP-0001', 'COM_RESTRICOES', ' ').ok, false, 'restrição pede o texto');
+  abrir('compradores');
+  clicar(w, 'tr[data-cmp="CMP-0001"] [data-act="cmp-spc"]');
+  const botoes = [...w.document.querySelectorAll('#modal .mpe button')].map(b => b.textContent.trim());
+  assert.deepEqual(botoes, ['Consultar (ADM)', 'Encaminhar ao correspondente', 'Fechar']);
+  assert.equal(API.acoes.registrarSpc('CMP-0001', 'COM_RESTRICOES', 'Pendência fictícia').ok, true);
+  const r = API.obter('CMP-0001');
+  assert.equal(r.spc.resultado, 'COM_RESTRICOES');
+  assert.equal(API.feito(r, 'cmp-spc'), true);
+  assert.equal(API.feito(r, 'cmp-spc', 'lider'), false);
+  assert.doesNotMatch(JSON.stringify(r.hist), /restrições|Pendência fictícia/i, 'o histórico, visto pelo líder, não mostra o resultado');
+  assert.match(abrir('compradores').querySelector('tr[data-cmp="CMP-0001"]').textContent, /SPC: Possui restrições/);
+  assert.deepEqual(erros, []);
+});
+
+test('SPC do comprador: encaminhar avisa o correspondente escolhido e a resposta volta para o cadastro', t => {
+  const { w, API } = pagina(t, 'dashboard-adm/index.html', { adm: true });
+  const Q = w.ApiCorrespondentes.consultas;
+  const [cor] = w.ApiCorrespondentes.vitrine();
+  assert.equal(API.acoes.encaminharSpc('CMP-0001', '').ok, false, 'a ADM precisa escolher');
+  const ret = API.acoes.encaminharSpc('CMP-0001', cor.id);
+  assert.equal(ret.ok, true, ret.erro);
+  const { pedido } = API.obter('CMP-0001').spc;
+  assert.equal(Q.obter(pedido).correspondente_id, cor.id);
+  const recebidas = w.ApiTodasMensagens.listar('correspondentes', cor.id).todas.filter(m => m.titulo === 'Nova consulta de SPC para você');
+  assert.equal(recebidas.length, 1, 'o correspondente recebe a mensagem');
+  assert.ok(recebidas[0].texto.includes(pedido));
+  assert.equal(API.acoes.encaminharSpc('CMP-0001', cor.id).ok, false, 'não abre dois pedidos');
+  assert.equal(Q.responderSPC(pedido, { resultado: 'SEM_RESTRICOES', correspondente_id: cor.id }).ok, true);
+  const { spc } = API.obter('CMP-0001');
+  assert.deepEqual([spc.status, spc.resultado, spc.por], ['respondida', 'SEM_RESTRICOES', cor.nome]);
+  // Novo pedido e, antes da resposta, a ADM consulta por conta própria: o pedido fecha na fila.
+  assert.equal(API.acoes.encaminharSpc('CMP-0001', 'SUPERADMIN').ok, true);
+  const segundo = API.obter('CMP-0001').spc.pedido;
+  assert.equal(API.acoes.registrarSpc('CMP-0001', 'SEM_RESTRICOES').ok, true);
+  assert.equal(Q.obter(segundo).status, 'respondida');
 });

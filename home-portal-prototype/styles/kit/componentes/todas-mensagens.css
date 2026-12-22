@@ -135,6 +135,7 @@
 }
 .tm-faixa {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -169,7 +170,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-  flex-shrink: 0;
 }
 .tm-pills .pill {
   background: var(--ls-amarelo);
@@ -512,6 +512,16 @@
 }
 .tm-hub .tm-layout.tm-adm {
   grid-template-columns: 192px minmax(0, 1fr);
+}
+/* Celular: os botões da esquerda ficam em cima e o grid usa a largura toda. */
+@media (max-width: 760px) {
+  .tm-hub .tm-layout,
+  .tm-hub .tm-layout.tm-adm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tm-hub .tm-layout > .tm-lado {
+    position: static;
+  }
 }
 .tm-adm .tm-c-acesso {
   white-space: nowrap;

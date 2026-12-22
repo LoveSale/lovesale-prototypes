@@ -112,7 +112,10 @@ window.ApiAdvogados = (() => {
         motivo: 'O parceiro informou que deixou de atender casos imobiliários.' })
     ];
   };
-  const B = LS.criarApi({ ns: 'ls-advogados-v2', prefixo: LS.modulos.obter('advogados').sigla, semente: SEMENTE });
+  const B = LS.criarApi({ ns: 'ls-advogados-v2', prefixo: LS.modulos.obter('advogados').sigla, semente: SEMENTE ,
+    inicio: { dono: 'advogado', etapas: () => D().etapas,
+      // O registro nasce no envio do básico, mas o cadastro só termina com o perfil: até lá, continua em preenchimento.
+      emAberto: r => r.status === ST().APROV && !r.falta } });
   // CPF ou OAB de r repetido em outro cadastro da lista, exceto recusados.
   const repetido = (registros, r, tipo) => {
     const valor = LS.dig(tipo === 'cpf' ? r.d.cpf : r.d.oab_numero);
@@ -332,7 +335,9 @@ window.ApiAdvogados = (() => {
       if (contato) return erro(contato);
       if (!etapaOk(0, d)) return erro('Revise os campos do cadastro básico.');
       const l = lista();
-      const id = B.proximoCodigo();
+      // O mesmo código que a conta recebeu ao ser criada.
+      const id = B.abrirCadastro(d.email) || B.proximoCodigo();
+      LS.marcarNovo('ls-advogados-v2', 'cadastros', id);
       l.unshift({ id, d, status: ST().APROV, aprovado: true, criado: LS.hoje(), pct: progresso(d), novo: true,
         hist: [[LS.agora(), 'Cadastro básico recebido · ' + ST().APROV]] });
       B.gravarLista(l);
@@ -374,7 +379,9 @@ window.ApiAdvogados = (() => {
         d = corrigido;
       }
       // Os aceites do cadastro básico ficam como foram enviados.
-      d = { ...d, aceite_lgpd: r.d.aceite_lgpd, aceite_whatsapp: r.d.aceite_whatsapp };
+      d = { ...d, aceite_lgpd: r.d.aceite_lgpd || d.aceite_lgpd, aceite_whatsapp: r.d.aceite_whatsapp };
+      if (!reenvio && Object.keys(V().aceites(d)).length) return erro('Marque os termos obrigatórios do resumo.');
+      if (!reenvio) d = LS.aceitesResumo.gravar(D().aceites, d);
       if (!perfilCompleto({ id, d })) return erro('Conclua as nove etapas do perfil antes de enviar.');
       mudar(id, ST().COMPLETO, reenvio ? 'documentos corrigidos e reenviados' : 'perfil completo enviado (8 etapas)', x => {
         x.d = d;
@@ -520,7 +527,8 @@ window.ApiAdvogados = (() => {
   return Object.freeze({
     ...B, lista, obter,
     aguardaAdm: r => !!proximaAcaoAdm(r),
-    grupoCadastro: r => LS.grupoCadastro(r.status, [ST().ATIVO], [ST().NAOREN]),
+    // Básico enviado e perfil por concluir: Preenchendo, fora da fila de análise (Roberto, 22/12/2026).
+    grupoCadastro: r => (r.status === ST().APROV && !r.falta) ? 'preenchendo' : LS.grupoCadastro(r.status, [ST().ATIVO], [ST().NAOREN]),
     linhasContrato: LINHAS_CONTRATO,
     limiteContrato: LIMITE_CONTRATO,
     usado, vars, enviar, acoes, progresso, perfilCompleto, proximaAcaoAdm,

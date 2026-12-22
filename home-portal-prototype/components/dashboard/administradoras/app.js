@@ -41,7 +41,7 @@
     const s = sessao();
     return s.reg ? API.obter(s.reg) : null;
   };
-  const mem = { erroConta: {}, erroLogin: '', msgCat: 'TODAS', ind: {}, errosInd: {}, filtros: {}, perfil: null, errosPerfil: {}, blocoPerfil: 0 };
+  const mem = { erroConta: {}, erroLogin: '', ind: {}, errosInd: {}, filtros: {}, perfil: null, errosPerfil: {}, blocoPerfil: 0 };
   const cnpjUsado = (campo, valor) => (campo.id === 'cnpj' ? API.cnpjUsado(valor, sessao().convite || meu()?.id || '') : '');
 
   // Código de convite do link (?convite=ADMI-0000): vale só se a ADM enviou o convite (CONVIDADA).
@@ -160,9 +160,11 @@
 
   // ---------- cabeçalho e moldura ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'usuario' && r && m.reg === r.id);
+  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  const TM = UI.mensagensDaRole({ papel: 'administradoras', nome: r => r.d.nome_completo || API.nome(r), mensagens: msgsUsuario });
   const topo = (titulo, trilha, rotaAtiva = '') => {
     const r = meu();
-    const nl = r ? msgsUsuario(r).filter(m => !m.lida).length : 0;
+    const nl = TM.naoLidas(r);
     // Aprovada (ATIVA): menu da conta completo, com Meus dados, igual a Advogados (17/12/2026).
     const liberada = r?.status === ST.ATIVA;
     const conta = liberada
@@ -172,7 +174,7 @@
           avisos: nl,
           itens: [
             { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meus dados', on: rotaAtiva === 'meus-dados' },
-            UI.itemNotificacoes(nl, rotaAtiva)
+            UI.itemNotificacoes(nl, rotaAtiva, 'todas-mensagens')
           ]
         })
       : r ? UI.menuAcompanhamento({
@@ -181,8 +183,9 @@
         naoLidas: nl,
         rota: rotaAtiva,
         acompanhamento: 'acompanhamento',
+        mensagens: 'todas-mensagens',
         area: !API.encerrada(r)
-      }) : '';
+      }) : TM.contaPreenchendo(rotaAtiva);
     const nav = liberada ? UI.navUsuario([{ act: 'ir', extra: ' data-v="area"', txt: 'Área de trabalho', on: rotaAtiva === 'area' }]) : '';
     return UI.topo({ titulo, trilha, conta, nav });
   };
@@ -203,6 +206,8 @@
     const s = sessao();
     const r = meu();
     if (!s.email) return telaEntrada(rota);
+    const tm = TM.tela(rota, r);
+    if (tm) return [tm.id, tm.titulo, pagina(topo(tm.titulo, tm.trilha, tm.id), tm.html)];
     if (!r) {
       if (rota === 'resumo') return ['resumo', 'Resumo do cadastro', telaResumo()];
       const blocoNovo = /^perfil\/(.+)$/.exec(rota);
@@ -211,7 +216,6 @@
       abrirEtapaDaRota(rota);
       return ['cadastro-' + D.etapas[R.etapa].slug, 'Cadastro · ' + D.etapas[R.etapa].nome, telaEtapa()];
     }
-    if (rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens()];
     if (rota === 'acompanhamento') return ['acompanhamento', 'Acompanhamento do cadastro', telaAcompanhamento()];
     if (rota === 'ver-cadastro') return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];
     if (rota === 'meus-dados' && r.status === ST.ATIVA) return ['meus-dados', 'Meus dados', telaVerCadastro(r, true)];
@@ -573,27 +577,16 @@
     campos: p.secoes.flatMap(sec => sec.campos).filter(campo => C.visivel(campo, R.d))
   })).join('');
   const perfilPronto = d => D.perfil.every((_, i) => V.blocoCompleto(i, d));
-  const aceitesHTML = () => C.secao({
-    titulo: 'TERMO DE AUTORIZAÇÃO',
-    sub: 'Leia e marque a autorização. Ela fica gravada com data, hora e versão.',
-    campos: D.aceitesEnvio
-  }, R.d, R.errosAceite || {});
-
   function telaResumo() {
     sincronizar(R.d);
-    const pronto = D.etapas.every((_, i) => V.completa(i, R.d, cnpjUsado)) && perfilPronto(R.d) && !Object.keys(V.aceites(R.d)).length;
-    const bloqueio = pronto ? '' : ' disabled title="Complete as etapas, o perfil e marque a autorização"';
+    const pronto = D.etapas.every((_, i) => V.completa(i, R.d, cnpjUsado)) && perfilPronto(R.d);
+    const bloqueio = pronto ? '' : ' disabled title="Complete todas as etapas para enviar"';
     return pagina(topo('Cadastro · ' + MOD.nome, 'Início · Cadastro · Resumo'),
       colMain(UI.progresso({ etapas: estadosFluxo(R.d, -1), atual: TOTAL - 1, pct: pct(R.d) }) +
-        '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
-        '<p>Confira tudo. Se precisar, clique em EDITAR no bloco que quer mudar.</p></div><span class="pill">Resumo</span></div>' +
-        // Balão padrão com o coração 3D: leva até o botão de envio (pedido do Roberto, 18/12/2026).
-        UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
-        UI.concluirTopo({ act: 'enviar-cadastro', bloqueio, termos: aceitesHTML() }) +
-        blocosResumo(true) + blocosPerfilResumo(true) +
+        '<div class="card form">' + UI.resumoTitulo() + blocosResumo(true) + blocosPerfilResumo(true) +
+        UI.resumoEnvio({ aceites: D.aceitesEnvio, d: R.d, erros: R.errosAceite, act: 'enviar-cadastro', bloqueio }) +
         '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
-        '<button class="btn contorno" data-act="rs-editar" data-i="' + (N + NP - 1) + '">← Voltar</button>' +
-        '<button class="btn verm grande rs-enviar" data-act="enviar-cadastro"' + bloqueio + '>ENVIAR CADASTRO</button></div></div></div>'));
+        '<button class="btn contorno" data-act="rs-editar" data-i="' + (N + NP - 1) + '">← Voltar</button></div></div></div>'));
   }
   LS.acao('rs-editar', el => {
     const i = +el.dataset.i;
@@ -622,6 +615,7 @@
     if (Object.keys(R.errosAceite).length) {
       salvarR();
       LS.render();
+      document.querySelector('.tem-erro')?.scrollIntoView({ block: 'center' });
       return;
     }
     const res = API.acoes.enviarCadastro(R.d, sessao().convite || '');
@@ -902,27 +896,13 @@
       aviso,
       conteudo,
       cadastro: r.status === ST.ATIVA ? 'meus-dados' : 'acompanhamento',
-      rotulo: r.status === ST.ATIVA ? 'Meus dados' : 'Acompanhar cadastro'
+      rotulo: r.status === ST.ATIVA ? 'Meus dados' : 'Acompanhar cadastro',
+      antes: TM.cartoes(r),
+      mensagens: false
     }));
   }
 
-  function telaMensagens() {
-    const r = meu();
-    const itens = msgsUsuario(r);
-    if (itens.some(m => !m.lida)) API.marcarLidas(m => m.para === 'usuario' && m.reg === r.id);
-    return pagina(topo('Minhas mensagens', 'Início · Mensagens', 'mensagens'), '<main class="conteudo">' + UI.mensagens({
-      categorias: ['CADASTRO', 'AVISOS'],
-      ativa: mem.msgCat,
-      itens,
-      formatar: true,
-      vazioTexto: 'As mensagens da equipe Love Sale aparecem aqui.'
-    }) + '</main>');
-  }
   LS.acao('voltar', () => LS.ir('area'));
-  LS.acao('msg-cat', el => {
-    mem.msgCat = el.dataset.v;
-    LS.render();
-  });
 
   // ---------- conta do responsável (só hash da senha, via LS.criarApi) ----------
   LS.acao('bv-criar', () => LS.ir('criar-conta'));
@@ -942,8 +922,9 @@
       document.getElementById('c_email').value = email;
       return;
     }
-    await API.criarConta(email, senha);
     const convite = conviteDaUrl();
+    // Convidada: continua com o código do convite.
+    await API.criarConta(email, senha, { reg: convite?.id });
     if (convite) API.acoes.aceitarConvite(convite.id, email);
     gravarSessao({ email, convite: convite ? convite.id : '' });
     const inicio = { email };
@@ -967,6 +948,14 @@
     }
     mem.erroLogin = '';
     const reg = API.lista().find(x => String(x.d.email || '').toLowerCase() === email.toLowerCase());
+    const andamento = LS.preenchimento.obter('administradoras', email);
+    if (andamento) {
+      // Quem ainda não enviou volta para o rascunho guardado, na etapa em que parou.
+      gravarSessao({ email, convite: reg?.id || '' });
+      R = LS.preenchimento.rascunho('administradoras', email) || { ...vazio(), d: { email } };
+      salvarR();
+      return LS.ir('cadastro/' + D.etapas[R.etapa].slug);
+    }
     gravarSessao({ email, reg: reg?.id });
     LS.ir('');
   });
@@ -1092,7 +1081,7 @@
       return;
     }
     if (rota === 'resumo') {
-      D.aceitesEnvio.forEach(campo => {
+      D.aceitesEnvio.filter(campo => campo.req !== false).forEach(campo => {
         R.d[campo.id] = true;
       });
       R.errosAceite = {};

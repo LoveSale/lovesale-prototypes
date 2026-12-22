@@ -120,15 +120,6 @@ button {
     box-shadow: 0 0 0 10px color-mix(in srgb, var(--ls-amarelo) 35%, transparent);
   }
 }
-@keyframes rs-guia-pulso {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(3px);
-  }
-}
 @keyframes um-balanca {
   0%,
   70%,

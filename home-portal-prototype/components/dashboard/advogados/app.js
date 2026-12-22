@@ -78,7 +78,7 @@
     // Rascunho antigo com "Todas..." e outras marcadas: fica só a exclusiva (as demais voltam desmarcadas).
     if (Array.isArray(d.especialidades) && d.especialidades.includes(D.ESPECIALIDADES[0])) d.especialidades = [D.ESPECIALIDADES[0]];
   };
-  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)));
+  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceites));
   C.ligar(
     () => R.d,
     (id, redesenhar) => {
@@ -115,11 +115,13 @@
 
   // ---------- cabeçalho do usuário ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'advogado' && r && m.reg === r.id);
+  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  const TM = UI.mensagensDaRole({ papel: 'advogados', nome: r => r.d.nome || r.d.email, mensagens: msgsUsuario });
   const topoUsuario = (titulo, trilha, ativo = '') => {
     const r = meu(),
       lib = aprovado(r) && r.status !== ST.NAOREN;
     // Não lidas de Todas as Mensagens (inclui as do cadastro) + respostas novas do Suporte: sino do menu e do item Mensagens.
-    const nl = r ? naoLidasTodas(r) : 0;
+    const nl = TM.naoLidas(r);
     const completo = r && [ST.COMPLETO, ST.CONTRATO, ST.ATIVO, ST.RENOV].includes(r.status) && !corrigirDocs(r);
     const conta = lib
       ? UI.menuConta({
@@ -148,9 +150,10 @@
             papel: 'Advogado parceiro · ' + r.id,
             naoLidas: nl,
             rota: ativo,
+            mensagens: 'todas-mensagens',
             area: !r.aprovado && !r.falta && r.status !== ST.REC
           })
-        : '';
+        : TM.contaPreenchendo(ativo);
     return UI.topo({
       titulo,
       trilha,
@@ -210,8 +213,8 @@
       ];
     }
     // O antigo "Minhas mensagens" foi apagado: links antigos para #/mensagens abrem Todas as Mensagens.
-    if (r && ['mensagens', 'todas-mensagens'].includes(rota)) return ['todas-mensagens', 'Todas as mensagens', telaTodasMensagens(r)];
-    if (r && rota === 'suporte') return ['suporte', 'Suporte', telaSuporte(r)];
+    const tm = TM.tela(rota, r);
+    if (tm) return [tm.id, tm.titulo, pagina(topoUsuario(tm.titulo, tm.trilha, 'area'), tm.html)];
     if (r && rota === 'ver-cadastro') return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];
     if (r && r.status === ST.REC) return ['recusado', 'Cadastro recusado', telaRecusado(r)];
     if (r && !r.aprovado && !r.falta) {
@@ -464,16 +467,11 @@
     });
     const bloqueio = completos ? '' : ' disabled title="Complete todas as etapas para enviar"';
     const corpo =
-      '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2>' +
-      '<p>Confira tudo. Se precisar, clique em EDITAR no bloco que quer mudar.</p></div><span class="pill">Resumo</span></div>' +
-      UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
-      UI.concluirTopo({ act: 'enviar-resumo', bloqueio }) +
+      '<div class="card form">' + UI.resumoTitulo() +
       blocos +
+      UI.resumoEnvio({ aceites: D.aceites, d: R.d, erros: R.erros, act: 'enviar-resumo', bloqueio }) +
       '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha">' +
-      '<button type="button" class="btn contorno" data-act="rs-editar" data-i="' + DOCS_I + '">← Voltar</button>' +
-      '<button type="button" class="btn verm grande rs-enviar" data-act="enviar-resumo"' +
-      bloqueio +
-      '>ENVIAR CADASTRO</button></div></div></div>';
+      '<button type="button" class="btn contorno" data-act="rs-editar" data-i="' + DOCS_I + '">← Voltar</button></div></div></div>';
     return pagina(topoUsuario('Cadastro de Advogado Parceiro', 'Início · Cadastro · Resumo', 'cad'), colMain(progresso + corpo));
   }
   LS.acao('rs-editar', el => {
@@ -496,6 +494,12 @@
       salvarR();
       LS.ir('cadastro/' + D.etapas[falta].slug);
       LS.toast('Falta completar a etapa ' + (falta + 1) + ' · ' + D.etapas[falta].nome + '.');
+      return;
+    }
+    R.erros = V.aceites(R.d);
+    if (Object.keys(R.erros).length) {
+      LS.render();
+      document.querySelector('.tem-erro')?.scrollIntoView({ block: 'center' });
       return;
     }
     concluirPerfil(r, 'Concluir perfil');
@@ -648,7 +652,7 @@
         aviso,
         cadastro: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'acompanhar' : 'meus-dados',
         rotulo: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'Acompanhar cadastro' : 'Meus dados',
-        antes: TM.oculto ? [] : [cardTodas(r)],
+        antes: TM.cartoes(r),
         mensagens: false,
         conteudo: UI.statusbox(r.status, D.COR[r.status])
       })
@@ -684,33 +688,6 @@
           '</div>' +
           UI.voltarArea()
       )
-    );
-  }
-  // ---------- TODAS AS MENSAGENS (job v3, fase 1: só Advogados) ----------
-  // Mensagens, termos e contratos do advogado num grid só (kit: UI.todasMensagens; regras: lib/api/todas-mensagens.js).
-  // As mensagens do cadastro (LS-01xx) também entram, sem duplicar. Cada advogado só vê as próprias (LGPD).
-  const TM = window.ApiTodasMensagens;
-  const cardTodas = r => {
-    TM.importar('advogados', r.id, msgsUsuario(r));
-    return ['todas-mensagens', 'TODAS AS MENSAGENS', '📨', TM.naoLidas('advogados', r.id)];
-  };
-  const naoLidasTodas = r => {
-    TM.importar('advogados', r.id, msgsUsuario(r));
-    return TM.naoLidas('advogados', r.id) + (window.ApiSuporteArea?.naoLidas('advogados', r.id) || 0);
-  };
-  function telaTodasMensagens(r) {
-    TM.importar('advogados', r.id, msgsUsuario(r));
-    TM.registrarAcessoUsuario('advogados', r.id);
-    return pagina(
-      topoUsuario('Todas as mensagens', 'Início · Área de trabalho · Todas as mensagens', 'area'),
-      UI.todasMensagens({ papel: 'advogados', reg: r.id, usuario: r.d.nome || r.d.email, voltar: { act: 'ir', v: 'area' } })
-    );
-  }
-  // Suporte dentro da área de trabalho (botão SUPORTE de Todas as mensagens): fluxo em passos na tela, sem pop-up de opções.
-  function telaSuporte(r) {
-    return pagina(
-      topoUsuario('Suporte', 'Início · Área de trabalho · Suporte', 'area'),
-      UI.suporteArea({ papel: 'advogados', reg: r.id, usuario: r.d.nome || r.d.email, voltar: { act: 'ir', v: 'todas-mensagens' } })
     );
   }
   LS.acao('voltar', () => LS.ir(''));
@@ -764,7 +741,7 @@
       tag: 'AVISOS',
       ...(({ titulo, texto, destaque }) => ({ titulo, texto, destaque }))(D.MENSAGENS[0]),
       para: 'advogado',
-      reg: ''
+      reg: LS.preenchimento.obter('advogados', email)?.id || ''
     });
     LS.ir('cadastro/basico', () => mostrarMsg(m));
   });
@@ -781,8 +758,11 @@
     mem.erroLogin = '';
     const reg = API.lista().find(x => (x.d.email || '').toLowerCase() === email.toLowerCase());
     gravarSessao({ email, reg: reg?.id });
-    R = novoR();
+    // Quem ainda não enviou volta para o rascunho guardado, na etapa em que parou.
+    R = (!reg && LS.preenchimento.rascunho('advogados', email)) || novoR();
+    if (!reg) R.d.email = email;
     salvarR();
+    if (!reg) return LS.ir('cadastro/' + D.etapas[R.etapa].slug);
     const emAnalise = reg && !reg.falta && reg.status !== ST.REC && (!reg.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(reg.status));
     LS.ir(emAnalise ? 'area' : '', boasVindas);
   });

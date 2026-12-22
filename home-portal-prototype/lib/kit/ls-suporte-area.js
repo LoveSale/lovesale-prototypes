@@ -223,13 +223,9 @@
       return;
     }
     const a = API().atendimento(r.pedido.tipo);
-    const texto = a.sigilo
-      ? 'Denúncia registrada. Só o principal gestor vê a sua identidade. A resposta aparece em Meus pedidos.'
-      : a === API().atendimento('lider')
-        ? 'Pedido registrado. Você não tem líder vinculado, então ele foi para a ADM. A resposta aparece em Meus pedidos.'
-        : 'Pedido registrado. Quando a ADM responder, a resposta aparece em Meus pedidos.';
+    const padrao = a.sigilo ? 'ouvidoria-enviada' : a === API().atendimento('lider') ? 'suporte-sem-lider' : 'suporte-enviado';
     estado = { ...vazio(), aba: 'meus' };
     LS.render();
-    LS.mensagem({ titulo: 'MENSAGEM ENVIADA!', texto, destaque: 'PEDIDO ENVIADO · Protocolo ' + (r.pedido.protocolo || r.pedido.id), codigo: 'SUP' });
+    LS.mensagem({ ...LS.mensagensPadrao.usar(padrao), destaque: 'PEDIDO ENVIADO · Protocolo ' + (r.pedido.protocolo || r.pedido.id) });
   });
 })();

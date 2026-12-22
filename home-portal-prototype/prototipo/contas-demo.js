@@ -25,7 +25,7 @@
   }
 
   // Conta demo 100% finalizada (pedido do Roberto, 21/12/2026): já passou pelas boas-vindas do coração e pela escolha,
-  // então a área de trabalho abre direto. As mensagens continuam em Minhas mensagens.
+  // então a área de trabalho abre direto. As mensagens continuam em Todas as Mensagens.
   function boasVindasVistas(api, r) {
     api.atualizar?.(r.id, x => {
       x.coracaoVisto = true;
@@ -117,7 +117,7 @@
 
   // ---------- só na página entrar-como.html: carrega os módulos, prepara os cenários e troca a conta ----------
   // Mesma base do Dashboard ADM, antes dos módulos.
-  const BASE = ['lib/kit/ls-campos.js', 'lib/kit/ls-enter.js', 'lib/termos-cadastros.js', 'lib/kit/ls-cadastro.js', 'lib/kit/ls-api.js'];
+  const BASE = ['lib/kit/ls-lugares.js', 'lib/kit/ls-campos.js', 'lib/kit/ls-enter.js', 'lib/termos-cadastros.js', 'lib/kit/ls-cadastro.js', 'lib/kit/ls-api.js'];
   // Módulos do catálogo na ordem das dependências (como no Dashboard ADM), depois as roles de fora do catálogo.
   function scriptsDosModulos() {
     const lista = LS.modulos.lista;

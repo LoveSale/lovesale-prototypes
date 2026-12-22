@@ -1,7 +1,7 @@
 /* Love Sale · Todas as Mensagens (v3) · base e regras do protótipo (lib/api/todas-mensagens.js).
    Job de 17/12/2026 (analista Armando Ferrari Neto, programador Roberto): cada usuário consulta num grid as mensagens,
    os termos de aceitação e os contratos que recebeu. A ADM consulta as de todos pelo botão MENSAGENS DE TODOS.
-   Fase 1: liberado só para Advogados. As outras roles entram depois do OK do gestor (PAPEIS[x].liberado).
+   Liberado para todas as roles com cadastro (pedido do Roberto, 22/12/2026). A fase 1 era só Advogados. PAPEIS[x].liberado controla cada role.
    Regras (PDF, itens 3, 7, 10 e 11):
    - cada usuário só enxerga as próprias mensagens (LGPD): as do papel dele para todos e as enviadas só para ele;
    - "Já li" é separado de "Aceitar termo"; o aceite grava dia, hora e usuário e nunca pode ser desfeito;
@@ -16,7 +16,7 @@
   const LS = window.LS;
   const NS = 'ls-todas-mensagens-v1';
   const st = LS.store(NS);
-  const VERSAO_SEMENTE = 3;
+  const VERSAO_SEMENTE = 4;
 
   // Sessão do PIN da prévia: a mesma senha master dos módulos da ADM (Mensagens ADM Interno, Termos e Contratos).
   const CHAVE_PIN = 'lovesale_previa_adm_entrada_v1';
@@ -34,14 +34,21 @@
     { nome: 'Tecnologia', cor: 'roxo' },
     { nome: 'Suporte', cor: 'cinza' }
   ];
-  // Roles do sistema. liberado: true só depois do OK do gestor (fase 1: Advogados).
+  // Roles do sistema (código do módulo). liberado: a role usa TODAS AS MENSAGENS e aparece em MENSAGENS DE TODOS na ADM.
+  // semConta: situações em que a pessoa ainda não entrou na rede (só convite ou indicação) e não tem mensagens.
   const PAPEIS = {
     advogados: { nome: 'Advogado(a)', plural: 'Advogados', todos: 'todos os advogados da rede', liberado: true },
-    corretores: { nome: 'Corretor(a)', plural: 'Corretores', todos: 'todos os corretores da rede', liberado: false },
-    correspondentes: { nome: 'Correspondente bancário', plural: 'Correspondentes', todos: 'todos os correspondentes da rede', liberado: false }
+    corretores: { nome: 'Corretor(a)', plural: 'Corretores', todos: 'todos os corretores da rede', liberado: true },
+    lideres: { nome: 'Líder de vendas', plural: 'Líderes', todos: 'todos os líderes de vendas da rede', liberado: true, semConta: ['promocao'] },
+    correspondentes: { nome: 'Correspondente bancário', plural: 'Correspondentes', todos: 'todos os correspondentes da rede', liberado: true },
+    fotografos: { nome: 'Fotógrafo(a)', plural: 'Fotógrafos', todos: 'todos os fotógrafos da rede', liberado: true },
+    investidores: { nome: 'Investidor(a)', plural: 'Investidores', todos: 'todos os investidores da rede', liberado: true },
+    locatarios: { nome: 'Locatário(a)', plural: 'Locatários', todos: 'todos os locatários da rede', liberado: true },
+    administradoras: { nome: 'Administradora', plural: 'Administradoras', todos: 'todas as administradoras da rede', liberado: true, semConta: ['indicada', 'convidada'] },
+    compradores: { nome: 'Comprador(a)', plural: 'Compradores', todos: 'todos os compradores da rede', liberado: true }
   };
   const POR_PAGINA = 50;
-  // Fase 1 (v4, 19/12/2026): liberado em Advogados (e MENSAGENS DE TODOS na ADM). Outras roles entram após OK do gestor.
+  // Esconde o botão TODAS AS MENSAGENS das áreas e MENSAGENS DE TODOS do menu da ADM, sem apagar nada.
   const OCULTO = false;
 
   // ---------- datas ----------
@@ -64,6 +71,117 @@
 
   // ---------- dados fictícios ----------
   const TEXTO_LGPD = 'Olá, [nome].\n\nAtualizamos a *Política de Privacidade* da Rede Love Sale. Leia o termo em anexo e confirme o aceite até *20/12/2026*.\n\nEquipe Jurídica · Rede Love Sale';
+  // Exemplos das outras roles (22/12/2026). comum: sistema, suporte e boas-vindas saem com o mesmo código para todas as roles.
+  // lgpd: termo oficial da role no Controle de Termos. so: duas pessoas recebem um termo ou contrato só delas (isolamento LGPD).
+  const EXEMPLOS = {
+    corretores: {
+      lgpd: 'dados',
+      so: { regs: ['CRT-0001', 'CRT-0002'], origem: 'rede', titulo: 'Termos de participação na rede', arquivo: 'Termos de participação' },
+      avisos: [
+        ['Financeiro', 'Comissões', 'Tabela de comissões de dezembro', 'A tabela de comissões de dezembro já está no portal. Confira os percentuais antes de enviar a próxima proposta.'],
+        ['ADM Rede', 'Plantão', 'Escala de plantão de fim de ano', 'A escala de plantão de 24/12 a 02/01 já está disponível. Confira os seus dias com o seu líder.']
+      ]
+    },
+    lideres: {
+      lgpd: 'lgpd',
+      so: { regs: ['LID-0001', 'LID-0002'], origem: 'dados', titulo: 'Termo de uso das informações da rede', arquivo: 'Termo de uso das informações' },
+      avisos: [
+        ['Financeiro', 'Comissões', 'Fechamento de comissões da equipe', 'O fechamento das comissões da sua equipe em dezembro será no dia 30/12. Confira as propostas em aberto.'],
+        ['ADM Rede', 'Equipe', 'Escala de plantão da equipe', 'Defina com a sua equipe os plantões de 24/12 a 02/01 e avise a ADM se faltar alguém.']
+      ]
+    },
+    correspondentes: {
+      lgpd: 'lgpd',
+      so: { regs: ['COR-0001', 'COR-0002'], tipo: 'contrato', titulo: 'Contrato de prestação de serviços · assinatura digital', arquivo: 'Contrato de prestação de serviços' },
+      avisos: [
+        ['Financeiro', 'Financiamento', 'Horário dos bancos no fim de ano', 'Os bancos não abrem em 25/12 e 01/01. Envie os pedidos de financiamento com antecedência.'],
+        ['ADM Rede', 'Certificado', 'Confira a validade do seu certificado', 'Confira se o seu certificado de correspondente continua válido. Se ele mudou, fale com o suporte.']
+      ]
+    },
+    fotografos: {
+      lgpd: 'lgpd',
+      so: { regs: ['FOT-0001', 'FOT-0010'], origem: 'taxa', titulo: 'Termo de adesão às indicações', arquivo: 'Termo de adesão às indicações' },
+      avisos: [
+        ['Financeiro', 'Repasses', 'Repasse das indicações de dezembro', 'Informe no portal os serviços feitos em dezembro para o acerto das indicações da rede.'],
+        ['ADM Rede', 'Fotos', 'Padrão das fotos dos imóveis', 'Envie as fotos na horizontal, com boa luz e sem pessoas. Esse padrão vale para todos os imóveis da rede.']
+      ]
+    },
+    investidores: {
+      lgpd: 'lgpd',
+      so: { regs: ['INV-0006', 'INV-0003'], titulo: 'Termo de ciência · compra em leilão', arquivo: 'Termo de ciência da compra em leilão',
+        conteudo: 'TERMO DE CIÊNCIA · COMPRA EM LEILÃO\n\n1. O imóvel de leilão segue as regras do edital.\n2. O investidor lê o edital e a matrícula antes do lance.\n' +
+          '3. A Rede Love Sale acompanha a compra, mas não garante o resultado do leilão.\n\nTexto fictício do protótipo. O texto oficial vem do Jurídico.' },
+      avisos: [
+        ['Financeiro', 'Leilões', 'Prazo de pagamento dos leilões de dezembro', 'Confira no edital o prazo de pagamento do sinal. Alguns bancos mudam o horário no fim de ano.'],
+        ['ADM Rede', 'Oportunidades', 'Novos imóveis de leilão em janeiro', 'A lista de imóveis de leilão de janeiro chega na primeira semana do mês. Mantenha o seu perfil de compra atualizado.']
+      ]
+    },
+    locatarios: {
+      lgpd: 'aceite_lgpd',
+      so: { regs: ['LOC-0005', 'LOC-0015'], origem: 'aceite_termos_rede', titulo: 'Termos da Rede Love Sale', arquivo: 'Termos da Rede Love Sale' },
+      avisos: [
+        ['Financeiro', 'Garantia', 'Documentos da garantia do aluguel', 'Deixe os documentos da garantia prontos: eles são conferidos antes da escolha do imóvel.'],
+        ['ADM Rede', 'Visitas', 'Visitas no fim de ano', 'As visitas aos imóveis param em 25/12 e 01/01. Combine outro dia com o seu corretor.']
+      ]
+    },
+    administradoras: {
+      lgpd: 'lgpd',
+      so: { regs: ['ADMI-0009', 'ADMI-0010'], tipo: 'contrato', origem: 'parceria', titulo: 'Termo de parceria · assinatura digital', arquivo: 'Termo de parceria' },
+      avisos: [
+        ['Financeiro', 'Repasses', 'Calendário de repasses de janeiro', 'O calendário de repasses de janeiro já está disponível. Confira as datas da sua administradora.'],
+        ['ADM Rede', 'Revalidação', 'Revalidação do CRECI-J', 'Confira a data de revalidação do CRECI-J na sua área de trabalho e envie o documento antes do prazo.']
+      ]
+    },
+    compradores: {
+      lgpd: 'lgpd',
+      so: { regs: ['CMP-0001', 'CMP-0002'], origem: 'declaracao', titulo: 'Declaração do perfil financeiro', arquivo: 'Declaração do perfil financeiro' },
+      avisos: [
+        ['Financeiro', 'Financiamento', 'Documentos para a análise de crédito', 'Separe os comprovantes de renda dos últimos 3 meses. Eles ajudam o seu corretor a pedir a análise de crédito.'],
+        ['ADM Rede', 'Visitas', 'Visitas no fim de ano', 'As visitas aos imóveis param em 25/12 e 01/01. Combine outro dia com o seu corretor.']
+      ]
+    }
+  };
+  // Mensagens, leituras e acessos de exemplo das outras roles. O id leva a role: não muda os ids já gravados de Advogados.
+  function exemplosDasRoles() {
+    const mensagens = [];
+    const estado = {};
+    const usuarios = {};
+    let livre = 153; // códigos MSG-000153 em diante, sem uso na semente de Advogados
+    const proprio = () => 'MSG-' + String(livre++).padStart(6, '0');
+    for (const [papel, x] of Object.entries(EXEMPLOS)) {
+      const todos = { papel };
+      const oi = (texto, equipe) => 'Olá, [nome].\n\n' + texto + '\n\n' + equipe + ' · Rede Love Sale';
+      const [financeiro, rede] = x.avisos;
+      const lista = [
+        { cod: 'MSG-000231', ts: em('17/12/2026', '14:52'), setor: 'Jurídico', ref: 'Termos de aceite', titulo: 'Termo de aceite · Política de privacidade (LGPD)',
+          texto: oi('Atualizamos a *Política de Privacidade* da Rede Love Sale. Leia o termo em anexo e confirme o aceite.', 'Equipe Jurídica'), para: todos,
+          termo: { tipo: 'termo', origem: 'cadastro:' + papel + ':' + x.lgpd, arquivo: 'Termo de aceite – LGPD.pdf' } },
+        ...x.so.regs.map((reg, i) => ({ cod: proprio(), ts: em('17/12/2026', i ? '10:40' : '11:08'), setor: x.so.tipo === 'contrato' ? 'Contratos' : 'Jurídico',
+          ref: x.so.tipo === 'contrato' ? 'Contrato de parceria' : 'Termos de aceite', titulo: x.so.titulo,
+          texto: oi('Este documento é só seu. Leia o anexo e registre o aceite.', x.so.tipo === 'contrato' ? 'Setor de Contratos' : 'Equipe Jurídica'), para: { papel, reg },
+          termo: { tipo: x.so.tipo || 'termo', arquivo: x.so.arquivo + ' – ' + reg + '.pdf', ...(x.so.origem ? { origem: 'cadastro:' + papel + ':' + x.so.origem } : {}),
+            ...(x.so.conteudo ? { conteudo: x.so.conteudo } : {}) } })),
+        { cod: proprio(), ts: em('16/12/2026', '18:30'), setor: financeiro[0], ref: financeiro[1], titulo: financeiro[2], texto: oi(financeiro[3], 'Setor Financeiro'), para: todos },
+        { cod: 'MSG-000226', ts: em('16/12/2026', '09:15'), setor: 'Tecnologia', ref: 'Sistema', titulo: 'Atualização do sistema · novo botão de vídeo',
+          texto: oi('O portal ganhou o botão de vídeo nas fichas dos imóveis. Nada muda no seu cadastro.', 'Equipe de Tecnologia'), para: todos },
+        { cod: proprio(), ts: em('15/12/2026', '16:40'), setor: rede[0], ref: rede[1], titulo: rede[2], texto: oi(rede[3], 'ADM Rede'), para: todos },
+        { cod: 'MSG-000201', ts: em('12/12/2026', '08:47'), setor: 'ADM Rede', ref: 'Boas-vindas', titulo: 'Boas-vindas à Rede Love Sale',
+          texto: oi('Seja bem-vindo(a) à Rede Love Sale. Nesta tela ficam todas as mensagens, termos e contratos que você receber.', 'ADM Rede'), para: todos },
+        { cod: 'MSG-000198', ts: em('11/12/2026', '09:30'), setor: 'Suporte', ref: 'Atendimento', titulo: 'Novo horário do suporte',
+          texto: oi('O suporte da rede atende de segunda a sábado, das 8h às 20h.', 'Suporte'), para: todos }
+      ].map((m, i) => ({ id: 'tm-semente-' + papel + '-' + dois(i + 1), ...m, quando: dataHora(m.ts) }));
+      mensagens.push(...lista);
+      const idDe = cod => lista.find(m => m.cod === cod).id;
+      x.so.regs.forEach((reg, i) => {
+        estado[papel + '|' + reg] = {
+          [idDe('MSG-000201')]: { lida: true, lidaEm: '12/12/2026 09:10', abertaEm: '12/12/2026 09:10' },
+          [idDe('MSG-000198')]: { lida: true, lidaEm: '11/12/2026 10:00', abertaEm: '11/12/2026 10:00' }
+        };
+        usuarios[papel + '|' + reg] = { ultimoAcesso: i ? '16/12/2026 15:20' : '17/12/2026 14:52' };
+      });
+    }
+    return { mensagens, estado, usuarios };
+  }
   function semente() {
     const todos = { papel: 'advogados' };
     const so = reg => ({ papel: 'advogados', reg });
@@ -121,7 +239,13 @@
       'advogados|ADV-0105': { ultimoAcesso: '17/12/2026 14:52' },
       'advogados|ADV-0104': { ultimoAcesso: '17/12/2026 15:20' }
     };
-    return { mensagens, estado, usuarios, seq: 231 };
+    const outras = exemplosDasRoles();
+    return {
+      mensagens: [...mensagens, ...outras.mensagens],
+      estado: { ...estado, ...outras.estado },
+      usuarios: { ...usuarios, ...outras.usuarios },
+      seq: 231
+    };
   }
 
   // Referência e conteúdo oficiais do Controle de Termos (ou catálogo-base) para um anexo m.termo.
@@ -164,7 +288,7 @@
     return b;
   }
   // Migração não destrutiva da base gravada: leituras, aceites, acessos, últimos acessos e mensagens enviadas ficam como estão.
-  // Só completa o que a semente nova trouxe: o texto do termo nos exemplos e as mensagens de exemplo que faltarem.
+  // Só completa o que a semente nova trouxe: o texto do termo nos exemplos, as mensagens de exemplo que faltarem e a leitura delas.
   function migrar(antiga) {
     const nova = semente();
     const b = { ...antiga, versao: VERSAO_SEMENTE };
@@ -177,6 +301,9 @@
       const salva = b.mensagens.find(x => x.id === m.id);
       if (!salva) {
         b.mensagens.push(m);
+        for (const [quem, lidas] of Object.entries(nova.estado)) {
+          if (lidas[m.id] && !b.estado[quem]?.[m.id]) b.estado[quem] = { ...b.estado[quem], [m.id]: lidas[m.id] };
+        }
         continue;
       }
       if (salva.termo && m.termo) {
@@ -186,6 +313,7 @@
         if (Object.keys(extra).length) salva.termo = { ...salva.termo, ...extra };
       }
     }
+    b.usuarios = { ...nova.usuarios, ...b.usuarios };
     return b;
   }
   const gravar = b => st.gravar('base', b);
@@ -227,9 +355,10 @@
   }
 
   // Lista do grid com os filtros. f: { aba: todas|naolidas|termos, busca, de, ate, setor, ref, ultimas10, limite }
-  function listar(papel, reg, f = {}) {
+  const listar = (papel, reg, f = {}) => listarNa(entregar(), papel, reg, f);
+  // b: base já lida (a ADM lista todos os usuários com uma leitura só do navegador).
+  function listarNa(b, papel, reg, f = {}) {
     if (!papelValido(papel) || !reg) return { itens: [], total: 0, naoLidas: 0, termosPendentes: 0, mais: false, todas: [] };
-    const b = base();
     const todas = doUsuario(b, papel, reg).map(m => juntar(b, papel, reg, m));
     const setores = Array.isArray(f.setor) ? f.setor : f.setor ? [f.setor] : [];
     const refs = Array.isArray(f.ref) ? f.ref : f.ref ? [f.ref] : [];
@@ -366,21 +495,90 @@
       cod: original.cod, correcao: true, corrige: original.id });
   }
   // As mensagens do cadastro (ex.: LS-0102) também entram no grid do usuário. Não duplica: usa a origem.
+  // Lida no cadastro (ex.: na mensagem do coração) vale como lida no grid, se a pessoa ainda não mexeu nela por aqui.
+  function acrescentar(b, papel, reg, lista) {
+    const ja = new Map(b.mensagens.filter(m => m.origem && m.para.papel === papel && m.para.reg === reg).map(m => [m.origem, m]));
+    let novas = 0;
+    let mudou = false;
+    for (const x of lista) {
+      const origem = String(x.id || x.cod || '');
+      if (!origem) continue;
+      let m = ja.get(origem);
+      // Código oficial do catálogo (LS-xxyy), também para o que chegou antes de ele existir (22/12/2026).
+      const cod = LS.mensagensPadrao.exibir(x.cadastro || papel, x.cod, x.titulo) || 'Cadastro';
+      if (m && m.cod !== cod) {
+        m.cod = cod;
+        mudou = true;
+      }
+      if (!m) {
+        const ts = +x.ts || Date.now();
+        const destaque = x.destaque && !String(x.texto || '').includes(x.destaque) ? '\n\n' + x.destaque : '';
+        m = { id: novoId() + '-' + novas, origem, cod, ts, quando: x.quando || dataHora(ts), setor: 'ADM Rede', ref: 'Cadastro',
+          titulo: x.titulo || 'Mensagem do cadastro', texto: (x.texto || '') + destaque, para: { papel, reg } };
+        b.mensagens.push(m);
+        ja.set(origem, m);
+        novas++;
+      }
+      if (x.lida && b.estado[chaveUsuario(papel, reg)]?.[m.id]?.lida === undefined) {
+        estadoDe(b, papel, reg, m.id).lida = true;
+        mudou = true;
+      }
+    }
+    return { novas, mudou: mudou || novas > 0 };
+  }
   function importar(papel, reg, lista = []) {
     if (!papelValido(papel) || !reg) return 0;
     const b = base();
-    let n = 0;
-    for (const x of lista) {
-      const origem = String(x.id || x.cod || '');
-      if (!origem || b.mensagens.some(m => m.origem === origem && m.para.reg === reg)) continue;
-      const ts = +x.ts || Date.now();
-      b.mensagens.push({ id: novoId() + '-' + n, origem, cod: x.cod || 'Cadastro', ts, quando: x.quando || dataHora(ts), setor: 'ADM Rede', ref: 'Cadastro',
-        titulo: x.titulo || 'Mensagem do cadastro', texto: x.texto || '', para: { papel, reg } });
-      if (x.lida) estadoDe(b, papel, reg, b.mensagens.at(-1).id).lida = true;
-      n++;
+    const r = acrescentar(b, papel, reg, lista);
+    if (r.mudou) gravar(b);
+    return r.novas;
+  }
+
+  // ---------- entrega das mensagens dos cadastros (Roberto, 22/12/2026) ----------
+  // Cada cadastro grava as mensagens na própria base. Aqui elas chegam a quem deve receber, de qualquer role, sem esperar
+  // a pessoa abrir a área: por isso a ADM já vê a mensagem na hora. Mensagens para a equipe da ADM ficam na aba Mensagens de cada módulo.
+  // DONO: como cada cadastro chama o próprio usuário no campo "para".
+  const DONO = { advogados: 'advogado', corretores: 'Corretor', lideres: 'Líder', correspondentes: 'Correspondente', fotografos: 'fotografo', investidores: 'Investidor',
+    locatarios: 'Locatário', administradoras: 'usuario', compradores: 'Comprador' };
+  const NS_COMPRADORES = 'ls-compradores-v1'; // Compradores fica fora de lib/modulos.js
+  const nsDe = papel => LS.modulos?.obter(papel)?.ns || (papel === 'compradores' ? NS_COMPRADORES : '');
+  const papelDoCodigo = reg => {
+    const sigla = String(reg).split('-')[0];
+    return Object.keys(PAPEIS).find(p => (LS.modulos?.obter(p)?.sigla || (p === 'compradores' ? 'CMP' : '')) === sigla) || '';
+  };
+  // Quem recebe. Outra role: a mensagem leva os códigos em destinos (ou lider, correspondente e resp, nos módulos mais antigos).
+  function destinatarios(origem, m, cadastro) {
+    if (m.para === DONO[origem] && !m.lider && !m.correspondente) return m.reg ? [{ papel: origem, reg: m.reg }] : [];
+    let codigos = m.destinos || [m.lider || m.correspondente || m.resp];
+    // Mensagens gravadas antes dos destinos: usa o vínculo atual do cadastro.
+    if (!m.destinos && origem === 'locatarios' && m.para === 'CORRETOR') codigos = [cadastro(m.reg)?.corretor?.id];
+    if (!m.destinos && origem === 'fotografos' && m.para === 'líder') codigos = [cadastro(m.reg)?.lider_id];
+    return codigos.filter(Boolean).map(reg => ({ papel: papelDoCodigo(reg), reg })).filter(x => x.papel);
+  }
+  function entregar() {
+    const b = base();
+    let mudou = false;
+    for (const origem of Object.keys(PAPEIS)) {
+      const loja = LS.store(nsDe(origem));
+      LS.preenchimento.avisar(origem);
+      let cadastros = null;
+      const cadastro = reg => (cadastros = cadastros || loja.ler('cadastros', []) || []).find(r => r.id === reg);
+      const caixas = new Map();
+      for (const m of loja.ler('mensagens', []) || []) {
+        if (m.lembrete) continue;
+        for (const { papel, reg } of destinatarios(origem, m, cadastro)) {
+          const k = chaveUsuario(papel, reg);
+          // A leitura gravada no cadastro é do dono dele; para outra role a mensagem chega como não lida.
+          caixas.set(k, [...(caixas.get(k) || []), { ...m, cadastro: origem, lida: papel === origem && m.lida }]);
+        }
+      }
+      for (const [k, lista] of caixas) {
+        const [papel, reg] = k.split('|');
+        if (acrescentar(b, papel, reg, lista).mudou) mudou = true;
+      }
     }
-    if (n) gravar(b);
-    return n;
+    if (mudou) gravar(b);
+    return b;
   }
 
   // ---------- ADM ----------
@@ -425,7 +623,8 @@
         return { cod: String(ativo.cod || '').trim(), titulo: String(d.nome || d.titulo || '').trim(), conteudo: String(d.conteudo || '') };
       }
       const porNome = todos.find(x => {
-        if (x.status !== 'ATIVA') return false;
+        // x.chave: mensagem que o portal cadastrou sozinho; não é o modelo do lembrete de termo.
+        if (x.status !== 'ATIVA' || x.chave) return false;
         const d = dadosDe(x);
         const nome = String(d.nome || d.titulo || '');
         return /lembrete/i.test(nome) && (/termo/i.test(nome) || /aceite/i.test(nome));
@@ -459,11 +658,29 @@
       rodape: { esquerda: 'M — TODAS AS MENSAGENS', direita: 'P1 · COD ' + codControle }
     });
   }
+  // Usuários de todas as roles liberadas, lidos dos cadastros carregados na página (Api<Role>.lista).
+  function usuarios() {
+    return Object.keys(PAPEIS).filter(papel => PAPEIS[papel].liberado).flatMap(papel => {
+      const api = window['Api' + papel[0].toUpperCase() + papel.slice(1)];
+      const fora = PAPEIS[papel].semConta || [];
+      // Quem criou a conta e ainda não enviou o cadastro também já está na rede e recebe mensagens (Roberto, 22/12/2026).
+      const andamento = LS.preenchimento.lista(papel);
+      const situacao = e => (e ? (e.arquivado ? 'Cadastro arquivado' : 'Preenchendo cadastro') : '');
+      const enviados = (api?.lista() || []).filter(r => !fora.includes(r.status)).map(r => {
+        const d = r.d || {};
+        const parcial = andamento.find(e => e.id === r.id);
+        const nome = d.nome_completo || d.nome || parcial?.nome || api.nome?.(r) || d.email || r.id;
+        return { papel, reg: r.id, nome, detalhe: d.nome_fantasia || situacao(parcial), cpf: d.cpf || d.cpf_pessoa_fisica || d.cpf_cnpj || '' };
+      });
+      const codigos = new Set(enviados.map(u => u.reg));
+      return [...enviados, ...andamento.filter(e => !codigos.has(e.id)).map(e => ({ papel, reg: e.id, nome: e.nome || LS.mascarar('email', e.email), detalhe: situacao(e), cpf: '' }))];
+    });
+  }
   // Uma linha por usuário para o grid MENSAGENS DE TODOS. usuarios: [{ papel, reg, nome, cpf }]
   function resumoUsuarios(usuarios) {
-    const b = base();
+    const b = entregar();
     return usuarios.filter(u => papelValido(u.papel)).map(u => {
-      const l = listar(u.papel, u.reg);
+      const l = listarNa(b, u.papel, u.reg);
       const setores = [...new Set(l.todas.map(m => m.setor))];
       return { ...u, tipo: PAPEIS[u.papel].nome, mensagens: l.todas.length, naoLidas: l.naoLidas, termosPendentes: l.termosPendentes, setores,
         ultimoAcesso: (b.usuarios[chaveUsuario(u.papel, u.reg)] || {}).ultimoAcesso || '' };
@@ -471,10 +688,10 @@
   }
   // Relatório: por mensagem, quantos leram, aceitaram e ainda não abriram.
   function relatorio(usuarios) {
-    const b = base();
+    const b = entregar();
     const porCod = new Map();
     for (const u of usuarios.filter(x => papelValido(x.papel))) {
-      for (const m of listar(u.papel, u.reg).todas) {
+      for (const m of listarNa(b, u.papel, u.reg).todas) {
         const k = m.cod + (m.correcao ? ' · correção' : '') + '|' + m.titulo;
         const linha = porCod.get(k) || { cod: m.cod, correcao: !!m.correcao, titulo: m.titulo, setor: m.setor, ts: m.ts, termo: !!m.termo, destinatarios: 0, lidas: 0, aceitas: 0, naoAbertas: 0 };
         linha.destinatarios++;
@@ -559,10 +776,12 @@
     enviar,
     corrigir,
     importar,
+    entregar,
     registrarAcessoAdm,
     acessos,
     reenviar,
     lembrarTermo,
+    usuarios,
     resumoUsuarios,
     relatorio,
     pin,

@@ -41,10 +41,6 @@
     .vt-uso[data-act] {
       cursor: copy;
     }
-    /* Guia scroll parado dentro do catálogo (na página real ele é fixo no canto). */
-    .vt-estatico .rs-guia-fim {
-      position: static;
-    }
     /* Ficha e mensagens da ADM dentro do catálogo: sem a altura mínima da tela inteira. */
     .vt-ficha .adm-pagina {
       min-height: 0;
@@ -360,6 +356,7 @@
   <div id="toast" role="status" hidden></div>
   <script src="../../lib/modulos.js"></script>
   <script src="../../lib/kit/ls-base.js"></script>
+  <script src="../../lib/kit/ls-lugares.js"></script>
   <script src="../../lib/kit/ls-campos.js"></script>
   <script src="../../lib/kit/ls-enter.js"></script>
   <script src="../../lib/kit/ls-cadastro.js"></script>
@@ -378,7 +375,7 @@
     const esc = LS.esc;
     // Páginas próprias do catálogo, selecionadas pelo parâmetro secao.
     const secaoPedida = new URLSearchParams(location.search).get('secao');
-    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao', 'testes', 'contas-demo', 'todas-mensagens', 'cadastro-basico'].includes(secaoPedida);
+    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao', 'testes', 'contas-demo', 'todas-mensagens', 'cadastro-basico', 'codigo-inicio', 'cidades-bairros', 'mensagens-padrao'].includes(secaoPedida);
     const noGuiaLogin = secaoPedida === 'login-padrao';
     const titulosSecao = {
       grade: ['Botões do GRID', 'Design Kit · Como implementar o GRID de botões no módulo'],
@@ -388,7 +385,10 @@
       testes: ['Botão de Testes', 'Design Kit · Como instalar o botão Testes em um módulo'],
       'contas-demo': ['Contas demo · Quem sou eu', 'Design Kit · Como criar a conta demo de um cadastro novo'],
       'todas-mensagens': ['Todas as Mensagens', 'Design Kit · Como plugar o botão TODAS AS MENSAGENS na sua role'],
-      'cadastro-basico': ['Cadastro básico', 'Design Kit · Como usar o cadastro básico unificado na sua role']
+      'cadastro-basico': ['Cadastro básico', 'Design Kit · Como usar o cadastro básico unificado na sua role'],
+      'codigo-inicio': ['Código no início', 'Design Kit · Como dar o código da role na criação da conta'],
+      'cidades-bairros': ['Cidades e bairros', 'Design Kit · Como escolher vários bairros ou cidades numa lista com busca'],
+      'mensagens-padrao': ['Mensagens com código', 'Design Kit · Como catalogar as mensagens do seu módulo']
     };
 
     // ---------- dados fictícios das amostras ----------
@@ -422,7 +422,15 @@
       { id: 'doc', l: 'Documento (PDF ou JPG até 5 MB)', tipo: 'upload', span: 3 },
       { id: 'aceite', l: 'Li e aceito o termo de exemplo', tipo: 'aceite', span: 3 }
     ];
-    C.definir(campos);
+    // Guia Cidades e bairros: exemplos que funcionam de verdade na página.
+    const camposLugares = [
+      { id: 'lug_cidade', l: 'Cidade (uma só)', tipo: 'select', opcoesDe: () => LS.lugares.cidadesRede() },
+      { id: 'lug_bairros', l: 'Bairros de interesse', tipo: 'multi', lista: true, item: 'bairro', max: 3, livre: true, opcoesDe: x => LS.lugares.bairros(x.lug_cidade), span: 2 },
+      { id: 'lug_cidades', l: 'Cidades onde atende (até 5, ou todas)', tipo: 'multi', lista: true, item: 'cidade', max: 5,
+        exclusivo: 'Todas as cidades', opcoesDe: () => ['Todas as cidades', ...LS.lugares.cidadesRede()], span: 3 }
+    ];
+    Object.assign(d, { lug_cidade: 'Santos', lug_bairros: ['Gonzaga'], lug_cidades: [] });
+    C.definir([...campos, ...camposLugares]);
     let erros = {};
     C.ligar(() => d, (id, redesenhar) => {
       if (id) delete erros[id];
@@ -467,7 +475,7 @@
       titulo: 'Bem-vindo à Rede Love Sale',
       texto: 'Seu login foi criado. Agora faça o seu cadastro básico: dados pessoais e os documentos necessários.',
       destaque: 'Leva poucos minutos e fica salvo sozinho.',
-      codigo: 'LS-0001'
+      codigo: '0009'
     }));
     LS.acao('vt-toast', () => LS.toast('Aviso rápido: some sozinho em 4 segundos.'));
     LS.acao('tutorial', () => UI.tutorial({
@@ -570,7 +578,7 @@
       ['resumo', 'Resumo'], ['correcao', 'Correção focada'], ['espera', 'Cartão de espera'], ['popups', 'Pop-ups e mensagem'],
       ['grade-unica', 'GRID único da ADM'], ['adm', 'Quadros da ADM'], ['links-adm', 'Links da ADM'],
       ['mensagens', 'Mensagens'], ['sessao', 'Sessão compartilhada'], ['testes', 'Botão de Testes'], ['baloes', 'Balões dos botões'],
-      ['entrada', 'Entrada do cadastro'], ['login-portal', 'Login do portal'], ['guia-scroll', 'Guia scroll'], ['mais-acoes', 'Popover Mais ações'],
+      ['entrada', 'Entrada do cadastro'], ['login-portal', 'Login do portal'], ['resumo-cadastro', 'Resumo do cadastro'], ['campos-22-12', 'Opções dos campos'], ['mais-acoes', 'Popover Mais ações'],
       ['correcao-fluxo', 'Fluxo de correção'], ['pecas-adm', 'Peças da ADM'], ['pecas-modulos', 'Peças dos módulos'],
       ['media-kit', 'Media Kit'], ['sem-uso', 'Classes sem uso']
     ];
@@ -1248,8 +1256,8 @@
               titulo: 'Bem-vinda à Rede Love Sale',
               texto: 'Olá, Juliana! ❤️\n\n*Recebemos seu cadastro para compra de imóvel.*\nAqui você terá ajuda de centenas de corretores e muitos imóveis disponíveis.\n\n*Pedimos que nos fale o tipo de imóvel que deseja comprar.*',
               botao: 'Informar o imóvel desejado',
-              codigo: 'LS-0001',
-              rodape: { esquerda: 'M1 – MÓDULO COMPRADORES', direita: 'P1 – CÓD 0001' },
+              codigo: '0009',
+              rodape: { esquerda: 'M1 – MÓDULO COMPRADORES', direita: 'P1 – CÓD 0181' },
               inerte: true
             }) + '</div>' +
           '</div>',
@@ -1289,7 +1297,7 @@
           'A mesma página para o usuário e para a ADM.',
           '<div class="vt-caixa">' + UI.mensagens({
             categorias: ['CADASTRO', 'AVISOS'],
-            itens: [{ tag: 'CADASTRO', cod: 'Cód. 0', titulo: 'Título da mensagem', texto: 'Texto da mensagem.', quando: LS.agora(), lida: false }]
+            itens: [{ tag: 'CADASTRO', cod: '0006', titulo: 'Título da mensagem', texto: 'Texto da mensagem.', quando: LS.agora(), lida: false }]
           }) + '</div>',
           'LS.ui.mensagens({ categorias, itens:[{ tag, cod, titulo, texto, quando, lida }] })'),
 
@@ -1364,6 +1372,71 @@
           "{ codigo: 'meu-modulo', nome: 'Minha role', ico: '🏷️', demo: 'MEU-0001', sub: 'Ativo, com o perfil completo',\n" +
           '  preparar: r => window.ApiMeuModulo.acoes.cenariosDemo(r.id) }'),
 
+        // Código definitivo desde a criação da conta (pedido do Roberto, 22/12/2026).
+        sec('codigo-inicio', 'Código da role desde a criação da conta',
+          'Quem cria a conta (e-mail e senha) já recebe o código definitivo, a caixa Todas as Mensagens e o status PREENCHENDO CADASTRO. ' +
+          'No envio, o código é o mesmo. Parado há 30 dias, o cadastro fica ARQUIVADO: nada é apagado e a pessoa continua quando quiser.',
+          '<ol class="mp">' +
+            '<li>Em <code>lib/api/&lt;módulo&gt;.js</code>, passe <code>inicio</code> para <code>LS.criarApi</code>: o nome do usuário no campo ' +
+              '<code>para</code> das mensagens e as etapas do cadastro. Se o registro nasce antes do envio, informe também <code>emAberto</code>.</li>' +
+            '<li>Crie a conta com <code>API.criarConta(email, senha)</code>. No envio, troque <code>B.proximoCodigo()</code> por ' +
+              '<code>B.codigoDoCadastro(d.email)</code>.</li>' +
+            '<li>Grave o rascunho em <code>rascunho</code> ou em <code>rascunhos</code> (por e-mail), com <code>d.email</code> e <code>etapa</code>: ' +
+              'o kit registra sozinho a etapa em que a pessoa parou.</li>' +
+            '<li>No topo do módulo, quando ainda não há cadastro, use <code>conta: TM.contaPreenchendo(rota)</code>. ' +
+              'Na tela, chame <code>TM.tela(rota, r)</code> antes das etapas, mesmo com <code>r</code> vazio.</li>' +
+            '<li>No login de quem ainda não enviou, recupere o rascunho com <code>LS.preenchimento.rascunho(\'&lt;módulo&gt;\', email)</code> e abra a etapa em que parou.</li>' +
+            '<li>Na grade da ADM, acrescente o filtro <strong>Preenchendo</strong> com <code>ADM.preenchendo(\'&lt;módulo&gt;\', {...})</code>. ' +
+              'Essas pessoas não entram em Pendentes.</li>' +
+            '<li><strong>Código não é aprovação:</strong> quem está preenchendo não fica em <code>cadastros</code>; não aparece em vitrine, ' +
+              'não recebe clientes e não convida ninguém. Antes do aceite LGPD, a ADM vê só o e-mail mascarado.</li>' +
+            '<li>Modelo de teste: <code>tests/codigo-no-inicio.test.cjs</code>. Acrescente a role em <code>PAPEIS</code>.</li>' +
+          '</ol>',
+          '// lib/api/<módulo>.js\n' +
+          "const B = LS.criarApi({ ns, prefixo, semente, inicio: { dono: 'usuario', etapas: () => D.etapas } });\n\n" +
+          '// envio do cadastro\n' +
+          'const id = B.codigoDoCadastro(d.email);\n\n' +
+          '// grade da ADM\n' +
+          "const andamento = ADM.preenchendo('meu-modulo', { busca, colunas: 7 }); // { n, linhas }"),
+
+        // Catálogo de mensagens (pedido do Roberto, 22/12/2026): toda mensagem tem um código só dela.
+        sec('mensagens-padrao', 'Mensagens com código: catálogo único',
+          'Toda mensagem que a pessoa recebe ou vê na tela entra sozinha em Tecnologia › Mensagens ADM Interno e ganha de lá o próximo número livre. ' +
+          'Não existe faixa de número por cadastro. A ADM edita o texto lá ou em Mensagens de todos › Catálogo de mensagens: é o mesmo registro.',
+          '<ol class="mp">' +
+            '<li>Não escolha número. Dê a cada mensagem um <code>id</code> que não se repete no seu módulo, como <code>cadastro-enviado</code>. O número aparece sozinho em <code>codigo</code>.</li>' +
+            '<li>Envolva a lista do módulo com <code>LS.mensagensPadrao.catalogar</code>. Na próxima vez que a página abrir, a mensagem nova já está cadastrada. Id repetido dá erro na hora.</li>' +
+            '<li>Nunca escreva o texto da mensagem dentro da tela. Use <code>LS.mensagensPadrao.usar(\'módulo:id\', valores)</code>: ele devolve o texto que a ADM editou.</li>' +
+            '<li>Dado que muda vai entre colchetes, como <code>[nome]</code>. Na edição a ADM só pode usar os campos que a mensagem já tinha.</li>' +
+            '<li>Informe <code>para</code> (quem recebe) e <code>quando</code> (em que momento). É o que a ADM lê no catálogo.</li>' +
+            '<li>Carregue o <code>dados.js</code> do módulo na página da ADM, senão as mensagens só entram quando alguém abre a página do módulo.</li>' +
+            '<li>Não troque o <code>id</code> depois de publicado: com outro id ela vira uma mensagem nova, com outro número.</li>' +
+          '</ol>',
+          '// components/dashboard/<role>/dados.js\n' +
+          "const MENSAGENS = LS.mensagensPadrao.catalogar('<role>', [\n  { id: 'cadastro-enviado', para: 'usuario', quando: 'Ao enviar o cadastro.',\n    titulo: 'Cadastro enviado', texto: '[nome], recebemos o seu cadastro.' }\n]);\n\n" +
+          "// na tela\nLS.ui.mensagemCadastro(LS.mensagensPadrao.usar('<role>:cadastro-enviado', { nome: 'Ana' }));"),
+
+        // Cidades e bairros (pedido do Roberto, 22/12/2026): padrão de todos os cadastros, atuais e novos.
+        sec('cidades-bairros', 'Cidades e bairros: lista com busca e várias escolhas',
+          'Todo campo de cidade ou de bairro é uma lista: a pessoa rola ou digita para achar. Quando pode escolher mais de um, ' +
+          'ela toca em cada item, a lista continua aberta e os escolhidos aparecem embaixo com ✕ para tirar.',
+          C.secao({ titulo: 'EXPERIMENTE', campos: camposLugares }, d, {}) +
+          '<ol class="mp">' +
+            '<li>Carregue <code>lib/kit/ls-lugares.js</code> antes de <code>lib/kit/ls-campos.js</code>. Ele traz as cidades do Brasil e os bairros.</li>' +
+            '<li><strong>Vários:</strong> campo <code>multi</code> com <code>lista: true</code>. Diga o que é em <code>item</code> (bairro ou cidade), ' +
+              'o limite em <code>max</code> e, se precisar, o mínimo em <code>min</code>.</li>' +
+            '<li><strong>Um só:</strong> campo <code>select</code>. Com mais de 7 opções a busca liga sozinha.</li>' +
+            '<li>Em bairros use <code>livre: true</code>: quem não achar o bairro digita e toca em <strong>+ Adicionar</strong>.</li>' +
+            '<li>Opção “Todas”: <code>exclusivo: \'Todas as cidades\'</code> e a mesma frase em primeiro nas opções.</li>' +
+            '<li>Se o módulo já guardava texto com vírgula, use <code>tipo: \'texto\'</code> com <code>lista: true</code>: o valor salvo continua igual.</li>' +
+            '<li>Quando a cidade mudar, limpe os bairros escolhidos.</li>' +
+            '<li>Não crie botões para cada cidade nem campo “separe por vírgula”. O teste <code>tests/lista-cidades-bairros.test.cjs</code> confere: ' +
+              'acrescente o campo novo em <code>LISTAS</code>.</li>' +
+          '</ol>',
+          '// components/dashboard/<role>/dados.js\n' +
+          "F('cidade', 'Cidade', 'select', { opcoesDe: () => LS.lugares.cidadesRede() }),\n" +
+          "F('bairros', 'Bairros', 'multi', {\n  lista: true, item: 'bairro', max: 3, livre: true,\n  opcoesDe: d => LS.lugares.bairros(d.cidade)\n})"),
+
         // Cadastro básico unificado (pedido do Roberto, 18/12/2026): guia para os programadores das roles.
         sec('cadastro-basico', 'Cadastro básico: a primeira etapa igual em todas as roles',
           'Toda role de cadastro de pessoas começa pelo mesmo básico: nome, CPF, WhatsApp, e-mail travado (vem da conta), ' +
@@ -1396,19 +1469,22 @@
         // Todas as Mensagens (job v3, 17/12/2026): script de conexão para os programadores ("ADM + PROGRAMADORES AQUI").
         sec('todas-mensagens', 'Todas as Mensagens: como plugar na sua role',
           'Grid padrão com as mensagens, os termos e os contratos de cada usuário, com o botão TODAS AS MENSAGENS (N) na área de serviço. ' +
-          'Fase 1: liberado só em Advogados. As outras roles entram depois do OK do gestor.',
+          'Liberado nas 9 roles: os 8 cadastros e Compradores.',
           '<ol class="mp">' +
-            '<li>Carregue <code>lib/api/todas-mensagens.js</code> (regras e dados) e <code>lib/kit/ls-todas-mensagens.js</code> (tela) depois de ' +
-              '<code>ls-api.js</code> e antes do <code>app.js</code> do módulo. O estilo já vem no <code>kit.css</code>.</li>' +
-            '<li>Libere a role em <code>PAPEIS</code> de <code>lib/api/todas-mensagens.js</code> (<code>liberado: true</code>) só depois do OK do gestor.</li>' +
-            '<li>Na área de trabalho, passe o cartão em <code>UI.areaTrabalho({ extras: [[\'todas-mensagens\', UI.rotuloTodasMensagens(papel, r.id), \'📨\']] })</code>.</li>' +
-            '<li>Crie a rota <code>#/todas-mensagens</code> com <code>UI.todasMensagens({ papel, reg: r.id, usuario: nome, voltar: { act: \'ir\', v: \'area\' } })</code>. ' +
-              'Chame <code>ApiTodasMensagens.importar(papel, r.id, mensagensDoCadastro)</code> para as mensagens do cadastro entrarem no grid e ' +
-              '<code>registrarAcessoUsuario(papel, r.id)</code> para a coluna Último acesso da ADM.</li>' +
+            '<li>Carregue os 4 arquivos do código abaixo depois de <code>ls-api.js</code> e antes do <code>app.js</code> do módulo. ' +
+              'O estilo já vem no <code>kit.css</code>.</li>' +
+            '<li>Acrescente a role em <code>PAPEIS</code> de <code>lib/api/todas-mensagens.js</code>, com <code>liberado: true</code> depois do OK do gestor.</li>' +
+            '<li>No <code>app.js</code>, crie a ligação com <code>UI.mensagensDaRole({ papel, nome, mensagens })</code>. Ela importa as mensagens do cadastro, ' +
+              'registra o último acesso e entrega o cartão, o número do sino e as telas <code>#/todas-mensagens</code> e <code>#/suporte</code>.</li>' +
+            '<li>Na área de trabalho: <code>UI.areaTrabalho({ antes: TM.cartoes(r), mensagens: false })</code>. No menu da conta: ' +
+              '<code>UI.itemNotificacoes(TM.naoLidas(r), rota, \'todas-mensagens\')</code>.</li>' +
             '<li>Para enviar: <code>ApiTodasMensagens.enviar({ papel, reg, setor, ref, titulo, texto, termo })</code>. Sem <code>reg</code>, vai para todos da role. ' +
               'Mensagem enviada não se edita nem se apaga: use <code>corrigir(id, { texto })</code>, que cria outra com o mesmo código + "correção".</li>' +
-            '<li>Na ADM, a role aparece sozinha em <strong>Tecnologia › Mensagens de todos</strong> quando entrar em <code>FONTES</code> de ' +
-              '<code>dashboard-adm/mensagens-todos.js</code>. A ADM só lê e cada acesso fica registrado (LGPD).</li>' +
+            '<li>Mensagem do cadastro para outra role (ex.: aviso ao corretor): grave com <code>destinos: [\'CRT-0001\']</code> em <code>registrarMensagem</code>. ' +
+              'A entrega é automática e a ADM vê na hora. Role nova: declare em <code>DONO</code> como o módulo chama o próprio usuário no campo <code>para</code>. ' +
+              'Teste: <code>tests/entrega-mensagens.test.cjs</code>.</li>' +
+            '<li>Na ADM, a role aparece sozinha em <strong>Tecnologia › Mensagens de todos</strong> quando estiver liberada em ' +
+              '<code>PAPEIS</code>. A ADM só lê e cada acesso fica registrado (LGPD).</li>' +
             '<li>Teste com 2 usuários da role: cada um só vê as próprias mensagens. Modelo: <code>tests/todas-mensagens.test.cjs</code>.</li>' +
           '</ol>' +
           '<div class="vt-linha">' +
@@ -1417,9 +1493,13 @@
           '</div>',
           '<!-- Depois de ls-api.js e antes do app.js do módulo -->\n' +
           '<script src="../../../lib/api/todas-mensagens.js"><\/script>\n' +
-          '<script src="../../../lib/kit/ls-todas-mensagens.js"><\/script>\n\n' +
+          '<script src="../../../lib/kit/ls-todas-mensagens.js"><\/script>\n' +
+          '<script src="../../../lib/api/suporte-area.js"><\/script>\n' +
+          '<script src="../../../lib/kit/ls-suporte-area.js"><\/script>\n\n' +
           '// app.js do módulo\n' +
-          "if (rota === 'todas-mensagens') return ['todas-mensagens', 'Todas as mensagens', pagina(topo, UI.todasMensagens({ papel: 'advogados', reg: r.id, usuario: r.d.nome }))];"),
+          "const TM = UI.mensagensDaRole({ papel: 'fotografos', nome: r => r.d.nome_completo, mensagens: msgsUsuario });\n" +
+          'const tm = r && TM.tela(rota, r);\n' +
+          'if (tm) return [tm.id, tm.titulo, pagina(topoUsuario(tm.titulo, tm.trilha, tm.id), tm.html)];'),
 
         // Padrão oficial de balões (pedido do Roberto, 16/12/2026). Origem: Lojas Comerciais; aplicado também nos 8 cadastros de pessoas.
         sec('baloes', 'Balões dos botões e edição de balões',
@@ -1466,15 +1546,24 @@
 
         guiaLoginPadrao,
 
-        sec('guia-scroll', 'Guia scroll · balão com o coração 3D',
-          'Aparece no resumo do cadastro enquanto o botão de envio está fora da tela: coração 3D (GIF do Media Kit), título, ' +
-          '"Desça até o botão…" e a seta. Clicar rola até o botão .rs-enviar; ao chegar perto do botão, o balão some sozinho. ' +
-          'Na página real ele fica fixo no canto inferior esquerdo; aqui aparece parado. Nome antigo (continua valendo): LS.ui.guiaResumo.',
-          '<div class="vt-estatico vt-linha">' +
-            UI.guiaScroll({ titulo: 'Falta só enviar o seu cadastro!', botao: 'ENVIAR CADASTRO' }) +
-            UI.guiaScroll({ titulo: 'Falta só finalizar o seu perfil!', botao: 'FINALIZAR PERFIL' }) +
-          '</div>',
-          "LS.ui.guiaScroll({ titulo: 'Falta só enviar o seu cadastro!', botao: 'ENVIAR CADASTRO' })   ·   o botão de destino usa a classe .rs-enviar"),
+        sec('resumo-cadastro', 'Resumo do cadastro · termos e ENVIAR CADASTRO no fim',
+          'Igual em todos os cadastros (22/12/2026): título centralizado, blocos das etapas com EDITAR e, no fim da página, os termos e o botão. ' +
+          'Sem balão com coração e sem botão no topo. Os termos vêm de LS.aceitesResumo: LGPD e consulta SPC/Serasa são obrigatórios; ' +
+          'oportunidades de imóveis é opcional. O que a pessoa já aceitou em outra etapa vem marcado, mas ela pode desmarcar; sem os obrigatórios, o cadastro não é enviado.',
+          '<div class="card form">' + UI.resumoTitulo() +
+            UI.resumoEnvio({ aceites: LS.aceitesResumo.campos({ modulo: 'kit' }), d: { aceite_lgpd: true }, act: 'vt-resumo' }) + '</div>',
+          "dados.js: const aceites = LS.aceitesResumo.campos({ modulo: 'corretores', spc: { id, daEtapa: true }, extras: [...] })   ·   " +
+          "app.js: C.definir(campos.concat(D.aceites)) e UI.resumoTitulo() + blocos + UI.resumoEnvio({ aceites: D.aceites, d, erros, act })   ·   " +
+          "validação: LS.campos.validar(D.aceites, d)   ·   API, no envio: d = LS.aceitesResumo.gravar(D.aceites, d)"),
+
+        sec('campos-22-12', 'Opções dos campos do cadastro',
+          'Dados pessoais: a seção com identidade: true abre com o nome e o CPF do cadastro básico, bloqueados. ' +
+          'Lista com mais de 7 opções (cidades, estados, bancos) já deixa digitar para procurar. ' +
+          'semRotulo usa o título da seção como pergunta. abaixo: true abre o campo do Sim/Não na linha de baixo.',
+          C.secao({ titulo: 'DADOS PESSOAIS', identidade: true, campos: [
+            { id: 'vt_uf', l: 'Estado', tipo: 'select', opcoes: 'AC AL AM BA CE DF ES GO MG PR RJ RS SC SP'.split(' ') }
+          ] }, { nome_completo: 'Pessoa de Exemplo', cpf: '000.000.000-00' }, {}),
+          "sec: { titulo, identidade: true | { nome, cpf }, campos }   ·   campo: { busca: false } desliga a procura"),
 
         sec('mais-acoes', 'Popover Mais ações · botão Mais... e balão preso ao botão',
           'Nos GRIDs da ADM, o que não cabe na linha entra no botão amarelo Mais... (com a contagem +N). O balão mostra o nome e o código ' +
@@ -1769,6 +1858,12 @@
               '<a class="btn azul" href="index.html?secao=todas-mensagens">Todas as Mensagens</a>') +
             acesso('Cadastro básico', 'Como usar a primeira etapa igual em todas as roles: dados, como conheceu, observações e termos.',
               '<a class="btn azul" href="index.html?secao=cadastro-basico">Cadastro básico</a>') +
+            acesso('Cidades e bairros', 'Lista com busca para escolher uma ou várias cidades e bairros, igual em todos os cadastros.',
+              '<a class="btn azul" href="index.html?secao=cidades-bairros">Cidades e bairros</a>') +
+            acesso('Mensagens com código', 'Como dar o código oficial às mensagens do seu módulo e deixar o texto editável pela ADM.',
+              '<a class="btn azul" href="index.html?secao=mensagens-padrao">Mensagens com código</a>') +
+            acesso('Código no início', 'A pessoa recebe o código definitivo ao criar a conta e aparece em Preenchendo na ADM até enviar.',
+              '<a class="btn azul" href="index.html?secao=codigo-inicio">Código no início</a>') +
             acesso('MENU ADM', 'Como registrar o módulo e montar o quadro e os botões da ADM.',
               '<a class="btn azul" href="index.html?secao=adm">MENU ADM</a>') +
             acesso('Controle APIs', 'Planilha de controle das APIs do portal.',
@@ -1787,7 +1882,7 @@
           '<a class="btn azul" href="index.html?secao=senhas">Sistema de senhas</a>')
       ];
 
-      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao', 'contas-demo', 'todas-mensagens', 'cadastro-basico'];
+      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao', 'contas-demo', 'todas-mensagens', 'cadastro-basico', 'codigo-inicio', 'cidades-bairros', 'mensagens-padrao'];
       const secoesRaiz = secoes.filter(secao => !naPaginaPropria.some(id => secao.includes('id="' + id + '"')));
       if (secaoValida) {
         // Botões do GRID leva também o Popover Mais ações (botão Mais... das linhas do GRID).
@@ -1799,7 +1894,10 @@
           testes: ['testes'],
           'contas-demo': ['contas-demo'],
           'todas-mensagens': ['todas-mensagens'],
-          'cadastro-basico': ['cadastro-basico']
+          'cadastro-basico': ['cadastro-basico'],
+          'codigo-inicio': ['codigo-inicio'],
+          'cidades-bairros': ['cidades-bairros'],
+          'mensagens-padrao': ['mensagens-padrao']
         }[secaoPedida];
         const guiaSecao = { grade: guiaGrade, adm: guiaAdm, senhas: guiaSenhas }[secaoPedida] || '';
         const conteudo = alvos.map(alvo => secoes.find(secao => secao.includes('id="' + alvo + '"')) || '').join('');

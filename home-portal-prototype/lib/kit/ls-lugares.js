@@ -1,4 +1,10 @@
-/* Municípios por estado (IBGE, localidades) · lista completa dos campos de cidade dos cadastros. */
+/* Love Sale · Design Kit · cidades e bairros (ls-lugares.js)
+   Fonte única das listas de cidade e de bairro de todos os cadastros (Roberto, 22/12/2026). Carregue antes de ls-campos.js.
+     LS.lugares.cidades('SP')      cidades do estado; sem estado, todas as cidades do Brasil em ordem alfabética
+     LS.lugares.cidadesUF()        todas com o estado: "Santos – SP" (as de SP primeiro)
+     LS.lugares.cidadesRede()      para campo sem estado ao lado: "Santos" (SP, sem sigla; o litoral primeiro) e depois "Recife – PE"
+     LS.lugares.bairros(cidades)   bairros de uma cidade ou de várias; aceita texto com vírgula ou lista
+   Os bairros são uma amostra do protótipo: o campo sempre deixa adicionar um bairro que não está na lista (livre: true). */
 window.LS_MUNICIPIOS = {
   AC: ["Acrelândia","Assis Brasil","Brasiléia","Bujari","Capixaba","Cruzeiro do Sul","Epitaciolândia","Feijó","Jordão","Mâncio Lima","Manoel Urbano","Marechal Thaumaturgo","Plácido de Castro","Porto Acre","Porto Walter","Rio Branco","Rodrigues Alves","Santa Rosa do Purus","Sena Madureira","Senador Guiomard","Tarauacá","Xapuri"],
   AL: ["Água Branca","Anadia","Arapiraca","Atalaia","Barra de Santo Antônio","Barra de São Miguel","Batalha","Belém","Belo Monte","Boca da Mata","Branquinha","Cacimbinhas","Cajueiro","Campestre","Campo Alegre","Campo Grande","Canapi","Capela","Carneiros","Chã Preta","Coité do Nóia","Colônia Leopoldina","Coqueiro Seco","Coruripe","Craíbas","Delmiro Gouveia","Dois Riachos","Estrela de Alagoas","Feira Grande","Feliz Deserto","Flexeiras","Girau do Ponciano","Ibateguara","Igaci","Igreja Nova","Inhapi","Jacaré dos Homens","Jacuípe","Japaratinga","Jaramataia","Jequiá da Praia","Joaquim Gomes","Jundiá","Junqueiro","Lagoa da Canoa","Limoeiro de Anadia","Maceió","Major Isidoro","Mar Vermelho","Maragogi","Maravilha","Marechal Deodoro","Maribondo","Mata Grande","Matriz de Camaragibe","Messias","Minador do Negrão","Monteirópolis","Murici","Novo Lino","Olho d'Água das Flores","Olho d'Água do Casado","Olho d'Água Grande","Olivença","Ouro Branco","Palestina","Palmeira dos Índios","Pão de Açúcar","Pariconha","Paripueira","Passo de Camaragibe","Paulo Jacinto","Penedo","Piaçabuçu","Pilar","Pindoba","Piranhas","Poço das Trincheiras","Porto Calvo","Porto de Pedras","Porto Real do Colégio","Quebrangulo","Rio Largo","Roteiro","Santa Luzia do Norte","Santana do Ipanema","Santana do Mundaú","São Brás","São José da Laje","São José da Tapera","São Luís do Quitunde","São Miguel dos Campos","São Miguel dos Milagres","São Sebastião","Satuba","Senador Rui Palmeira","Tanque d'Arca","Taquarana","Teotônio Vilela","Traipu","União dos Palmares","Viçosa"],
@@ -28,3 +34,57 @@ window.LS_MUNICIPIOS = {
   SE: ["Amparo do São Francisco","Aquidabã","Aracaju","Arauá","Areia Branca","Barra dos Coqueiros","Boquim","Brejo Grande","Campo do Brito","Canhoba","Canindé de São Francisco","Capela","Carira","Carmópolis","Cedro de São João","Cristinápolis","Cumbe","Divina Pastora","Estância","Feira Nova","Frei Paulo","Gararu","General Maynard","Graccho Cardoso","Ilha das Flores","Indiaroba","Itabaiana","Itabaianinha","Itabi","Itaporanga d'Ajuda","Japaratuba","Japoatã","Lagarto","Laranjeiras","Macambira","Malhada dos Bois","Malhador","Maruim","Moita Bonita","Monte Alegre de Sergipe","Muribeca","Neópolis","Nossa Senhora Aparecida","Nossa Senhora da Glória","Nossa Senhora das Dores","Nossa Senhora de Lourdes","Nossa Senhora do Socorro","Pacatuba","Pedra Mole","Pedrinhas","Pinhão","Pirambu","Poço Redondo","Poço Verde","Porto da Folha","Propriá","Riachão do Dantas","Riachuelo","Ribeirópolis","Rosário do Catete","Salgado","Santa Luzia do Itanhy","Santa Rosa de Lima","Santana do São Francisco","Santo Amaro das Brotas","São Cristóvão","São Domingos","São Francisco","São Miguel do Aleixo","Simão Dias","Siriri","Telha","Tobias Barreto","Tomar do Geru","Umbaúba"],
   TO: ["Abreulândia","Aguiarnópolis","Aliança do Tocantins","Almas","Alvorada","Ananás","Angico","Aparecida do Rio Negro","Aragominas","Araguacema","Araguaçu","Araguaína","Araguanã","Araguatins","Arapoema","Arraias","Augustinópolis","Aurora do Tocantins","Axixá do Tocantins","Babaçulândia","Bandeirantes do Tocantins","Barra do Ouro","Barrolândia","Bernardo Sayão","Bom Jesus do Tocantins","Brasilândia do Tocantins","Brejinho de Nazaré","Buriti do Tocantins","Cachoeirinha","Campos Lindos","Cariri do Tocantins","Carmolândia","Carrasco Bonito","Caseara","Centenário","Chapada da Natividade","Chapada de Areia","Colinas do Tocantins","Colméia","Combinado","Conceição do Tocantins","Couto Magalhães","Cristalândia","Crixás do Tocantins","Darcinópolis","Dianópolis","Divinópolis do Tocantins","Dois Irmãos do Tocantins","Dueré","Esperantina","Fátima","Figueirópolis","Filadélfia","Formoso do Araguaia","Goianorte","Goiatins","Guaraí","Gurupi","Ipueiras","Itacajá","Itaguatins","Itapiratins","Itaporã do Tocantins","Jaú do Tocantins","Juarina","Lagoa da Confusão","Lagoa do Tocantins","Lajeado","Lavandeira","Lizarda","Luzinópolis","Marianópolis do Tocantins","Mateiros","Maurilândia do Tocantins","Miracema do Tocantins","Miranorte","Monte do Carmo","Monte Santo do Tocantins","Muricilândia","Natividade","Nazaré","Nova Olinda","Nova Rosalândia","Novo Acordo","Novo Alegre","Novo Jardim","Oliveira de Fátima","Palmas","Palmeirante","Palmeiras do Tocantins","Palmeirópolis","Paraíso do Tocantins","Paranã","Pau D'Arco","Pedro Afonso","Peixe","Pequizeiro","Pindorama do Tocantins","Piraquê","Pium","Ponte Alta do Bom Jesus","Ponte Alta do Tocantins","Porto Alegre do Tocantins","Porto Nacional","Praia Norte","Presidente Kennedy","Pugmil","Recursolândia","Riachinho","Rio da Conceição","Rio dos Bois","Rio Sono","Sampaio","Sandolândia","Santa Fé do Araguaia","Santa Maria do Tocantins","Santa Rita do Tocantins","Santa Rosa do Tocantins","Santa Tereza do Tocantins","Santa Terezinha do Tocantins","São Bento do Tocantins","São Félix do Tocantins","São Miguel do Tocantins","São Salvador do Tocantins","São Sebastião do Tocantins","São Valério","Silvanópolis","Sítio Novo do Tocantins","Sucupira","Tabocão","Taguatinga","Taipas do Tocantins","Talismã","Tocantínia","Tocantinópolis","Tupirama","Tupiratins","Wanderlândia","Xambioá"]
 };
+(() => {
+  'use strict';
+  const LS = window.LS;
+  const MUNICIPIOS = window.LS_MUNICIPIOS;
+  const BAIRROS = {
+    Santos: ['Gonzaga', 'Boqueirão', 'Embaré', 'Aparecida', 'Ponta da Praia', 'Pompéia', 'José Menino', 'Vila Mathias', 'Campo Grande', 'Centro', 'Marapé'],
+    'São Vicente': ['Itararé', 'Gonzaguinha', 'Centro', 'Vila Valença', 'Japuí', 'Parque Bitaru', 'Catiapoã'],
+    Guarujá: ['Pitangueiras', 'Enseada', 'Astúrias', 'Tombo', 'Vicente de Carvalho', 'Jardim Las Palmas'],
+    'Praia Grande': ['Boqueirão', 'Guilhermina', 'Aviação', 'Tupi', 'Ocian', 'Canto do Forte'],
+    Cubatão: ['Centro', 'Vila Nova', 'Jardim Casqueiro', 'Vila Paulista', 'Parque São Luís', 'Vila Natal'],
+    Bertioga: ['Riviera de São Lourenço', 'Centro', 'Indaiá', 'Maitinga', 'Boracéia', 'Vista Linda'],
+    Mongaguá: ['Centro', 'Agenor de Campos', 'Vera Cruz', 'Itaóca', 'Jardim Praia Grande', 'Vila Atlântica', 'Balneário Itaóca'],
+    Itanhaém: ['Centro', 'Cibratel', 'Suarão', 'Belas Artes', 'Gaivota', 'Praia dos Sonhos'],
+    Peruíbe: ['Centro', 'Stella Maris', 'Ruínas', 'Oásis', 'Jardim Ribamar', 'Estância Balneária', 'Guaraú'],
+    Caraguatatuba: ['Centro', 'Martim de Sá', 'Indaiá', 'Massaguaçu', 'Porto Novo'],
+    Ilhabela: ['Vila', 'Perequê', 'Itaquanduba', 'Barra Velha', 'Saco da Capela', 'Itaguassu'],
+    'São Sebastião': ['Centro', 'Maresias', 'Juquehy', 'Boiçucanga', 'Topolândia'],
+    Ubatuba: ['Centro', 'Itaguá', 'Perequê-Açu', 'Toninhas', 'Lagoinha', 'Praia Grande'],
+    Cananéia: ['Centro', 'Retiro das Caravelas', 'Carijo', 'Acaraú', 'Porto Cubatão'],
+    Iguape: ['Centro', 'Rocio', 'Jardim Silvia', 'Barra do Ribeira', 'Icapara'],
+    'Ilha Comprida': ['Balneário Meu Recanto', 'Balneário Ilha Comprida', 'Boqueirão Sul', 'Pedrinhas', 'Boqueirão Norte', 'Balneário Adriana', 'Balneário Araçá'],
+    'São Paulo': ['Moema', 'Pinheiros', 'Vila Mariana', 'Tatuapé', 'Santana', 'Perdizes', 'Itaim Bibi', 'Butantã'],
+    Campinas: ['Cambuí', 'Taquaral', 'Barão Geraldo', 'Centro', 'Guanabara', 'Nova Campinas'],
+    'Rio de Janeiro': ['Copacabana', 'Tijuca', 'Barra da Tijuca', 'Botafogo', 'Méier', 'Recreio'],
+    Niterói: ['Icaraí', 'Santa Rosa', 'Ingá', 'São Francisco', 'Centro'],
+    'Angra dos Reis': ['Centro', 'Praia do Anil', 'Frade', 'Japuíba'],
+    'Cabo Frio': ['Centro', 'Braga', 'Passagem', 'Peró', 'Palmeiras'],
+    'Belo Horizonte': ['Savassi', 'Lourdes', 'Pampulha', 'Buritis', 'Funcionários', 'Sion'],
+    'Juiz de Fora': ['Centro', 'São Mateus', 'Cascatinha', 'Granbery'],
+    Uberlândia: ['Centro', 'Santa Mônica', 'Tibery', 'Jardim Karaíba'],
+    Curitiba: ['Batel', 'Água Verde', 'Bigorrilho', 'Cabral', 'Portão', 'Centro'],
+    Londrina: ['Centro', 'Gleba Palhano', 'Jardim Higienópolis', 'Vila Brasil'],
+    Matinhos: ['Centro', 'Caiobá', 'Praia Mansa', 'Flórida'],
+    Florianópolis: ['Centro', 'Trindade', 'Jurerê', 'Lagoa da Conceição', 'Campeche'],
+    'Balneário Camboriú': ['Centro', 'Pioneiros', 'Barra Sul', 'Nações', 'Praia dos Amores'],
+    Itajaí: ['Centro', 'Fazenda', 'Praia Brava', 'São João', 'Cabeçudas']
+  };
+  // Cidades mais usadas na rede: abrem a lista; as outras aparecem ao rolar ou digitar.
+  const PRIMEIRAS = ['Santos', 'São Vicente', 'Guarujá', 'Praia Grande', 'Cubatão', 'Bertioga', 'Mongaguá', 'Itanhaém', 'Peruíbe', 'São Paulo'];
+  const guardado = {};
+  const uma = (chave, montar) => (guardado[chave] ||= Object.freeze(montar()));
+  const ufs = () => ['SP', ...Object.keys(MUNICIPIOS).filter(uf => uf !== 'SP')];
+  const ordem = (a, b) => a.localeCompare(b, 'pt-BR');
+  const cidades = uf => MUNICIPIOS[uf] || uma('todas', () => [...new Set(Object.values(MUNICIPIOS).flat())].sort(ordem));
+  const doEstado = uf => (uf === 'SP' ? [...PRIMEIRAS, ...MUNICIPIOS.SP.filter(c => !PRIMEIRAS.includes(c))] : MUNICIPIOS[uf]);
+  const cidadesUF = () => uma('uf', () => ufs().flatMap(uf => doEstado(uf).map(c => c + ' – ' + uf)));
+  const cidadesRede = () => uma('rede', () => ufs().flatMap(uf => doEstado(uf).map(c => (uf === 'SP' ? c : c + ' – ' + uf))));
+  const semUF = c => String(c || '').replace(/\s*[–/-]\s*[A-Z]{2}$/, '').trim();
+  const bairros = c => {
+    const lista = (Array.isArray(c) ? c : String(c || '').split(/[,;]/)).map(semUF).filter(Boolean);
+    return [...new Set(lista.flatMap(nome => BAIRROS[nome] || []))];
+  };
+  LS.lugares = Object.freeze({ cidades, cidadesUF, cidadesRede, bairros, semUF });
+})();

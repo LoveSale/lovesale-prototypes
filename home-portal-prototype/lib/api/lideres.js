@@ -72,11 +72,12 @@ window.ApiLideres = (() => {
         ['comercial', 'residencial', 'administracao'],
         ['residencial', 'administracao', 'temporada']
       ][i % 4];
-    const vendas = { ...matriz(Object.fromEntries(prefV.map(id => [id, ['conhece', 'preferida']]))), terrenos: { conhece: true }, permutas: { conhece: true } };
-    const locacao = matriz(Object.fromEntries(prefL.map(id => [id, ['conhece', 'preferida']])));
+    const vendas = { ...matriz(Object.fromEntries(prefV.map(id => [id, ['muito']]))), terrenos: { pouco: true }, permutas: { pouco: true } };
+    const locacao = matriz(Object.fromEntries(prefL.map(id => [id, ['muito']])));
     return {
       nome_completo: nome,
       cpf,
+      rg_orgao: 'SSP/SP',
       rg: 30 + n + '.' + (412 + n * 13) + '.' + (518 + n * 7) + '-' + (n % 9),
       data_nascimento: String(10 + (n % 18)).padStart(2, '0') + '/0' + (1 + (n % 9)) + '/' + (1972 + (n % 15)),
       estado_civil: ['Solteiro(a)', 'Casado(a)', 'Divorciado(a)'][n % 3],
@@ -87,12 +88,10 @@ window.ApiLideres = (() => {
       aceite_lgpd: true,
       aceite_whatsapp: true,
       creci_fisico: LS.mascara('creci', String(245118 - ((n * 1731) % 90000))),
-      creci_fisico_uf: 'SP',
       vinculo: n % 2 ? 'Autônomo' : 'Imobiliária',
       imobiliaria_nome: n % 2 ? '' : 'Litoral Prime Imóveis',
       imobiliaria_cnpj: n % 2 ? '' : '11.222.333/0001-81',
       creci_juridico: n % 2 ? '' : LS.mascara('creci', String(31840 + n)),
-      creci_juridico_uf: n % 2 ? '' : 'SP',
       cep: '1106' + (n % 10) + '-0' + (10 + n),
       logradouro: ruas[i % ruas.length],
       numero: String(120 + n * 37),
@@ -115,7 +114,7 @@ window.ApiLideres = (() => {
       trabalho_atual: n % 2 ? 'Corretor autônomo de vendas e locação' : 'Gerente de vendas na Litoral Prime Imóveis',
       tempo_servico: D.TEMPOS[2 + (n % 3)],
       ocupacao_atual: 'Corretor de imóveis',
-      dias_disponiveis: ['Dias úteis', 'Sábado'],
+      dias_disponiveis: D.DIAS.slice(0, 6),
       horarios_disponiveis: ['Manhã', 'Tarde'],
       outra_rede: 'Não',
       outra_rede_qual: '',
@@ -129,11 +128,11 @@ window.ApiLideres = (() => {
       tempo_mercado: D.TEMPOS[3 + (n % 2)],
       ja_liderou: 'Sim',
       maior_equipe: '6 a 10 pessoas',
+      equipe_liderada: 'Equipe de oito corretores de vendas e locação, com metas mensais e reunião toda semana.',
       media_vendas_ano: String(10 + n * 3),
       media_locacoes_ano: String(15 + n * 2),
       qtd_carteira_venda: String(30 + n * 4),
       qtd_carteira_locacao: String(12 + n * 3),
-      regioes_domina: 'Santos: Gonzaga, Boqueirão e Embaré. São Vicente: Itararé e Centro.',
       mais_experiencia: '',
       espec_vendas: vendas,
       obs_espec_vendas: '',
@@ -143,9 +142,11 @@ window.ApiLideres = (() => {
       obs_comp_tecnicas: '',
       notas_emocionais: notas(D.COMP_EMOCIONAIS, 4),
       obs_comp_emocionais: '',
-      capacidade_equipe: D.CAPACIDADES[(n + 1) % D.CAPACIDADES.length],
-      capacidade_supervisao: String(5 + n * 2),
+      capacidade_supervisao_opcao: ['3', '5', '10', '15', '20'][(n + 1) % 5],
+      obs_supervisao: '',
       aceite_termo: true,
+      autoriza_consulta_spc: true,
+      autoriza_oportunidades: true,
       ...documentosExemplo(n)
     };
   };
@@ -166,7 +167,7 @@ window.ApiLideres = (() => {
   const semente = () => {
     // LID-0001 recebe os corretores de exemplo do módulo Corretores (CRT-0001 a CRT-0017 ATIVOS, CRT-0020 e CRT-0026): capacidade 20.
     const ativo = registro(1, 'ativo', { nivel: 'Diamante', verificadoEm: Date.now() - 60 * DIA });
-    ativo.d.capacidade_equipe = 'Até 20 corretores';
+    ativo.d.capacidade_supervisao_opcao = '20';
     ativo.hist.push(
       [LS.agora(), 'ADM interna · EM ANÁLISE → VERIFICADO · CRECI conferido (simulação)'],
       [LS.agora(), 'ADM interna · nível definido: Diamante'],
@@ -176,7 +177,7 @@ window.ApiLideres = (() => {
     verificado.hist.push([LS.agora(), 'ADM interna · EM ANÁLISE → VERIFICADO · CRECI conferido (simulação)']);
     const ajuste = registro(3, 'ajuste', {
       ajusteEm: Date.now() - 3 * DIA,
-      ...parecer('O CRECI físico informado não confere com o seu nome na consulta. Confira o número e a UF.')
+      ...parecer('O CRECI físico informado não confere com o seu nome na consulta. Confira o número.')
     });
     ajuste.hist.push([ajuste.em, ajuste.por + ' · EM ANÁLISE → AJUSTE PEDIDO · Motivo: ' + ajuste.motivo]);
     const analise = registro(4, 'analise', { concluidoEm: Date.now() - 30 * HORA });
@@ -193,13 +194,23 @@ window.ApiLideres = (() => {
     aprovado.docs = docsConferidos(aprovado.d);
     return [bloqueado, aprovado, segundaAnalise, analise, ajuste, verificado, ativo];
   };
-  const B = LS.criarApi({ ns: 'ls-lideres-v1', prefixo: LS.modulos.obter('lideres').sigla, semente });
+  const B = LS.criarApi({ ns: 'ls-lideres-v1', prefixo: LS.modulos.obter('lideres').sigla, semente ,
+    inicio: { dono: 'Líder', etapas: () => D.etapas } });
 
   // ---------- consultas ----------
-  const capacidade = r => parseInt(LS.dig(r.d.capacidade_equipe), 10) || 0;
-  const prefVendas = d => K.preferidas(d, 'espec_vendas', D.ESPEC_VENDAS);
-  const prefLocacao = d => K.preferidas(d, 'espec_locacao', D.ESPEC_LOCACAO);
+  // Limite da equipe (RN-19): a quantidade que o líder disse que consegue supervisionar.
+  const capacidade = r => (r.d.capacidade_supervisao_opcao === D.SUPERVISAO_OUTRA ? D.quantidadeEscrita(r.d.capacidade_supervisao_outra) : +r.d.capacidade_supervisao_opcao || 0);
+  // Especializações em que o líder conhece muito (grid, filtros e aviso para a ADM).
+  const prefVendas = d => K.conheceMuito(d, 'espec_vendas', D.ESPEC_VENDAS);
+  const prefLocacao = d => K.conheceMuito(d, 'espec_locacao', D.ESPEC_LOCACAO);
   // RN-02: CPF, CRECI físico e usuário (e-mail) não se repetem. `meuId` ignora o próprio cadastro (correção).
+  // O CRECI do cadastro de líder não tem mais UF (22/12/2026): a UF só separa dois registros quando os dois a informaram.
+  const mesmoCreci = (a, b) => {
+    const [n1, uf1] = String(a).split('/'), [n2, uf2] = String(b).split('/');
+    return !!n1 && n1 === n2 && (!uf1 || !uf2 || uf1 === uf2);
+  };
+  const creciDe = d => LS.dig(d.creci_fisico) + '/' + (d.creci_fisico_uf || '');
+  const comUf = (numero, uf) => numero + (uf ? '/' + uf : '');
   const usado = (campo, valor, meuId = '') =>
     B.lista().some(
       r =>
@@ -207,13 +218,13 @@ window.ApiLideres = (() => {
         (campo === 'cpf'
           ? LS.dig(r.d.cpf) === valor
           : campo === 'creci'
-            ? LS.dig(r.d.creci_fisico) + '/' + r.d.creci_fisico_uf === valor
+            ? mesmoCreci(creciDe(r.d), valor)
             : String(r.d.email).toLowerCase() === String(valor).toLowerCase())
     );
   const emailUsado = email => !!B.st.ler('contas', {})[email.toLowerCase()];
   // Líder também é CORRETOR (ROLES-E-INTEGRACOES §2): Locatários e Investidores leem os Líderes VERIFICADOS ou ATIVOS
-  // no mesmo formato dos corretores. "Conheço" da matriz de Locação → especialidade Locação; Leilões de imóveis → leilão.
-  const conhece = (d, grupo) => Object.entries(d[grupo] || {}).filter(([, v]) => v && v.conhece).map(([id]) => id);
+  // no mesmo formato dos corretores. Conhecer (muito ou pouco) alguma linha de Locação → especialidade Locação; Leilões de imóveis → leilão.
+  const conhece = (d, grupo) => Object.entries(d[grupo] || {}).filter(([, v]) => v && (v.muito || v.pouco)).map(([id]) => id);
   const comoCorretor = () =>
     B.lista()
       .filter(r => ['verificado', 'ativo'].includes(r.status))
@@ -252,9 +263,9 @@ window.ApiLideres = (() => {
     nome_lider: para === 'Líder' ? LS.primeiroNome(r.d.nome_completo) : r.d.nome_completo,
     cod_lider: r.id,
     cidade_atuacao: r.d.cidade_atuacao + '/' + r.d.uf_atuacao,
-    creci_fisico: r.d.creci_fisico + '-F/' + r.d.creci_fisico_uf,
-    espec_pref_vendas: prefVendas(r.d).join(', '),
-    espec_pref_locacao: prefLocacao(r.d).join(', '),
+    creci_fisico: comUf(r.d.creci_fisico + '-F', r.d.creci_fisico_uf),
+    espec_pref_vendas: prefVendas(r.d).join(', ') || 'nenhuma informada',
+    espec_pref_locacao: prefLocacao(r.d).join(', ') || 'nenhuma informada',
     motivo_ajuste: r.motivo || '',
     nivel_lider: r.nivel || '',
     capacidade_equipe: capacidade(r) + ' corretores',
@@ -297,7 +308,6 @@ window.ApiLideres = (() => {
   };
   // Na promoção (corretor_origem_id), Básico e Bancários vêm do corretor e não são cobrados de novo (D.REAPROVEITADAS).
   const exigida = (i, promo) => !(promo && D.REAPROVEITADAS.includes(D.etapas[i].slug));
-  const dadosComFavorecido = d => d.favorecido_terceiro === 'Sim' ? d : { ...d, doc_favorecido: d.cpf, favorecido: d.nome_completo };
   const completo = (d, meuId, promo = false) =>
     D.etapas.every((_, i) => !exigida(i, promo) || V.completa(i, d, (c, v) => usado(c, v, meuId))) && !Object.keys(V.aceite(d)).length;
   // Convites de uso único (+ Convidar líder): token aleatório de 128 bits, válido por 7 dias e para 1 conta.
@@ -388,6 +398,7 @@ window.ApiLideres = (() => {
       nome_completo: x.nome_completo,
       cpf: x.cpf,
       rg: x.rg || '',
+      rg_orgao: x.rg_orgao || '',
       data_nascimento: x.data_nascimento,
       estado_civil: x.estado_civil || '',
       nacionalidade: x.nacionalidade || '',
@@ -401,13 +412,15 @@ window.ApiLideres = (() => {
       observacoes_basico: x.observacoes_basico || '',
       aceite_lgpd: x.aceite_lgpd === true,
       aceite_whatsapp: x.aceite_whatsapp === true || x.aceite_contato === true,
+      // A autorização de SPC/Serasa já dada no cadastro de corretor vem marcada no resumo.
+      autoriza_consulta_spc: x.autoriza_consulta_cpf_creci === true,
       creci_fisico: x.creci_pf_numero,
       creci_fisico_uf: x.creci_pf_uf,
       vinculo: imob ? 'Imobiliária' : 'Autônomo',
       imobiliaria_nome: imob ? x.imobiliaria_nome || '' : '',
       imobiliaria_cnpj: imob ? x.imobiliaria_cnpj || '' : '',
-      creci_juridico: imob ? x.creci_pj_numero || '' : '',
-      creci_juridico_uf: imob ? x.creci_pj_uf || '' : '',
+      creci_juridico: x.creci_pj_numero || '',
+      creci_juridico_uf: x.creci_pj_uf || '',
       cep: x.cep,
       logradouro: x.endereco,
       numero: x.numero,
@@ -427,7 +440,7 @@ window.ApiLideres = (() => {
       conta: x.conta || '',
       tipo_conta: x.tipo_conta === 'Poupança' ? 'Poupança' : x.tipo_conta ? 'Corrente' : '',
       pix: x.pix || '',
-      favorecido: x.favorecido || x.nome_completo,
+      favorecido: x.favorecido || '',
       titular_tipo: x.titular_tipo || 'CPF',
       doc_favorecido: x.cpf_cnpj_titular || x.cpf,
       ...documentosDoCorretor(c)
@@ -495,6 +508,12 @@ window.ApiLideres = (() => {
     let completou = false;
     for (const ex of semente()) {
       const r = lista.find(x => x.id === ex.id && x.d.email === ex.d.email && !x.corretor_origem_id);
+      // Campos criados em 22/12/2026.
+      for (const k of ['rg_orgao', 'equipe_liderada', 'autoriza_consulta_spc', 'autoriza_oportunidades'])
+        if (r && r.d[k] === undefined) {
+          r.d[k] = ex.d[k];
+          completou = true;
+        }
       if (!r || D.DOCS.some(k => r.d[k])) continue;
       Object.assign(r.d, Object.fromEntries([...D.DOCS, 'anexos'].map(k => [k, ex.d[k]])));
       if (['verificado', 'ativo'].includes(r.status)) r.docs = docsConferidos(r.d);
@@ -503,7 +522,7 @@ window.ApiLideres = (() => {
     if (completou) B.gravarLista(lista);
     const faltantes = semente().filter(r => !lista.some(x => x.d.email?.toLowerCase() === r.d.email ||
       LS.dig(x.d.cpf) === LS.dig(r.d.cpf) ||
-      (LS.dig(x.d.creci_fisico) === LS.dig(r.d.creci_fisico) && x.d.creci_fisico_uf === r.d.creci_fisico_uf)));
+      mesmoCreci(creciDe(x.d), creciDe(r.d))));
     const corretor = CR()?.obter('CRT-0017');
     if (corretor?.exemplo && corretor.status === 'ativo' && !daPromocao(corretor.id) &&
         !usado('cpf', LS.dig(corretor.d.cpf)) && !usado('email', corretor.d.email) && !emailUsado(corretor.d.email)) {
@@ -522,6 +541,49 @@ window.ApiLideres = (() => {
     B.gravarLista([...faltantes, ...lista]);
   }
 
+  // Dados de antes de 22/12/2026: "Preferida" vira Conheço muito, "Conheço" vira Conheço pouco e o tamanho da equipe vai para a supervisão.
+  const atualizarRespostas = d => {
+    let mudou = false;
+    for (const grupo of ['espec_vendas', 'espec_locacao'])
+      for (const [linha, v] of Object.entries(d[grupo] || {})) {
+        if (!v || !('conhece' in v || 'preferida' in v)) continue;
+        d[grupo][linha] = v.preferida ? { muito: true } : v.conhece ? { pouco: true } : {};
+        mudou = true;
+      }
+    if ('capacidade_equipe' in d || 'capacidade_supervisao' in d) {
+      const n = LS.dig(d.capacidade_equipe) || LS.dig(d.capacidade_supervisao);
+      if (n) {
+        d.capacidade_supervisao_opcao = D.SUPERVISAO.includes(n) ? n : D.SUPERVISAO_OUTRA;
+        if (d.capacidade_supervisao_opcao === D.SUPERVISAO_OUTRA) d.capacidade_supervisao_outra = n;
+      }
+      delete d.capacidade_equipe;
+      delete d.capacidade_supervisao;
+      mudou = true;
+    }
+    return mudou;
+  };
+  {
+    const l = B.lista();
+    if (l.map(r => atualizarRespostas(r.d || {})).some(Boolean)) B.gravarLista(l);
+    const rs = B.st.ler('rascunhos', {});
+    if (Object.values(rs).map(R => atualizarRespostas(R?.d || {})).some(Boolean)) B.st.gravar('rascunhos', rs);
+  }
+
+  // Rascunhos de antes de 22/12/2026: Bancários era a 5ª etapa e passou para o fim. Ajusta a etapa aberta e as já salvas.
+  {
+    const rs = B.st.ler('rascunhos', {});
+    const posicao = [0, 1, 2, 3, 9, 4, 5, 6, 7, 8];
+    let mudou = false;
+    for (const R of Object.values(rs)) {
+      if (!R || R.v === 2) continue;
+      R.etapa = posicao[R.etapa] ?? 0;
+      for (const k of ['feitas', 'salvas']) if (Array.isArray(R[k])) R[k] = R[k].map(i => posicao[i] ?? i);
+      R.v = 2;
+      mudou = true;
+    }
+    if (mudou) B.st.gravar('rascunhos', rs);
+  }
+
   const acoes = {
     // RN-10: só com as 10 etapas completas o cadastro entra no grid (EM ANÁLISE).
     concluir(d) {
@@ -531,12 +593,12 @@ window.ApiLideres = (() => {
       const email = String(d.email || '').toLowerCase();
       if (!emailUsado(email) && convites().some(c => c.email === email && c.status === 'cancelado'))
         return erro('Este convite foi cancelado pela ADM.');
-      if (usado('cpf', LS.dig(d.cpf)) || usado('creci', LS.dig(d.creci_fisico) + '/' + d.creci_fisico_uf) || usado('email', d.email))
+      if (usado('cpf', LS.dig(d.cpf)) || usado('creci', creciDe(d)) || usado('email', d.email))
         return erro('Já existe um líder com este CPF, CRECI ou e-mail.');
-      const id = B.proximoCodigo();
+      const id = B.codigoDoCadastro(d.email);
       const r = {
         id,
-        d: JSON.parse(JSON.stringify(dadosComFavorecido(d))),
+        d: JSON.parse(JSON.stringify(LS.aceitesResumo.gravar(D.aceites, d))),
         status: 'analise',
         nivel: '',
         concluidoEm: Date.now(),
@@ -577,7 +639,7 @@ window.ApiLideres = (() => {
         id,
         r => r.status === 'ajuste',
         r => {
-          r.d = JSON.parse(JSON.stringify({ ...dadosComFavorecido(d), ...fixos }));
+          r.d = JSON.parse(JSON.stringify({ ...d, ...fixos }));
           delete r.creci;
           r.status = 'analise';
           r.concluidoEm = Date.now();
@@ -773,12 +835,12 @@ window.ApiLideres = (() => {
         minhas = B.st.ler('contas', {});
       if (contasCr[k] && !minhas[k]) B.st.gravar('contas', { ...minhas, [k]: { ...contasCr[k], erros: 0 } });
       CR().atualizar(corretorId, x => B.historico(x, 'ADM interna · promovido a Líder: processo ' + id + ' (completar as etapas exclusivas de Líder)'));
+      const convite = LS.mensagensPadrao.usar(window.CorretoresDados.AVISOS.promocao.codigo, { nome: LS.primeiroNome(c.d.nome_completo), processo: id });
       CR().registrarMensagem({
-        cod: 'PROMOÇÃO',
+        cod: convite.codigo,
         tag: 'EQUIPE',
-        titulo: 'Você foi convidado para ser Líder de Vendas!',
-        texto: 'Parabéns, ' + LS.primeiroNome(c.d.nome_completo) + '! A equipe Love Sale convidou você para ser promovido a Líder de Vendas (' + id +
-          '). Seus dados já foram aproveitados — acesse sua Área de trabalho e clique em "Completar cadastro de líder".',
+        titulo: convite.titulo,
+        texto: convite.texto,
         para: 'Corretor',
         reg: corretorId
       });
@@ -795,7 +857,7 @@ window.ApiLideres = (() => {
         r => r.status === 'promocao',
         r => {
           // Básico e Bancários continuam os do corretor (não são editados na promoção)
-          r.d = JSON.parse(JSON.stringify({ ...d, ...dadosReaproveitados(r.d) }));
+          r.d = JSON.parse(JSON.stringify({ ...LS.aceitesResumo.gravar(D.aceites, d), ...dadosReaproveitados(r.d), aceite_lgpd: d.aceite_lgpd === true }));
           r.status = 'analise';
           r.concluidoEm = Date.now();
           r.aceite = { versao: D.TERMO.versao, em: LS.agora() };
@@ -863,6 +925,7 @@ window.ApiLideres = (() => {
         const contas = B.st.ler('contas', {});
         if (contas[email] || usado('email', email)) return erro('Este e-mail já tem cadastro de líder.');
         const salvo = B.st.gravar('contas', { ...contas, [email]: { ...conta, conviteId: c.convite.id } });
+        if (salvo) B.abrirCadastro(email);
         return salvo ? { ok: true, id: c.convite.id } : erro('Não foi possível salvar a conta. Tente novamente neste navegador.');
       };
       return navigator.locks ? navigator.locks.request('ls-lideres-contas', gravar) : gravar();
@@ -877,6 +940,7 @@ window.ApiLideres = (() => {
         const contas = B.st.ler('contas', {});
         if (contas[email] || usado('email', email)) return erro('Este e-mail já tem cadastro de líder.');
         const salvo = B.st.gravar('contas', { ...contas, [email]: conta });
+        if (salvo) B.abrirCadastro(email);
         return salvo ? { ok: true } : erro('Não foi possível salvar a conta. Tente novamente neste navegador.');
       };
       return navigator.locks ? navigator.locks.request('ls-lideres-contas', gravar) : gravar();
@@ -897,6 +961,7 @@ window.ApiLideres = (() => {
       if (!B.st.gravar('convites', l)) return erro('Não foi possível salvar o cancelamento neste navegador.');
       if (contaDoConvite) {
         delete contas[x.email];
+        B.fecharCadastro(x.email);
         B.st.gravar('contas', contas);
       }
       return { ok: true };
@@ -961,7 +1026,7 @@ window.ApiLideres = (() => {
     },
     // RN-27 e RN-28: reavaliação a cada 6 meses grava um ciclo novo e guarda o anterior.
     reavaliar(id, d) {
-      const idx = [4, 6, 7];
+      const idx = D.REAVALIACAO;
       if (idx.some(i => !V.completa(i, d))) return erro('Confira experiência e competências.');
       const ret = mudar(
         id,

@@ -64,10 +64,23 @@ async function main() {
         w.document.querySelector('[data-act="dd-op"][data-f="' + campo + '"][data-v="' + valor + '"]').click();
       };
       selecionar('cidade_busca', 'Guarujá');
-      assert.match(w.document.querySelector('[data-act="dd"][data-f="bairro_1"]').textContent, /Selecione/);
-      selecionar('bairro_1', 'Outro');
-      assert.ok(w.document.querySelector('[data-f="bairro_1_outro"]'));
+      // Bairros (22/12/2026): uma lista só, com busca, que continua aberta para escolher os três.
+      const bairros = () => Object.values(w.ApiLocatarios.st.ler('rascunhos', {}))[0].d.bairros_busca;
+      const marcar = b => w.document.querySelector('[data-act="dd-varias"][data-f="bairros_busca"][data-v="' + b + '"]').click();
+      w.document.querySelector('[data-act="dd"][data-f="bairros_busca"]').click();
+      marcar('Enseada');
+      marcar('Tombo');
+      const busca = w.document.querySelector('[data-dd-busca="bairros_busca"]');
+      busca.value = 'Bairro Novo';
+      busca.dispatchEvent(new w.Event('input', { bubbles: true }));
+      marcar('Bairro Novo');
+      assert.deepEqual([...bairros()], ['Enseada', 'Tombo', 'Bairro Novo'], 'escolhe vários e adiciona o que não está na lista');
+      marcar('Astúrias');
+      assert.equal(bairros().length, 3, 'o 4º bairro é bloqueado');
+      w.document.querySelector('[data-act="dd-tirar"][data-v="Tombo"]').click();
+      assert.deepEqual([...bairros()], ['Enseada', 'Bairro Novo']);
       selecionar('cidade_busca', 'Santos');
+      assert.equal(bairros().length, 0, 'trocar a cidade limpa os bairros');
       w.LS.app.preencher();
     }
     if (slug === 'garantia') {
@@ -110,7 +123,9 @@ async function main() {
     await tick();
   }
   assert.match(w.location.hash, /resumo/);
-  assert.ok(w.document.querySelector('.rs-guia-fim'));
+  assert.equal(w.document.querySelector('.rs-guia-fim, .rs-topo'), null);
+  for (const id of ['aceite_lgpd', 'aceite_termos_rede', 'autoriza_consulta_spc'])
+    assert.ok(w.document.querySelector('[data-f="' + id + '"]').checked, id + ' vem marcado da etapa');
   click(w, 'loc-enviar-perfil');
   await tick();
   assert.equal(w.location.hash, '#/area');

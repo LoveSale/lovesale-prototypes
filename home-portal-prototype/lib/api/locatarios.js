@@ -25,7 +25,7 @@ window.ApiLocatarios = (() => {
   const conheceLocacao = c => (c.conhecimentos || []).some(k => /loca/i.test(k));
   // Bairros do locatário que o elegível atende (lista de bairros do corretor ou texto de regiões do líder).
   const bairrosEmComum = (c, d) => {
-    const alvo = [1, 2, 3].map(i => d['bairro_' + i] === 'Outro' ? d['bairro_' + i + '_outro'] : d['bairro_' + i]).filter(Boolean);
+    const alvo = d.bairros_busca || [];
     if ((c.bairros || []).includes('*')) return alvo.length;
     const txt = (c.bairros || []).join(' ').toLowerCase();
     return alvo.filter(b => txt.includes(String(b).toLowerCase())).length;
@@ -48,11 +48,11 @@ window.ApiLocatarios = (() => {
     email: 'locatario' + n + '@example.invalid', profissao_marido: 'Técnico em logística', renda_bruta_marido: 'R$ 8.200,00',
     qtd_moradores: '2', moradores: [{ nome: 'Daniela Freitas Lima', parentesco: 'Cônjuge', idade: '35' }], tem_animais: 'Não',
     origem_cadastro: 'Redes sociais', data_nascimento: '10/05/1985', acessibilidade: 'Não', aceite_lgpd: true, aceite_whatsapp: true, aceite_termos_rede: true,
-    autoriza_consulta_spc: true, cidade_busca: 'Santos', bairro_1: 'Gonzaga', bairro_2: 'Embaré', bairro_3: 'Boqueirão',
+    autoriza_consulta_spc: true, cidade_busca: 'Santos', bairros_busca: ['Gonzaga', 'Embaré', 'Boqueirão'],
     tipo_imovel: 'Apartamento', dormitorios: '2', tipo_garagem: 'Para 1 ou mais automóveis', mobilias: 'Com ou sem', valor_total_max: 'R$ 2.300,00',
     data_mudanca: '15/01/2027', precisa_lazer: 'Tanto faz', tempo_locacao: '1 a 3 anos', tipo_garantia: D.garantias[2], caucao_parcelas: 'À vista',
     fiador_nome: 'Renato Almeida Reis', fiador_cpf: LS.cpfTeste(478655100 + n), fiador_whatsapp: '(13) 90000-0002', fiador_imovel_proprio: 'Sim',
-    fiador_cidade_imovel: 'Santos', simular_seguro: 'Sim', rg: '45.721.890-3', profissao: 'Analista administrativo', estado_civil: 'Solteiro(a)', nacionalidade: 'Brasileira',
+    fiador_cidade_imovel: 'Santos', simular_seguro: 'Sim', rg: '45.721.890-3', rg_orgao: 'SSP/SP', profissao: 'Analista administrativo', estado_civil: 'Solteiro(a)', nacionalidade: 'Brasileira',
     cep: '11060-002', logradouro: 'Rua das Palmeiras', bairro: 'Gonzaga', cidade: 'Santos', estado: 'SP',
     numero_complemento: '145 · apto 32', mora_aluguel: 'Sim',
     nome_conjuge: 'Daniela Freitas Lima', cpf_conjuge: LS.cpfTeste(478675100 + n), ref_pessoal_nome: 'Beatriz Almeida Rocha',
@@ -98,7 +98,8 @@ window.ApiLocatarios = (() => {
       dados(15, 30, 'Vinícius Pires Campos', S.LOC, { ...ativo, venc: agora + 58 * DIA })
     ].reverse();
   };
-  const B = LS.criarApi({ ns: 'ls-locatarios-v1', prefixo: LS.modulos.obter('locatarios').sigla, semente });
+  const B = LS.criarApi({ ns: 'ls-locatarios-v1', prefixo: LS.modulos.obter('locatarios').sigla, semente ,
+    inicio: { dono: 'Locatário', etapas: () => D.etapas } });
   // Atualiza rótulos/estrutura dos registros antigos sem perder os valores originais.
   const registros = B.lista(), antes = JSON.stringify(registros);
   // Vínculos com o código antigo do protótipo de Corretores (CR-00NN) passam para o código oficial v5 (CRT-00NN).
@@ -145,7 +146,10 @@ window.ApiLocatarios = (() => {
       corretor: r.corretor?.nome || '', correspondente: r.correspondente || '', spc: r.spc, renda: r.renda, motivo: r.motivo || '',
       cpf: LS.mascarar('cpf', d.cpf),
       venc: data(r.venc), perfil: r.fase === 'perfil' ? 100 : 50, nota: r.nota || '', ...extra };
-    return B.registrarMensagem({ cod, tag: m.tag, para: m.para, reg: r.id, evento: chave,
+    // Aviso para outra role: leva o código de quem recebe (lib/api/todas-mensagens.js entrega no grid da pessoa).
+    const correspondenteId = m.para === 'CORRESPONDENTE' ? correspondentesSpc().find(c => c.nome === r.correspondente)?.id : '';
+    const destinos = { CORRETOR: [r.corretor?.id], CORRESPONDENTE: [correspondenteId] }[m.para];
+    return B.registrarMensagem({ cod, tag: m.tag, para: m.para, reg: r.id, evento: chave, ...(destinos ? { destinos: destinos.filter(Boolean) } : {}),
       titulo: B.preencher(m.titulo, v), texto: B.preencher(m.texto, v), destaque: B.preencher(m.destaque, v) });
   };
   const mudar = (id, pred, fn, texto, nums = []) => {
@@ -204,7 +208,7 @@ window.ApiLocatarios = (() => {
       if (contato) return erro(contato);
       if (!basico(d) || !perfil(d) || usado(LS.dig(d.cpf)))
         return erro('RL-04/RL-07 · Revise as seis etapas do cadastro e os aceites.');
-      const id = B.proximoCodigo(), r = { id, d: { ...d }, status: S.NOVO, fase: 'basico', completo: true, criado: LS.hoje(),
+      const id = B.codigoDoCadastro(d.email), r = { id, d: { ...d }, status: S.NOVO, fase: 'basico', completo: true, criado: LS.hoje(),
         aceites: D.aceites.map(f => ({ id: f.id, versao: 'demo-1', em: LS.agora(), ip: null, aceito: true })), hist: [[LS.agora(),
           'Cadastro completo recebido']] };
       B.gravarLista([r, ...B.lista()]);
@@ -233,7 +237,7 @@ window.ApiLocatarios = (() => {
       }, 'Locatário reenviou os dados', [28]);
     },
     // Aceita correspondentes reais ATIVOS (vitrine de Correspondentes) e, por compatibilidade, os dois nomes fictícios antigos.
-    // Com o módulo Correspondentes carregado, o pedido entra na fila compartilhada de consultas SPC (SLA 4 h).
+    // Com o módulo Correspondentes carregado, o pedido entra na fila compartilhada de consultas SPC (SLA 24 h).
     enviarVerificacao(id, correspondente) {
       const real = correspondentesSpc().find(c => c.nome === correspondente || c.id === correspondente);
       const nome = real ? real.nome : correspondente;

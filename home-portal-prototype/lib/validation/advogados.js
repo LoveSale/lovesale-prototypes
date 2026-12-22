@@ -51,5 +51,6 @@ window.ValidacaoAdvogados = (() => {
     return LS.campos.validar(lista, { ...d, aceites }, extra(usado));
   };
   const completa = (i, d, usado, basicoEnviado) => !Object.keys(etapa(i, d, usado, basicoEnviado)).length;
-  return Object.freeze({ etapa, completa, campos });
+  const aceites = d => LS.campos.validar(D().aceites, d);
+  return Object.freeze({ etapa, completa, campos, aceites });
 })();

@@ -1,4 +1,4 @@
-/* Locatários · catálogo de mensagens da entrega anterior, LS-0201 a LS-0228 (sem novos códigos). */
+/* Locatários · catálogo de mensagens da entrega anterior, LS-0201 a LS-0228 (código oficial do catálogo: LS.mensagensPadrao). */
 window.LocatariosMensagens = (() => {
   const PL = 'locatario';
   const MSG_PADRAO = {
@@ -56,7 +56,7 @@ window.LocatariosMensagens = (() => {
       quando: 'Quando a ADM envia o CPF ao correspondente para a consulta SPC/Serasa (Cód. 5).',
       titulo: 'Olá, {correspondente}! Nova consulta SPC/Serasa de locatário',
       texto: 'Locatário {nome} · CPF {cpf}.',
-      destaque: 'Responda pelo botão CONSULTAR no seu grid.'
+      destaque: 'Responda em até 24 horas em Consultas de SPC, na sua área de trabalho.'
     },
     'LS-0206': {
       para: 'CORRESPONDENTE',
@@ -64,10 +64,10 @@ window.LocatariosMensagens = (() => {
       tag: 'VERIFICAÇÃO',
       icone: '⏰',
       pagina: 'Sistema · lembrete ao correspondente',
-      quando: 'Sem resposta do correspondente: lembrete com 4 h e depois a cada 2 h (Cód. 6).',
+      quando: 'Sem resposta do correspondente: lembrete com 24 h e depois a cada 2 h (Cód. 6).',
       titulo: 'Olá, {correspondente}! Consulta aguardando resposta',
       texto: 'A consulta do CPF de {nome} está aguardando há {horas} horas.',
-      destaque: 'Favor enviar o resultado pelo botão CONSULTAR.'
+      destaque: 'Favor enviar o resultado em Consultas de SPC, na sua área de trabalho.'
     },
     'LS-0207': {
       para: 'ADM',
@@ -319,5 +319,5 @@ window.LocatariosMensagens = (() => {
       destaque: ''
     }
   };
-  return Object.entries(MSG_PADRAO).map(([id, m]) => ({ id, ...m, para: m.para === PL ? 'Locatário' : m.para }));
+  return LS.mensagensPadrao.catalogar('locatarios', Object.entries(MSG_PADRAO).map(([id, m]) => ({ id, ...m, para: m.para === PL ? 'Locatário' : m.para })));
 })();

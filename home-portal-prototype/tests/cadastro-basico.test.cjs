@@ -81,8 +81,6 @@ for (const [modulo, global] of Object.entries(MODULOS)) {
     for (const etapa of D.etapas.slice(1)) {
       for (const f of camposDe(etapa)) {
         if (BANCARIO.test(f.id)) continue;
-        // Exceção de Fotógrafos: o CPF travado ao lado de "Você atua como" repete o básico de propósito (pedido do Roberto).
-        if (f.id === 'cpf_pessoa_fisica') continue;
         assert.ok(!doBasico.has(f.id), etapa.slug + ' repete ' + f.id);
         assert.ok(!rotulosBasico.has(f.l), etapa.slug + ' repete o rótulo ' + f.l);
       }

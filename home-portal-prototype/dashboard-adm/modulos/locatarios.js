@@ -147,6 +147,7 @@
   // ---------- grid único dos locatários ----------
   const FILTROS_LOC = [
     { v: 'todos', txt: 'Todos' },
+    { v: 'preenchendo', txt: 'Preenchendo' },
     { v: 'pendentes', txt: 'Pendentes' },
     { v: 'cadastrados', txt: 'Cadastrados' },
     { v: 'recusados', txt: 'Recusados' }
@@ -156,13 +157,14 @@
   function filtroLoc(rota) {
     const chave = rota || 'locatarios';
     const salvo = GRUPO_LOC[E().aba[chave]] || E().aba[chave];
-    const inicial = GRUPO_LOC[rota] || (['pendentes', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos');
+    const inicial = GRUPO_LOC[rota] || (['preenchendo', 'pendentes', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos');
     return FILTROS_LOC.find(f => f.v === (salvo || inicial)) || FILTROS_LOC[0];
   }
   function gradeLoc(rota) {
     const e = E(), sel = filtroLoc(rota), todos = API.lista();
+    const andamento = ADM.preenchendo('locatarios', { busca: e.busca, colunas: 7 });
     const contadas = FILTROS_LOC.map(f => ({ ...f, on: f.v === sel.v,
-      n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length }));
+      n: f.v === 'todos' ? todos.length + andamento.n : f.v === 'preenchendo' ? andamento.n : todos.filter(r => API.grupoCadastro(r) === f.v).length }));
     const busca = String(e.busca || '').toLowerCase();
     // Agrupado por status, na ordem do fluxo, e FIFO dentro do status (16/12/2026).
     const itens = ADM.ordenarCadastros(todos.filter(r => (sel.v === 'todos' || API.grupoCadastro(r) === sel.v) &&
@@ -186,6 +188,7 @@
         UI.cel(seloClicavel(r), r.status === S.FALTA ? esc(r.motivo || '') : '') +
         '<td class="acoes">' + acoesLoc(r) + '</td></tr>';
     });
+    if (sel.v === 'preenchendo' || (sel.v === 'todos' && atual * 20 >= itens.length)) linhas.push(...andamento.linhas);
     const pag = itens.length <= 20 ? '' : '<div class="rodape"><button class="btn contorno" data-act="loc-pagina" data-v="' +
       (atual - 1) + '"' + (atual === 1 ? ' disabled' : '') + '>Anterior</button><span>Página ' + atual + ' de ' +
       Math.ceil(itens.length / 20) + '</span><button class="btn contorno" data-act="loc-pagina" data-v="' +
@@ -259,13 +262,13 @@
   }
   function ficha(r, corretor = false) {
     // RL-21 · nunca renderizar CPF, SPC, renda ou referências na visão simulada do corretor.
-    const permitidos = new Set(['nome_completo', 'cidade_busca', 'bairro_1', 'bairro_2', 'bairro_3', 'bairro_1_outro', 'bairro_2_outro',
-      'bairro_3_outro', 'tipo_imovel', 'dormitorios', 'tipo_garagem', 'mobilias', 'valor_total_max', 'canais', 'horario_visitas', 'horario_contato']);
+    const permitidos = new Set(['nome_completo', 'cidade_busca', 'bairros_busca',
+      'tipo_imovel', 'dormitorios', 'tipo_garagem', 'mobilias', 'valor_total_max', 'canais', 'horario_visitas', 'horario_contato']);
     const d = r.d, etapas = D.etapas.map((e, i) => ({ titulo: e.titulo, tag: ADM.tag(V.completa(i, d) ? 'Completa ✓' : 'Não preenchida'),
       secoes: C.secoesVisiveis(e.secoes, d, f => C.visivel(f, d) && f.resumo !== false && (!corretor || permitidos.has(f.id)))
         .map(s => ({ t: s.titulo, campos: s.campos.filter(f => C.visivel(f, d) && f.resumo !== false && (!corretor || permitidos.has(f.id)))
           .map(f => ({ l: f.l, v: ADM.valorFicha(f, d), largo: (f.span || 1) > 1 })) })) }));
-    return ADM.ficha({ nome: d.nome_completo,
+    return ADM.ficha({ aceites: corretor ? null : { campos: D.aceitesResumo, d }, nome: d.nome_completo,
       linha: (corretor ? [r.id, d.cidade_busca] :
         [r.id, ADM.identificacaoFicha('cpf', d.cpf), d.cidade_busca, r.corretor?.nome, ...(r.corretor ? aceite(r) : [])]
       ).filter(Boolean).join(' · '),

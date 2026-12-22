@@ -3,8 +3,8 @@
    Inspirada no desenho do PDF (botões à esquerda, faixa com o contador, filtros, grid e janela de leitura),
    montada só com peças do kit: .gadv, .chip, .selo, .pill, .btn, LS.modal e tokens --ls-*.
    As regras ficam em lib/api/todas-mensagens.js (window.ApiTodasMensagens), carregado antes deste arquivo.
-   Para plugar numa role: UI.todasMensagens({ papel, reg, usuario, voltar }) na rota do módulo
-   e UI.rotuloTodasMensagens(papel, reg) no cartão da área de trabalho. */
+   Para plugar numa role: UI.mensagensDaRole({ papel, nome, mensagens }) no app.js do módulo. Ele entrega o cartão da área
+   de trabalho, o número do sino e as telas #/todas-mensagens e #/suporte. */
 (() => {
   'use strict';
   const LS = window.LS;
@@ -201,15 +201,69 @@
       '</section></div></div></main>';
   };
 
+  // ---------- ligação com o módulo da role (22/12/2026): a mesma em todos os cadastros ----------
+  // papel: código do módulo; nome(r): nome de quem está logado; mensagens(r): as mensagens do cadastro dele (entram no grid sem duplicar);
+  // prefixo(r): começo das rotas do módulo, quando a rota leva o código (ex.: Compradores, 'c/CMP-0001/').
+  // semArea(r): registro que já existe, mas a pessoa ainda não tem área de trabalho (ex.: Corretores CONVIDADO).
+  UI.mensagensDaRole = ({ papel, nome, mensagens = () => [], prefixo = () => '', semArea = () => false }) => {
+    // Quem criou a conta e ainda não enviou o cadastro (r vazio) também tem menu, mensagens e suporte, com o código definitivo.
+    const emAndamento = r => (!r || semArea(r) ? LS.preenchimento.atual(papel) : null);
+    const naoLidasGrid = r => {
+      API().importar(papel, r.id, mensagens(r));
+      return API().naoLidas(papel, r.id);
+    };
+    return Object.freeze({
+      // Sino do menu da conta: não lidas do grid + respostas novas do Suporte.
+      naoLidas: r => (r ? naoLidasGrid(r) + (window.ApiSuporteArea?.naoLidas(papel, r.id) || 0) : 0),
+      // Menu da conta de quem ainda está preenchendo: continuar o cadastro, mensagens e sair. Vazio quando não é o caso.
+      contaPreenchendo(rota = '', r = null) {
+        const a = emAndamento(r);
+        if (!a) return '';
+        const num = naoLidasGrid(a) + (window.ApiSuporteArea?.naoLidas(papel, a.id) || 0);
+        return UI.menuConta({ nome: a.d.nome, papel: API().PAPEIS[papel].nome + ' · ' + a.id, avisos: num, itens: [
+          { act: 'ir', extra: 'data-v="cadastro/' + a.preenchendo.slug + '"', icone: 'ficha', rotulo: 'Continuar meu cadastro', on: /^(cadastro|perfil)/.test(rota) },
+          UI.itemNotificacoes(num, rota, 'todas-mensagens')
+        ] });
+      },
+      // Cartão da área de trabalho: UI.areaTrabalho({ antes: TM.cartoes(r), mensagens: false }).
+      cartoes: r => (API().oculto ? [] : [[prefixo(r) + 'todas-mensagens', UI.rotuloTodasMensagens(), '📨', naoLidasGrid(r)]]),
+      // Tela da rota (sem o prefixo): { id, titulo, trilha, html } ou null quando a rota não é daqui. #/mensagens é o endereço antigo.
+      tela(rota, cadastro) {
+        const andamento = ['mensagens', 'todas-mensagens', 'suporte'].includes(rota) ? emAndamento(cadastro) : null;
+        const r = andamento || cadastro;
+        if (!r) return null;
+        const base = { papel, reg: r.id, usuario: andamento ? andamento.d.nome : nome(r) };
+        const de = prefixo(r);
+        if (rota === 'mensagens' || rota === 'todas-mensagens') {
+          API().importar(papel, r.id, mensagens(r));
+          API().registrarAcessoUsuario(papel, r.id);
+          return { id: 'todas-mensagens', titulo: 'Todas as mensagens', trilha: 'Início · Área de trabalho · Todas as mensagens',
+            html: UI.todasMensagens({ ...base, suporteRota: de + 'suporte',
+              ...(andamento ? { voltar: { act: 'ir', v: 'cadastro/' + andamento.preenchendo.slug }, voltarSub: 'para o meu cadastro' } : { voltar: { act: 'ir', v: de + 'area' } }) }) };
+        }
+        if (rota === 'suporte') {
+          return { id: 'suporte', titulo: 'Suporte', trilha: 'Início · Área de trabalho · Suporte',
+            html: UI.suporteArea({ ...base, voltar: { act: 'ir', v: de + 'todas-mensagens' } }) };
+        }
+        return null;
+      }
+    });
+  };
+
   // ---------- janela de leitura ----------
   // Termo da mensagem aberta, para a tela cheia do Ver termo.
   let termoAberto = null;
   // Cartão do termo na versão oficial vigente e a referência que o aceite precisa confirmar.
   function cartaoTermo(m) {
     const oficial = API().termoOficial ? API().termoOficial(m.termo) : { codigo: '', versao: '', rotulo: '', conteudo: '' };
+    // O texto oficial pode citar a pessoa: entram o nome e o CPF (mascarado) de quem recebeu. Os dados da empresa são do Jurídico.
+    const cpf = API().usuarios().find(u => u.papel === ctx.papel && u.reg === ctx.reg)?.cpf || '';
+    const conteudo = String(oficial.conteudo || API().conteudoTermo(m, ctx.usuario))
+      .replace(/\[(nome_completo|NOME_INVESTIDOR)\]/g, () => ctx.usuario || 'usuário')
+      .replace(/\[CPF_INVESTIDOR\]/g, () => LS.mascarar('cpf', cpf) || 'não informado');
     const doc = typeof LS.termos?.cartao === 'function'
-      ? LS.termos.cartao({ titulo: m.termo.arquivo, conteudo: oficial.conteudo || API().conteudoTermo(m, ctx.usuario), codigo: oficial.codigo, versao: oficial.versao })
-      : '<b>' + esc(m.termo.arquivo) + '</b>' + UI.formatar(API().conteudoTermo(m, ctx.usuario));
+      ? LS.termos.cartao({ titulo: m.termo.arquivo, conteudo, codigo: oficial.codigo, versao: oficial.versao })
+      : '<b>' + esc(m.termo.arquivo) + '</b>' + UI.formatar(conteudo);
     return { doc, esperado: { codigo: oficial.codigo, versao: oficial.versao, referencia: oficial.rotulo } };
   }
   function abrirMensagem(id) {

@@ -69,6 +69,7 @@
     SE: 'Aracaju',
     TO: 'Palmas'
   };
+  // Lista curta usada até 21/12/2026: só reconhece cadastro antigo com "todas" marcadas uma a uma.
   const CIDADES_UF = {
     SP: ['Santos', 'São Vicente', 'Guarujá', 'Praia Grande', 'Cubatão', 'Bertioga', 'Mongaguá', 'Itanhaém', 'Peruíbe', 'São Paulo', 'Osasco', 'Campinas'],
     RJ: ['Rio de Janeiro', 'Niterói', 'Petrópolis', 'Angra dos Reis', 'Cabo Frio', 'Armação dos Búzios'],
@@ -76,7 +77,8 @@
     PR: ['Curitiba', 'Londrina', 'Maringá', 'Foz do Iguaçu', 'Matinhos'],
     SC: ['Florianópolis', 'Balneário Camboriú', 'Joinville', 'Blumenau', 'Itajaí']
   };
-  const cidadesDoEstado = uf => CIDADES_UF[uf] || (CAPITAIS[uf] ? [CAPITAIS[uf]] : []);
+  const TODAS_CIDADES = 'Todas as cidades';
+  const cidadesDoEstado = uf => (uf ? LS.lugares.cidades(uf) : []);
   // Bancos com código COMPE: lista padrão do kit (a mesma de Corretores e das outras roles).
   const BANCOS = LS.bancarios.BANCOS;
   const CORRETORES = [
@@ -101,7 +103,6 @@
   const NACIONALIDADE = ['Brasileira', 'Estrangeira'];
   const SERV = s => d => (d.servicos || []).includes(s);
   const PJ = d => /CNPJ/.test(d.tipo_pessoa || '');
-  const PF = d => /CPF/.test(d.tipo_pessoa || '') && !PJ(d);
 
   // Termos (resumo da versão 1.0, aceitos por clique). O contrato completo fica em contrato.js.
   const T = {
@@ -154,16 +155,16 @@
       secoes: [
         {
           titulo: 'PARTE 1 · DADOS PESSOAIS',
+          identidade: { cpf: 'cpf_cnpj' },
           campos: [
             f('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
             f('estado_civil', 'Estado civil', 'select', { opcoes: ESTADO_CIVIL }),
             f('nacionalidade', 'Nacionalidade', 'select', { opcoes: NACIONALIDADE, inline: true, larguras: [1, 1], largura: '341px' }),
             f('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' }),
-            // "Você atua como" em linha única e o formulário do CPF/CNPJ logo ao lado (pedido do Roberto):
-            // com CPF, abre o CPF do cadastro básico travado; com CNPJ, abre o campo para preencher.
+            // "Você atua como" em linha única. Com CNPJ, o campo abre ao lado. O CPF já aparece travado no começo da parte
+            // (o segundo CPF saiu em 22/12/2026, pedido do Roberto).
             // larguras [2, 1]: com o campo aberto ao lado, os dois pills continuam lado a lado na mesma linha.
             f('tipo_pessoa', 'Você atua como', 'chips', { opcoes: ['Pessoa física (CPF)', 'Pessoa jurídica (CNPJ)'], span: 3, inline: true, larguras: [2, 1] }),
-            f('cpf_pessoa_fisica', 'CPF', 'texto', { mask: 'cpf', travado: true, resumo: false, valorPadrao: d => d.cpf_cnpj, se: PF }),
             f('cnpj', 'CNPJ', 'texto', { mask: 'cnpj', se: PJ }),
             f('horario_contato', 'Melhor horário para contato', 'chips', { opcoes: ['Manhã', 'Tarde', 'Noite'], span: 2 })
           ]
@@ -181,7 +182,7 @@
             f('numero', 'Número', 'texto', { mask: 'num', ph: '000' }),
             f('complemento', 'Complemento', 'texto', { req: false, ph: '' }),
             f('bairro', 'Bairro', 'texto'),
-            f('cidade', 'Cidade', 'texto', { span: 2 }),
+            f('cidade', 'Cidade', 'select', { span: 2, opcoesDe: d => LS.lugares.cidades(d.estado) }),
             f('estado', 'Estado', 'select', { opcoes: UFS, rotulo: rotuloUF })
           ]
         },
@@ -318,8 +319,11 @@
             f('cidades_atuacao', 'Cidades onde você presta serviços (até 5, ou todas)', 'multi', {
               max: 5,
               span: 3,
-              todas: 'Todas as cidades',
-              opcoesDe: d => cidadesDoEstado(d.estado_atuacao),
+              lista: true,
+              item: 'cidade',
+              exclusivo: TODAS_CIDADES,
+              todasAntes: d => CIDADES_UF[d.estado_atuacao] || [CAPITAIS[d.estado_atuacao]],
+              opcoesDe: d => [TODAS_CIDADES, ...cidadesDoEstado(d.estado_atuacao)],
               se: d => !!d.estado_atuacao
             })
           ]
@@ -462,7 +466,7 @@
 
   // Mensagens padrão (LS-0301 a LS-0320 = Cód. 1 a 20 do documento; LS-0321 fundador; LS-0322 escolha). {variáveis} preenchidas com os dados.
   const M = (id, para, tag, titulo, texto, destaque, quando) => ({ id, para, tag, titulo, texto, destaque, quando });
-  const MENSAGENS = [
+  const MENSAGENS = LS.mensagensPadrao.catalogar('fotografos', [
     M(
       'LS-0301',
       'fotografo',
@@ -661,7 +665,7 @@
       '',
       'Depois da mensagem do fundador: o fotógrafo escolhe para onde ir. Cada linha é uma opção.'
     )
-  ];
+  ]);
 
   const TUTORIAL = [
     {
@@ -752,8 +756,12 @@
     ]
   };
 
+  // Termos do resumo, acima de ENVIAR CADASTRO (Roberto, 22/12/2026): o que já foi marcado nas etapas vem marcado.
+  const aceites = LS.aceitesResumo.campos({ modulo: 'fotografos' });
+
   window.FotografosDados = Object.freeze({
     etapas,
+    aceites,
     N,
     CONTRATO_I,
     ANEXOS_I,
@@ -770,9 +778,9 @@
     BANCOS,
     CORRETORES,
     cidadesDoEstado,
+    TODAS_CIDADES,
     rotuloUF,
     PJ,
-    PF,
     ESTADO_CIVIL,
     NACIONALIDADE
   });

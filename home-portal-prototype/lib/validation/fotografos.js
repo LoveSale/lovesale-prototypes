@@ -32,5 +32,6 @@ window.ValidacaoFotografos = (() => {
   // contrato bloqueado: sem SIM para as indicações e para a taxa de 10%
   const contratoBloqueado = d => d.aceita_indicacoes === 'Não' || (d.aceita_indicacoes === 'Sim' && d.aceita_taxa_10 === 'Não');
   const droneSemSisant = d => (d.servicos || []).includes('Drone') && !(d.drone_sisant === 'Sim' && String(d.numero_sisant || '').trim());
-  return Object.freeze({ etapa, completa, campos, anexos, anexosPendentes, contratoBloqueado, droneSemSisant });
+  const aceites = d => LS.campos.validar(D().aceites, d);
+  return Object.freeze({ etapa, completa, campos, aceites, anexos, anexosPendentes, contratoBloqueado, droneSemSisant });
 })();

@@ -39,20 +39,20 @@ function bancoAdmin(armazenado = {}) {
   return w;
 }
 
-test('catálogo-base cobre os 29 termos dos 8 cadastros e de Compradores com códigos únicos e versão 1', () => {
+test('catálogo-base cobre os 45 termos dos 8 cadastros e de Compradores com códigos únicos e versão 1', () => {
   const w = bancoAdmin();
   const base = w.TERMOS_CADASTROS;
-  assert.equal(base.length, 29);
+  assert.equal(base.length, 45);
   // Compradores (job v11, 20/12/2026): LGPD e Declaração do perfil financeiro.
   assert.deepEqual([...new Set(base.map(t => t.origem.split(':')[1]))].sort(), [...CADASTROS, 'compradores'].sort());
-  assert.equal(new Set(base.map(t => t.origem)).size, 29);
-  assert.equal(new Set(base.map(t => t.codigo)).size, 29);
+  assert.equal(new Set(base.map(t => t.origem)).size, 45);
+  assert.equal(new Set(base.map(t => t.codigo)).size, 45);
   for (const t of base) {
     assert.match(t.codigo, /^\d{4}$/);
     assert.ok(t.titulo && t.conteudo.trim().length > 20, t.origem);
   }
   const db = w.__DB;
-  assert.equal(Object.keys(db.termos).length, 33, '4 exemplos + 29 termos dos cadastros');
+  assert.equal(Object.keys(db.termos).length, 49, '4 exemplos + 45 termos dos cadastros');
   for (const item of base) {
     const registros = Object.values(db.termos).filter(t => t.origem === item.origem);
     assert.equal(registros.length, 1, 'um registro por origem: ' + item.origem);
@@ -95,6 +95,39 @@ test('banco existente do Controle de Termos ganha os termos faltantes sem sobres
   }
   const parceria = Object.values(db.termos).find(t => t.origem === 'cadastro:advogados:parceria');
   assert.notEqual(parceria.cod, '0006', 'código em conflito é renumerado');
+});
+
+test('termo que entrou com número qualquer vai para o código oficial; o criado à mão não muda', () => {
+  const termo = (cod, origem, titulo) => ({ cod, ...(origem ? { origem } : {}), data_cadastro: '01/12/2026', versoes: [{ versao: 1, dados: { modulo: 'Cadastros', titulo, destinatarios: ['ADM interna'], conteudo: 'TEXTO ' + titulo } }], eventos: [] });
+  const w0 = bancoAdmin();
+  const oficial = o => w0.TERMOS_CADASTROS.find(t => t.origem === o).codigo;
+  const spcAdv = 'cadastro:advogados:spc', spcCor = 'cadastro:corretores:spc', spcCmp = 'cadastro:compradores:spc';
+  // Advogados e Corretores trocados de lugar; Compradores com título errado e o código oficial dele ocupado por um termo manual.
+  const termos = {
+    [oficial(spcCor)]: termo(oficial(spcCor), spcAdv, 'A'),
+    [oficial(spcAdv)]: termo(oficial(spcAdv), spcCor, 'B'),
+    '0090': termo('0090', spcCmp, 'compradores · SPC'),
+    [oficial(spcCmp)]: termo(oficial(spcCmp), '', 'Feito à mão')
+  };
+  const msgs = { msgs: { '0001': { versoes: [{ dados: { termo: { sim: true, id: oficial(spcCor) } } }] } } };
+  const w = bancoAdmin({ lovesale_previa_termos_dados_v1: JSON.stringify({ termos }), lovesale_previa_msgadm_dados_v1: JSON.stringify(msgs) });
+  const db = w.__DB.termos;
+  assert.equal(db[oficial(spcAdv)].versoes[0].dados.conteudo, 'TEXTO A');
+  assert.equal(db[oficial(spcCor)].versoes[0].dados.conteudo, 'TEXTO B');
+  assert.equal(db[oficial(spcCmp)].versoes[0].dados.titulo, 'Feito à mão');
+  assert.equal(db['0090'].versoes[0].dados.titulo, 'Compradores · Autorização de consulta ao SPC e à Serasa');
+  assert.ok(Object.entries(db).every(([k, t]) => k === t.cod && /^\d{4}$/.test(k) && k !== '0000'));
+  assert.equal(JSON.parse(w.localStorage.getItem('lovesale_previa_msgadm_dados_v1')).msgs['0001'].versoes[0].dados.termo.id, oficial(spcAdv));
+});
+
+test('todo termo que os cadastros mandam para a ADM já tem código fixo no catálogo-base', async () => {
+  const origens = new Set(bancoAdmin().TERMOS_CADASTROS.map(t => t.origem));
+  for (const m of [...CADASTROS, 'compradores']) {
+    const w = pagina('app/dashboard/' + m + '/index.html');
+    await espera();
+    for (const t of JSON.parse(w.localStorage.getItem('lovesale_termos_entrada_v1') || '[]')) assert.ok(origens.has(t.origem), 'sem código fixo: ' + t.origem);
+    w.close();
+  }
 });
 
 test('VER TERMO dos 8 cadastros abre o cartão padrão com Att acima da logo e rodapé do Controle de Termos', async () => {
@@ -356,8 +389,8 @@ test('contrato antigo de Fotógrafos no catálogo (automático, sem marcadores) 
   delete antigo.termos['0010'].origem;
   const w = bancoAdmin({ lovesale_previa_termos_dados_v1: JSON.stringify(antigo) });
   const db = w.__DB;
-  const migrado = db.termos['0009'];
-  assert.equal(migrado.cod, '0009');
+  const migrado = db.termos[base.codigo]; // também passou para o código oficial
+  assert.equal(migrado.cod, base.codigo);
   assert.match(migrado.versoes[0].dados.conteudo, /\[fotografo_nome\]/);
   assert.equal(migrado.versoes[0].dados.conteudo, base.conteudo);
   const editado = Object.values(db.termos).find(t => t.versoes.at(-1).dados.conteudo === 'CONTRATO EDITADO PELO GESTOR');

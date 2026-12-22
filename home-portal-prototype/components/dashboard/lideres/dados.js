@@ -6,7 +6,7 @@
 window.LideresDados = (() => {
   'use strict';
   const F = (id, l, tipo = 'texto', extra = {}) => ({ id, l, tipo, ...extra });
-  const sec = (titulo, sub, campos) => ({ titulo, sub, campos });
+  const sec = (titulo, sub, campos, extra = {}) => ({ titulo, sub, campos, ...extra });
   const etapa = (slug, nome, titulo, secoes, aviso) => ({
     slug,
     nome,
@@ -87,11 +87,15 @@ window.LideresDados = (() => {
   // Bancos com código COMPE: lista padrão do kit (a mesma de Corretores e das outras roles).
   const BANCOS = LS.bancarios.BANCOS;
   const TEMPOS = ['Menos de 1 ano', '1 a 3 anos', '3 a 5 anos', '5 a 10 anos', 'Mais de 10 anos'];
+  const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
   const ANOS_MERCADO = Array.from({ length: 25 }, (_, i) => i === 0 ? '1 ano' : (i + 1) + ' anos');
   const SUPERVISAO = ['1', '2', '3', '5', '10', '15', '20', '25', '30', '50'];
   const SUPERVISAO_OUTRA = 'Outra quantidade';
   const TAMANHOS = ['Até 3 pessoas', '4 a 5 pessoas', '6 a 10 pessoas', '11 a 15 pessoas', '16 a 20 pessoas', 'Mais de 20 pessoas'];
-  const CAPACIDADES = ['Até 3 corretores', 'Até 5 corretores', 'Até 10 corretores', 'Até 15 corretores', 'Até 20 corretores'];
+  // "Outra quantidade" é texto livre; o primeiro número escrito é o limite da equipe (RN-19).
+  const quantidadeEscrita = txt => Number(/\d+/.exec(String(txt || '').replace(/(\d)\.(?=\d{3})/g, '$1'))?.[0] || 0);
+  // Especializações (Roberto, 22/12/2026): uma ou outra por linha; sem as 3 preferidas.
+  const CONHECIMENTO = [['muito', 'Conheço muito'], ['pouco', 'Conheço pouco']];
   const NIVEIS = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
 
   // Tabela canais_anuncio (etapa 2). As linhas com ★ no documento eram sugestões; entram todas.
@@ -177,18 +181,18 @@ window.LideresDados = (() => {
     etapa('dados', 'Dados', 'Dados pessoais, CRECI e documentos', [
       sec('DADOS PESSOAIS', '', [
         F('rg', 'RG', 'texto', { mask: 'rg' }),
+        F('rg_orgao', 'Órgão emissor', 'texto', { ph: 'Ex.: SSP/SP' }),
         F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
         F('estado_civil', 'Estado civil', 'select', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'] }),
         F('nacionalidade', 'Nacionalidade', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
         F('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
-      ]),
+      ], { identidade: true }),
       sec('CRECI E VÍNCULO', 'Informe o seu CRECI. A ADM confere o registro antes de liberar o selo.', [
+        // Sem UF desde 22/12/2026. O CRECI jurídico é opcional; quando preenchido, o documento dele passa a ser obrigatório.
         F('creci_fisico', 'CRECI físico', 'texto', { mask: 'creci' }),
-        F('creci_fisico_uf', 'UF do CRECI físico', 'select', { opcoes: UFS, rotulo: rotuloUF }),
-        F('imobiliaria_nome', 'Nome da imobiliária', 'texto', { span: 2, se: imobiliaria }),
-        F('imobiliaria_cnpj', 'CNPJ da imobiliária', 'texto', { mask: 'cnpj', se: imobiliaria }),
-        F('creci_juridico', 'CRECI jurídico', 'texto', { mask: 'creci', se: imobiliaria }),
-        F('creci_juridico_uf', 'UF do CRECI jurídico', 'select', { opcoes: UFS, rotulo: rotuloUF, se: imobiliaria })
+        F('creci_juridico', 'CRECI jurídico (opcional)', 'texto', { mask: 'creci', req: false, novaLinha: true, redesenhar: true }),
+        F('imobiliaria_nome', 'Nome da imobiliária', 'texto', { span: 2, se: imobiliaria, novaLinha: true }),
+        F('imobiliaria_cnpj', 'CNPJ da imobiliária', 'texto', { mask: 'cnpj', se: imobiliaria })
       ]),
       sec('ENDEREÇO', 'Digite o CEP: o endereço é preenchido sozinho. Confira e informe o número.', [
         F('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: {} }),
@@ -196,19 +200,27 @@ window.LideresDados = (() => {
         F('numero', 'Número', 'texto', { mask: 'num', ph: '000' }),
         F('complemento', 'Complemento', 'texto', { req: false, ph: 'Apto, bloco, sala' }),
         F('bairro', 'Bairro'),
-        F('cidade', 'Cidade', 'texto', { span: 2 }),
+        F('cidade', 'Cidade', 'select', { span: 2, opcoesDe: d => LS.lugares.cidades(d.estado) }),
         F('estado', 'Estado', 'select', { opcoes: UFS, rotulo: rotuloUF })
       ]),
       sec('ATUAÇÃO', 'Escolha o estado e a cidade onde você faz negócios.', [
         F('uf_atuacao', 'Estado de atuação', 'select', { opcoes: UFS, rotulo: rotuloUF }),
         F('cidade_atuacao', 'Cidade de atuação', 'select', { span: 2, opcoesDe: d => cidadesDoEstado(d.uf_atuacao) }),
-        F('bairros_atuacao', 'Bairros onde você atua', 'texto', { span: 3, req: false, ph: 'Separe os bairros por vírgula' })
+        F('bairros_atuacao', 'Bairros onde você atua', 'texto', {
+          span: 3,
+          req: false,
+          lista: true,
+          item: 'bairro',
+          livre: true,
+          opcoesDe: d => LS.lugares.bairros(d.cidade_atuacao),
+          se: d => !!d.cidade_atuacao
+        })
       ]),
       // Os mesmos documentos de Corretores: na promoção vêm prontos (etapa reaproveitada).
       sec('DOCUMENTOS', 'Anexe ou fotografe os documentos em PDF, JPG ou PNG de até 5 MB. A ADM confere antes de aprovar.', [
         doc('doc_cpf_cnh', 'CPF ou CNH'),
         doc('doc_creci_pf', 'Carteira do CRECI físico'),
-        doc('doc_creci_pj', 'CRECI jurídico', { se: imobiliaria }),
+        doc('doc_creci_pj', 'CRECI jurídico', { se: d => !LS.vazio(d.creci_juridico) }),
         doc('doc_comprovante_residencia', 'Comprovante de residência (menos de 3 meses)')
       ])
     ]),
@@ -230,27 +242,22 @@ window.LideresDados = (() => {
     etapa('atividade', 'Atividade', 'Atividade atual', [
       sec('ATIVIDADE ATUAL', 'Conte o que você faz hoje.', [
         F('trabalho_atual', 'Trabalho atual', 'texto', { span: 2, ph: 'Ex.: corretor na imobiliária X' }),
-        F('tempo_servico', 'Tempo de serviço', 'select', { opcoes: TEMPOS }),
+        F('tempo_servico', 'Tempo de serviço', 'texto', { ph: 'Ex.: 4 anos e 6 meses' }),
         F('ocupacao_atual', 'Ocupação atual', 'texto', { span: 3, ph: 'Ex.: corretor de vendas e locação' })
       ]),
       sec('INFORMAÇÕES COMPLEMENTARES', 'Informe sua disponibilidade e outras redes.', [
         F('dias_disponiveis', 'Quais dias você tem disponíveis para atender e visitar imóveis?', 'multi', {
-          opcoes: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
-          opcoesDe: d => ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo', ...(d.dias_disponiveis?.includes('Dias úteis') ? ['Dias úteis'] : [])],
+          opcoes: DIAS,
+          todas: 'Todos',
+          opcoesTodas: DIAS,
+          opcoesDe: d => [...DIAS, ...(d.dias_disponiveis?.includes('Dias úteis') ? ['Dias úteis'] : [])],
           span: 3
         }),
         F('horarios_disponiveis', 'Horários disponíveis', 'multi', { opcoes: ['Manhã', 'Tarde', 'Noite'], span: 3 }),
         F('outra_rede', 'Você faz parte de alguma outra rede de negócios imobiliários?', 'bool', { span: 3 }),
-        F('outra_rede_qual', 'Qual rede?', 'area', { span: 3, linhas: 2, se: d => d.outra_rede === 'Sim' })
+        F('outra_rede_qual', 'Qual rede?', 'texto', { span: 3, abaixo: true, se: d => d.outra_rede === 'Sim' })
       ])
     ]),
-    etapa('bancarios', 'Bancários', 'Dados bancários', [
-      // Modelo padrão de dados bancários (kit, igual a Corretores). Para o líder a etapa continua opcional.
-      sec('CONTA PARA PAGAMENTOS', 'Se quiser, informe a conta que receberá suas comissões.', LS.bancarios.campos({ ids: { documento: 'doc_favorecido' }, req: false }))
-    ], {
-      titulo: 'Dados bancários opcionais',
-      texto: 'Você pode concluir seu cadastro sem informar uma conta bancária. Antes do pagamento da sua primeira comissão, o Financeiro Love Sale solicitará os dados necessários. O acesso aos dados bancários é restrito à gestão financeira.'
-    }),
     etapa('experiencia', 'Experiência', 'Experiência no mercado', [
       sec('TRAJETÓRIA', 'Mostre a sua trajetória no mercado imobiliário.', [
         F('tempo_mercado', 'Tempo no mercado imobiliário', 'select', {
@@ -259,40 +266,36 @@ window.LideresDados = (() => {
         }),
         F('ja_liderou', 'Já liderou equipes?', 'bool'),
         F('maior_equipe', 'Maior equipe que já liderou', 'select', { opcoes: TAMANHOS, se: d => d.ja_liderou === 'Sim' }),
+        F('equipe_liderada', 'Conte sobre a equipe que você liderou', 'area', { span: 3, linhas: 3, abaixo: true, se: d => d.ja_liderou === 'Sim' }),
         F('media_vendas_ano', 'Média anual de imóveis vendidos', 'texto', { mask: 'num', ph: 'Ex.: 12 imóveis' }),
         F('media_locacoes_ano', 'Média anual de imóveis alugados', 'texto', { mask: 'num', ph: 'Ex.: 20 imóveis' })
       ]),
-      sec('CARTEIRA E REGIÕES', 'Informe a sua carteira atual e as regiões que você domina.', [
+      sec('CARTEIRA', 'Informe a sua carteira atual.', [
         F('qtd_carteira_venda', 'Imóveis para venda em carteira', 'texto', { mask: 'num', ph: 'Ex.: 35' }),
-        F('qtd_carteira_locacao', 'Imóveis para locação em carteira', 'texto', { mask: 'num', ph: 'Ex.: 15' }),
-        F('regioes_domina', 'Regiões e bairros que domina', 'area', { span: 3, linhas: 3 })
+        F('qtd_carteira_locacao', 'Imóveis para locação em carteira', 'texto', { mask: 'num', ph: 'Ex.: 15' })
       ]),
       sec('MAIS SOBRE VOCÊ', 'Se quiser, conte mais sobre a sua experiência.', [obs('mais_experiencia', 'Mais sobre minha experiência')])
     ]),
-    etapa('especialidades', 'Especialidades', 'Especializações', [
-      sec('VENDAS', 'Marque todas as que você conhece e escolha exatamente 3 preferidas.', [
-        F('espec_vendas', 'Especialidades de vendas', 'matriz-lid', {
+    etapa('especialidades', 'Especialidades', 'Especializações em vendas e locação', [
+      sec('ESPECIALIZAÇÕES EM VENDAS', 'Em cada linha, marque se você conhece muito ou pouco.', [
+        F('espec_vendas', 'Especializações em vendas', 'matriz-lid', {
           span: 3,
           linhas: ESPEC_VENDAS,
           cab: 'Vendas',
-          colunas: [
-            ['conhece', 'Conheço'],
-            ['preferida', 'Preferida']
-          ],
-          preferidas: 3
+          colunas: CONHECIMENTO,
+          exclusivas: true,
+          vazio: 'Marque pelo menos uma linha: Conheço muito ou Conheço pouco.'
         }),
         obs('obs_espec_vendas', 'Gostaria de dizer algo?')
       ]),
-      sec('LOCAÇÃO', 'Marque todas as que você conhece e escolha exatamente 3 preferidas.', [
-        F('espec_locacao', 'Especialidades de locação', 'matriz-lid', {
+      sec('EXPERIÊNCIAS EM LOCAÇÃO', 'Em cada linha, marque se você conhece muito ou pouco.', [
+        F('espec_locacao', 'Experiências em locação', 'matriz-lid', {
           span: 3,
           linhas: ESPEC_LOCACAO,
           cab: 'Locação',
-          colunas: [
-            ['conhece', 'Conheço'],
-            ['preferida', 'Preferida']
-          ],
-          preferidas: 3
+          colunas: CONHECIMENTO,
+          exclusivas: true,
+          vazio: 'Marque pelo menos uma linha: Conheço muito ou Conheço pouco.'
         }),
         obs('obs_espec_locacao', 'Gostaria de dizer algo?')
       ])
@@ -312,26 +315,20 @@ window.LideresDados = (() => {
       titulo: 'Sobre sua autoavaliação',
       texto: 'Responda com sinceridade sobre suas competências emocionais. Suas respostas poderão servir de base para uma conversa com a equipe Love Sale durante a entrevista.'
     }),
-    etapa('equipe', 'Equipe', 'Equipe', [
-      sec(
-        'TAMANHO DA EQUIPE',
-        'Escolha quantos corretores poderiam integrar sua equipe.',
-        [F('capacidade_equipe', 'Quantos corretores na sua equipe?', 'chips', { opcoes: CAPACIDADES, span: 3 })]
-      ),
+    // A quantidade escolhida aqui é também o limite da equipe (RN-19): a parte TAMANHO DA EQUIPE saiu em 22/12/2026.
+    etapa('equipe', 'Equipe', 'Potencial da sua equipe', [
       sec('SUPERVISÃO NA REDE', 'Informe quantos corretores você poderia supervisionar na Rede Love Sale.', [
         F('capacidade_supervisao_opcao', 'Quantos corretores você poderia supervisionar na Rede Love Sale?', 'chips', {
           opcoes: [...SUPERVISAO, SUPERVISAO_OUTRA],
-          span: 3,
-          req: false,
-          resumo: false,
-          valida: (v, d) => v !== SUPERVISAO_OUTRA && (!SUPERVISAO.includes(v) || d.capacidade_supervisao !== v)
-            ? 'Confira quantos corretores você poderia supervisionar.' : ''
+          span: 3
         }),
-        F('capacidade_supervisao', 'Quantidade de corretores para supervisionar', 'texto', {
-          mask: 'num',
-          ph: 'Ex.: 12',
-          se: d => !d.capacidade_supervisao_opcao || d.capacidade_supervisao_opcao === SUPERVISAO_OUTRA
-        })
+        F('capacidade_supervisao_outra', 'Qual quantidade?', 'texto', {
+          span: 3,
+          ph: 'Ex.: 40 corretores, em duas cidades',
+          se: d => d.capacidade_supervisao_opcao === SUPERVISAO_OUTRA,
+          valida: v => (quantidadeEscrita(v) >= 1 && quantidadeEscrita(v) <= 500 ? '' : 'Escreva também o número de corretores, de 1 a 500.')
+        }),
+        F('obs_supervisao', 'Gostaria de falar um pouco mais?', 'area', { span: 3, linhas: 3, req: false })
       ]),
       sec('LIDERANÇA ATUAL', 'Conte como você atua hoje.', [
         F('situacao_lideranca', 'Você já lidera corretores na sua imobiliária?', 'chips', {
@@ -347,6 +344,14 @@ window.LideresDados = (() => {
     ], {
       titulo: 'Como funciona a liderança na Love Sale',
       texto: 'Na maior parte do tempo, você liderará a distância, em reuniões agendadas automaticamente pelo sistema. Além das suas próprias vendas, você participará dos fechamentos com a equipe.\n\nConsiderando essa rotina, quantos corretores você conseguiria liderar?'
+    }),
+    // Bancários é a última etapa antes do resumo (Roberto, 22/12/2026).
+    etapa('bancarios', 'Bancários', 'Dados bancários', [
+      // Modelo padrão de dados bancários (kit, igual a Corretores). Para o líder a etapa continua opcional.
+      sec('CONTA PARA PAGAMENTOS', 'Se quiser, informe a conta que receberá suas comissões.', LS.bancarios.campos({ ids: { documento: 'doc_favorecido' }, req: false }))
+    ], {
+      titulo: 'Dados bancários opcionais',
+      texto: 'Você pode concluir seu cadastro sem informar uma conta bancária. Antes do pagamento da sua primeira comissão, o Financeiro Love Sale solicitará os dados necessários. O acesso aos dados bancários é restrito à gestão financeira.'
     })
   ];
 
@@ -371,6 +376,11 @@ window.LideresDados = (() => {
     span: 3,
     html: LS.termos.rotulo('Li e aceito o termo de uso das minhas informações somente pela Rede Love Sale', 'lideres', 'dados', { act: 'lid-termo' })
   });
+
+  // Termos do fim do resumo (padrão do kit, 22/12/2026): LGPD vem marcado do Básico + termo de líder + SPC/Serasa + oportunidades (opcional).
+  const aceites = LS.aceitesResumo.campos({ modulo: 'lideres', extras: [aceite] });
+  // Etapas refeitas na reavaliação de 6 meses: experiência e competências.
+  const REAVALIACAO = ['experiencia', 'tecnicas', 'emocionais'].map(slug => etapas.findIndex(e => e.slug === slug));
 
   // ---------- status do grid (tabela status_lideres) ----------
   const status = (txt, cor) => ({ txt, cor });
@@ -404,7 +414,7 @@ window.LideresDados = (() => {
   // Variáveis entre colchetes. Os links do documento viram o caminho dentro do app.
   // texto: uma linha por item do documento (juntadas com quebra de linha)
   const M = (n, para, titulo, texto, tag = 'CADASTRO', quando = '') => ({ id: 'Cód. ' + n, para, titulo, texto: [].concat(texto).join(['', '']), tag, quando });
-  const MENSAGENS = [
+  const MENSAGENS = LS.mensagensPadrao.catalogar('lideres', [
     M(
       1,
       'Líder',
@@ -447,7 +457,7 @@ window.LideresDados = (() => {
       'Novo líder em análise',
       [
         'Novo líder em análise: [nome_lider], [cidade_atuacao], CRECI [creci_fisico].',
-        'Especialidades preferidas: [espec_pref_vendas] e [espec_pref_locacao].',
+        'Conhece muito em vendas: [espec_pref_vendas]. Em locação: [espec_pref_locacao].',
         'Confira e verifique no grid: [link_grid_lider]'
       ],
       'CADASTRO',
@@ -562,7 +572,7 @@ window.LideresDados = (() => {
       ),
       sugestao: true
     }
-  ];
+  ]);
 
   const TUTORIAL = [
     {
@@ -576,7 +586,7 @@ window.LideresDados = (() => {
       titulo: 'Vantagens',
       itens: [
         'Selo "Líder verificado" depois da conferência dos documentos e do CRECI.',
-        'Clientes, imóveis e corretores direcionados pelas especialidades preferidas.',
+        'Clientes, imóveis e corretores direcionados pelas especializações que você mais conhece.',
         'Nível Bronze, Prata, Ouro ou Diamante, revisto a cada 6 meses.'
       ]
     },
@@ -584,7 +594,7 @@ window.LideresDados = (() => {
       titulo: 'Regras em resumo',
       itens: [
         '10 etapas em ordem; tudo é salvo na hora.',
-        'Exatamente 3 especialidades preferidas em vendas e 3 em locação; notas de 1 a 5 em todas as competências.',
+        'Especializações em vendas e experiências em locação: conheço muito ou conheço pouco; notas de 1 a 5 em todas as competências.',
         'Só com as 10 etapas completas o cadastro vai para a ADM (EM ANÁLISE).',
         'Dados bancários só para a ADM financeira; a equipe nunca passa da capacidade informada.',
         'Entrada só por convite da ADM (+ Convidar líder) ou por promoção de um Corretor ATIVO (reaproveita os dados do corretor).',
@@ -597,6 +607,9 @@ window.LideresDados = (() => {
   return Object.freeze({
     etapas,
     aceite,
+    aceites,
+    REAVALIACAO,
+    DIAS,
     TERMO,
     ST,
     ESTACOES_ADM,
@@ -610,7 +623,9 @@ window.LideresDados = (() => {
     cidadesDoEstado,
     BANCOS,
     TEMPOS,
-    CAPACIDADES,
+    SUPERVISAO,
+    SUPERVISAO_OUTRA,
+    quantidadeEscrita,
     NIVEIS,
     CANAIS,
     ESPEC_VENDAS,

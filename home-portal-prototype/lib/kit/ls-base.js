@@ -714,6 +714,285 @@
       ]
     });
 
+  // ---------- catálogo das mensagens padrão (Roberto, 22/12/2026) ----------
+  // Toda mensagem padrão do portal entra sozinha em Tecnologia › Mensagens ADM Interno (módulo do Endio) e recebe de lá o próximo
+  // número livre (0006, 0007...). Não existe faixa de número por cadastro. O módulo registra a lista em dados.js:
+  // LS.mensagensPadrao.catalogar('<módulo>', [...]). O id da mensagem no código (CR-03, Cód. 5, conta-criada) só serve por dentro.
+  // Um lugar só guarda número, título, texto e versões: o banco daquele módulo. Editar lá ou em Mensagens de todos › Catálogo dá no mesmo.
+  LS.mensagensPadrao = (() => {
+    const CHAVE_ADM = 'lovesale_previa_msgadm_dados_v1'; // banco de app/adm/mensagens
+    const CHAVE_NUMEROS = 'ls-mensagens-padrao-v2'; // 'módulo:id' → número: o número não muda nem se o banco for restaurado
+    const EXEMPLOS = 5; // 0001 a 0005 são os exemplos daquele módulo
+    const PORTAL = 'Portal Love Sale';
+    const RESTAURO = 'Volta ao texto original';
+    const EDITAVEIS = ['titulo', 'texto', 'destaque'];
+    const LIMITES = { titulo: 120, texto: 3000, destaque: 300 };
+    const MODULO_ADM = { investidores: 'Investidores', corretores: 'Corretores', lideres: 'Líder de vendas', correspondentes: 'Correspondente bancário', advogados: 'Advogados' };
+    const DESTINOS = [[/adm|equipe|gestor/i, 'ADM interna'], [/l[ií]der/i, 'Líder de vendas'], [/corretor/i, 'Corretor de venda'], [/correspondente/i, 'Correspondente'],
+      [/advogado/i, 'Advogado'], [/investidor/i, 'Investidor'], [/locat[aá]rio/i, 'Locatário'], [/administradora|imobili[aá]ria/i, 'Administradora'], [/comprador/i, 'Comprador'], [/fot[oó]grafo/i, 'Fotógrafo']];
+    const DO_CADASTRO = { advogados: 'Advogado', locatarios: 'Locatário', fotografos: 'Fotógrafo', corretores: 'Corretor de venda', correspondentes: 'Correspondente', investidores: 'Investidor', lideres: 'Líder de vendas', administradoras: 'Administradora', compradores: 'Comprador' };
+    const itens = new Map(); // 'módulo:id' → { chave, modulo, id, para, quando, original }
+    const apelidos = new Map(); // 'módulo:5' → chave de Cód. 5, CR-05, AI-05, V5
+    const nomeCadastro = m => (m === 'gerais' ? 'Todos os cadastros' : LS.modulos?.obter?.(m)?.nome || m.charAt(0).toUpperCase() + m.slice(1));
+    const umaLinha = t => String(t || '').replace(/\s*\n\s*/g, ' ').trim();
+    const numeroDoId = s => /^(?:CR-|AI-|V|C[óÓ]D\.?\s*|COD\s*)?(\d{1,2})$/i.exec(s)?.[1];
+
+    // ----- banco do módulo Mensagens ADM Interno -----
+    let lido = { bruto: null, db: null, porChave: new Map() };
+    let faltaConferir = false;
+    const abrir = (bruto, db) => {
+      lido = { bruto, db, porChave: new Map(Object.values(db?.msgs || {}).filter(m => m?.chave && m.versoes?.length).map(m => [m.chave, m])) };
+      faltaConferir = true;
+    };
+    const guardar = db => {
+      const bruto = JSON.stringify(db);
+      try {
+        localStorage.setItem(CHAVE_ADM, bruto);
+        abrir(bruto, db);
+        return true;
+      } catch (e) {
+        // Sem espaço ou sem permissão no navegador: vale só nesta página.
+        abrir(lido.bruto, db);
+        return false;
+      }
+    };
+    const dadosDe = x => {
+      const o = x.original;
+      const titulo = o.titulo || '';
+      const para = DESTINOS.filter(([regra]) => regra.test(x.para)).map(d => d[1]);
+      return {
+        modulo: MODULO_ADM[x.modulo] || 'Cadastros', nome: umaLinha(titulo).replace(/\*/g, '') || umaLinha(x.quando) || x.id, feito_por: PORTAL,
+        destinatarios: para.length ? para : [DO_CADASTRO[x.modulo] || 'Cliente'], conteudo: paraAdm(o.texto), canais: ['area'],
+        termo: { sim: false, id: '' }, contrato: { sim: false, id: '' }, vars: {},
+        obs: umaLinha([nomeCadastro(x.modulo) + '.', x.quando, x.para && 'Quem recebe: ' + x.para + '.'].filter(Boolean).join(' ')).slice(0, 300),
+        titulo_portal: titulo, destaque: o.destaque || ''
+      };
+    };
+    // Negrito: *assim* no portal, **assim** naquele módulo.
+    const paraAdm = t => String(t || '').replace(/\*([^*\n]+)\*/g, '**$1**');
+    const doAdm = t => String(t || '').replace(/\*\*([^*\n]+)\*\*/g, '*$1*');
+    const ultima = m => m.versoes[m.versoes.length - 1];
+    const lerNumeros = () => lerJson(CHAVE_NUMEROS) || {};
+    // Confere se tudo que está no código está no banco. Mensagem nova ganha o próximo número; texto mudado no código vira versão nova
+    // (só quando a ADM ainda não editou). Lê o banco na hora de gravar, para não apagar o que outra aba salvou.
+    const registrar = () => {
+      let bruto = null;
+      try {
+        bruto = localStorage.getItem(CHAVE_ADM);
+      } catch (e) {
+        bruto = lido.bruto;
+      }
+      if (bruto !== lido.bruto || !lido.db) {
+        const db = lerJson(CHAVE_ADM);
+        // Módulo nunca aberto neste navegador: ele junta os exemplos dele quando abrir (semExemplos).
+        abrir(bruto, db?.msgs ? db : { msgs: {}, varsNovas: {}, semExemplos: true });
+      }
+      if (!faltaConferir) return;
+      faltaConferir = false;
+      const { db, porChave } = lido;
+      const numeros = lerNumeros();
+      const usados = [...Object.keys(db.msgs), ...Object.values(numeros)].map(Number).filter(Number.isFinite);
+      let maior = Math.max(EXEMPLOS, ...usados);
+      let mudou = false;
+      for (const x of itens.values()) {
+        const m = porChave.get(x.chave);
+        const dados = dadosDe(x);
+        if (!m) {
+          const antigo = numeros[x.chave];
+          const cod = antigo && !db.msgs[antigo] ? antigo : String(++maior).padStart(4, '0');
+          numeros[x.chave] = cod;
+          db.msgs[cod] = { cod, chave: x.chave, data_cadastro: LS.hoje(), status: 'ATIVA', origem: 'PORTAL', versoes: [{ versao: 1, em: LS.agora(), por: PORTAL, motivo: 'Catalogada automaticamente', dados }], eventos: [] };
+          mudou = true;
+        } else {
+          const v = ultima(m);
+          numeros[x.chave] = m.cod;
+          const original = v.por === PORTAL || v.motivo === RESTAURO;
+          if (original && ['nome', 'conteudo', 'titulo_portal', 'destaque', 'obs'].some(c => v.dados[c] !== dados[c])) {
+            m.versoes.push({ versao: v.versao + 1, em: LS.agora(), por: PORTAL, motivo: 'Texto original atualizado', dados: { ...v.dados, ...dados, canais: v.dados.canais, destinatarios: v.dados.destinatarios } });
+            mudou = true;
+          }
+        }
+      }
+      if (!mudou) return;
+      guardar(db);
+      faltaConferir = false;
+      try {
+        localStorage.setItem(CHAVE_NUMEROS, JSON.stringify(numeros));
+      } catch (e) {
+        /* sem armazenamento: o número vale só nesta página */
+      }
+    };
+    const registro = chave => {
+      registrar();
+      return lido.porChave.get(chave);
+    };
+    // Título, texto e destaque de uma versão, no formato do portal.
+    const lerVersao = (x, d) => {
+      const texto = doAdm(d.conteudo);
+      const linhas = t => t.split('\n').filter(Boolean).length;
+      return {
+        titulo: d.titulo_portal != null && (umaLinha(d.titulo_portal).replace(/\*/g, '') === d.nome || !x.original.titulo) ? d.titulo_portal : d.nome,
+        // Cada linha é um botão: com outra quantidade de linhas o botão levaria ao lugar errado.
+        texto: x.escolha && linhas(texto) !== linhas(x.original.texto) ? x.original.texto : texto,
+        destaque: d.destaque || ''
+      };
+    };
+    const atual = chave => lerVersao(itens.get(chave), ultima(registro(chave)).dados);
+    const numero = chave => registro(chave)?.cod || '';
+
+    // Lista ou objeto de mensagens. Devolve o mesmo formato; codigo é o número do módulo e titulo, texto e destaque leem a edição da ADM.
+    let agendado = false;
+    const catalogar = (modulo, mensagens) => {
+      const uma = (m, id) => {
+        if (!modulo || !id) throw new Error('Mensagem sem id no código: ' + modulo + ' · ' + (m.titulo || ''));
+        const chave = modulo + ':' + id;
+        if (itens.has(chave)) throw new Error('Id de mensagem repetido: ' + chave);
+        const original = {};
+        const novo = { ...m };
+        Object.defineProperty(novo, 'codigo', { enumerable: true, get: () => numero(chave) });
+        for (const campo of EDITAVEIS) {
+          if (m[campo] === undefined) continue;
+          original[campo] = String(m[campo]);
+          Object.defineProperty(novo, campo, { enumerable: true, get: () => atual(chave)[campo] });
+        }
+        itens.set(chave, { chave, modulo, id: String(id), original, para: [].concat(m.dest || m.para || '').join(' e '), quando: m.quando || '', escolha: m.especial === 'escolha', semUso: !!m.sugestao || !!m.sugerida });
+        const n = numeroDoId(String(id));
+        if (n) apelidos.set(modulo + ':' + Number(n), chave);
+        return novo;
+      };
+      const lista = Array.isArray(mensagens) ? mensagens.map(m => uma(m, m.id)) : Object.fromEntries(Object.entries(mensagens).map(([id, m]) => [id, uma(m, id)]));
+      faltaConferir = true;
+      if (!agendado) {
+        agendado = true;
+        const depois = () => {
+          agendado = false;
+          registrar();
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', depois, { once: true });
+        else setTimeout(depois, 0);
+      }
+      return lista;
+    };
+    const VARIAVEL = /\{([^{}\n]+)\}|\[([^[\]\n]+)\]/g;
+    const variaveis = textos => [...new Set([].concat(textos).flatMap(t => String(t || '').match(VARIAVEL) || []))];
+    const comoRegra = titulo => new RegExp('^' + String(titulo).split(/(?:\{[^{}\n]+\}|\[[^[\]\n]+\])/).map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+') + '$', 'i');
+    // Mensagem já gravada sem número: acha pelo título, primeiro no próprio cadastro e depois nas gerais.
+    const porTitulo = (modulo, titulo) => {
+      const t = String(titulo || '').trim();
+      if (!t) return '';
+      const achar = m => [...itens.values()].find(x => x.modulo === m && x.original.titulo && (comoRegra(x.original.titulo).test(t) || comoRegra(atual(x.chave).titulo).test(t)));
+      const x = achar(modulo) || achar('gerais');
+      return x ? numero(x.chave) : '';
+    };
+    const EH_NUMERO = /^\d{4,}$/;
+    // Aceita o número (0042), 'módulo:id' ou o id de uma mensagem geral. Devolve a chave.
+    const achar = ref => {
+      const s = String(ref == null ? '' : ref).trim();
+      if (itens.has(s)) return s;
+      if (itens.has('gerais:' + s)) return 'gerais:' + s;
+      registrar();
+      const chave = EH_NUMERO.test(s) ? lido.db.msgs[s]?.chave : '';
+      return itens.has(chave) ? chave : '';
+    };
+    // Código que aparece para a pessoa. Sem mensagem no catálogo, devolve o que veio (ex.: MSG-000231, SU-02); nunca "0000".
+    const exibir = (modulo, cod, titulo) => {
+      const s = String(cod || '').trim();
+      if (/^0*$/.test(s)) return porTitulo(modulo, titulo);
+      if (EH_NUMERO.test(s)) return s;
+      const direta = [modulo + ':' + s, 'gerais:' + s].find(c => itens.has(c)) || apelidos.get(modulo + ':' + Number(numeroDoId(s)));
+      if (direta) return numero(direta);
+      if (/^(MSG|SU|COD)[- ]/.test(s)) return s;
+      // Página sem as mensagens desse cadastro carregadas: o número já dado fica guardado. Mensagem antiga (LS-0942) sai pelo título.
+      return lerNumeros()[modulo + ':' + s] || porTitulo(modulo, titulo) || s;
+    };
+    const obter = ref => {
+      const chave = achar(ref);
+      if (!chave) return null;
+      const x = itens.get(chave);
+      const m = registro(chave);
+      const v = ultima(m);
+      const campos = atual(chave);
+      const por = p => (p === PORTAL ? 'Texto original' : p);
+      return { ...x, ...campos, codigo: m.cod, cadastro: nomeCadastro(x.modulo), temDestaque: !!x.original.destaque, variaveis: variaveis(Object.values(x.original)), status: m.status,
+        editada: EDITAVEIS.some(c => x.original[c] !== undefined && campos[c] !== x.original[c]), versao: v.versao, por: por(v.por), em: v.em,
+        historico: m.versoes.slice(0, -1).reverse().map(h => ({ versao: h.versao, em: h.em, por: por(h.por), ...lerVersao(x, h.dados) })) };
+    };
+    const erro = msg => ({ ok: false, erro: msg });
+    const gravar = (x, campos, por, motivo) => {
+      const m = registro(x.chave);
+      const v = ultima(m);
+      const titulo = campos.titulo || '';
+      const conteudo = paraAdm(campos.texto);
+      const dados = { ...v.dados, nome: umaLinha(titulo).replace(/\*/g, '') || v.dados.nome, titulo_portal: titulo, conteudo, destaque: campos.destaque || '' };
+      m.versoes.push({ versao: v.versao + 1, em: LS.agora(), por, motivo, dados });
+      // Mesma regra daquele módulo (RM-15): texto de WhatsApp que muda volta para a aprovação da Meta.
+      if (m.status === 'ATIVA' && dados.canais.includes('whatsapp') && conteudo !== v.dados.conteudo) {
+        m.status = 'EM APROVAÇÃO';
+        m.eventos.push({ em: LS.agora(), por: 'sistema', txt: 'Status: ATIVA → EM APROVAÇÃO.' });
+      }
+      return guardar(lido.db) ? { ok: true, item: obter(x.chave) } : erro('Não foi possível salvar neste navegador.');
+    };
+    const salvar = (ref, dados, por = 'ADM') => {
+      const x = obter(ref);
+      if (!x) return erro('Mensagem não encontrada no catálogo.');
+      const campos = {};
+      for (const campo of EDITAVEIS) {
+        if (x.original[campo] === undefined) continue;
+        const v = String(dados[campo] ?? x[campo]).replace(/\r\n/g, '\n').trim();
+        if (!v && x.original[campo] && campo !== 'destaque') return erro(campo === 'titulo' ? 'Escreva o título.' : 'Escreva o texto da mensagem.');
+        if (v.length > LIMITES[campo]) return erro('O campo passou de ' + LIMITES[campo] + ' letras.');
+        campos[campo] = v;
+      }
+      // Um campo automático que o portal não conhece apareceria escrito entre colchetes para a pessoa.
+      const estranhas = variaveis(Object.values(campos)).filter(v => !x.variaveis.includes(v));
+      if (estranhas.length) return erro('Esta mensagem não tem o campo automático ' + estranhas.join(', ') + '. ' + (x.variaveis.length ? 'Use só: ' + x.variaveis.join(', ') + '.' : 'Escreva sem colchetes ou chaves.'));
+      const linhas = t => String(t).split('\n').filter(Boolean).length;
+      if (x.escolha && linhas(campos.texto) !== linhas(x.original.texto)) return erro('Cada linha é um botão: mantenha ' + linhas(x.original.texto) + ' linhas.');
+      if (Object.entries(campos).every(([c, v]) => v === x[c])) return erro('Nada mudou no texto.');
+      return gravar(x, campos, por, 'Edição');
+    };
+    const restaurar = (ref, por = 'ADM') => {
+      const x = obter(ref);
+      if (!x) return erro('Mensagem não encontrada no catálogo.');
+      return x.editada ? gravar(x, x.original, por, RESTAURO) : erro('Esta mensagem já está com o texto original.');
+    };
+    // Mensagem pronta para enviar ou mostrar: usar('conta-criada', { nome: 'Ana' }) ou usar('investidores:captacao', {...}).
+    // Campo sem valor fica como está.
+    const usar = (ref, valores = {}) => {
+      const x = obter(ref);
+      if (!x) throw new Error('Mensagem fora do catálogo: ' + ref);
+      const trocar = t => String(t || '').replace(VARIAVEL, (tudo, a, b) => (valores[a || b] != null ? valores[a || b] : tudo));
+      return { codigo: x.codigo, titulo: trocar(x.titulo), texto: trocar(x.texto), destaque: trocar(x.destaque) };
+    };
+    return Object.freeze({
+      catalogar, exibir, obter, salvar, restaurar, usar, variaveis,
+      cadastros: () => [...new Set([...itens.values()].map(x => x.modulo))].map(m => [m, nomeCadastro(m)]),
+      lista: () => [...itens.keys()].map(obter).sort((a, b) => a.codigo.localeCompare(b.codigo))
+    });
+  })();
+  // Mensagens iguais para todos os cadastros.
+  LS.mensagensPadrao.catalogar('gerais', [
+    { id: 'conta-criada', para: 'Quem criou a conta', quando: 'Ao criar a conta, quando a pessoa recebe o código.', titulo: 'SEU CADASTRO FOI INICIADO',
+      texto: 'Olá, [nome].\n\nA sua conta na Rede Love Sale foi criada e o seu código é *[codigo]*. Ele continua o mesmo depois do envio.\n\n' +
+        'Agora falta concluir o seu cadastro. O que você preencher fica salvo: pare quando quiser e continue de onde parou.\n\n' +
+        'O acesso completo é liberado depois que você enviar o cadastro e a equipe conferir.' },
+    { id: 'cadastro-parado', para: 'Quem não enviou o cadastro', quando: 'Lembrete automático para o cadastro parado.', titulo: 'CONTINUE O SEU CADASTRO',
+      texto: 'Olá, [nome].\n\nO seu cadastro *[codigo]* ainda não foi enviado. [onde_parou]\n\nO que você já preencheu está salvo: continue de onde parou.' },
+    { id: 'cadastro-arquivado', para: 'Quem não enviou o cadastro', quando: 'Quando o cadastro parado é arquivado.', titulo: 'SEU CADASTRO FOI ARQUIVADO',
+      texto: 'Olá, [nome].\n\nO seu cadastro *[codigo]* ficou [dias] dias parado e foi arquivado. Nada foi apagado e o seu código continua o mesmo.\n\n[onde_parou]\n\nPara reabrir, é só continuar o cadastro.' },
+    { id: 'basico-recebido', para: 'Quem está se cadastrando', quando: 'Na tela, ao terminar o cadastro básico.', titulo: 'Recebemos seu cadastro básico',
+      texto: '[saudacao]Recebemos seu cadastro básico na Rede Love Sale.\n\nAgora é só completar o seu cadastro[de_quem].' },
+    { id: 'coracao', para: 'Quem está se cadastrando', quando: 'Na tela, logo depois da mensagem do cadastro básico: mensagem do fundador, dentro do coração.', especial: 'coracao', titulo: 'FICAMOS MUITO CONTENTES\nCOM SUA PRESENÇA!',
+      texto: '*Aqui você terá* amigos e parceiros em toda a rede.\n*Terá apoio direto* da equipe Love Sale em cada etapa do seu cadastro.\n*Seja bem-vindo à nossa* rede de negócios imobiliários.' },
+    { id: 'cadastro-enviado', para: 'Quem enviou o cadastro', quando: 'Na tela, ao enviar o cadastro completo.', titulo: 'Parabéns! Cadastro concluído',
+      texto: '[nome], recebemos o seu cadastro completo na Rede Love Sale.\n\nPróximos passos. [proximos_passos]' },
+    { id: 'basico-enviado', para: 'Quem enviou o cadastro básico', quando: 'Na tela, ao enviar só o cadastro básico.', titulo: 'Cadastro básico recebido!',
+      texto: '[nome], recebemos o seu cadastro básico na Rede Love Sale.\n\nPróximos passos. [proximos_passos]' },
+    { id: 'suporte-enviado', para: 'Quem pediu suporte', quando: 'Na tela, ao enviar um pedido de suporte.', titulo: 'MENSAGEM ENVIADA!', texto: 'Pedido registrado. Quando a ADM responder, a resposta aparece em Meus pedidos.' },
+    { id: 'suporte-sem-lider', para: 'Quem pediu suporte', quando: 'Na tela, ao pedir ajuda ao líder sem ter líder vinculado.', titulo: 'MENSAGEM ENVIADA!', texto: 'Pedido registrado. Você não tem líder vinculado, então ele foi para a ADM. A resposta aparece em Meus pedidos.' },
+    { id: 'ouvidoria-enviada', para: 'Quem fez uma denúncia', quando: 'Na tela, ao enviar uma denúncia à ouvidoria.', titulo: 'MENSAGEM ENVIADA!', texto: 'Denúncia registrada. Só o principal gestor vê a sua identidade. A resposta aparece em Meus pedidos.' }
+  ]);
+
   // ---------- mensagem padrão Love Sale (carta com título, traço vermelho, CTA, assinatura e rodapé) ----------
   const formatarMensagem = t => {
     if (LS.ui && LS.ui.formatar) return LS.ui.formatar(t);
@@ -739,7 +1018,8 @@
     const corpoTxt = partes[0].trim();
     const motivoTxt = partes.slice(1).join(' Motivo: ').trim();
     const pe = rodape || rodapeMensagem();
-    const direita = pe.direita ? LS.esc(pe.direita) : 'P1 – CÓD <b>' + LS.esc(codigo || '0000') + '</b>';
+    const oficial = LS.mensagensPadrao.exibir(LS.app?.modulo?.codigo, codigo, titulo);
+    const direita = pe.direita ? LS.esc(pe.direita) : oficial ? 'P1 – CÓD <b>' + LS.esc(oficial) + '</b>' : '';
     const fechar = inerte ? '' : ' data-act="lsm-fechar"';
     // Só o protocolo (ex.: "CADASTRO ENVIADO · Protocolo ADV-0127") vai para baixo da logo. Destaque que é mensagem
     // (ex.: "A equipe Love Sale vai conferir...") continua em cima, junto do texto (Roberto, 17/12/2026).

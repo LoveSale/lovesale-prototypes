@@ -30,6 +30,7 @@ window.ApiCorrespondentes = (() => {
       tipo_pessoa: 'Pessoa física (CPF)',
       cpf_cnpj: cpf,
       rg: '42.375.698-' + (n % 10),
+      rg_orgao: 'SSP/SP',
       data_nascimento: 10 + n + '/05/1984',
       estado_civil: 'Casado(a)',
       nacionalidade: 'Brasileira',
@@ -138,7 +139,8 @@ window.ApiCorrespondentes = (() => {
   ];
 
   // ---------- base comum do kit (lista, código sequencial, conta só com hash, mensagens) ----------
-  const B = LS.criarApi({ ns: 'ls-correspondentes-v2', prefixo: LS.modulos.obter('correspondentes').sigla, semente: SEMENTE });
+  const B = LS.criarApi({ ns: 'ls-correspondentes-v2', prefixo: LS.modulos.obter('correspondentes').sigla, semente: SEMENTE ,
+    inicio: { dono: 'Correspondente', etapas: () => D().etapas } });
   const { gravarLista, atualizar, criarConta, entrar, mensagens, marcarLidas } = B;
   const versaoSemente = 3;
   const chaveSemente = 'semente-linha-producao';
@@ -280,7 +282,10 @@ window.ApiCorrespondentes = (() => {
     enviarCadastro(d) {
       const contato = B.erroContato(d);
       if (contato) return erroCadastro(contato);
-      const id = proximoCodigo(),
+      if (Object.keys(window.ValidacaoCorrespondentes?.aceites(d) || {}).length) return erroCadastro('Marque os termos obrigatórios do resumo.');
+      d = LS.aceitesResumo.gravar(window.CorrespondentesDados.aceitesEnvio, d);
+      lista();
+      const id = B.codigoDoCadastro(d.email),
         l = lista();
       l.unshift({ id, d: JSON.parse(JSON.stringify(d)), status: 'concluido', cert: '', fin: 'conferir', criado: LS.hoje(), hist: [[LS.agora(), enviado]] });
       gravarLista(l);
@@ -494,18 +499,18 @@ window.ApiCorrespondentes = (() => {
 
   // ================= FILA COMPARTILHADA DE CONSULTAS (ROLES-E-INTEGRACOES §1, §5.1 a §5.3) =================
   // Um só lugar para os pedidos que chegam ao Correspondente Bancário:
-  //   SPC-0000 · consulta SPC/Serasa de CPF  → Corretores (Passo 3A) e Locatários (aceite SPC do locatário)
+  //   SPC-0000 · consulta SPC/Serasa de CPF  → Corretores (Passo 3A), Locatários e Compradores (aceite SPC do resumo)
   //   CRD-0000 · pré-análise de crédito      → Investidores (credito_aprovado = Não + consentimento de consulta)
   // Sem consentimento do titular nenhum pedido entra na fila (LGPD). A grade mostra o CPF mascarado;
   // o CPF completo só aparece ao abrir o pedido para consultar, e esse acesso fica no histórico.
-  // SLA de 4 h por pedido; depois disso, um lembrete a cada 2 h (o job real é do backend; aqui roda ao abrir as telas).
+  // Prazo de 24 h por pedido (Roberto, 22/12/2026; antes 4 h); depois disso, um lembrete a cada 2 h (o job real é do backend; aqui roda ao abrir as telas).
   // Fica num armazenamento próprio (ls-consultas-v1) para ser o mesmo para todos os módulos.
   const FQ = LS.store('ls-consultas-v1'),
     HORA = 3600000,
-    SLA_H = 4,
+    SLA_H = 24,
     LEMBRETE_H = 2;
   const TIPOS = Object.freeze({
-    SPC: { prefixo: 'SPC', nome: 'Consulta SPC/Serasa', modulos: ['corretores', 'locatarios'] },
+    SPC: { prefixo: 'SPC', nome: 'Consulta SPC/Serasa', modulos: ['corretores', 'locatarios', 'compradores'] },
     CREDITO: { prefixo: 'CRD', nome: 'Pré-análise de crédito', modulos: ['investidores'] }
   });
   // status: aguardando (SPC e crédito) › analise (só crédito: EM ANÁLISE NO BANCO) › respondida | aprovado | negado | cancelada
@@ -572,7 +577,17 @@ window.ApiCorrespondentes = (() => {
       // Mantém a resposta pendente para a próxima abertura da origem.
     }
   };
-  const avisarAdm = (titulo, texto) => B.registrarMensagem({ cod: 'Consulta', tag: 'AVISOS', titulo, texto, para: 'ADM interna', reg: '' });
+  // Avisos da fila: texto do catálogo de mensagens (D().AVISOS).
+  const avisarFila = (tipo, x, para, reg = '', extras = {}) => {
+    const m = LS.mensagensPadrao.usar(D().AVISOS[tipo].codigo,
+      { pedido: x.id, tipo: TIPOS[x.tipo].nome, nome: x.nome, codigo: x.ref_id, prazo: SLA_H, correspondente: x.correspondente_nome, ...extras });
+    B.registrarMensagem({ cod: m.codigo, tag: 'AVISOS', titulo: m.titulo, texto: m.texto, para, reg });
+  };
+  // Área do correspondente: só as consultas de SPC que a ADM escolheu para ele.
+  const minha = (id, reg) => {
+    const x = qObter(id);
+    return x && reg && x.tipo === 'SPC' && x.correspondente_id === reg ? x : null;
+  };
 
   const consultas = Object.freeze({
     TIPOS,
@@ -624,10 +639,7 @@ window.ApiCorrespondentes = (() => {
       };
       qHist(x, TIPOS[tipo].nome + ' pedida por ' + solicitante + ' (' + modulo + ' · ' + ref_id + ') · consentimento do titular registrado');
       if (!qGravar([x, ...qLista()])) return qErro('Não foi possível salvar o pedido neste navegador.');
-      avisarAdm(
-        'Novo pedido ' + id + ' · ' + TIPOS[tipo].nome,
-        TIPOS[tipo].nome + ' de ' + nome + ' (' + ref_id + '). Prazo de resposta: ' + SLA_H + ' horas.'
-      );
+      avisarFila('novoPedido', x, 'ADM interna');
       return { ok: true, id };
     },
 
@@ -644,7 +656,27 @@ window.ApiCorrespondentes = (() => {
         Object.assign(y, { correspondente_id, correspondente_nome: nomeCor(correspondente_id) });
         qHist(y, 'Responsável definido: ' + y.correspondente_nome + ' · ' + POR_ADM);
       });
-      return salvo ? { ok: true } : qErro('Não foi possível salvar o responsável neste navegador.');
+      if (!salvo) return qErro('Não foi possível salvar o responsável neste navegador.');
+      if (salvo.tipo === 'SPC' && x.correspondente_id !== correspondente_id && correspondente_id !== SUPERADMIN.id) avisarFila('paraVoce', salvo, 'Correspondente', correspondente_id);
+      return { ok: true };
+    },
+    // ---- área do correspondente (22/12/2026) ----
+    // A lista sai sem o CPF completo e sem as pendências; o CPF aparece só ao abrir para consultar, e o acesso fica no histórico.
+    minhas: reg => (reg ? qLista().filter(x => minha(x.id, reg) && x.status !== 'cancelada') : [])
+      .map(({ cpf, hist, pendencias_texto, ...x }) => ({ ...x, cpfMascarado: LS.mascarar('cpf', cpf) })),
+    abrirMinha(id, reg) {
+      const x = minha(id, reg);
+      if (!x) return qErro('Esta consulta não está com você.');
+      if (x.status !== 'aguardando') return qErro('Esta consulta já foi respondida.');
+      if (!correspondenteAtivo(reg)) return qErro('Só o correspondente verificado e com contrato aceito pode consultar.');
+      const salvo = qMudar(id, y => qHist(y, 'CPF completo exibido para consulta · ' + nomeCor(reg)));
+      return salvo ? { ok: true, consulta: salvo } : qErro('Não foi possível registrar o acesso neste navegador.');
+    },
+    responderMinha(id, reg, { resultado, pendencias_texto = '' }) {
+      if (!minha(id, reg)) return qErro('Esta consulta não está com você.');
+      const ret = consultas.responderSPC(id, { resultado, pendencias_texto, correspondente_id: reg });
+      if (ret.ok) avisarFila('respondida', qObter(id), 'ADM interna', '', { resultado: RESULTADO_SPC[resultado] });
+      return ret;
     },
 
     // Resposta SPC: "Sem restrições" ou "Possui restrições" + pendencias_texto.
@@ -728,7 +760,7 @@ window.ApiCorrespondentes = (() => {
       const h = (agora - x.solicitadoEm) / HORA;
       return { horas: h, atrasada: x.status === 'aguardando' && h >= SLA_H, resta: SLA_H - h };
     },
-    // Lembretes: no fim das 4 h e depois a cada 2 h, para a ADM interna e para o correspondente escolhido.
+    // Lembretes: no fim das 24 h e depois a cada 2 h, para a ADM interna e para o correspondente escolhido.
     verificarPrazos(agora = Date.now()) {
       qLista().forEach(x => {
         if (x.status !== 'aguardando') return;
@@ -741,11 +773,8 @@ window.ApiCorrespondentes = (() => {
             qHist(z, 'Lembrete ' + z.lembretes + ' · prazo de ' + SLA_H + ' h vencido');
           });
           if (!y) break;
-          const titulo = 'Consulta atrasada · ' + x.id;
-          const texto =
-            x.id + ' · ' + TIPOS[x.tipo].nome + ' de ' + x.nome + ' (' + x.ref_id + ') passou do prazo de ' + SLA_H + ' h. ' + 'Lembrete ' + y.lembretes + '.';
-          B.registrarMensagem({ cod: 'Lembrete', tag: 'AVISOS', titulo, texto, para: 'ADM interna', reg: '' });
-          if (x.correspondente_id) B.registrarMensagem({ cod: 'Lembrete', tag: 'AVISOS', titulo, texto, para: 'Correspondente', reg: x.correspondente_id });
+          avisarFila('atrasada', x, 'ADM interna', '', { lembrete: y.lembretes });
+          if (x.correspondente_id && x.correspondente_id !== SUPERADMIN.id) avisarFila('atrasada', x, 'Correspondente', x.correspondente_id, { lembrete: y.lembretes });
         }
       });
     },

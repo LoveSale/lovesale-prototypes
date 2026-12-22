@@ -166,6 +166,7 @@
   // ---------- grade única (todos os cadastros no mesmo grid) ----------
   const FILTROS = [
     { v: 'todos', txt: 'Todos' },
+    { v: 'preenchendo', txt: 'Preenchendo' },
     { v: 'pendentes', txt: 'Pendentes' },
     { v: 'cadastrados', txt: 'Cadastrados' },
     { v: 'recusados', txt: 'Recusados' }
@@ -175,16 +176,17 @@
   function filtroDaRota(rota) {
     const chave = rota || 'fotografos';
     const salvo = GRUPO_DA_ESTACAO[E().aba[chave]] || E().aba[chave];
-    const inicial = ['pendentes', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos';
+    const inicial = ['preenchendo', 'pendentes', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos';
     return FILTROS.find(f => f.v === (salvo || inicial)) || FILTROS[0];
   }
   function grade(rota) {
     const todos = API.lista(),
       sel = filtroDaRota(rota);
+    const andamento = ADM.preenchendo('fotografos', { busca: E().busca, colunas: 7, separado: true });
     const contadas = FILTROS.map(f => ({
       ...f,
       on: f.v === sel.v,
-      n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length
+      n: f.v === 'todos' ? todos.length + andamento.n : f.v === 'preenchendo' ? andamento.n : todos.filter(r => API.grupoCadastro(r) === f.v).length
     }));
     const ordenados = ADM.ordenarCadastros(todos.filter(r => sel.v === 'todos' || API.grupoCadastro(r) === sel.v), {
       grupo: r => API.grupoCadastro(r),
@@ -209,6 +211,7 @@
         '</td></tr>'
       );
     });
+    if (['todos', 'preenchendo'].includes(sel.v)) linhas.push(...andamento.linhas);
     return shell(
       [{ txt: 'Todos os fotógrafos' }],
       '<div class="fot-cadastros">' +
@@ -430,6 +433,7 @@
     return shell(
       [{ txt: ADM.gruposCadastro[onde].nome, act: 'ir', v: MOD.codigo + '/' + onde }, { txt: 'Ficha do fotógrafo' }],
       ADM.ficha({
+        aceites: { campos: D.aceites, d },
         nome: d.nome_completo,
         linha: r.id + ' · ' + API.servTxt(d) + ' · ' + cidades(d).join(', ') + '/' + (d.estado_atuacao || '') + ' · enviado em ' + r.criado,
         selo: seloCadastro(r),
@@ -488,7 +492,8 @@
   const PARA = { ADM: 'para a equipe', líder: 'para o líder da região', corretor: 'para os corretores', fotografo: 'para o fotógrafo' };
 
   // cadastros parados esperando a ADM → lembrete nas mensagens da ADM
-  const lembrete = () =>
+  const lembrete = () => {
+    A.verificarPrazos();
     API.lembrarAdm(
       'ADM',
       API.lista()
@@ -502,6 +507,7 @@
         })
         .filter(Boolean)
     );
+  };
 
   ADM.registrar({
     ...MOD,

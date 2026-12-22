@@ -1,16 +1,17 @@
 /* Investidores de Leilão · especificação do cadastro v3 mesclada (docs/modulos/investidores.md).
-   Só descreve o módulo: 5 etapas (bancários opcional por último), status das grades da ADM, mensagens (Cód. 1 a 20) e tutorial.
+   Só descreve o módulo: 5 etapas (bancários opcional por último), status das grades da ADM, mensagens (Cód. 1 a 21) e tutorial.
    O desenho vem do kit. As regras ficam em lib/api/investidores.js. */
 window.InvestidoresDados = (() => {
   'use strict';
   const F = (id, l, tipo = 'texto', extra = {}) => ({ id, l, tipo, ...extra });
-  const sec = (titulo, sub, campos) => ({ titulo, sub, campos });
+  const sec = (titulo, sub, campos, extra = {}) => ({ titulo, sub, campos, ...extra });
   const etapa = (slug, nome, secoes) => ({
     slug,
     nome,
     titulo: 'Cadastro ' + nome.toLowerCase(),
     secoes: secoes.map((s, i) => ({ ...s, titulo: 'PARTE ' + (i + 1) + ' · ' + s.titulo }))
   });
+  // Principais cidades: a opção "Todas" marca estas. A lista do campo traz também todas as outras do Brasil.
   const cidades = [
     'Santos – SP',
     'São Vicente – SP',
@@ -27,9 +28,10 @@ window.InvestidoresDados = (() => {
   const cidadesSugeridas = d => {
     const selecao = d.cidades_investimento || [];
     const outras = selecao.includes('Outras') ? listarCidades(d.cidades_outra) : [];
-    return [...new Set([...selecao.filter(cidade => cidades.includes(cidade)), ...outras])];
+    return [...new Set([...selecao.filter(cidade => ![QUALQUER_INVESTIMENTO, 'Outras'].includes(cidade)), ...outras])];
   };
-  const opcoesCompra = d => [...new Set([QUALQUER_COMPRA, ...cidades, ...cidadesSugeridas(d),
+  const todasCidades = [...new Set([...cidades, ...LS.lugares.cidadesUF()])];
+  const opcoesCompra = d => [...new Set([QUALQUER_COMPRA, ...cidadesSugeridas(d), ...todasCidades,
     ...(Array.isArray(d.cidades_compra) ? d.cidades_compra.filter(cidade => typeof cidade === 'string' && cidade.trim()) : [])
   ])];
   const compraEmQualquerCidade = d => (d.cidades_compra || []).includes(QUALQUER_COMPRA);
@@ -41,41 +43,43 @@ window.InvestidoresDados = (() => {
   const formas = [
     'À vista com meus recursos',
     'À vista com dinheiro e FGTS',
-    'Financiado com dinheiro de entrada e financiamento bancário',
-    'Considera a compra com até 3 parceiros'
+    'Financiado com dinheiro de entrada e financiamento bancário'
   ];
   const faixas = (min, max, passo) => Array.from({ length: (max - min) / passo + 1 }, (_, i) => 'R$ ' + ((min + i * passo) * 1000).toLocaleString('pt-BR'));
   // v3 mesclada (docs/modulos/investidores.md §2): 1 Básico (sem endereço) · 2 Atividade · 3 Busca · 4 Financeiro ·
   // 5 Dados bancários OPCIONAL por último (Cód. 2 pergunta se quer preencher agora ou pular).
-  const PARCEIROS = formas[3],
+  // PARCEIROS: opção antiga da forma de compra. Desde 22/12/2026 é a pergunta `parceiros`; o texto só serve para migrar os registros.
+  const PARCEIROS = 'Considera a compra com até 3 parceiros',
     FINANCIADO = formas[2];
+  const PARCERIA = Object.freeze({ SIM: 'Sim', INFO: 'Sim, mas quero mais informações', SOZINHO: 'Quero comprar sozinho' });
   const precisaAnaliseCredito = d => (d.formas_compra || []).includes(FINANCIADO) && d.credito_aprovado === 'Não';
   const EXPERIENCIAS = ['Já comprei imóvel para investir', 'Será o meu 1º investimento'];
-  // Regra da Caixa: FGTS só para Moradia. Aviso sem apagar o valor escolhido (Alerta 2 do doc do módulo).
-  const semMoradia = d => !(d.finalidades || []).some(f => f === 'Moradia' || f === 'Morar e depois colocar à venda');
   const BANCARIOS_DEPOIS = 'Você pode finalizar agora e informar seus dados bancários depois, quando for necessário.';
   const etapas = [
     // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. A data de nascimento segue em Atividade.
     LS.cadastroBasico.etapa({ modulo: 'investidores', act: 'ler-termo' }),
     etapa('atividade', 'Atividade', [
       sec('DADOS PESSOAIS', '', [
-        F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
         F('estado_civil', 'Estado civil', 'select', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'] }),
+        F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
         F('nacionalidade', 'Nacionalidade', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
         F('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
-      ]),
+      ], { identidade: true }),
       sec('ATIVIDADE ATUAL', 'Informe o que você faz hoje.', [
         F('trabalho_atual', 'Trabalho atual?'),
         F('tempo_servico', 'Tempo de serviço?')
       ]),
       sec('ONDE QUER INVESTIR', 'Escolha de 1 a 3 cidades ou marque todas.', [
         F('cidades_investimento', 'Em quais cidades quer investir?', 'multi', {
-          opcoes: [QUALQUER_INVESTIMENTO, ...cidades, 'Outras'],
+          lista: true,
+          item: 'cidade',
+          opcoes: [QUALQUER_INVESTIMENTO, ...todasCidades],
           max: 3,
           todas: 'Todas',
           opcoesTodas: cidades,
           span: 3
         }),
+        // Só em cadastro antigo que marcou "Outras": hoje qualquer cidade é achada na própria lista.
         F('cidades_outra', 'Quais outras cidades?', 'texto', {
           span: 3,
           dica: 'Separe os nomes por vírgulas.',
@@ -90,15 +94,18 @@ window.InvestidoresDados = (() => {
         // Vem preenchido com as cidades da Etapa 2 (Alerta 1: campo duplicado no PDF); pode ajustar.
         F('cidades_compra', 'Onde quer comprar?', 'multi', {
           req: false,
+          lista: true,
+          item: 'cidade',
           opcoesDe: opcoesCompra,
           exclusivo: QUALQUER_COMPRA,
           span: 3
         }),
+        // Só em cadastro antigo que escreveu cidades à parte.
         F('cidades_compra_outras', 'Adicionar outras cidades de compra', 'texto', {
           req: false,
           span: 3,
           dica: 'Se quiser, escreva a cidade e a UF, como Recife – PE. Separe as cidades por vírgulas.',
-          se: d => !compraEmQualquerCidade(d)
+          se: d => !LS.vazio(d.cidades_compra_outras) && !compraEmQualquerCidade(d)
         })
       ]),
       sec('FINALIDADE', '', [
@@ -117,18 +124,16 @@ window.InvestidoresDados = (() => {
     etapa('financeiro', 'Financeiro', [
       sec('FORMA DE COMPRA', '', [
         F('formas_compra', 'Como pretende comprar?', 'multi', { opcoes: formas, span: 3 }),
+        F('parceiros', 'Considera a compra com até 3 parceiros?', 'chips', { opcoes: Object.values(PARCERIA), span: 3 }),
         F('credito_aprovado', 'Já tem crédito aprovado no banco?', 'bool', { span: 3, se: d => (d.formas_compra || []).includes(FINANCIADO) }),
         F('valor_dinheiro', 'Valor em dinheiro disponível', 'select', { opcoes: faixas(50, 1000, 10).concat('Acima de R$ 1.000.000') }),
-        F('valor_fgts', 'Valor de FGTS disponível', 'select', { opcoes: ['Não disponho de FGTS', ...faixas(5, 300, 5)], req: false }),
-        F('aviso_fgts', '', 'info', {
-          span: 3,
-          texto: 'Regra da Caixa: o FGTS só pode ser usado na compra para moradia. Para Airbnb, revenda ou aluguel, o FGTS não entra na compra.',
-          resumo: false,
-          se: d => !!d.valor_fgts && d.valor_fgts !== 'Não disponho de FGTS' && semMoradia(d)
-        })
+        F('valor_fgts', 'Valor de FGTS disponível', 'select', { opcoes: ['Não disponho de FGTS', ...faixas(5, 300, 5)], req: false })
       ]),
-      sec('EXPERIÊNCIA E IMÓVEIS', '', [
-        F('experiencia', 'Experiência com investimento em imóveis', 'multi', { opcoes: EXPERIENCIAS, span: 3 }),
+      // A pergunta é o próprio título da seção (Roberto, 22/12/2026).
+      sec('EXPERIÊNCIA COM INVESTIMENTO EM IMÓVEIS', '', [
+        F('experiencia', 'Experiência com investimento em imóveis', 'multi', { opcoes: EXPERIENCIAS, span: 3, semRotulo: true })
+      ]),
+      sec('IMÓVEIS E OPORTUNIDADES', '', [
         F('imovel_para_venda', 'Tem algum imóvel para colocar à venda em qualquer cidade do estado de São Paulo?', 'bool', { span: 3 }),
         F('vender_antes', 'Precisa vender algum imóvel antes da compra?', 'bool', { span: 2 }),
         F('info_leiloes', 'Você tem interesse em receber os novos imóveis que se encontram dentro do seu perfil financeiro?', 'bool', {
@@ -147,7 +152,8 @@ window.InvestidoresDados = (() => {
             'para propaganda de terceiros. Você pode pedir a correção ou a exclusão a qualquer momento.</div>'
         }),
         // Modelo padrão de dados bancários (kit). A conta pode ser no CPF ou no CNPJ que a pessoa informar (Roberto, 21/12/2026).
-        ...LS.bancarios.campos({ ids: { documento: 'cpf_cnpj_favorecido' }, documentoLivre: true })
+        // Nenhum campo é obrigatório (22/12/2026): o que for escrito só passa pela conferência do formato.
+        ...LS.bancarios.campos({ ids: { documento: 'cpf_cnpj_favorecido' }, documentoLivre: true, req: false })
       ])
     ])
   ];
@@ -157,15 +163,14 @@ window.InvestidoresDados = (() => {
     titulo: 'Termo de tratamento dos dados pessoais (LGPD)',
     texto: () => window.InvestidoresTermo?.html?.({}) || ''
   });
-  // Aceites do resumo (o aceite LGPD fica no cadastro básico unificado desde 18/12/2026).
-  const aceites = [
+  // Termos do fim do resumo (padrão do kit, 22/12/2026). O aceite LGPD vem marcado do cadastro básico.
+  const aceites = LS.aceitesResumo.campos({ modulo: 'investidores', extras: [
     F('autorizou_consulta', 'Autorizo o envio do meu nome e CPF ao correspondente bancário para análise de crédito.', 'aceite', {
       req: false,
       span: 3,
       se: precisaAnaliseCredito
-    }),
-    F('autoriza_oportunidades', 'Autorizo receber oportunidades de imóveis pelo WhatsApp e e-mail.', 'aceite', { req: false, span: 3 })
-  ];
+    })
+  ] });
   const status = (txt, cor) => ({ txt, cor });
   const STATUS = {
     novo: status('NOVO', 'amarelo'),
@@ -197,7 +202,7 @@ window.InvestidoresDados = (() => {
   const M = (n, para, titulo, texto, tag = 'CADASTRO') => ({ id: 'Cód. ' + n, para, titulo, texto, tag });
   // Cód. 1 a 5 = COD 1 a COD 5 da v3. Cód. 6 a 20 = avisos de fluxo das versões anteriores (renumerados, textos preservados).
   // "Responsável" = Corretor (CRT), Líder (LID) ou Rede Love Sale (Armando), conforme o roteamento por indicador_codigo.
-  const MENSAGENS = [
+  const MENSAGENS = LS.mensagensPadrao.catalogar('investidores', [
     M(
       1,
       'Investidor',
@@ -331,8 +336,29 @@ window.InvestidoresDados = (() => {
       '[nome_investidor] ([cod_investidor]) está há mais de 24 horas sem início de atendimento. Responsável: [responsavel]. ' +
         'Verifique e realoque se precisar.',
       'AVISOS'
+    ),
+    // Aparece na tela ao marcar "Sim" no interesse em novos imóveis (Roberto, 22/12/2026).
+    M(
+      21,
+      'Investidor',
+      'Novos imóveis do seu perfil',
+      'Iremos enviar para você os novos imóveis que se encontram dentro do seu perfil financeiro.\n\n' +
+        'Para receber também pelo WhatsApp e pelo e-mail, marque a autorização de oportunidades de imóveis no fim do cadastro.',
+      'AVISOS'
     )
-  ];
+  ]);
+  // Mensagens que só aparecem na tela do cadastro.
+  LS.mensagensPadrao.catalogar('investidores', [
+    { id: 'tem-imovel', para: 'Investidor', quando: 'Na tela, ao dizer que tem imóvel para vender.', titulo: 'Contato da captação',
+      texto: 'Após o envio do cadastro, o corretor responsável pela captação entrará em contato para ajudar você a vender seu imóvel.' },
+    { id: 'vender-antes', para: 'Investidor', quando: 'Na tela, ao dizer que precisa vender antes de comprar.', titulo: 'Contato da captação',
+      texto: 'Em breve iremos entrar em contato com você para conhecer o imóvel que precisa vender, combinar uma visita e ajudar na venda antes da sua nova compra.\n\n' +
+        'Para isso, é só concluir e enviar o seu cadastro.' },
+    { id: 'analise-credito', para: 'Investidor', quando: 'Na tela, antes de pedir a análise de crédito.', titulo: 'Solicitar análise de crédito',
+      texto: 'Ao autorizar, você permite que a Rede Love Sale envie seu nome e CPF ao correspondente bancário para análise de crédito.' },
+    { id: 'cadastro-enviado', para: 'Investidor', quando: 'Na tela, ao enviar o cadastro.', titulo: 'PARABÉNS ❤️',
+      texto: '[nome], todo o cadastro de investidor foi concluído com sucesso.\n\n[situacao]. [proximos_passos]' }
+  ]);
   // Rede Love Sale: responsável de quem chega sem indicação (ou com indicador que não pode atender).
   const REDE = { tipo: 'ADM', id: 'ADM', nome: 'Rede Love Sale · Armando Ferrari Neto', whatsapp: '' };
   const tipoResponsavel = x => (x?.tipo === 'LID' ? 'Líder' : x?.tipo === 'CRT' ? 'Corretor' : 'Rede Love Sale');
@@ -347,7 +373,9 @@ window.InvestidoresDados = (() => {
   const INTERESSES = {
     leiloes: { txt: 'Quer receber novos imóveis do perfil', se: d => d.info_leiloes === 'Sim' },
     outro_corretor: { txt: 'Já viu imóvel com outro corretor', se: d => !!String(d.imovel_outro_corretor || '').trim() },
-    parceiros: { txt: 'Compra com até 3 parceiros', se: d => (d.formas_compra || []).includes(PARCEIROS) }
+    parceiros: { txt: 'Compra com até 3 parceiros', se: d => [PARCERIA.SIM, PARCERIA.INFO].includes(d.parceiros) },
+    parceiros_info: { txt: 'Quer mais informações sobre parceiros', se: d => d.parceiros === PARCERIA.INFO },
+    vender: { txt: 'Tem imóvel para vender', se: d => d.vender_antes === 'Sim' || d.imovel_para_venda === 'Sim' }
   };
   const TUTORIAL = [
     { titulo: 'Para que serve', itens: ['Cadastrar o perfil de investimento e identificar imóveis compatíveis.'] },
@@ -362,7 +390,7 @@ window.InvestidoresDados = (() => {
     }
   ];
   return {
-    BANCOS, etapas, aceites, cidades, formas, PARCEIROS, FINANCIADO, EXPERIENCIAS, OPCIONAL, REDE, INTERESSES,
+    BANCOS, etapas, aceites, cidades, formas, PARCEIROS, PARCERIA, FINANCIADO, EXPERIENCIAS, OPCIONAL, REDE, INTERESSES,
     QUALQUER_COMPRA, cidadesSugeridas, opcoesCompra, compraEmQualquerCidade, cidadesCompra, regioesCompra, precisaAnaliseCredito,
     ESTACOES_PENDENTES, ESTACOES_CADASTRADOS, tipoResponsavel, FILTRO_ATRASADOS, STATUS, STATUS_ADM, FIN, CAP, MENSAGENS, TUTORIAL
   };

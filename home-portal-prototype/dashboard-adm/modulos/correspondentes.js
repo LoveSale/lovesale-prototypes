@@ -1,7 +1,7 @@
 /* Love Sale · VISÃO DE ADMINISTRADOR · telas da ADM de Correspondentes Bancários (Grids pp. 1 a 5).
    Só desenho e navegação. As regras ficam em lib/api/correspondentes.js (ApiCorrespondentes.acoes).
    Grid 1 (ADM interna) e Grid 2 (financeiro). "Verificar" (ADM interna) não é "Conferir" (financeiro).
-   Fila compartilhada de consultas (SPC/Serasa de Corretores e Locatários · pré-análise de crédito de Investidores): /consultas.
+   Fila compartilhada de consultas (SPC/Serasa de Corretores, Locatários e Compradores · pré-análise de crédito de Investidores): /consultas.
    Rotas: #/correspondentes · /pendentes · /cadastrados · /financeiro · /consultas · /ficha/COR-0000 · /mensagens · /mensagens-padrao */
 (() => {
   'use strict';
@@ -275,6 +275,7 @@
   // ---------- grid único dos correspondentes ----------
   const FILTROS_COR = [
     { v: 'todos', txt: 'Todos' },
+    { v: 'preenchendo', txt: 'Preenchendo' },
     { v: 'pendentes', txt: 'Pendentes' },
     { v: 'cadastrados', txt: 'Cadastrados' },
     { v: 'recusados', txt: 'Recusados' }
@@ -283,16 +284,17 @@
   function filtroCor(rota) {
     const chave = rota || 'correspondentes';
     const salvo = GRUPO_COR[E().aba[chave]] || E().aba[chave];
-    const inicial = ['pendentes', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos';
+    const inicial = ['preenchendo', 'pendentes', 'cadastrados', 'recusados'].includes(rota) ? rota : 'todos';
     return FILTROS_COR.find(f => f.v === (salvo || inicial)) || FILTROS_COR[0];
   }
   function grade(rota) {
     const todos = API.lista(),
       sel = filtroCor(rota);
+    const andamento = ADM.preenchendo('correspondentes', { busca: E().busca, colunas: 7 });
     const contadas = FILTROS_COR.map(f => ({
       ...f,
       on: f.v === sel.v,
-      n: f.v === 'todos' ? todos.length : todos.filter(r => API.grupoCadastro(r) === f.v).length
+      n: f.v === 'todos' ? todos.length + andamento.n : f.v === 'preenchendo' ? andamento.n : todos.filter(r => API.grupoCadastro(r) === f.v).length
     }));
     const ordenados = ADM.ordenarCadastros(todos.filter(r => sel.v === 'todos' || API.grupoCadastro(r) === sel.v), {
       grupo: r => API.grupoCadastro(r)
@@ -316,6 +318,7 @@
         '</td></tr>'
       );
     });
+    if (['todos', 'preenchendo'].includes(sel.v)) linhas.push(...andamento.linhas);
     return shell(
       [{ txt: 'Todos os correspondentes' }],
       '<div class="cor-cadastros cor-grid">' +
@@ -388,6 +391,7 @@
     return shell(
       [{ txt: ADM.gruposCadastro[onde].nome, act: 'ir', v: MOD.codigo + '/' + onde }, { txt: 'Ficha do correspondente' }],
       ADM.ficha({
+        aceites: { campos: D.aceitesEnvio, d },
         nome: d.nome_completo,
         linha: r.id + ' · ' + (ADM.identificacaoFicha('cpf_cnpj', d.cpf_cnpj) || '—') + ' · ' + d.cidade_moradia + '/' + d.uf + ' · enviado em ' + r.criado,
         selo: seloCadastro(r) + ' ' + seloComprovante(r),
@@ -478,12 +482,12 @@
   // ---------- Fila de consultas (ApiCorrespondentes.consultas) ----------
   // Grade única para os pedidos dos outros módulos. CPF mascarado na linha; completo só ao abrir para consultar (fica no histórico).
   const Q = API.consultas;
-  const NOME_MOD = { corretores: 'Corretores', locatarios: 'Locatários', investidores: 'Investidores' };
+  const NOME_MOD = { corretores: 'Corretores', locatarios: 'Locatários', investidores: 'Investidores', compradores: 'Compradores' };
   const ABERTA = ['aguardando', 'analise'],
     FINAL = ['respondida', 'aprovado', 'negado', 'cancelada'];
   const ABAS_Q = [
     { v: 'g1', txt: 'Aguardando', f: x => ABERTA.includes(x.status) },
-    { v: 'g2', txt: 'Atrasadas (+4 h)', f: x => Q.prazo(x).atrasada },
+    { v: 'g2', txt: 'Atrasadas (+' + Q.SLA_H + ' h)', f: x => Q.prazo(x).atrasada },
     { v: 'g3', txt: 'Respondidas', f: x => FINAL.includes(x.status) }
   ];
   const seloQ = x => UI.selo(Q.STATUS[x.status].txt, Q.STATUS[x.status].cor);
@@ -556,7 +560,7 @@
       ADM.grade({
         titulo: 'Fila de consultas · SPC e crédito',
         desc:
-          'Pedidos de Corretores e Locatários (SPC/Serasa) e de Investidores (pré-análise de crédito), sempre com o consentimento do titular. ' +
+          'Pedidos de Corretores, Locatários e Compradores (SPC/Serasa) e de Investidores (pré-análise de crédito), sempre com o consentimento do titular. ' +
           'Prazo de ' +
           Q.SLA_H +
           ' h; depois, lembrete a cada ' +
@@ -628,7 +632,7 @@
         destino: 'Área de Trabalho do Correspondente Bancário (desenvolvida por outra equipe).',
         motivo:
           'esta fila não pertence à ADM Interna — quem responde é o Correspondente Bancário ' +
-          '(consultas de SPC de Corretores e Locatários e pré-análise de crédito de Investidores). ' +
+          '(consultas de SPC de Corretores, Locatários e Compradores e pré-análise de crédito de Investidores). ' +
           'Foi mantida aqui temporariamente apenas para permitir simular o retorno do Correspondente e destravar os fluxos de aprovação nos testes.',
         pendencias: () => Q.lista().filter(x => ABERTA.includes(x.status)).length,
         linha: linhaQuadroQ
@@ -1119,7 +1123,8 @@
       ADM.destino({
         nome: NOME_MOD[x.modulo],
         detalhe: 'A consulta foi respondida. Consulte o resultado na ficha do cadastro.',
-        rota: x.modulo + '/ficha/' + x.ref_id
+        // Compradores não tem rota de ficha: o resultado abre pelo botão SPC do grid.
+        rota: x.modulo === 'compradores' ? 'compradores' : x.modulo + '/ficha/' + x.ref_id
       });
     }
   };

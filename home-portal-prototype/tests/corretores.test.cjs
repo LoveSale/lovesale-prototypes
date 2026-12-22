@@ -120,19 +120,19 @@ async function main() {
   assert.match(w.location.hash, /cadastro\/profissional/);
   w.LS.app.preencher();
   // bairros: até 5 em chips com ✕, o 6º é bloqueado; "Todos os bairros" limpa a lista
-  click(w, 'cr-bairro-todos');
+  click(w, 'dd', '[data-f="bairros_desejados"]');
+  click(w, 'dd-todas', '[data-f="bairros_desejados"]');
   assert.equal(rasc().todos_bairros, true);
-  click(w, 'cr-bairro-todos');
+  assert.equal(rasc().bairros_desejados.length, 0);
+  click(w, 'dd-todas', '[data-f="bairros_desejados"]');
   assert.equal(rasc().todos_bairros, false);
   for (let i = 0; i < 6; i++) {
-    click(w, 'dd', '[data-f="bairro_add"]');
-    const op = w.document.querySelector('[data-act="dd-op"][data-f="bairro_add"]');
+    const op = w.document.querySelector('[data-act="dd-varias"][data-f="bairros_desejados"][aria-selected="false"]');
     if (!op) break;
     op.click();
-    click(w, 'cr-bairro-add');
   }
   assert.equal(rasc().bairros_desejados.length, 5, 'no máximo 5 bairros');
-  click(w, 'cr-bairro-del', '[data-v="' + rasc().bairros_desejados[0] + '"]');
+  click(w, 'dd-tirar', '[data-v="' + rasc().bairros_desejados[0] + '"]');
   assert.equal(rasc().bairros_desejados.length, 4);
   assert.ok(V.etapa(1, { ...rasc(), autoriza_consulta_cpf_creci: false }).autoriza_consulta_cpf_creci, 'autorização SPC/CRECI obrigatória');
   assert.equal(reg().status, 'convidado', 'nada é enviado antes das 9 etapas');
@@ -155,7 +155,7 @@ async function main() {
     click(w, 'avancar');
     await tick();
   }
-  ['CR-19', 'CR-21', 'CR-22', 'CR-23', 'CR-24', 'CR-25'].forEach(c => assert.ok(vistos.includes(c), 'aviso ' + c));
+  ['CR-19', 'CR-21', 'CR-22', 'CR-23', 'CR-24', 'CR-25'].forEach(c => assert.ok(vistos.includes(w.LS.mensagensPadrao.obter('corretores:' + c).codigo), 'aviso ' + c));
   assert.match(w.location.hash, /resumo-cadastro/);
   assert.equal(w.document.querySelectorAll('.rs-bloco').length, 9, 'resumo com as 9 etapas');
   click(w, 'cr-enviar-cadastro');
@@ -201,8 +201,8 @@ async function main() {
   assert.match(reg().creciVer.em, dataHora);
   assert.equal(reg().status, 'verificacao', 'ainda falta o SPC');
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-05'));
-  // SLA 4 h → CR-04 espelhado da fila
-  A.verificarPrazos(pedido.solicitadoEm + 4.2 * 3600000);
+  // SLA 24 h → CR-04 espelhado da fila
+  A.verificarPrazos(pedido.solicitadoEm + 24.2 * 3600000);
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-04'));
   assert.equal(Q.responderSPC(pedido.id, { resultado: 'SEM_RESTRICOES', correspondente_id: cor.id }).ok, true);
   assert.equal(reg().status, 'verificado', 'SPC + CRECI → VERIFICADO');
@@ -259,9 +259,9 @@ async function main() {
   assert.ok(ops.length >= 2 && ops.every(o => ['verificado', 'ativo'].includes(o.status)));
   assert.ok(ops[0].sugerido, 'sugestão no topo');
   // RN-19: equipe cheia não recebe corretor
-  L.atualizar('LID-0001', x => (x.d.capacidade_equipe = 'Até 3 corretores'));
+  L.atualizar('LID-0001', x => (x.d.capacidade_supervisao_opcao = '3'));
   assert.equal(A.escolherLideranca(id, { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0001' }).ok, false);
-  L.atualizar('LID-0001', x => (x.d.capacidade_equipe = 'Até 20 corretores'));
+  L.atualizar('LID-0001', x => (x.d.capacidade_supervisao_opcao = '20'));
   assert.equal(A.escolherLideranca(id, { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0002', nota_adm: '1\n2\n3\n4\n5\n6' }).ok, false, 'nota até 5 linhas');
   const antesVagas = API.ocupadas('LID-0002');
   assert.equal(A.escolherLideranca(id, { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0002', nota_adm: 'Boa carteira na região.' }).ok, true);
@@ -389,7 +389,7 @@ async function main() {
   assert.ok(a.document.querySelector('table.gadv'), 'Corretores abre direto no grid único');
   assert.equal(a.document.querySelectorAll('.dbq-grade').length, 0, 'sem cards intermediários');
   const abas = [...a.document.querySelectorAll('.abas button')].map(b => b.textContent.replace(/\s*\d+\s*$/, '').trim());
-  assert.deepEqual(abas, ['Todos', 'Pendentes', 'Cadastrados', 'Recusados']);
+  assert.deepEqual(abas, ['Todos', 'Preenchendo', 'Pendentes', 'Cadastrados', 'Recusados']);
   assert.match(a.document.querySelector('.crt-cadastros').textContent, /Todos os corretores no mesmo grid/);
   a.LS.ir('corretores/pendentes');
   await tick();

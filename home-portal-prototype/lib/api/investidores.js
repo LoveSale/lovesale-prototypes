@@ -91,6 +91,7 @@ window.ApiInvestidores = (() => {
     finalidades: ['Moradia'],
     imovel_outro_corretor: '',
     formas_compra: [D.formas[n === 1 ? 2 : 0]],
+    parceiros: D.PARCERIA.SOZINHO,
     credito_aprovado: n === 1 ? 'Não' : '',
     valor_dinheiro: 'R$ 200.000',
     valor_fgts: 'Não disponho de FGTS',
@@ -108,6 +109,7 @@ window.ApiInvestidores = (() => {
     titular_tipo: 'CPF',
     cpf_cnpj_favorecido: LS.cpfTeste(871234000 + n),
     aceite_lgpd: true,
+    autoriza_consulta_spc: true,
     autorizou_consulta: n === 1,
     autoriza_oportunidades: true
   });
@@ -123,7 +125,7 @@ window.ApiInvestidores = (() => {
       { status: 'novo', horas: 30 },
       { status: 'atendimento', horas: 2 },
       { status: 'novo', horas: 3, indicador_codigo: 'CRT-0001', info_leiloes: 'Sim' },
-      { status: 'aguardando', horas: 72, indicador_codigo: 'LID-0002', formas_compra: [D.PARCEIROS], parceria_entendida: true },
+      { status: 'aguardando', horas: 72, indicador_codigo: 'LID-0002', parceiros: D.PARCERIA.INFO },
       { status: 'compra', horas: 120, imovel_outro_corretor: 'Casa em Santos · ficha de visita fictícia' },
       { status: 'inativo', horas: 96, indicador_codigo: 'CRT-0002' },
       { status: 'novo', horas: 28, indicador_codigo: 'LID-0001' }
@@ -165,7 +167,8 @@ window.ApiInvestidores = (() => {
       };
     }).reverse();
   };
-  const B = LS.criarApi({ ns: 'ls-investidores-v1', prefixo: LS.modulos.obter('investidores').sigla, semente });
+  const B = LS.criarApi({ ns: 'ls-investidores-v1', prefixo: LS.modulos.obter('investidores').sigla, semente ,
+    inicio: { dono: 'Investidor', etapas: () => D.etapas } });
   // Completa bases antigas sem sobrescrever cadastros ou reutilizar códigos já emitidos.
   function sincronizarExemplos() {
     const lista = B.lista();
@@ -196,6 +199,14 @@ window.ApiInvestidores = (() => {
   // tipos → tipos_imovel · cidades → cidades_compra (+ cidades_investimento) · forma_compra → formas_compra ·
   // doc_favorecido → cpf_cnpj_favorecido · experiencia Sim/Não ou escolha única → lista · corretor → responsavel.
   // Campos que saíram da tela na v3 (rg, endereco, cep, cidade_atuacao) ficam guardados no registro (Regra 7 no HANDOFF).
+  // 22/12/2026: "Considera a compra com até 3 parceiros" saiu das formas de compra e virou a pergunta `parceiros`.
+  function migrarParceiros(d) {
+    if (!Array.isArray(d.formas_compra) || !d.formas_compra.includes(D.PARCEIROS)) return false;
+    d.formas_compra = d.formas_compra.filter(f => f !== D.PARCEIROS);
+    if (!d.parceiros) d.parceiros = D.PARCERIA.SIM;
+    delete d.parceria_entendida;
+    return true;
+  }
   function migrarDados(d) {
     let mudou = false;
     const mover = (de, para, fn = v => v) => {
@@ -221,6 +232,7 @@ window.ApiInvestidores = (() => {
       d.experiencia = d.experiencia ? [d.experiencia] : [];
       mudou = true;
     }
+    if (migrarParceiros(d)) mudou = true;
     if (d.bancarios_opcao === undefined && (d.banco || d.pix)) {
       d.bancarios_opcao = 'preencher';
       mudou = true;
@@ -239,6 +251,11 @@ window.ApiInvestidores = (() => {
         alterou = true;
       }
       if (migrarDados(r.d)) alterou = true;
+      // Exemplos do protótipo anteriores à pergunta sobre parceiros.
+      if (r.exemplo && !r.d.parceiros) {
+        r.d.parceiros = D.PARCERIA.SOZINHO;
+        alterou = true;
+      }
       // vínculo antigo: corretor (CR-000N / CRT-000N) → responsavel
       if (!r.responsavel) {
         r.responsavel = r.corretor
@@ -268,6 +285,7 @@ window.ApiInvestidores = (() => {
         R.d.experiencia = R.d.experiencia ? [R.d.experiencia] : [];
         rsMudou = true;
       }
+      if (migrarParceiros(R.d)) rsMudou = true;
       if (R.d.bancarios_opcao !== 'preencher' && R.d.cpf_cnpj_favorecido) {
         delete R.d.cpf_cnpj_favorecido;
         rsMudou = true;
@@ -281,6 +299,33 @@ window.ApiInvestidores = (() => {
     if (rsMudou) B.st.gravar('rascunhos', rs);
   }
   sincronizarExemplos();
+  // Exemplos de quem ainda está preenchendo: um indicado pelo Corretor e outro pelo Líder das contas de demonstração (uma vez só).
+  if (!B.st.ler('exemplos_andamento', false)) {
+    const rs = B.st.ler('rascunhos', {});
+    const basico = exemplo(1);
+    const ids = V.campos(0).map(f => f.id);
+    const comum = Object.fromEntries(Object.entries(basico).filter(([k]) => ids.includes(k)));
+    [
+      { n: 1, nome: 'Helena Prado Nogueira', indicador_codigo: 'CRT-0001', etapa: 2, extra: { cidades_investimento: [D.cidades[0], D.cidades[2]] } },
+      { n: 2, nome: 'Otávio Ramos Bittencourt', indicador_codigo: 'LID-0001', etapa: 3, extra: {
+        cidades_investimento: [D.cidades[3]], tipos_imovel: ['Casa', 'Terreno'], cidades_compra: [D.cidades[3]], finalidades: ['Aluguel permanente'],
+        parceiros: D.PARCERIA.INFO, valor_dinheiro: 'R$ 150.000' } }
+    ].forEach(({ n, nome, indicador_codigo, etapa, extra }) => {
+      const email = 'andamento' + n + '@example.invalid';
+      rs[email] ||= {
+        v: 3, etapa, erros: {}, volta: false, ultimoAvanco: Date.now() - n * HORA, lembretes: [],
+        d: { ...comum, ...extra, nome_completo: nome, email, cpf: LS.cpfTeste(871239000 + n), whatsapp: '(13) 98455-100' + n,
+          origem: LS.convite.ORIGEM, origem_ref: true, indicador_codigo }
+      };
+    });
+    B.st.gravar('rascunhos', rs);
+    B.st.gravar('exemplos_andamento', true);
+  }
+  // Os exemplos em preenchimento também têm o código definitivo desde o início (22/12/2026).
+  if (!B.st.ler('exemplos_andamento_codigo', false)) {
+    Object.keys(B.st.ler('rascunhos', {})).filter(email => /^andamento\d@example\.invalid$/.test(email)).sort().forEach(email => B.abrirCadastro(email));
+    B.st.gravar('exemplos_andamento_codigo', true);
+  }
 
   const usado = cpf => B.lista().some(r => LS.dig(r.d.cpf) === cpf);
   const emailUsado = email => !!B.st.ler('contas', {})[email.toLowerCase()];
@@ -388,7 +433,7 @@ window.ApiInvestidores = (() => {
         B.lista().some(r => r.d.email.toLowerCase() === d.email.toLowerCase())
       )
         return erro('Confira os campos, o aceite e a duplicidade do cadastro.');
-      const id = B.proximoCodigo(),
+      const id = B.codigoDoCadastro(d.email),
         rota = rotear(d),
         captar = d.vender_antes === 'Sim' || d.imovel_para_venda === 'Sim';
       const r = {
@@ -407,6 +452,7 @@ window.ApiInvestidores = (() => {
           versao: window.InvestidoresTermo.versao,
           em: LS.agora(),
           lgpd: true,
+          spc: d.autoriza_consulta_spc === true,
           consulta: !!d.autorizou_consulta,
           oportunidades: !!d.autoriza_oportunidades
         },
@@ -684,6 +730,46 @@ window.ApiInvestidores = (() => {
     return !!q && !['aprovado', 'negado', 'respondida', 'cancelada'].includes(q.status);
   };
   const interesses = d => Object.entries(D.INTERESSES).filter(([, x]) => x.se(d)).map(([k]) => k);
+  // ---------- opções do investidor nos grids da ADM, do Corretor e do Líder (Roberto, 22/12/2026) ----------
+  // Mesmo sem completar o cadastro, o investidor que já concluiu o Básico (com o aceite LGPD) aparece para quem vai atender,
+  // só com as opções de investimento: sem CPF, contato, nascimento, dados bancários ou autorização de crédito.
+  const OPCOES_GRID = ['nome_completo', 'cidades_investimento', 'cidades_outra', 'tipos_imovel', 'tipo_outro', 'cidades_compra', 'cidades_compra_outras',
+    'finalidades', 'formas_compra', 'parceiros', 'credito_aprovado', 'valor_dinheiro', 'valor_fgts', 'experiencia', 'imovel_para_venda', 'vender_antes',
+    'info_leiloes', 'imovel_outro_corretor'];
+  const opcoesDe = d => Object.fromEntries(OPCOES_GRID.filter(k => !LS.vazio(d[k])).map(k => [k, d[k]]));
+  // Lista pronta para mostrar: [rótulo, resposta] das opções já respondidas.
+  const opcoesRelevantes = d => D.etapas.slice(1, D.OPCIONAL).flatMap((_, i) => V.campos(i + 1))
+    .filter(f => OPCOES_GRID.includes(f.id) && LS.campos.visivel(f, d) && !LS.vazio(d[f.id]))
+    .map(f => [f.l, Array.isArray(d[f.id]) ? d[f.id].join(', ') : String(d[f.id])]);
+  function emPreenchimento(responsavelId = '') {
+    const enviados = new Set(B.lista().map(r => String(r.d.email || '').toLowerCase()));
+    return Object.entries(B.st.ler('rascunhos', {}))
+      .filter(([email, R]) => R?.d && !enviados.has(email.toLowerCase()) && R.d.aceite_lgpd === true && V.completa(0, R.d, usado))
+      .map(([, R]) => {
+        const feitas = D.etapas.map((_, i) => (i === D.OPCIONAL ? !!R.d.bancarios_opcao : true) && V.completa(i, R.d, usado));
+        const falta = feitas.indexOf(false);
+        const rota = rotear(R.d);
+        return {
+          parcial: true,
+          codigo: LS.preenchimento.obter('investidores', R.d.email)?.id || '',
+          chave: 'andamento-' + (R.ultimoAvanco || 0),
+          d: opcoesDe(R.d),
+          etapa: falta < 0 ? D.etapas.length : falta + 1,
+          total: D.etapas.length,
+          responsavel: rota.responsavel,
+          origem_roteamento: rota.origem,
+          em: R.ultimoAvanco || 0
+        };
+      })
+      .filter(r => !responsavelId || r.responsavel.id === responsavelId)
+      .sort((a, b) => b.em - a.em);
+  }
+  // Investidores de um Corretor ou Líder: só os dele, sem CPF nem dados bancários.
+  const doResponsavel = id => !id ? [] : [
+    ...B.lista().filter(r => r.status !== 'inativo' && r.responsavel?.id === id).map(r => ({
+      id: r.id, status: r.status, d: opcoesDe(r.d), responsavel: r.responsavel, atrasado: atrasado(r) })),
+    ...emPreenchimento(id)
+  ];
   // Resposta da fila de consultas (pré-análise do Correspondente) → resultado do financiamento do investidor.
   if (FILA()) FILA().aoResponder('investidores', q => receberCredito(q));
   return {
@@ -710,6 +796,9 @@ window.ApiInvestidores = (() => {
     estacaoAdm,
     sincronizarExemplos,
     interesses,
+    opcoesRelevantes,
+    emPreenchimento,
+    doResponsavel,
     receberCredito,
     nomeTeste,
     HORA

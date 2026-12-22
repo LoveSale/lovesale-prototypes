@@ -29,7 +29,7 @@
     const s = sessao();
     return s.reg ? API.obter(s.reg) : null;
   };
-  const mem = { aba: {}, busca: '', erroConta: {}, erroLogin: '', msgCat: 'TODAS', msgPadrao: '', contrato: [false, false, false] };
+  const mem = { aba: {}, busca: '', erroConta: {}, erroLogin: '', msgPadrao: '', contrato: [false, false, false] };
   const podeEditarEtapa = i => {
     const r = meu();
     return !r || (r.status === 'corrigir' && (r.correcao?.etapas || []).includes(i));
@@ -100,11 +100,13 @@
 
   // ---------- cabeçalho do usuário ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'Correspondente' && r && m.reg === r.id);
+  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  const TM = UI.mensagensDaRole({ papel: 'correspondentes', nome: r => r.d.nome_completo, mensagens: msgsUsuario });
   const analiseCadastro = 'A ADM está verificando seu cadastro e certificado. Após a aprovação, você poderá aceitar o contrato e começar a receber pedidos de trabalho.';
   const topoUsuario = (titulo, trilha, opts = {}) => {
     const r = meu();
     const liberado = r && ['verificado', 'ativo'].includes(r.status);
-    const nl = r ? msgsUsuario(r).filter(m => !m.lida).length : 0;
+    const nl = TM.naoLidas(r);
     const conta = liberado
       ? UI.menuConta({
           nome: r.d.nome_completo,
@@ -112,7 +114,7 @@
           avisos: nl,
           itens: [
             { act: 'ir', extra: 'data-v="meus-dados"', icone: 'ficha', rotulo: 'Meu cadastro', on: opts.ativo === 'meus-dados' },
-            UI.itemNotificacoes(nl, opts.ativo)
+            UI.itemNotificacoes(nl, opts.ativo, 'todas-mensagens')
           ]
         })
       : r
@@ -122,9 +124,10 @@
             naoLidas: nl,
             rota: opts.ativo,
             acompanhamento: 'acompanhamento',
+            mensagens: 'todas-mensagens',
             area: r.status === 'concluido'
           })
-        : '';
+        : TM.contaPreenchendo(opts.ativo);
     const nav = liberado ? UI.navUsuario([{ act: 'ir', extra: ' data-v="area"', txt: 'Área de trabalho', on: opts.ativo === 'area' }]) : '';
     return UI.topo({ titulo, trilha, conta, nav });
   };
@@ -183,6 +186,8 @@
         )
       ];
     }
+    const tm = TM.tela(rota, r);
+    if (tm) return [tm.id, tm.titulo, pagina(topoUsuario(tm.titulo, tm.trilha, { ativo: tm.id }), tm.html)];
     // ainda não enviou
     if (!r) {
       if (rota === 'resumo') return ['resumo', 'Resumo do cadastro', telaResumo()];
@@ -191,7 +196,6 @@
       if (i >= 0) R.etapa = i;
       return ['cadastro-' + D.etapas[R.etapa].slug, 'Cadastro · ' + D.etapas[R.etapa].nome, telaEtapa()];
     }
-    if (rota === 'mensagens') return ['mensagens', 'Mensagens', telaMensagensUsuario()];
     if (r.status === 'inativo')
       return [
         'inativo',
@@ -239,6 +243,7 @@
     if (rota === 'meus-dados') return ['meus-dados', 'Meus dados', telaMeusDados()];
     if (rota === 'contrato' || (r.status === 'verificado' && !rota)) return ['contrato', 'Contrato de prestação de serviços', telaContrato()];
     if (rota === 'acompanhamento') return ['acompanhamento', 'Acompanhamento do cadastro', telaAcompanhamento()];
+    if (rota === 'consultas' && r.status === 'ativo') return ['consultas', 'Consultas de SPC', telaConsultas()];
     return ['area', 'Área de trabalho', telaArea()];
   };
 
@@ -342,39 +347,19 @@
         })
       )
       .join('');
-  const aceitesHTML = () =>
-    '<section class="secao"><div class="sec-t">AUTORIZAÇÕES PARA O ENVIO</div>' +
-    '<div class="campos tres">' +
-    D.aceitesEnvio
-      .map(f =>
-        C.html(
-          {
-            ...f,
-            // Padrão "· VER TERMO" (16/12/2026): o link fica só em VER TERMO.
-            html: f.termo ? LS.termos.rotulo(f.l, 'correspondentes', f.termo, { act: 'ver-termo', v: f.termo }) : esc(f.l)
-          },
-          R.d,
-          R.errosAceite || {}
-        )
-      )
-      .join('') +
-    '</div></section>';
+  const aceitesHTML = () => C.secao({ titulo: 'TERMOS E AUTORIZAÇÕES', campos: D.aceitesEnvio }, R.d, R.errosAceite || {});
   function telaResumo() {
     sincronizar(R.d);
     const completas = D.etapas.map((_, i) => V.completa(i, R.d, docUsado));
-    const pronto = completas.every(Boolean) && !Object.keys(V.aceites(R.d)).length;
-    const bloqueio = pronto ? '' : ' disabled title="Complete as etapas e marque as autorizações"';
+    const bloqueio = completas.every(Boolean) ? '' : ' disabled title="Complete todas as etapas para enviar"';
     return pagina(
       topoUsuario('Cadastro de Correspondente Bancário', 'Início · Cadastro · Resumo'),
       colMain(
         UI.progresso({ etapas: estadosEtapas(R.d, -1), atual: N - 1, pct: pct(R.d) }) +
-          '<div class="card form"><div class="form-top"><div><h2>Resumo do cadastro</h2><p>Confira tudo. Se precisar, clique em EDITAR no cadastro que quer mudar.</p></div><span class="pill">Resumo</span></div>' +
-          UI.guiaResumo({ botao: 'ENVIAR CADASTRO' }) +
-          UI.concluirTopo({ act: 'enviar-cadastro', bloqueio, termos: aceitesHTML() }) +
+          '<div class="card form">' + UI.resumoTitulo() +
           blocosResumo(true) +
-          '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span><div class="linha"><button class="btn verm grande rs-enviar" data-act="enviar-cadastro"' +
-          bloqueio +
-          '>ENVIAR CADASTRO</button></div></div></div>'
+          UI.resumoEnvio({ aceites: D.aceitesEnvio, d: R.d, erros: R.errosAceite, act: 'enviar-cadastro', bloqueio }) +
+          '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span></div></div>'
       )
     );
   }
@@ -400,6 +385,7 @@
     if (Object.keys(R.errosAceite).length) {
       salvarR();
       LS.render();
+      document.querySelector('.tem-erro')?.scrollIntoView({ block: 'center' });
       return;
     }
     const id = API.acoes.enviarCadastro(R.d);
@@ -608,6 +594,8 @@
         usuario: r.d.nome_completo,
         cargo: 'Correspondente bancário',
         cadastro: 'acompanhamento',
+        antes: TM.cartoes(r),
+        mensagens: false,
         aviso: UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro }),
         conteudo: UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor)
       }));
@@ -626,9 +614,85 @@
       cargo: 'Correspondente bancário',
       cadastro: 'meus-dados',
       rotulo: 'Meus dados',
+      antes: [...(r.status === 'ativo' ? [['consultas', 'Consultas de SPC', '🔎', pendentesSPC(r)]] : []), ...TM.cartoes(r)],
+      mensagens: false,
       conteudo: card + '<div class="card"><h3>Meus cadastros</h3>' + gridMeus(r) + '</div>'
     }));
   }
+  // ---------- consultas de SPC que a ADM enviou para este correspondente (Roberto, 22/12/2026) ----------
+  const Q = API.consultas;
+  const ORIGEM = { corretores: 'Corretor', locatarios: 'Locatário', compradores: 'Comprador' };
+  const pendentesSPC = r => (r.status === 'ativo' ? Q.minhas(r.id).filter(x => x.status === 'aguardando').length : 0);
+  const prazoConsulta = x => {
+    if (x.status !== 'aguardando') return x.respostaEm ? 'Respondida em ' + x.respostaEm : 'Respondida';
+    const p = Q.prazo(x);
+    if (p.atrasada) return 'Atrasada há ' + Math.floor(p.horas - Q.SLA_H) + ' h';
+    const min = Math.max(0, Math.round(p.resta * 60));
+    return 'Restam ' + Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0') + ' min';
+  };
+  function telaConsultas() {
+    const r = meu();
+    Q.verificarPrazos();
+    const aba = mem.aba.consultas || 'responder';
+    const todas = Q.minhas(r.id);
+    const grupos = { responder: todas.filter(x => x.status === 'aguardando'), respondidas: todas.filter(x => x.status !== 'aguardando') };
+    const chip = (v, txt) => '<button type="button" class="chip' + (aba === v ? ' on' : '') + '" data-act="spc-aba" data-v="' + v + '" aria-pressed="' + (aba === v) + '">' + txt + ' (' + grupos[v].length + ')</button>';
+    const linhas = grupos[aba].map(x => '<tr>' +
+      UI.cel('<span class="cod">' + esc(x.id) + '</span>', 'Pedida em ' + esc(x.consentimento.em)) +
+      UI.cel('<span class="nm">' + esc(x.nome) + '</span>', esc(ORIGEM[x.modulo] || x.modulo) + ' · ' + esc(x.ref_id)) +
+      '<td><span class="sem-quebra">' + esc(x.cpfMascarado) + '</span></td>' +
+      '<td>' + UI.selo(esc(prazoConsulta(x)), x.status !== 'aguardando' ? 'verde' : Q.prazo(x).atrasada ? 'vermelho' : 'amarelo') + (x.resultado ? '<small>' + esc(Q.RESULTADO_SPC[x.resultado]) + '</small>' : '') + '</td>' +
+      '<td class="acoes"><div class="g-acoes">' +
+      UI.gbGrade({ ico: '🔎', txt: 'Responder', act: 'spc-responder', id: x.id, prim: true, motivo: x.status === 'aguardando' ? '' : 'Esta consulta já foi respondida.' }) +
+      '</div></td></tr>').join('');
+    return pagina(
+      topoUsuario('Consultas de SPC', 'Início · Consultas de SPC', { ativo: 'consultas' }),
+      colMain('<div class="card consultas-spc"><h2>Consultas de SPC</h2><p class="mp">Pedidos que a ADM enviou para você. Responda cada um em até ' + Q.SLA_H + ' horas.</p>' +
+        '<div class="chips">' + chip('responder', 'Para responder') + chip('respondidas', 'Respondidas') + '</div>' +
+        (linhas
+          ? '<div class="gpad"><table class="gadv"><thead><tr><th>Pedido</th><th>Pessoa</th><th>CPF</th><th>Prazo</th><th class="acoes">Ação</th></tr></thead><tbody>' + linhas + '</tbody></table></div>'
+          : '<div class="tc-vazio"><b>' + (aba === 'responder' ? 'Nenhuma consulta para responder.' : 'Nenhuma consulta respondida ainda.') + '</b></div>') +
+        '</div>' + UI.voltarArea())
+    );
+  }
+  LS.acao('spc-aba', el => {
+    mem.aba.consultas = el.dataset.v;
+    LS.render();
+  });
+  LS.acao('spc-responder', el => {
+    const r = meu();
+    const ret = Q.abrirMinha(el.dataset.id, r?.id);
+    if (!ret.ok) return LS.toast(ret.erro);
+    const x = ret.consulta;
+    const erro = txt => {
+      const e = document.getElementById('spc-erro');
+      e.textContent = txt;
+      e.hidden = false;
+      return false;
+    };
+    LS.modal({
+      titulo: 'Consulta de SPC · ' + x.id,
+      corpo: '<p class="mp"><b>' + esc(x.nome) + '</b> · CPF <b>' + esc(x.cpf) + '</b></p>' +
+        '<p class="mp">Esta pessoa autorizou a consulta. A abertura do CPF ficou registrada no seu nome.</p>' +
+        '<div class="campo"><div class="rot">Resultado <span class="ast">*</span></div><div class="checks">' +
+        Object.entries(Q.RESULTADO_SPC).map(([v, txt]) => '<label class="ck"><input type="radio" name="spc-res" value="' + v + '"> <span>' + esc(txt) + '</span></label>').join('') + '</div></div>' +
+        '<label class="campo"><div class="rot">Pendências encontradas (obrigatório se houver restrições)</div><textarea id="spc-pend" class="inp vazio" rows="3" maxlength="600"></textarea></label>' +
+        '<div class="erro" id="spc-erro" role="alert" hidden></div>',
+      botoes: [
+        {
+          txt: 'Enviar resposta',
+          cls: 'verde',
+          fn: caixa => {
+            const resposta = Q.responderMinha(x.id, r.id, { resultado: caixa.querySelector('input[name="spc-res"]:checked')?.value || '', pendencias_texto: document.getElementById('spc-pend').value });
+            if (!resposta.ok) return erro(resposta.erro);
+            LS.toast('Resposta enviada para a ADM.');
+            LS.render();
+          }
+        },
+        { txt: 'Cancelar', cls: 'contorno' }
+      ]
+    });
+  });
   function telaMeusDados() {
     const r = meu();
     return pagina(
@@ -655,27 +719,6 @@
       )
     );
   }
-  function telaMensagensUsuario() {
-    const r = meu(),
-      itens = msgsUsuario(r);
-    if (itens.some(m => !m.lida)) API.marcarLidas(m => m.para === 'Correspondente' && m.reg === r.id);
-    const html = pagina(
-      topoUsuario('Minhas mensagens', 'Início · Mensagens', { ativo: 'mensagens' }),
-      '<main class="conteudo">' +
-        UI.mensagens({
-          categorias: ['CADASTRO', 'CONTRATO', 'AVISOS'],
-          ativa: mem.msgCat,
-          itens,
-          vazioTexto: 'As mensagens da equipe Love Sale aparecem aqui.'
-        }) +
-        '</main>'
-    );
-    return html;
-  }
-  LS.acao('msg-cat', el => {
-    mem.msgCat = el.dataset.v;
-    LS.render();
-  });
 
   // ---------- conta ----------
   LS.acao('bv-criar', () => LS.ir('criar-conta'));
@@ -716,6 +759,12 @@
     mem.erroLogin = '';
     const reg = API.lista().find(x => x.d.email.toLowerCase() === email.toLowerCase());
     gravarSessao({ email, reg: reg ? reg.id : undefined });
+    if (!reg) {
+      // Quem ainda não enviou volta para o rascunho guardado, na etapa em que parou.
+      R = LS.preenchimento.rascunho('correspondentes', email) || { d: { email }, etapa: 0, erros: {}, voltaResumo: false };
+      salvarR();
+      return LS.ir('cadastro/' + D.etapas[R.etapa].slug);
+    }
     LS.ir(reg?.status === 'concluido' ? 'area' : '');
   });
   LS.acao('sair', () => {
@@ -731,6 +780,7 @@
     nome_completo: 'Correspondente de Teste',
     tipo_pessoa: 'Pessoa física (CPF)',
     rg: '12.345.678-9',
+    rg_orgao: 'SSP/SP',
     data_nascimento: '14/03/1988',
     estado_civil: 'Solteiro(a)',
     nacionalidade: 'Brasileira',
@@ -778,7 +828,7 @@
       return LS.render();
     }
     if (rota === 'resumo') {
-      D.aceitesEnvio.forEach(f => {
+      D.aceitesEnvio.filter(f => f.req !== false).forEach(f => {
         R.d[f.id] = true;
       });
       R.errosAceite = {};

@@ -72,7 +72,7 @@ async function main() {
   assert.ok(a.document.querySelector('table.gadv'), 'Líderes abre direto no grid único');
   assert.equal(a.document.querySelectorAll('.dbq-grade').length, 0, 'sem cards intermediários');
   const abas = [...a.document.querySelectorAll('.abas button')].map(b => b.textContent.replace(/\s*\d+\s*$/, '').trim());
-  assert.deepEqual(abas, ['Todos', 'Pendentes', 'Cadastrados', 'Recusados']);
+  assert.deepEqual(abas, ['Todos', 'Preenchendo', 'Pendentes', 'Cadastrados', 'Recusados']);
   assert.doesNotMatch(texto(a), /Linha de Produção/);
   const modal = () => a.document.querySelector('#modal').textContent;
   // A tela não mostra mais "+ Convidar líder" nem "Convites (N)"; "Promover corretor" continua.
@@ -369,7 +369,7 @@ async function main() {
   assert.equal(CR.obter('CRT-0024').status, 'escolher_lider', 'volta à escolha da liderança');
   assert.equal(L.reservadas(L.obter('LID-0002')), 1, 'vaga liberada na hora');
   // RN-19: com as vagas cheias a ADM não encaminha mais
-  L.atualizar('LID-0002', x => (x.d.capacidade_equipe = 'Até 3 corretores'));
+  L.atualizar('LID-0002', x => (x.d.capacidade_supervisao_opcao = '3'));
   assert.equal(CR.acoes.escolherLideranca('CRT-0024', { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0002' }).ok, true);
   CR.atualizar('CRT-0018', x => Object.assign(x, { status: 'aguardando_lider', lider_id: 'LID-0002', vinculo: 'SUBALTERNO_LIDER', encaminhadoEm: Date.now() }));
   assert.equal(L.reservadas(L.obter('LID-0002')), 3);

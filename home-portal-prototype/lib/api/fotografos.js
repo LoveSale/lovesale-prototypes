@@ -40,7 +40,6 @@ window.ApiFotografos = (() => {
       estado_civil: ['Solteiro(a)', 'Casado(a)', 'União estável'][n % 3],
       nacionalidade: 'Brasileira',
       tipo_pessoa: 'Pessoa física (CPF)',
-      cpf_pessoa_fisica: cpf,
       cpf_cnpj: cpf,
       whatsapp: '(' + (n > 5 && n % 2 ? 11 : 13) + ') 9' + (5100 + n * 211) + '-' + (2200 + n * 177),
       email,
@@ -49,6 +48,7 @@ window.ApiFotografos = (() => {
       corretor_indicacao: n % 2 ? '' : D().CORRETORES[n],
       horario_contato: 'Manhã',
       aceite_lgpd: true,
+      autoriza_consulta_spc: true,
       aceite_whatsapp: true,
       cep: '11060-' + String(n).padStart(3, '0'),
       logradouro: ['Av. Ana Costa', 'Rua Frei Gaspar', 'Av. Presidente Wilson', 'Rua Goiás', 'Rua Azevedo Sodré'][n % 5],
@@ -190,7 +190,8 @@ window.ApiFotografos = (() => {
       })
     ];
   };
-  const B = LS.criarApi({ ns: 'ls-fotografos-v1', prefixo: LS.modulos.obter('fotografos').sigla, semente: SEMENTE });
+  const B = LS.criarApi({ ns: 'ls-fotografos-v1', prefixo: LS.modulos.obter('fotografos').sigla, semente: SEMENTE ,
+    inicio: { dono: 'fotografo', etapas: () => D().etapas } });
 
   // Troca só exemplos antigos intactos e respeita códigos já usados por cadastros manuais.
   function migrarSemente() {
@@ -256,7 +257,8 @@ window.ApiFotografos = (() => {
     };
   };
   // registra a mensagem padrão já preenchida e devolve para mostrar na tela
-  function enviar(cod, r, mais = {}, para) {
+  // destinos: códigos de quem recebe quando a mensagem é para outra role (líder ou corretores).
+  function enviar(cod, r, mais = {}, para = '', destinos = null, evento = '') {
     const m = D().MENSAGENS.find(x => x.id === cod);
     if (!m) return null;
     const v = vars(r, mais);
@@ -267,9 +269,22 @@ window.ApiFotografos = (() => {
       texto: B.preencher(m.texto, v),
       destaque: B.preencher(m.destaque || '', v),
       para: para || m.para,
-      reg: r && r.id ? r.id : ''
+      reg: r && r.id ? r.id : '',
+      ...(destinos ? { destinos } : {}),
+      ...(evento ? { evento } : {})
     });
   }
+  // LS-0319: corretores ativos das cidades onde o fotógrafo atende.
+  const corretoresDasCidades = r => {
+    const cidades = r.d.cidades_atuacao || [];
+    return (window.ApiCorretores?.lista() || []).filter(c => c.status === 'ativo' &&
+      (cidades.includes(D().TODAS_CIDADES) ? c.d.estado_desejado === r.d.estado_atuacao : cidades.includes(c.d.cidade_desejada))).map(c => c.id);
+  };
+  // "22/12/2026 10:30" ou "22/12/2026" → milissegundos.
+  const emMs = texto => {
+    const m = /(\d{2})\/(\d{2})\/(\d{4})(?:\D+(\d{2}):(\d{2}))?/.exec(String(texto || ''));
+    return m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime() : 0;
+  };
   const nomesEtapas = idx => idx.map(i => D().etapas[i].titulo).join(', ');
 
   // ================= REGRAS: ações que mudam o cadastro =================
@@ -301,7 +316,9 @@ window.ApiFotografos = (() => {
     enviarCadastro(d) {
       const contato = B.erroContato(d);
       if (contato) return erro(contato);
-      const id = B.proximoCodigo(),
+      if (Object.keys(window.ValidacaoFotografos?.aceites(d) || {}).length) return erro('Marque os termos obrigatórios do resumo.');
+      d = LS.aceitesResumo.gravar(D().aceites, d);
+      const id = B.codigoDoCadastro(d.email),
         l = B.lista();
       l.unshift({
         id,
@@ -355,7 +372,7 @@ window.ApiFotografos = (() => {
         x.recusaLider = '';
         x.novo = false;
       });
-      return enviar('LS-0310', B.obter(id), { lider }, 'líder');
+      return enviar('LS-0310', B.obter(id), { lider }, 'líder', [liderId]);
     },
     pedirCorrecao(id, etapas, motivo, quem = ADM) {
       const r = B.obter(id);
@@ -388,7 +405,7 @@ window.ApiFotografos = (() => {
       });
       const aprovado = B.obter(id);
       enviar('LS-0318', aprovado, { aprovado_por: quem });
-      enviar('LS-0319', aprovado, {}, 'corretor');
+      enviar('LS-0319', aprovado, {}, 'corretor', corretoresDasCidades(aprovado));
       return enviar('LS-0317', aprovado);
     },
     recusar(id, motivo, quem = ADM) {
@@ -448,6 +465,25 @@ window.ApiFotografos = (() => {
         x.recusaLider = '';
       });
       return B.obter(id);
+    },
+    // Lembretes automáticos do catálogo, um por evento: análise parada na ADM (LS-0309) ou no líder (LS-0311) há 24 h,
+    // pendência sem resposta há 48 h (LS-0313) e revisão do perfil 30 dias depois de ativo e a cada 90 dias (LS-0320).
+    // Avaliados durante o uso do protótipo; no sistema real, é uma rotina do servidor.
+    verificarPrazos(agora = Date.now()) {
+      const HORA = 3600000;
+      const lembrar = (cod, r, chave, mais, para, destinos) => {
+        const evento = [r.id, cod, chave].join('|');
+        if (!B.mensagens().some(m => m.evento === evento)) enviar(cod, r, mais, para, destinos, evento);
+      };
+      for (const r of B.lista()) {
+        const desde = r.hist?.at(-1)?.[0] || r.criado;
+        const horas = (agora - emMs(desde)) / HORA;
+        if (daAdm(r) && horas >= 24) lembrar('LS-0309', r, desde);
+        if (r.status === ST().LIDER && r.lider_id && horas >= 24) lembrar('LS-0311', r, desde, {}, 'líder', [r.lider_id]);
+        if (r.status === ST().PEND && horas >= 48) lembrar('LS-0313', r, desde, { campos: nomesEtapas(r.blocos || []) || 'cadastro' });
+        const dias = (agora - emMs(r.desde || r.criado)) / (24 * HORA);
+        if (r.status === ST().ATIVO && dias >= 30) lembrar('LS-0320', r, 'revisao' + Math.floor((dias - 30) / 90));
+      }
     },
     // A recusa do líder volta para a ADM confirmar.
     liderRecusou(id, motivo) {

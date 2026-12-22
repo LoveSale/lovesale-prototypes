@@ -85,7 +85,7 @@ test('abre o grid único com ações fixas e conferência de docs na ficha', t =
   assert.equal(w.document.querySelectorAll('.dbq-grade').length, 0);
   assert.equal(w.document.querySelectorAll('.adv-producao').length, 0);
   const abas = [...w.document.querySelectorAll('.abas button')].map(b => b.dataset.v);
-  assert.deepEqual(abas, ['todos', 'pendentes', 'cadastrados', 'recusados']);
+  assert.deepEqual(abas, ['todos', 'preenchendo', 'pendentes', 'cadastrados', 'recusados']);
   const tr = [...w.document.querySelectorAll('table.gadv tbody tr')]
     .find(x => x.querySelector('.cod')?.textContent.trim() === 'COR-0004');
   const botoes = [...tr.querySelectorAll('.gb')].map(b => b.lastChild.textContent.trim());

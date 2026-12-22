@@ -35,5 +35,6 @@ window.ValidacaoCorretores = (() => {
   // Estado do card do Hub: Completo (verde) · Incompleto (amarelo: 8.3 salvo com anexos faltando) · Pendente (cinza).
   const estadoCard = (i, d, salvos = []) =>
     completa(i, d) ? 'completo' : D.etapas[i].slug === 'documentos' && salvos.includes('documentos') ? 'incompleto' : 'pendente';
-  return Object.freeze({ campos, etapa, completa, estadoCard, docsObrigatorios, docsFaltando });
+  const aceites = d => LS.campos.validar(D.aceites, d);
+  return Object.freeze({ campos, etapa, completa, aceites, estadoCard, docsObrigatorios, docsFaltando });
 })();

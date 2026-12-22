@@ -637,9 +637,9 @@ window.FluxoCadastros = (() => {
       libera: 'Responder o SPC ou o pedido de crédito.',
       porque: 'Opcional desde 11/12/2026: a ADM pode registrar o SPC e o crédito direto.',
       onde: 'Nenhum cadastro para na fila: o SPC é opcional para aprovar. Em Investidores, o crédito corre em paralelo. ' +
-        'O prazo é de 4 h e, depois, há lembrete a cada 2 h.',
+        'O prazo é de 24 h e, depois, há lembrete a cada 2 h.',
       fazer: 'Abra a fila, escolha Superadmin ou um correspondente ativo e responda. Restrição exige texto (sem anexo).',
-      fase2: 'Área de Trabalho do Correspondente (outra equipe). Está previsto incluir a ADM Financeira entre quem responde.',
+      fase2: 'O correspondente já responde o SPC na área dele. Está previsto incluir a ADM Financeira entre quem responde.',
       links: [adm('correspondentes/consultas', 'Abrir a fila')]
     },
     {
@@ -676,11 +676,11 @@ window.FluxoCadastros = (() => {
       t: 'Mensageria e prazos',
       libera: 'Enviar WhatsApp e e-mail e rodar os relógios.',
       porque: 'O protótipo só confere prazos quando alguém abre a tela.',
-      onde: 'Nenhum prazo libera cadastro sozinho. Eles avisam ou vencem: SPC 4 h, aceite do corretor 12 h, investidor 24 h, ' +
+      onde: 'Nenhum prazo libera cadastro sozinho. Eles avisam ou vencem: SPC 24 h, aceite do corretor 12 h, investidor 24 h, ' +
         'aceite do líder 48 h, locatário 90 dias, reavaliação do líder 6 meses.',
       fazer: 'Abra a ADM para os prazos serem conferidos. As mensagens ficam registradas no sistema, sem envio real.',
       fase2: 'Backend: rotinas automáticas e integração com WhatsApp e e-mail.',
-      links: [adm('catalogo-mensagens', 'Catálogo de mensagens'), adm('corretores/mensagens', 'Mensagens de Corretores')]
+      links: [adm('mensagens-de-todos/catalogo', 'Catálogo de mensagens'), adm('corretores/mensagens', 'Mensagens de Corretores')]
     }
   ];
 

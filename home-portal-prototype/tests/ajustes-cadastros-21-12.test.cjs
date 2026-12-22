@@ -47,20 +47,19 @@ function investidor(rota, mudar = {}) {
   return q;
 }
 
-test('resumo de todos os cadastros: botão de concluir também no topo e termos uma vez só', () => {
-  for (const [modulo, vezes] of Object.entries({ administradoras: 1, advogados: 1, correspondentes: 1, corretores: 2, fotografos: 1, investidores: 1, lideres: 1, locatarios: 1 })) {
+test('resumo de todos os cadastros (22/12/2026): sem botão no topo, termos no fim e uma vez só', () => {
+  const vezes = { administradoras: 1, advogados: 1, compradores: 1, correspondentes: 1, corretores: 2, fotografos: 1, investidores: 1, lideres: 1, locatarios: 1 };
+  for (const [modulo, n] of Object.entries(vezes)) {
     const js = fs.readFileSync(path.join(raiz, 'components/dashboard', modulo, 'app.js'), 'utf8');
-    const topos = [...js.matchAll(/UI\.concluirTopo\(\{ act: '([^']+)'/g)].map(x => x[1]);
-    assert.equal(topos.length, vezes, modulo);
-    assert.equal([...js.matchAll(/rs-enviar"/g)].length, vezes, modulo + ': o botão do fim continua');
-    for (const act of topos) assert.ok(js.includes('rs-enviar" data-act="' + act + '"'), modulo + ': mesma ação em cima e embaixo');
+    assert.equal([...js.matchAll(/UI\.resumoEnvio\(/g)].length, n, modulo);
+    assert.doesNotMatch(js, /concluirTopo|guiaResumo|guiaScroll/, modulo);
   }
   const { doc } = investidor('resumo');
   const card = doc.querySelector('.card.form');
-  assert.ok(card.querySelector('.rs-topo .rs-enviar-topo[data-act="enviar-cadastro"]'));
-  assert.equal(doc.querySelectorAll('[data-f="autoriza_oportunidades"]').length, 1, 'termo movido, sem duplicar');
-  assert.ok(card.querySelector('.rs-topo [data-f="autoriza_oportunidades"]'), 'termo no topo');
-  assert.ok(card.querySelector('.rs-topo').compareDocumentPosition(card.querySelector('.rs-bloco')) & 4, 'topo antes das etapas');
+  assert.match(card.querySelector('.rs-titulo').textContent, /^Confira seus dados e envie seu cadastro abaixo$/);
+  assert.equal(card.querySelectorAll('.rs-enviar').length, 1);
+  assert.equal(doc.querySelectorAll('[data-f="autoriza_oportunidades"]').length, 1);
+  assert.ok([...card.querySelectorAll('.rs-bloco')].at(-1).compareDocumentPosition(card.querySelector('[data-f="autoriza_oportunidades"]')) & 4, 'termos depois das etapas');
 });
 
 test('investidores · bancários: documento não copia o CPF do cadastro e segue a escolha CPF ou CNPJ', () => {
@@ -83,15 +82,18 @@ test('investidores · bancários: documento não copia o CPF do cadastro e segue
   assert.equal(w.ApiInvestidores.acoes.enviarCadastro(d()).ok, true, 'conta no CNPJ é aceita');
 });
 
-test('investidores · financeiro: novos imóveis já em Sim, duas experiências e mensagens de venda e parceria', async () => {
-  const { doc, w, d, chip } = investidor('cadastro/financeiro', { info_leiloes: undefined, vender_antes: '', formas_compra: [], experiencia: [], bancarios_opcao: 'pular' });
+test('investidores · financeiro: novos imóveis sem resposta pronta, duas experiências e mensagens de venda e parceria', async () => {
+  const { doc, w, d, chip } = investidor('cadastro/financeiro', { info_leiloes: undefined, vender_antes: '', formas_compra: ['FGTS'], experiencia: [], bancarios_opcao: 'pular' });
   const D = w.InvestidoresDados;
   const carta = () => doc.querySelector('.mensagem-cadastro .lsm-carta');
   const fechar = async () => {
     doc.querySelector('.mensagem-cadastro [data-act="lsm-fechar"]').click();
     await espera();
   };
-  assert.ok(doc.querySelector('[data-f="info_leiloes"][data-v="Sim"]').classList.contains('on'), 'Sim pré-marcado');
+  assert.equal(doc.querySelector('[data-f="info_leiloes"].on'), null, 'nada pré-marcado (22/12/2026)');
+  chip('info_leiloes', 'Sim');
+  assert.match(carta().textContent, /[Ii]remos enviar/);
+  await fechar();
   chip('info_leiloes', 'Não');
   assert.equal(d().info_leiloes, 'Não', 'a pessoa pode trocar');
   assert.match(doc.body.textContent, /em qualquer cidade do estado de São Paulo\?/);
@@ -100,13 +102,10 @@ test('investidores · financeiro: novos imóveis já em Sim, duas experiências 
   chip('vender_antes', 'Sim');
   assert.match(carta().textContent, /Em breve iremos entrar em contato/);
   await fechar();
-  chip('formas_compra', D.PARCEIROS);
+  chip('parceiros', D.PARCERIA.INFO);
   assert.match(carta().textContent, /Vamos explicar como funcionam as parcerias/);
   await fechar();
-  chip('formas_compra', D.PARCEIROS);
-  chip('formas_compra', D.PARCEIROS);
-  assert.ok(carta(), 'ao marcar de novo, explica de novo');
-  await fechar();
+  assert.deepEqual([0, 1, 2, 3, 4].map(i => JSON.stringify(w.ValidacaoInvestidores.etapa(i, d()))), ['{}', '{}', '{}', '{}', '{}']);
   const ret = w.ApiInvestidores.acoes.enviarCadastro(d());
   assert.equal(ret.ok, true, ret.erro);
   const cap = w.ApiInvestidores.obter(ret.id).cap;
@@ -115,8 +114,9 @@ test('investidores · financeiro: novos imóveis já em Sim, duas experiências 
 
 test('investidores: sem Ocupação atual e sem "Todas da lista" em Onde quer comprar; experiência antiga vira lista', () => {
   const { doc, w } = investidor('cadastro/busca');
-  assert.equal(doc.querySelector('[data-act="chip-todas"][data-f="cidades_compra"]'), null);
-  assert.ok(doc.querySelector('[data-f="cidades_compra"][data-v="Qualquer cidade"]'));
+  doc.querySelector('[data-act="dd"][data-f="cidades_compra"]').click();
+  assert.equal(doc.querySelector('[data-act="dd-todas"][data-f="cidades_compra"]'), null);
+  assert.ok(doc.querySelector('[data-act="dd-varias"][data-f="cidades_compra"][data-v="Qualquer cidade"]'));
   assert.equal(w.ValidacaoInvestidores.campos(1).some(f => f.id === 'ocupacao_atual'), false);
   const antigo = investidor('cadastro/financeiro', { experiencia: w.InvestidoresDados.EXPERIENCIAS[0] });
   assert.deepEqual([...antigo.d().experiencia], [w.InvestidoresDados.EXPERIENCIAS[0]]);

@@ -7,7 +7,7 @@
   const chips = (id, l, opcoes, o = {}) => f(id, l, 'chips', { opcoes, ...o });
   const multi = (id, l, opcoes, o = {}) => f(id, l, 'multi', { opcoes, ...o });
   const bool = (id, l, o = {}) => f(id, l, 'bool', o);
-  const sec = (titulo, sub, campos) => ({ titulo, sub, campos });
+  const sec = (titulo, sub, campos, extra = {}) => ({ titulo, sub, campos, ...extra });
   const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
   const PJ = d => /CNPJ/.test(d.tipo_pessoa || '');
   const empresa = d => ['Empresa correspondente', 'Autônomo com CNPJ'].includes(d.forma_atuacao);
@@ -27,17 +27,18 @@
         sec('PARTE 1 · DADOS PESSOAIS', '', [
           f('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
           f('rg', 'RG', 'texto'),
+          f('rg_orgao', 'Órgão emissor', 'texto', { ph: 'Ex.: SSP/SP' }),
           chips('estado_civil', 'Estado civil', ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'], { span: 3 }),
           chips('nacionalidade', 'Nacionalidade', ['Brasileira', 'Estrangeira'], { span: 3, inline: true, larguras: [1, 1], largura: '341px' }),
           f('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
-        ]),
+        ], { identidade: { cpf: 'cpf_cnpj' } }),
         sec('PARTE 2 · ENDEREÇO', '', [
           f('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: { estado: 'uf' } }),
           f('logradouro', 'Rua ou avenida', 'texto', { span: 2 }),
           f('numero', 'Número', 'texto', { ph: '' }),
           f('complemento', 'Complemento', 'texto', { req: false, ph: 'Sala, andar…' }),
           f('bairro', 'Bairro'),
-          f('cidade', 'Cidade', 'texto', { span: 2 }),
+          f('cidade', 'Cidade', 'select', { span: 2, opcoesDe: d => LS.lugares.cidades(d.uf) }),
           f('uf', 'Estado', 'select', { opcoes: UFS })
         ]),
         sec('PARTE 3 · EMPRESA E CREDENCIAMENTO', 'Informe sua forma de atuação e anexe o certificado.', [
@@ -64,12 +65,12 @@
           f('empresa_numero', 'Número', 'texto', { se: empresa, ph: '' }),
           f('empresa_complemento', 'Complemento', 'texto', { se: empresa, req: false, ph: 'Sala, andar…' }),
           f('empresa_bairro', 'Bairro', 'texto', { se: empresa }),
-          f('empresa_cidade', 'Cidade', 'texto', { se: empresa, span: 2 }),
+          f('empresa_cidade', 'Cidade', 'select', { se: empresa, span: 2, opcoesDe: d => LS.lugares.cidades(d.empresa_uf) }),
           f('empresa_uf', 'Estado', 'select', { se: empresa, opcoes: UFS })
         ]),
         sec('PARTE 5 · ÁREA DE ATUAÇÃO', 'Informe as cidades onde atende e os serviços que realiza.', [
-          f('cidade_moradia', 'Cidade de moradia'),
-          f('cidades_atuacao', 'Cidades em que pode atuar', 'area', { span: 2, linhas: 3, ph: 'Ex.: Santos, São Vicente, Guarujá' }),
+          f('cidade_moradia', 'Cidade de moradia', 'select', { opcoesDe: () => LS.lugares.cidadesRede() }),
+          f('cidades_atuacao', 'Cidades em que pode atuar', 'texto', { span: 2, lista: true, item: 'cidade', opcoesDe: () => LS.lugares.cidadesRede() }),
           bool('emite_itbi', 'Você emite guia de ITBI?'),
           f('obs_itbi', 'Observações sobre ITBI', 'texto', { span: 2, req: false, se: d => d.emite_itbi === 'Sim', ph: '' }),
           bool('escritura_presencial', 'Faz escrituras presenciais?'),
@@ -151,12 +152,14 @@
       texto: () => window.CorrespondentesTermos?.termos?.[chave]?.({}) || ''
     })
   );
-  // Aceites conferidos no resumo antes de ENVIAR CADASTRO (os três marcados nas etapas 3 e 4; o LGPD fica no básico).
-  const aceitesEnvio = [
-    etapas[2].secoes[2].campos[0],
-    etapas[3].secoes[2].campos[0],
-    etapas[3].secoes[2].campos[1]
-  ];
+  // Termos do resumo, acima de ENVIAR CADASTRO (Roberto, 22/12/2026): os que já foram marcados nas etapas vêm marcados.
+  const daEtapa = (campo, html) => ({ ...campo, html: html || LS.esc(campo.l) });
+  const aceiteBanco = etapas[2].secoes[2].campos[0];
+  const aceitesEnvio = LS.aceitesResumo.campos({
+    modulo: 'correspondentes',
+    spc: { id: 'aceite_consulta', daEtapa: true, chave: 'credito' },
+    extras: [daEtapa(aceiteBanco, LS.termos.rotulo(aceiteBanco.l, 'correspondentes', 'banco')), daEtapa(etapas[3].secoes[2].campos[1])]
+  });
 
   // Status (Grids pp. 1–5). Cor por significado.
   const STATUS = {
@@ -192,7 +195,7 @@
 
   // Mensagens v2 (Cód. 1 a 10) e aviso de ajuste no protótipo. Não inventar códigos LS-xxxx: a faixa oficial é definida pelo gestor.
   // Cód. 7 ajustado: o perfil só aparece aos corretores depois do aceite do contrato.
-  const MENSAGENS = [
+  const MENSAGENS = LS.mensagensPadrao.catalogar('correspondentes', [
     {
       id: 'Cód. 1',
       para: 'Correspondente',
@@ -290,7 +293,18 @@
       quando: 'A ADM pede um ajuste ou aponta um documento com erro.',
       texto: 'A equipe Love Sale pediu um ajuste no cadastro [cod_correspondente]: [motivo]\n\nAbra Acompanhar cadastro para corrigir e reenviar.'
     }
-  ];
+  ]);
+  // Avisos da fila de consultas (SPC e pré-análise de crédito).
+  const AVISOS = LS.mensagensPadrao.catalogar('correspondentes', {
+    novoPedido: { para: 'ADM interna', quando: 'Quando um cadastro pede uma consulta.', titulo: 'Novo pedido [pedido] · [tipo]',
+      texto: '[tipo] de [nome] ([codigo]). Prazo de resposta: [prazo] horas.' },
+    atrasada: { para: ['ADM interna', 'Correspondente'], quando: 'Quando o prazo da consulta vence e, depois, a cada 2 horas.', titulo: 'Consulta atrasada · [pedido]',
+      texto: '[pedido] · [tipo] de [nome] ([codigo]) passou do prazo de [prazo] h. Lembrete [lembrete].' },
+    paraVoce: { para: 'Correspondente', quando: 'Quando a ADM escolhe o correspondente de um pedido.', titulo: 'Nova consulta para você · [pedido]',
+      texto: 'A ADM enviou para você a [tipo] de [nome] ([codigo]).\nResponda em até [prazo] horas em Consultas para responder, na sua área de trabalho.' },
+    respondida: { para: 'ADM interna', quando: 'Quando o correspondente responde a consulta pela área dele.', titulo: 'Consulta respondida · [pedido]',
+      texto: '[correspondente] respondeu a [tipo] de [nome] ([codigo]): [resultado].' }
+  });
 
   const TUTORIAL = [
     {
@@ -332,6 +346,7 @@
     COMPROVANTE_EXEMPLO,
     STATUS_ADM,
     MENSAGENS,
+    AVISOS,
     TUTORIAL,
     BANCOS,
     BANCOS_PAGAMENTO,

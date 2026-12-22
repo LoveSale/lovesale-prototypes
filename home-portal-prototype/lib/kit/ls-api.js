@@ -21,9 +21,11 @@
     const url = new URL(location.href);
     if (url.searchParams.get('novo') !== '1') return;
     const { email } = st.ler('sessao', {});
+    // Quem já tem código e ainda não enviou não perde o rascunho: ao entrar de novo, continua de onde parou.
+    const comCodigo = email && (st.ler('preenchendo', []) || []).some(e => mesmoEmail(e.email, email));
     for (const chave of ['rascunhos', 'situacoes-rascunho']) {
       const porConta = st.ler(chave, {});
-      if (email && Object.hasOwn(porConta, email)) {
+      if (email && !comCodigo && Object.hasOwn(porConta, email)) {
         delete porConta[email];
         st.gravar(chave, porConta);
       }
@@ -43,7 +45,88 @@
     return [12, 13].includes(numero.length) && numero.startsWith('55') ? numero.slice(2) : numero;
   };
 
-  LS.criarApi = ({ ns, prefixo, semente }) => {
+  // ---------- código definitivo desde a criação da conta (Roberto, 22/12/2026) ----------
+  // Quem cria a conta já recebe o código da role e fica em PREENCHENDO CADASTRO, numa lista separada (<ns>:preenchendo).
+  // Por não estar em "cadastros", a pessoa não aparece em vitrines, não recebe clientes e não entra na fila de análise.
+  // No envio, o cadastro usa o mesmo código. Parado há 30 dias: ARQUIVADO (nada é apagado; é só entrar e continuar).
+  const DIA_MS = 86400000;
+  const ARQUIVO_DIAS = 30;
+  const LEMBRETE_DIAS = [1, 3, 7];
+  const iniciosPorNs = new Map();
+  const nsDoPapel = papel => LS.modulos?.obter?.(papel)?.ns || papel;
+  const mesmoEmail = (a, b) => normalizarEmail(a) === normalizarEmail(b);
+  // O cadastro da pessoa (ou o código do convite dela), se já existir.
+  const registroDe = (cadastros, email, id = '') => cadastros.find(r => mesmoEmail(r.d?.email, email) || (id && r.id === id));
+  const dataHora = ts => {
+    const partes = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ts));
+    const p = Object.fromEntries(partes.map(x => [x.type, x.value]));
+    return p.day + '/' + p.month + '/' + p.year + ' ' + p.hour + ':' + p.minute;
+  };
+  LS.preenchimento = {
+    ARQUIVO_DIAS,
+    // Quem está preenchendo o cadastro da role, do avanço mais recente para o mais antigo.
+    lista(papel) {
+      const ns = nsDoPapel(papel);
+      const inicio = iniciosPorNs.get(ns);
+      if (!inicio) return [];
+      const st = LS.store(ns);
+      const cadastros = st.ler('cadastros', []) || [];
+      const etapas = inicio.etapas();
+      return (st.ler('preenchendo', []) || []).filter(e => {
+        const r = registroDe(cadastros, e.email, e.id);
+        return !r || (r.id === e.id && !!inicio.emAberto?.(r));
+      }).map(e => {
+        const dias = Math.floor((Date.now() - e.ultimoAvanco) / DIA_MS);
+        const arquivado = dias >= ARQUIVO_DIAS;
+        const etapa = etapas[e.etapa] || etapas[0];
+        return { ...e, dias, arquivado, total: etapas.length, slug: etapa.slug, nomeEtapa: etapa.nome || etapa.titulo,
+          status: arquivado ? 'ARQUIVADO' : 'PREENCHENDO CADASTRO', cor: arquivado ? 'cinza' : 'amarelo',
+          criado: dataHora(e.criadoEm), avanco: dataHora(e.ultimoAvanco) };
+      }).sort((a, b) => b.ultimoAvanco - a.ultimoAvanco);
+    },
+    obter: (papel, email) => (email ? LS.preenchimento.lista(papel).find(e => mesmoEmail(e.email, email)) : undefined),
+    // Quem está com a conta aberta neste navegador e ainda não enviou: usado no menu da conta e em Todas as Mensagens.
+    // Vem no formato de cadastro ({ id, d, status }) para as telas do kit.
+    atual(papel) {
+      const e = LS.preenchimento.obter(papel, LS.store(nsDoPapel(papel)).ler('sessao', {})?.email);
+      if (!e) return null;
+      const nome = e.nome || e.email;
+      return { id: e.id, status: 'preenchendo', preenchendo: e, d: { email: e.email, nome, nome_completo: nome, whatsapp: e.whatsapp || '' }, hist: [] };
+    },
+    // Rascunho guardado por e-mail: a pessoa sai da conta, volta depois e continua de onde parou.
+    rascunho(papel, email) {
+      const guardado = (LS.store(nsDoPapel(papel)).ler('rascunhos-conta', {}) || {})[normalizarEmail(email)];
+      return guardado?.d ? guardado : null;
+    },
+    // Lembretes de cadastro parado (1, 3 e 7 dias) e aviso de arquivado (30 dias): só o mais recente que já venceu.
+    // O id é sempre o mesmo para o mesmo aviso: dois navegadores não criam a mensagem duas vezes.
+    avisar(papel) {
+      const ns = nsDoPapel(papel);
+      const inicio = iniciosPorNs.get(ns);
+      if (!inicio) return;
+      const st = LS.store(ns);
+      const mensagens = st.ler('mensagens', []) || [];
+      const novas = [];
+      for (const e of LS.preenchimento.lista(papel)) {
+        const degrau = [...LEMBRETE_DIAS, ARQUIVO_DIAS].filter(n => n <= e.dias).pop();
+        if (!degrau) continue;
+        const ts = e.ultimoAvanco + degrau * DIA_MS;
+        const id = 'm-' + String(ts).padStart(13, '0') + '-a' + e.id.split('-')[1] + 'd' + degrau;
+        if (mensagens.some(m => m.id === id)) continue;
+        const parou = 'Você parou na etapa ' + (e.etapa + 1) + ' de ' + e.total + ' · ' + e.nomeEtapa + '.';
+        const arquivado = degrau === ARQUIVO_DIAS;
+        const m = LS.mensagensPadrao.usar(arquivado ? 'cadastro-arquivado' : 'cadastro-parado', { codigo: e.id, dias: ARQUIVO_DIAS, onde_parou: parou });
+        novas.push({ id, ts, quando: dataHora(ts), lida: false, cod: m.codigo, tag: 'AVISOS', para: inicio.dono, reg: e.id, titulo: m.titulo, texto: m.texto });
+      }
+      if (novas.length) st.gravar('mensagens', [...novas, ...mensagens].slice(0, 300));
+    }
+  };
+
+  // inicio (cadastros com código desde a criação da conta): { dono: nome do usuário no campo "para" das mensagens,
+  // etapas: () => etapas do cadastro, emAberto: r => registro que nasce antes do envio (convite ou conta criada) }.
+  LS.criarApi = ({ ns, prefixo, semente, inicio = null }) => {
+    if (inicio) iniciosPorNs.set(ns, inicio);
     const st = LS.store(ns);
     const modulo = LS.modulos?.lista.find(item => item.ns === ns);
     const campo = campoWhatsapp(modulo?.codigo);
@@ -126,13 +209,78 @@
       return gravarLista(registros);
     };
     // sequencial e nunca reutilizado: guarda o maior número já usado
-    const proximoCodigo = () => {
-      const maior = Math.max(st.ler('seq', 0), ...lista().map(r => +String(r.id).split('-')[1] || 0));
+    const preenchendo = () => st.ler('preenchendo', []) || [];
+    const reservarCodigo = () => {
+      const maior = Math.max(st.ler('seq', 0), ...lista().concat(preenchendo()).map(r => +String(r.id).split('-')[1] || 0));
       st.gravar('seq', maior + 1);
-      const codigo = prefixo + '-' + String(maior + 1).padStart(4, '0');
+      return prefixo + '-' + String(maior + 1).padStart(4, '0');
+    };
+    const proximoCodigo = () => {
+      const codigo = reservarCodigo();
       LS.marcarNovo(ns, 'cadastros', codigo);
       return codigo;
     };
+    // ---------- cadastro em preenchimento: o código nasce com a conta e continua o mesmo no envio ----------
+    const entradaDe = email => preenchendo().find(e => mesmoEmail(e.email, email));
+    // Devolve o código da pessoa. Cria só se ela ainda não tiver; o mesmo e-mail sempre volta para o mesmo código.
+    // reg: código que já existe para ela (convite da ADM ou registro criado junto com a conta).
+    const abrirCadastro = (email, { reg = '' } = {}) => {
+      if (!inicio || !normalizarEmail(email)) return '';
+      const existente = registroDe(lista(), email, reg);
+      if (existente && !inicio.emAberto?.(existente)) return existente.id;
+      const aberta = entradaDe(email);
+      if (aberta) return aberta.id;
+      const id = existente?.id || reg || reservarCodigo();
+      const agora = Date.now();
+      LS.marcarNovo(ns, 'preenchendo', id);
+      st.gravar('preenchendo', [{ id, email: normalizarEmail(email), criadoEm: agora, ultimoAvanco: agora, etapa: 0, nome: '', whatsapp: '' }, ...preenchendo()]);
+      // Quem já tem registro (convite da ADM ou base antiga) já recebeu as boas-vindas do módulo.
+      if (existente) return id;
+      const m = LS.mensagensPadrao.usar('conta-criada', { codigo: id });
+      registrarMensagem({ cod: m.codigo, tag: 'AVISOS', titulo: m.titulo, texto: m.texto, para: inicio.dono, reg: id });
+      return id;
+    };
+    const fecharCadastro = email => {
+      if (!entradaDe(email)) return;
+      st.gravar('preenchendo', preenchendo().filter(e => !mesmoEmail(e.email, email)));
+      const guardados = st.ler('rascunhos-conta', {});
+      if (Object.hasOwn(guardados, normalizarEmail(email))) {
+        delete guardados[normalizarEmail(email)];
+        st.gravar('rascunhos-conta', guardados);
+      }
+    };
+    // Código usado no envio do cadastro: o que a pessoa recebeu ao criar a conta. Sem ele (dado antigo), gera o próximo.
+    const codigoDoCadastro = email => {
+      const id = entradaDe(email)?.id;
+      fecharCadastro(email);
+      if (!id || obter(id)) return proximoCodigo();
+      LS.marcarNovo(ns, 'cadastros', id);
+      return id;
+    };
+    // Etapa e data do último avanço. Nome e WhatsApp só entram depois do aceite LGPD; antes, a ADM vê apenas o e-mail.
+    const registrarAvanco = (email, R) => {
+      if (!entradaDe(email)) {
+        if (!Object.hasOwn(st.ler('contas', {}), normalizarEmail(email))) return;
+        abrirCadastro(email);
+      }
+      const l = preenchendo();
+      const e = l.find(x => mesmoEmail(x.email, email));
+      if (!e) return;
+      const aceitou = R.d.aceite_lgpd === true;
+      const novo = { etapa: R.etapa || 0, nome: aceitou ? String(R.d.nome_completo || R.d.nome || '').trim() : '', whatsapp: aceitou ? String(R.d[campo] || '') : '' };
+      if (Object.keys(novo).every(k => e[k] === novo[k]) && Date.now() - e.ultimoAvanco < 60000) return;
+      Object.assign(e, novo, { ultimoAvanco: Date.now() });
+      st.gravar('preenchendo', l);
+    };
+    // Todo cadastro grava o rascunho em "rascunho" ou em "rascunhos" (por e-mail): o avanço é registrado daqui, sem código em cada tela.
+    if (inicio) LS.aoGravar?.((nsGravado, chave, valor) => {
+      if (nsGravado !== ns || !['rascunho', 'rascunhos'].includes(chave)) return;
+      const email = normalizarEmail(st.ler('sessao', {})?.email);
+      const R = chave === 'rascunho' ? valor : valor?.[email];
+      if (!email || !R?.d || !mesmoEmail(R.d.email, email)) return;
+      registrarAvanco(email, R);
+      if (chave === 'rascunho' && entradaDe(email)) st.gravar('rascunhos-conta', { ...st.ler('rascunhos-conta', {}), [email]: R });
+    });
 
     async function hash(txt) {
       try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -140,11 +288,14 @@
     }
     const contas = () => st.ler('contas', {});
     const prepararConta = async (email, senha) => ({ h: await hash(email.toLowerCase() + '|' + senha), erros: 0 });
-    async function criarConta(email, senha) {
+    // reg: código que a pessoa já tem (convite da ADM). Sem ele, a conta nasce com um código novo.
+    async function criarConta(email, senha, { reg = '' } = {}) {
       const conta = await prepararConta(email, senha);
       const c = contas();
       c[email.toLowerCase()] = conta;
-      return st.gravar('contas', c);
+      if (!st.gravar('contas', c)) return false;
+      abrirCadastro(email, { reg });
+      return true;
     }
     async function entrar(email, senha) {
       const k = email.toLowerCase();
@@ -190,10 +341,11 @@
     };
     const preencher = (texto, v) => String(texto || '').replace(/\{([a-z_]+)\}|\[([a-z_]+)\]/g, (x, a, b) => v[a || b] != null ? v[a || b] : x);
 
-    return { st, lista, gravarLista, obter, atualizar, historico, registrarConsultaFicha, proximoCodigo, prepararConta, criarConta, entrar, mensagens,
+    return { st, lista, gravarLista, obter, atualizar, historico, registrarConsultaFicha, proximoCodigo, abrirCadastro, codigoDoCadastro, fecharCadastro,
+      prepararConta, criarConta, entrar, mensagens,
       emailCadastroUsado, errosContato, erroContato, verificarContato, verificarEmailCadastro, whatsappTeste,
       registrarMensagem, marcarLidas, preencher, lembrarAdm,
-      reiniciarTudo() { ['cadastros', 'mensagens', 'contas', 'sessao', 'rascunho', 'seq'].forEach(k => st.apagar(k)); } };
+      reiniciarTudo() { ['cadastros', 'mensagens', 'contas', 'sessao', 'rascunho', 'seq', 'preenchendo', 'rascunhos-conta'].forEach(k => st.apagar(k)); } };
   };
   // CPF de teste com dígitos válidos (só para dados fictícios)
   LS.cpfTeste = base => { let s = String(base).padStart(9, '0').slice(-9); for (let t = 9; t < 11; t++) { let soma = 0; for (let i = 0; i < t; i++) soma += +s[i] * (t + 1 - i); s += ((soma * 10) % 11) % 10; } return LS.mascara('cpf', s); };

@@ -291,7 +291,8 @@ window.ApiCorretores = (() => {
     l.push(r29);
     return l.reverse();
   };
-  const B = LS.criarApi({ ns: 'ls-corretores-v1', prefixo: LS.modulos.obter('corretores').sigla, semente });
+  const B = LS.criarApi({ ns: 'ls-corretores-v1', prefixo: LS.modulos.obter('corretores').sigla, semente ,
+    inicio: { dono: 'Corretor', etapas: () => D.etapas, emAberto: r => r.status === 'convidado' } });
 
   // ---------- migração dos registros legados (v2 · CR-00NN) para a v5 (CRT-00NN) ----------
   // Mantém todos os dados antigos (nada é apagado); renomeia os campos que mudaram de nome e o código.
@@ -570,10 +571,11 @@ window.ApiCorretores = (() => {
       });
     }
   }
-  const avisoAdm = (r, titulo, texto, evento) => {
+  const avisoAdm = (r, tipo, valores, evento) => {
     const chave = [r.id, 'aviso', evento].join('|');
     if (B.mensagens().some(x => x.evento === chave)) return;
-    B.registrarMensagem({ cod: 'Aviso', titulo, tag: 'AVISOS', texto, para: 'ADM interna', reg: r.id, evento: chave });
+    const m = LS.mensagensPadrao.usar(D.AVISOS[tipo].codigo, { nome: nome(r), codigo: r.id, ...valores });
+    B.registrarMensagem({ cod: m.codigo, titulo: m.titulo, tag: 'AVISOS', texto: m.texto, para: 'ADM interna', reg: r.id, evento: chave });
   };
 
   // ---------- mudança de status com histórico ----------
@@ -671,7 +673,9 @@ window.ApiCorretores = (() => {
       if (!LS.valido.email(email)) return erro('E-mail inválido.');
       const existe = B.lista().find(r => String(r.d.email).toLowerCase() === email);
       if (existe) return { ok: true, id: existe.id };
-      const id = B.proximoCodigo();
+      // O mesmo código que a conta recebeu ao ser criada.
+      const id = B.abrirCadastro(email);
+      LS.marcarNovo('ls-corretores-v1', 'cadastros', id);
       const r = {
         id,
         d: { email, origem: convite.origem || '', indicador_codigo: convite.indicador_codigo || '', origem_ref: !!convite.origem_ref },
@@ -710,7 +714,7 @@ window.ApiCorretores = (() => {
       const meu = atual ? atual.id : '';
       if (duplicado({ d, id: meu }) || (!atual && usado('email', d.email)))
         return erro('Já existe um corretor com este CPF, CRECI ou e-mail.');
-      const dados = limparAux(copia(completo ? d : basico(d)));
+      const dados = limparAux(copia(completo ? LS.aceitesResumo.gravar(D.aceites, d) : basico(d)));
       const termos = { aceite: { versao: D.TERMO.versao, em: LS.agora() }, autorizacao_spc_creci: { em: LS.agora() } };
       if (completo) Object.assign(termos, {
         completo: true,
@@ -732,7 +736,7 @@ window.ApiCorretores = (() => {
           'Corretor'
         );
       else {
-        const novoId = B.proximoCodigo();
+        const novoId = B.codigoDoCadastro(d.email);
         const r = {
           id: novoId,
           d: dados,
@@ -755,6 +759,7 @@ window.ApiCorretores = (() => {
       }
       if (!ret.ok) return ret;
       if (completo) ret.r = B.atualizar(ret.r.id, r => { r.docs = docsParaConferir(r); });
+      B.fecharCadastro(ret.r.d.email);
       mensagem('CR-02', ret.r, {}, String(ret.r.enviadoEm));
       return { ok: true, id: ret.r.id, r: ret.r };
     },
@@ -786,7 +791,7 @@ window.ApiCorretores = (() => {
       if (ret.ok) mensagem('CR-02', ret.r, {}, String(ret.r.enviadoEm));
       return ret;
     },
-    // Passo 3A · "Enviar CPF ao correspondente": pedido SPC-0000 na fila real de Correspondentes (CR-03, SLA 4 h · CR-04).
+    // Passo 3A · "Enviar CPF ao correspondente": pedido SPC-0000 na fila real de Correspondentes (CR-03, SLA 24 h · CR-04).
     enviarCpf(id, correspondenteId = '') {
       const r0 = B.obter(id);
       if (!r0) return erro('Cadastro não encontrado.');
@@ -810,7 +815,7 @@ window.ApiCorretores = (() => {
         r => {
           r.spc = { pedido: q.id, status: 'aguardando', enviadoEm: Date.now(), correspondente_id: correspondenteId, lembretes: 0 };
           r.status = 'verificacao';
-          return 'CPF enviado ao correspondente · pedido ' + q.id + ' (SLA 4 h)';
+          return 'CPF enviado ao correspondente · pedido ' + q.id + ' (SLA 24 h)';
         },
         'ADM interna'
       );
@@ -1010,7 +1015,7 @@ window.ApiCorretores = (() => {
         motivo
       );
       if (ret.ok)
-        avisoAdm(ret.r, 'Corretor devolvido pelo líder', nome(ret.r) + ' (' + id + ') foi devolvido por ' + liderId + '. Motivo: ' + motivo, ret.r.hist.length);
+        avisoAdm(ret.r, 'devolvido', { lider: liderId, motivo }, ret.r.hist.length);
       return ret;
     },
     // Falta informações (CR-07): texto obrigatório. Do Grid 1/3 corrige o Básico; do Grid 7 corrige o perfil (a vaga continua reservada).
@@ -1116,15 +1121,18 @@ window.ApiCorretores = (() => {
       return ret;
     },
     // FINALIZAR PERFIL: 100% (etapas 2 a 9 + todos os documentos) + aceite_termos_rede → PERFIL COMPLETO (CR-26 e CR-14 · Grid 7).
-    concluirPerfil(id) {
+    concluirPerfil(id, d = null) {
       const r0 = B.obter(id);
       if (!r0) return erro('Cadastro não encontrado.');
       if (pct(r0.d) < 100) return erro('Complete todas as etapas e anexe os documentos antes de finalizar.');
       if (!r0.d.aceite_termos_rede) return erro('Aceite os termos da rede na etapa de Disponibilidade.');
+      if (d && Object.keys(V.aceites(d)).length) return erro('Marque os termos obrigatórios do resumo.');
       const ret = mudar(
         id,
         fasePerfil,
         r => {
+          // Termos marcados no resumo (LGPD, consulta e oportunidades).
+          if (d) for (const f of D.aceites) if (Object.hasOwn(d, f.id)) r.d[f.id] = !!d[f.id];
           r.status = 'completo';
           r.completoEm = Date.now();
           r.motivo = '';
@@ -1260,12 +1268,13 @@ window.ApiCorretores = (() => {
       if (ret.ok) {
         sincronizarLider(anterior);
         sincronizarLider(novoId);
+        const aviso = LS.mensagensPadrao.usar(D.AVISOS.realocado.codigo, { nome: nome(ret.r), codigo: id, nota: ret.r.nota_adm ? 'Nota da ADM: ' + ret.r.nota_adm : '' });
         if (ehLider(novoId))
           B.registrarMensagem({
-            cod: 'Realocação',
-            titulo: 'Corretor realocado para a sua equipe',
+            cod: aviso.codigo,
+            titulo: aviso.titulo,
             tag: 'EQUIPE',
-            texto: 'A ADM realocou ' + nome(ret.r) + ' (' + id + ') para a sua equipe. ' + (ret.r.nota_adm ? 'Nota da ADM: ' + ret.r.nota_adm : ''),
+            texto: aviso.texto,
             para: 'Líder',
             reg: id,
             lider: novoId,
@@ -1359,7 +1368,7 @@ window.ApiCorretores = (() => {
     },
     // Lembretes por prazo (o job real é do backend; aqui roda ao abrir as telas). Cada lembrete sai uma vez por evento.
     //   CR-13: todo dia (12 h) por 5 dias enquanto o perfil não chega a 100%; no 5º dia avisa também a ADM e o líder.
-    //   CR-04: espelha os lembretes da fila SPC (4 h e depois a cada 2 h). Aceite do líder > 48 h: aviso à ADM (Grid 8).
+    //   CR-04: espelha os lembretes da fila SPC (24 h e depois a cada 2 h). Aceite do líder > 48 h: aviso à ADM (Grid 8).
     verificarPrazos(agora = Date.now()) {
       if (fila()) fila().verificarPrazos(agora);
       for (const r of B.lista()) {
@@ -1373,7 +1382,7 @@ window.ApiCorretores = (() => {
           for (let n = 1; q && n <= (q.lembretes || 0); n++) mensagem('CR-04', r, { lembrete: String(n), correspondente_id: q.correspondente_id }, 'l' + n);
         }
         if (r.status === 'aguardando_lider' && prazoLider(r, agora).atrasado)
-          avisoAdm(r, 'Aceite do líder atrasado', nome(r) + ' (' + r.id + ') espera o aceite de ' + r.lider_id + ' há mais de 48 h.', 'lider' + r.encaminhadoEm);
+          avisoAdm(r, 'aceiteAtrasado', { lider: r.lider_id }, 'lider' + r.encaminhadoEm);
       }
     },
     // Só no protótipo: adianta o relógio do cadastro (lembretes, 48 h do líder, 5 dias do perfil).
@@ -1425,7 +1434,8 @@ window.ApiCorretores = (() => {
       if (r.status === 'completo' && docsComErro(r).length) return Object.values(r.docs).some(doc => !doc.st);
       return esperaAdm(r);
     },
-    grupoCadastro: r => LS.grupoCadastro(r.status, ['ativo']),
+    // CONVIDADO: criou a conta e ainda está preenchendo; não conta como pendente da ADM (Roberto, 22/12/2026).
+    grupoCadastro: r => (r.status === 'convidado' ? 'preenchendo' : LS.grupoCadastro(r.status, ['ativo'])),
     ...B,
     acoes,
     usado,
