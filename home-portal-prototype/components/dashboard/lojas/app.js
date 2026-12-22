@@ -15,6 +15,7 @@
   const esc = LS.esc;
   const st = API.st;
   const MOD = { codigo: 'lojas', nome: 'Lojas Comerciais', sigla: 'LJ' };
+  const VIDEOS = window.CaptacaoVideos;
   const N = D.etapas.length;
   const ULTIMA = D.etapas[N - 1].slug; // ao salvar este cadastro, o imóvel é enviado
   const ETAPA = Object.fromEntries(D.etapas.map((e, i) => [e.slug, { ...e, i }]));
@@ -600,8 +601,15 @@
       (fotos.length && !fotos.some(f => f.cat === 'FACHADA') ? '<div class="aviso">Falta a foto da fachada, que sempre é a primeira dos anúncios.</div>' : '') +
       (comAlerta ? '<div class="aviso" role="status">⚠️ ' + comAlerta + ' foto(s) podem estar escuras ou tremidas. Confira antes de salvar.</div>' : '') +
       (fotos.length ? '<div class="pf-box"><div class="pf-galeria">' + fotos.map(item).join('') + '</div></div>' :
-        '<p class="dica">Nenhuma foto anexada ainda.</p>') + '</section>';
+        '<p class="dica">Nenhuma foto anexada ainda.</p>') + '</section>' + VIDEOS.secao(F.d);
   }
+  VIDEOS.ligar({
+    dados: () => (F?.slug === 'fotos' ? F.d : null),
+    mudou() {
+      gravarRascunho();
+      LS.render();
+    }
+  });
   LS.acao('lj-foto-cat', el => document.querySelector('input[data-lj-foto="' + el.dataset.v + '"]')?.click());
   LS.acao('lj-foto-remover', el => {
     F.d.fotos = (F.d.fotos || []).filter(f => f.id !== el.dataset.id);

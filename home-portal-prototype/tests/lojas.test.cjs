@@ -370,7 +370,8 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
   const captar = new JSDOM(fs.readFileSync(path.join(raiz, 'app/captar-imovel/index.html'), 'utf8'), { url: 'http://localhost/app/captar-imovel/index.html' });
   const tipos = [...captar.window.document.querySelectorAll('.captar-tipo')];
   assert.deepEqual(tipos.filter(x => x.href).map(x => [x.querySelector('strong').textContent, x.href]),
-    [['Lojas comerciais', 'http://localhost/app/dashboard/lojas/index.html#/nova']]);
+    [['Apartamentos', 'apartamentos'], ['Lojas comerciais', 'lojas'], ['Galpões', 'galpoes'], ['Terrenos', 'terrenos']].map(([nome, codigo]) =>
+      [nome, 'http://localhost/app/dashboard/' + codigo + '/index.html#/nova']));
   assert.ok(tipos.filter(x => !x.href).every(x => x.dataset.act === 'area-em-breve' && /Em breve/.test(x.textContent)));
 
   const html = fs.readFileSync(path.join(raiz, 'dashboard-adm/index.html'), 'utf8');
