@@ -365,7 +365,7 @@
   });
   LS.acao('sair', () => {
     gravarSessao({});
-    LS.ir('');
+    LS.irHome();
   });
   LS.acao('ir', el => LS.ir(el.dataset.v));
   LS.acao('tutorial', () => UI.tutorial({

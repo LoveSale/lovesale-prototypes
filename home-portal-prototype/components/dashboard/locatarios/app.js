@@ -283,7 +283,12 @@
     const rota = r ? 'acompanhar' : 'cadastro/' + D.etapas[R.etapa].slug;
     LS.ir(emAnalise(r) || r?.status === S.COMPLETO ? 'area' : rota);
   });
-  LS.acao('sair', () => { salvar(); st.gravar('sessao', {}); R = novo(); LS.ir('convite'); });
+  LS.acao('sair', () => {
+    salvar();
+    st.gravar('sessao', {});
+    R = novo();
+    LS.irHome();
+  });
   LS.acao('loc-rascunho', el => {
     const status = { continuar: S.INCOMP, sem: S.SEMINT, ofertas: S.OFERTAS }[el.dataset.v];
     if (!status || !sessao().email || meu())

@@ -36,7 +36,6 @@ test('Contas demo: todo cadastro do catálogo tem conta demo completa, com e-mai
     const r = w[p.api].obter(p.demo);
     assert.ok(r, m.codigo + ': registro demo ' + p.demo + ' não está na semente');
     assert.ok(r.d.email, m.codigo + ': conta demo sem e-mail');
-    assert.equal(p.destino, m.caminho + '#/area');
   }
   assert.ok(codigos.includes('adm') && codigos.includes('compradores'));
   assert.deepEqual(erros, []);
@@ -46,7 +45,7 @@ test('Contas demo: entrar troca a conta sem senha e mantém uma conta por navega
   const { w } = pagina();
   const D = w.LS.contasDemo;
   const url = await D.entrar('advogados');
-  assert.match(url, /app\/dashboard\/advogados\/index\.html#\/area$/);
+  assert.equal(url, 'http://localhost/index.html');
   assert.equal(JSON.parse(w.localStorage.getItem('ls-advogados-v2:sessao')).reg, 'ADV-0105');
   assert.equal(D.atual().papel.codigo, 'advogados');
 
@@ -60,7 +59,8 @@ test('Contas demo: entrar troca a conta sem senha e mantém uma conta por navega
   assert.equal(D.atual().papel.codigo, 'adm');
 
   const cmp = await D.entrar('compradores');
-  assert.match(cmp, /compradores\/index\.html#\/c\/CMP-\d{4}\/area$/);
+  assert.equal(cmp, 'http://localhost/index.html');
+  assert.equal(D.atual().papel.codigo, 'compradores');
   assert.equal(w.LS.contaUnica.admLogada(), false);
   D.sairDeTudo();
   assert.equal(D.atual(), null);
@@ -111,60 +111,38 @@ test('Quem sou eu: botão acima do Testes, com todas as roles e a página de tod
   assert.deepEqual(erros, []);
 });
 
-test('Quem sou eu guarda a última página de cada role e volta para ela (item 51, Roberto, 21/12/2026)', async () => {
+test('Quem sou eu (Roberto, 22/12/2026): ADM abre o Dashboard ADM e todas as outras roles abrem a Home', async () => {
   const { w } = pagina();
   const D = w.LS.contasDemo;
-  // Sem página guardada: destino padrão da role.
-  assert.match(await D.entrar('advogados'), /advogados\/index\.html#\/area$/);
-  // Advogado navega até a Home e troca para a ADM.
-  w.history.pushState({}, '', '/index.html#/inicio');
-  D.lembrarPagina();
-  assert.match(await D.entrar('adm'), /dashboard-adm\/index\.html#\/$/);
-  w.history.pushState({}, '', '/dashboard-adm/index.html#/advogados');
-  D.lembrarPagina();
-  // Volta para advogado: abre a Home onde estava; e a ADM volta para a tela da ADM onde estava.
-  assert.equal(await D.entrar('advogados'), 'http://localhost/index.html#/inicio');
-  assert.equal(await D.entrar('adm'), 'http://localhost/dashboard-adm/index.html#/advogados');
-  // Outra conta da mesma role (Todas as situações) não herda a página: destino padrão.
-  assert.match(await D.entrar('advogados', 'ADV-0101'), /advogados\/index\.html#\/area$/);
-  // A página de troca e o login não são guardados.
-  w.history.pushState({}, '', '/prototipo/entrar-como.html');
-  D.lembrarPagina();
-  assert.match(await D.entrar('fotografos'), /fotografos\/index\.html#\/area$/);
-  assert.equal(D.ultimaPagina('advogados', 'ADV-0105'), 'http://localhost/index.html#/inicio');
+  const HOME = 'http://localhost/index.html';
+  // Antes de mudar o endereço: os scripts da página são reconhecidos pelo caminho relativo.
+  await D.carregar();
+  for (const p of D.PAPEIS) {
+    // A página em que a conta estava antes não muda o destino.
+    w.history.pushState({}, '', '/app/dashboard/advogados/index.html#/meus-dados');
+    w.dispatchEvent(new w.Event('pagehide'));
+    const esperado = p.codigo === 'adm' ? 'http://localhost/dashboard-adm/index.html#/' : HOME;
+    assert.equal(await D.entrar(p.codigo), esperado, p.codigo);
+    assert.equal(await D.entrar(p.codigo), esperado, p.codigo + ' de novo');
+    assert.equal(D.atual().papel.codigo, p.codigo);
+  }
+  // "Todas as situações" segue a mesma regra e nada fica guardado sobre a última página.
+  assert.equal(await D.entrar('corretores', 'CRT-0021'), HOME);
+  assert.equal(w.localStorage.getItem('ls-contas-demo:ultima-pagina'), null);
 });
 
-test('Última página por role e conta: visitar outra situação da role não apaga a página da conta demo', async () => {
-  const { w } = pagina();
-  const D = w.LS.contasDemo;
-  await D.entrar('corretores');
-  w.history.pushState({}, '', '/app/dashboard/corretores/index.html#/compradores');
-  D.lembrarPagina();
-  await D.entrar('corretores', 'CRT-0021');
-  w.history.pushState({}, '', '/app/dashboard/corretores/index.html#/meus-dados');
-  D.lembrarPagina();
-  assert.equal(await D.entrar('corretores'), 'http://localhost/app/dashboard/corretores/index.html#/compradores');
-  assert.equal(await D.entrar('corretores', 'CRT-0021'), 'http://localhost/app/dashboard/corretores/index.html#/meus-dados');
-});
-
-test('Última página com duas abas: a aba antiga não grava a URL dela na conta trocada por outra aba (achado do Testador, item 51)', async () => {
-  const { w } = pagina();
-  const D = w.LS.contasDemo;
-  // Aba do advogado em Meus dados.
-  await D.entrar('advogados');
-  w.history.pushState({}, '', '/app/dashboard/advogados/index.html#/meus-dados');
-  D.lembrarPagina();
-  assert.equal(D.ultimaPagina('advogados', 'ADV-0105'), 'http://localhost/app/dashboard/advogados/index.html#/meus-dados');
-  // Outra aba troca para a ADM (sessões mudam no localStorage e chega o aviso 'storage').
-  w.localStorage.removeItem('ls-advogados-v2:sessao');
-  w.localStorage.setItem('ls-homepage-sessao-v2', JSON.stringify({ usuario: 'SuperADM' }));
-  w.dispatchEvent(new w.StorageEvent('storage', { key: 'ls-homepage-sessao-v2' }));
-  // A aba antiga redesenha e depois é fechada: nada vai para a chave da ADM.
-  w.dispatchEvent(new w.CustomEvent('ls:render'));
-  await new Promise(r => setTimeout(r, 10));
-  w.dispatchEvent(new w.Event('pagehide'));
-  assert.equal(D.ultimaPagina('adm', 'SuperADM'), '', 'URL do advogado não vai para a ADM');
-  assert.equal(D.ultimaPagina('advogados', 'ADV-0105'), 'http://localhost/app/dashboard/advogados/index.html#/meus-dados');
+test('Sair da conta (Roberto, 22/12/2026): todo módulo encerra a sessão e vai para a Home', () => {
+  const pasta = path.join(raiz, 'components/dashboard');
+  const arquivos = fs.readdirSync(pasta).map(m => path.join(pasta, m, 'app.js')).filter(a => fs.existsSync(a));
+  arquivos.push(path.join(raiz, 'components/site/topo-publico.js'), path.join(raiz, 'starter-modulo/components/dashboard/exemplo/app.js'));
+  let total = 0;
+  for (const arquivo of arquivos) {
+    const acao = fs.readFileSync(arquivo, 'utf8').match(/LS\.acao\('sair', \(\) => \{([\s\S]*?)\n {2}\}\);/);
+    if (!acao) continue;
+    total++;
+    assert.match(acao[1], /LS\.irHome\(\);\s*$/, arquivo);
+  }
+  assert.ok(total >= 12, 'módulos com Sair da conta: ' + total);
 });
 
 test('Quem sou eu e Preencher (Roberto, 21/12/2026): na área de trabalho aparece o Quem sou eu e some o Preencher; na tela de cadastro, o contrário', async () => {

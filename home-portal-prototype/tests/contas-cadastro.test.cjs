@@ -49,6 +49,26 @@ test('Home: conta de advogado logada troca Entrar e Cadastre-se pelo menu da con
   assert.deepEqual(erros, []);
 });
 
+test('Home: comprador (fora do catálogo) aparece logado, com nome e código, e Sair encerra a sessão dele', () => {
+  const { w, erros } = pagina('index.html', {
+    'ls-compradores-v1:cadastros': [{ id: 'CMP-9001', whatsapp: '(11) 90000-0000', d: { nome_completo: 'Caio Exemplo' } }],
+    'ls-compradores-v1:sessao': { id: 'CMP-9001' }
+  });
+  const doc = w.document;
+  const menu = doc.getElementById('conta');
+  assert.equal(doc.getElementById('entrar').hidden, true);
+  assert.match(menu.textContent, /Caio Exemplo/);
+  assert.match(menu.textContent, /Comprador · CMP-9001/);
+  const conta = w.LS.contaCadastro.atual();
+  assert.equal(conta.area, 'app/dashboard/compradores/index.html#/c/CMP-9001/area');
+  assert.equal(conta.cadastro, 'app/dashboard/compradores/index.html#/c/CMP-9001/conferir');
+  menu.querySelector('[data-act="sair"]').click();
+  assert.equal(menu.hidden, true);
+  assert.equal(doc.getElementById('entrar').hidden, false);
+  assert.equal(w.localStorage.getItem('ls-compradores-v1:sessao'), null);
+  assert.deepEqual(erros, []);
+});
+
 test('Home: vale para qualquer cadastro, inclusive conta criada sem cadastro enviado', () => {
   const { w } = pagina('index.html', {
     'ls-fotografos-v1:contas': { 'beto.exemplo@example.invalid': { h: 'x', erros: 0 } },

@@ -600,6 +600,10 @@
     else location.hash = novo;
   };
 
+  // Saiu da conta: toda role vai para a Home (pedido do Roberto, 22/12/2026). Todo LS.acao('sair') termina aqui.
+  // replace: o Voltar do navegador não reabre a tela da conta encerrada.
+  LS.irHome = () => location.replace(LS.raiz + 'index.html');
+
   // ---------- montagem da página ----------
   // O módulo define LS.app = { render(rota) → HTML, tela() → {id, nome}, ... }.
   LS.render = () => {

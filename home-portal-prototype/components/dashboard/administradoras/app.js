@@ -973,7 +973,7 @@
   LS.acao('sair', () => {
     gravarSessao({});
     mem.perfil = null;
-    LS.ir('');
+    LS.irHome();
   });
   LS.acao('ir', el => LS.ir(el.dataset.v));
   LS.acao('tutorial', () => UI.tutorial({

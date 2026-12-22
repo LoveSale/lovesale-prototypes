@@ -1459,7 +1459,7 @@
   LS.acao('sair', () => {
     if (EU?.adm) LS.auth.sair();
     else LS.contaCadastro.sair();
-    location.href = LS.raiz + 'index.html';
+    LS.irHome();
   });
   LS.acao('tutorial', () => UI.tutorial({ subtitulo: MOD.nome + ' · primeira página do módulo', secoes: D.TUTORIAL }));
 

@@ -11,17 +11,13 @@
   // Situações do cadastro que liberam a captação em cada role.
   const LIBERA = Object.freeze({ corretores: ['ativo'], lideres: ['verificado', 'ativo'] });
   const TIPO = Object.freeze({ corretores: 'corretor', lideres: 'lider' });
-  const NS_COMPRADORES = 'ls-compradores-v1'; // fora do catálogo lib/modulos.js
 
   // null = visitante. tipo: 'adm' | 'corretor' | 'lider' | 'outro'. captar: pode criar e editar as próprias captações.
   function conta() {
     const adm = LS.auth.atual();
     if (adm) return { tipo: 'adm', adm: true, captar: false, id: '', nome: adm.nome, papel: 'SuperADM' };
     const c = LS.contaCadastro.atual();
-    if (!c) {
-      const comprador = LS.store(NS_COMPRADORES).ler('sessao', null);
-      return comprador?.id ? { tipo: 'outro', adm: false, captar: false, id: comprador.id, nome: comprador.id, papel: 'Comprador' } : null;
-    }
+    if (!c) return null;
     const registro = c.reg ? LS.store(c.ns).ler('cadastros', []).find(r => r.id === c.reg) : null;
     return {
       tipo: TIPO[c.modulo] || 'outro', adm: false, captar: !!registro && !!LIBERA[c.modulo]?.includes(registro.status),

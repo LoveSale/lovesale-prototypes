@@ -20,6 +20,9 @@
     administradoras: 'Administradora'
   });
 
+  // Comprador fica fora de lib/modulos.js até o OK do gestor: a sessão dele é { id } e a rota leva o código.
+  const COMPRADORES = Object.freeze({ codigo: 'compradores', ns: 'ls-compradores-v1', caminho: 'app/dashboard/compradores/index.html' });
+
   const minusculo = valor => String(valor || '').trim().toLowerCase();
 
   function nomeDoRegistro(registro, email) {
@@ -57,22 +60,46 @@
       nome: nomeDoRegistro(registro, email),
       papel,
       rotulo: registro ? papel + ' · ' + registro.id : papel,
-      caminho: modulo.caminho
+      caminho: modulo.caminho,
+      cadastro: modulo.caminho,
+      area: modulo.caminho + '#/area'
+    });
+  }
+
+  function contaDoComprador() {
+    const st = LS.store(COMPRADORES.ns);
+    const id = st.ler('sessao', null)?.id;
+    const cadastros = st.ler('cadastros', []);
+    const registro = id && Array.isArray(cadastros) ? cadastros.find(r => r?.id === id) : null;
+    if (!registro) return null;
+    const rota = COMPRADORES.caminho + '#/c/' + encodeURIComponent(id) + '/';
+    return Object.freeze({
+      modulo: COMPRADORES.codigo,
+      ns: COMPRADORES.ns,
+      email: minusculo(registro.d?.email),
+      reg: id,
+      nome: nomeDoRegistro(registro, registro.whatsapp || id),
+      papel: 'Comprador',
+      rotulo: 'Comprador · ' + id,
+      caminho: COMPRADORES.caminho,
+      cadastro: rota + 'conferir',
+      area: rota + 'area'
     });
   }
 
   // Conta com registro enviado vem antes de conta só criada; depois vale a ordem do catálogo.
   function atual() {
     const contas = LS.modulos.lista.map(contaDoModulo).filter(Boolean);
-    return contas.find(conta => conta.reg) || contas[0] || null;
+    return contas.find(conta => conta.reg) || contas[0] || contaDoComprador();
   }
 
   // Sair na Home encerra a sessão de todos os cadastros deste navegador.
   function sair() {
     for (const modulo of LS.modulos.lista) LS.store(modulo.ns).apagar('sessao');
+    LS.store(COMPRADORES.ns).apagar('sessao');
   }
 
-  const chavesSessao = new Set(LS.modulos.lista.map(modulo => modulo.ns + ':sessao'));
+  const chavesSessao = new Set([...LS.modulos.lista, COMPRADORES].map(modulo => modulo.ns + ':sessao'));
 
   // Avisa quando outra aba entra ou sai de algum cadastro.
   function observar(fn) {

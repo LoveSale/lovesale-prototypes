@@ -459,7 +459,7 @@
     salvar();
     st.gravar('sessao', {});
     R = novo();
-    LS.ir('convite');
+    LS.irHome();
   });
   LS.acao('etapa', el => irEtapa(+el.dataset.i));
   LS.acao('voltar-etapa', () => irEtapa(R.etapa - 1));

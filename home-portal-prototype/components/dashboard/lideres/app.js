@@ -705,7 +705,7 @@
     st.gravar('sessao', {});
     R = novo();
     RV = null;
-    LS.ir('convite');
+    LS.irHome();
   });
   LS.acao('etapa', el => irEtapa(+el.dataset.i));
   LS.acao('voltar-etapa', () => (emAjuste(meu()) ? LS.ir('correcao') : irEtapa(R.etapa - 1)));

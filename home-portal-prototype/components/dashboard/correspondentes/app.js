@@ -720,7 +720,7 @@
   });
   LS.acao('sair', () => {
     gravarSessao({});
-    LS.ir('convite');
+    LS.irHome();
   });
   LS.acao('ir', el => LS.ir(el.dataset.v));
   LS.acao('voltar', () => LS.ir(''));

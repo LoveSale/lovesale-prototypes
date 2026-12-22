@@ -328,8 +328,7 @@
   LS.acao('sair', () => {
     API.acoes.sair();
     F = null;
-    LS.ir('');
-    LS.toast('Você saiu da sua conta de comprador.');
+    LS.irHome();
   });
 
   // ---------- Tela 1.1 a 1.5 e 2.1 ----------

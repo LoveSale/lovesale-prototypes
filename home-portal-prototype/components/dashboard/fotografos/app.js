@@ -861,7 +861,7 @@
     gravarSessao({});
     R = novoR();
     salvarR();
-    LS.ir('convite');
+    LS.irHome();
   });
   LS.acao('ir', el => LS.ir(el.dataset.v));
   LS.acao('tutorial', () => UI.tutorial({ subtitulo: 'Cadastro de fotógrafos parceiros · primeira página do módulo', secoes: D.TUTORIAL }));

@@ -13,7 +13,6 @@
 
   const CHAVE_ADM = 'ls-homepage-sessao-v2';
   const NS_COMPRADORES = 'ls-compradores-v1';
-  const area = '#/area';
 
   // Corretor da semente com o líder dele e os compradores em todas as situações do grid (Compradores v11).
   function compradoresDe(corretorId) {
@@ -26,7 +25,7 @@
   }
 
   // Conta demo 100% finalizada (pedido do Roberto, 21/12/2026): já passou pelas boas-vindas do coração e pela escolha,
-  // então abre direto na área de trabalho. As mensagens continuam em Minhas mensagens.
+  // então a área de trabalho abre direto. As mensagens continuam em Minhas mensagens.
   function boasVindasVistas(api, r) {
     api.atualizar?.(r.id, x => {
       x.coracaoVisto = true;
@@ -37,7 +36,7 @@
 
   // codigo: módulo (lib/modulos.js) ou role fora do catálogo; demo: registro da conta demo completa.
   const PAPEIS = Object.freeze([
-    { codigo: 'adm', nome: 'ADM', ico: '🛡️', sub: 'SuperADM · Dashboard ADM', destino: 'dashboard-adm/index.html#/' },
+    { codigo: 'adm', nome: 'ADM', ico: '🛡️', sub: 'SuperADM · Dashboard ADM' },
     {
       codigo: 'corretores',
       nome: 'Corretor',
@@ -68,8 +67,7 @@
       scripts: ['components/dashboard/compradores/dados.js', 'lib/validation/compradores.js', 'lib/api/compradores.js'],
       sub: 'Cadastro completo, imóveis recebidos e favoritos',
       demo: () => compradoresDe('CRT-0001'),
-      sessao: r => ({ id: r.id }),
-      destino: r => 'app/dashboard/compradores/index.html#/c/' + encodeURIComponent(r.id) + '/area'
+      sessao: r => ({ id: r.id })
     },
     { codigo: 'advogados', nome: 'Advogado', ico: '⚖️', demo: 'ADV-0105', sub: 'Ativo' },
     { codigo: 'correspondentes', nome: 'Correspondente bancário', ico: '🏦', demo: 'COR-0001', sub: 'Ativo' },
@@ -82,7 +80,6 @@
     return Object.freeze({
       ns: modulo?.ns || '',
       api: modulo ? 'Api' + p.codigo[0].toUpperCase() + p.codigo.slice(1) : '',
-      destino: modulo ? modulo.caminho + area : '',
       sessao: r => ({ email: r.d.email, reg: r.id }),
       ...p
     });
@@ -117,49 +114,6 @@
     }
     return null;
   }
-
-  // ---------- última página de cada role (item 51, pedido do Roberto, 21/12/2026) ----------
-  // Ex.: advogado na Home troca para a ADM; ao voltar para advogado, abre a Home de novo.
-  // Guarda por role e por conta (role|registro) a última página aberta: outra situação da mesma role não apaga a da demo.
-  const CHAVE_ULTIMA = 'ls-contas-demo:ultima-pagina';
-  const SEM_GUARDAR = /\/prototipo\/entrar-como\.html$|\/app\/login\//;
-  // Conta desta aba (role|registro). Muda só por ação nesta aba. Se outra aba trocar a conta no localStorage,
-  // esta aba não grava mais a URL dela na conta da outra (achado do Testador, item 51: pagehide da aba antiga).
-  const chaveDe = eu => (eu ? eu.papel.codigo + '|' + (eu.reg || '') : '');
-  let contaAba = chaveDe(atual());
-  let trocadaPorOutraAba = false;
-  window.addEventListener('storage', ev => {
-    if (ev.key !== null && !/sessao/.test(ev.key)) return;
-    if (chaveDe(atual()) !== contaAba) trocadaPorOutraAba = true;
-  });
-  function lembrarPagina() {
-    if (SEM_GUARDAR.test(location.pathname)) return;
-    const eu = atual();
-    const chave = chaveDe(eu);
-    if (chave !== contaAba) {
-      if (trocadaPorOutraAba) return;
-      contaAba = chave;
-    }
-    if (!eu) return;
-    const paginas = lerJson(CHAVE_ULTIMA) || {};
-    if (paginas[chave] === location.href) return;
-    paginas[chave] = location.href;
-    try {
-      localStorage.setItem(CHAVE_ULTIMA, JSON.stringify(paginas));
-    } catch (e) {
-      // Sem espaço no navegador: entra pelo destino padrão da role.
-    }
-  }
-  // URL guardada da role, só se for da mesma conta e deste portal; senão, '' (vale o destino padrão).
-  function ultimaPagina(codigo, reg) {
-    const url = String((lerJson(CHAVE_ULTIMA) || {})[codigo + '|' + (reg || '')] || '');
-    return url && url.startsWith(new URL(LS.raiz, location.href).href) ? url : '';
-  }
-  lembrarPagina();
-  window.addEventListener('hashchange', lembrarPagina);
-  // Depois dos outros ouvintes: o redesenho causado por outra aba chega antes do aviso 'storage' desta aba.
-  window.addEventListener('ls:render', () => setTimeout(lembrarPagina, 0));
-  window.addEventListener('pagehide', lembrarPagina);
 
   // ---------- só na página entrar-como.html: carrega os módulos, prepara os cenários e troca a conta ----------
   // Mesma base do Dashboard ADM, antes dos módulos.
@@ -214,7 +168,8 @@
     localStorage.removeItem(NS_COMPRADORES + ':sessao');
   }
 
-  // Entra como a conta demo da role (reg vazio) ou como um registro da semente (reg).
+  // Entra como a conta demo da role (reg vazio) ou como um registro da semente (reg) e devolve a página de chegada:
+  // ADM no Dashboard ADM e as outras roles sempre na Home (pedido do Roberto, 22/12/2026).
   async function entrar(codigo, reg) {
     const p = obter(codigo);
     if (!p) throw new Error('Role desconhecida: ' + codigo);
@@ -223,7 +178,7 @@
     if (p.codigo === 'adm') {
       const demo = LS.auth?.demo;
       if (!demo || !(await LS.auth.entrar(demo.usuario, demo.senha))) throw new Error('Acesso da ADM indisponível.');
-      return ultimaPagina(p.codigo, 'SuperADM') || LS.raiz + p.destino;
+      return LS.raiz + 'dashboard-adm/index.html#/';
     }
     let r;
     if (reg) r = window[p.api].obter(reg);
@@ -237,7 +192,7 @@
     if (!podeEntrar(p, r)) throw new Error('Esta conta não tem acesso de login.');
     LS.store(p.ns).gravar('sessao', p.sessao(r));
     if (p.ns !== NS_COMPRADORES) LS.contaUnica?.entrouCadastro(p.ns);
-    return ultimaPagina(p.codigo, r.id) || LS.raiz + (typeof p.destino === 'function' ? p.destino(r) : p.destino);
+    return LS.raiz + 'index.html';
   }
 
   const pagina = (codigo, reg) => {
@@ -247,5 +202,5 @@
     return url.href;
   };
 
-  LS.contasDemo = Object.freeze({ PAPEIS, obter, atual, nomeDe, registros, podeEntrar, carregar, lista, entrar, sairDeTudo, pagina, lembrarPagina, ultimaPagina });
+  LS.contasDemo = Object.freeze({ PAPEIS, obter, atual, nomeDe, registros, podeEntrar, carregar, lista, entrar, sairDeTudo, pagina });
 })();

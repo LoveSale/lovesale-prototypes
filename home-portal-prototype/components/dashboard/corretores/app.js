@@ -776,7 +776,7 @@
     salvar();
     st.gravar('sessao', {});
     R = novo();
-    LS.ir('convite');
+    LS.irHome();
   });
   LS.acao('etapa', el => {
     const i = +el.dataset.i,

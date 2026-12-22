@@ -390,7 +390,12 @@ async function main() {
   assert.equal(w.document.querySelector('[data-act="rs-editar"]'), null);
 
   // ---------- 10. Caminho "QUERO PREENCHER AGORA" (bancários salvos e mascarados) ----------
+  // Sair da conta leva para a Home (o jsdom não navega); o novo cadastro recomeça pelo convite.
+  let foiParaHome = 0;
+  w.LS.irHome = () => foiParaHome++;
   clicar(w, 'sair');
+  assert.equal(foiParaHome, 1);
+  w.LS.ir('convite');
   await tick();
   clicar(w, 'bv-criar');
   await tick();
