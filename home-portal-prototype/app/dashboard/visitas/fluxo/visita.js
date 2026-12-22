@@ -50,11 +50,13 @@
           <div class="campo"><span class="rot">Visita</span><span class="cod">${esc(r.id)}</span></div>
           <div class="campo"><span class="rot">Nome do comprador</span><span>${esc(r.comprador)}</span></div>
           <div class="campo"><span class="rot">Código do imóvel</span><span class="cod">${esc(r.imovel)}</span></div>
-          ${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}${campo("motivo")}
+          ${campo("pessoas")}${campo("acompanhantes")}
+          ${campo("dia")}${campo("hora")}${campo("motivo")}
           ${campo("credito")}${campo("maps")}${campo("observacao")}
         </div>
         ${podeEditar ? `<div class="rodape tut-bts">
           <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}" data-balao="fluxo-enviar-comprador">📨 ENVIAR PARA COMPRADOR</button>
+          <button type="button" class="btn contorno" data-act="fluxo-avaliar-visita" data-id="${esc(r.id)}" data-balao="fluxo-avaliar-visita">🏁 FINALIZAR</button>
         </div>` : ""}
       </div>
       ${r.recusaMotivo ? `<div class="card"><div class="sec-t">RECUSA DO PROPRIETÁRIO · GRID 2-N</div><p class="mp">${esc(r.recusaMotivo)}</p></div>` : ""}

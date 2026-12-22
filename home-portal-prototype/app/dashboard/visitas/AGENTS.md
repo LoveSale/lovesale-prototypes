@@ -59,13 +59,14 @@ podem chamar `LS.*` e registrar listeners que rodam depois dos do kit.
 | Pasta | Arquivo | Responsabilidade |
 |---|---|---|
 | `dados/records/` | `maps.js` | **Fonte única** de status, opções de formulário e data de teste. Carregado primeiro. |
-| `dados/records/` | `dados.js` | Dados puros: `STATUS`, `IMOVEL`, `MENSAGENS` V01–V13, `GRIDS`, `LINKS`, `SEED`. |
+| `dados/records/` | `dados.js` | Dados puros: `STATUS`, `IMOVEL`, `MENSAGENS`, `GRIDS`, `SEED`. |
 | `dados/` | `repositorio.js` | Acesso ao localStorage. Uma única operação de restauração: `RepoPedidos.resetar()`. |
 | `infra/` | `botoes.js` | **Catálogo único** de ações/botões e regras de disponibilidade por perfil/status. |
-| `infra/` | `validacao.js` | Definições dos campos, validação e a regra de data (`erroData`). |
+| `infra/` | `regras.js` | **Fonte única** das regrinhas do módulo: `erroData`, `mascaraHora`, `horarioPassado`, `erroHoras`, `erroHoraLivre`, `visitaAindaNaoAconteceu` e helpers de caret (`ajusteCaret`, `digitosAte`, `posAposDigito`, `definirCaret`). |
+| `infra/` | `validacao.js` | Definições dos campos do pedido/relatório/extras via `LS.campos.definir`; consome `regras.js`. |
 | `infra/` | `api.js` | Regras de negócio e transições de status. Toda mudança passa por `ApiVisitas.acoes`. |
 | `infra/` | `app.js` | Router `LS.app`: `render(rota)` / `tela()`, títulos e barra de atalhos (sem selo de versão). |
-| `infra/` | `estado.js` | **Estado do fio**: `formState`, `formStateVisita`, perfil, visita atual, mensagens; correção do caret e validação da data (blur + debounce). |
+| `infra/` | `estado.js` | **Estado do fio**: `formState`, `formRelatorio`, `formStateVisita`, perfil, mensagens; correção do caret e validação da data/horários (blur + debounce). |
 | `infra/` | `acoes.js` | Liga `data-act` → `ApiVisitas.acoes` → mensagem/navegação. |
 | `infra/` | `adm-visitas.js` | Integração com a ADM. |
 | `fluxo/` | `pedido.js` | C01 — formulário de pedido (raiz, sem hash). |
@@ -234,8 +235,11 @@ sem permissão. Mensagens novas criadas para isso: **V14** (Chaves) e **V15**
 status 3/4/5 ela mostra a carta "Ação não possível" com o motivo e um botão
 **Voltar** no rodapé (`fluxo/recusa.js`), sem formulário de envio.
 
-A C02 (tela de visitação) **não tem mais botões de ação**: mostra o formulário
-completo em coluna única; as ações ficam no grid `#/pedidos`.
+A C02 (tela de visitação) mostra o formulário completo em coluna única. No
+rodapé, para o corretor, há **ENVIAR PARA COMPRADOR** e **FINALIZAR** (este
+leva a `#/avaliar/V-XXXX`, cujo envio finaliza a visita). No topo do formulário
+vêm "Quantas pessoas irão na visita?" e "Estarei visitando o imóvel com estas
+pessoas", antes de data/horário.
 
 ### Atalhos da pilha (parte de baixo)
 
@@ -300,6 +304,14 @@ e variáveis como `[imovel]`, `[dia]`, `[hora]` são preenchidas.
 - `erroHoras`: quando a data é **hoje**, horários iguais ou anteriores ao agora
   são rejeitados — ao selecionar a chip (`infra/estado.js`) e no envio
   (`api.js` → `pedido`). Em datas futuras qualquer horário da lista serve.
+- **"Outro"** é uma opção do `multi` de horários (até 3); o campo `horaOutro`
+  com máscara `hh:mm` fica **sempre visível** (aplicada em `regras.js`, caret
+  preservado, **backspace = posição - 1**), mas só é **obrigatório** quando
+  "Outro" está marcado. No envio, "Outro" é substituído pelo horário digitado.
+  `erroHoraLivre` também barra horário passado hoje.
+- No formulário de pedido (C01), "Quantas pessoas irão na visita?" e
+  "Estarei visitando o imóvel com estas pessoas" vêm **no topo**, antes da
+  data e dos horários.
 - Horários: `tipo: "multi"` com `max: 3`, gravados como array e exibidos
   juntos com " · ".
 - O campo `maps` tem o rótulo "Gostaria de receber o local no maps?".

@@ -15,7 +15,7 @@
     return window.AppVisitas.comum.topo("Pedido de visita", window.AppVisitas.comum.RAIZ + "index.html") + window.AppVisitas.comum.barra() + `<main class="conteudo">
       <form class="card form" data-forma="pedido">
         <div class="form-top"><h2>🏠 PEDIDO DE VISITA</h2></div>
-        <div class="campos">${campo("dia")}${campo("hora")}${campo("pessoas")}${campo("acompanhantes")}${campo("motivo")}${campo("credito")}${campo("maps")}${campo("observacao")}</div>
+        <div class="campos">${campo("pessoas")}${campo("acompanhantes")}${campo("dia")}${campo("hora")}${campo("horaOutro")}${campo("motivo")}${campo("credito")}${campo("maps")}${campo("observacao")}</div>
         <div class="rodape tut-bts">
           <button type="button" class="btn azul" data-act="fluxo-enviar-pedido">📨 ENVIAR PEDIDO</button>
         </div>

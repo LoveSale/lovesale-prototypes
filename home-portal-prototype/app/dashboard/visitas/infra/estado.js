@@ -80,8 +80,8 @@
   // sua esquerda; depois da formatação, recolocamos o caret depois desse mesmo
   // algarismo. Assim a edição no meio continua no meio, e a digitação no fim
   // continua no fim — inclusive quando o valor já vem preenchido (data padrão).
+  const R = window.RegrasVisitas;
   let caretAntes = null;
-  const digitosAte = (valor, pos) => (valor.slice(0, pos).match(/\d/g) || []).length;
   document.addEventListener("beforeinput", ev => {
     const el = ev.target;
     if (!el?.dataset?.f) return;
@@ -89,13 +89,7 @@
       || (window.ValidacaoVisitas?.CAMPOS_RELATORIO || []).find(x => x.id === el.dataset.f);
     if (!f || C.mascaraDe(f, formState) !== "data") return;
     const pos = el.selectionStart ?? el.value.length;
-    const tipo = ev.inputType || "";
-    // Ao digitar, o caret deve ficar depois do novo algarismo (+1). No
-    // backspace, o algarismo à esquerda foi removido: o caret recua uma
-    // posição lógica (-1). No Delete ele fica onde estava (o removido era o
-    // da direita, não afeta os dígitos à esquerda).
-    const ajuste = /^insert/.test(tipo) ? 1 : tipo === "deleteContentBackward" ? -1 : 0;
-    caretAntes = Math.max(0, digitosAte(el.value, pos) + ajuste);
+    caretAntes = Math.max(0, R.digitosAte(el.value, pos) + R.ajusteCaret(ev.inputType));
   }, true);
   document.addEventListener("input", ev => {
     const el = ev.target;
@@ -103,21 +97,33 @@
     const f = (window.ValidacaoVisitas?.CAMPOS_PEDIDO || []).find(x => x.id === el.dataset.f)
       || (window.ValidacaoVisitas?.CAMPOS_RELATORIO || []).find(x => x.id === el.dataset.f);
     if (!f || C.mascaraDe(f, formState) !== "data") return;
-    // Percorre o valor já formatado e para logo após o enésimo dígito à
-    // esquerda do caret original, ignorando as barras inseridas pela máscara.
-    let visto = 0, pos = caretAntes === 0 ? 0 : el.value.length;
-    for (let i = 0; i < el.value.length; i++) {
-      if (/\d/.test(el.value[i]) && ++visto === caretAntes) { pos = i + 1; break; }
-    }
-    try { el.setSelectionRange(pos, pos); } catch (_) { /* texto sem suporte */ }
+    R.definirCaret(el, R.posAposDigito(el.value, caretAntes));
     caretAntes = null;
-    // Confere enquanto digita (com debounce) e também ao sair do campo.
     agendarValidacaoData(el);
   });
 
-  // Regras de data e horário em um só lugar: infra/validacao.js.
-  const erroData = valor => window.ValidacaoVisitas.erroData(valor);
-  const erroHoras = (dia, horas) => window.ValidacaoVisitas.erroHoras(dia, horas);
+  // Campo "Outro horário" (hh:mm): máscara do módulo; backspace = posição - 1.
+  let caretHora = null;
+  document.addEventListener("beforeinput", ev => {
+    const el = ev.target;
+    if (el?.dataset?.f !== "horaOutro") return;
+    const pos = el.selectionStart ?? el.value.length;
+    caretHora = Math.max(0, pos + R.ajusteCaret(ev.inputType));
+  }, true);
+  document.addEventListener("input", ev => {
+    const el = ev.target;
+    if (el?.dataset?.f !== "horaOutro" || caretHora == null) return;
+    const novo = R.mascaraHora(el.value);
+    if (novo !== el.value) el.value = novo;
+    let pos = caretHora;
+    if (/^insert/.test(ev.inputType || "") && caretHora > 2) pos = Math.min(el.value.length, caretHora + 1);
+    R.definirCaret(el, pos);
+    caretHora = null;
+  });
+
+  // Regras de data e horário: infra/regras.js (via validacao.js).
+  const erroData = valor => R.erroData(valor);
+  const erroHoras = (dia, horas) => R.erroHoras(dia, horas);
 
   // Feedback imediato dos horários no C01: ao selecionar uma chip ou mudar a
   // data, mostra no próprio campo se algum horário de hoje já passou.

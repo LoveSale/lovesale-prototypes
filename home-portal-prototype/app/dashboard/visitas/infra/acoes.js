@@ -180,6 +180,16 @@
   });
 
   LS.acao("fluxo-enviar-pedido", () => {
+    // Se "Outro" foi marcado no multi, substitui pelo horário digitado no
+    // campo livre (hh:mm) antes de validar e gravar.
+    if (Array.isArray(A.formState.hora) && A.formState.hora.includes("Outro")) {
+      if (!A.formState.horaOutro) {
+        A.erros = { horaOutro: "Informe o horário no formato hh:mm quando marcar Outro." };
+        LS.render();
+        return erroEstado(A.erros.horaOutro);
+      }
+      A.formState.hora = A.formState.hora.map(h => h === "Outro" ? V.mascaraHora(A.formState.horaOutro) : h);
+    }
     const erros = V.validar(A.formState);
     if (Object.keys(erros).length) {
       A.erros = erros;

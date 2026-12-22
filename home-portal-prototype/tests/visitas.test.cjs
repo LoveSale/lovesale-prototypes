@@ -104,6 +104,16 @@ test('C02 mostra só o formulário; ações ficam no grid', t => {
     assert.match(html, /class="campos"/, perfil + ': respostas em coluna única');
     assert.doesNotMatch(html, /class="ficha"|class="campos tres"/, perfil + ': sem grades');
     assert.doesNotMatch(html, /data-act="fluxo-(confirmar|recusar|cancelar|finalizar|modal-resultado)"/,
+      perfil + ': sem ações da coluna antiga');
+    if (perfil === 'corretor') {
+      assert.match(html, /data-act="fluxo-avaliar-visita"[^>]*data-id="V-0006"/, 'botão Finalizar leva ao avaliar');
+      assert.match(html, /data-act="fluxo-enviar-comprador"[^>]*data-id="V-0006"/, 'botão Enviar para comprador');
+      const posPessoas = html.indexOf('data-f="pessoas"');
+      const posDia = html.indexOf('data-f="dia"');
+      assert.ok(posPessoas > 0 && posPessoas < posDia, 'pessoas e acompanhantes antes de dia/hora');
+      assert.ok(html.indexOf('data-f="acompanhantes"') < posDia, 'acompanhantes no topo');
+    }
+    assert.doesNotMatch(html, /data-act="fluxo-(confirmar|recusar|cancelar|finalizar|modal-resultado)"/,
       perfil + ': sem botões de ação na C02');
   }
   const grid = abrir('pedidos', 'corretor');
@@ -239,7 +249,8 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.doesNotMatch(html, /suporte\.css/, 'não carrega o CSS do módulo Suporte');
   assert.doesNotMatch(html, /landing\.css/, 'só CSS do kit/portal, não da Home');
   assert.doesNotMatch(html, /components\/dashboard\/visitas|lib\/api\/visitas|lib\/validation\/visitas|dashboard-adm\/modulos\/visitas/, 'nenhum arquivo do módulo fora da própria pasta');
-  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 17, 'todos os scripts do módulo carregados da própria pasta');
+  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 18, 'todos os scripts do módulo carregados da própria pasta');
+  assert.match(html, /\.\/infra\/regras\.js/, 'regras do módulo em arquivo único');
   assert.match(html, /\.\/infra\/botoes\.js/, 'catálogo único de botões carregado');
   assert.match(html, /\.\/dados\/records\/maps\.js/, 'maps de status/opções/data carregados');
   assert.doesNotMatch(html, /paginas\/detalhes\.js/, '#/detalhes não tem página própria: usa a visitação');
@@ -250,6 +261,10 @@ test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem
   assert.match(html, /prototipo\/edicao-baloes\.js/, 'gestor edita os balões pelo menu Testes');
   const cadastro = abrir('pedido');
   assert.match(cadastro, /class="campos"/, 'formulário de pedido em coluna única');
+  const posPessoasC01 = cadastro.indexOf('data-f="pessoas"');
+  const posDiaC01 = cadastro.indexOf('data-f="dia"');
+  assert.ok(posPessoasC01 > 0 && posPessoasC01 < posDiaC01, 'pessoas antes de data no C01');
+  assert.ok(cadastro.indexOf('data-f="acompanhantes"') < posDiaC01, 'acompanhantes antes de data no C01');
   assert.doesNotMatch(cadastro, /class="ficha"/, 'sem duas colunas');
   assert.doesNotMatch(cadastro, /class="duo"/);
   assert.doesNotMatch(cadastro, /Cadastro padrão de pedido de visita/, 'sem texto redundante no formulário');
@@ -526,21 +541,97 @@ test('grid mostra quem falta confirmar no pedido pendente', t => {
   assert.match(linha(gradeComprador, 'V-0016'), /PEDIDO PENDENTE/);
 });
 
-test('reset automático dispara quando passaram 6 horas desde o último', t => {
+test('reset ao abrir: sem timestamp ou timestamp > agora + 2h; recente não reseta', t => {
   const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
-  const dom = new JSDOM(html, {
-    url: 'http://localhost/app/dashboard/visitas/index.html',
-    runScripts: 'outside-only', virtualConsole: new VirtualConsole()
+  const carregar = ts => {
+    const dom = new JSDOM(html, {
+      url: 'http://localhost/app/dashboard/visitas/index.html',
+      runScripts: 'outside-only', virtualConsole: new VirtualConsole()
+    });
+    t.after(() => dom.window.close());
+    if (ts !== null) dom.window.localStorage.setItem('ls-visitas-reset-ts', String(ts));
+    dom.window.localStorage.setItem('ls-visitas-v1:cadastros', JSON.stringify([{ id: 'V-9999', status: 1 }]));
+    for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g))
+      dom.window.eval(fs.readFileSync(path.resolve(DIR, src), 'utf8'));
+    return JSON.parse(dom.window.localStorage.getItem('ls-visitas-v1:cadastros'));
+  };
+  // Sem timestamp: reseta.
+  const semTs = carregar(null);
+  const seedLen = semTs.length;
+  assert.equal(seedLen, 16, 'SEED carregado');
+  assert.equal(semTs.length, seedLen, 'sem timestamp voltou ao SEED');
+  assert.ok(!semTs.some(r => r.id === 'V-9999'), 'registro manual apagado');
+
+  // Timestamp mais de 2h no futuro: reseta.
+  const futuro = carregar(Date.now() + 3 * 3600 * 1000);
+  assert.equal(futuro.length, seedLen, 'timestamp no futuro voltou ao SEED');
+
+  // Timestamp recente: mantém os dados.
+  const recente = carregar(Date.now());
+  assert.equal(recente.length, 1, 'timestamp recente não reseta');
+  assert.equal(recente[0].id, 'V-9999');
+});
+
+test('Outro é opção do multi de horários e abre campo hh:mm', t => {
+  const { w, abrir } = modulo(t);
+  abrir('');
+  assert.match(w.document.getElementById('app').innerHTML, /data-v="Outro"/, 'opção Outro no multi');
+  assert.equal(w.ValidacaoVisitas.mascaraHora('1430'), '14:30');
+  assert.equal(w.ValidacaoVisitas.erroHoraLivre('14:30', { dia: '01/01/2030' }), '', 'horário livre válido');
+  assert.match(w.ValidacaoVisitas.erroHoraLivre('14', { dia: '01/01/2030' }) || '', /hh:mm/);
+  const hoje = (() => {
+    const d = new Date();
+    return [d.getDate(), d.getMonth() + 1, d.getFullYear()]
+      .map((n, i) => String(n).padStart(i === 2 ? 4 : 2, '0')).join('/');
+  })();
+  assert.match(w.ValidacaoVisitas.erroHoraLivre('00:01', { dia: hoje }) || '', /anterior ao atual/,
+    'horário livre passado hoje é barrado');
+});
+
+test('campo de outro horário: máscara hh:mm e backspace recua posição -1', t => {
+  const { w, abrir } = modulo(t);
+  abrir('');
+  const el = w.document.querySelector('[data-f="horaOutro"]');
+  assert.ok(el, 'campo de outro horário sempre visível');
+  // Sem "Outro" marcado, não é obrigatório nem validado.
+  assert.equal(w.ValidacaoVisitas.validar({ ...w.FluxoApp.formState, hora: ['09:00'], horaOutro: '' }).horaOutro, undefined,
+    'opcional sem Outro');
+  const chip = w.document.querySelector('[data-f="hora"][data-act="chip"][data-v="Outro"]');
+  chip.click();
+  assert.deepEqual([...w.FluxoApp.formState.hora], ['Outro']);
+  w.LS.acoes['fluxo-enviar-pedido']();
+  assert.match(w.document.getElementById('modal').innerHTML, /Informe o horário/,
+    'obrigatório quando Outro está marcado');
+
+  // Digita "1430" → máscara "14:30" e caret preservado (campo fresco após render).
+  const campo = w.document.querySelector('[data-f="horaOutro"]');
+  campo.value = '1430';
+  campo.setSelectionRange(4, 4);
+  campo.dispatchEvent(new w.InputEvent('beforeinput', { bubbles: true, inputType: 'insertText', data: '0' }));
+  campo.dispatchEvent(new w.InputEvent('input', { bubbles: true, inputType: 'insertText', data: '0' }));
+  assert.equal(campo.value, '14:30', 'máscara hh:mm aplicada');
+
+  // Backspace: caret recua uma posição (posição - 1).
+  campo.value = '14:30';
+  campo.setSelectionRange(5, 5);
+  campo.dispatchEvent(new w.InputEvent('beforeinput', { bubbles: true, inputType: 'deleteContentBackward' }));
+  campo.value = '14:3';
+  campo.dispatchEvent(new w.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }));
+  assert.equal(campo.selectionStart, 4, 'caret recuou 1 posição no backspace');
+});
+
+test('enviar pedido com Outro grava o horário digitado junto aos demais', t => {
+  const { w, abrir } = modulo(t);
+  abrir('');
+  Object.assign(w.FluxoApp.formState, {
+    dia: '01/01/2030', hora: ['09:00', 'Outro'], horaOutro: '1430',
+    pessoas: '2', motivo: 'Para comprar', credito: 'Estou comprando à vista'
   });
-  t.after(() => dom.window.close());
-  // Simula último reset há mais de 6h e um registro manual qualquer.
-  dom.window.localStorage.setItem('ls-visitas-reset-ts', String(Date.now() - 7 * 3600 * 1000));
-  dom.window.localStorage.setItem('ls-visitas-v1:cadastros', JSON.stringify([{ id: 'V-9999', status: 1 }]));
-  for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g))
-    dom.window.eval(fs.readFileSync(path.resolve(DIR, src), 'utf8'));
-  const lista = JSON.parse(dom.window.localStorage.getItem('ls-visitas-v1:cadastros'));
-  assert.equal(lista.length, dom.window.FluxoDados.SEED.length, 'voltou ao SEED automaticamente');
-  assert.ok(!lista.some(r => r.id === 'V-9999'), 'registro manual apagado');
+  w.LS.acoes['fluxo-enviar-pedido']();
+  const carta = w.document.getElementById('modal');
+  assert.equal(carta.hidden, false, 'carta V01 aberta');
+  const id = w.ApiVisitas.lista()[0].id;
+  assert.deepEqual([...w.ApiVisitas.achar(id).hora], ['09:00', '14:30'], 'Outro substituído pelo horário digitado');
 });
 
 test('SEED traz pedidos suficientes para testar avaliar e confirmação', t => {

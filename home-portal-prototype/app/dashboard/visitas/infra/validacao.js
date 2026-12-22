@@ -10,49 +10,9 @@
   const OPCOES_QUALIDADES = ["Localização", "Tamanho", "Acabamento", "Iluminação", "Ventilação", "Condomínio", "Lazer", "Segurança", "Preço"];
   const NOTAS = ["1", "2", "3", "4", "5"];
 
-  // Data da visita: a partir de hoje (passadas são inválidas).
-  function erroData(v) {
-    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(String(v || ""))) return "";
-    const [d, m, a] = String(v).split("/").map(Number);
-    const escolhida = new Date(a, m - 1, d);
-    if (escolhida.getFullYear() !== a || escolhida.getMonth() !== m - 1 || escolhida.getDate() !== d)
-      return "Data inexistente.";
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    return escolhida < hoje ? "Escolha uma data a partir de hoje." : "";
-  }
-
-  // Quando a visita é hoje, os horários não podem ser anteriores ao atual.
-  function erroHoras(dia, horas) {
-    if (erroData(dia) || !Array.isArray(horas) || !horas.length) return "";
-    const [d, m, a] = String(dia).split("/").map(Number);
-    const hoje = new Date();
-    if (new Date(a, m - 1, d).toDateString() !== hoje.toDateString()) return "";
-    const agora = hoje.getHours() * 60 + hoje.getMinutes();
-    const passados = horas.filter(h => {
-      const [hh, mm] = String(h).split(":").map(Number);
-      return hh * 60 + mm <= agora;
-    });
-    return passados.length
-      ? "Horários anteriores ao atual não estão disponíveis hoje: " + passados.join(", ") + "."
-      : "";
-  }
-
-  // A avaliação só é liberada depois da data/hora da visita. Com mais de um
-  // horário, considera-se o último deles.
-  function visitaAindaNaoAconteceu(r) {
-    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(String(r.dia || ""))) return "Data da visita inválida.";
-    const [d, m, a] = String(r.dia).split("/").map(Number);
-    const data = new Date(a, m - 1, d);
-    if (data.getFullYear() !== a || data.getMonth() !== m - 1 || data.getDate() !== d)
-      return "Data da visita inexistente.";
-    const horas = Array.isArray(r.hora) ? r.hora : [r.hora];
-    const ultima = horas.filter(Boolean).sort().pop();
-    if (!ultima || !/^\d{2}:\d{2}$/.test(ultima)) return "Horário da visita inválido.";
-    const [hh, mm] = ultima.split(":").map(Number);
-    const fim = new Date(a, m - 1, d, hh, mm);
-    return fim > new Date() ? "A visita ainda não aconteceu; a avaliação será liberada após " + r.dia + " às " + ultima + "." : "";
-  }
+  // Regras de data, horário e caret ficam em infra/regras.js (fonte única).
+  const R = window.RegrasVisitas;
+  const { erroData, erroHoras, erroHoraLivre, mascaraHora, visitaAindaNaoAconteceu } = R;
 
   const CAMPOS_PEDIDO = [
     {
@@ -63,6 +23,15 @@
     {
       id: "hora", l: "Quais os horários disponíveis nesse dia?", tipo: "multi", opcoes: FD.IMOVEL.horarios, max: 3, req: true,
       valida(v, d) { return erroHoras(d.dia, v); }
+    },
+    {
+      id: "horaOutro", l: "Outro horário (hh:mm)", tipo: "texto", ph: "hh:mm", req: false,
+      // Sempre visível; obrigatório e validado só quando "Outro" foi marcado.
+      valida(v, d) {
+        if (!(Array.isArray(d.hora) && d.hora.includes("Outro"))) return "";
+        if (!v) return "Informe o horário no formato hh:mm quando marcar Outro.";
+        return erroHoraLivre(v, d);
+      }
     },
     { id: "pessoas", l: "Quantas pessoas irão na visita?", tipo: "texto", mask: "num", req: true, ph: "____" },
     { id: "acompanhantes", l: "Estarei visitando o imóvel com estas pessoas", tipo: "texto", req: false, ph: "nomes" },
@@ -103,7 +72,14 @@
     EXTRAS,
     erroData,
     erroHoras,
+    erroHoraLivre,
+    mascaraHora,
     visitaAindaNaoAconteceu,
-    validar(d) { return C.validar(CAMPOS_PEDIDO, d); }
+    validar(d) {
+      return C.validar(CAMPOS_PEDIDO, d, (f, v, dados) =>
+        f.id === "horaOutro" && Array.isArray(dados.hora) && dados.hora.includes("Outro") && !v
+          ? "Informe o horário no formato hh:mm quando marcar Outro."
+          : "");
+    }
   };
 })();

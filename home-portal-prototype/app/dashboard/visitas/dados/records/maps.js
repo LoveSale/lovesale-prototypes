@@ -20,7 +20,7 @@
 
     // Opções dos formulários (textos atuais, sem as versões antigas).
     opcoes: {
-      horarios: ["09:00", "10:00", "11:00", "14:00", "15:00", "16:00"],
+      horarios: ["09:00", "10:00", "11:00", "14:00", "15:00", "16:00", "Outro"],
       motivos: ["Para comprar", "Para alugar", "Conhecer imóveis no mercado"],
       credito: ["Tenho definitivamente crédito em banco", "Preciso de análise de crédito", "Estou comprando à vista"],
       recusa: ["Dia ocupado", "Imóvel em reforma", "Proprietário ausente", "Outro motivo"],
