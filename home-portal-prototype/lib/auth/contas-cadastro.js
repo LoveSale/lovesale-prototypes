@@ -104,7 +104,7 @@
       rotulo: 'Proprietário · ' + sessao.reg,
       caminho: PROPRIETARIOS.caminho,
       cadastro: PROPRIETARIOS.caminho,
-      area: PROPRIETARIOS.caminho + '#/pedidos'
+      area: 'app/area-trabalho/index.html#/area'
     });
   }
 
