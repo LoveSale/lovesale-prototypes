@@ -42,20 +42,11 @@
   flex-direction: column;
   gap: 10px;
 }
-.secao.ia {
-  background: var(--ls-fundo-2);
-  border: 1px dashed var(--ls-azul-feito);
-  border-radius: var(--ls-raio-m);
-  padding: 16px;
-}
 .sec-t {
   font-size: var(--ls-fonte-pequena);
   font-weight: var(--ls-peso-titulo);
   letter-spacing: 0.08em;
   color: var(--ls-vermelho-texto);
-}
-.secao.ia .sec-t {
-  color: var(--ls-azul);
 }
 .campos {
   display: grid;
@@ -242,12 +233,6 @@ textarea.inp:focus {
   text-align: left;
   vertical-align: baseline;
 }
-.up {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
 .arq {
   background: var(--ls-fundo-2);
   color: var(--ls-texto-suave);
@@ -286,25 +271,6 @@ textarea.inp:focus {
 .salvo {
   font-size: var(--ls-fonte-pequena);
   color: var(--ls-verde-texto);
-}
-.sw {
-  width: 36px;
-  height: 22px;
-  border-radius: var(--ls-raio-pp);
-}
-.sw.vazio {
-  background: var(--ls-azul-claro);
-  border: 1px solid var(--ls-apoio-azul-claro-1);
-}
-.sw.foco {
-  border: 2px solid var(--ls-azul);
-}
-.sw.ok {
-  border: 1px solid var(--ls-borda-2);
-}
-.sw.err {
-  border: 2px solid var(--ls-vermelho);
-  background: var(--ls-apoio-vermelho-fundo-2);
 }
 .contador {
   flex: 1 1 150px;
@@ -354,10 +320,6 @@ textarea.inp:focus {
 .opt.bloq {
   opacity: 0.55;
   cursor: not-allowed;
-}
-.checkres {
-  display: grid;
-  gap: 8px;
 }
 @media (max-width: 900px) {
   .campos {
@@ -582,16 +544,6 @@ textarea.inp:focus {
   padding: 0 5px;
   border: 2px solid var(--ls-branco);
 }
-.tf-resp {
-  position: absolute;
-  bottom: -8px;
-  right: -8px;
-  background: var(--ls-verde);
-  border-radius: var(--ls-raio-pilula);
-  font-size: var(--ls-fonte-legenda);
-  padding: 1px 4px;
-  box-shadow: 0 0 0 2px var(--ls-branco);
-}
 .campo.trav .inp-trav {
   min-height: 44px;
   border: 1px dashed var(--ls-apoio-azul-claro-2);
@@ -607,10 +559,6 @@ textarea.inp:focus {
   white-space: nowrap;
   overflow-x: auto;
   min-width: 0;
-}
-.campo-up .up {
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .campo-up .arq.ok {
   max-width: 210px;
@@ -628,55 +576,15 @@ textarea.inp:focus {
   color: var(--ls-branco);
   border-color: var(--ls-vermelho);
 }
-.campo-up .up-enviar {
-  background: var(--ls-apoio-verde-escuro-3);
-  color: var(--ls-branco);
-  border: 1px solid var(--ls-apoio-verde-escuro-3);
-}
-.campo-up .up-enviar:hover {
-  background: var(--ls-apoio-verde-escuro-1);
-}
 .campo-up .up-ver {
   background: var(--ls-branco);
   border: 1px solid var(--ls-apoio-azul-claro-3);
   color: var(--ls-azul-escuro);
 }
-.up-enviado {
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: var(--ls-raio);
-  background: var(--ls-apoio-verde-fundo-2);
-  color: var(--ls-apoio-verde-escuro-1);
-  font-size: var(--ls-fonte-compacta);
-  font-weight: var(--ls-peso-titulo);
-}
-.campo-up.anexado .up {
-  background: var(--ls-apoio-amarelo-fundo-1);
-  border-radius: var(--ls-raio-nav);
-  padding: 6px;
-}
 .up-dica {
   font-size: var(--ls-fonte-pequena);
   color: var(--ls-apoio-amarelo-escuro-1);
   margin-top: 5px;
-}
-.up-pdf {
-  width: 100%;
-  height: 62vh;
-  border: 1px solid var(--ls-azul-claro-2);
-  border-radius: var(--ls-raio);
-  background: var(--ls-branco);
-}
-.up-sem {
-  background: var(--ls-apoio-amarelo-fundo-1);
-  border: 1px solid var(--ls-apoio-amarelo-claro-2);
-  border-radius: var(--ls-raio);
-  padding: 10px 12px;
-  font-size: var(--ls-fonte-corpo);
-  color: var(--ls-texto-2);
-  margin-bottom: 10px;
 }
 .secao.sug {
   background: var(--ls-apoio-amarelo-fundo-1);
@@ -686,15 +594,6 @@ textarea.inp:focus {
 }
 .secao.sug .sec-t {
   color: var(--ls-apoio-laranja-escuro-6);
-}
-.rodape-fim {
-  border-bottom: 0;
-}
-.falta-blocos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin: 6px 0 12px;
 }
 .inp-trava {
   background: var(--ls-fundo) !important;
@@ -731,7 +630,6 @@ textarea.inp:focus {
 .campo.tem-erro textarea.inp:focus {
   padding: 10px 12px;
 }
-.campo.tem-erro .up,
 .campo.tem-erro .checks,
 .campo.tem-erro .chips {
   background: var(--ls-vermelho-claro);

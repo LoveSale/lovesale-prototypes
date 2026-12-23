@@ -15,6 +15,8 @@
     codigo,
     nome: 'Módulo Exemplo',
     sigla: 'EXE',
+    ns: 'ls-exemplo-v1',
+    mensagens: Object.freeze({ nome: 'Módulo Exemplo', plural: 'Módulo Exemplo', todos: 'todas as pessoas deste cadastro', dono: 'usuario' }),
     conviteDaRede: false,
     scripts: Object.freeze([]),
     dependeDe: Object.freeze([]),

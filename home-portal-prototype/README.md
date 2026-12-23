@@ -1,6 +1,6 @@
 # Love Sale · Portal (protótipo)
 
-Protótipo estático da Rede Love Sale: Home institucional, Sobre Nós, Área de trabalho, Login, Dashboard ADM, os sete cadastros da rede e o Design Kit. É HTML, CSS e JavaScript puros, sem framework e sem etapa de build.
+Protótipo estático da Rede Love Sale: Home institucional, Sobre Nós, Área de trabalho, Login, Dashboard ADM, os cadastros da rede e o Design Kit. É HTML, CSS e JavaScript puros, sem framework e sem etapa de build.
 
 > **Protótipo.** O login e a proteção da ADM funcionam só no navegador, e as APIs de sincronização não pedem autenticação. Use apenas dados fictícios (e-mails `@example.invalid`, CPFs de teste). O controle de acesso real fica no backend da aplicação oficial.
 
@@ -62,13 +62,13 @@ O fluxo de visitas vive dentro deste protótipo, em `app/dashboard/visitas/index
 
 ## Arquitetura dos cadastros
 
-- **Catálogo único:** `lib/modulos.js` lista os sete cadastros (`codigo`, `nome`, `sigla`, `ns`, `scripts`). A Home, o seletor **Cadastre-se**, a ADM, os convites, a página de Testes e a API leem dali.
+- **Catálogo único:** `lib/modulos.js` lista os cadastros (`codigo`, `nome`, `sigla`, `ns`, `scripts`, `mensagens`). A Home, o seletor **Cadastre-se**, a ADM, os convites, a página de Testes e a API leem dali.
 - **Dependências declaradas:**
   - `dependeDe` lista os módulos que precisam carregar antes. Define a ordem dos scripts na ADM e não aceita ciclo.
   - `integraCom` lista os módulos usados só em tempo de execução, se estiverem na página. Sempre por função: `const L = () => window.ApiLideres || null`.
   - O teste `tests/dependencias-modulos.test.cjs` falha se um módulo usar outro sem declarar, ou se gravar no armazenamento de outro módulo. Para isso, use uma função pública da API dele (ex.: `ApiLideres.entrarComoLider`).
 - **Telas × regras:** as regras e as mudanças de status ficam em `lib/api/<modulo>.js` (`API.acoes`). As telas em `components/dashboard/<modulo>/` e `dashboard-adm/modulos/<modulo>.js` só desenham com `LS.ui` e `LS.campos`.
-- **Ações de clique:** `LS.acao('nome', fn)` registra o `data-act` da página. Na ADM os sete módulos dividem a mesma página, por isso use o prefixo da sigla (`vis-aprovar`). Um nome repetido gera aviso no console, fica em `LS.acoesDuplicadas` e quebra `tests/acoes-unicas.test.cjs`. Para trocar de propósito, use `LS.acao(nome, fn, { substituir: true })`.
+- **Ações de clique:** `LS.acao('nome', fn)` registra o `data-act` da página. Na ADM todos os módulos dividem a mesma página, por isso use o prefixo da sigla (`vis-aprovar`). Um nome repetido gera aviso no console, fica em `LS.acoesDuplicadas` e quebra `tests/acoes-unicas.test.cjs`. Para trocar de propósito, use `LS.acao(nome, fn, { substituir: true })`.
 - **Caminhos:** use `LS.raiz` e `LS.asset('arquivo.png')`, nunca caminhos relativos montados à mão.
 - **Armazenamento:** cada cadastro grava no `localStorage` com o próprio `ns` (`ls-<codigo>-v1`), via `LS.store(ns)`.
 

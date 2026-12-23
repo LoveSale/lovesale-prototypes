@@ -1,6 +1,10 @@
 /* Love Sale · Design Kit · Todas as Mensagens (job v3, 17/12/2026).
    Botões de consulta à esquerda, faixa azul com o contador, filtros, grid (.gadv) e janela de leitura (LS.modal).
    Usuário e ADM (somente leitura) usam a mesma tela. Desktop. Cores e fontes só por tokens (tokens.css). */
+/* Love Sale · Design Kit · Todas as Mensagens (job v3, 17/12/2026).
+   Filtros e janela de leitura (LS.modal) de Todas as Mensagens; o miolo em chat fica em mensagens-chat.css. Coluna de botões,
+   faixa azul e grid (.gadv) seguem no Suporte, em Mensagens de todos (ADM) e em Compradores.
+   Usuário e ADM (somente leitura) usam a mesma tela. Desktop. Cores e fontes só por tokens (tokens.css). */
 .tm-container {
   display: flex;
   flex-direction: column;
@@ -248,101 +252,10 @@
 .tm-grade td {
   font-size: var(--ls-fonte-compacta);
 }
-.tm-grade .tm-c-check {
-  width: 74px;
-  text-align: center;
-}
-.tm-grade .tm-c-acao {
-  width: 110px;
-}
 .tm-grade .tm-c-cod {
   white-space: nowrap;
   font-weight: var(--ls-peso-forte);
   color: var(--ls-azul);
-}
-.tm-grade .tm-c-data {
-  white-space: nowrap;
-}
-.tm-grade .tm-c-ref small {
-  display: block;
-  color: var(--ls-texto-suave);
-  font-weight: var(--ls-peso-normal);
-}
-.tm-check {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--ls-verde);
-  cursor: pointer;
-}
-.tm-check:disabled {
-  cursor: not-allowed;
-}
-/* Não lidas em cima: fundo branco limpo, ponto amarelo ao lado de dia/hora e texto em negrito. */
-.tm-grade tr.tm-nl td {
-  background: var(--ls-branco);
-  font-weight: var(--ls-peso-forte);
-  color: var(--ls-texto-forte);
-}
-.tm-grade tr.tm-nl:hover td {
-  background: var(--ls-fundo);
-}
-/* Lidas no final da folha: em cinza suave, com o check verde. */
-.tm-grade tr.tm-lida td {
-  background: var(--ls-fundo);
-  color: var(--ls-texto-apagado);
-}
-.tm-grade tr.tm-lida .tm-c-cod {
-  color: var(--ls-texto-suave);
-  font-weight: var(--ls-peso-medio);
-}
-/* Termo sem aceite fica no topo mesmo lido, sinalizado pelo selo Aguardando aceite. */
-.tm-grade tr.tm-divisao td {
-  background: var(--ls-azul-claro);
-  color: var(--ls-azul);
-  font-size: var(--ls-fonte-legenda);
-  font-weight: var(--ls-peso-extra);
-  padding: 6px 12px;
-  letter-spacing: 0.3px;
-}
-.tm-grade tr.tm-div-lidas td {
-  background: var(--ls-verde-claro);
-  color: var(--ls-verde-texto);
-}
-.tm-ponto {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--ls-raio-circulo);
-  background: var(--ls-amarelo-medio);
-  margin-right: 6px;
-  vertical-align: middle;
-  animation: tm-piscar 1.6s ease-in-out infinite alternate;
-}
-@keyframes tm-piscar {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.25;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tm-ponto {
-    animation: none;
-  }
-}
-/* Referência e selo do termo na mesma linha; o selo quebra para baixo só quando não cabe. */
-.tm-c-ref .tm-ref-linha {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-}
-.tm-c-ref .tm-ref-linha small {
-  display: inline;
-}
-.tm-c-ref .tm-ref-linha .tm-selo-pendente {
-  margin-top: 0;
 }
 .tm-setores-opcoes .tm-todos {
   border-bottom: 1px solid var(--ls-borda);
@@ -351,15 +264,9 @@
   padding-bottom: 8px;
   margin-bottom: 2px;
 }
-.tm-mini {
-  margin-top: 4px;
-}
 .tm-selo-pendente {
   background: var(--ls-vermelho-claro);
   color: var(--ls-vermelho-alerta);
-}
-.tm-c-ref .tm-selo-pendente {
-  margin-top: 5px;
 }
 .tm-setor {
   font-size: var(--ls-fonte-legenda);
@@ -368,14 +275,6 @@
 .s-roxo {
   background: color-mix(in srgb, var(--ls-apoio-roxo-medio-1) 16%, var(--ls-branco));
   color: var(--ls-apoio-roxo-medio-1);
-}
-.tm-pe {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: var(--ls-fonte-pequena);
-  color: var(--ls-texto-suave);
 }
 /* ---------- janela de leitura ---------- */
 #modal.tm-modal .mcaixa {

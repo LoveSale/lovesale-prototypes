@@ -2,7 +2,9 @@
    dependeDe: módulos que precisam carregar ANTES (define a ordem dos scripts na ADM; não aceita ciclo).
    integraCom: módulos usados só em tempo de execução, se estiverem na página (pode haver ciclo; sempre via função,
    ex.: const L = () => window.ApiLideres || null). Toda referência a outro módulo precisa estar em um dos dois
-   (tests/dependencias-modulos.test.cjs). */
+   (tests/dependencias-modulos.test.cjs).
+   mensagens: liga o cadastro novo em Todas as Mensagens, nas conversas e em Mensagens de todos, sem editar outros arquivos:
+   { nome, plural, todos, dono (nome da pessoa no campo "para" das mensagens), cor (opcional) }. */
 (() => {
   'use strict';
 

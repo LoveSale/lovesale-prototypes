@@ -558,7 +558,7 @@
         ) +
           '<div class="card form"><div class="form-top"><div><h2>Contrato de prestação de serviços</h2><p>Leia o contrato inteiro e confirme as três etapas do aceite.</p></div><span class="pill">Contrato</span></div>' +
           T.contrato(r.d, r.id) +
-          '<section class="secao"><div class="sec-t">ACEITE EM TRÊS CONFIRMAÇÕES</div><div class="checks" style="grid-template-columns: repeat(1, minmax(0,1fr))">' +
+          '<section class="secao"><div class="sec-t">ACEITE EM TRÊS CONFIRMAÇÕES</div><div class="checks um">' +
           caixa(0, 'Li e entendi o contrato inteiro.') +
           caixa(1, 'Concordo com todas as cláusulas depois da leitura.') +
           caixa(2, 'Aceito integralmente o contrato de prestação de serviços.') +

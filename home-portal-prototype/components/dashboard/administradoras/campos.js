@@ -25,7 +25,7 @@
     html(f, d, erros = {}) {
       const erro = erros[f.id];
       const marcado = d[f.id] ? ' checked' : '';
-      return '<div class="campo' + (erro ? ' tem-erro' : '') + '" style="grid-column: span ' + (f.span || 3) + '">' +
+      return '<div class="campo campo-cheio' + (erro ? ' tem-erro' : '') + '">' +
         '<div class="checks um"><label class="ck"><input type="checkbox" data-f="' + esc(f.id) + '"' + marcado + '> ' +
         '<span>' + esc(f.l) + ' <span class="ast">*</span></span></label></div>' +
         (erro ? '<div class="erro">' + esc(erro) + '</div>' : '') +

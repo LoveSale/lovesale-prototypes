@@ -1,7 +1,7 @@
 /* Love Sale · Design Kit · Todas as Mensagens (ls-todas-mensagens.js)
-   Tela padrão do botão TODAS AS MENSAGENS (job v3, 17/12/2026), igual para qualquer role e para a ADM (somente leitura).
-   Inspirada no desenho do PDF (botões à esquerda, faixa com o contador, filtros, grid e janela de leitura),
-   montada só com peças do kit: .gadv, .chip, .selo, .pill, .btn, LS.modal e tokens --ls-*.
+   Tela padrão do botão TODAS AS MENSAGENS, igual para qualquer role e para a ADM (somente leitura). Desde 22/12/2026 (Roberto) o miolo
+   é o chat de ls-mensagens-chat.js: contatos e conversa no lugar do grid, sem coluna da esquerda nem faixa azul.
+   Aqui ficam os filtros, a busca, a ligação com a role e a janela de leitura. Peças do kit: .chip, .selo, .btn, LS.modal e tokens --ls-*.
    As regras ficam em lib/api/todas-mensagens.js (window.ApiTodasMensagens), carregado antes deste arquivo.
    Para plugar numa role: UI.mensagensDaRole({ papel, nome, mensagens }) no app.js do módulo. Ele entrega o cartão da área
    de trabalho, o número do sino e as telas #/todas-mensagens e #/suporte. */
@@ -13,12 +13,12 @@
   const API = () => window.ApiTodasMensagens;
 
   // ---------- estado da tela (só na memória: ao sair e voltar, a ordem padrão volta) ----------
-  const filtroInicial = () => ({ aba: 'todas', busca: '', de: '', ate: '', setor: [], ref: [], ultimas10: false, limite: 0 });
+  const filtroInicial = () => ({ aba: 'todas', busca: '', de: '', ate: '', setor: [], cargo: [] });
   let filtro = filtroInicial();
   let ctx = null;
   let naTela = false;
   let visiveis = [];
-  // Ordem da janela de leitura: as mensagens do grid no momento em que a janela abriu.
+  // Ordem da janela de leitura: as mensagens da conversa no momento em que a janela abriu.
   let navegacao = [];
   window.addEventListener('ls:render', () => {
     if (document.querySelector('#app .tm-layout[data-tm-usuario]')) return;
@@ -68,15 +68,7 @@
       opcoes: API().SETORES.map(({ nome }) => ({ v: nome })),
       selecionados
     });
-  UI.tmReferenciasDropdown = (id, selecionados, referencias) =>
-    UI.tmDropdown({
-      id,
-      rotulo: 'Consultar por palavra chave',
-      ico: '🏷️',
-      opcoes: referencias.map(r => ({ v: r.v, rotulo: esc(r.v) + ' <span class="cnt">' + r.n + '</span>' })),
-      selecionados
-    });
-  // O filtro redesenha a grade. Reabra o seletor e mantenha o foco na opção alterada.
+  // O filtro redesenha a tela. Reabra o seletor e mantenha o foco na opção alterada.
   UI.tmAoMudarSetores = (id, atualizar) => {
     document.addEventListener('change', ev => {
       const campo = ev.target;
@@ -110,123 +102,60 @@
   const codigo = m => m.cod + (m.correcao ? ' · correção' : '');
   const dataCurta = iso => (iso ? iso.split('-').reverse().join('/') : '');
 
-  function linha(m) {
-    const ro = ctx.somenteLeitura;
-    const check = '<input type="checkbox" class="tm-check" data-act="tm-lido" data-id="' + esc(m.id) + '"' + (m.lida ? ' checked' : '') + (ro ? ' disabled' : '') +
-      ' aria-label="' + (m.lida ? 'Marcar como não lida: ' : 'Marcar como lida: ') + esc(m.titulo) + '">';
-    const termo = m.termo
-      ? m.aceite
-        ? '<span class="selo s-verde tm-mini">Assinado ✓</span>'
-        : '<span class="selo tm-selo-pendente tm-mini">Aguardando aceite</span>'
-      : '';
-    const cls = (m.lida ? 'tm-lida' : 'tm-nl') + (m.termoPendente ? ' tm-pendente' : '');
-    return '<tr class="' + cls + '"><td class="tm-c-check">' + check + '</td>' +
-      '<td class="tm-c-data">' + (m.lida ? '' : '<span class="tm-ponto" aria-hidden="true"></span>') + esc(m.quando) + '</td>' +
-      '<td class="tm-c-ref"><span class="tm-titulo">' + esc(m.titulo) + '</span><span class="tm-ref-linha"><small>' + esc(m.ref) + '</small>' + termo + '</span></td>' +
-      '<td>' + seloSetor(m.setor) + '</td>' +
-      '<td class="tm-c-cod">' + esc(codigo(m)) + '</td>' +
-      '<td class="tm-c-acao"><button type="button" class="gb' + (m.lida ? ' feito' : ' prim') + '" data-act="tm-abrir" data-id="' + esc(m.id) + '"><span aria-hidden="true">👁</span>Abrir</button></td></tr>';
-  }
-  function corpoGrade(itens) {
-    if (!itens.length) return '<tr><td colspan="6"><div class="tc-vazio"><b>Nenhuma mensagem encontrada.</b><span>Troque o filtro ou limpe a busca.</span></div></td></tr>';
-    const html = [];
-    itens.forEach((m, i) => {
-      const anterior = itens[i - 1];
-      if (filtro.ultimas10 && i === 0) html.push('<tr class="tm-divisao"><td colspan="6">🔝 ÚLTIMAS 10 NO TOPO · mesmo as já lidas</td></tr>');
-      if (filtro.ultimas10 && i === 10) html.push('<tr class="tm-divisao"><td colspan="6">Ordem padrão · não lidas em cima</td></tr>');
-      const separa = !filtro.ultimas10 || i >= 10;
-      if (separa && m.lida && !m.termoPendente && (!anterior || !anterior.lida || anterior.termoPendente || (filtro.ultimas10 && i === 10)))
-        html.push('<tr class="tm-divisao tm-div-lidas"><td colspan="6">✓ JÁ LIDAS · ficam no final da folha</td></tr>');
-      html.push(linha(m));
-    });
-    return html.join('');
-  }
   // Filtros em uso, com o botão de limpar.
   function emUso() {
     const t = [];
     if (filtro.de || filtro.ate) t.push('Período: ' + (dataCurta(filtro.de) || 'início') + ' a ' + (dataCurta(filtro.ate) || 'hoje'));
     if (filtro.setor.length) t.push('Setores: ' + filtro.setor.join(', '));
-    if (filtro.ref.length) t.push('Referências: ' + filtro.ref.join(', '));
-    if (filtro.ultimas10) t.push('Últimas 10 no topo');
+    if (filtro.cargo.length) t.push('Cargos: ' + filtro.cargo.join(', '));
     if (!t.length) return '';
     return '<div class="tm-emuso" role="status"><span>' + t.map(esc).join(' · ') + '</span><button type="button" class="btn contorno" data-act="tm-limpar">Limpar filtros</button></div>';
   }
 
-  // Botão SUPORTE: com resposta nova da ADM, fica em destaque e mostra quantas chegaram.
-  const botaoSuporte = (papel, reg, rota) => {
-    const novas = window.ApiSuporteArea?.naoLidas?.(papel, reg) || 0;
-    const sub = novas ? (novas === 1 ? '1 pedido respondido' : novas + ' pedidos respondidos') : 'fale com o suporte da rede';
-    return UI.tmBotaoLado({ ico: '🛟', titulo: 'Suporte', sub, act: 'tm-suporte', v: rota, alerta: novas });
-  };
-
   // ---------- tela ----------
-  // somenteLeitura: visão da ADM (não marca "Já li" nem aceita). lado: botões próprios no lugar dos do usuário.
-  UI.todasMensagens = ({ papel, reg, usuario = '', voltar = { act: 'ir', v: 'area' }, voltarSub = 'para minha área de serviço', suporteRota = 'suporte', somenteLeitura = false, aviso = '' }) => {
+  // somenteLeitura: visão da ADM (não marca "Já li", não aceita e não vê conversa entre pessoas). voltarSub completa o botão "Voltar".
+  UI.todasMensagens = ({ papel, reg, usuario = '', voltar = { act: 'ir', v: 'area' }, voltarSub = 'para minha área', suporteRota = 'suporte', somenteLeitura = false }) => {
     ctx = { papel, reg, usuario, somenteLeitura };
     naTela = true;
-    const l = API().listar(papel, reg, { ...filtro, limite: filtro.limite || API().POR_PAGINA });
-    visiveis = l.itens;
-    const chip = (v, txt, n) => '<button type="button" class="chip' + (filtro.aba === v ? ' on' : '') + '" data-act="tm-aba" data-v="' + v + '">' + esc(txt) + (n === undefined ? '' : ' (' + n + ')') + '</button>';
-    const voltarAttr = voltar.href ? { href: voltar.href } : { act: voltar.act === 'ir' ? 'tm-voltar' : voltar.act, v: voltar.v };
-    const contagemRefs = contar(todasDoUsuario(), 'ref');
-    const referencias = Object.keys(contagemRefs)
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-      .map(v => ({ v, n: contagemRefs[v] }));
-    const lado = UI.tmLado('TODAS AS MENSAGENS', [
-      UI.tmBotaoLado({ ico: '📅', titulo: 'Consultar por período', sub: 'do dia X até o dia Y', act: 'tm-periodo', on: !!(filtro.de || filtro.ate) }),
-      UI.tmSetoresDropdown('tm-setores', filtro.setor),
-      UI.tmReferenciasDropdown('tm-refs', filtro.ref, referencias),
-      UI.tmBotaoLado({ ico: '🔝', titulo: 'Últimas 10 no topo', sub: 'traz as 10 mais recentes', act: 'tm-ultimas10', on: filtro.ultimas10 }),
-      somenteLeitura ? '' : botaoSuporte(papel, reg, suporteRota),
-      UI.tmBotaoLado({ ico: '◀', titulo: 'Voltar', sub: voltarSub, voltar: true, act: voltarAttr.act || 'tm-voltar', v: voltarAttr.v || '', href: voltarAttr.href || '' })
-    ]);
-    const pills = [
-      ...(somenteLeitura ? ['Somente leitura'] : []),
-      'Não lidas ' + l.naoLidas,
-      l.termosPendentes === 1 ? '1 termo aguardando aceite' : l.termosPendentes + ' termos aguardando aceite',
-      'Total: ' + l.todas.length + (l.todas.length === 1 ? ' mensagem' : ' mensagens') + ' · carregando ' + API().POR_PAGINA + ' por vez'
-    ];
-    const busca = '<label class="tm-busca"><span aria-hidden="true">🔎</span><input data-tm-busca="1" value="' + esc(filtro.busca) + '" placeholder="Buscar por código ou palavra" aria-label="Buscar por código ou palavra"></label>';
-    const pe = '<div class="tm-pe"><span>Mostrando ' + l.itens.length + ' de ' + l.total + (l.total === 1 ? ' mensagem' : ' mensagens') + ' · ' + API().POR_PAGINA + ' por vez</span>' +
-      (l.mais ? '<button type="button" class="btn contorno" data-act="tm-ver-mais">Ver mais</button>' : '') + '</div>';
-    return '<main class="conteudo tm"><div class="tm-container">' +
-      UI.tmFaixa({ titulo: 'TODAS AS MENSAGENS', sub: usuario, pills }) +
-      '<div class="tm-layout" data-tm-usuario="' + esc(papel + '|' + reg) + '">' + lado +
-      '<section class="tm-main">' +
-      aviso +
-      '<div class="tm-filtros chips">' + busca + chip('todas', 'Todas') + chip('naolidas', 'Não lidas', l.naoLidas) + chip('termos', 'Com termo', l.termos) + '</div>' +
-      emUso() +
-      '<div class="tabwrap"><table class="gadv tm-grade"><thead><tr><th class="tm-c-check">Já lido</th><th>Dia / hora</th><th>Referência da mensagem</th><th>Setor que enviou</th><th>Código</th><th class="tm-c-acao">Ação</th></tr></thead><tbody>' +
-      corpoGrade(l.itens) + '</tbody></table></div>' + pe +
-      '</section></div></div></main>';
+    const l = API().listar(papel, reg, { ...filtro, limite: Infinity });
+    const chat = UI.mensagensChat.corpo(l, { ...filtro }, { papel, reg, nome: usuario, somenteLeitura, suporteRota });
+    visiveis = chat.visiveis;
+    const chip = (v, txt, n) => '<button type="button" class="chip' + (filtro.aba === v ? ' on' : '') + '" data-act="tm-aba" data-v="' + v + '" aria-pressed="' + (filtro.aba === v) + '">' + esc(txt) + (n === undefined ? '' : ' (' + n + ')') + '</button>';
+    const dicaBusca = 'Buscar por código ou palavra chave';
+    const busca = '<label class="tm-busca"><span aria-hidden="true">🔎</span><input data-tm-busca="1" value="' + esc(filtro.busca) + '" placeholder="' + dicaBusca + '" aria-label="' + dicaBusca + '"></label>';
+    const botaoVoltar = '<button type="button" class="btn contorno chat-voltar" data-act="' + esc(voltar.act === 'ir' ? 'tm-voltar' : voltar.act) + '" data-v="' + esc(voltar.v || '') + '">◀ Voltar ' + esc(voltarSub) + '</button>';
+    return '<main class="conteudo tm tm-chat"><div class="tm-container"><div class="tm-layout" data-tm-usuario="' + esc(papel + '|' + reg) + '"><section class="tm-main" aria-label="Todas as mensagens">' +
+      '<div class="tm-filtros chips">' + busca + chip('todas', 'Todas') + chip('naolidas', 'Não lidas', l.naoLidas + chat.naoLidas) + chip('termos', 'Com termo', l.termos) +
+      (somenteLeitura ? UI.selo('Somente leitura', 'azul') : '') + botaoVoltar + '</div>' +
+      emUso() + chat.html + '</section></div></div></main>';
   };
 
   // ---------- ligação com o módulo da role (22/12/2026): a mesma em todos os cadastros ----------
-  // papel: código do módulo; nome(r): nome de quem está logado; mensagens(r): as mensagens do cadastro dele (entram no grid sem duplicar);
+  // papel: código do módulo; nome(r): nome de quem está logado; mensagens(r): as mensagens do cadastro dele (entram na lista sem duplicar);
   // prefixo(r): começo das rotas do módulo, quando a rota leva o código (ex.: Compradores, 'c/CMP-0001/').
   // semArea(r): registro que já existe, mas a pessoa ainda não tem área de trabalho (ex.: Corretores CONVIDADO).
   UI.mensagensDaRole = ({ papel, nome, mensagens = () => [], prefixo = () => '', semArea = () => false }) => {
     // Quem criou a conta e ainda não enviou o cadastro (r vazio) também tem menu, mensagens e suporte, com o código definitivo.
     const emAndamento = r => (!r || semArea(r) ? LS.preenchimento.atual(papel) : null);
-    const naoLidasGrid = r => {
+    const naoLidasDe = r => {
       API().importar(papel, r.id, mensagens(r));
-      return API().naoLidas(papel, r.id);
+      return API().naoLidas(papel, r.id) + window.ApiMensagensChat.naoLidas(papel, r.id);
     };
     return Object.freeze({
-      // Sino do menu da conta: não lidas do grid + respostas novas do Suporte.
-      naoLidas: r => (r ? naoLidasGrid(r) + (window.ApiSuporteArea?.naoLidas(papel, r.id) || 0) : 0),
+      // Sino do menu da conta: não lidas (rede e pessoas) + respostas novas do Suporte.
+      naoLidas: r => (r ? naoLidasDe(r) + (window.ApiSuporteArea?.naoLidas(papel, r.id) || 0) : 0),
       // Menu da conta de quem ainda está preenchendo: continuar o cadastro, mensagens e sair. Vazio quando não é o caso.
       contaPreenchendo(rota = '', r = null) {
         const a = emAndamento(r);
         if (!a) return '';
-        const num = naoLidasGrid(a) + (window.ApiSuporteArea?.naoLidas(papel, a.id) || 0);
+        const num = naoLidasDe(a) + (window.ApiSuporteArea?.naoLidas(papel, a.id) || 0);
         return UI.menuConta({ nome: a.d.nome, papel: API().PAPEIS[papel].nome + ' · ' + a.id, avisos: num, itens: [
           { act: 'ir', extra: 'data-v="cadastro/' + a.preenchendo.slug + '"', icone: 'ficha', rotulo: 'Continuar meu cadastro', on: /^(cadastro|perfil)/.test(rota) },
           UI.itemNotificacoes(num, rota, 'todas-mensagens')
         ] });
       },
       // Cartão da área de trabalho: UI.areaTrabalho({ antes: TM.cartoes(r), mensagens: false }).
-      cartoes: r => (API().oculto ? [] : [[prefixo(r) + 'todas-mensagens', UI.rotuloTodasMensagens(), '📨', naoLidasGrid(r)]]),
+      cartoes: r => (API().oculto ? [] : [[prefixo(r) + 'todas-mensagens', UI.rotuloTodasMensagens(), '📨', naoLidasDe(r)]]),
       // Tela da rota (sem o prefixo): { id, titulo, trilha, html } ou null quando a rota não é daqui. #/mensagens é o endereço antigo.
       tela(rota, cadastro) {
         const andamento = ['mensagens', 'todas-mensagens', 'suporte'].includes(rota) ? emAndamento(cadastro) : null;
@@ -274,6 +203,7 @@
     if (!m) return;
     const ro = ctx.somenteLeitura;
     const para = m.para.reg ? ctx.usuario || m.para.reg : API().PAPEIS[ctx.papel].todos;
+    // O aceite existe só na tela Ver termo (Roberto, 22/12/2026).
     const oficialTermo = m.termo && API().termoOficial ? API().termoOficial(m.termo) : { codigo: '', versao: '', rotulo: '', conteudo: '' };
     const esperadoTermo = m.termo ? { codigo: oficialTermo.codigo, versao: oficialTermo.versao, referencia: oficialTermo.rotulo } : null;
     // Qualquer pendência de leitura vale para a versão vigente (mesmo que outra versão tenha saído no meio).
@@ -296,24 +226,19 @@
     const rodapeMsg = m.rodape?.esquerda || m.rodape?.direita
       ? '<div class="tm-ler-rodape"><span>' + esc(m.rodape.esquerda || '') + '</span><span>' + esc(m.rodape.direita || '') + '</span></div>'
       : '';
+    const soNoTermo = m.termo && !m.aceite && !ro ? '<p class="tm-aceite-info">Para aceitar, clique em <b>Ver termo</b> e leia até o fim. O botão de aceite fica lá.</p>' : '';
     const reenvio = m.reenvios.length ? '<p class="tm-aceite-info">Reenviada pela ADM em ' + esc(m.reenvios.at(-1).em) + '.</p>' : '';
     const rotuloLista = filtro.aba === 'naolidas' ? ' não lidas' : '';
     const corpo = '<div class="tm-ler-topo"><div><b>Setor:</b> ' + seloSetor(m.setor) + '</div><div><b>Dia / hora:</b> ' + esc(m.quando) + '</div>' +
       '<div><b>Referência:</b> ' + esc(m.ref) + '</div><div><b>Para:</b> ' + esc(para) + '</div></div>' +
       avisoNovaVersao +
-      '<div class="tm-ler-texto">' + textoMensagem(m, ctx.usuario) + '</div>' + acaoMsg + anexo + reenvio + rodapeMsg +
+      '<div class="tm-ler-texto">' + textoMensagem(m, ctx.usuario) + '</div>' + acaoMsg + anexo + soNoTermo + reenvio + rodapeMsg +
       '<p class="tm-ler-pos">Mensagem ' + (i + 1) + ' de ' + navegacao.length + rotuloLista + ' · código ' + esc(codigo(m)) + (m.lida ? ' · ✓ lida' + (m.lidaEm ? ' em ' + esc(m.lidaEm) : '') : ' · não lida') + '</p>';
     const ir = k => () => {
       abrirMensagem(navegacao[k]);
       return false;
     };
     const botoes = [{ txt: '◀ Anterior', cls: 'contorno', desligado: i === 0, fn: i > 0 ? ir(i - 1) : null }];
-    const pendenteAgora = () => !!API().listar(ctx.papel, ctx.reg).todas.find(x => x.id === m.id)?.leituraPendente;
-    if (m.termo && !m.aceite && !ro) botoes.push({ txt: '✍ Aceitar termo', cls: 'amarelo', desligado: precisaLerNova, fn: () => {
-      // Saiu versão nova enquanto a janela estava aberta: reabre a mensagem com o aviso, em vez de um clique sem efeito.
-      if (pendenteAgora()) return void setTimeout(() => abrirMensagem(m.id), 0);
-      return confirmarAceite(m, esperadoTermo);
-    } });
     if (!ro) botoes.push({ txt: m.lida ? '✓ Já lida' : '☑ Já li', cls: 'verde', desligado: m.lida, fn: () => jaLi(m) });
     botoes.push({ txt: 'Próxima ▶', cls: 'contorno', desligado: i >= navegacao.length - 1, fn: i < navegacao.length - 1 ? ir(i + 1) : null });
     termoAberto = m.termo ? { m, doc: docConteudo, esperado: esperadoTermo } : null;
@@ -368,41 +293,19 @@
     }), 0);
   }
 
-  // ---------- consultas (botões da esquerda) ----------
-  function escolher({ titulo, texto, opcoes, atual, campo }) {
-    const chips = opcoes.length
-      ? opcoes.map(o => '<button type="button" class="chip' + (o.v === atual ? ' on' : '') + '" data-act="tm-escolher" data-f="' + campo + '" data-v="' + esc(o.v) + '">' + o.html + '</button>').join('')
-      : '<p class="mp">Nenhuma opção nas suas mensagens.</p>';
-    LS.modal({
-      titulo,
-      corpo: '<p class="mp">' + esc(texto) + '</p><div class="chips tm-opcoes">' + chips + '</div>',
-      botoes: [{ txt: 'Mostrar todas', cls: 'contorno', fn: () => aplicar({ [campo]: campo === 'ref' ? [] : '' }) }, { txt: 'Fechar', cls: 'contorno' }]
-    });
-  }
-  const todasDoUsuario = () => API().listar(ctx.papel, ctx.reg).todas;
-  const contar = (lista, campo) => lista.reduce((o, m) => ({ ...o, [m[campo]]: (o[m[campo]] || 0) + 1 }), {});
+  // ---------- consultas ----------
   function aplicar(mudanca) {
-    Object.assign(filtro, mudanca, { limite: 0 });
+    Object.assign(filtro, mudanca);
     LS.fecharModal();
     LS.render();
   }
   UI.tmAoMudarSetores('tm-setores', setor => aplicar({ setor }));
-  UI.tmAoMudarSetores('tm-refs', ref => aplicar({ ref }));
-  LS.acao('tm-ref', () => {
-    const n = contar(todasDoUsuario(), 'ref');
-    escolher({
-      titulo: 'Consultar por palavra chave',
-      texto: 'Escolha a palavra chave. O grid mostra só as mensagens dela.',
-      campo: 'ref',
-      atual: filtro.ref[0] || '',
-      opcoes: Object.keys(n).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(r => ({ v: r, html: esc(r) + ' <span class="cnt">' + n[r] + '</span>' }))
-    });
-  });
-  LS.acao('tm-escolher', el => aplicar({ [el.dataset.f]: el.dataset.f === 'ref' ? [el.dataset.v] : el.dataset.v }));
+  UI.tmAoMudarSetores('tm-cargos', cargo => aplicar({ cargo }));
+  LS.acao('tm-escolher', el => aplicar({ [el.dataset.f]: el.dataset.v ? [el.dataset.v] : [] }));
   LS.acao('tm-periodo', () => {
     LS.modal({
       titulo: 'Consultar por período',
-      corpo: '<p class="mp">Escolha as datas. O grid mostra só as mensagens do período.</p><div class="campos tm-periodo">' +
+      corpo: '<p class="mp">Escolha as datas. A tela mostra só as mensagens do período.</p><div class="campos tm-periodo">' +
         '<div class="campo"><label for="tm-de">Do dia</label><input class="inp" type="date" id="tm-de" value="' + esc(filtro.de) + '"></div>' +
         '<div class="campo"><label for="tm-ate">Até o dia</label><input class="inp" type="date" id="tm-ate" value="' + esc(filtro.ate) + '"></div></div>' +
         '<div class="erro" id="tm-periodo-erro" hidden></div>',
@@ -423,13 +326,8 @@
       ]
     });
   });
-  LS.acao('tm-ultimas10', () => aplicar({ ultimas10: !filtro.ultimas10 }));
-  LS.acao('tm-limpar', () => aplicar({ de: '', ate: '', setor: [], ref: [], ultimas10: false }));
+  LS.acao('tm-limpar', () => aplicar({ de: '', ate: '', setor: [], cargo: [] }));
   LS.acao('tm-aba', el => aplicar({ aba: el.dataset.v }));
-  LS.acao('tm-ver-mais', () => {
-    filtro.limite = (filtro.limite || API().POR_PAGINA) + API().POR_PAGINA;
-    LS.render();
-  });
   LS.acao('tm-voltar', el => LS.ir(el.dataset.v || ''));
   // SUPORTE: página própria dentro da área de trabalho da role (lib/kit/ls-suporte-area.js), sem sair para a prévia app/suporte/.
   LS.acao('tm-suporte', el => LS.ir(el.dataset.v || 'suporte'));
@@ -454,7 +352,6 @@
     if (!ev.target.dataset?.tmBusca) return;
     const pos = ev.target.selectionStart;
     filtro.busca = ev.target.value;
-    filtro.limite = 0;
     LS.render();
     const campo = document.querySelector('[data-tm-busca]');
     if (campo) {

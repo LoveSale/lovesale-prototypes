@@ -88,66 +88,13 @@
   color: var(--ls-branco);
   background: var(--ls-azul-escuro);
   font-size: var(--ls-fonte-legenda);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--ls-sombra-dica);
   transition: opacity 0.15s;
 }
 .fot-combo-tag:hover .fot-combo-tooltip,
 .fot-combo-tag:focus .fot-combo-tooltip {
   visibility: visible;
   opacity: 1;
-}
-.fot-preco-exemplos {
-  margin-top: 14px;
-  padding: 14px 16px;
-  background: var(--ls-fundo-2);
-  border: 1px solid var(--ls-apoio-azul-claro-4);
-  border-radius: var(--ls-raio-nav);
-}
-.fot-preco-exemplos > strong {
-  display: block;
-  color: var(--ls-azul);
-  font-size: var(--ls-fonte-corpo);
-}
-.fot-preco-exemplos p {
-  margin: 5px 0 12px;
-  font-size: var(--ls-fonte-pequena);
-  color: var(--ls-texto-suave);
-}
-.fot-preco-exemplo-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.fot-preco-exemplo {
-  padding: 12px;
-  background: var(--ls-branco);
-  border: 1px solid var(--ls-borda);
-  border-radius: var(--ls-raio);
-}
-.fot-preco-exemplo b {
-  display: block;
-  color: var(--ls-azul);
-  font-size: var(--ls-fonte-compacta);
-  margin-bottom: 8px;
-}
-.fot-preco-exemplo-valores {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 15px;
-}
-.fot-preco-exemplo-valores span {
-  font-size: var(--ls-fonte-pequena);
-  color: var(--ls-texto-suave);
-}
-.fot-preco-exemplo-valores strong {
-  display: block;
-  color: var(--ls-texto-forte);
-  font-size: var(--ls-fonte-compacta);
-}
-@media (max-width: 600px) {
-  .fot-preco-exemplo-grid {
-    grid-template-columns: 1fr;
-  }
 }
 /* Fotógrafos · linha "Imóvel com (X) dormitórios": escolha da quantidade abaixo do nome da categoria. */
 .fot-quartos {

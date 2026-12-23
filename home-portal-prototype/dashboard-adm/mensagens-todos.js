@@ -2,7 +2,7 @@
    Menu Tecnologia › Mensagens de todos (rota própria #/mensagens-de-todos, sem tocar em Mensagens ADM Interno).
    - Entrada com a senha master: a mesma sessão do PIN dos módulos da ADM (lovesale_previa_adm_entrada_v1).
    - Grid de usuários: total de mensagens, não lidas, termos pendentes e último acesso.
-   - Ver mensagens: o mesmo grid do usuário, só para leitura, e cada abertura fica registrada (LGPD).
+   - Ver mensagens: a mesma tela do usuário (chat), só para leitura e sem as conversas entre pessoas, e cada abertura fica registrada (LGPD).
    - Reenviar mensagem e lembrete de termo pendente.
    - Catálogo de mensagens (#/mensagens-de-todos/catalogo): todas as mensagens padrão, com o número de Mensagens ADM Interno, edição e histórico (Roberto, 22/12/2026).
      Regras em LS.mensagensPadrao (lib/kit/ls-base.js).
@@ -186,7 +186,10 @@
       titulo: m.codigo + ' · ' + m.cadastro,
       corpo: '<p class="mp">' + esc(m.quando) + (m.para ? ' Quem recebe: <b>' + esc(m.para) + '</b>.' : '') + '</p>' + carta(m),
       largo: true,
-      botoes: [{ txt: '✏️ Editar', cls: 'azul', fn: () => { editar(m.codigo); return false; } }, { txt: 'Fechar', cls: 'contorno' }]
+      botoes: [{ txt: '✏️ Editar', cls: 'azul', fn: () => {
+        editar(m.codigo);
+        return false;
+      } }, { txt: 'Fechar', cls: 'contorno' }]
     });
   });
   const valorDe = id => (document.getElementById(id) || {}).value;
@@ -293,7 +296,7 @@
     Object.assign(reenvio, { papel, reg, busca: '', limite: 30 });
     LS.modal({
       titulo: 'Reenviar mensagem · ' + (u?.nome || reg),
-      corpo: '<p class="mp">Escolha a mensagem. Ela volta para o topo do grid do usuário como não lida. O texto enviado não muda.</p>' +
+      corpo: '<p class="mp">Escolha a mensagem. Ela volta para o usuário como não lida. O texto enviado não muda.</p>' +
         '<label class="tm-busca"><span aria-hidden="true">🔎</span><input data-mt-reenvio-busca="1" placeholder="Buscar por código, referência ou palavra" aria-label="Buscar por código, referência ou palavra"></label>' +
         '<div class="chips tm-opcoes mt-reenvio-lista">' + listaReenvio() + '</div>',
       largo: true

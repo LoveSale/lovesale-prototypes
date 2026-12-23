@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
   <!-- Starter · visão do usuário do módulo. Mesma ordem de scripts dos cadastros oficiais.
-       scripts/criar-modulo.mjs ajusta os caminhos ao copiar para app/dashboard/<modulo>/ e remove as linhas STARTER. -->
+       scripts/criar-modulo.mjs ajusta os caminhos ao copiar para app/dashboard/<modulo>/ e remove as linhas STARTER
+       e ativa as linhas NO-MODULO. -->
   <link rel="icon" type="image/png" sizes="192x192" href="../../../../public/assets/icone-aba.png">
   <link rel="apple-touch-icon" href="../../../../public/assets/icone-aba.png">
   <meta charset="utf-8">
@@ -25,21 +26,33 @@
   <script src="../../../../lib/kit/ls-lugares.js"></script>
   <script src="../../../../lib/kit/ls-campos.js"></script>
   <script src="../../../../lib/kit/ls-enter.js"></script>
+  <script src="../../../../lib/termos-cadastros.js"></script>
   <script src="../../../../lib/kit/ls-cadastro.js"></script>
   <script src="../../../../lib/kit/ls-api.js"></script>
+  <script src="../../../../lib/baloes-textos.js"></script>
+  <script src="../../../../lib/kit/ls-baloes.js"></script>
   <script src="../../../../prototipo/prototipo.js"></script> <!-- PROTÓTIPO -->
 
   <!-- Módulo (visão do usuário): especificação, validação, regras e telas -->
   <script src="../../../components/dashboard/exemplo/dados.js"></script>
   <script src="../../../lib/validation/exemplo.js"></script>
   <script src="../../../lib/api/exemplo.js"></script>
+  <!-- Todas as Mensagens, conversas e Suporte na área de trabalho (kit, antes do app.js) -->
+  <script src="../../../../lib/api/todas-mensagens.js"></script>
+  <script src="../../../../lib/api/mensagens-chat.js"></script>
+  <script src="../../../../lib/kit/ls-todas-mensagens.js"></script>
+  <script src="../../../../lib/kit/ls-mensagens-chat.js"></script>
+  <script src="../../../../lib/api/suporte-area.js"></script>
+  <script src="../../../../lib/kit/ls-suporte-area.js"></script>
   <script src="../../../components/dashboard/exemplo/app.js"></script>
 
   <!-- Botão de Testes do gestor (depois do app.js) -->
   <script src="../../../../prototipo/versoes-testes.js"></script>
   <script src="../../../../prototipo/dados-testes.js"></script>
   <script src="../../../../prototipo/sincronia-testes.js"></script>
+  <!-- NO-MODULO: <script src="../../../../prototipo/sincronia-cadastros.js"></script> -->
   <script src="../../../../prototipo/edicao-testes.js"></script>
+  <script src="../../../../prototipo/edicao-baloes.js"></script>
   <script src="../../../../prototipo/botao-testes.js"></script>
 </body>
 </html>

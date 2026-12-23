@@ -40,7 +40,7 @@ async function inspectPageHealth(page) {
       .filter(img => img.offsetParent !== null && (!img.complete || img.naturalWidth === 0))
       .map(img => img.getAttribute('src') || '(sem src)');
 
-    // Verifica linhas de grade com mais de 1 botao em destaque pulsante (regra #17)
+    // Verifica linhas de grade com mais de 1 botao em destaque (regra #17)
     const multiPulseRows = [];
     document.querySelectorAll('table.gadv tbody tr').forEach((tr, idx) => {
       const pulsing = tr.querySelectorAll('.gb.proxima');

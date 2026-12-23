@@ -8,6 +8,7 @@ const arquivo = 'homepage-prototype/testes-v1.json';
 const paginas = {
   home: 'index.html',
   'sobre-nos': 'app/sobre-nos/index.html',
+  'lei-inquilinato': 'app/lei-inquilinato/index.html',
   'termos-aceitacao': 'app/kit/termos-aceitacao.html',
   'captar-imovel': 'app/captar-imovel/index.html',
   'area-trabalho': 'app/area-trabalho/index.html',

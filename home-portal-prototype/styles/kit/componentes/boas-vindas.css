@@ -1,53 +1,5 @@
 /* Love Sale · Design Kit · Convite, criar conta, login e cartão de agradecimento/espera.
    Classes iguais às de Advogados/Fotógrafos (não renomear). Cores: tokens.css. */
-.hh-txt {
-  flex: 1 1 460px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.hh-txt h1 {
-  margin: 0;
-  font-size: var(--ls-fonte-display);
-  line-height: 1.15;
-  color: var(--ls-azul);
-}
-.hh-txt p {
-  margin: 0;
-  font-size: var(--ls-fonte-grande);
-  color: var(--ls-texto-2);
-  line-height: 1.65;
-}
-.hh-card {
-  flex: 0 1 380px;
-  background: var(--ls-fundo-2);
-  border-radius: var(--ls-raio-gg);
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-.hh-card img {
-  width: 170px;
-}
-.hh-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-}
-.hh-lista div {
-  background: var(--ls-branco);
-  border-radius: var(--ls-raio-nav);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-}
-.hh-lista span {
-  font-size: var(--ls-fonte-pequena);
-  color: var(--ls-texto-suave);
-}
 .auth {
   display: flex;
   flex-direction: column;
@@ -65,33 +17,6 @@
 }
 .conv-box b {
   font-size: var(--ls-fonte-corpo);
-}
-.espera-adm {
-  margin-left: auto;
-  font-size: var(--ls-fonte-compacta);
-  font-weight: var(--ls-peso-forte);
-  color: var(--ls-apoio-laranja-escuro-1);
-  background: var(--ls-amarelo-claro);
-  border-radius: var(--ls-raio-p);
-  padding: 6px 10px;
-}
-.espera-adm + .btn-sim {
-  margin-left: 8px;
-  background: var(--ls-azul);
-}
-.espera-wrap {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.espera-wrap .espera-adm {
-  margin-left: 0;
-}
-.espera-wrap .btn-sim {
-  margin-left: 0;
-  background: var(--ls-azul);
-  white-space: nowrap;
 }
 .conv-tag {
   display: inline-block;
@@ -201,45 +126,6 @@
   line-height: 1.55;
   color: var(--ls-texto-2);
 }
-.bv-passos {
-  display: flex;
-  gap: 12px;
-  margin: 30px 0 6px;
-  text-align: left;
-}
-.bv-passo {
-  flex: 1;
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  background: var(--ls-fundo-2);
-  border-radius: var(--ls-raio-nav);
-  padding: 12px;
-}
-.bv-passo b {
-  display: block;
-  font-size: var(--ls-fonte-corpo);
-  color: var(--ls-azul-escuro);
-}
-.bv-passo small {
-  font-size: var(--ls-fonte-pequena);
-  color: var(--ls-texto-suave);
-  line-height: 1.35;
-  display: block;
-  margin-top: 2px;
-}
-.bv-n {
-  flex: 0 0 26px;
-  height: 26px;
-  border-radius: var(--ls-raio-circulo);
-  background: var(--ls-azul);
-  color: var(--ls-branco);
-  font-weight: var(--ls-peso-titulo);
-  font-size: var(--ls-fonte-compacta);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .bv-entrar {
   margin: 22px 0 0;
   padding-top: 18px;
@@ -258,9 +144,6 @@
   }
   .bv .bv-card {
     padding: 30px 20px 24px;
-  }
-  .bv-passos {
-    flex-direction: column;
   }
   .bv-card h1 {
     font-size: var(--ls-fonte-titulo-m);

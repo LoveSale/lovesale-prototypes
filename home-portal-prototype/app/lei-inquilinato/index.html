@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- Lei do Inquilinato: aberta pelo botão da barra de ferramentas da Home. Texto em lib/lei-inquilinato-texto.js. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Lei do Inquilinato (Lei nº 8.245/1991) completa, com busca por palavra-chave." />
+    <title>Lei do Inquilinato · Love Sale</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="../../public/assets/icone-aba.png" />
+    <link rel="apple-touch-icon" href="../../public/assets/icone-aba.png" />
+    <link rel="stylesheet" href="../../styles/kit/kit.css" />
+    <link rel="stylesheet" href="../../styles/lei-inquilinato/lei-inquilinato.css" />
+    <!-- PROTÓTIPO -->
+    <link rel="stylesheet" href="../../prototipo/testes.css" />
+    <script src="../../lib/modulos.js" defer></script>
+    <script src="../../lib/kit/ls-base.js" defer></script>
+    <script src="../../lib/kit/ls-cadastro.js" defer></script>
+    <script src="../../components/site/topo-publico.js" defer></script>
+    <script src="../../lib/lei-inquilinato-texto.js" defer></script>
+    <script src="../../lib/api/lei-inquilinato.js" defer></script>
+    <script src="../../components/lei-inquilinato/app.js" defer></script>
+    <!-- PROTÓTIPO -->
+    <script src="../../prototipo/versoes-testes.js" defer></script>
+    <script src="../../prototipo/dados-testes.js" defer></script>
+    <script src="../../prototipo/sincronia-testes.js" defer></script>
+    <script src="../../prototipo/edicao-testes.js" defer></script>
+    <script src="../../prototipo/botao-testes.js" defer></script>
+  </head>
+  <body data-testes="lei-inquilinato">
+    <div
+      data-topo-publico
+      data-titulo="Lei do Inquilinato"
+      data-trilha="Rede Love Sale · Legislação"
+      data-voltar="../../index.html"
+    ></div>
+
+    <main class="site lei-conteudo">
+      <section class="card lei-capa" aria-labelledby="lei-titulo">
+        <h1 id="lei-titulo">O que você quer saber sobre o aluguel?</h1>
+        <p>Digite uma palavra ou o número do artigo. A busca é na lei completa (Lei nº 8.245, de 18 de outubro de 1991).</p>
+        <form id="lei-form" class="lei-form" role="search">
+          <label class="g-busca lei-campo">
+            <span aria-hidden="true">🔎</span>
+            <input id="lei-busca" type="search" autocomplete="off" enterkeyhint="search" placeholder="ex.: multa, fiador, despejo, art. 22" aria-label="Buscar na Lei do Inquilinato" />
+          </label>
+          <button type="button" class="btn contorno" id="lei-limpar" data-act="lei-limpar" hidden>Limpar</button>
+        </form>
+        <div class="chips lei-sugestoes" role="group" aria-label="Assuntos mais procurados">
+          <button type="button" class="chip" data-act="lei-sugestao" data-v="multa" aria-pressed="false">Multa</button>
+          <button type="button" class="chip" data-act="lei-sugestao" data-v="reajuste do aluguel" aria-pressed="false">Reajuste do aluguel</button>
+          <button type="button" class="chip" data-act="lei-sugestao" data-v="fiador" aria-pressed="false">Fiador</button>
+          <button type="button" class="chip" data-act="lei-sugestao" data-v="caução" aria-pressed="false">Caução</button>
+          <button type="button" class="chip" data-act="lei-sugestao" data-v="despejo" aria-pressed="false">Despejo</button>
+          <button type="button" class="chip" data-act="lei-sugestao" data-v="venda do imóvel" aria-pressed="false">Venda do imóvel</button>
+          <button type="button" class="chip" data-act="lei-sugestao" data-v="condomínio" aria-pressed="false">Condomínio</button>
+          <button type="button" class="chip" data-act="lei-sugestao" data-v="temporada" aria-pressed="false">Temporada</button>
+        </div>
+      </section>
+
+      <section id="lei-resultado" class="lei-resultado" aria-label="Resultado da busca" hidden></section>
+
+      <div id="lei-inteira" class="lei-inteira">
+        <section class="card" aria-labelledby="lei-principais-titulo">
+          <h2 id="lei-principais-titulo">Os 10 artigos principais</h2>
+          <ol id="lei-principais" class="lei-atalhos"></ol>
+        </section>
+        <section class="card lei-folha" aria-labelledby="lei-folha-titulo">
+          <h2 id="lei-folha-titulo">Lei nº 8.245, de 18 de outubro de 1991</h2>
+          <p class="lei-ementa">Dispõe sobre as locações dos imóveis urbanos e os procedimentos a elas pertinentes.</p>
+          <p class="lei-ementa"><b>O PRESIDENTE DA REPÚBLICA</b><br />Faço saber que o Congresso Nacional decreta e eu sanciono a seguinte lei:</p>
+          <div id="lei-texto"></div>
+          <p class="lei-fecho">Brasília, 18 de outubro de 1991; 170º da Independência e 103º da República.<br />FERNANDO COLLOR<br />Jarbas Passarinho</p>
+        </section>
+      </div>
+
+      <p class="lei-fonte">
+        Texto consolidado, consultado em 13 de novembro de 2026. Fonte oficial:
+        <a href="https://www2.camara.leg.br/legin/fed/lei/1991/lei-8245-18-outubro-1991-322506-normaatualizada-pl.html" target="_blank" rel="noopener noreferrer">Câmara dos Deputados</a>.
+      </p>
+    </main>
+
+    <div id="modal" hidden></div>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

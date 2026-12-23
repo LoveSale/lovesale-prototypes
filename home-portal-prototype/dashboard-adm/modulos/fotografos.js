@@ -14,7 +14,6 @@
     C = LS.campos,
     esc = LS.esc,
     ST = D.ST,
-    gb = ADM.gb,
     cel = ADM.cel;
   const MOD = LS.modulos.obter('fotografos');
   const E = () => ADM.estado(MOD.codigo);
@@ -42,7 +41,6 @@
   // ---------- ações fixas da linha (ordem cronológica) ----------
   // Padrão aprovado com o grid de Advogados: sem pulso, sem cinza; ações feitas em azul médio,
   // indisponíveis com aparência normal e alerta no clique (itens 17 e 33).
-  const docsOk = r => A.documentosOk(r);
   const docsLista = r => A.docsEnviados(r);
   // Documentos pedidos no cadastro e ainda não enviados: aparecem na seção como "Não enviado" (17/12/2026).
   const faltando = r => {
@@ -54,84 +52,32 @@
         '</b><div class="dc-meta"><span class="fc-vazio">Não enviado</span></div></div></div>')
       .join('');
   };
-  const listaTexto = itens => (itens.length <= 1 ? itens[0] || '' : itens.slice(0, -1).join(', ') + ' e ' + itens[itens.length - 1]);
-  const faltaAprovar = r => {
-    const faltas = [];
-    if (!docsOk(r)) faltas.push('conferir todos os documentos e o portfólio');
-    if (!r.contrato) faltas.push('o aceite do contrato');
-    return faltas;
-  };
-  const motivoConferir = r => (docsLista(r).length ? '' : 'O fotógrafo ainda não enviou documentos para conferência.');
-  const feito = {
-    conferir: r => docsOk(r) || [ST.ATIVO, ST.REC, ST.INATIVO].includes(r.status),
-    enviar: r => !!r.lider || (r.hist || []).some(h => /enviado para/i.test(h[1] || '')),
-    retomar: r => (r.hist || []).some(h => /retomado do líder/i.test(h[1] || '')),
-    aprovar: r => !!r.aprovado || [ST.ATIVO, ST.INATIVO].includes(r.status),
-    falta: r => !!r.falta || !!r.correcao,
-    recusar: r => r.status === ST.REC,
-    inativar: r => r.status === ST.INATIVO,
-    voltar: r => (r.hist || []).some(h => /reaberto para nova análise|reativado/i.test(h[1] || ''))
-  };
-  const motivoEnviar = r => {
-    if (!API.lideres().length) return 'Nenhum líder verificado ou ativo no momento.';
-    if (!API.daAdm(r)) return 'Só cadastros em análise pela ADM podem ser encaminhados ao líder.';
-    if (!docsOk(r)) return 'Confira todos os documentos e o portfólio antes de enviar ao líder.';
-    return '';
-  };
-  const motivoAprovar = r => {
-    if (!API.daAdm(r)) {
-      if (r.status === ST.LIDER) return 'O cadastro está com o líder da região. Aguarde a resposta, simule ou use Retomar.';
-      if (r.status === ST.PEND) return 'Aguarde o fotógrafo corrigir e reenviar o cadastro.';
-      if (r.status === ST.ATIVO) return 'Este fotógrafo já está ativo na rede.';
-      return 'Cadastro recusado ou inativo não está disponível para aprovação.';
-    }
-    const faltas = faltaAprovar(r);
-    return faltas.length ? 'Antes de aprovar, é necessário ' + listaTexto(faltas) + '.' : '';
-  };
-  const motivoAjuste = r => {
-    if (API.daAdm(r)) return '';
-    if (r.status === ST.LIDER) return 'O cadastro está com o líder da região. Use Simular resposta para o líder pedir ajuste.';
-    if (r.status === ST.PEND) return 'Já existe uma correção pendente aguardando o fotógrafo.';
-    return 'O pedido de ajuste só se aplica a cadastros em análise pela ADM.';
-  };
-  const motivoRecusar = r => {
-    if (API.daAdm(r) || r.status === ST.PEND) return '';
-    if (r.status === ST.LIDER) return 'O cadastro está com o líder. Se o líder sugerir recusa, ela volta para a ADM confirmar.';
-    if (r.status === ST.ATIVO) return 'Fotógrafo ativo deve ser inativado, não recusado.';
-    if (r.status === ST.REC) return 'Este cadastro já está recusado.';
-    return 'Fotógrafo inativo não está disponível para recusa.';
-  };
-  const motivoInativar = r => {
-    if (r.status === ST.ATIVO) return '';
-    if (r.status === ST.INATIVO) return 'Este fotógrafo já está inativo.';
-    if (r.status === ST.REC) return 'Cadastro recusado não está ativo na rede.';
-    return 'Este fotógrafo ainda não está ativo na rede; não é possível inativar.';
-  };
-  const voltarOpcao = r => (r.status === ST.INATIVO ? { ico: '♻️', txt: 'Reativar', act: 'reativar' } : { ico: '♻️', txt: 'Reabrir', act: 'reabrir' });
-  const motivoVoltar = r => {
-    if ([ST.REC, ST.INATIVO].includes(r.status)) return '';
-    if (r.status === ST.ATIVO) return 'Fotógrafo ativo não precisa ser reaberto nem reativado.';
-    return 'Só cadastros recusados ou fotógrafos inativos podem ser reabertos ou reativados.';
-  };
+  // Os motivos e o "já feito" são regras: API.bloqueio e API.feito. `regra` é o nome da ação na API.
+  const bt = (r, ico, txt, act, regra = '') =>
+    UI.gbGrade({
+      ico,
+      txt,
+      act: 'fot-' + act,
+      id: r.id,
+      prim: act === 'abrir',
+      motivo: API.bloqueio[regra] ? API.bloqueio[regra](r) : '',
+      feito: API.feito[regra] ? API.feito[regra](r) : false
+    });
   const acoes = (r, naFicha = false) => {
-    const botao = (ico, txt, act, motivo = '', jaFeito = false, extra = {}) =>
-      gb({ ico, txt, act: 'fot-' + act, id: r.id, motivo, aviso: true, feito: jaFeito, ...extra });
-    const voltar = voltarOpcao(r);
-    const abrir = naFicha ? '' : botao('📂', 'Abrir', 'abrir', '', false, { prim: true });
-    const zap = botao('', 'Zap', 'zap');
+    const voltar = r.status === ST.INATIVO ? ['♻️', 'Reativar', 'reativar'] : ['♻️', 'Reabrir', 'reabrir'];
     return (
       '<div class="fot-acoes">' +
-      abrir +
-      zap +
+      (naFicha ? '' : bt(r, '📂', 'Abrir', 'abrir')) +
+      bt(r, '💬', 'Zap', 'zap') +
       // Conferir docs só na ficha (16/12/2026): sem bloqueio, leva à seção de documentos.
-      (naFicha ? botao('📑', 'Conferir docs', 'conferir', '', feito.conferir(r)) : '') +
-      botao('📤', 'Para líder', 'enviar', motivoEnviar(r), feito.enviar(r)) +
-      botao('↩️', 'Retomar', 'retomar', r.status === ST.LIDER ? '' : 'O cadastro não está com o líder da região.', feito.retomar(r)) +
-      botao('✅', 'Aprovar', 'aprovar', motivoAprovar(r), feito.aprovar(r)) +
-      botao('⚠️', 'Pedir ajuste', 'falta', motivoAjuste(r), feito.falta(r)) +
-      botao('⛔', 'Recusar', 'recusar', motivoRecusar(r), feito.recusar(r)) +
-      botao('🚫', 'Inativar', 'inativar', motivoInativar(r), feito.inativar(r)) +
-      botao(voltar.ico, voltar.txt, voltar.act, motivoVoltar(r), feito.voltar(r)) +
+      (naFicha ? bt(r, '📑', 'Conferir docs', 'conferir', 'conferir') : '') +
+      bt(r, '📤', 'Para líder', 'enviar', 'enviar') +
+      bt(r, '↩️', 'Retomar', 'retomar', 'retomar') +
+      bt(r, '✅', 'Aprovar', 'aprovar', 'aprovar') +
+      bt(r, '⚠️', 'Pedir ajuste', 'falta', 'falta') +
+      bt(r, '⛔', 'Recusar', 'recusar', 'recusar') +
+      bt(r, '🚫', 'Inativar', 'inativar', 'inativar') +
+      bt(r, ...voltar, 'voltar') +
       '</div>'
     );
   };

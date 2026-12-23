@@ -5,7 +5,7 @@
      node scripts/criar-modulo.mjs ... --sem-registro   (copia os arquivos, mas não mexe em lib/modulos.js nem na ADM)
    O que faz:
      1. Copia os 6 arquivos do starter para app/, components/, lib/ e dashboard-adm/ com o código, o nome e a sigla.
-     2. Acrescenta o módulo ao fim do catálogo lib/modulos.js.
+     2. Acrescenta o módulo ao fim do catálogo lib/modulos.js, já ligado na sincronização e em Todas as Mensagens.
      3. Executa npm run modulos:adm para gerar os scripts em dashboard-adm/index.html.
    Nunca sobrescreve arquivo existente. */
 import { execFileSync } from 'node:child_process';
@@ -62,9 +62,12 @@ function planoDeArquivos(codigo) {
 // Troca somente os identificadores reservados do starter. Outras palavras "exemplo" do kit ficam intactas.
 function transformar(texto, { codigo, nome, sigla }, html) {
   const pascal = codigo[0].toUpperCase() + codigo.slice(1);
-  let saida = texto.replace(/\r\n/g, '\n');
+  // Linha com a marca STARTER só existe na amostra. Linha NO-MODULO só vale no módulo de verdade.
+  let saida = texto.replace(/\r\n/g, '\n').split('\n')
+    .filter(linha => !/(<!-- STARTER -->|\/\/ STARTER)$/.test(linha.trimEnd()))
+    .map(linha => linha.replace(/<!-- NO-MODULO: (.*) -->/, '$1').replace(/\/\/ NO-MODULO: /, ''))
+    .join('\n');
   if (html) {
-    saida = saida.split('\n').filter(linha => !linha.includes('<!-- STARTER -->')).join('\n');
     saida = saida.replaceAll('../../../../', '../../../');
   }
   const trocas = [
@@ -82,7 +85,8 @@ function transformar(texto, { codigo, nome, sigla }, html) {
   ];
   for (const [de, para] of trocas) saida = saida.replaceAll(de, para);
   // Comentários do HTML que só fazem sentido dentro do starter.
-  saida = saida.replace(/\n\s*scripts\/criar-modulo\.mjs ajusta os caminhos[^\n]*-->/, ' -->');
+  saida = saida.replace(/\n\s*scripts\/criar-modulo\.mjs ajusta os caminhos[\s\S]*?-->/, ' -->');
+  saida = saida.replace(/\n\s*\/\/ No starter as mensagens[^\n]*/, '');
   const sobras = ['ExemploDados', 'ValidacaoExemplo', 'ApiExemplo', "'exemplo'", 'ls-exemplo-v1', '/exemplo/', 'EXE-']
     .filter(token => saida.includes(token));
   if (sobras.length) throw new Error('Identificadores do starter não substituídos: ' + sobras.join(', '));
@@ -92,10 +96,18 @@ function transformar(texto, { codigo, nome, sigla }, html) {
 
 // ---------- catálogo ----------
 function entradaCatalogo({ codigo, nome, sigla }) {
+  const texto = nome.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
   return ',\n    {\n' +
     "      codigo: '" + codigo + "',\n" +
-    "      nome: '" + nome.replaceAll("'", "\\'") + "',\n" +
-    "      sigla: '" + sigla + "'\n" +
+    "      nome: '" + texto + "',\n" +
+    "      sigla: '" + sigla + "',\n" +
+    "      ns: 'ls-" + codigo + "-v1',\n" +
+    "      mensagens: {\n" +
+    "        nome: '" + texto + "',\n" +
+    "        plural: '" + texto + "',\n" +
+    "        todos: 'todas as pessoas deste cadastro',\n" +
+    "        dono: 'usuario'\n" +
+    '      }\n' +
     '    }';
 }
 
@@ -146,10 +158,13 @@ function main() {
   }
 
   console.log('\nPróximos passos:');
-  console.log('  1. Ajuste etapas, status e mensagens em components/dashboard/' + cfg.codigo + '/dados.js (docs/modulos/' + cfg.codigo + '.md).');
+  console.log('  1. Ajuste etapas, status e mensagens em components/dashboard/' + cfg.codigo + '/dados.js. Não recrie o Cadastro Básico nem os termos do resumo.');
   console.log('  2. Ajuste as regras em lib/api/' + cfg.codigo + '.js e a grade em dashboard-adm/modulos/' + cfg.codigo + '.js.');
-  console.log('  3. Rode npm test, npm run verify e confira no navegador (npm run serve).');
-  console.log('  4. Siga docs/COMO-PLUGAR-MODULO.md para abrir o PR.');
+  console.log('  3. Em lib/modulos.js, confira mensagens.nome e mensagens.todos (ex.: "Vistoriador(a)", "todos os vistoriadores da rede").');
+  console.log('  4. Acrescente a conta demo completa em PAPEIS de prototipo/contas-demo.js (botão Quem sou eu).');
+  console.log('  5. Termo próprio do módulo: cadastre em lib/termos-cadastros.js com o próximo código livre.');
+  console.log('  6. Crie tests/' + cfg.codigo + '.test.cjs, rode npm test, npm run verify e confira no navegador (npm run serve).');
+  console.log('  7. Compare com o Design Kit (app/kit/index.html) antes de abrir o PR: nenhuma tela com CSS próprio para o que o kit já tem.');
 }
 
 main();

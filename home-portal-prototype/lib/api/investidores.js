@@ -524,7 +524,7 @@ window.ApiInvestidores = (() => {
           r.inicioEm = null;
           r.status = 'novo';
         },
-        'ADM interna: responsável → ' + resp.nome + ' (' + resp.id + ')',
+        LS.quemAdm() + ': responsável → ' + resp.nome + ' (' + resp.id + ')',
         r => {
           if (resp.tipo !== 'ADM') mensagem(9, r, {}, resp.id + '|' + r.hist.length);
         }
@@ -611,7 +611,7 @@ window.ApiInvestidores = (() => {
           r.antes = r.status;
           r.status = 'inativo';
         },
-        'ADM interna: cadastro desativado · Motivo: ' + texto
+        LS.quemAdm() + ': cadastro desativado · Motivo: ' + texto
       );
     },
     reabrir(id, motivo) {
@@ -629,7 +629,7 @@ window.ApiInvestidores = (() => {
           }
           delete r.antes;
         },
-        'ADM interna: cadastro reaberto · Motivo: ' + texto
+        LS.quemAdm() + ': cadastro reaberto · Motivo: ' + texto
       );
     },
     simular(id, dados) {
@@ -770,6 +770,54 @@ window.ApiInvestidores = (() => {
       id: r.id, status: r.status, d: opcoesDe(r.d), responsavel: r.responsavel, atrasado: atrasado(r) })),
     ...emPreenchimento(id)
   ];
+  // ---------- motivos de bloqueio e ações já feitas (regras, não desenho) ----------
+  // A grade única da ADM mostra os botões sempre; o motivo aparece no clique ("Ação bloqueada"). Texto vazio = ação liberada.
+  const rede = r => r.responsavel?.tipo === 'ADM';
+  const emAtendimento = r => {
+    if (r.status === 'atendimento') return '';
+    if (!ativo(r)) return 'O atendimento já terminou.';
+    return r.status === 'novo'
+      ? 'Inicie o atendimento primeiro.'
+      : 'O investidor já está aguardando. Oferte um novo imóvel para retomar o atendimento.';
+  };
+  const captando = r => ativo(r) && ['contato', 'visita'].includes(r.cap?.status);
+  const bloqueio = {
+    zap: r => (r.d.whatsapp ? '' : 'WhatsApp não cadastrado.'),
+    atender: r => {
+      if (r.status !== 'novo') return 'O atendimento já foi iniciado.';
+      return rede(r) ? '' : 'O atendimento está com ' + (r.responsavel?.nome || 'outro responsável') + '. Use Realocar ou acompanhe pela ficha.';
+    },
+    realocar: r => {
+      if (!ativo(r)) return 'O atendimento já terminou.';
+      return ['novo', 'atendimento', 'aguardando'].includes(r.status) ? '' : 'O atendimento não permite realocação.';
+    },
+    // Visão do responsável
+    iniciar: r => (r.status === 'novo' ? '' : 'O atendimento já foi iniciado ou terminou.'),
+    ofertar: r => (r.status === 'aguardando' ? '' : emAtendimento(r)),
+    aguardar: emAtendimento,
+    compra: emAtendimento,
+    // Financiamentos
+    simular: r => (ativo(r) && ['simulacao', 'negado'].includes(r.fin?.status) ? '' : 'Aguarde um novo pedido.'),
+    banco: r => {
+      if (consultaAberta(r)) return 'A pré-análise já está na fila do correspondente.';
+      return ativo(r) && r.fin?.status === 'simulacao' && !!r.fin.simulacao && r.d.autorizou_consulta
+        ? ''
+        : 'Exige simulação e autorização registrada do investidor.';
+    },
+    resultado: r => (ativo(r) && (r.fin?.status === 'analise' || (r.fin?.status === 'simulacao' && !!r.fin.simulacao))
+      ? ''
+      : 'Registre a simulação antes do resultado.'),
+    // Captação
+    captador: r => (captando(r) ? '' : 'A captação já terminou.'),
+    agendar: r => (ativo(r) && r.cap?.status === 'contato' ? '' : 'A visita já foi agendada ou o atendimento terminou.'),
+    captar: r => (ativo(r) && r.cap?.status === 'visita' ? '' : 'Agende a visita antes.'),
+    naoCaptar: r => (captando(r) ? '' : 'Ação indisponível neste status.')
+  };
+  const feito = {
+    realocar: r => !rede(r),
+    atender: r => r.status !== 'novo' || !!r.inicioEm,
+    reabrir: r => r.status === 'inativo' && (r.hist || []).some(h => /reaberto/i.test(h[1] || ''))
+  };
   // Resposta da fila de consultas (pré-análise do Correspondente) → resultado do financiamento do investidor.
   if (FILA()) FILA().aoResponder('investidores', q => receberCredito(q));
   return {
@@ -778,6 +826,9 @@ window.ApiInvestidores = (() => {
     grupoCadastro: r => LS.grupoCadastro(r.status, cadastrados),
     ...B,
     acoes,
+    bloqueio,
+    feito,
+    ativo,
     usado,
     emailUsado,
     exemplo,

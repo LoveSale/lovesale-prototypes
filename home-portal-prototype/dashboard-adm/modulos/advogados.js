@@ -13,7 +13,6 @@
     C = LS.campos,
     esc = LS.esc,
     ST = D.ST,
-    gb = ADM.gb,
     cel = ADM.cel;
   const MOD = LS.modulos.obter('advogados');
   const E = () => ADM.estado(MOD.codigo);
@@ -57,10 +56,7 @@
     return status + (motivo ? '<small class="adv-motivo" title="' + esc(motivo) + '">' + esc(motivo.replace(/\s+/g, ' ')) + '</small>' : '');
   };
   // ---------- ações fixas da linha (ordem cronológica do fluxo) ----------
-  // Todas as linhas mostram os mesmos botões. O que não se aplica ao status fica cinza com o motivo (decisão 3)
-  // e só a próxima ação da ADM recebe o destaque pulsante (decisões 17 e 33).
-  const basico = r => [ST.NOVO, ST.VERIF, ST.OK].includes(r.status);
-  const emFluxo = r => [ST.NOVO, ST.VERIF, ST.OK, ST.APROV, ST.COMPLETO, ST.RENOV].includes(r.status);
+  // Todas as linhas mostram os mesmos botões, sem pulso e sem cinza: o motivo do bloqueio aparece no clique.
   const etapaFluxo = r => {
     switch (r.status) {
       case ST.NOVO:
@@ -96,102 +92,34 @@
     const e = preenchendoPerfil(r) && LS.preenchimento.lista('advogados').find(x => x.id === r.id);
     return 'perfil ' + (r.pct || 0) + '%' + (e ? ' · parou na etapa ' + (e.etapa + 1) + ' de ' + e.total + (e.arquivado ? ' · arquivado há ' + e.dias + ' dias' : '') : '');
   };
-  const motivoRenovar = r => {
-    if (r.falta) return 'Aguarde o advogado concluir o ajuste solicitado antes de renovar.';
-    if (r.status === ST.ATIVO) return 'Este advogado já é parceiro ativo. A renovação só fica disponível ' + 'quando a parceria entrar em renovação pendente.';
-    if (r.status === ST.RENOV) return 'O perfil precisa estar completo para renovar a parceria.';
-    if ([ST.REC, ST.NAOREN].includes(r.status)) return 'Cadastro recusado ou encerrado não tem contrato ativo ' + 'para renovar. Reabra o cadastro primeiro.';
-    return 'Este advogado ainda não é parceiro ativo da rede: está no cadastro básico e não pode renovar contrato agora.';
-  };
-  const motivoContrato = r => {
-    if ([ST.ATIVO, ST.RENOV].includes(r.status))
-      return r.contrato
-        ? 'O contrato deste advogado já foi gerado e a assinatura foi registrada.'
-        : 'Este advogado já é parceiro ativo no Diretório Jurídico: não há contrato novo para gerar agora.';
-    if ([ST.REC, ST.NAOREN].includes(r.status)) return 'Cadastro recusado ou encerrado: reabra o cadastro antes de gerar um contrato.';
-    if (r.falta) return 'Aguarde o advogado concluir o ajuste solicitado.';
-    if (r.status !== ST.COMPLETO) return 'O contrato é gerado depois que o advogado completar as nove etapas do perfil.';
-    if (!A.oabOk(r)) return 'Registre a consulta regular da OAB antes de gerar o contrato.';
-    return 'Confira e aprove todos os documentos antes de gerar o contrato.';
-  };
-  const negativo = r =>
-    r.status === ST.RENOV
-      ? { ico: '⛔', txt: 'Encerrar', act: 'naorenovar' }
-      : r.status === ST.ATIVO
-        ? { ico: '🚫', txt: 'Inativar', act: 'inativar' }
-        : { ico: '⛔', txt: 'Recusar', act: 'recusar' };
-  function fluxo(r, naFicha = false) {
-    const st = r.status,
-      completo = API.perfilCompleto(r),
-      docsOk = A.documentosOk(r);
-    const confirmado = [ST.CONTRATO, ST.ATIVO, ST.RENOV, ST.NAOREN].includes(st);
-    const oabPermitir = !!r.oab || A.podeConsultarOAB(r);
-    const podeAjustar = !r.falta && (basico(r) || st === ST.APROV);
-    const podeContrato = (st === ST.COMPLETO && !r.falta && A.oabOk(r) && docsOk) || (st === ST.CONTRATO && !!r.contrato);
-    const feito = {
-      oab: !!r.oab,
-      conferir: docsOk || confirmado || (st === ST.COMPLETO && !!r.falta),
-      renovar: (r.hist || []).some(h => /parceria renovada/i.test(h[1] || '')),
-      falta: !!r.falta && (basico(r) || st === ST.APROV),
-      negativo: [ST.REC, ST.NAOREN].includes(st),
-      reabrir: (r.hist || []).some(h => /reaberto para nova análise/i.test(h[1] || ''))
-    };
-    const neg = negativo(r);
-    const item = (ico, txt, act, permitir, motivo, jaFeito) => ({ ico, txt, act, motivo: permitir ? '' : motivo, feito: !!jaFeito });
-    return [
-      item(
-        '⚖️',
-        'Consultar OAB',
-        'oab',
-        oabPermitir,
-        r.falta
-          ? 'Aguarde o reenvio do cadastro corrigido antes de consultar a OAB.'
-          : 'A consulta da OAB fica disponível enquanto o cadastro está em análise.',
-        feito.oab
-      ),
-      // Conferir docs só na ficha (16/12/2026): sem bloqueio, leva à seção de documentos.
-      ...(naFicha ? [item('📑', 'Conferir docs', 'conferir', true, '', feito.conferir)] : []),
-      // Gerar contrato (no lugar de Liberar): leva ao campo de 10 linhas da ficha.
-      item('✍️', 'Gerar contrato', 'gerar-contrato', podeContrato, motivoContrato(r), !!r.contrato),
-      item('🔁', 'Renovar', 'renovar', st === ST.RENOV && !r.falta && completo, motivoRenovar(r), feito.renovar),
-      item(
-        '⚠️',
-        'Pedir ajuste',
-        'falta',
-        podeAjustar,
-        r.falta
-          ? 'Já existe um pedido de ajuste aguardando o advogado.'
-          : 'O pedido de ajuste do cadastro básico só se aplica enquanto o advogado preenche o perfil. Para documentos, use Conferir docs.',
-        feito.falta
-      ),
-      item(
-        neg.ico,
-        neg.txt,
-        neg.act,
-        emFluxo(r) || st === ST.ATIVO,
-        [ST.REC, ST.NAOREN].includes(st) ? 'Este cadastro já está recusado ou encerrado.' : 'Esta ação não se aplica ao status atual.',
-        feito.negativo
-      ),
-      item('♻️', 'Reabrir', 'reabrir', [ST.REC, ST.NAOREN].includes(st), 'Só cadastros recusados ou não renovados podem ser reabertos.', feito.reabrir)
-    ];
-  }
+  // Os motivos e o "já feito" são regras: API.bloqueio e API.feito. `regra` é o nome da ação na API.
+  const bt = (r, ico, txt, act, regra = '') =>
+    UI.gbGrade({
+      ico,
+      txt,
+      act: 'adv-' + act,
+      id: r.id,
+      prim: act === 'abrir',
+      motivo: API.bloqueio[regra] ? API.bloqueio[regra](r) : '',
+      feito: API.feito[regra] ? API.feito[regra](r) : false
+    });
   const acoes = (r, naFicha = false) => {
-    const botao = (ico, txt, act, op = {}) => gb({ ico, txt, act: 'adv-' + act, id: r.id, ...op });
-    const abrir = naFicha ? '' : botao('📂', 'Abrir', 'abrir', { prim: true });
-    const zap = botao('💬', 'Zap', 'zap');
+    const encerrar = r.status === ST.RENOV ? ['⛔', 'Encerrar', 'naorenovar']
+      : r.status === ST.ATIVO ? ['🚫', 'Inativar', 'inativar']
+        : ['⛔', 'Recusar', 'recusar'];
     return (
       '<div class="adv-acoes">' +
-      abrir +
-      zap +
-      fluxo(r, naFicha)
-        .map(a =>
-          botao(a.ico, a.txt, a.act, {
-            motivo: a.motivo,
-            aviso: true,
-            feito: a.feito
-          })
-        )
-        .join('') +
+      (naFicha ? '' : bt(r, '📂', 'Abrir', 'abrir')) +
+      bt(r, '💬', 'Zap', 'zap') +
+      bt(r, '⚖️', 'Consultar OAB', 'oab', 'oab') +
+      // Conferir docs só na ficha (16/12/2026): sem bloqueio, leva à seção de documentos.
+      (naFicha ? bt(r, '📑', 'Conferir docs', 'conferir', 'conferir') : '') +
+      // Gerar contrato (no lugar de Liberar): leva ao campo de 10 linhas da ficha.
+      bt(r, '✍️', 'Gerar contrato', 'gerar-contrato', 'contrato') +
+      bt(r, '🔁', 'Renovar', 'renovar', 'renovar') +
+      bt(r, '⚠️', 'Pedir ajuste', 'falta', 'falta') +
+      bt(r, ...encerrar, 'encerrar') +
+      bt(r, '♻️', 'Reabrir', 'reabrir', 'reabrir') +
       '</div>'
     );
   };

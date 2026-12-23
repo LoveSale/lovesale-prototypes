@@ -66,5 +66,8 @@
         caixa.innerHTML = LS.ui.selo(percentual(d), cor(d));
     }
   });
-  window.LocatariosCampos = { ligar: (fn, fs) => { obter = fn; salvar = fs; }, renda, pct, percentual, cor, centavos };
+  window.LocatariosCampos = { ligar: (fn, fs) => {
+    obter = fn;
+    salvar = fs;
+  }, renda, pct, percentual, cor, centavos };
 })();

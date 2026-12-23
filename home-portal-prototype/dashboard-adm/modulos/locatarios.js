@@ -22,115 +22,31 @@
     const prazo = r.prazo ? new Date(r.prazo).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
     return [API.prazoAtrasado(r) ? 'Aceite atrasado' : 'Aguardando aceite', prazo ? 'Até ' + prazo : ''];
   };
-  const acoes = (r, corretor = false, ficha = false) => {
-    const bot = (txt, act, ico, destaque = '', motivo = '') => UI.gb({ txt, act: 'loc-' + act, ico, id: r.id,
-      prim: act === 'abrir' || act === 'abrir-corretor', motivo, destaque });
-    const abrir = ficha ? '' : bot('Abrir', corretor ? 'abrir-corretor' : 'abrir', '📂');
-    const zap = bot('Zap', 'zap', '', '', !corretor && !r.d.whatsapp ? 'WhatsApp não cadastrado.' : '');
-    const inicio = abrir + zap;
-    if (corretor)
-      return inicio + (!r.aceitoEm && r.status !== S.VENC
-        ? bot('Aceitar', 'aceitar', '🤝', 'Esta ação é sua, corretor: aceite o atendimento em até 12 horas.') : '') + bot('Visita', 'visita', '📅', '', !r.aceitoEm || r.status === S.VENC ? 'Inicie o atendimento primeiro.' : '') +
-        bot('Proposta', 'proposta', '📝', '', r.status === S.LOC && r.venc > Date.now() && r.aceitoEm ? '' : 'Exige aprovação válida para locação.');
-
-    const ajuste = bot('Pedir ajuste', 'falta', '⚠️', '', r.status === S.FALTA ? 'Já está em correção.' : '');
-    const recusar = bot('Recusar', 'recusar', '⛔');
-    const escolher = bot('Corretor', 'atribuir', '👤', r.status === S.AGU || !r.corretor ? 'Escolha o corretor responsável pelo atendimento.' : '');
-    const atrasado = API.prazoAtrasado(r);
-    const prorrogar = atrasado ? bot('Mais 4 h', 'prorrogar', '🕘') : '';
-    const transferir = atrasado ? bot('Transferir', 'atribuir', '👤') : '';
-    switch (r.status) {
-      case S.NOVO:
-      case S.VERIF:
-      case S.OK: {
-        // Decisão de 11/12/2026: a ADM registra o SPC e aprova direto; o correspondente é opcional.
-        const spc = !r.spc && r.d.autoriza_consulta_spc ? bot('SPC', 'enviar-spc', '📤', 'Registre o SPC ou encaminhe ao correspondente (opcional).') : '';
-        const renda = !r.renda ? bot('Analisar renda', 'analisar-renda', '💰', 'Registre o resultado da análise de renda.') : '';
-        const aprovar = API.podeAprovarBasico(r) ? bot('Aprovar', 'aprovar', '✅', 'Aprove o cadastro (SPC opcional).') : '';
-        return inicio + spc + renda + aprovar + ajuste + recusar;
-      }
-      case S.AGU:
-        return inicio + escolher + recusar;
-      case S.APROV:
-        return inicio + prorrogar + transferir + recusar;
-      case S.FALTA:
-        return inicio + ajuste + recusar;
-      case S.COMPLETO:
-        if (!r.garantiaOk)
-          return inicio + bot('Garantia', 'garantia', '📋', 'Confira a garantia antes de aprovar.') + ajuste + recusar + (ficha ? prorrogar : '');
-        return inicio + escolher + bot('Aprovar', 'liberar', '✅', 'Libere a aprovação para locação por 90 dias.',
-          r.corretor ? '' : 'Escolha o corretor antes de aprovar.') + ajuste + (ficha ? recusar + prorrogar : '');
-      case S.LOC:
-        return inicio + (ficha ? prorrogar + transferir + bot('Inativar', 'inativar', '⛔') : '');
-      case S.REC:
-      case S.VENC:
-        return inicio + (ficha ? bot('Reabrir', 'reabrir', '↩️') : '');
-      default:
-        return inicio;
-    }
-  };
+  const botao = (r, ico, txt, act, op = {}) => UI.gbGrade({ ico, txt, act: 'loc-' + act, id: r.id, ...op });
+  // ---------- visão restrita do corretor ----------
+  const acoesCorretor = (r, naFicha = false) =>
+    (naFicha ? '' : botao(r, '📂', 'Abrir', 'abrir-corretor', { prim: true })) +
+    botao(r, '💬', 'Zap', 'zap') +
+    (!r.aceitoEm && r.status !== S.VENC ? botao(r, '🤝', 'Aceitar', 'aceitar') : '') +
+    botao(r, '📅', 'Visita', 'visita', { motivo: API.bloqueio.visita(r) }) +
+    botao(r, '📝', 'Proposta', 'proposta', { motivo: API.bloqueio.proposta(r) });
   // ---------- ações fixas da linha (padrão do grid único) ----------
+  // Os motivos e o "já feito" são regras: API.bloqueio e API.feito.
   const acoesLoc = (r, naFicha = false) => {
-    const b = (ico, txt, act, motivo = '', jaFeito = false, extra = {}) => UI.gb({ ico, txt, act: 'loc-' + act,
-      id: r.id, motivo, aviso: true, feito: jaFeito, ...extra });
-    const st = r.status;
-    const feito = {
-      spc: !!r.spc,
-      renda: !!r.renda,
-      corretor: !!r.corretor,
-      garantia: !!r.garantiaOk,
-      aprovar: [S.AGU, S.APROV, S.COMPLETO, S.LOC, S.VENC].includes(st),
-      liberar: st === S.LOC || st === S.VENC || r.statusAnterior === S.LOC,
-      falta: st === S.FALTA,
-      negativo: st === S.REC,
-      reabrir: (r.hist || []).some(h => /reaberto/i.test(h[1] || ''))
-    };
-    // SPC: a ADM registra o resultado direto ou encaminha ao correspondente (opcional).
-    const podeSpc = [S.NOVO, S.VERIF, S.OK].includes(st) && !r.spc && r.d.autoriza_consulta_spc;
-    const motivoSpc = feito.spc ? 'O resultado do SPC já foi registrado.'
-      : !r.d.autoriza_consulta_spc ? 'O locatário não autorizou a consulta SPC.'
-        : 'A consulta SPC não se aplica ao status atual.';
-    const podeRenda = [S.NOVO, S.VERIF, S.OK].includes(st) && !r.renda;
-    const motivoRenda = r.renda ? 'A renda já foi analisada.' : 'A análise de renda não se aplica ao status atual.';
-    const podeCorretor = st === S.AGU || st === S.LOC || (st === S.COMPLETO && r.garantiaOk) ||
-      (st === S.APROV && API.prazoAtrasado(r));
-    const motivoCorretor = [S.NOVO, S.VERIF, S.OK, S.FALTA].includes(st)
-      ? 'Escolha o corretor depois da aprovação básica.'
-      : st === S.COMPLETO && !r.garantiaOk ? 'Confira a garantia antes de escolher o corretor.'
-        : st === S.APROV ? 'O corretor já está definido. Use Mais 4 h na ficha se o prazo venceu.'
-          : [S.REC, S.VENC].includes(st) ? 'Cadastro encerrado.' : 'O cadastro não está disponível para escolher corretor.';
-    const podeGarantia = st === S.COMPLETO && !r.garantiaOk;
-    const motivoGarantia = r.garantiaOk ? 'A garantia já foi conferida.' : 'A garantia só é conferida no perfil completo.';
-    const podeAprovar = API.podeAprovarBasico(r);
-    const motivoAprovar = [S.NOVO, S.VERIF, S.OK].includes(st)
-      ? (r.spc === 'Restrição' ? 'O SPC tem restrição: a aprovação fica bloqueada.' : 'A aprovação exige a renda conferida.')
-      : st === S.FALTA ? 'Aguarde o reenvio do cadastro.'
-          : feito.aprovar ? 'O cadastro já foi aprovado.' : 'O cadastro não está disponível para aprovação.';
-    const podeLiberar = st === S.COMPLETO && r.garantiaOk && !!r.corretor;
-    const motivoLiberar = [S.LOC, S.VENC].includes(st) ? 'O cadastro já foi aprovado para locação.'
-      : st !== S.COMPLETO ? 'A liberação só fica disponível com o perfil completo.'
-        : !r.garantiaOk ? 'Confira a garantia antes de liberar.'
-          : !r.corretor ? 'Escolha o corretor antes de liberar.' : '';
-    const podeFalta = [S.NOVO, S.VERIF, S.OK, S.COMPLETO].includes(st);
-    const motivoFalta = st === S.FALTA ? 'Já está em correção.' : 'O pedido de ajuste só se aplica antes da aprovação.';
-    const negativo = st === S.LOC ? { txt: 'Inativar', act: 'inativar', ico: '⛔' }
-      : { txt: 'Recusar', act: 'recusar', ico: '⛔' };
-    const podeNegativo = st === S.LOC || [S.NOVO, S.VERIF, S.OK, S.FALTA, S.AGU, S.APROV, S.COMPLETO].includes(st);
-    const motivoNegativo = [S.REC, S.VENC].includes(st) ? 'O cadastro já está encerrado.' : 'O cadastro não está disponível para recusa.';
-    const podeReabrir = [S.REC, S.VENC].includes(st);
+    const b = (ico, txt, act, regra) => botao(r, ico, txt, act, { motivo: API.bloqueio[regra](r), feito: API.feito[regra](r) });
     return '<div class="loc-acoes">' +
-      (naFicha ? '' : b('📂', 'Abrir', 'abrir', '', false, { prim: true })) +
-      b('💬', 'Zap', 'zap', r.d.whatsapp ? '' : 'WhatsApp não cadastrado.') +
-      b('📤', 'SPC', 'enviar-spc', podeSpc ? '' : motivoSpc, feito.spc) +
-      b('💰', 'Analisar renda', 'analisar-renda', podeRenda ? '' : motivoRenda, feito.renda) +
-      b('✅', 'Aprovar', 'aprovar', podeAprovar ? '' : motivoAprovar, feito.aprovar) +
-      b('👤', 'Corretor', 'atribuir', podeCorretor ? '' : motivoCorretor, feito.corretor) +
-      b('📋', 'Garantia', 'garantia', podeGarantia ? '' : motivoGarantia, feito.garantia) +
-      b('🔓', 'Liberar', 'liberar', podeLiberar ? '' : motivoLiberar, feito.liberar) +
-      b('⚠️', 'Pedir ajuste', 'falta', podeFalta ? '' : motivoFalta, feito.falta) +
-      b(negativo.ico, negativo.txt, negativo.act, podeNegativo ? '' : motivoNegativo, feito.negativo) +
-      b('↩️', 'Reabrir', 'reabrir', podeReabrir ? '' : 'Só cadastros recusados ou vencidos podem ser reabertos.', feito.reabrir) +
-      b('🕘', 'Histórico', 'hist') +
+      (naFicha ? '' : botao(r, '📂', 'Abrir', 'abrir', { prim: true })) +
+      botao(r, '💬', 'Zap', 'zap', { motivo: API.bloqueio.zap(r) }) +
+      b('📤', 'SPC', 'enviar-spc', 'spc') +
+      b('💰', 'Analisar renda', 'analisar-renda', 'renda') +
+      b('✅', 'Aprovar', 'aprovar', 'aprovar') +
+      b('👤', 'Corretor', 'atribuir', 'corretor') +
+      b('📋', 'Garantia', 'garantia', 'garantia') +
+      b('🔓', 'Liberar', 'liberar', 'liberar') +
+      b('⚠️', 'Pedir ajuste', 'falta', 'falta') +
+      (r.status === S.LOC ? b('⛔', 'Inativar', 'inativar', 'encerrar') : b('⛔', 'Recusar', 'recusar', 'encerrar')) +
+      b('↩️', 'Reabrir', 'reabrir', 'reabrir') +
+      botao(r, '🕘', 'Histórico', 'hist') +
       '</div>';
   };
   const imovel = r => r.d.tipo_imovel + (r.d.tipo_imovel === 'Loja comercial' ? '' : ' · ' + r.d.dormitorios + ' dorm');
@@ -203,62 +119,38 @@
       linhas, rodape: pag
     }) + '</div>';
   }
-  function grade(tipo, rota) {
-    const grupo = ADM.gruposCadastro[tipo], e = E(), busca = String(e.busca || '').toLowerCase();
-    const corretor = tipo === 'corretor', pendentes = tipo === 'pendentes';
-    const todos = corretor ? listaCorretor() : API.lista().filter(r => API.grupoCadastro(r) === tipo);
-    const estacao = D.ESTACOES_ADM.find(a => a.v === e.aba[rota]) || D.ESTACOES_ADM.find(a => a.v === rota) || D.ESTACOES_ADM[0];
-    const titulo = grupo?.nome || corretorGrid;
-    const detalhes = pendentes ? estacao.col : corretor ? ['Imóvel', 'Prazo'] : ['Imóvel', 'Corretor'];
-    const colunas = ['Locatário', ...detalhes, 'Status', 'Ações'];
+  // Meus locatários: a visão restrita do corretor (RL-21).
+  function gradeCorretor() {
+    const e = E(), rota = 'corretor', busca = String(e.busca || '').toLowerCase();
+    const todos = listaCorretor();
     const opcoes = ['todos', ...new Set(todos.map(r => r.status))];
     const aba = opcoes.includes(e.aba[rota]) ? e.aba[rota] : 'todos';
-    const aceita = r => pendentes ? API.estacao(r) === estacao.v : aba === 'todos' || r.status === aba;
-    const itens = todos.filter(r => aceita(r) && (!busca || [r.id, r.d.nome_completo, r.d.whatsapp, r.d.cidade_busca]
-      .some(v => String(v || '').toLowerCase().includes(busca))));
+    const itens = todos.filter(r => (aba === 'todos' || r.status === aba) &&
+      (!busca || [r.id, r.d.nome_completo, r.d.whatsapp, r.d.cidade_busca].some(v => String(v || '').toLowerCase().includes(busca))));
     const atual = Math.min(e.pag?.[rota] || 1, Math.max(1, Math.ceil(itens.length / 20)));
     const linhas = itens.slice((atual - 1) * 20, atual * 20).map(r => {
-      const etapa = pendentes ? estacao.v : '';
-      let campos = ADM.codNome({ cod: r.id, nome: r.d.nome_completo, tel: LS.mascarar('tel', r.d.whatsapp),
-        detalhe: esc(etapa === 'completos' && r.status === S.COMPLETO ? 'Perfil 100%' : r.d.cidade_busca + '/SP') });
-      if (etapa === 'novos')
-        campos += cel(imovel(r), r.d.valor_total_max) + UI.cel(UI.selo(K.percentual(r.d), K.cor(r.d)), esc(API.moeda(K.renda(r.d))));
-      if (etapa === 'verificacoes')
-        campos += cel(r.spc || 'Aguardando', r.spc ? r.spcEm || r.correspondente : r.correspondente) +
-          cel(r.renda || 'Aguardando', K.percentual(r.d));
-      if (etapa === 'escolher-corretor') {
-        const indicador = API.sugestao(r);
-        campos += cel(imovel(r), r.d.valor_total_max) + cel(indicador?.nome, indicador?.id);
-      }
-      if (etapa === 'preenchendo-perfil')
-        campos += cel(r.corretor?.nome) + cel(...aceite(r));
-      if (etapa === 'completos')
-        campos += cel(r.d.tipo_garantia, r.garantiaOk ? 'Conferida' : 'A conferir') + cel(r.corretor?.nome, aceite(r)[0]);
-      if (corretor)
-        campos += cel(imovel(r), r.d.valor_total_max) + cel(r.status === S.LOC ? 'Válido até' : r.aceitoEm ? 'Em atendimento' : 'Aceitar em',
+      const campos = ADM.codNome({ cod: r.id, nome: r.d.nome_completo, detalhe: esc(r.d.cidade_busca + '/SP') }) +
+        cel(imovel(r), r.d.valor_total_max) +
+        cel(r.status === S.LOC ? 'Válido até' : r.aceitoEm ? 'Em atendimento' : 'Aceitar em',
           r.status === S.LOC ? API.data(r.venc) : r.aceitoEm ? 'Perfil do locatário' : Math.max(0, Math.ceil((r.prazo - Date.now()) / 3600000)) + ' h');
-      if (!pendentes && !corretor)
-        campos += cel(imovel(r), r.d.valor_total_max) + cel(r.corretor?.nome, r.status === S.LOC ? 'Válido até ' + API.data(r.venc) : '');
-      const st = !corretor ? seloClicavel(r) : r.aceitoEm ? selo(r) : UI.selo('NOVO PARA VOCÊ', 'azul');
-      return '<tr>' + campos + '<td>' + st + '</td><td class="acoes">' + acoes(r, corretor) + '</td></tr>';
+      const st = r.aceitoEm ? selo(r) : UI.selo('NOVO PARA VOCÊ', 'azul');
+      return '<tr>' + campos + '<td>' + st + '</td><td class="acoes">' + acoesCorretor(r) + '</td></tr>';
     });
-    const estacoes = D.ESTACOES_ADM.map(a => ({ ...a, n: todos.filter(r => API.estacao(r) === a.v).length, on: a === estacao }));
-    const abas = pendentes ? [] : opcoes.map(v => ({ v, txt: v === 'todos' ? 'Todos' : v,
+    const abas = opcoes.map(v => ({ v, txt: v === 'todos' ? 'Todos' : v,
       n: v === 'todos' ? todos.length : todos.filter(r => r.status === v).length, on: v === aba }));
     const pag = itens.length <= 20 ? '' : '<div class="rodape"><button class="btn contorno" data-act="loc-pagina" data-v="' + (atual - 1) +
       '"' + (atual === 1 ? ' disabled' : '') + '>Anterior</button><span>Página ' + atual + ' de ' + Math.ceil(itens.length / 20) +
       '</span><button class="btn contorno" data-act="loc-pagina" data-v="' + (atual + 1) + '"' + (atual * 20 >= itens.length ? ' disabled' : '') +
         '>Próxima</button></div>';
     // Grid 4: a ADM escolhe qual corretor ATIVO ou Líder VERIFICADO/ATIVO simular; a visão continua restrita (RL-21).
-    const filtro = tipo !== 'corretor' ? '' : '<label class="g-filtro"><select data-loc-corretor="1" aria-label="Ver como corretor"><option value="">' +
+    const filtro = '<label class="g-filtro"><select data-loc-corretor="1" aria-label="Ver como corretor"><option value="">' +
       'Todos os corretores e líderes</option>' + API.corretores.map(x => '<option value="' + esc(x.id) + '"' + (e.verComo === x.id ? ' selected' : '') +
       '>' + esc(x.nome + ' · ' + x.cidade + (x.lider ? ' · Líder' : '')) + '</option>').join('') + '</select></label>';
     return '<div class="adv-conteudo loc-corretor-grade">' + ADM.grade({
-      titulo, desc: grupo?.desc || 'Acompanhe os locatários encaminhados ao corretor ou líder.',
+      titulo: corretorGrid, desc: 'Acompanhe os locatários encaminhados ao corretor ou líder.',
       busca: e.busca, buscaPh: 'Buscar por nome, código ou WhatsApp', abas, filtro,
-      navegacao: pendentes ? ADM.linhaProducao(estacoes) : '',
-      gpadT: (pendentes ? estacao.txt : titulo).toUpperCase() + (corretor ? ' · SIMULAÇÃO RESTRITA' : ' (ADM)'),
-      colunas, linhas, rodape: pag }) + '</div>';
+      gpadT: corretorGrid.toUpperCase() + ' · SIMULAÇÃO RESTRITA',
+      colunas: ['Locatário', 'Imóvel', 'Prazo', 'Status', 'Ações'], linhas, rodape: pag }) + '</div>';
   }
   function ficha(r, corretor = false) {
     // RL-21 · nunca renderizar CPF, SPC, renda ou referências na visão simulada do corretor.
@@ -275,16 +167,20 @@
       // Locatários não enviam comprovantes (decisão D2, 07/12/2026): não há Ver docs.
       consulta: corretor ? null : { api: API, id: r.id, documentos: false },
       selo: corretor ? selo(r) : seloClicavel(r),
-      acoes: corretor ? acoes(r, true, true) : acoesLoc(r, true) +
-        (API.prazoAtrasado(r) ? UI.gb({ ico: '🕘', txt: 'Mais 4 h', act: 'loc-prorrogar', id: r.id }) : ''),
+      acoes: corretor ? acoesCorretor(r, true) : acoesLoc(r, true) +
+        (API.prazoAtrasado(r) ? botao(r, '🕘', 'Mais 4 h', 'prorrogar') : ''),
       prog: { pct: Math.round(D.etapas.filter((_, i) => V.completa(i, d)).length / 6 * 100), passos: D.etapas.map((e, i) => ({ nome: e.nome, estado:
         V.completa(i, d) ? 'ok' : '' })) },
       etapas: corretor ? etapas.filter(e => e.secoes.some(s => s.campos.length)) : etapas, historico: corretor ? [] : r.hist.slice().reverse() });
   }
-  const tratar = ret => { if (!ret.ok) {
-    LS.toast(ret.erro);
-    return false;
-  } LS.render(); return true; };
+  const tratar = ret => {
+    if (!ret.ok) {
+      LS.toast(ret.erro);
+      return false;
+    }
+    LS.render();
+    return true;
+  };
   const encaminhar = (ret, destino) => {
     if (!ret.ok) return ret;
     const r = ret.r;
@@ -296,8 +192,10 @@
     }
     return ret;
   };
-  const acao = (act, fn) => LS.acao('loc-' + act, el => { const r = API.obter(el.dataset.id); if (r)
-    fn(r); });
+  const acao = (act, fn) => LS.acao('loc-' + act, el => {
+    const r = API.obter(el.dataset.id);
+    if (r) fn(r);
+  });
   // Formulários da ADM usam a mesma grade, campos e validação do kit.
   function form(titulo, campos, fn, sub = '', inicial = {}) {
     const d = { ...inicial }, id = 'loc-form-campos', anterior = C._definicoes;
@@ -440,7 +338,12 @@
     E().verComo = ev.target.value;
     LS.render();
   });
-  LS.acao('loc-pagina', el => { const e = E(); e.pag = e.pag || {}; e.pag[LS.rota().split('/').pop()] = +el.dataset.v; LS.render(); });
+  LS.acao('loc-pagina', el => {
+    const e = E();
+    e.pag = e.pag || {};
+    e.pag[LS.rota().split('/').pop()] = +el.dataset.v;
+    LS.render();
+  });
   const lembrete = () => {
     A.verificarPrazos();
     API.lembrarAdm('ADM', API.lista().filter(esperaAdm)
@@ -466,7 +369,7 @@
         const nome = ADM.gruposCadastro[rota].nome;
         return ['loc-grid', 'ADM · Locatários · ' + nome, shell([{ txt: nome }], gradeLoc(rota), MOD.codigo)];
       }
-      if (rota === 'corretor') return ['loc-corretor', corretorGrid, shell([{ txt: corretorGrid }], grade('corretor', 'corretor'), MOD.codigo)];
+      if (rota === 'corretor') return ['loc-corretor', corretorGrid, shell([{ txt: corretorGrid }], gradeCorretor(), MOD.codigo)];
       if (rota.startsWith('ficha/') || rota.startsWith('corretor-ficha/')) {
         const r = API.obter(rota.split('/')[1]), corretor = rota.startsWith('corretor-ficha/');
         if (r) {

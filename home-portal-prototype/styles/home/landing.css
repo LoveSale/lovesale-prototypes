@@ -345,6 +345,7 @@ body {
   font-weight: var(--ls-peso-forte);
   line-height: 1.15;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transform: translateY(0);
   box-shadow:

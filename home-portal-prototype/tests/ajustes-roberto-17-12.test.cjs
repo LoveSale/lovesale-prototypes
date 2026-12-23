@@ -179,7 +179,7 @@ test('Anexos no padrão de Advogados em todos os cadastros: 1 por linha e borda 
   caixa.innerHTML = sem;
   const item = caixa.querySelector('.campo-up.fot-doc-item');
   assert.ok(item, 'linha no padrão de Advogados');
-  assert.match(item.getAttribute('style'), /grid-column: 1 \/ -1/, 'um por linha');
+  assert.ok(item.classList.contains('campo-cheio'), 'um por linha');
   assert.ok(item.classList.contains('tem-erro'), 'item que faltou anexar marcado');
   assert.match(item.textContent, /Pendente/);
   assert.ok(item.querySelector('[data-act="up-anexar"]') && item.querySelector('[data-act="up-fotografar"]'));

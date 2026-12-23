@@ -1,0 +1,139 @@
+/* Love Sale · Mensagens em chat (prévia, 22/12/2026) · regras.
+   Setores da rede: usa as mensagens de lib/api/todas-mensagens.js, sem gravar nada. Cada setor que envia vira um contato.
+   Pessoas: conversa entre duas contas de qualquer role, gravada aqui (só neste navegador). As duas veem a mesma conversa. */
+(() => {
+  'use strict';
+
+  const LS = window.LS;
+  const st = LS.store('ls-mensagens-chat-v2');
+  const POR_CONVERSA = 50;
+  const MAX_TEXTO = 1000;
+  const PESSOAS = 'Pessoas';
+  // Mesmo critério do grid: não lida ou termo sem aceite pede atenção.
+  const pedeAtencao = m => !m.lida || m.termoPendente;
+  const maisAntiga = (a, b) => a.ts - b.ts || String(a.cod).localeCompare(String(b.cod));
+
+  function montar(setor, itens) {
+    const mensagens = [...itens].sort(maisAntiga);
+    return {
+      id: setor,
+      nome: setor,
+      mensagens,
+      ultima: mensagens.at(-1),
+      naoLidas: mensagens.filter(m => !m.lida).length,
+      termosPendentes: mensagens.filter(m => m.termoPendente).length
+    };
+  }
+  // Um contato por setor que enviou.
+  function conversas(itens) {
+    const setores = [...new Set(itens.map(m => m.setor))];
+    return ordenar(setores.map(s => montar(s, itens.filter(m => m.setor === s))));
+  }
+  // Ordem só pela data da última mensagem, enviada ou recebida. Abrir, ler ou ter pendência não muda o lugar do contato.
+  const ordenar = lista => [...lista].sort((a, b) => b.ultima.ts - a.ultima.ts);
+  // Parte da conversa que aparece: as mais novas. Não esconde mensagem pendente que ficou para trás.
+  function trecho(conversa, limite = POR_CONVERSA) {
+    const total = conversa.mensagens.length;
+    const primeira = conversa.mensagens.findIndex(pedeAtencao);
+    const inicio = Math.max(0, total - Math.max(limite, primeira < 0 ? 0 : total - primeira));
+    return { mensagens: conversa.mensagens.slice(inicio), anteriores: inicio };
+  }
+  // Termo, contrato ou botão de ação continuam na janela Abrir; o resto se lê inteiro no balão.
+  const precisaAbrir = m => !!(m.termo || m.acao?.rotulo || m.rodape?.esquerda || m.rodape?.direita);
+
+  // ---------- conversas entre pessoas ----------
+  // Gravado: [{ id, pessoas: ['role|código', 'role|código'], nomes: { 'role|código': nome }, mensagens: [{ id, de, ts, texto, lida }] }]. lida: a outra pessoa leu.
+  const chave = p => p.papel + '|' + p.reg;
+  const pessoaDe = k => {
+    const [papel, reg] = k.split('|');
+    return { papel, reg };
+  };
+  const normal = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const tsDe = (dia, hora) => {
+    const [d, m, a] = dia.split('/').map(Number);
+    const [h, min] = hora.split(':').map(Number);
+    return new Date(a, m - 1, d, h, min).getTime();
+  };
+
+  // Conversa de exemplo (Roberto, 22/12/2026): advogado e líder de vendas das contas demo. Dados fictícios.
+  const EXEMPLO = (() => {
+    const helena = 'advogados|ADV-0105';
+    const marcelo = 'lideres|LID-0001';
+    const falas = [
+      [marcelo, '14:05', 'Olá! Minha equipe tem dúvidas sobre distrato. Você toparia explicar o assunto em uma reunião rápida?'],
+      [helena, '14:31', 'Olá! Claro. Uns 30 minutos bastam para os pontos principais.'],
+      [marcelo, '14:35', 'Perfeito. Pode ser em janeiro, na primeira semana?'],
+      [helena, '15:02', 'Pode sim. Prefiro a terça-feira de manhã.']
+    ];
+    return {
+      id: helena + '~' + marcelo,
+      pessoas: [helena, marcelo],
+      nomes: { [helena]: 'Helena Castro Machado', [marcelo]: 'Marcelo Tavares Lima' },
+      mensagens: falas.map(([de, hora, texto], i) => ({ id: 'ex-' + i, de, ts: tsDe('17/12/2026', hora), texto, lida: true }))
+    };
+  })();
+  function ler() {
+    const lista = st.ler('conversas', []) || [];
+    return lista.some(c => c.id === EXEMPLO.id) ? lista : [...lista, JSON.parse(JSON.stringify(EXEMPLO))];
+  }
+
+  // Conversas de quem está logado, no formato da tela. Só entra quem participa.
+  function pessoas(eu) {
+    return ler().filter(c => c.pessoas.includes(chave(eu)) && c.mensagens.length).map(c => {
+      const outra = c.pessoas.find(k => k !== chave(eu));
+      const pessoa = pessoaDe(outra);
+      const mensagens = c.mensagens.map(m => ({ ...m, minha: m.de === chave(eu), vista: m.lida, lida: m.de === chave(eu) || m.lida }));
+      return { ...montar(c.id, mensagens), nome: c.nomes?.[outra] || (c.id === EXEMPLO.id && EXEMPLO.nomes[outra]) || pessoa.reg, pessoa };
+    });
+  }
+  // Soma no sino da role.
+  const naoLidas = (papel, reg) => pessoas({ papel, reg }).reduce((n, c) => n + c.naoLidas, 0);
+  // Setor e cargo somam: Jurídico + Corretor mostra os dois. O setor Pessoas mostra todas as conversas com outras roles e o cargo
+  // escolhe quais delas. Só cargo marcado: saem os setores da rede.
+  const daRede = (itens, f) => ([].concat(f.cargo || []).length && ![].concat(f.setor || []).length ? [] : itens);
+  // Mesmos filtros da tela. f.nomeCargo(papel): nome da role no filtro de cargo. manter: conversa aberta agora, que não some
+  // da aba Não lidas só porque acabou de ser lida.
+  function filtrar(lista, f, manter = '') {
+    if (f.aba === 'termos') return [];
+    const setores = [].concat(f.setor || []);
+    const cargos = [].concat(f.cargo || []);
+    if (!cargos.length && setores.length && !setores.includes(PESSOAS)) return [];
+    const busca = normal(f.busca).trim();
+    const de = f.de ? new Date(f.de + 'T00:00:00').getTime() : -Infinity;
+    const ate = f.ate ? new Date(f.ate + 'T23:59:59').getTime() : Infinity;
+    return lista.flatMap(c => {
+      const cargo = f.nomeCargo(c.pessoa.papel);
+      if (cargos.length && !cargos.includes(cargo)) return [];
+      if (f.aba === 'naolidas' && !c.naoLidas && c.id !== manter) return [];
+      const achouPessoa = normal([c.nome, cargo, c.pessoa.reg].join(' ')).includes(busca);
+      const mensagens = c.mensagens.filter(m => m.ts >= de && m.ts <= ate && (achouPessoa || normal(m.texto).includes(busca)));
+      return mensagens.length ? [{ ...montar(c.id, mensagens), nome: c.nome, pessoa: c.pessoa }] : [];
+    });
+  }
+  function mudar(eu, id, fn) {
+    const lista = ler();
+    const c = lista.find(x => x.id === id && x.pessoas.includes(chave(eu)));
+    if (!c) return { erro: 'Conversa não encontrada.' };
+    const r = fn(c);
+    if (!r.erro) st.gravar('conversas', lista);
+    return r;
+  }
+  // Abrir a conversa marca como lidas as mensagens da outra pessoa.
+  const marcarLidas = (eu, id) => mudar(eu, id, c => {
+    c.mensagens.forEach(m => {
+      if (m.de !== chave(eu)) m.lida = true;
+    });
+    return { ok: true };
+  });
+  const enviar = (eu, id, texto) => mudar(eu, id, c => {
+    const t = String(texto || '').trim();
+    if (!t) return { erro: 'Escreva a mensagem.' };
+    if (t.length > MAX_TEXTO) return { erro: 'A mensagem pode ter até ' + MAX_TEXTO + ' letras.' };
+    const ts = Math.max(Date.now(), (c.mensagens.at(-1)?.ts || 0) + 1);
+    if (eu.nome) c.nomes = { ...c.nomes, [chave(eu)]: eu.nome };
+    c.mensagens.push({ id: 'm-' + ts.toString(36), de: chave(eu), ts, texto: t, lida: false });
+    return { ok: true };
+  });
+
+  window.ApiMensagensChat = Object.freeze({ st, PESSOAS, POR_CONVERSA, MAX_TEXTO, ordenar, pessoas, naoLidas, daRede, filtrar, marcarLidas, enviar, conversas, trecho, pedeAtencao, precisaAbrir });
+})();

@@ -132,6 +132,11 @@
   --ls-sombra-topo:0 8px 28px rgba(20,48,111,.05);
   --ls-sombra-menu:0 18px 44px rgba(20,48,111,.22);
   --ls-sombra-modal:0 24px 60px rgba(20,48,111,.28);
+  /* Sombras neutras: balão de dica e toast, foto ampliada e peça miúda sobre imagem. */
+  --ls-sombra-dica:0 8px 24px rgba(0,0,0,.25);
+  --ls-sombra-foto:0 6px 20px rgba(0,0,0,.3);
+  --ls-sombra-mini:0 1px 6px rgba(0,0,0,.2);
+  --ls-veu-teste:rgba(10,20,50,.55);
 
   /* Grade única da ADM: botão de ação (largura, altura e a largura máxima da linha de ações) */
   --ls-gb-largura:72px;

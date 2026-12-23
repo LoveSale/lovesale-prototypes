@@ -12,7 +12,7 @@
     ADM = LS.adm,
     C = LS.campos,
     esc = LS.esc,
-    gb = ADM.gb,
+    gb = ADM.gbGrade,
     cel = ADM.cel;
   const MOD = LS.modulos.obter('correspondentes');
   const E = () => ADM.estado(MOD.codigo);
@@ -36,57 +36,30 @@
     '</button>';
 
   // ---------- Grid 1 · ADM interna (padrão do grid único) ----------
-  const docsOkCor = r => r.cert === 'ok' && (!r.d.comprovante_bancario || r.comprov === 'ok');
-  const acoesGrid1 = (r, naFicha = false) => {
-    const estacao = API.estacao(r);
-    const b = (ico, txt, act, motivo = '', jaFeito = false, extra = {}) =>
-      gb({ ico, txt, act: 'cor-' + act, id: r.id, motivo, aviso: true, feito: jaFeito, ...extra });
-    const podeEnviar = API.podeEnviarComprovante(r);
-    const motivoEnviar = !r.d.comprovante_bancario
-      ? 'O correspondente não enviou comprovante bancário (opcional).'
-      : r.comprov !== 'ok'
-        ? 'Confira o comprovante antes de enviar ao financeiro.'
-        : r.comprovEnvio
-          ? 'O comprovante já foi enviado ao financeiro.'
-          : r.status === 'inativo'
-            ? 'Cadastro inativo.'
-            : '';
-    const podeVerificar = estacao === 'g2';
-    const motivoVerificar =
-      r.status === 'corrigir'
-        ? 'Aguarde o correspondente reenviar a correção.'
-        : ['verificado', 'ativo'].includes(r.status)
-          ? 'O cadastro já foi verificado.'
-          : r.status === 'inativo'
-            ? 'Cadastro inativo.'
-            : 'Confira o certificado' + (r.d.comprovante_bancario ? ' e o comprovante' : '') + ' antes de verificar.';
-    const podeAjuste = r.status === 'concluido';
-    const motivoAjuste =
-      r.status === 'corrigir'
-        ? 'Já existe um pedido de correção aguardando o reenvio.'
-        : 'O pedido de ajuste só se aplica ao cadastro aguardando conferência/verificação.';
-    const feito = {
-      conferir: docsOkCor(r),
-      enviar: !!r.comprovEnvio,
-      verificar: ['verificado', 'ativo'].includes(r.status) || !!r.contrato,
-      ajuste: r.status === 'corrigir',
-      reativar: (r.hist || []).some(h => /reativado/i.test(h[1] || ''))
-    };
-    const voltar = r.status === 'inativo' ? b('♻️', 'Reativar', 'reativar', '', feito.reativar) : b('⛔', 'Desativar', 'desativar', '');
-    return (
-      '<div class="cor-acoes">' +
-      (naFicha ? '' : b('📂', 'Abrir', 'abrir', '', false, { prim: true })) +
-      b('💬', 'Zap', 'zap', r.d.telefone ? '' : 'WhatsApp não cadastrado.') +
-      // Conferir docs só na ficha (16/12/2026), levando à seção de documentos.
-      (naFicha ? b('📑', 'Conferir docs', 'conferir', '', feito.conferir) : '') +
-      b('📤', 'Comprov.', 'enviar-comprov', podeEnviar ? '' : motivoEnviar, feito.enviar) +
-      b('✅', 'Verificar', 'verificar', podeVerificar ? '' : motivoVerificar, feito.verificar) +
-      b('⚠️', 'Pedir ajuste', 'falta', podeAjuste ? '' : motivoAjuste, feito.ajuste) +
-      voltar +
-      b('🕘', 'Histórico', 'hist') +
-      '</div>'
-    );
-  };
+  // Os motivos e o "já feito" são regras: API.bloqueio e API.feito. `regra` é o nome da ação na API.
+  const bt = (r, ico, txt, act, regra = '') =>
+    UI.gbGrade({
+      ico,
+      txt,
+      act: 'cor-' + act,
+      id: r.id,
+      prim: act === 'abrir',
+      motivo: API.bloqueio[regra] ? API.bloqueio[regra](r) : '',
+      feito: API.feito[regra] ? API.feito[regra](r) : false
+    });
+  const acoesGrid1 = (r, naFicha = false) => (
+    '<div class="cor-acoes">' +
+    (naFicha ? '' : bt(r, '📂', 'Abrir', 'abrir')) +
+    bt(r, '💬', 'Zap', 'zap', 'zap') +
+    // Conferir docs só na ficha (16/12/2026), levando à seção de documentos.
+    (naFicha ? bt(r, '📑', 'Conferir docs', 'conferir', 'conferir') : '') +
+    bt(r, '📤', 'Comprov.', 'enviar-comprov', 'enviar') +
+    bt(r, '✅', 'Verificar', 'verificar', 'verificar') +
+    bt(r, '⚠️', 'Pedir ajuste', 'falta', 'falta') +
+    (r.status === 'inativo' ? bt(r, '♻️', 'Reativar', 'reativar', 'reativar') : bt(r, '⛔', 'Desativar', 'desativar')) +
+    bt(r, '🕘', 'Histórico', 'hist') +
+    '</div>'
+  );
   // Conferência de documentos na própria ficha, um item por linha (padrão do grid único).
   const assinaturaDocsCor = r => DOCS.map(f => f.id + ':' + (r.d.anexos?.[f.id] || r.d[f.id] || '')).join('|');
   function conferenciaAtualCor(r) {
@@ -366,8 +339,8 @@
       avulsa: 'DOCUMENTOS',
       titulo: 'Documentos para conferência',
       tag: ADM.tag(
-        docsOkCor(r) ? 'Conferidos ✓' : r.status === 'corrigir' ? 'Correção pedida' : API.docsAConferir(r).length ? 'A conferir' : 'Aguardando envio',
-        docsOkCor(r) ? 'ok' : r.status === 'corrigir' ? 'erro' : ''
+        API.feito.conferir(r) ? 'Conferidos ✓' : r.status === 'corrigir' ? 'Correção pedida' : API.docsAConferir(r).length ? 'A conferir' : 'Aguardando envio',
+        API.feito.conferir(r) ? 'ok' : r.status === 'corrigir' ? 'erro' : ''
       ),
       secoes: [],
       extra:
@@ -438,29 +411,10 @@
         UI.cel(UI.selo(D.STATUS_FIN[r.fin].txt, D.STATUS_FIN[r.fin].cor), esc(situacaoComprovante(r))) +
         '<td class="acoes">' +
         gb({ ico: '📂', txt: 'Abrir', act: 'cor-f-abrir', id: r.id, prim: true }) +
-        gb({
-          ico: '🧾',
-          txt: 'Comprov.',
-          act: 'cor-f-comp',
-          id: r.id,
-          motivo: d.comprovante_bancario ? '' : 'O correspondente não enviou comprovante bancário (é opcional).'
-        }) +
-        gb({
-          ico: '✅',
-          txt: 'Conferir',
-          act: 'cor-f-conferir',
-          id: r.id,
-          motivo: r.fin === 'conferido' ? 'Dados já conferidos.' : '',
-          destaque: r.fin === 'conferir' ? 'Esta ação é sua, financeiro: confira se a conta e o Pix estão no nome e no CPF/CNPJ do cadastro.' : ''
-        }) +
-        gb({
-          ico: '⚠️',
-          txt: 'Divergente',
-          act: 'cor-f-divergente',
-          id: r.id,
-          motivo: r.fin === 'divergente' ? 'Já marcado como divergente. Aguarde a correção.' : ''
-        }) +
-        gb({ ico: '🕘', txt: 'Histórico', act: 'cor-hist', id: r.id }) +
+        bt(r, '🧾', 'Comprov.', 'f-comp', 'comprovante') +
+        bt(r, '✅', 'Conferir', 'f-conferir', 'conferirBancarios') +
+        bt(r, '⚠️', 'Divergente', 'f-divergente', 'divergencia') +
+        bt(r, '🕘', 'Histórico', 'hist') +
         '</td></tr>'
       );
     });
@@ -510,30 +464,10 @@
     return l.filter(x => x.id.toLowerCase().includes(b) || x.ref_id.toLowerCase().includes(b) || x.nome.toLowerCase().includes(b));
   };
   const acoesQ = x =>
-    gb({
-      ico: '👤',
-      txt: 'Definir quem',
-      act: 'cor-q-resp',
-      id: x.id,
-      motivo: ABERTA.includes(x.status) ? '' : 'Pedido já finalizado.',
-      destaque: ABERTA.includes(x.status) && !x.correspondente_id ? 'Escolha quem vai responder este pedido.' : ''
-    }) +
-    gb({
-      ico: '🔎',
-      txt: x.tipo === 'SPC' ? 'Consultar' : 'Analisar',
-      act: 'cor-q-abrir',
-      id: x.id,
-      prim: true,
-      motivo: !ABERTA.includes(x.status)
-        ? 'Pedido já finalizado. Abra o histórico para ver a resposta.'
-        : x.correspondente_id
-          ? ''
-          : 'Defina quem vai responder antes de consultar.',
-      destaque:
-        x.status === 'aguardando' && x.correspondente_id ? 'Esta ação é do correspondente: consulte o CPF e registre o resultado em até ' + Q.SLA_H + ' h.' : ''
-    }) +
-    gb({ ico: '📎', txt: 'Anexo', act: 'cor-q-anexo', id: x.id, motivo: x.anexo ? '' : 'Só quando há restrições (anexo obrigatório).' }) +
-    gb({ ico: '🕘', txt: 'Histórico', act: 'cor-q-hist', id: x.id });
+    bt(x, '👤', 'Definir quem', 'q-resp', 'definirQuem') +
+    gb({ ico: '🔎', txt: x.tipo === 'SPC' ? 'Consultar' : 'Analisar', act: 'cor-q-abrir', id: x.id, prim: true, motivo: API.bloqueio.consultar(x) }) +
+    bt(x, '📎', 'Anexo', 'q-anexo', 'anexo') +
+    bt(x, '🕘', 'Histórico', 'q-hist');
   function fila() {
     Q.verificarPrazos();
     const todos = Q.lista(),
@@ -1206,7 +1140,7 @@
         { txt: 'Cancelar', cls: 'contorno' }
       ]
     });
-  const QUEM = 'Armando (ADM) · visão provisória do correspondente';
+  const QUEM = () => LS.quemAdm() + ' · visão provisória do correspondente';
   LS.acao('cor-q-resp', el => {
     const x = Q.obter(el.dataset.id);
     if (!x || !ABERTA.includes(x.status)) return;
@@ -1222,7 +1156,7 @@
   LS.acao('cor-q-abrir', el => {
     const x = Q.obter(el.dataset.id);
     if (!x || !ABERTA.includes(x.status) || !x.correspondente_id) return;
-    Q.registrarAcesso(x.id, QUEM);
+    Q.registrarAcesso(x.id, QUEM());
     const topo =
       '<div class="aviso">Acesso registrado. Use o CPF só para esta consulta (consentimento do titular em ' +
       esc(x.consentimento.em) +
@@ -1253,14 +1187,14 @@
     if (!x?.anexo) return;
     const chave = 'cor-q-' + x.id;
     await C.carregarArquivo(x.anexoRef, chave);
-    if (!el.isConnected || !Q.registrarAcesso(x.id, QUEM, 'Comprovante da consulta aberto')) return;
+    if (!el.isConnected || !Q.registrarAcesso(x.id, QUEM(), 'Comprovante da consulta aberto')) return;
     C.verArquivo('Comprovante da consulta ' + x.id, x.anexo, chave, false);
   });
   LS.acao('cor-q-hist', el => {
     let x = Q.obter(el.dataset.id);
     if (!x) return;
     if (x.pendencias_texto) {
-      x = Q.registrarAcesso(x.id, QUEM, 'Pendências SPC/Serasa consultadas');
+      x = Q.registrarAcesso(x.id, QUEM(), 'Pendências SPC/Serasa consultadas');
       if (!x) return;
     }
     LS.modal({

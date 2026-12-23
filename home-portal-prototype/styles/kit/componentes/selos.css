@@ -1,4 +1,4 @@
-/* Love Sale · Design Kit · Selos de status (s-amarelo, s-azul, s-verde, s-vermelho, s-cinza), contadores e badge.
+/* Love Sale · Design Kit · Selos de status (s-amarelo, s-azul, s-verde, s-vermelho, s-cinza), etiquetas e badge.
    Classes iguais às de Advogados/Fotógrafos (não renomear). Cores: tokens.css. */
 .badge {
   background: var(--ls-vermelho);
@@ -36,21 +36,6 @@
   background: var(--ls-borda);
   color: var(--ls-texto-2);
 }
-.c-amarelo b {
-  color: var(--ls-apoio-laranja-escuro-1);
-}
-.c-vermelho b {
-  color: var(--ls-vermelho-alerta);
-}
-.c-azul b {
-  color: var(--ls-apoio-azul-medio-2);
-}
-.c-verde b {
-  color: var(--ls-verde-texto);
-}
-.c-cinza b {
-  color: var(--ls-texto-2);
-}
 .tag {
   background: var(--ls-azul-claro);
   color: var(--ls-azul);
@@ -62,12 +47,4 @@
 .tag.alerta {
   background: var(--ls-vermelho-claro);
   color: var(--ls-apoio-vermelho-escuro-1);
-}
-.tagm {
-  background: var(--ls-azul);
-  color: var(--ls-branco);
-  font-size: var(--ls-fonte-micro);
-  font-weight: var(--ls-peso-titulo);
-  border-radius: var(--ls-raio-pp);
-  padding: 3px 8px;
 }

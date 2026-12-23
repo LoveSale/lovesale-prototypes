@@ -341,7 +341,7 @@
 
   // ---------- ações de clique (data-act) ----------
   // Cada módulo registra: LS.acao('nome', (el, ev) => {...}). Um só ouvinte para a página inteira.
-  // Na ADM os sete cadastros dividem a página: nome repetido desligaria o botão de outro módulo sem erro.
+  // Na ADM todos os cadastros dividem a página: nome repetido desligaria o botão de outro módulo sem erro.
   // Por isso a repetição fica em LS.acoesDuplicadas e gera aviso no console. Use o prefixo da sigla
   // (ex.: 'lid-aprovar') e passe { substituir: true } só quando a troca for intencional.
   const acoes = {};
@@ -990,7 +990,18 @@
       texto: '[nome], recebemos o seu cadastro básico na Rede Love Sale.\n\nPróximos passos. [proximos_passos]' },
     { id: 'suporte-enviado', para: 'Quem pediu suporte', quando: 'Na tela, ao enviar um pedido de suporte.', titulo: 'MENSAGEM ENVIADA!', texto: 'Pedido registrado. Quando a ADM responder, a resposta aparece em Meus pedidos.' },
     { id: 'suporte-sem-lider', para: 'Quem pediu suporte', quando: 'Na tela, ao pedir ajuda ao líder sem ter líder vinculado.', titulo: 'MENSAGEM ENVIADA!', texto: 'Pedido registrado. Você não tem líder vinculado, então ele foi para a ADM. A resposta aparece em Meus pedidos.' },
-    { id: 'ouvidoria-enviada', para: 'Quem fez uma denúncia', quando: 'Na tela, ao enviar uma denúncia à ouvidoria.', titulo: 'MENSAGEM ENVIADA!', texto: 'Denúncia registrada. Só o principal gestor vê a sua identidade. A resposta aparece em Meus pedidos.' }
+    { id: 'ouvidoria-enviada', para: 'Quem fez uma denúncia', quando: 'Na tela, ao enviar uma denúncia à ouvidoria.', titulo: 'MENSAGEM ENVIADA!', texto: 'Denúncia registrada. Só o principal gestor vê a sua identidade. A resposta aparece em Meus pedidos.' },
+    // Texto do Armando (PDF "Mensagem ITBI em 1 minuto", v5).
+    { id: 'itbi', para: 'Quem visita o site', quando: 'Na Home, ao tocar no botão ITBI.', titulo: 'ITBI EM 1 MINUTO',
+      texto: 'Tudo o que você precisa saber sobre o imposto da compra do imóvel\n\n' +
+        '*1. O que é o ITBI?*\nÉ o *Imposto sobre a Transmissão de Bens Imóveis*. Quem cobra é a *prefeitura da cidade do imóvel*, e quem paga é o *comprador*, para passar o imóvel para o nome dele.\n\n' +
+        '*2. Como é calculado?*\n*Valor da compra × alíquota da prefeitura.* Cada cidade tem a sua, quase sempre entre *2% e 3%*.\n' +
+        'Exemplo: imóvel de R$ 500.000,00 × 3% = *R$ 15.000,00*\nNo financiamento pelo *SFH*, algumas cidades cobram menos sobre a parte financiada.\n\n' +
+        '*3. Como tirar a guia rápido?*\nPelo *site da prefeitura*, com os dados das *3 primeiras páginas da escritura* (ou do contrato do banco). ' +
+        'Se a cidade não emitir pelo site, fale com o *setor de ITBI* por telefone ou e-mail.\n\n' +
+        '*4. Quando pagar?*\n*Antes do registro* no Cartório de Registro de Imóveis. Em muitas cidades, a guia paga é pedida já na *assinatura da escritura*.\n\n' +
+        '*5. O que levar ao Registro de Imóveis?*\nOs documentos de sempre, mais a *guia do ITBI* e o *comprovante de pagamento*.\n\n' +
+        '*6. Quem cuida do ITBI?*\nPode ser o *correspondente bancário*, o *corretor captador* ou o *próprio comprador*. Quem paga é *sempre o comprador*.' }
   ]);
 
   // ---------- mensagem padrão Love Sale (carta com título, traço vermelho, CTA, assinatura e rodapé) ----------
@@ -998,12 +1009,18 @@
     if (LS.ui && LS.ui.formatar) return LS.ui.formatar(t);
     return LS.esc(t).replace(/\*([^*]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
   };
-  const paragrafosMensagem = t =>
+  const linhasMensagem = t =>
     String(t || '')
       .split(/\n+/)
       .map(linha => linha.trim())
       .filter(Boolean)
-      .map(linha => '<p class="lsm-carta-p">' + formatarMensagem(linha) + '</p>')
+      .map(linha => '<p class="lsm-carta-p' + (/^Exemplo: /.test(linha) ? ' lsm-carta-exemplo' : '') + '">' + formatarMensagem(linha) + '</p>')
+      .join('');
+  // Bloco que começa com título numerado em negrito (*1. O que é o ITBI?*) vira um quadro. O resto continua em parágrafos.
+  const paragrafosMensagem = t =>
+    String(t || '')
+      .split(/\n{2,}/)
+      .map(bloco => (/^\*\d+\. [^*\n]+\*\n/.test(bloco.trim()) ? '<div class="lsm-carta-quadro">' + linhasMensagem(bloco) + '</div>' : linhasMensagem(bloco)))
       .join('');
   const rodapeMensagem = () => {
     const mod = LS.app?.modulo;

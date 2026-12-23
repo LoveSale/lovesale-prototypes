@@ -35,9 +35,9 @@
   background: var(--ls-azul-claro);
 }
 .cad-util small {
-  font-size: 8px;
+  font-size: var(--ls-fonte-micro);
   font-weight: 600;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.4px;
   white-space: nowrap;
 }
 

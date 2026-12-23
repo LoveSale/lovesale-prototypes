@@ -358,7 +358,7 @@ window.ApiCorrespondentes = (() => {
           }
           for (const x of itens) {
             r[x.campo] = x.st;
-            if (x.st === 'ok') Object.assign(r, { [x.campo + 'Por']: POR_ADM, [x.campo + 'Em']: em });
+            if (x.st === 'ok') Object.assign(r, { [x.campo + 'Por']: LS.quemAdm(), [x.campo + 'Em']: em });
           }
           if (!erros.length) return;
           const motivo = erros.length === 1 ? erros[0].motivo : erros.map(x => x.nome + ': ' + x.motivo).join(' · ');
@@ -383,10 +383,10 @@ window.ApiCorrespondentes = (() => {
         id,
         (r, em) => {
           if (!podeEnviarComprovante(r)) return 'O comprovante precisa estar conferido e ainda não enviado.';
-          r.comprovEnvio = { por: POR_ADM, em, ts: Date.now() };
+          r.comprovEnvio = { por: LS.quemAdm(), em, ts: Date.now() };
           if (r.fin === 'divergente') r.fin = 'conferir';
         },
-        POR_ADM + ' · enviou o comprovante bancário para a conferência do financeiro'
+        LS.quemAdm() + ' · enviou o comprovante bancário para a conferência do financeiro'
       );
     },
     pedirCorrecao(id, etapas, motivo) {
@@ -447,7 +447,7 @@ window.ApiCorrespondentes = (() => {
           r.status = r.antes || (r.contrato ? 'ativo' : 'verificado');
           delete r.desativacao;
         },
-        POR_ADM + ' · cadastro reativado · Motivo: ' + texto
+        LS.quemAdm() + ' · cadastro reativado · Motivo: ' + texto
       );
     },
     // --- ADM financeiro (independente da verificação) ---
@@ -654,7 +654,7 @@ window.ApiCorrespondentes = (() => {
       if (!correspondenteAtivo(correspondente_id)) return qErro('Escolha um correspondente verificado e com contrato aceito.');
       const salvo = qMudar(id, y => {
         Object.assign(y, { correspondente_id, correspondente_nome: nomeCor(correspondente_id) });
-        qHist(y, 'Responsável definido: ' + y.correspondente_nome + ' · ' + POR_ADM);
+        qHist(y, 'Responsável definido: ' + y.correspondente_nome + ' · ' + LS.quemAdm());
       });
       if (!salvo) return qErro('Não foi possível salvar o responsável neste navegador.');
       if (salvo.tipo === 'SPC' && x.correspondente_id !== correspondente_id && correspondente_id !== SUPERADMIN.id) avisarFila('paraVoce', salvo, 'Correspondente', correspondente_id);
@@ -784,6 +784,49 @@ window.ApiCorrespondentes = (() => {
     }
   });
 
+  // ---------- motivos de bloqueio e ações já feitas (regras, não desenho) ----------
+  // A grade única da ADM mostra os botões sempre; o motivo aparece no clique ("Ação bloqueada"). Texto vazio = ação liberada.
+  const verificado = r => ['verificado', 'ativo'].includes(r.status);
+  const bloqueio = {
+    zap: r => (r.d.telefone ? '' : 'WhatsApp não cadastrado.'),
+    enviar: r => {
+      if (!r.d.comprovante_bancario) return 'O correspondente não enviou comprovante bancário (opcional).';
+      if (r.comprov !== 'ok') return 'Confira o comprovante antes de enviar ao financeiro.';
+      if (r.comprovEnvio) return 'O comprovante já foi enviado ao financeiro.';
+      return r.status === 'inativo' ? 'Cadastro inativo.' : '';
+    },
+    verificar: r => {
+      if (estacao(r) === 'g2') return '';
+      if (r.status === 'corrigir') return 'Aguarde o correspondente reenviar a correção.';
+      if (verificado(r)) return 'O cadastro já foi verificado.';
+      if (r.status === 'inativo') return 'Cadastro inativo.';
+      return 'Confira o certificado' + (r.d.comprovante_bancario ? ' e o comprovante' : '') + ' antes de verificar.';
+    },
+    falta: r => {
+      if (r.status === 'concluido') return '';
+      return r.status === 'corrigir'
+        ? 'Já existe um pedido de correção aguardando o reenvio.'
+        : 'O pedido de ajuste só se aplica ao cadastro aguardando conferência/verificação.';
+    },
+    // Financeiro
+    comprovante: r => (r.d.comprovante_bancario ? '' : 'O correspondente não enviou comprovante bancário (é opcional).'),
+    conferirBancarios: r => (r.fin === 'conferido' ? 'Dados já conferidos.' : ''),
+    divergencia: r => (r.fin === 'divergente' ? 'Já marcado como divergente. Aguarde a correção.' : ''),
+    // Fila de consultas: recebe o pedido, não o cadastro.
+    definirQuem: x => (finalizada(x) ? 'Pedido já finalizado.' : ''),
+    consultar: x => {
+      if (finalizada(x)) return 'Pedido já finalizado. Abra o histórico para ver a resposta.';
+      return x.correspondente_id ? '' : 'Defina quem vai responder antes de consultar.';
+    },
+    anexo: x => (x.anexo ? '' : 'Só quando há restrições (anexo obrigatório).')
+  };
+  const feito = {
+    conferir: docsOk,
+    enviar: r => !!r.comprovEnvio,
+    verificar: r => verificado(r) || !!r.contrato,
+    falta: r => r.status === 'corrigir',
+    reativar: r => (r.hist || []).some(h => /reativado/i.test(h[1] || ''))
+  };
   return Object.freeze({
     aguardaAdm: r => r.status === 'concluido',
     grupoCadastro: r => LS.grupoCadastro(r.status, r.contrato ? ['ativo'] : []),
@@ -792,6 +835,8 @@ window.ApiCorrespondentes = (() => {
     docsComErro,
     podeEnviarComprovante,
     acoes,
+    bloqueio,
+    feito,
     vitrine,
     consultas,
     lembrarAdm: B.lembrarAdm,

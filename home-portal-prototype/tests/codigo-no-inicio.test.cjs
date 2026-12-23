@@ -134,7 +134,7 @@ for (const papel of PAPEIS) {
     assert.ok(w.document.querySelector('.tm-layout[data-tm-usuario="' + papel + '|' + e.id + '"]'), 'Todas as mensagens abre');
     assert.match(w.document.querySelector('.um-nome').textContent, new RegExp(e.id));
     assert.match(w.document.querySelector('.um-menu').textContent, /Continuar meu cadastro/);
-    w.document.querySelector('.tm-voltar').click();
+    w.document.querySelector('.chat-voltar').click();
     await espera(30);
     assert.match(w.location.hash, /^#\/cadastro\//);
   });

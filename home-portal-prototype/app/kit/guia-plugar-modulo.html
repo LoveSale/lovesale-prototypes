@@ -116,7 +116,7 @@
               <tr>
                 <td><code>components/dashboard/&lt;codigo&gt;/app.js</code></td>
                 <td>
-                  <strong>Telas do usuário.</strong> Convite, conta, etapas, resumo, envio, espera, mensagens, correção e área.
+                  <strong>Telas do usuário.</strong> Entrada, conta, etapas, resumo com os termos, carta de conclusão, área de trabalho, Todas as Mensagens, Suporte, Ver cadastro e correção.
                   Monte somente com <code>LS.ui.*</code> e <code>LS.campos.*</code>.
                 </td>
               </tr>
@@ -137,8 +137,7 @@
               <tr>
                 <td><code>dashboard-adm/modulos/&lt;codigo&gt;.js</code></td>
                 <td>
-                  <strong>Visão de administrador:</strong> <code>ADM.registrar({...})</code>, grade única, ficha, mensagens e
-                  ações. Só desenha e chama a API — nunca guarda regra de negócio.
+                  <strong>Visão de administrador:</strong> <code>ADM.registrar({...})</code>, grade única, ficha, mensagens padrão e ações. Só desenha e chama a API — nunca guarda regra de negócio.
                 </td>
               </tr>
               <tr>
@@ -286,8 +285,7 @@ dashboard-adm/modulos/vistoriadores.js</code></pre>
                 <code>dados.js</code>, <code>app.js</code> e extras.
               </li>
               <li>
-                Telas montadas com <code>LS.ui.*</code> e <code>LS.campos.*</code>: convite, conta, etapas, resumo, envio, espera,
-                mensagens, correção e área.
+                Telas montadas com <code>LS.ui.*</code> e <code>LS.campos.*</code>: entrada, conta, etapas, resumo com os termos, carta de conclusão, área de trabalho, Todas as Mensagens, Suporte, Ver cadastro e correção.
               </li>
               <li>
                 Guarda rascunho e cadastro com <code>LS.store(ns)</code>; nunca invente caminho relativo: use
@@ -318,7 +316,7 @@ dashboard-adm/modulos/vistoriadores.js</code></pre>
         <div class="guia-figuras-2">
           <figure class="guia-figura">
             <img src="../../public/assets/guias/guia-01-visao-usuario-starter.png"
-              alt="Visão do usuário no starter com o cartão Que bom ter você aqui" width="1440" height="900">
+              alt="Visão do usuário no starter com o cartão Quero me cadastrar na Rede Love Sale" width="1440" height="900">
             <figcaption>
               <strong>Visão do usuário (starter):</strong> página própria em <code>app/dashboard/exemplo/index.html</code>, com
               convite/conta e peças do kit.

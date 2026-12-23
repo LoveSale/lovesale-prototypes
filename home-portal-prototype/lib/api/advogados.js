@@ -426,7 +426,10 @@ window.ApiAdvogados = (() => {
       if (r?.aprovado && r.status === ST().APROV) return erro('O cadastro básico não precisa mais de aprovação da ADM.');
       const bloqueio = bloqueioAprovar(r);
       if (bloqueio) return erro(bloqueio);
-      mudar(id, ST().APROV, 'ADM · OAB REGULAR', x => { x.aprovado = true; x.coracaoVisto = true; });
+      mudar(id, ST().APROV, 'ADM · OAB REGULAR', x => {
+        x.aprovado = true;
+        x.coracaoVisto = true;
+      });
       return enviar('LS-0106', obter(id));
     },
     conferirDocumentos(id, resultado = {}) {
@@ -524,6 +527,58 @@ window.ApiAdvogados = (() => {
     if (r.status === ST().RENOV && perfilCompleto(r)) return 'decidir a renovação';
     return '';
   };
+  // ---------- motivos de bloqueio e ações já feitas (regras, não desenho) ----------
+  // A grade única da ADM mostra os botões sempre; o motivo aparece no clique ("Ação bloqueada"). Texto vazio = ação liberada.
+  const em = (r, ...nomes) => nomes.some(nome => r.status === ST()[nome]);
+  const encerrado = r => em(r, 'REC', 'NAOREN');
+  const bloqueio = {
+    oab: r => {
+      if (r.oab || podeConsultarOAB(r)) return '';
+      return r.falta
+        ? 'Aguarde o reenvio do cadastro corrigido antes de consultar a OAB.'
+        : 'A consulta da OAB fica disponível enquanto o cadastro está em análise.';
+    },
+    contrato: r => {
+      if (em(r, 'CONTRATO') && r.contrato) return '';
+      if (em(r, 'ATIVO', 'RENOV'))
+        return r.contrato
+          ? 'O contrato deste advogado já foi gerado e a assinatura foi registrada.'
+          : 'Este advogado já é parceiro ativo no Diretório Jurídico: não há contrato novo para gerar agora.';
+      if (encerrado(r)) return 'Cadastro recusado ou encerrado: reabra o cadastro antes de gerar um contrato.';
+      if (r.falta) return 'Aguarde o advogado concluir o ajuste solicitado.';
+      if (!em(r, 'COMPLETO')) return 'O contrato é gerado depois que o advogado completar as nove etapas do perfil.';
+      if (!oabOk(r)) return 'Registre a consulta regular da OAB antes de gerar o contrato.';
+      return documentosOk(r) ? '' : 'Confira e aprove todos os documentos antes de gerar o contrato.';
+    },
+    renovar: r => {
+      if (r.falta) return 'Aguarde o advogado concluir o ajuste solicitado antes de renovar.';
+      if (em(r, 'ATIVO')) return 'Este advogado já é parceiro ativo. A renovação só fica disponível quando a parceria entrar em renovação pendente.';
+      if (em(r, 'RENOV')) return perfilCompleto(r) ? '' : 'O perfil precisa estar completo para renovar a parceria.';
+      if (encerrado(r)) return 'Cadastro recusado ou encerrado não tem contrato ativo para renovar. Reabra o cadastro primeiro.';
+      return 'Este advogado ainda não é parceiro ativo da rede: está no cadastro básico e não pode renovar contrato agora.';
+    },
+    falta: r => {
+      if (r.falta) return 'Já existe um pedido de ajuste aguardando o advogado.';
+      return basico(r) || em(r, 'APROV')
+        ? ''
+        : 'O pedido de ajuste do cadastro básico só se aplica enquanto o advogado preenche o perfil. Para documentos, use Conferir docs.';
+    },
+    // Recusar, Inativar ou Encerrar, conforme o status.
+    encerrar: r => {
+      if (encerrado(r)) return 'Este cadastro já está recusado ou encerrado.';
+      return basico(r) || em(r, 'APROV', 'COMPLETO', 'RENOV', 'ATIVO') ? '' : 'Esta ação não se aplica ao status atual.';
+    },
+    reabrir: r => (encerrado(r) ? '' : 'Só cadastros recusados ou não renovados podem ser reabertos.')
+  };
+  const feito = {
+    oab: r => !!r.oab,
+    conferir: r => documentosOk(r) || em(r, 'CONTRATO', 'ATIVO', 'RENOV', 'NAOREN') || (em(r, 'COMPLETO') && !!r.falta),
+    contrato: r => !!r.contrato,
+    renovar: r => (r.hist || []).some(h => /parceria renovada/i.test(h[1] || '')),
+    falta: r => !!r.falta && (basico(r) || em(r, 'APROV')),
+    encerrar: encerrado,
+    reabrir: r => (r.hist || []).some(h => /reaberto para nova análise/i.test(h[1] || ''))
+  };
   return Object.freeze({
     ...B, lista, obter,
     aguardaAdm: r => !!proximaAcaoAdm(r),
@@ -531,7 +586,7 @@ window.ApiAdvogados = (() => {
     grupoCadastro: r => (r.status === ST().APROV && !r.falta) ? 'preenchendo' : LS.grupoCadastro(r.status, [ST().ATIVO], [ST().NAOREN]),
     linhasContrato: LINHAS_CONTRATO,
     limiteContrato: LIMITE_CONTRATO,
-    usado, vars, enviar, acoes, progresso, perfilCompleto, proximaAcaoAdm,
+    usado, vars, enviar, acoes, bloqueio, feito, progresso, perfilCompleto, proximaAcaoAdm,
     oabTeste: menosId => oabLivre(lista(), menosId),
     situacoesCNA: SITUACOES_CNA, exigePrint, printValido, arquivosExemplo: ARQUIVOS_EXEMPLO
   });

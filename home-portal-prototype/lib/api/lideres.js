@@ -16,7 +16,7 @@ window.ApiLideres = (() => {
   const ADM = 'Armando (ADM)';
   const resultadosCreci = () => window.CorretoresDados.RESULTADOS_CRECI;
   const chavesDocumentos = () => D.DOCS;
-  const parecer = (motivo = '') => ({ motivo, por: ADM, em: LS.agora() });
+  const parecer = (motivo = '', por = LS.quemAdm()) => ({ motivo, por, em: LS.agora() });
 
   // Equipe real: corretores aceitos (APROVADO, PERFIL COMPLETO ou ATIVO) do módulo Corretores com este líder (window.ApiCorretores).
   // Sem o módulo carregado na página, a equipe aparece vazia.
@@ -177,18 +177,18 @@ window.ApiLideres = (() => {
     verificado.hist.push([LS.agora(), 'ADM interna · EM ANÁLISE → VERIFICADO · CRECI conferido (simulação)']);
     const ajuste = registro(3, 'ajuste', {
       ajusteEm: Date.now() - 3 * DIA,
-      ...parecer('O CRECI físico informado não confere com o seu nome na consulta. Confira o número.')
+      ...parecer('O CRECI físico informado não confere com o seu nome na consulta. Confira o número.', ADM)
     });
     ajuste.hist.push([ajuste.em, ajuste.por + ' · EM ANÁLISE → AJUSTE PEDIDO · Motivo: ' + ajuste.motivo]);
     const analise = registro(4, 'analise', { concluidoEm: Date.now() - 30 * HORA });
     const segundaAnalise = registro(5, 'analise', { concluidoEm: Date.now() - 3 * HORA });
     for (const r of [ativo, verificado, ajuste, segundaAnalise]) r.docs = docsConferidos(r.d);
-    const aprovado = registro(6, 'verificado', { nivel: 'Prata', verificadoEm: Date.now(), ...parecer() });
+    const aprovado = registro(6, 'verificado', { nivel: 'Prata', verificadoEm: Date.now(), ...parecer('', ADM) });
     aprovado.creci = { fisico: 'ATIVO', juridico: 'ATIVO', em: aprovado.em };
     aprovado.hist.push([aprovado.em, aprovado.por + ' · EM ANÁLISE → VERIFICADO · CRECI conferido']);
     const bloqueado = registro(7, 'bloqueado', {
       antes: 'analise',
-      ...parecer('A pessoa confirmou que não reconhece o cadastro aberto com seus dados. O acesso foi bloqueado até a regularização.')
+      ...parecer('A pessoa confirmou que não reconhece o cadastro aberto com seus dados. O acesso foi bloqueado até a regularização.', ADM)
     });
     bloqueado.hist.push([bloqueado.em, bloqueado.por + ' · EM ANÁLISE → BLOQUEADO · Motivo: ' + bloqueado.motivo]);
     aprovado.docs = docsConferidos(aprovado.d);
@@ -683,7 +683,7 @@ window.ApiLideres = (() => {
           r.ajusteEm = Date.now();
           return 'documentos com erro';
         },
-        ADM,
+        LS.quemAdm(),
         motivo
       );
       if (ret.ok && erros.length) mensagem(7, ret.r, {}, String(ret.r.ajusteEm));
@@ -717,7 +717,7 @@ window.ApiLideres = (() => {
           r.verificadoEm = Date.now();
           return 'cadastro aprovado';
         },
-        ADM
+        LS.quemAdm()
       );
       if (ret.ok) mensagem(6, ret.r);
       return ret;
@@ -734,7 +734,7 @@ window.ApiLideres = (() => {
           r.status = 'ajuste';
           r.ajusteEm = Date.now();
         },
-        ADM,
+        LS.quemAdm(),
         motivo
       );
       if (ret.ok) mensagem(7, ret.r, {}, String(ret.r.ajusteEm));
@@ -751,7 +751,7 @@ window.ApiLideres = (() => {
           r.nivel = nivel;
           return 'nível ' + (antes ? antes + ' → ' : 'definido: ') + nivel;
         },
-        'ADM interna'
+        LS.quemAdm()
       );
       if (ret.ok) mensagem(9, ret.r, {}, nivel + '|' + ret.r.hist.length);
       return ret;
@@ -971,7 +971,7 @@ window.ApiLideres = (() => {
       const l = convites(),
         x = l.find(y => y.id === id);
       if (!x) return false;
-      B.historico(x, ADM + ' · consultou o telefone e o e-mail completos no cartão de contato (Zap)');
+      B.historico(x, LS.quemAdm() + ' · consultou o telefone e o e-mail completos no cartão de contato (Zap)');
       return B.st.gravar('convites', l);
     },
     // RN-31: nada é apagado. Bloquear exige motivo; desbloquear volta ao status anterior.
@@ -987,7 +987,7 @@ window.ApiLideres = (() => {
           Object.assign(r, parecer(motivo));
           r.status = 'bloqueado';
         },
-        ADM,
+        LS.quemAdm(),
         motivo
       );
     },
@@ -1005,7 +1005,7 @@ window.ApiLideres = (() => {
             delete r.parecer_anterior;
           }
         },
-        ADM,
+        LS.quemAdm(),
         motivo
       );
     },
@@ -1074,6 +1074,30 @@ window.ApiLideres = (() => {
     return r ? { nome: r.d.nome_completo, status: r.status, ativo: ['verificado', 'ativo'].includes(r.status) } : null;
   });
   const { criarConta, prepararConta, ...api } = B;
+  // ---------- motivos de bloqueio e ações já feitas (regras, não desenho) ----------
+  // A grade única da ADM mostra os botões sempre; o motivo aparece no clique ("Ação bloqueada"). Texto vazio = ação liberada.
+  const bloqueio = {
+    zap: r => (r.d.whatsapp ? '' : 'WhatsApp não cadastrado.'),
+    creci: r => {
+      if (r.status !== 'analise') return 'O CRECI só é consultado na análise do cadastro.';
+      return docsOk(r) ? '' : 'Confira todos os documentos antes de consultar o CRECI.';
+    },
+    aprovar: r => (r.status === 'analise'
+      ? motivoAprovacao(r)
+      : 'A aprovação só está disponível na análise, com documentos conferidos e CRECI ATIVO.'),
+    nivel: r => (['verificado', 'ativo'].includes(r.status) ? '' : 'O nível só é definido depois que o líder for verificado.'),
+    ajuste: r => {
+      if (r.status === 'ajuste') return 'Já existe um pedido de ajuste aguardando o líder.';
+      return r.status === 'analise' ? '' : 'O pedido de ajuste só se aplica durante a análise.';
+    }
+  };
+  const feito = {
+    conferir: r => docsEnviados(r).length > 0 && docsOk(r),
+    creci: r => !!r.creci,
+    aprovar: r => ['verificado', 'ativo'].includes(r.status),
+    nivel: r => !!r.nivel,
+    ajuste: r => r.status === 'ajuste'
+  };
   return {
     aguardaAdm: r => r.status === 'analise' || (['verificado', 'ativo'].includes(r.status) && !r.nivel),
     grupoCadastro: r => LS.grupoCadastro(r.status, ['verificado', 'ativo']),
@@ -1089,6 +1113,8 @@ window.ApiLideres = (() => {
     estacaoAdm: r => r.status === 'promocao' ? 'promocao' : ['analise', 'ajuste'].includes(r.status) ? docsOk(r) ? 'analise' : 'documentos' : '',
     ...api,
     acoes,
+    bloqueio,
+    feito,
     usado,
     emailUsado,
     exemplo,

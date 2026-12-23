@@ -219,10 +219,13 @@
       avancar: emCorrecao(r) ? 'Salvar e voltar à correção' : R.etapa === 2 && max === 2 ? 'ENVIAR CADASTRO' : R.etapa === 5 || R.volta ? 'Salvar e ver resumo' : 'Salvar e continuar →',
       corpo: C.secoesVisiveis(e.secoes, R.d).map(s => C.secao(s, R.d, R.erros)).join('') })));
   }
-  const tratar = ret => { if (!ret.ok) {
-    LS.toast(ret.erro);
-    return false;
-  } return true; };
+  const tratar = ret => {
+    if (!ret.ok) {
+      LS.toast(ret.erro);
+      return false;
+    }
+    return true;
+  };
   LS.acao('bv-criar', () => LS.ir('criar-conta'));
   LS.acao('entrar', () => LS.ir('entrar'));
   LS.acao('ir', el => LS.ir(el.dataset.v));
@@ -298,7 +301,10 @@
   });
   LS.acao('etapa', el => irEtapa(+el.dataset.i));
   LS.acao('voltar-etapa', () => emCorrecao(meu()) ? LS.ir('correcao') : irEtapa(R.etapa - 1));
-  LS.acao('rs-editar', el => { R.volta = true; irEtapa(+el.dataset.i); });
+  LS.acao('rs-editar', el => {
+    R.volta = true;
+    irEtapa(+el.dataset.i);
+  });
   LS.acao('loc-retomar', () => {
     const r = meu();
     if (r?.status !== S.APROV)
@@ -436,11 +442,22 @@
     LS.render();
     LS.toast('Campos vazios preenchidos com dados fictícios.');
   }
-  LS.app = { modulo: MOD, render(rota) { this._tela = { id: rota || 'convite', nome: 'Locatários' }; return tela(rota); },
+  LS.app = { modulo: MOD, render(rota) {
+    this._tela = { id: rota || 'convite', nome: 'Locatários' };
+    return tela(rota);
+  },
     tela() { return this._tela || { id: 'convite', nome: 'Locatários' }; },
     podeReiniciar: () => !!sessao().email || LS.rota() === 'criar-conta',
     podePreencher: () => LS.rota() === 'criar-conta' || (!!sessao().email && editavel(meu()) && LS.rota().startsWith('cadastro/')),
-    preencher, reiniciar() { salvar(); st.gravar('sessao', {}); R = novo(); LS.ir('convite'); } };
+    preencher, reiniciar() {
+      salvar();
+      st.gravar('sessao', {});
+      R = novo();
+      LS.ir('convite');
+    } };
   UI.atualizarEspera({ st, meu, mensagens, naArea: true });
-  document.addEventListener('DOMContentLoaded', () => { A.verificarPrazos(); LS.render(); });
+  document.addEventListener('DOMContentLoaded', () => {
+    A.verificarPrazos();
+    LS.render();
+  });
 })();

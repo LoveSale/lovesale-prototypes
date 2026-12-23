@@ -321,7 +321,7 @@
     const proxima = new Date();
     proxima.setMonth(proxima.getMonth() + meses);
     const travados = '<section class="secao"><div class="sec-t">REGISTRO EM CONSULTA</div><div class="campos tres">' +
-      '<div class="campo trav" style="grid-column: span 2"><div class="rot">CRECI-J e razão social</div><div class="inp-trav">' +
+      '<div class="campo campo-duplo trav"><div class="rot">CRECI-J e razão social</div><div class="inp-trav">' +
       esc(r.d.creci_j + ' · ' + r.d.razao_social + ' · CNPJ ' + r.d.cnpj) + '</div></div>' +
       '<div class="campo trav"><div class="rot">CRECI físico do responsável</div><div class="inp-trav">' + esc(r.d.creci_fisico + ' · ' + r.d.nome_completo) + '</div></div>' +
       '<div class="campo trav"><div class="rot">Próxima revalidação (automática)</div><div class="inp-trav">' + esc(proxima.toLocaleDateString('pt-BR')) + '</div></div>' +

@@ -17,28 +17,6 @@
   margin: 0;
   color: var(--ls-texto-2);
 }
-.azul-t {
-  color: var(--ls-azul) !important;
-  font-weight: var(--ls-peso-forte);
-}
-.adm-box {
-  background: var(--ls-fundo-2);
-  border: 1px dashed var(--ls-azul-feito);
-  border-radius: var(--ls-raio-nav);
-  padding: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  align-items: center;
-}
-.adm-box b {
-  flex: 1 1 100%;
-}
-.adm-box span {
-  flex: 1;
-  font-size: var(--ls-fonte-pequena);
-  color: var(--ls-texto-suave);
-}
 .av {
   width: 38px;
   height: 38px;

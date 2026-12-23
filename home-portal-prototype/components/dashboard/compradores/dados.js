@@ -37,7 +37,7 @@
   LS.campos.tipos['cmp-faixa-valor'] = {
     html: (f, d, erros = {}) => {
       const falta = [erros.valor_de, erros.valor_ate].filter(Boolean);
-      return '<div class="campo' + (falta.length ? ' tem-erro' : '') + '" style="grid-column: 1 / -1"><div class="rot">Valor de compra estimado&nbsp;<span class="ast">*</span></div>' +
+      return '<div class="campo' + (falta.length ? ' tem-erro' : '') + ' campo-cheio"><div class="rot">Valor de compra estimado&nbsp;<span class="ast">*</span></div>' +
         '<div class="esc-wrap"><table class="esc-tab cmp-faixa"><thead><tr><th>Valor mínimo</th><th>Valor máximo</th></tr></thead><tbody><tr>' +
         entradaValor('valor_de', 'Valor mínimo', d, erros) + entradaValor('valor_ate', 'Valor máximo', d, erros) + '</tr></tbody></table></div>' +
         falta.map(t => '<div class="erro">' + LS.esc(t) + '</div>').join('') + '</div>';

@@ -67,17 +67,6 @@
   font-size: var(--ls-fonte-compacta);
   margin: 6px 0;
 }
-.passos-home .card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.passos-home p {
-  margin: 0;
-  font-size: var(--ls-fonte-compacta);
-  color: var(--ls-texto-2);
-  line-height: 1.55;
-}
 .passo.ok .bola {
   background: var(--ls-azul);
   color: var(--ls-branco);
@@ -89,9 +78,6 @@
 }
 .passo.atual {
   color: var(--ls-azul);
-}
-.passo.desl {
-  opacity: 0.55;
 }
 .passo.bloq {
   cursor: not-allowed;

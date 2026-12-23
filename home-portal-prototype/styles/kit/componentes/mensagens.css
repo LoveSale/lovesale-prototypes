@@ -1,56 +1,5 @@
 /* Love Sale · Design Kit · Página de mensagens (categorias e lista).
    Classes iguais às de Advogados/Fotógrafos (não renomear). Cores: tokens.css. */
-.msgitem {
-  text-align: left;
-  border: 1px solid var(--ls-borda);
-  background: var(--ls-fundo-2);
-  border-radius: var(--ls-raio-nav);
-  padding: 12px 14px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: center;
-  cursor: pointer;
-}
-.msgitem b {
-  flex: 1 1 100%;
-  font-size: var(--ls-fonte-corpo);
-}
-.msgitem small {
-  flex: 1 1 100%;
-  font-size: var(--ls-fonte-legenda);
-  color: var(--ls-texto-suave);
-}
-.msgitem.nova {
-  background: var(--ls-azul-claro);
-  border-color: var(--ls-azul-feito);
-}
-.msgitem.sel {
-  outline: 2px solid var(--ls-azul);
-}
-.msgcard {
-  background: var(--ls-branco);
-  border-radius: var(--ls-raio-g);
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: center;
-  border-bottom: 4px solid var(--ls-vermelho);
-  text-align: center;
-}
-.msgcard img {
-  width: 130px;
-  height: auto;
-}
-.msgcard.grande {
-  max-width: 560px;
-  margin: 20px auto;
-}
-.msgcard small {
-  font-size: var(--ls-fonte-pequena);
-  color: var(--ls-texto-suave);
-}
 .tl {
   display: flex;
   gap: 22px;
@@ -191,19 +140,6 @@
 .tl-pe .ld {
   color: var(--ls-verde);
   font-weight: var(--ls-peso-titulo);
-}
-.tl-btn {
-  margin-left: 58px;
-  align-self: flex-start;
-  background: var(--ls-apoio-laranja-medio-1);
-  border: 2px solid var(--ls-texto-forte);
-  border-radius: var(--ls-raio);
-  padding: 9px 16px;
-  font-size: var(--ls-fonte-pequena);
-  font-weight: var(--ls-peso-titulo);
-  color: var(--ls-texto-forte);
-  box-shadow: 0 3px 0 var(--ls-texto-forte);
-  cursor: pointer;
 }
 /* Botões de categoria (antes eram estilos soltos dentro do HTML em Advogados/Fotógrafos; mesmo visual) */
 .tl-cat .tl-cat-b {

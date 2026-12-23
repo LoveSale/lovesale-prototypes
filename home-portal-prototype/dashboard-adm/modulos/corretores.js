@@ -33,85 +33,39 @@
   }
 
   // ---------- ações fixas da linha (padrão do grid único) ----------
-  const bt = (r, ico, txt, act, motivo = '', feito = false) =>
-    UI.gb({ ico, txt, act: 'cr-' + act, id: r.id, prim: act === 'abrir', motivo, aviso: true, feito });
-  const zapBt = r => bt(r, '💬', 'Zap', 'zap', r.d.whatsapp ? '' : 'WhatsApp ainda não informado.');
+  // Os motivos e o "já feito" são regras: API.bloqueio e API.feito. `regra` é o nome da ação na API.
+  const bt = (r, ico, txt, act, regra = '') =>
+    UI.gbGrade({
+      ico,
+      txt,
+      act: 'cr-' + act,
+      id: r.id,
+      prim: act === 'abrir',
+      motivo: API.bloqueio[regra] ? API.bloqueio[regra](r) : '',
+      feito: API.feito[regra] ? API.feito[regra](r) : false
+    });
   const acoesCrt = (r, naFicha = false) => {
     const st = r.status;
-    const docs = D.DOCS.filter(k => r.d[k]);
-    const docsOk = docs.length > 0 && API.docsAprovados(r);
-    const p = API.promocao(r);
-    const aposAprovar = ['escolher_lider', 'aguardando_lider', 'aprovado', 'completo', 'ativo', 'inativo'].includes(st);
-    // SPC: a ADM registra o resultado direto ou, se quiser, encaminha ao correspondente (decisão de 11/12/2026).
-    const cpfFeito = r.spc?.status === 'respondida';
-    const cpfPode = ['pendente', 'verificacao'].includes(st) && !!r.d.autoriza_consulta_cpf_creci && r.spc?.status !== 'respondida';
-    const cpfMotivo = cpfPode ? ''
-      : !r.d.autoriza_consulta_cpf_creci
-        ? 'A consulta de CPF precisa da autorização do corretor. Use Pedir ajuste para solicitar a autorização.'
-        : st === 'convidado' ? 'O corretor ainda precisa enviar o cadastro.'
-          : st === 'falta' ? 'Aguarde o corretor enviar a correção do cadastro.'
-            : 'O SPC já foi registrado ou o cadastro não está em análise.';
-    const creciPode = ['pendente', 'verificacao', 'verificado'].includes(st);
-    const creciFeito = !!r.creciVer?.resultado;
-    const creciMotivo = creciPode ? ''
-      : st === 'convidado' ? 'O corretor ainda precisa enviar o cadastro.'
-        : st === 'falta' ? 'Aguarde o corretor enviar a correção do cadastro.'
-          : 'O CRECI já foi consultado e o cadastro avançou.';
-    // A ADM aprova direto com o CRECI ATIVO; o SPC é opcional (decisão de 11/12/2026).
-    const emAnalise = ['pendente', 'verificacao', 'verificado'].includes(st);
-    const aprovarPode = emAnalise && !API.motivoAprovacao(r);
-    const aprovarMotivo = emAnalise ? API.motivoAprovacao(r)
-      : aposAprovar ? 'O cadastro já foi aprovado.'
-        : st === 'convidado' || st === 'falta' ? 'Aguarde o cadastro do corretor.'
-          : 'Esta ação não se aplica ao status atual.';
-    const liderPode = ['escolher_lider', 'aguardando_lider', 'aprovado', 'completo', 'ativo', 'inativo'].includes(st);
-    const liderMotivo = liderPode ? ''
-      : st === 'recusado' ? 'Reabra o cadastro antes de definir a liderança.'
-        : 'A liderança é escolhida depois da aprovação do cadastro.';
-    const liberarPode = st === 'completo' && docsOk;
-    const liberarFeito = !!r.ativoEm || ['ativo', 'inativo'].includes(st);
-    const liberarMotivo = st === 'completo' ? 'Confira e aprove todos os documentos antes de liberar o início dos trabalhos.'
-      : liberarFeito ? 'O corretor já foi liberado para iniciar os trabalhos.'
-        : 'A liberação só fica disponível com o perfil completo e os documentos conferidos.';
-    const faltaPode = ['pendente', 'verificacao', 'verificado', 'completo'].includes(st);
-    const faltaMotivo = st === 'falta' ? 'Já existe um pedido de ajuste aguardando o corretor.'
-      : 'O pedido de ajuste só se aplica ao cadastro em análise. Para documentos, use Conferir docs.';
-    const negativo = st === 'convidado' ? { txt: 'Encerrar', act: 'recusar', ico: '⛔' }
-      : ['aprovado', 'completo', 'ativo'].includes(st) ? { txt: 'Inativar', act: 'inativar', ico: '🚫' }
-        : { txt: 'Recusar', act: 'recusar', ico: '⛔' };
-    const negativoPode = ['convidado', 'pendente', 'verificacao', 'verificado', 'escolher_lider', 'falta', 'aguardando_lider',
-      'aprovado', 'completo', 'ativo'].includes(st);
-    const negativoMotivo = st === 'recusado' ? 'O cadastro já está recusado: use Reabrir.'
-      : st === 'inativo' ? 'O corretor está inativo: use Reativar.'
-        : 'Esta ação não se aplica ao status atual.';
-    const recuperar = st === 'inativo' ? { txt: 'Reativar', act: 'reativar', ico: '♻️' }
-      : { txt: 'Reabrir', act: 'reabrir', ico: '♻️' };
-    const recuperarPode = ['recusado', 'inativo'].includes(st);
-    const recuperarMotivo = 'Só cadastros recusados podem ser reabertos e corretores inativos podem ser reativados.';
-    const promoverPode = st === 'ativo' && !p && !!L();
-    const promoverMotivo = p ? 'Já tem processo de líder: ' + p.id + '.'
-      : !L() ? 'Módulo Líderes não carregado.'
-        : 'Só um Corretor ATIVO pode ser promovido a Líder.';
-    const itens = [
-      { ico: '🪪', txt: 'SPC', act: 'cpf', motivo: cpfPode ? '' : cpfMotivo, feito: cpfFeito },
-      { ico: '🏛️', txt: 'Consultar CRECI', act: 'creci-resultado', motivo: creciPode ? '' : creciMotivo, feito: creciFeito },
-      { ico: '✅', txt: 'Aprovar', act: 'aprovar', motivo: aprovarPode ? '' : aprovarMotivo, feito: aposAprovar },
-      { ico: '👥', txt: 'Liderança', act: st === 'escolher_lider' ? 'escolher-lider' : 'lideranca',
-        motivo: liderPode ? '' : liderMotivo, feito: !!r.vinculo },
-      // Conferir docs só na ficha (16/12/2026): sem bloqueio, leva à seção de documentos.
-      ...(naFicha ? [{ ico: '📑', txt: 'Conferir docs', act: 'conferir', motivo: '', feito: docsOk }] : []),
-      { ico: '🔓', txt: 'Liberar', act: 'liberar', motivo: liberarPode ? '' : liberarMotivo, feito: liberarFeito },
-      { ico: '⚠️', txt: 'Pedir ajuste', act: 'falta', motivo: faltaPode ? '' : faltaMotivo, feito: st === 'falta' },
-      { ico: negativo.ico, txt: negativo.txt, act: negativo.act,
-        motivo: negativoPode ? '' : negativoMotivo, feito: st === 'recusado' },
-      { ico: recuperar.ico, txt: recuperar.txt, act: recuperar.act,
-        motivo: recuperarPode ? '' : recuperarMotivo, feito: false },
-      { ico: '⭐', txt: 'Promover a Líder', act: 'promover', motivo: promoverPode ? '' : promoverMotivo, feito: !!p },
-      { ico: '🕘', txt: 'Histórico', act: 'hist', motivo: '', feito: false }
-    ];
+    const encerrar = st === 'convidado' ? ['⛔', 'Encerrar', 'recusar']
+      : ['aprovado', 'completo', 'ativo'].includes(st) ? ['🚫', 'Inativar', 'inativar']
+        : ['⛔', 'Recusar', 'recusar'];
+    const recuperar = st === 'inativo' ? ['♻️', 'Reativar', 'reativar'] : ['♻️', 'Reabrir', 'reabrir'];
     return '<div class="crt-acoes">' +
-      (naFicha ? '' : bt(r, '📂', 'Abrir', 'abrir')) + zapBt(r) +
-      itens.map(i => bt(r, i.ico, i.txt, i.act, i.motivo, i.feito)).join('') + '</div>';
+      (naFicha ? '' : bt(r, '📂', 'Abrir', 'abrir')) +
+      bt(r, '💬', 'Zap', 'zap', 'zap') +
+      bt(r, '🪪', 'SPC', 'cpf', 'spc') +
+      bt(r, '🏛️', 'Consultar CRECI', 'creci-resultado', 'creci') +
+      bt(r, '✅', 'Aprovar', 'aprovar', 'aprovar') +
+      bt(r, '👥', 'Liderança', st === 'escolher_lider' ? 'escolher-lider' : 'lideranca', 'lideranca') +
+      // Conferir docs só na ficha (16/12/2026): sem bloqueio, leva à seção de documentos.
+      (naFicha ? bt(r, '📑', 'Conferir docs', 'conferir', 'conferir') : '') +
+      bt(r, '🔓', 'Liberar', 'liberar', 'liberar') +
+      bt(r, '⚠️', 'Pedir ajuste', 'falta', 'falta') +
+      bt(r, ...encerrar, 'encerrar') +
+      bt(r, ...recuperar, 'recuperar') +
+      bt(r, '⭐', 'Promover a Líder', 'promover', 'promover') +
+      bt(r, '🕘', 'Histórico', 'hist') +
+      '</div>';
   };
 
   const FILTROS_CRT = [
@@ -290,7 +244,10 @@
     let faltam = 0;
     for (const k of pendentes) {
       const v = est[k];
-      if (!v || (v.st !== 'ok' && !(v.st === 'erro' && v.motivo))) { faltam += 1; continue; }
+      if (!v || (v.st !== 'ok' && !(v.st === 'erro' && v.motivo))) {
+        faltam += 1;
+        continue;
+      }
       resultado[k] = v;
     }
     if (faltam) {
@@ -299,7 +256,11 @@
       return;
     }
     const ret = A.conferirDocs(r.id, resultado);
-    if (!ret.ok) { LS.toast(ret.erro); LS.render(); return; }
+    if (!ret.ok) {
+      LS.toast(ret.erro);
+      LS.render();
+      return;
+    }
     delete E().conferencia[r.id];
     LS.render();
     LS.toast('Conferência registrada.' + (Object.values(resultado).some(v => v.st === 'erro')

@@ -58,131 +58,66 @@
       col: ['Investidor', 'Nome', 'Imóvel do cliente', 'Compra desejada', 'Captador', 'Status', 'Ações']
     }
   };
-  const ativo = r => !['inativo', 'compra'].includes(r.status);
-  const bot = (r, txt, act, ico, permitido = true, motivo = '', destaque = '') =>
-    UI.gb({
+  const ativo = API.ativo;
+  // Os motivos e o "já feito" são regras: API.bloqueio e API.feito. `regra` é o nome da ação na API.
+  const bot = (r, ico, txt, act, regra = '') =>
+    UI.gbGrade({
+      ico,
       txt,
       act: 'inv-' + act,
-      ico,
       id: r.id,
       prim: act === 'abrir',
-      motivo: permitido ? '' : motivo || 'Ação indisponível neste status.',
-      destaque: permitido ? destaque : ''
+      motivo: API.bloqueio[regra] ? API.bloqueio[regra](r) : '',
+      feito: API.feito[regra] ? API.feito[regra](r) : false
     });
-  const historico = r => bot(r, 'Histórico', 'hist', '🕘');
+  const historico = r => bot(r, '🕘', 'Histórico', 'hist');
   const ofertas = r => r.oportunidades || [];
   const qtdOfertas = r => (ofertas(r).length === 1 ? '1 imóvel ofertado' : ofertas(r).length + ' imóveis ofertados');
   const descOferta = x => [x.tipo, x.cidade, x.finalidade, x.valor, x.em].filter(Boolean).join(' · ');
   // Espera a ADM: novo com a Rede Love Sale ou com o prazo de 24 h vencido.
-  const esperaAdm = r => r.status === 'novo' && (r.responsavel?.tipo === 'ADM' || API.atrasado(r));
+  const esperaAdm = API.aguardaAdm;
   // naFicha: dentro da ficha o botão "Abrir" não faz sentido
   const acoes = (r, tipo, naFicha = false) => {
-    const abrir = naFicha ? '' : bot(r, 'Abrir', 'abrir', '📂'),
-      a = ativo(r),
-      zap = bot(r, 'Zap', 'zap', '💬', !!r.d.whatsapp, 'WhatsApp não cadastrado.');
-    const iniciar = (txt, destaque) =>
-      bot(r, txt, 'iniciar', '▶', a && r.status === 'novo', 'O atendimento já foi iniciado ou terminou.', destaque);
-    if (tipo === 'financiamentos') {
-      const naFila = API.consultaAberta(r);
+    const abrir = naFicha ? '' : bot(r, '📂', 'Abrir', 'abrir');
+    const zap = bot(r, '💬', 'Zap', 'zap', 'zap');
+    if (tipo === 'financiamentos')
       return (
         abrir +
-        bot(r, 'Simular', 'simular', '🧮', a && ['simulacao', 'negado'].includes(r.fin.status), 'Aguarde um novo pedido.') +
-        bot(
-          r,
-          'Banco',
-          'banco',
-          '🏦',
-          a && r.fin.status === 'simulacao' && !!r.fin.simulacao && r.d.autorizou_consulta && !naFila,
-          naFila ? 'A pré-análise já está na fila do correspondente.' : 'Exige simulação e autorização registrada do investidor.',
-          'Opcional: encaminhe a pré-análise ao correspondente bancário.'
-        ) +
-        bot(r, 'Resultado', 'resultado', '✅', a && (r.fin.status === 'analise' || (r.fin.status === 'simulacao' && !!r.fin.simulacao)),
-          'Registre a simulação antes do resultado.') +
+        bot(r, '🧮', 'Simular', 'simular', 'simular') +
+        bot(r, '🏦', 'Banco', 'banco', 'banco') +
+        bot(r, '✅', 'Resultado', 'resultado', 'resultado') +
         historico(r)
       );
-    }
     if (tipo === 'captacao')
       return (
         abrir +
         zap +
-        bot(r, 'Captador', 'captador', '👤', a && ['contato', 'visita'].includes(r.cap.status), 'A captação já terminou.') +
-        bot(
-          r,
-          'Agendar',
-          'agendar',
-          '📅',
-          a && r.cap.status === 'contato',
-          'A visita já foi agendada ou o atendimento terminou.',
-          'Esta ação é do captador: agende a visita.'
-        ) +
-        bot(r, 'Captar', 'captar', '🏷', a && r.cap.status === 'visita', 'Agende a visita antes.', 'Esta ação é do captador: registre o imóvel captado.') +
+        bot(r, '👤', 'Captador', 'captador', 'captador') +
+        bot(r, '📅', 'Agendar', 'agendar', 'agendar') +
+        bot(r, '🏷', 'Captar', 'captar', 'captar') +
         historico(r)
       );
     // Visão restrita do responsável (Corretor/Líder/Rede): um botão para cada ação do atendimento.
-    if (tipo === 'responsavel') {
-      const atendendo = r.status === 'atendimento';
-      const bloqueio = !a
-        ? 'O atendimento já terminou.'
-        : r.status === 'novo' ? 'Inicie o atendimento primeiro.' : 'O investidor já está aguardando. Oferte um novo imóvel para retomar o atendimento.';
-      return (
-        abrir +
-        zap +
-        iniciar('Iniciar', 'Esta ação é sua, responsável: inicie o atendimento em até 24 horas.') +
-        bot(r, 'Ofertar imóvel', 'ofertar', '🏠', atendendo || r.status === 'aguardando', bloqueio,
-          atendendo && !ofertas(r).length ? 'Esta ação é sua, responsável: oferte o primeiro imóvel.' : '') +
-        bot(r, 'Aguardar imóvel', 'aguardar', '⏳', atendendo, bloqueio) +
-        bot(r, 'Registrar compra', 'compra', '✅', atendendo, bloqueio)
-      );
-    }
-    const rede = r.responsavel?.tipo === 'ADM';
     return (
       abrir +
       zap +
-      bot(
-        r,
-        'Realocar',
-        'corretor',
-        '👤',
-        a && ['novo', 'atendimento', 'aguardando'].includes(r.status),
-        'O atendimento não permite realocação.',
-        !esperaAdm(r)
-          ? ''
-          : rede
-            ? 'Esta ação é sua, ADM/Armando: atenda pela Rede ou realoque a um Corretor ou Líder.'
-            : 'Esta ação é sua, ADM: o prazo de 24 h passou, realoque o responsável.'
-      ) +
-      (rede && r.status === 'novo' ? iniciar('Atender', '') : '') +
-      ((naFicha && r.status !== 'inativo') || r.status === 'novo' ? bot(r, 'Desativar', 'desativar', '🚫') : '') +
-      (naFicha || r.status !== 'novo' ? historico(r) : '')
+      bot(r, '▶', 'Iniciar', 'iniciar', 'iniciar') +
+      bot(r, '🏠', 'Ofertar imóvel', 'ofertar', 'ofertar') +
+      bot(r, '⏳', 'Aguardar imóvel', 'aguardar', 'aguardar') +
+      bot(r, '✅', 'Registrar compra', 'compra', 'compra')
     );
   };
   // Padrão do grid único (Advogados/Fotógrafos): sem pulso, sem cinza, ação feita em azul médio.
-  const acoesInvestidor = (r, naFicha = false) => {
-    const a = ativo(r), rede = r.responsavel?.tipo === 'ADM';
-    const podeRealocar = a && ['novo', 'atendimento', 'aguardando'].includes(r.status);
-    const motivoRealocar = a ? 'O atendimento não permite realocação.' : 'O atendimento já terminou.';
-    const podeAtender = r.status === 'novo' && rede;
-    const motivoAtender = r.status !== 'novo' ? 'O atendimento já foi iniciado.'
-      : 'O atendimento está com ' + (r.responsavel?.nome || 'outro responsável') + '. Use Realocar ou acompanhe pela ficha.';
-    const voltar = r.status === 'inativo' ? { txt: 'Reabrir', act: 'reabrir', ico: '↩️' }
-      : { txt: 'Desativar', act: 'desativar', ico: '🚫' };
-    const feito = {
-      realocar: r.responsavel?.tipo !== 'ADM',
-      atender: r.status !== 'novo' || !!r.inicioEm,
-      reabrir: (r.hist || []).some(h => /reaberto/i.test(h[1] || ''))
-    };
-    const b = (ico, txt, act, motivo = '', jaFeito = false, extra = {}) => UI.gb({ ico, txt, act: 'inv-' + act,
-      id: r.id, motivo, aviso: true, feito: jaFeito, ...extra });
-    return '<div class="inv-acoes">' +
-      (naFicha ? '' : b('📂', 'Abrir', 'abrir', '', false, { prim: true })) +
-      b('💬', 'Zap', 'zap', r.d.whatsapp ? '' : 'WhatsApp não cadastrado.') +
-      b('🏦', 'Ver bancários', 'bancarios') +
-      b('▶', 'Atender', 'iniciar', podeAtender ? '' : motivoAtender, feito.atender) +
-      b('👤', 'Realocar', 'corretor', podeRealocar ? '' : motivoRealocar, feito.realocar) +
-      b(voltar.ico, voltar.txt, voltar.act, '', r.status === 'inativo' ? feito.reabrir : false) +
-      b('🕘', 'Histórico', 'hist') +
-      '</div>';
-  };
+  const acoesInvestidor = (r, naFicha = false) =>
+    '<div class="inv-acoes">' +
+    (naFicha ? '' : bot(r, '📂', 'Abrir', 'abrir')) +
+    bot(r, '💬', 'Zap', 'zap', 'zap') +
+    bot(r, '🏦', 'Ver bancários', 'bancarios') +
+    bot(r, '▶', 'Atender', 'iniciar', 'atender') +
+    bot(r, '👤', 'Realocar', 'corretor', 'realocar') +
+    (r.status === 'inativo' ? bot(r, '↩️', 'Reabrir', 'reabrir', 'reabrir') : bot(r, '🚫', 'Desativar', 'desativar')) +
+    historico(r) +
+    '</div>';
   const tipoResp = D.tipoResponsavel;
   // Código de origem (LID-0001/CRT-0001) não pode quebrar no hífen; o resto do texto quebra entre palavras.
   const origemHtml = txt => esc(txt || '').replace(/((?:LID|CRT)-\d+)/g, '<span class="tel">$1</span>');
@@ -226,38 +161,24 @@
     const pessoas = [['', 'Todos os responsáveis'], [D.REDE.id, D.REDE.nome], ...API.candidatos().map(c => [c.id, tipoResp(c) + ' · ' + c.nome + ' · ' + c.id])];
     return sel('inv-ver-como', 'Ver como responsável', pessoas, verComo()) + interesse;
   };
-  function grade(tipo, quadro, rota = tipo) {
+  // Visões auxiliares: responsável, financiamentos e captação. Os cadastros ficam em gradeInvestidores.
+  function grade(tipo) {
     const c = cfg[tipo],
-      todos = lista(tipo).filter(r => !quadro || API.grupoCadastro(r) === quadro),
+      todos = lista(tipo),
       e = E(),
-      int = ['investidores', 'responsavel'].includes(tipo) ? e.interesse || '' : '';
-    const pendentes = quadro === 'pendentes';
-    const cadastrados = quadro === 'cadastrados';
-    const producao = pendentes || cadastrados;
-    const grupo = ADM.gruposCadastro[quadro];
-    const opcoes = producao
-      ? pendentes ? [...D.ESTACOES_PENDENTES, D.FILTRO_ATRASADOS] : D.ESTACOES_CADASTRADOS
-      : [{ v: 'todos', txt: 'Todos' }, ...[...new Set(todos.map(c.chave))].map(v => ({ v, txt: c.status[v]?.txt || v }))];
-    const aba = opcoes.find(a => a.v === e.aba[rota]) || opcoes[0];
-    const agora = Date.now();
-    const chave = producao ? r => API.estacaoAdm(r, agora) : c.chave;
+      int = tipo === 'responsavel' ? e.interesse || '' : '';
+    const opcoes = [{ v: 'todos', txt: 'Todos' }, ...[...new Set(todos.map(c.chave))].map(v => ({ v, txt: c.status[v]?.txt || v }))];
+    const aba = opcoes.find(a => a.v === e.aba[tipo]) || opcoes[0];
     const list = todos.filter(
-      r => (aba.v === 'todos' || chave(r) === aba.v) && filtroValor(r, e.busca) && (!int || API.interesses(r.d).includes(int))
+      r => (aba.v === 'todos' || c.chave(r) === aba.v) && filtroValor(r, e.busca) && (!int || API.interesses(r.d).includes(int))
     );
-    const paginaAtual = Math.min(e.pag?.[rota] || 1, Math.max(1, Math.ceil(list.length / 20)));
+    const paginaAtual = Math.min(e.pag?.[tipo] || 1, Math.max(1, Math.ceil(list.length / 20)));
     const linhas = list.slice((paginaAtual - 1) * 20, paginaAtual * 20).map(r => {
       const d = r.d;
       let campos =
         UI.cel('<span class="cod">' + esc(r.id) + '</span>', tipo === 'financiamentos' ? esc(LS.mascarar('cpf', d.cpf)) : '') +
         UI.cel('<span class="nm">' + esc(d.nome_completo) + '</span>', esc(resumoLista(d.cidades_investimento)));
-      if (tipo === 'investidores')
-        campos +=
-          buscaCel(d) +
-          compraCel(d) +
-          // Nos cadastrados importa o andamento; a origem do roteamento continua na ficha.
-          UI.cel(esc(r.responsavel?.nome || '—'), esc(tipoResp(r.responsavel) + ' · ') +
-            (cadastrados ? esc(qtdOfertas(r)) : origemHtml(r.origem_roteamento)));
-      else if (tipo === 'responsavel')
+      if (tipo === 'responsavel')
         campos +=
           cel(resumoLista(d.tipos_imovel), resumoLista(D.regioesCompra(d))) +
           cel(resumoLista(interessesTxt(d)), formasCurtas(d)) +
@@ -273,12 +194,10 @@
           cel(r.cap.tipo || 'A informar', r.cap.motivo || r.cap.endereco || 'No primeiro contato') +
           cel(resumoLista(d.tipos_imovel), d.valor_dinheiro) +
           cel(API.captadorDe(r).nome, r.cap.captador ? 'Captador alocado' : 'Responsável do investidor');
-      // Cód. 4 (PARABÉNS) e Cód. 5 enviados na conclusão aparecem como indicador da coluna de status.
-      const st = tipo === 'investidores' ? seloClicavel(r)
-        : tipo === 'responsavel' && r.status === 'novo' ? UI.selo('NOVO PARA VOCÊ', 'azul') : selo(c.status, c.chave(r));
-      return '<tr>' + campos + UI.cel(st, tipo === 'investidores' ? '❤️ Cód. 4 · Cód. 5' : '') + '<td class="acoes">' + acoes(r, tipo) + '</td></tr>';
+      const st = tipo === 'responsavel' && r.status === 'novo' ? UI.selo('NOVO PARA VOCÊ', 'azul') : selo(c.status, c.chave(r));
+      return '<tr>' + campos + UI.cel(st) + '<td class="acoes">' + acoes(r, tipo) + '</td></tr>';
     });
-    const abas = opcoes.map(a => ({ ...a, n: a.v === 'todos' ? todos.length : todos.filter(r => chave(r) === a.v).length, on: a === aba }));
+    const abas = opcoes.map(a => ({ ...a, n: a.v === 'todos' ? todos.length : todos.filter(r => c.chave(r) === a.v).length, on: a === aba }));
     const pag =
       list.length > 20
         ? '<div class="linha"><button class="btn contorno" data-act="inv-pagina" data-v="' +
@@ -296,20 +215,18 @@
           '>Próxima</button></div>'
         : '';
     const gradeHtml = ADM.grade({
-      titulo: grupo?.nome || c.nome,
-      desc: grupo?.desc || 'A linha mais nova fica no topo.',
+      titulo: c.nome,
+      desc: 'A linha mais nova fica no topo.',
       busca: e.busca,
-      buscaPh: producao ? 'Buscar por nome, código, CPF ou cidade' : 'Buscar por nome, código, CPF, cidade ou responsável',
+      buscaPh: 'Buscar por nome, código, CPF, cidade ou responsável',
       abas,
-      navegacao: producao ? ADM.linhaProducao(pendentes ? abas.slice(0, -1) : abas, { filtros: pendentes ? abas.slice(-1) : [] }) : '',
       filtro: filtros(tipo),
-      gpadT: (producao ? aba.txt : c.nome).toUpperCase() + (tipo === 'responsavel' ? ' · SIMULAÇÃO RESTRITA' : ' (ADM)'),
-      colunas: cadastrados ? c.col.map(x => (x === 'Responsável' ? 'Responsável e imóveis' : x)) : c.col,
+      gpadT: c.nome.toUpperCase() + (tipo === 'responsavel' ? ' · SIMULAÇÃO RESTRITA' : ' (ADM)'),
+      colunas: c.col,
       linhas,
       rodape: pag
     });
-    if (tipo === 'responsavel') return '<div class="inv-responsavel">' + gradeHtml + '</div>';
-    return producao ? '<div class="inv-cadastrados' + (cadastrados ? ' inv-acompanhamento' : '') + '">' + gradeHtml + '</div>' : gradeHtml;
+    return tipo === 'responsavel' ? '<div class="inv-responsavel">' + gradeHtml + '</div>' : gradeHtml;
   }
   // ---------- grid único dos investidores (todos os status no mesmo grid) ----------
   const FILTROS_INV = [
@@ -449,7 +366,7 @@
     });
     const extras = () => {
       if (restrita) return '';
-      return r.cap ? bot(r, 'Não captado', 'nao-captar', '✕', ativo(r) && ['contato', 'visita'].includes(r.cap.status)) : '';
+      return r.cap ? bot(r, '✕', 'Não captado', 'nao-captar', 'naoCaptar') : '';
     };
     return ADM.ficha({
       aceites: restrita ? null : { campos: D.aceites, d },

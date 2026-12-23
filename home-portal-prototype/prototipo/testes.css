@@ -11,7 +11,7 @@
   bottom: 22px;
   z-index: 45;
   box-sizing: border-box;
-  width: 48px;
+  width: 56px;
   height: 58px;
   padding: 2px;
   display: flex;
@@ -393,7 +393,7 @@ textarea.teste-txt:focus {
   background: var(--ls-azul-escuro);
 }
 .qse-fab small {
-  font-size: 8px;
+  font-size: var(--ls-fonte-micro);
 }
 body.com-quem-sou-eu .pt-pilha {
   bottom: 155px;

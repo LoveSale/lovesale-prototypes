@@ -359,7 +359,7 @@ window.ApiFotografos = (() => {
           x.novo = false;
         });
     },
-    enviarLider(id, liderId, quem = ADM) {
+    enviarLider(id, liderId, quem = LS.quemAdm()) {
       const r = B.obter(id);
       if (!daAdm(r) || !acoes.documentosOk(r)) return erro('Confira os documentos antes de enviar ao líder.');
       const escolhido = lideres().find(l => l.id === liderId);
@@ -374,7 +374,7 @@ window.ApiFotografos = (() => {
       });
       return enviar('LS-0310', B.obter(id), { lider }, 'líder', [liderId]);
     },
-    pedirCorrecao(id, etapas, motivo, quem = ADM) {
+    pedirCorrecao(id, etapas, motivo, quem = LS.quemAdm()) {
       const r = B.obter(id);
       if (!daAdm(r) && !doLider(r, quem)) return erro('O cadastro não está disponível para pedir ajuste.');
       motivo = String(motivo || '').trim();
@@ -390,7 +390,7 @@ window.ApiFotografos = (() => {
       });
       return enviar('LS-0312', B.obter(id), { motivo, campos: nomesEtapas(etapas) });
     },
-    aprovar(id, quem = ADM) {
+    aprovar(id, quem = LS.quemAdm()) {
       const r = B.obter(id);
       if (!daAdm(r) && !doLider(r, quem)) return erro('O cadastro não está disponível para aprovação.');
       if (!acoes.documentosOk(r)) return erro('Confira todos os documentos e o portfólio antes de aprovar.');
@@ -408,7 +408,7 @@ window.ApiFotografos = (() => {
       enviar('LS-0319', aprovado, {}, 'corretor', corretoresDasCidades(aprovado));
       return enviar('LS-0317', aprovado);
     },
-    recusar(id, motivo, quem = ADM) {
+    recusar(id, motivo, quem = LS.quemAdm()) {
       const r = B.obter(id);
       if (!daAdm(r) && r?.status !== ST().PEND) return erro('O cadastro não está disponível para recusa pela ADM.');
       motivo = String(motivo || '').trim();
@@ -421,7 +421,7 @@ window.ApiFotografos = (() => {
       });
       return enviar('LS-0316', B.obter(id), { motivo });
     },
-    retomarDaLideranca(id, quem = ADM) {
+    retomarDaLideranca(id, quem = LS.quemAdm()) {
       const r = B.obter(id);
       if (r?.status !== ST().LIDER) return erro('Este cadastro não está com o líder da região.');
       const anterior = r.lider || 'líder';
@@ -433,7 +433,7 @@ window.ApiFotografos = (() => {
       });
       return B.obter(id);
     },
-    inativar(id, motivo, quem = ADM) {
+    inativar(id, motivo, quem = LS.quemAdm()) {
       const r = B.obter(id);
       if (r?.status !== ST().ATIVO) return erro('Só é possível inativar um fotógrafo ativo.');
       motivo = String(motivo || '').trim();
@@ -444,7 +444,7 @@ window.ApiFotografos = (() => {
       });
       return B.obter(id);
     },
-    reativar(id, motivo, quem = ADM) {
+    reativar(id, motivo, quem = LS.quemAdm()) {
       const r = B.obter(id);
       if (r?.status !== ST().INATIVO) return erro('Só é possível reativar um fotógrafo inativo.');
       motivo = String(motivo || '').trim();
@@ -454,7 +454,7 @@ window.ApiFotografos = (() => {
       });
       return B.obter(id);
     },
-    reabrir(id, motivo, quem = ADM) {
+    reabrir(id, motivo, quem = LS.quemAdm()) {
       const r = B.obter(id);
       if (r?.status !== ST().REC) return erro('Só é possível reabrir um cadastro recusado.');
       motivo = String(motivo || '').trim();
@@ -522,7 +522,7 @@ window.ApiFotografos = (() => {
       if (!erros.length && !acoes.documentosOk({ ...r, docs: conferidos })) {
         return erro(droneSemSisant(r.d) ? 'Falta o SISANT. Use Pedir ajuste para solicitar o registro.' : 'Faltam anexos. Use Pedir ajuste.');
       }
-      const registro = parecer(ADM);
+      const registro = parecer(LS.quemAdm());
       B.atualizar(id, x => {
         x.docs = conferidos;
         x.conferencia = registro;
@@ -566,6 +566,63 @@ window.ApiFotografos = (() => {
   };
   migrarSemente();
   migrarLideres();
+  // ---------- motivos de bloqueio e ações já feitas (regras, não desenho) ----------
+  // A grade única da ADM mostra os botões sempre; o motivo aparece no clique ("Ação bloqueada"). Texto vazio = ação liberada.
+  const juntar = itens => (itens.length <= 1 ? itens[0] || '' : itens.slice(0, -1).join(', ') + ' e ' + itens[itens.length - 1]);
+  const bloqueio = {
+    enviar: r => {
+      if (!lideres().length) return 'Nenhum líder verificado ou ativo no momento.';
+      if (!daAdm(r)) return 'Só cadastros em análise pela ADM podem ser encaminhados ao líder.';
+      return acoes.documentosOk(r) ? '' : 'Confira todos os documentos e o portfólio antes de enviar ao líder.';
+    },
+    retomar: r => (r.status === ST().LIDER ? '' : 'O cadastro não está com o líder da região.'),
+    aprovar: r => {
+      if (r.status === ST().LIDER) return 'O cadastro está com o líder da região. Aguarde a resposta, simule ou use Retomar.';
+      if (r.status === ST().PEND) return 'Aguarde o fotógrafo corrigir e reenviar o cadastro.';
+      if (r.status === ST().ATIVO) return 'Este fotógrafo já está ativo na rede.';
+      if (!daAdm(r)) return 'Cadastro recusado ou inativo não está disponível para aprovação.';
+      const faltas = [];
+      if (!acoes.documentosOk(r)) faltas.push('conferir todos os documentos e o portfólio');
+      if (!r.contrato) faltas.push('o aceite do contrato');
+      return faltas.length ? 'Antes de aprovar, é necessário ' + juntar(faltas) + '.' : '';
+    },
+    falta: r => {
+      if (daAdm(r)) return '';
+      if (r.status === ST().LIDER) return 'O cadastro está com o líder da região. Use Simular resposta para o líder pedir ajuste.';
+      if (r.status === ST().PEND) return 'Já existe uma correção pendente aguardando o fotógrafo.';
+      return 'O pedido de ajuste só se aplica a cadastros em análise pela ADM.';
+    },
+    recusar: r => {
+      if (daAdm(r) || r.status === ST().PEND) return '';
+      if (r.status === ST().LIDER) return 'O cadastro está com o líder. Se o líder sugerir recusa, ela volta para a ADM confirmar.';
+      if (r.status === ST().ATIVO) return 'Fotógrafo ativo deve ser inativado, não recusado.';
+      if (r.status === ST().REC) return 'Este cadastro já está recusado.';
+      return 'Fotógrafo inativo não está disponível para recusa.';
+    },
+    inativar: r => {
+      if (r.status === ST().ATIVO) return '';
+      if (r.status === ST().INATIVO) return 'Este fotógrafo já está inativo.';
+      if (r.status === ST().REC) return 'Cadastro recusado não está ativo na rede.';
+      return 'Este fotógrafo ainda não está ativo na rede; não é possível inativar.';
+    },
+    // Reabrir ou Reativar, conforme o status.
+    voltar: r => {
+      if ([ST().REC, ST().INATIVO].includes(r.status)) return '';
+      if (r.status === ST().ATIVO) return 'Fotógrafo ativo não precisa ser reaberto nem reativado.';
+      return 'Só cadastros recusados ou fotógrafos inativos podem ser reabertos ou reativados.';
+    }
+  };
+  const noHistorico = (r, texto) => (r.hist || []).some(h => texto.test(h[1] || ''));
+  const feito = {
+    conferir: r => acoes.documentosOk(r) || [ST().ATIVO, ST().REC, ST().INATIVO].includes(r.status),
+    enviar: r => !!r.lider || noHistorico(r, /enviado para/i),
+    retomar: r => noHistorico(r, /retomado do líder/i),
+    aprovar: r => !!r.aprovado || [ST().ATIVO, ST().INATIVO].includes(r.status),
+    falta: r => !!r.falta || !!r.correcao,
+    recusar: r => r.status === ST().REC,
+    inativar: r => r.status === ST().INATIVO,
+    voltar: r => noHistorico(r, /reaberto para nova análise|reativado/i)
+  };
   return Object.freeze({
     aguardaAdm: daAdm,
     grupoCadastro: r => LS.grupoCadastro(r.status, [ST().ATIVO]),
@@ -579,6 +636,8 @@ window.ApiFotografos = (() => {
     estacao,
     daAdm,
     droneSemSisant,
-    acoes
+    acoes,
+    bloqueio,
+    feito
   });
 })();

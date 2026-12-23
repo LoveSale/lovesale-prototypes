@@ -14,11 +14,6 @@
   color: var(--ls-branco);
   border-color: var(--ls-azul);
 }
-.contadores {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
 .tabwrap {
   overflow-x: auto;
 }
@@ -327,18 +322,6 @@
   max-width: none;
   margin: 0;
 }
-.gb-mais {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 10px;
-  justify-items: center;
-  padding: 4px 0;
-}
-.gb-mais .gb {
-  margin: 0;
-  width: 100%;
-  max-width: 120px;
-}
 /* Hover sem mover o botão: o deslocamento fazia o botão tremer quando o mouse ficava na borda. */
 .gb:hover:not(:disabled) {
   filter: brightness(0.96);
@@ -443,19 +426,6 @@
   align-items: center;
   gap: 8px;
 }
-.g-av {
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ls-raio-circulo);
-  background: var(--ls-azul-claro-2);
-  color: var(--ls-azul);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: var(--ls-peso-titulo);
-  font-size: var(--ls-fonte-pequena);
-}
 .sv-tag {
   display: inline-block;
   background: var(--ls-azul-claro-2);
@@ -473,9 +443,6 @@
   font-weight: var(--ls-peso-titulo);
   font-size: var(--ls-fonte-legenda);
   margin-top: 3px;
-}
-.g-nada {
-  color: var(--ls-texto-apagado);
 }
 .g-mais {
   background: var(--ls-fundo);
@@ -521,26 +488,11 @@
   flex: 1;
   background: transparent;
 }
-.gadv .zap-lk {
-  font-size: var(--ls-fonte-pequena);
-  font-weight: var(--ls-peso-normal);
-  color: var(--ls-texto-suave);
-  text-decoration: none;
-}
-.gadv .zap-lk:hover {
-  text-decoration: underline;
-}
 .gadv .sv-alerta {
   margin-top: 2px;
 }
 .gadv td small.g-alerta {
   color: var(--ls-vermelho-alerta);
-}
-.timeline {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 14px;
 }
 .hist {
   margin: 0;
@@ -648,7 +600,7 @@
   font-weight: var(--ls-peso-medio);
   padding: 10px 14px;
   border-radius: var(--ls-raio);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--ls-sombra-dica);
   pointer-events: none;
   border-left: 4px solid var(--ls-amarelo);
 }

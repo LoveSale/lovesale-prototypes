@@ -130,10 +130,25 @@
     const st = LS.store(ns);
     const modulo = LS.modulos?.lista.find(item => item.ns === ns);
     const campo = campoWhatsapp(modulo?.codigo);
-    const lista = () => { let l = st.ler('cadastros', null); if (!l) { l = semente(); st.gravar('cadastros', l); } return l; };
+    const lista = () => {
+      let l = st.ler('cadastros', null);
+      if (!l) {
+        l = semente();
+        st.gravar('cadastros', l);
+      }
+      return l;
+    };
     const gravarLista = l => st.gravar('cadastros', l);
     const obter = id => lista().find(r => r.id === id);
-    const atualizar = (id, fn) => { const l = lista(); const r = l.find(x => x.id === id); if (r) { fn(r); gravarLista(l); } return r; };
+    const atualizar = (id, fn) => {
+      const l = lista();
+      const r = l.find(x => x.id === id);
+      if (r) {
+        fn(r);
+        gravarLista(l);
+      }
+      return r;
+    };
     const basesContato = () => LS.modulos.lista.map(modulo => ({
       modulo,
       registros: modulo.ns === ns ? lista() : LS.store(modulo.ns).ler('cadastros', [])
@@ -189,7 +204,10 @@
       while (errosContato({ [campo]: '13' + numero })[campo]) numero++;
       return LS.mascara('tel', '13' + numero);
     };
-    const historico = (r, txt) => { r.hist = r.hist || []; r.hist.push([LS.agora(), txt]); };
+    const historico = (r, txt) => {
+      r.hist = r.hist || [];
+      r.hist.push([LS.agora(), txt]);
+    };
     const registrarConsultaFicha = (id, tipo) => {
       const eventos = {
         ficha: 'abriu a ficha do cadastro',
@@ -205,7 +223,7 @@
       const registros = lista();
       const cadastro = registros.find(r => r.id === id);
       if (!cadastro) return false;
-      historico(cadastro, 'Armando (ADM) · ' + eventos[tipo]);
+      historico(cadastro, LS.quemAdm() + ' · ' + eventos[tipo]);
       return gravarLista(registros);
     };
     // sequencial e nunca reutilizado: guarda o maior número já usado
@@ -283,8 +301,14 @@
     });
 
     async function hash(txt) {
-      try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-      catch (e) { let h = 0; for (const c of txt) h = (h * 31 + c.charCodeAt(0)) | 0; return 'x' + (h >>> 0).toString(16); }
+      try {
+        const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+        return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+      } catch (e) {
+        let h = 0;
+        for (const c of txt) h = (h * 31 + c.charCodeAt(0)) | 0;
+        return 'x' + (h >>> 0).toString(16);
+      }
     }
     const contas = () => st.ler('contas', {});
     const prepararConta = async (email, senha) => ({ h: await hash(email.toLowerCase() + '|' + senha), erros: 0 });
@@ -311,7 +335,9 @@
           : 'E-mail ou senha incorretos. Tentativa ' + conta.erros + ' de 5.';
         return { erro, bloqueado };
       }
-      conta.erros = 0; st.gravar('contas', c); return { ok: true };
+      conta.erros = 0;
+      st.gravar('contas', c);
+      return { ok: true };
     }
 
     // mensagens: { id, ts, cod, tag, titulo, texto, destaque, para: 'usuario' | 'ADM', reg, quando, lida }
@@ -326,14 +352,24 @@
       st.gravar('mensagens', l.slice(0, 300));
       return nova;
     };
-    const marcarLidas = filtro => { const l = mensagens(); l.forEach(m => { if (filtro(m)) m.lida = true; }); st.gravar('mensagens', l); };
+    const marcarLidas = filtro => {
+      const l = mensagens();
+      l.forEach(m => { if (filtro(m)) m.lida = true; });
+      st.gravar('mensagens', l);
+    };
     // Lembrete para a ADM (regra do kit): uma mensagem "esperando a sua ação" que lista os cadastros parados na ADM.
     // Atualiza sozinha quando a lista muda (volta a ficar não lida) e some quando não há mais nada pendente.
     // Não é uma mensagem padrão com código oficial: aparece como "Lembrete".
     const lembrarAdm = (para, itens) => {
       const l = mensagens(), i = l.findIndex(m => m.lembrete && m.para === para);
       const texto = itens.map(x => '• ' + x).join('\n');
-      if (!itens.length) { if (i >= 0) { l.splice(i, 1); st.gravar('mensagens', l); } return; }
+      if (!itens.length) {
+        if (i >= 0) {
+          l.splice(i, 1);
+          st.gravar('mensagens', l);
+        }
+        return;
+      }
       if (i >= 0 && l[i].texto === texto) return;
       if (i >= 0) l.splice(i, 1);
       l.unshift({ lembrete: true, cod: 'Lembrete', tag: 'AVISOS', titulo: itens.length === 1 ? '1 cadastro esperando a sua ação' : itens.length + ' cadastros esperando a sua ação', texto, para, reg: '', quando: LS.agora(), lida: false });
@@ -348,5 +384,13 @@
       reiniciarTudo() { ['cadastros', 'mensagens', 'contas', 'sessao', 'rascunho', 'seq', 'preenchendo', 'rascunhos-conta'].forEach(k => st.apagar(k)); } };
   };
   // CPF de teste com dígitos válidos (só para dados fictícios)
-  LS.cpfTeste = base => { let s = String(base).padStart(9, '0').slice(-9); for (let t = 9; t < 11; t++) { let soma = 0; for (let i = 0; i < t; i++) soma += +s[i] * (t + 1 - i); s += ((soma * 10) % 11) % 10; } return LS.mascara('cpf', s); };
+  LS.cpfTeste = base => {
+    let s = String(base).padStart(9, '0').slice(-9);
+    for (let t = 9; t < 11; t++) {
+      let soma = 0;
+      for (let i = 0; i < t; i++) soma += +s[i] * (t + 1 - i);
+      s += ((soma * 10) % 11) % 10;
+    }
+    return LS.mascara('cpf', s);
+  };
 })();

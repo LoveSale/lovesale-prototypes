@@ -225,7 +225,7 @@
     UI.gb({ ico: '🕘', txt: 'Histórico', act: 'lid-meu-hist' }) +
     '</td></tr></tbody></table></div>';
   const selos = r =>
-    '<div class="linha" style="gap:8px;margin:12px 0">' +
+    '<div class="linha espaco-v">' +
     (['verificado', 'ativo'].includes(r.status) ? UI.selo('✓ LÍDER VERIFICADO', 'verde') : '') +
     (r.nivel ? UI.selo('NÍVEL ' + r.nivel.toUpperCase(), 'azul') : UI.selo('NÍVEL A DEFINIR PELA ADM', 'cinza')) +
     '</div>';
@@ -242,7 +242,7 @@
         UI.cel(esc(c.nota_adm || 'Sem nota da ADM'), '') +
         '<td>' +
         (c.prazo.atrasado ? UI.selo('PRAZO VENCIDO', 'vermelho') : UI.selo('RESTAM ' + Math.ceil(c.prazo.resta) + ' H', 'amarelo')) +
-        '</td><td class="acoes" style="min-width:208px">' +
+        '</td><td class="acoes">' +
         UI.gb({
           ico: '✅',
           txt: 'Aceitar',
@@ -295,7 +295,7 @@
       API.capacidade(r) +
       ' VAGAS RESERVADAS</div>' +
       (link
-        ? '<div class="linha" style="margin:8px 0;gap:8px;align-items:center">' +
+        ? '<div class="linha espaco-v">' +
           UI.gb({ ico: '🔗', txt: 'Convidar corretor', act: 'copiar-link', id: link }) +
           '<small class="quebra-tudo">' +
           esc(link) +

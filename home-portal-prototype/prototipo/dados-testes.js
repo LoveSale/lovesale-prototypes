@@ -8,6 +8,7 @@
   const telas = {
     home: { nome: 'Home', caminho: 'index.html' },
     'sobre-nos': { nome: 'Sobre Nós', caminho: 'app/sobre-nos/index.html' },
+    'lei-inquilinato': { nome: 'Lei do Inquilinato', caminho: 'app/lei-inquilinato/index.html' },
     'termos-aceitacao': { nome: 'Termos de aceitação', caminho: 'app/kit/termos-aceitacao.html' },
     'captar-imovel': { nome: 'Captar Imóvel', caminho: 'app/captar-imovel/index.html' },
     'area-trabalho': { nome: 'Área de trabalho', caminho: 'app/area-trabalho/index.html' },

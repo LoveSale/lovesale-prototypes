@@ -817,7 +817,7 @@ window.ApiCorretores = (() => {
           r.status = 'verificacao';
           return 'CPF enviado ao correspondente · pedido ' + q.id + ' (SLA 24 h)';
         },
-        'ADM interna'
+        LS.quemAdm()
       );
       if (ret.ok) mensagem('CR-03', ret.r, { correspondente_id: correspondenteId }, q.id);
       return ret;
@@ -835,7 +835,7 @@ window.ApiCorretores = (() => {
           r.status = 'verificacao';
           return 'CRECI ' + creci(r.d) + ' enviado para verificação';
         },
-        'ADM interna'
+        LS.quemAdm()
       );
     },
     // Resultado do CRECI (CR-05): ATIVO, INATIVO ou NÃO ENCONTRADO. Pode ser registrado direto (1 passo) ou após enviarCreci.
@@ -970,7 +970,7 @@ window.ApiCorretores = (() => {
           return 'liderança: ' + vinculo + (vinculo === 'SUBALTERNO_REDE' ? ' (' + D.REDE.nome + ')' : '') +
             (r.status === 'completo' ? ' · cadastro completo: documentos para a ADM conferir' : '');
         },
-        'ADM interna'
+        LS.quemAdm()
       );
       if (!ret.ok) return ret;
       mensagem('CR-15', ret.r, {}, String(ret.r.hist.length));
@@ -1035,7 +1035,7 @@ window.ApiCorretores = (() => {
           Object.assign(r, parecerAdm());
           return r.faltaDe === 'perfil' ? 'correção pedida no perfil' : r.completo ? 'correção pedida no cadastro' : 'correção pedida no cadastro básico';
         },
-        'ADM interna',
+        LS.quemAdm(),
         texto
       );
       if (ret.ok) mensagem('CR-07', ret.r, {}, String(ret.r.faltaEm));
@@ -1062,7 +1062,7 @@ window.ApiCorretores = (() => {
           r.vinculo = '';
           return '';
         },
-        'ADM interna',
+        LS.quemAdm(),
         motivo
       );
       if (ret.ok) {
@@ -1089,7 +1089,7 @@ window.ApiCorretores = (() => {
           r.creciVer = null;
           return 'cadastro reaberto para nova análise';
         },
-        'Armando (ADM)',
+        LS.quemAdm(),
         motivo
       );
     },
@@ -1176,7 +1176,7 @@ window.ApiCorretores = (() => {
           });
           return 'documentos conferidos' + (erros.length ? ' · reenvio pedido: ' + erros.join(', ') : ' · todos corretos');
         },
-        'ADM interna'
+        LS.quemAdm()
       );
       if (ret.ok)
         erros.forEach(k =>
@@ -1215,7 +1215,7 @@ window.ApiCorretores = (() => {
           r.data_ingresso = LS.hoje();
           return 'documentos aceitos · início dos trabalhos aprovado · data de ingresso ' + r.data_ingresso;
         },
-        'ADM interna'
+        LS.quemAdm()
       );
       if (ret.ok) {
         sincronizarLider(ret.r.lider_id);
@@ -1263,7 +1263,7 @@ window.ApiCorretores = (() => {
           }
           return 'liderança trocada: ' + (anterior || 'sem líder') + ' → ' + (novoId || 'sem líder') + ' (' + vinculo + ')';
         },
-        'ADM interna'
+        LS.quemAdm()
       );
       if (ret.ok) {
         sincronizarLider(anterior);
@@ -1298,7 +1298,7 @@ window.ApiCorretores = (() => {
           Object.assign(r, parecerAdm());
           return '';
         },
-        'ADM interna',
+        LS.quemAdm(),
         motivo
       );
       if (ret.ok) sincronizarLider(ret.r.lider_id);
@@ -1326,7 +1326,7 @@ window.ApiCorretores = (() => {
           if (!v.ok) return { erro: v.erro + ' Troque a liderança no botão "Liderança".' };
           return 'cadastro reativado';
         },
-        'Armando (ADM)',
+        LS.quemAdm(),
         motivo
       );
       if (ret.ok) sincronizarLider(ret.r.lider_id);
@@ -1360,10 +1360,10 @@ window.ApiCorretores = (() => {
         () => true,
         r => {
           r.acessos = r.acessos || [];
-          r.acessos.push({ recurso, quem: 'ADM interna', em: LS.agora() });
+          r.acessos.push({ recurso, quem: LS.quemAdm(), em: LS.agora() });
           return nomes[recurso];
         },
-        'ADM interna'
+        LS.quemAdm()
       );
     },
     // Lembretes por prazo (o job real é do backend; aqui roda ao abrir as telas). Cada lembrete sai uma vez por evento.
@@ -1428,6 +1428,78 @@ window.ApiCorretores = (() => {
     B.gravarLista(l);
     return { ok: true, corretor: r };
   };
+  // ---------- motivos de bloqueio e ações já feitas (regras, não desenho) ----------
+  // A grade única da ADM mostra os botões sempre; o motivo aparece no clique ("Ação bloqueada"). Texto vazio = ação liberada.
+  const em = (r, ...lista) => lista.includes(r.status);
+  const ANALISE = ['pendente', 'verificacao', 'verificado'];
+  const APOS_APROVAR = ['escolher_lider', 'aguardando_lider', 'aprovado', 'completo', 'ativo', 'inativo'];
+  const bloqueio = {
+    zap: r => (r.d.whatsapp ? '' : 'WhatsApp ainda não informado.'),
+    // SPC: a ADM registra o resultado direto ou, se quiser, encaminha ao correspondente (decisão de 11/12/2026).
+    spc: r => {
+      if (!r.d.autoriza_consulta_cpf_creci) return 'A consulta de CPF precisa da autorização do corretor. Use Pedir ajuste para solicitar a autorização.';
+      if (r.status === 'convidado') return 'O corretor ainda precisa enviar o cadastro.';
+      if (r.status === 'falta') return 'Aguarde o corretor enviar a correção do cadastro.';
+      return em(r, 'pendente', 'verificacao') && !feito.spc(r) ? '' : 'O SPC já foi registrado ou o cadastro não está em análise.';
+    },
+    creci: r => {
+      if (em(r, ...ANALISE)) return '';
+      if (r.status === 'convidado') return 'O corretor ainda precisa enviar o cadastro.';
+      if (r.status === 'falta') return 'Aguarde o corretor enviar a correção do cadastro.';
+      return 'O CRECI já foi consultado e o cadastro avançou.';
+    },
+    // A ADM aprova direto com o CRECI ATIVO; o SPC é opcional (decisão de 11/12/2026).
+    aprovar: r => {
+      if (em(r, ...ANALISE)) return motivoAprovacao(r);
+      if (feito.aprovar(r)) return 'O cadastro já foi aprovado.';
+      return em(r, 'convidado', 'falta') ? 'Aguarde o cadastro do corretor.' : 'Esta ação não se aplica ao status atual.';
+    },
+    lideranca: r => {
+      if (em(r, ...APOS_APROVAR)) return '';
+      return r.status === 'recusado'
+        ? 'Reabra o cadastro antes de definir a liderança.'
+        : 'A liderança é escolhida depois da aprovação do cadastro.';
+    },
+    liberar: r => {
+      if (r.status === 'completo')
+        return feito.conferir(r) ? '' : 'Confira e aprove todos os documentos antes de liberar o início dos trabalhos.';
+      return feito.liberar(r)
+        ? 'O corretor já foi liberado para iniciar os trabalhos.'
+        : 'A liberação só fica disponível com o perfil completo e os documentos conferidos.';
+    },
+    falta: r => {
+      if (r.status === 'falta') return 'Já existe um pedido de ajuste aguardando o corretor.';
+      return em(r, ...ANALISE, 'completo')
+        ? ''
+        : 'O pedido de ajuste só se aplica ao cadastro em análise. Para documentos, use Conferir docs.';
+    },
+    // Encerrar, Recusar ou Inativar, conforme o status.
+    encerrar: r => {
+      if (r.status === 'recusado') return 'O cadastro já está recusado: use Reabrir.';
+      return r.status === 'inativo' ? 'O corretor está inativo: use Reativar.' : '';
+    },
+    // Reabrir ou Reativar, conforme o status.
+    recuperar: r => (em(r, 'recusado', 'inativo')
+      ? ''
+      : 'Só cadastros recusados podem ser reabertos e corretores inativos podem ser reativados.'),
+    promover: r => {
+      const p = promocao(r);
+      if (p) return 'Já tem processo de líder: ' + p.id + '.';
+      if (!lideres()) return 'Módulo Líderes não carregado.';
+      return r.status === 'ativo' ? '' : 'Só um Corretor ATIVO pode ser promovido a Líder.';
+    }
+  };
+  const feito = {
+    spc: r => r.spc?.status === 'respondida',
+    creci: r => !!r.creciVer?.resultado,
+    aprovar: r => em(r, ...APOS_APROVAR),
+    lideranca: r => !!r.vinculo,
+    conferir: r => D.DOCS.some(k => r.d[k]) && docsAprovados(r),
+    liberar: r => !!r.ativoEm || em(r, 'ativo', 'inativo'),
+    falta: r => r.status === 'falta',
+    encerrar: r => r.status === 'recusado',
+    promover: r => !!promocao(r)
+  };
   return {
     demoEquipeLider,
     aguardaAdm: r => {
@@ -1438,6 +1510,8 @@ window.ApiCorretores = (() => {
     grupoCadastro: r => (r.status === 'convidado' ? 'preenchendo' : LS.grupoCadastro(r.status, ['ativo'])),
     ...B,
     acoes,
+    bloqueio,
+    feito,
     usado,
     emailUsado,
     exemplo,

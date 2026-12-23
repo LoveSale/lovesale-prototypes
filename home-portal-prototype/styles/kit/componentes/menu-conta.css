@@ -234,14 +234,6 @@
 .um-item.tem:focus-visible .um-dica {
   opacity: 1;
 }
-.um-id {
-  font-size: var(--ls-fonte-pequena);
-  font-weight: var(--ls-peso-titulo);
-  color: var(--ls-texto-suave);
-  background: var(--ls-fundo);
-  border-radius: var(--ls-raio-pilula);
-  padding: 3px 8px;
-}
 body:has(.um.aberto) .topo {
   z-index: 70;
 }

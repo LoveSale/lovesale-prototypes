@@ -32,44 +32,30 @@
   const dias = ms => Math.floor((Date.now() - ms) / API.DIA);
 
   // ---------- ações fixas da linha (padrão do grid único) ----------
-  const bt = (r, ico, txt, act, motivo = '', feito = false) =>
-    UI.gb({ ico, txt, act: 'lid-' + act, id: r.id, prim: act === 'abrir', motivo, aviso: true, feito });
-  const zapBt = r => bt(r, '💬', 'Zap', 'zap', r.d.whatsapp ? '' : 'WhatsApp não cadastrado.');
-  const acoesLid = (r, naFicha = false) => {
-    const st = r.status;
-    const docs = API.docsEnviados(r);
-    const docsOk = docs.length > 0 && API.docsOk(r);
-    const creciPode = st === 'analise' && API.docsOk(r);
-    const aprovado = ['verificado', 'ativo'].includes(st);
-    const nivelPode = aprovado;
-    const faltaPode = st === 'analise';
-    const bloqueado = st === 'bloqueado';
-    const bloquear = bloqueado
-      ? { txt: 'Liberar acesso', act: 'desbloquear', ico: '🔓' }
-      : { txt: 'Bloquear', act: 'bloquear', ico: '🚫' };
-    const itens = [
-      // Conferir docs só na ficha (16/12/2026): sem bloqueio, leva à seção de documentos.
-      ...(naFicha ? [{ ico: '📑', txt: 'Conferir docs', act: 'conferir', motivo: '', feito: docsOk }] : []),
-      { ico: '🏛️', txt: 'Consultar CRECI', act: 'creci',
-        motivo: creciPode ? '' : st === 'analise'
-          ? 'Confira todos os documentos antes de consultar o CRECI.'
-          : 'O CRECI só é consultado na análise do cadastro.', feito: !!r.creci },
-      { ico: '✅', txt: 'Aprovar', act: 'aprovar',
-        motivo: st === 'analise' ? API.motivoAprovacao(r)
-          : 'A aprovação só está disponível na análise, com documentos conferidos e CRECI ATIVO.', feito: aprovado },
-      { ico: '🏅', txt: 'Nível', act: 'nivel',
-        motivo: nivelPode ? '' : 'O nível só é definido depois que o líder for verificado.', feito: !!r.nivel },
-      { ico: '⚠️', txt: 'Pedir ajuste', act: 'pedir-ajuste',
-        motivo: faltaPode ? '' : st === 'ajuste'
-          ? 'Já existe um pedido de ajuste aguardando o líder.'
-          : 'O pedido de ajuste só se aplica durante a análise.', feito: st === 'ajuste' },
-      { ico: bloquear.ico, txt: bloquear.txt, act: bloquear.act, motivo: '', feito: false }
-    ];
-    return '<div class="lid-acoes">' +
-      (naFicha ? '' : bt(r, '📂', 'Abrir', 'abrir')) + zapBt(r) +
-      itens.map(i => bt(r, i.ico, i.txt, i.act, i.motivo, i.feito)).join('') +
-      bt(r, '🕘', 'Histórico', 'hist') + '</div>';
-  };
+  // Os motivos e o "já feito" são regras: API.bloqueio e API.feito. `regra` é o nome da ação na API.
+  const bt = (r, ico, txt, act, regra = '') =>
+    UI.gbGrade({
+      ico,
+      txt,
+      act: 'lid-' + act,
+      id: r.id,
+      prim: act === 'abrir',
+      motivo: API.bloqueio[regra] ? API.bloqueio[regra](r) : '',
+      feito: API.feito[regra] ? API.feito[regra](r) : false
+    });
+  const acoesLid = (r, naFicha = false) =>
+    '<div class="lid-acoes">' +
+    (naFicha ? '' : bt(r, '📂', 'Abrir', 'abrir')) +
+    bt(r, '💬', 'Zap', 'zap', 'zap') +
+    // Conferir docs só na ficha (16/12/2026): sem bloqueio, leva à seção de documentos.
+    (naFicha ? bt(r, '📑', 'Conferir docs', 'conferir', 'conferir') : '') +
+    bt(r, '🏛️', 'Consultar CRECI', 'creci', 'creci') +
+    bt(r, '✅', 'Aprovar', 'aprovar', 'aprovar') +
+    bt(r, '🏅', 'Nível', 'nivel', 'nivel') +
+    bt(r, '⚠️', 'Pedir ajuste', 'pedir-ajuste', 'ajuste') +
+    (r.status === 'bloqueado' ? bt(r, '🔓', 'Liberar acesso', 'desbloquear') : bt(r, '🚫', 'Bloquear', 'bloquear')) +
+    bt(r, '🕘', 'Histórico', 'hist') +
+    '</div>';
 
   // ---------- grid ----------
   const cidadeUF = r => [r.d.cidade_atuacao, r.d.uf_atuacao].filter(Boolean).join('/');
@@ -163,12 +149,12 @@
     creciCel(r) + especialidadesCel(r) + equipeCel(r) + nivelCel(r) + statusLidCel(r) +
     '<td class="acoes">' + acoesLid(r) + '</td></tr>';
 
-  const copiarLink = c => UI.gb({
+  const copiarLink = c => UI.gbGrade({
     ico: '🔗', txt: 'Copiar link', act: 'copiar-link', id: c.link,
     motivo: aberto(c) ? '' : 'Convite já usado, cancelado ou vencido.'
   });
   const btConvite = (c, ico, txt, act, motivo = '') =>
-    UI.gb({ ico, txt, act: 'lid-' + act, id: c.id, motivo, aviso: true });
+    UI.gbGrade({ ico, txt, act: 'lid-' + act, id: c.id, motivo });
   const linhaConvite = c => {
     const [txt, cor] = SIT_CONVITE[API.situacaoConvite(c)];
     const cancelar = ['enviado', 'usado'].includes(API.situacaoConvite(c))
@@ -264,7 +250,10 @@
     let faltam = 0;
     for (const doc of pendentes) {
       const v = est[doc.chave];
-      if (!v || (v.st !== 'ok' && !(v.st === 'erro' && v.motivo))) { faltam += 1; continue; }
+      if (!v || (v.st !== 'ok' && !(v.st === 'erro' && v.motivo))) {
+        faltam += 1;
+        continue;
+      }
       resultado[doc.chave] = { ...v, arquivo: doc.arquivo, ref: doc.ref };
     }
     if (faltam) {
@@ -273,7 +262,11 @@
       return;
     }
     const ret = A.conferirDocs(r.id, resultado);
-    if (!ret.ok) { LS.toast(ret.erro); LS.render(); return; }
+    if (!ret.ok) {
+      LS.toast(ret.erro);
+      LS.render();
+      return;
+    }
     delete E().conferencia[r.id];
     const ajuste = ret.r.status === 'ajuste';
     LS.render();
@@ -608,7 +601,10 @@
           fn: () => {
             const crtId = document.getElementById('lid_promo_crt').value;
             const ret = A.promoverCorretor(crtId);
-            if (!ret.ok) { LS.toast(ret.erro); return false; }
+            if (!ret.ok) {
+              LS.toast(ret.erro);
+              return false;
+            }
             LS.toast('Corretor promovido para Em promoção.');
             LS.ir(base + 'pendentes');
           }

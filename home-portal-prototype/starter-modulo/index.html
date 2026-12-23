@@ -60,13 +60,11 @@
           'grade única da ADM e Botão de Testes. Ele não entra nos menus oficiais.</p></div>' +
           '<ol class="passos">' + passos.map(p => '<li><b>' + esc(p[0]) + '</b><br><small>' + esc(p[1]) + '</small></li>').join('') + '</ol></div>' +
           '<div class="statusbox"><span>Sessão compartilhada:</span> ' + sessao + '</div>' +
-          '<div class="conteudo duas" style="padding:0">' +
-            cartao('Visão do usuário', 'Convite, conta, ' + 'etapas, resumo, envio, espera, mensagens e correção.',
+            cartao('Visão do usuário', 'Convite, conta, ' + 'etapas, resumo, envio direto, área de trabalho, mensagens, suporte e correção.',
               link('app/dashboard/' + MOD.codigo + '/index.html', 'Abrir a visão do usuário', 'verm')) +
-            cartao('Visão da ADM', 'Grade única sem pulso e sem cinza, ficha, conferência de documentos, mensagens e lembrete.', botaoAdm) +
+            cartao('Visão da ADM', 'Grade única sem pulso e sem cinza, Preenchendo, ficha, conferência de documentos, mensagens e lembrete.', botaoAdm) +
             cartao('Design Kit', 'Antes de criar qualquer tela, procure a peça pronta no catálogo do kit.',
               link('../app/kit/index.html', 'Abrir o Design Kit', 'contorno')) +
-          '</div>' +
           '<div class="card"><h3>Guia passo a passo</h3><p class="mp">Leia <b>docs/COMO-PLUGAR-MODULO.md</b> e ' +
           '<b>starter-modulo/README.md</b>. A Home não muda até o módulo entrar no catálogo <b>lib/modulos.js</b>.</p><br>' +
           link('../index.html', 'Voltar para a Home', 'contorno') + '</div>' +

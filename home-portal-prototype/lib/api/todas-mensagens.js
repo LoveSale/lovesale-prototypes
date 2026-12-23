@@ -36,6 +36,7 @@
   ];
   // Roles do sistema (código do módulo). liberado: a role usa TODAS AS MENSAGENS e aparece em MENSAGENS DE TODOS na ADM.
   // semConta: situações em que a pessoa ainda não entrou na rede (só convite ou indicação) e não tem mensagens.
+  // Cadastro novo não entra aqui à mão: ele se liga sozinho por `mensagens` na entrada de lib/modulos.js.
   const PAPEIS = {
     advogados: { nome: 'Advogado(a)', plural: 'Advogados', todos: 'todos os advogados da rede', liberado: true },
     corretores: { nome: 'Corretor(a)', plural: 'Corretores', todos: 'todos os corretores da rede', liberado: true },
@@ -47,6 +48,11 @@
     administradoras: { nome: 'Administradora', plural: 'Administradoras', todos: 'todas as administradoras da rede', liberado: true, semConta: ['indicada', 'convidada'] },
     compradores: { nome: 'Comprador(a)', plural: 'Compradores', todos: 'todos os compradores da rede', liberado: true }
   };
+  const NOVOS = (LS.modulos?.lista || []).filter(m => m.mensagens && !Object.hasOwn(PAPEIS, m.codigo));
+  for (const m of NOVOS) {
+    const { nome, plural, todos } = m.mensagens;
+    PAPEIS[m.codigo] = { nome, plural, todos, liberado: true };
+  }
   const POR_PAGINA = 50;
   // Esconde o botão TODAS AS MENSAGENS das áreas e MENSAGENS DE TODOS do menu da ADM, sem apagar nada.
   const OCULTO = false;
@@ -540,6 +546,7 @@
   // DONO: como cada cadastro chama o próprio usuário no campo "para".
   const DONO = { advogados: 'advogado', corretores: 'Corretor', lideres: 'Líder', correspondentes: 'Correspondente', fotografos: 'fotografo', investidores: 'Investidor',
     locatarios: 'Locatário', administradoras: 'usuario', compradores: 'Comprador' };
+  for (const m of NOVOS) DONO[m.codigo] = m.mensagens.dono;
   const NS_COMPRADORES = 'ls-compradores-v1'; // Compradores fica fora de lib/modulos.js
   const nsDe = papel => LS.modulos?.obter(papel)?.ns || (papel === 'compradores' ? NS_COMPRADORES : '');
   const papelDoCodigo = reg => {

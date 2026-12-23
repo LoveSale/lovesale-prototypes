@@ -89,7 +89,7 @@
                 <td>Grade única com todos os cadastros do módulo (filtros/abas de grupo quando existirem).</td>
               </tr>
               <tr>
-                <td><code>#/&lt;codigo&gt;/pendentes</code> · <code>/cadastrados</code> · <code>/recusados</code></td>
+                <td><code>#/&lt;codigo&gt;/preenchendo</code> · <code>/pendentes</code> · <code>/cadastrados</code> · <code>/recusados</code></td>
                 <td>
                   Mesma grade filtrada por <code>API.grupoCadastro(r)</code>; contagens e abas usam a mesma regra.
                 </td>
@@ -99,8 +99,8 @@
                 <td>Ficha completa do cadastro. É o destino dos links de código citados nas mensagens da ADM.</td>
               </tr>
               <tr>
-                <td><code>#/&lt;codigo&gt;/mensagens</code> · <code>/mensagens-padrao</code></td>
-                <td>Mensagens da ADM e catálogo de mensagens padrão (quando o módulo tiver).</td>
+                <td><code>#/&lt;codigo&gt;/mensagens-padrao</code></td>
+                <td>Mensagens padrão do módulo, com a prévia. As conversas com os usuários ficam em Tecnologia › Mensagens de todos.</td>
               </tr>
             </tbody>
           </table>
@@ -124,7 +124,7 @@
     const f = /^ficha\/(COR-\d+)$/.exec(rota);
     if (f &amp;&amp; reg(f[1]))
       return ['cor-ficha', 'ADM · Ficha do correspondente', ficha(reg(f[1]))];
-    // ... mensagens e mensagens-padrao
+    // ... mensagens-padrao
     return null;
   }
 });</code></pre>
@@ -164,7 +164,7 @@
         <h2 id="titulo-grade"><span class="guia-num">2.</span> Grade padrão, selos e ações sem pulso</h2>
         <p class="guia-intro">
           O kit desenha a tabela <code>.gadv</code>, a busca, as abas, os selos e os botões <code>.gb</code>. O módulo só declara
-          colunas, linhas, ações e regras. As capturas de Correspondentes ilustram o layout de uma versão anterior.
+          colunas, linhas, ações e regras.
         </p>
 
         <figure class="guia-figura">
@@ -221,10 +221,10 @@ UI.selo('AGUARDANDO APROVAÇÃO', 'amarelo')</code></pre>
 
         <figure class="guia-figura">
           <img src="../../public/assets/guias/guia-03-grade-detalhe-linha.png"
-            alt="Detalhe real de uma linha da grade com código, nome, dados, selo e botões de ação" width="1058" height="123">
+            alt="Detalhe real de uma linha da grade com código, nome, dados, selo e botões de ação" width="1058" height="113">
           <figcaption>
-            <strong>Captura de uma versão anterior:</strong> a linha ilustra o código, o nome, o status e o agrupamento de ações.
-            No fluxo atual dos cadastros de pessoas, <strong>Conferir docs</strong> fica na ficha interna.
+            <strong>Linha da grade:</strong> mostra o código, o nome, o status e o agrupamento de ações.
+            <strong>Conferir docs</strong> fica só na ficha.
           </figcaption>
         </figure>
       </section>
@@ -321,8 +321,8 @@ LS.acao('cor-verificar', el =&gt; {
             <img src="../../public/assets/guias/guia-03-adm-1920.png"
               alt="Dashboard ADM do módulo Correspondentes em 1920 por 1080 pixels" width="1920" height="1080">
             <figcaption>
-              <strong>1920 × 1080:</strong> sobra espaço para mais botões (7 na linha) e Mais... continuam agrupando o restante;
-              colunas percentuais distribuem o respiro.
+              <strong>1920 × 1080:</strong> os 7 botões do correspondente cabem na linha, sem Mais...; as colunas percentuais
+              distribuem o respiro.
             </figcaption>
           </figure>
         </div>

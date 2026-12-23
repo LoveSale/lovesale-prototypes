@@ -21,15 +21,8 @@
   const endpoint = new URL('api/cadastros', LS.raiz);
   const pagina = document.body?.dataset?.testes || '';
 
-  const API_DA_ROLE = {
-    advogados: 'ApiAdvogados',
-    correspondentes: 'ApiCorrespondentes',
-    corretores: 'ApiCorretores',
-    fotografos: 'ApiFotografos',
-    investidores: 'ApiInvestidores',
-    lideres: 'ApiLideres',
-    locatarios: 'ApiLocatarios'
-  };
+  // Nome da API de cada cadastro: 'locatarios' → window.ApiLocatarios.
+  const apiDaRole = codigo => 'Api' + codigo[0].toUpperCase() + codigo.slice(1);
 
   // Sincroniza o módulo da página e também os módulos integrados que ela carregou (ex.: Líderes usa Corretores).
   function detectarAlvos() {
@@ -45,7 +38,7 @@
     const alvos = [{ ns: modulo.ns, chaves: ['cadastros', 'preenchendo', 'mensagens'] }];
     const vistos = new Set([modulo.ns]);
     for (const item of modulos) {
-      if (vistos.has(item.ns) || !window[API_DA_ROLE[item.codigo]]) continue;
+      if (vistos.has(item.ns) || !window[apiDaRole(item.codigo)]) continue;
       alvos.push({ ns: item.ns, chaves: ['cadastros', 'preenchendo', 'mensagens'] });
       vistos.add(item.ns);
     }

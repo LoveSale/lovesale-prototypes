@@ -156,7 +156,11 @@ window.ApiLocatarios = (() => {
     const r = B.obter(id);
     if (!r || !pred(r))
       return erro('RL-27 · Ação indisponível neste status ou falta requisito.');
-    const novo = B.atualizar(id, x => { const anterior = x.status; fn(x); B.historico(x, texto + ' · ' + anterior + ' → ' + x.status); });
+    const novo = B.atualizar(id, x => {
+      const anterior = x.status;
+      fn(x);
+      B.historico(x, texto + ' · ' + anterior + ' → ' + x.status);
+    });
     nums.forEach(n => mensagens(n, novo, {}, String(novo.hist.length)));
     return { ok: true, id, r: novo };
   };
@@ -284,8 +288,10 @@ window.ApiLocatarios = (() => {
       return ret;
     },
     resultadoRenda(id, resultado) {
-      const ret = mudar(id, r => (r.status === S.NOVO || verificando(r)) && !r.renda && ['Conferida', 'Insuficiente'].includes(resultado), r => { r.renda =
-        resultado; r.status = ambos(r) ? S.OK : S.VERIF; }, 'ADM · resultado de renda fictício');
+      const ret = mudar(id, r => (r.status === S.NOVO || verificando(r)) && !r.renda && ['Conferida', 'Insuficiente'].includes(resultado), r => {
+        r.renda = resultado;
+        r.status = ambos(r) ? S.OK : S.VERIF;
+      }, 'ADM · resultado de renda fictício');
       if (ret.ok && ret.r.status === S.OK)
         mensagens(8, ret.r);
       return ret;
@@ -336,23 +342,33 @@ window.ApiLocatarios = (() => {
     concluirPerfil(id, d) {
       if (!perfil(d))
         return erro('Revise as seis etapas.');
-      return mudar(id, r => r.status === S.APROV && mesmosCampos(r, d, [0, 1, 2]), r => { r.d = { ...d }; r.fase = 'perfil'; r.status = S.COMPLETO; },
-        'Locatário · perfil completo', [18, 27]);
+      return mudar(id, r => r.status === S.APROV && mesmosCampos(r, d, [0, 1, 2]), r => {
+        r.d = { ...d };
+        r.fase = 'perfil';
+        r.status = S.COMPLETO;
+      }, 'Locatário · perfil completo', [18, 27]);
     },
     conferirGarantia(id, fiadorAceitou = false) {
-      return mudar(id, r => r.status === S.COMPLETO && (r.d.tipo_garantia !== 'Fiador' || fiadorAceitou), r => { r.garantiaOk = true; r.fiadorAceitou =
-        fiadorAceitou; }, 'ADM · conferência fictícia da garantia');
+      return mudar(id, r => r.status === S.COMPLETO && (r.d.tipo_garantia !== 'Fiador' || fiadorAceitou), r => {
+        r.garantiaOk = true;
+        r.fiadorAceitou = fiadorAceitou;
+      }, 'ADM · conferência fictícia da garantia');
     },
     liberar(id) {
-      return mudar(id, r => r.status === S.COMPLETO && r.garantiaOk && !!r.corretor, r => { r.status = S.LOC; r.venc = Date.now() + 90 * DIA; },
-        'ADM · aprovação para selecionar imóvel, não contrato', [20, 21]);
+      return mudar(id, r => r.status === S.COMPLETO && r.garantiaOk && !!r.corretor, r => {
+        r.status = S.LOC;
+        r.venc = Date.now() + 90 * DIA;
+      }, 'ADM · aprovação para selecionar imóvel, não contrato', [20, 21]);
     },
     falta(id, motivo) {
       if (!motivo.trim() || motivo.split('\n').length > 5)
         return erro('RL-16 · Informe o motivo em até cinco linhas.');
       const r = B.obter(id);
-      const ret = mudar(id, x => [S.NOVO, S.VERIF, S.OK, S.COMPLETO].includes(x.status), x => { x.motivo = motivo; x.status = S.FALTA; x.garantiaOk = false; },
-        'ADM · correção solicitada: ' + motivo, [r?.fase === 'perfil' ? 19 : 9]);
+      const ret = mudar(id, x => [S.NOVO, S.VERIF, S.OK, S.COMPLETO].includes(x.status), x => {
+        x.motivo = motivo;
+        x.status = S.FALTA;
+        x.garantiaOk = false;
+      }, 'ADM · correção solicitada: ' + motivo, [r?.fase === 'perfil' ? 19 : 9]);
       if (ret.ok && r.fase === 'basico')
         window.ApiCorrespondentes?.consultas.cancelarPelaOrigem('locatarios', id, 'ADM pediu correção do cadastro básico');
       return ret;
@@ -378,7 +394,7 @@ window.ApiLocatarios = (() => {
         r.statusAnterior = r.status;
         r.status = S.REC;
         r.motivo = motivo;
-      }, 'Armando (ADM) · inativou o cadastro: ' + motivo);
+      }, LS.quemAdm() + ' · inativou o cadastro: ' + motivo);
     },
     reabrir(id, motivo) {
       motivo = String(motivo || '').trim();
@@ -405,7 +421,7 @@ window.ApiLocatarios = (() => {
           x.consultaId = '';
           x.solicitadoEm = null;
         }
-      }, 'Armando (ADM) · reabriu o cadastro: ' + motivo);
+      }, LS.quemAdm() + ' · reabriu o cadastro: ' + motivo);
     },
     visita(id, cod, dia) {
       return mudar(id, r => !!r.aceitoEm && ![S.REC, S.VENC].includes(r.status) && !!cod && LS.valido.data(dia), r => { r.visita = { cod, dia }; },
@@ -448,6 +464,69 @@ window.ApiLocatarios = (() => {
       }
     }
   };
+  // ---------- motivos de bloqueio e ações já feitas (regras, não desenho) ----------
+  // A grade única da ADM mostra os botões sempre; o motivo aparece no clique ("Ação bloqueada"). Texto vazio = ação liberada.
+  const em = (r, ...lista) => lista.includes(r.status);
+  const bloqueio = {
+    zap: r => (r.d.whatsapp ? '' : 'WhatsApp não cadastrado.'),
+    // A ADM registra o SPC direto ou encaminha ao correspondente (opcional).
+    spc: r => {
+      if (r.spc) return 'O resultado do SPC já foi registrado.';
+      if (!r.d.autoriza_consulta_spc) return 'O locatário não autorizou a consulta SPC.';
+      return em(r, S.NOVO, S.VERIF, S.OK) ? '' : 'A consulta SPC não se aplica ao status atual.';
+    },
+    renda: r => {
+      if (r.renda) return 'A renda já foi analisada.';
+      return em(r, S.NOVO, S.VERIF, S.OK) ? '' : 'A análise de renda não se aplica ao status atual.';
+    },
+    aprovar: r => {
+      if (podeAprovarBasico(r)) return '';
+      if (em(r, S.NOVO, S.VERIF, S.OK))
+        return r.spc === 'Restrição' ? 'O SPC tem restrição: a aprovação fica bloqueada.' : 'A aprovação exige a renda conferida.';
+      if (r.status === S.FALTA) return 'Aguarde o reenvio do cadastro.';
+      return feito.aprovar(r) ? 'O cadastro já foi aprovado.' : 'O cadastro não está disponível para aprovação.';
+    },
+    corretor: r => {
+      if (em(r, S.AGU, S.LOC)) return '';
+      if (em(r, S.NOVO, S.VERIF, S.OK, S.FALTA)) return 'Escolha o corretor depois da aprovação básica.';
+      if (r.status === S.COMPLETO) return r.garantiaOk ? '' : 'Confira a garantia antes de escolher o corretor.';
+      if (r.status === S.APROV) return prazoAtrasado(r) ? '' : 'O corretor já está definido. Use Mais 4 h na ficha se o prazo venceu.';
+      return em(r, S.REC, S.VENC) ? 'Cadastro encerrado.' : 'O cadastro não está disponível para escolher corretor.';
+    },
+    garantia: r => {
+      if (r.garantiaOk) return 'A garantia já foi conferida.';
+      return r.status === S.COMPLETO ? '' : 'A garantia só é conferida no perfil completo.';
+    },
+    liberar: r => {
+      if (em(r, S.LOC, S.VENC)) return 'O cadastro já foi aprovado para locação.';
+      if (r.status !== S.COMPLETO) return 'A liberação só fica disponível com o perfil completo.';
+      if (!r.garantiaOk) return 'Confira a garantia antes de liberar.';
+      return r.corretor ? '' : 'Escolha o corretor antes de liberar.';
+    },
+    falta: r => {
+      if (r.status === S.FALTA) return 'Já está em correção.';
+      return em(r, S.NOVO, S.VERIF, S.OK, S.COMPLETO) ? '' : 'O pedido de ajuste só se aplica antes da aprovação.';
+    },
+    encerrar: r => {
+      if (em(r, S.REC, S.VENC)) return 'O cadastro já está encerrado.';
+      return em(r, S.LOC, S.NOVO, S.VERIF, S.OK, S.FALTA, S.AGU, S.APROV, S.COMPLETO) ? '' : 'O cadastro não está disponível para recusa.';
+    },
+    reabrir: r => (em(r, S.REC, S.VENC) ? '' : 'Só cadastros recusados ou vencidos podem ser reabertos.'),
+    // Visão do corretor
+    visita: r => (r.aceitoEm && r.status !== S.VENC ? '' : 'Inicie o atendimento primeiro.'),
+    proposta: r => (r.status === S.LOC && r.venc > Date.now() && r.aceitoEm ? '' : 'Exige aprovação válida para locação.')
+  };
+  const feito = {
+    spc: r => !!r.spc,
+    renda: r => !!r.renda,
+    aprovar: r => em(r, S.AGU, S.APROV, S.COMPLETO, S.LOC, S.VENC),
+    corretor: r => !!r.corretor,
+    garantia: r => !!r.garantiaOk,
+    liberar: r => em(r, S.LOC, S.VENC) || r.statusAnterior === S.LOC,
+    falta: r => r.status === S.FALTA,
+    encerrar: r => r.status === S.REC,
+    reabrir: r => (r.hist || []).some(h => /reaberto/i.test(h[1] || ''))
+  };
   acoes.enviarBasico = acoes.enviar;
   // Resposta da fila de consultas (Correspondentes) → resultado SPC do locatário.
   if (window.ApiCorrespondentes)
@@ -459,7 +538,7 @@ window.ApiLocatarios = (() => {
       return (r.status === S.VERIF && !r.renda) || prazoAtrasado(r);
     },
     grupoCadastro: r => LS.grupoCadastro(r.status, [S.LOC], [S.VENC, S.SEMINT]),
-    ...B, acoes, usado, emailUsado, exemplo, locacaoDaArea, sugestao, ordenados, bairrosEmComum, moeda, data, mensagensPadrao: mensagens, ambos, correspondentesSpc,
+    ...B, acoes, bloqueio, feito, usado, emailUsado, exemplo, locacaoDaArea, sugestao, ordenados, bairrosEmComum, moeda, data, mensagensPadrao: mensagens, ambos, correspondentesSpc,
     CORRESPONDENTES_LEGADO, estacao, podeAprovarBasico, prazoAtrasado, destinoReabertura, sincronizarExemplos,
     get corretores() { return corretores(); }
   };

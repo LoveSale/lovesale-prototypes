@@ -112,14 +112,6 @@
   background: var(--ls-fundo);
   margin-top: 12px;
 }
-.tut-editar-rapido {
-  background: var(--ls-amarelo);
-  color: var(--ls-azul-escuro);
-  border: 2px solid var(--ls-azul-escuro);
-}
-.tut-editar-rapido:hover {
-  background: var(--ls-apoio-laranja-claro-2);
-}
 .tut-corpo,
 #modal .mcaixa,
 #edpop * {

@@ -70,16 +70,6 @@ button {
 .centro {
   text-align: center;
 }
-.sp-ico {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--ls-raio-gg);
-  background: var(--ls-apoio-vermelho-fundo-1);
-  border: 2px solid var(--ls-vermelho);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .lk {
   color: var(--ls-azul);
   font-weight: var(--ls-peso-titulo);
@@ -111,15 +101,6 @@ button {
     transform: translateX(6px);
   }
 }
-@keyframes pulsa-foco {
-  0%,
-  100% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--ls-amarelo) 75%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 10px color-mix(in srgb, var(--ls-amarelo) 35%, transparent);
-  }
-}
 @keyframes um-balanca {
   0%,
   70%,
@@ -144,6 +125,12 @@ button {
 }
 .campo-cheio {
   grid-column: 1/-1;
+}
+.campo-duplo {
+  grid-column: span 2;
+}
+.espaco-v {
+  margin-block: 12px;
 }
 .texto-esq {
   text-align: left;

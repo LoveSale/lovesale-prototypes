@@ -367,7 +367,7 @@ async function main() {
   API.atualizar('CRT-0021', x => (x.d.cpf = w.LS.cpfTeste(731250000 + 21 * 53)));
   assert.equal(A.reabrir('CRT-0022').ok, false, 'reabrir exige motivo');
   assert.equal(A.reabrir('CRT-0022', 'Regularizou o CRECI.').ok, true);
-  assert.match(API.obter('CRT-0022').hist.at(-1)[1], /Armando \(ADM\).*Regularizou o CRECI/);
+  assert.match(API.obter('CRT-0022').hist.at(-1)[1], /ADM Love Sale.*Regularizou o CRECI/);
   // CONVIDADO que nunca enviou o básico pode ser encerrado e volta a CONVIDADO se reaberto
   assert.equal(A.recusar('CRT-0028', 'Sem retorno ao convite.').ok, true);
   assert.equal(API.grupoCadastro(API.obter('CRT-0028')), 'recusados');

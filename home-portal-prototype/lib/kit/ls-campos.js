@@ -401,9 +401,9 @@
         return (
           '<div class="' +
           cls +
-          ' campo-up fot-doc-item' +
+          ' campo-up campo-cheio fot-doc-item' +
           (v ? ' enviado' : '') +
-          '" style="grid-column: 1 / -1">' +
+          '">' +
           '<div class="fot-doc-info"><b>📎 ' +
           esc(f.l) +
           (C.obrig(f) || (typeof f.docObrig === 'function' ? f.docObrig(d) : !!f.docObrig) ? ' <span class="ast">*</span>' : '') +

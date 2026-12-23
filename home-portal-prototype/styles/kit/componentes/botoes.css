@@ -30,16 +30,6 @@
   color: var(--ls-azul);
   border: 2px solid var(--ls-azul);
 }
-.btn.mini-w {
-  width: 100%;
-  margin-top: 8px;
-  font-size: var(--ls-fonte-compacta);
-  background: var(--ls-azul-claro-2);
-  color: var(--ls-texto);
-}
-.btn.mini-w.contorno {
-  background: var(--ls-branco);
-}
 .btn.grande {
   height: 50px;
   padding: 0 26px;
@@ -56,21 +46,6 @@
   border-color: var(--ls-verde);
 }
 .btn.verde:hover {
-  background: var(--ls-apoio-verde-escuro-1);
-}
-.btn-sim {
-  margin-left: auto;
-  border: 0;
-  border-radius: var(--ls-raio);
-  background: var(--ls-verde);
-  color: var(--ls-branco);
-  font-family: inherit;
-  font-weight: var(--ls-peso-titulo);
-  font-size: var(--ls-fonte-compacta);
-  padding: 8px 14px;
-  cursor: pointer;
-}
-.btn-sim:hover {
   background: var(--ls-apoio-verde-escuro-1);
 }
 .btn.amarelo {

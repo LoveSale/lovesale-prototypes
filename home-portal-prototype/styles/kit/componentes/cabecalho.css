@@ -141,20 +141,6 @@ a.topo-marca {
   flex-direction: column;
   gap: 16px;
 }
-.col-side {
-  flex: 1 1 280px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  position: sticky;
-  top: 90px;
-}
-.borda-verm {
-  border: 2px solid var(--ls-vermelho);
-}
-.verm-t {
-  color: var(--ls-vermelho-texto) !important;
-}
 .principal.cheia {
   flex: 1 1 100%;
 }
@@ -204,11 +190,6 @@ a.topo-marca {
   background: var(--ls-azul-claro);
   color: var(--ls-azul);
   font-weight: var(--ls-peso-forte);
-}
-@media (max-width: 900px) {
-  .col-side {
-    position: static;
-  }
 }
 .voltar-seta {
   border: 0;
