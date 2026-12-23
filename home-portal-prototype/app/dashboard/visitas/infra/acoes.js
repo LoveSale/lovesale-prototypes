@@ -124,7 +124,9 @@
   // página decide se a ação é possível (carta + Voltar quando não for).
   const abrirCancelamento = el => LS.ir("cancelamento/" + el.dataset.id);
   LS.acao("fluxo-cancelar", abrirCancelamento);
-  LS.acao("fluxo-abrir-imovel", () => LS.toast("A página do imóvel está em construção neste protótipo."));
+  // Imóvel: abre a ficha/anúncio do imóvel em Lojas Comerciais (nova aba).
+  LS.acao("fluxo-abrir-imovel", () =>
+    window.open(LS.raiz + "app/dashboard/lojas/index.html#/imovel/LJ-0101/final", "_blank"));
   // Mensagem nova (V14): local das chaves no módulo do imóvel (simulado).
   LS.acao("fluxo-chaves", () => LS.mensagem({
     titulo: "CHAVES DO IMÓVEL · IM-0345",
@@ -223,8 +225,8 @@
     // um antigo: cada envio é um pedido distante com seu próprio código.
     const ret = window.RepoPedidos.criar(A.formState);
     if (ret.erro) return erroEstado(ret.erro);
-    // Mensagem padrão do kit (carta .lsm-carta), igual às demais mensagens.
-    A.mostrarMensagem("V01", ret.id, () => LS.ir("pedidos"));
+    // Mensagem padrão do kit (carta .lsm-carta): só leva ao grid ao clicar em OK.
+    A.mostrarMensagem("V01", ret.id, () => LS.ir("pedidos"), { botao: "OK" });
   });
 
   LS.acao("fluxo-enviar-cancelamento", el => {

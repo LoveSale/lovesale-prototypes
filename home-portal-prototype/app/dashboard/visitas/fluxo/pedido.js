@@ -20,12 +20,13 @@
     const chips = htmlHora.match(/<div class="chips">[\s\S]*?<\/div>(?=\s*<\/div>)/)?.[0]
       || htmlHora.match(/<div class="chips"[\s\S]*$/)?.[0] || "";
     const outros = V.CAMPOS_PEDIDO.find(x => x.id === "horaOutro");
-    const campoOutros = `<label class="campo"><span class="rot">${LS.esc(outros.l)}</span>` +
+    // Rótulo e input na mesma linha das chips, alinhados ao centro por .linha do kit.
+    const campoOutros = `<span class="rot">${LS.esc(outros.l)}</span>` +
       `<input class="inp${a.erros?.horaOutro ? " err" : ""}" data-f="horaOutro" type="text" ` +
-      `value="${LS.esc(a.formState.horaOutro || "")}" placeholder="${LS.esc(outros.ph)}" autocomplete="off">` +
-      (a.erros?.horaOutro ? `<div class="erro">${LS.esc(a.erros.horaOutro)}</div>` : "") + `</label>`;
+      `value="${LS.esc(a.formState.horaOutro || "")}" placeholder="${LS.esc(outros.ph)}" autocomplete="off">`;
     const linhaHorarios = `<div class="campo">${rot}
-      <div class="linha">${chips}${campoOutros}</div></div>`;
+      <div class="linha">${chips}${campoOutros}</div>
+      ${a.erros?.horaOutro ? `<div class="erro">${LS.esc(a.erros.horaOutro)}</div>` : ""}</div>`;
     return window.AppVisitas.comum.topo("Pedido de visita", window.AppVisitas.comum.RAIZ + "index.html") + window.AppVisitas.comum.barra() + `<main class="conteudo">
       <form class="card form" data-forma="pedido">
         <div class="form-top"><h2>🏠 PEDIDO DE VISITA</h2></div>

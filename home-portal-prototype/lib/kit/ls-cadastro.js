@@ -1549,15 +1549,17 @@
   const ROTINA = [
     ['Agenda pessoal', '📅', ''],
     ['Contas a pagar', '💳', ''],
-    ['Visitas do dia', '🏠', 'app/dashboard/visitas/index.html'],
+    ['Visitas do dia', '🏠', 'visitas-opcoes'],
     ['Indicações', '🤝', ''],
     ['Reunião', '👥', '']
   ];
   UI.rotinaCards = () =>
     ROTINA.map(([titulo, emoji, destino]) => {
       const miolo = '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>Abrir</small>';
-      return destino
-        ? '<a class="qcard area-card" href="' + esc(LS.raiz + destino) + '">' + miolo + '</a>'
+      return destino === 'visitas-opcoes'
+        ? '<button type="button" class="qcard area-card" data-act="visitas-opcoes">' + miolo + '</button>'
+        : destino
+          ? '<a class="qcard area-card" href="' + esc(LS.raiz + destino) + '">' + miolo + '</a>'
         : '<button type="button" class="qcard area-card" data-act="area-em-breve" data-item="' + esc(titulo) + '">' + miolo + '</button>';
     }).join('');
   LS.acao('area-em-breve', el => LS.toast('Em breve: ' + (el.dataset.item || 'atalho') + '.'));
@@ -1565,9 +1567,16 @@
   // O cargo NÃO vai na URL: vem da conta logada ("Quem sou eu").
   LS.visitasPapel = () => {
     if (typeof location !== 'undefined' && /dashboard-adm/.test(location.pathname)) return 'adm';
-    const papel = LS.contasDemo?.atual?.()?.papel || '';
+    const papel = LS.contasDemo?.atual?.()?.papel?.codigo || LS.contasDemo?.atual?.()?.papel || '';
     if (papel === 'adm' || LS.auth?.atual?.()) return 'adm';
-    return papel;
+    if (papel) return papel;
+    // Páginas das roles não carregam contas-demo: lê a sessão direto (mesmas chaves de Quem sou eu).
+    const ler = chave => { try { return JSON.parse(localStorage.getItem(chave) || 'null'); } catch (_) { return null; } };
+    if (ler('ls-corretores-v1:sessao')?.reg) return 'corretores';
+    if (ler('ls-lideres-v1:sessao')?.reg) return 'lideres';
+    if (ler('ls-proprietarios-v1:sessao')?.reg) return 'proprietario';
+    if (ler('ls-compradores-v1:sessao')?.id) return 'compradores';
+    return '';
   };
   LS.visitasBotoes = ({ cls = 'btn contorno', cards = false } = {}) => {
     const base = LS.raiz + 'app/dashboard/visitas/index.html';

@@ -254,7 +254,7 @@ const areas = {
     "textos": {
       "voltar-topo": "Sai do módulo de visitas e volta para a tela anterior.",
       "fluxo-abrir-visita": "Abre o pedido e a tela de visitação.",
-      "fluxo-abrir-imovel": "Abre a página do imóvel (em construção neste protótipo).",
+      "fluxo-abrir-imovel": "Abre a ficha do imóvel em Lojas Comerciais em outra aba.",
       "fluxo-abrir-maps": "Abre a localização do imóvel no Google Maps.",
       "fluxo-modal-zap": "Abre o perfil do usuário dentro do site, onde ficam os contatos: Vendedor captador, Corretor Vendas, Líder ou Proprietário.",
       "fluxo-confirmar": "Confirma a visita. Corretor e proprietário confirmam; quando os dois confirmam, a visita fica confirmada.",

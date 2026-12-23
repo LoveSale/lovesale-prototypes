@@ -76,6 +76,7 @@
         titulo: "✅ " + m.titulo.replace(" (na tela)", ""),
         texto: extras?.texto || m.texto,
         codigo,
+        botao: extras?.botao || "Ok, entendi",
         depois
       });
     }

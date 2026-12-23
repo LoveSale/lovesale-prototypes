@@ -96,6 +96,67 @@
 
     tela() {
       return this._tela || { id: "pedido", nome: NOMES.pedido };
+    },
+
+    // Botões utilitários do kit (Preencher / Reiniciar), junto do botão Testes.
+    podeReiniciar: () => true,
+    podePreencher() {
+      const id = this.tela().id;
+      if (id === "pedido" || id === "avaliar" || id === "cancelamento") return true;
+      return id === "visita" && window.FluxoApp?.perfil === "corretor";
+    },
+    // Preenche só o que falta, com dados fictícios válidos no formulário aberto.
+    preencher() {
+      const A = window.FluxoApp;
+      const V = window.ValidacaoVisitas;
+      const id = this.tela().id;
+      const cheio = v => Array.isArray(v) ? v.length > 0 : String(v ?? "").trim() !== "";
+      const falta = (obj, campo, valor) => { if (!cheio(obj[campo])) obj[campo] = valor; };
+
+      const amanha = new Date();
+      amanha.setDate(amanha.getDate() + 1);
+      const diaFuturo = [amanha.getDate(), amanha.getMonth() + 1, amanha.getFullYear()]
+        .map((n, i) => String(n).padStart(i === 2 ? 4 : 2, "0")).join("/");
+
+      if (id === "pedido" || (id === "visita" && A.perfil === "corretor")) {
+        const destino = id === "pedido" ? A.formState : (A.formStateVisita || (A.formStateVisita = {}));
+        falta(destino, "dia", diaFuturo);
+        falta(destino, "hora", ["10:00"]);
+        falta(destino, "horaOutro", "");
+        falta(destino, "pessoas", "2");
+        falta(destino, "acompanhantes", "Maria Souza (esposa)");
+        falta(destino, "motivo", "Para comprar");
+        falta(destino, "credito", "Estou comprando à vista");
+        falta(destino, "maps", "Sim");
+        falta(destino, "observacao", "Gostaria de visitar à tarde, se possível.");
+        A.erros = {};
+      } else if (id === "cancelamento") {
+        const f = A.formCancelamento;
+        falta(f, "motivoRecusa", "Dia ocupado");
+        falta(f, "textoRecusa", "Preciso remarcar por um compromisso já agendado.");
+        A.erros = {};
+      } else if (id === "avaliar") {
+        const f = A.formRelatorio;
+        falta(f, "preco", "Justo para o mercado");
+        falta(f, "gostou", ["Localização", "Iluminação"]);
+        falta(f, "naoGostou", ["Condomínio"]);
+        falta(f, "interesse", ["Fazer proposta"]);
+        falta(f, "decisor", "Sim");
+        falta(f, "notaImovel", "5");
+        falta(f, "limpeza", "4");
+        falta(f, "sugestaoPreco", "Valor compatível com a região.");
+        falta(f, "objeto", "Porta do armário com folga na dobradiça.");
+        A.erros = {};
+      }
+      LS.render();
+      LS.toast("Formulário preenchido com dados fictícios. Confira e envie.");
+    },
+    reiniciar() {
+      window.FluxoApp.limparRascunhos();
+      window.FluxoApp.buscaPedidos = "";
+      LS.ir("");
+      LS.render();
+      LS.toast("Rascunhos limpos. Comece um novo pedido de visita.");
     }
   };
 

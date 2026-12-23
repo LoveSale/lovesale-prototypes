@@ -23,6 +23,8 @@
     if (crt?.reg) return { papel: "corretor", nome: crt.nome || crt.email || crt.reg };
     const lid = ler("ls-lideres-v1:sessao");
     if (lid?.reg) return { papel: "lider", nome: lid.nome || lid.email || lid.reg };
+    const prop = ler("ls-proprietarios-v1:sessao");
+    if (prop?.reg) return { papel: "proprietario", nome: prop.nome || prop.email || prop.reg };
     const cmp = ler("ls-compradores-v1:sessao");
     if (cmp?.id) return { papel: "comprador", nome: cmp.nome || cmp.email || cmp.id };
     return null;
@@ -36,6 +38,7 @@
     if (s?.papel === "adm") return "adm";
     if (s?.papel === "corretores" || s?.papel === "corretor") return "corretor";
     if (s?.papel === "lideres" || s?.papel === "lider") return "lider";
+    if (s?.papel === "proprietario" || s?.papel === "proprietarios") return "proprietario";
     return "comprador";
   }
 

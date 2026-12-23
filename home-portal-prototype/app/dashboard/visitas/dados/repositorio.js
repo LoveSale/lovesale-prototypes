@@ -37,17 +37,16 @@
     return listar();
   }
 
-  // Ao abrir: se não há timestamp ou ele está mais de 2h no futuro, reseta.
-  // Além disso, reset silencioso a cada 6 horas por navegador/aba.
-  const LIMITE_FUTURO = 2 * 60 * 60 * 1000;
+  // Ao abrir: se passaram 6 horas desde o último reset (inclusive com a aba
+  // fechada), restaura o SEED. Não regrava o timestamp ao abrir, senão o
+  // relógio nunca vence. Além disso, reset silencioso a cada 6 horas na aba.
   try {
-    const salvo = localStorage.getItem(ULTIMO_RESET);
-    if (!salvo || Number(salvo) > Date.now() + LIMITE_FUTURO) resetar();
-    else localStorage.setItem(ULTIMO_RESET, String(Date.now()));
-    setInterval(() => {
-      const atual = Number(localStorage.getItem(ULTIMO_RESET) || 0);
-      if (Date.now() - atual >= INTERVALO_RESET) resetar();
-    }, INTERVALO_RESET);
+    const vencido = () => {
+      const salvo = Number(localStorage.getItem(ULTIMO_RESET) || 0);
+      return !salvo || Date.now() - salvo >= INTERVALO_RESET;
+    };
+    if (vencido()) resetar();
+    setInterval(() => { if (vencido()) resetar(); }, INTERVALO_RESET);
   } catch (_) { /* storage indisponível */ }
 
   window.RepoPedidos = { NS, CHAVE, listar, achar, criar, salvar, resetar };

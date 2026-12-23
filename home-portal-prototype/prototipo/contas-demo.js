@@ -74,7 +74,16 @@
     { codigo: 'fotografos', nome: 'Fotógrafo', ico: '📷', demo: 'FOT-0001', sub: 'Ativo' },
     { codigo: 'investidores', nome: 'Investidor', ico: '📈', demo: 'INV-0006', sub: 'Em compra, com atendimento' },
     { codigo: 'locatarios', nome: 'Locatário', ico: '🔑', demo: 'LOC-0005', sub: 'Cadastro aprovado para locação' },
-    { codigo: 'administradoras', nome: 'Administradora', ico: '🏢', demo: 'ADMI-0009', sub: 'Ativa' }
+    { codigo: 'administradoras', nome: 'Administradora', ico: '🏢', demo: 'ADMI-0009', sub: 'Ativa' },
+    {
+      codigo: 'proprietario',
+      nome: 'Proprietário',
+      ico: '🏡',
+      ns: 'ls-proprietarios-v1',
+      demo: 'PR-0001',
+      sub: 'Proprietário do imóvel · confirma visitas',
+      sessao: () => ({ email: 'roberto.nogueira@example.invalid', reg: 'PR-0001' })
+    }
   ].map(p => {
     const modulo = LS.modulos?.obter?.(p.codigo);
     return Object.freeze({
@@ -166,6 +175,7 @@
   function sairDeTudo() {
     LS.contaUnica?.sairDeTudo();
     localStorage.removeItem(NS_COMPRADORES + ':sessao');
+    localStorage.removeItem('ls-proprietarios-v1:sessao');
   }
 
   // Entra como a conta demo da role (reg vazio) ou como um registro da semente (reg) e devolve a página de chegada:
@@ -173,6 +183,12 @@
   async function entrar(codigo, reg) {
     const p = obter(codigo);
     if (!p) throw new Error('Role desconhecida: ' + codigo);
+    // Proprietário não tem módulo próprio: entra direto com a conta demo, sem carregar scripts.
+    if (p.codigo === 'proprietario') {
+      sairDeTudo();
+      LS.store(p.ns).gravar('sessao', p.sessao());
+      return LS.raiz + 'index.html';
+    }
     await carregar();
     sairDeTudo();
     if (p.codigo === 'adm') {

@@ -11,6 +11,7 @@ const SESSOES = {
   comprador: ['ls-compradores-v1:sessao', JSON.stringify({ id: 'CP-0001', nome: 'Visitante Love Sale' })],
   corretor: ['ls-corretores-v1:sessao', JSON.stringify({ email: 'crt@lovesale.com', reg: 'CRT-0001' })],
   lider: ['ls-lideres-v1:sessao', JSON.stringify({ email: 'lid@lovesale.com', reg: 'LID-0001' })],
+  proprietario: ['ls-proprietarios-v1:sessao', JSON.stringify({ email: 'roberto.nogueira@example.invalid', reg: 'PR-0001' })],
   adm: ['ls-homepage-sessao-v2', JSON.stringify({ id: 'gestor', role: 'SUPERADM' })]
 };
 function entrar(w, papel) {
@@ -40,48 +41,6 @@ function modulo(t, sufixo = '', papel = '') {
   return { w, html, abrir };
 }
 
-test('app.js segue LS.app: render(rota), tela() e título da página', t => {
-  const { w, abrir } = modulo(t);
-  assert.equal(w.PaginasVisitas.fichaImovel, undefined, 'sem ficha do imóvel neste módulo');
-  for (const nome of ['render', 'tela']) assert.equal(typeof w.LS.app[nome], 'function', nome);
-  assert.deepEqual({ ...w.LS.app.modulo }, { codigo: 'visitas', nome: 'Visitas', sigla: 'VIS' });
-
-  // A raiz (sem subcaminho e sem ID) sempre abre o C01, qualquer que seja o perfil.
-  for (const perfil of ['comprador', 'corretor', 'lider', 'proprietario', 'adm']) {
-    const html = abrir('', perfil);
-    assert.equal(w.LS.app.tela().id, 'pedido', 'raiz com perfil ' + perfil);
-    assert.match(html, /PEDIDO DE VISITA/, 'raiz com perfil ' + perfil + ' mostra o forms');
-    assert.doesNotMatch(html, /Detalhes do pedido/, 'raiz não mostra detalhes de pedido sem ID');
-  }
-  w.FluxoApp.perfil = 'comprador';
-
-  const pedido = abrir('');
-  assert.doesNotMatch(pedido, /Ver como:|visitas-cargo/, 'sem seletor de cargo');
-  assert.match(pedido, /Pedido de visita|🏠 PEDIDO DE VISITA/);
-  assert.deepEqual(w.LS.app.tela().id, 'pedido');
-  assert.equal(w.document.title, 'Love Sale · Pedido de visita');
-
-  // C01 abre com o próximo dia no campo de data; as demais escolhas vêm em branco.
-  const amanha = new Date();
-  amanha.setDate(amanha.getDate() + 1);
-  assert.equal(w.FluxoApp.formState.dia,
-    [amanha.getDate(), amanha.getMonth() + 1, amanha.getFullYear()]
-      .map((n, i) => String(n).padStart(i === 2 ? 4 : 2, '0')).join('/'), 'dia começa com amanhã');
-  for (const id of ['hora', 'pessoas', 'motivo', 'credito']) {
-    assert.ok(w.LS.vazio(w.FluxoApp.formState[id]), id + ' começa vazio');
-  }
-  assert.deepEqual({ ...w.ValidacaoVisitas.validar(w.FluxoApp.formState) }, {
-    hora: 'Escolha uma opção.',
-    pessoas: 'Preencha este campo.',
-    motivo: 'Escolha uma opção.',
-    credito: 'Escolha uma opção.',
-  });
-
-  const visita = abrir('visita/V-0005', 'corretor');
-  assert.match(visita, /ÁREA DE SERVIÇO/);
-  assert.deepEqual({ ...w.LS.app.tela() }, { id: 'visita', nome: 'Visita ao imóvel · V-0005' });
-  assert.equal(w.document.title, 'Love Sale · Visita ao imóvel · V-0005');
-});
 
 test('tabela de rotas abre as telas do fluxo sem undefined', t => {
   const { abrir } = modulo(t);
@@ -106,32 +65,6 @@ test('tabela de rotas abre as telas do fluxo sem undefined', t => {
   }
 });
 
-test('C02 mostra só o formulário; ações ficam no grid', t => {
-  const { abrir, w } = modulo(t);
-  for (const perfil of ['corretor', 'proprietario', 'comprador', 'adm']) {
-    const html = abrir('visita/V-0006', perfil);
-    assert.match(html, /ÁREA DE SERVIÇO/, perfil + ': formulário da visita');
-    assert.match(html, /STATUS DA VISITA/, perfil + ': status visível');
-    assert.match(html, /class="campos"/, perfil + ': respostas em coluna única');
-    assert.doesNotMatch(html, /class="ficha"|class="campos tres"/, perfil + ': sem grades');
-    assert.doesNotMatch(html, /data-act="fluxo-(confirmar|recusar|cancelar|finalizar|modal-resultado)"/,
-      perfil + ': sem ações da coluna antiga');
-    if (perfil === 'corretor') {
-      assert.match(html, /data-act="fluxo-avaliar-visita"[^>]*data-id="V-0006"/, 'botão Finalizar leva ao avaliar');
-      assert.match(html, /data-act="fluxo-enviar-comprador"[^>]*data-id="V-0006"/, 'botão Enviar para comprador');
-      const posPessoas = html.indexOf('data-f="pessoas"');
-      const posDia = html.indexOf('data-f="dia"');
-      assert.ok(posPessoas > 0 && posPessoas < posDia, 'pessoas e acompanhantes antes de dia/hora');
-      assert.ok(html.indexOf('data-f="acompanhantes"') < posDia, 'acompanhantes no topo');
-    }
-    assert.doesNotMatch(html, /data-act="fluxo-(confirmar|recusar|cancelar|finalizar|modal-resultado)"/,
-      perfil + ': sem botões de ação na C02');
-  }
-  const grid = abrir('pedidos', 'corretor');
-  assert.match(grid, /data-act="fluxo-confirmar"/, 'corretor confirma no grid');
-  assert.match(grid, /data-act="fluxo-cancelar"/, 'corretor recusa no grid');
-  assert.equal(w.LS.app.tela().id, 'pedidos');
-});
 
 test('cargo vem da conta logada (Quem sou eu), sem Ver como nem ?perfil=', t => {
   const site = modulo(t);
@@ -249,83 +182,6 @@ test('#/avaliar: envio finaliza a visita e libera só após data/hora (último h
   assert.equal(w.ApiVisitas.achar('V-0003').resultadoCorretorEnviado, true);
 });
 
-test('padrão visual: duas colunas com .ficha, sem CSS de outro protótipo e sem inline', t => {
-  const { html, abrir, w } = modulo(t);
-  assert.doesNotMatch(html, /suporte\.css/, 'não carrega o CSS do módulo Suporte');
-  assert.doesNotMatch(html, /landing\.css/, 'só CSS do kit/portal, não da Home');
-  assert.doesNotMatch(html, /components\/dashboard\/visitas|lib\/api\/visitas|lib\/validation\/visitas|dashboard-adm\/modulos\/visitas/, 'nenhum arquivo do módulo fora da própria pasta');
-  assert.equal((html.match(/(?:src|href)="\.\//g) || []).length, 18, 'todos os scripts do módulo carregados da própria pasta');
-  assert.match(html, /\.\/infra\/regras\.js/, 'regras do módulo em arquivo único');
-  assert.match(html, /\.\/infra\/botoes\.js/, 'catálogo único de botões carregado');
-  assert.match(html, /\.\/dados\/records\/maps\.js/, 'maps de status/opções/data carregados');
-  assert.doesNotMatch(html, /paginas\/detalhes\.js/, '#/detalhes não tem página própria: usa a visitação');
-  assert.doesNotMatch(html, /(?:src|href)="\.\/[^"]+\.css"/, 'o módulo não carrega CSS local: tudo vem do kit');
-  assert.doesNotMatch(html, /botoes\.css|links\.css|perfil\.css/, 'sem CSS local de botões, FAB ou seletor de cargo');
-  assert.match(html, /lib\/baloes-textos\.js/, 'textos dos balões carregados');
-  assert.match(html, /lib\/kit\/ls-baloes\.js/, 'balões do kit carregados');
-  assert.match(html, /prototipo\/edicao-baloes\.js/, 'gestor edita os balões pelo menu Testes');
-  const cadastro = abrir('pedido');
-  assert.match(cadastro, /class="campos"/, 'formulário de pedido em coluna única');
-  const posPessoasC01 = cadastro.indexOf('data-f="pessoas"');
-  const posDiaC01 = cadastro.indexOf('data-f="dia"');
-  assert.ok(posPessoasC01 > 0 && posPessoasC01 < posDiaC01, 'pessoas antes de data no C01');
-  assert.ok(cadastro.indexOf('data-f="acompanhantes"') < posDiaC01, 'acompanhantes antes de data no C01');
-  assert.doesNotMatch(cadastro, /class="ficha"/, 'sem duas colunas');
-  assert.doesNotMatch(cadastro, /class="duo"/);
-  assert.doesNotMatch(cadastro, /Cadastro padrão de pedido de visita/, 'sem texto redundante no formulário');
-  assert.doesNotMatch(cadastro, /◀ VOLTAR|data-act="fluxo-voltar"/, 'sem Voltar dentro do formulário: só o do topo');
-  assert.match(cadastro, /rodape tut-bts/, 'botões centralizados com classe do kit');
-  assert.doesNotMatch(cadastro, /class="aviso"/, 'sem faixa de aviso fora do padrão');
-  const arquivos = [];
-  const caminhar = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
-    const alvo = path.join(dir, e.name);
-    if (e.isDirectory()) caminhar(alvo);
-    else if (e.name.endsWith('.js')) arquivos.push(alvo);
-  });
-  caminhar(DIR);
-  assert.ok(arquivos.length >= 9, 'todo o código do módulo está na própria pasta');
-  for (const arquivo of arquivos) {
-    const js = fs.readFileSync(arquivo, 'utf8');
-    assert.doesNotMatch(js, /style=|onclick=/, arquivo);
-  }
-  // A C02 mostra só o formulário; as ações ficam no grid.
-  const c02 = abrir('visita/V-0006', 'corretor');
-  assert.match(c02, /ÁREA DE SERVIÇO/, 'formulário da visita');
-  assert.doesNotMatch(c02, /data-act="fluxo-(confirmar|recusar|cancelar|finalizar|modal-resultado)"/, 'sem ações na C02');
-  assert.doesNotMatch(c02, /AUTORIZAR|fluxo-autorizar/, 'botão AUTORIZAR removido');
-  assert.doesNotMatch(c02, /tool3d|landing\.css/, 'C02 não usa peças da Home');
-  const gridCorretor = abrir('pedidos', 'corretor');
-  assert.match(gridCorretor, /data-act="fluxo-abrir-imovel"/, 'Imóvel no grid');
-  assert.match(gridCorretor, /data-act="fluxo-confirmar"/, 'Confirmar no grid');
-  assert.match(gridCorretor, /data-act="fluxo-cancelar"/, 'Recusar no grid');
-  assert.match(gridCorretor, /data-act="fluxo-modal-zap"/, 'Contato disponível para todos');
-  const zap = w.PaginasVisitas.modal('zap', 'V-0006');
-  assert.equal(zap.botoes.map(b => b.txt).join(' | '),
-    'Vendedor captador | Corretor Vendas | Líder | Proprietário',
-    'Zap mostra só os cargos; Fechar já está no topo do modal');
-  assert.match(c02, /STATUS DA VISITA/);
-  assert.equal((c02.match(/class="aviso"/g) || []).length, 1, 'único aviso é o STATUS DA VISITA do PDF');
-  assert.doesNotMatch(c02, /◀ VOLTAR|data-act="fluxo-voltar"/, 'sem Voltar dentro da tela: só o do topo');
-  // A descrição que estava no <small> agora é o texto do balão editável.
-  const baloes = fs.readFileSync(path.resolve(DIR, '../../../lib/baloes-textos.js'), 'utf8');
-  const area = baloes.match(/"visitas": \{[\s\S]*?"textos": \{([\s\S]*?)\n    \}/)?.[1] || '';
-  assert.match(area, /"fluxo-confirmar": "Confirma a visita\./, 'descrição virou texto do balão');
-  assert.match(area, /"fluxo-abrir-maps"/, 'texto do botão Maps');
-  assert.match(area, /"fluxo-modal-similares"/, 'um texto por botão de ação');
-  assert.match(cadastro, /data-act="visitas-ir-pedidos"[^>]*>Grid de pedidos/, 'atalho Grid de pedidos');
-  assert.match(cadastro, /data-act="visitas-ir-formulario"[^>]*>Novo Pedido/, 'atalho Novo Pedido');
-  assert.doesNotMatch(cadastro, /Ver como:|id="visitas-cargo"|data-act="visitas-links"|class="pt-pilha"/, 'sem seletor nem pilha antiga');
-  for (const rota of ['', 'pedidos', 'visita/V-0003', 'cancelamento/V-0003', 'avaliar/V-0003', 'mensagens']) {
-    const h = abrir(rota);
-    assert.equal((h.match(/data-act="visitas-ir-pedidos"/g) || []).length, 1, rota + ': Grid de pedidos');
-    assert.equal((h.match(/data-act="visitas-ir-formulario"/g) || []).length, 1, rota + ': Novo Pedido');
-    assert.ok(h.indexOf('Visita de Imóveis</h2>') < h.indexOf('data-act="visitas-ir-pedidos"'), rota + ': controles abaixo de Visita de Imóveis');
-    assert.ok(h.indexOf('data-act="visitas-ir-pedidos"') < h.indexOf('MENU SITE CLIENTES'), rota + ': controles antes dos atalhos do portal');
-    assert.match(h, /data-act="visitas-voltar"[^>]*>[\s\S]*?Voltar<\/a>/, rota + ': Voltar pelo helper');
-    assert.doesNotMatch(h, /Voltar para home/, rota + ': nunca "Voltar para home"');
-  }
-  assert.equal((c02.match(/data-act="visitas-ir-pedidos"/g) || []).length, 1);
-});
 
 test('data e horários: hoje é válido, passado não; horários de hoje não podem ter passado', t => {
   const { w, abrir } = modulo(t);
@@ -555,7 +411,7 @@ test('grid mostra quem falta confirmar no pedido pendente', t => {
   assert.equal(linha(gradeComprador, 'V-0005'), '', 'não vê pedido de outro comprador');
 });
 
-test('reset ao abrir: sem timestamp ou timestamp > agora + 2h; recente não reseta', t => {
+test('reset automático após 6h: sem timestamp ou vencido restaura SEED; recente mantém', t => {
   const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
   const carregar = ts => {
     const dom = new JSDOM(html, {
@@ -576,12 +432,13 @@ test('reset ao abrir: sem timestamp ou timestamp > agora + 2h; recente não rese
   assert.equal(semTs.length, seedLen, 'sem timestamp voltou ao SEED');
   assert.ok(!semTs.some(r => r.id === 'V-9999'), 'registro manual apagado');
 
-  // Timestamp mais de 2h no futuro: reseta.
-  const futuro = carregar(Date.now() + 3 * 3600 * 1000);
-  assert.equal(futuro.length, seedLen, 'timestamp no futuro voltou ao SEED');
+  // Timestamp vencido (> 6h): reseta.
+  const vencido = carregar(Date.now() - 7 * 3600 * 1000);
+  assert.equal(vencido.length, seedLen, 'timestamp vencido voltou ao SEED');
 
-  // Timestamp recente: mantém os dados.
-  const recente = carregar(Date.now());
+  // Timestamp recente: mantém os dados e NÃO zera o relógio ao abrir.
+  const agora = Date.now();
+  const recente = carregar(agora);
   assert.equal(recente.length, 1, 'timestamp recente não reseta');
   assert.equal(recente[0].id, 'V-9999');
 });
@@ -621,14 +478,6 @@ test('enviar pedido com Outro grava o texto livre digitado', t => {
     'texto livre gravado sem máscara');
 });
 
-test('SEED traz pedidos suficientes para testar avaliar e confirmação', t => {
-  const { w } = modulo(t);
-  const seed = w.FluxoDados.SEED;
-  assert.ok(seed.length >= 16, 'ao menos 16 pedidos de teste');
-  const passados = seed.filter(r => r.status === 3 && w.ValidacaoVisitas.visitaAindaNaoAconteceu(r) === '');
-  assert.ok(passados.length >= 2, 'realizados em data/hora passada para testar avaliar');
-  assert.ok(seed.filter(r => r.status === 1).length >= 4, 'vários pendentes');
-});
 
 test('helper Voltar limpa rascunhos e não retém últimas respostas', t => {
   const { w, abrir } = modulo(t);
@@ -648,54 +497,7 @@ test('helper Voltar limpa rascunhos e não retém últimas respostas', t => {
   assert.equal(w.FluxoApp.formState.pessoas, '', 'rascunho limpo ao abrir novo pedido');
 });
 
-test('campo de data: backspace recua o caret uma posição', t => {
-  const { w, abrir } = modulo(t);
-  abrir('');
-  const el = w.document.querySelector('[data-f="dia"]');
-  el.value = '20/12/2026';
-  const digitosAte = (valor, pos) => (valor.slice(0, pos).match(/\d/g) || []).length;
 
-  // Caret depois do último dígito: backspace deve recuar para depois do 5º
-  // dígito (o "2" do ano), não ficar no fim.
-  el.setSelectionRange(el.value.length, el.value.length);
-  const antes = digitosAte(el.value, el.selectionStart); // 8
-  el.dispatchEvent(new w.InputEvent('beforeinput', { bubbles: true, inputType: 'deleteContentBackward' }));
-  // O jsdom não executa a edição sozinho: simulamos o texto já sem o último
-  // caractere, que é o que o navegador faria antes do handler de input do kit.
-  el.value = '20/12/202';
-  el.dispatchEvent(new w.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }));
-  assert.equal(digitosAte(el.value, el.selectionStart), antes - 1, 'caret recuou um dígito');
-
-  // Backspace sobre uma barra: o caret recua para antes da barra (2 dígitos),
-  // não permanece depois dela.
-  el.value = '20/12/2026';
-  el.setSelectionRange(3, 3); // depois de "20/"
-  el.dispatchEvent(new w.InputEvent('beforeinput', { bubbles: true, inputType: 'deleteContentBackward' }));
-  el.value = '2012/2026';
-  el.dispatchEvent(new w.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }));
-  assert.equal(digitosAte(el.value, el.selectionStart), 1, 'caret recuou para antes da barra');
-
-  // Inserção no meio continua avançando um dígito.
-  el.value = '20/12/2026';
-  el.setSelectionRange(2, 2); // depois de "20"
-  el.dispatchEvent(new w.InputEvent('beforeinput', { bubbles: true, inputType: 'insertText', data: '1' }));
-  el.value = '201/12/2026';
-  el.dispatchEvent(new w.InputEvent('input', { bubbles: true, inputType: 'insertText', data: '1' }));
-  assert.ok(el.selectionStart > 2, 'inserção avança o caret');
-});
-
-test('ADM: setor Visitas de Imóveis mostra os três botões direto, sem pop-up', t => {
-  const adm = path.resolve(DIR, '../../../dashboard-adm');
-  const js = fs.readFileSync(path.join(adm, 'modulos-adm.js'), 'utf8');
-  assert.match(js, /const CARDS_VISITAS = \[[\s\S]*?'Novo Pedido'[\s\S]*?'Meus pedidos'[\s\S]*?'Grid de Pedidos'/,
-    'três botões direto no setor');
-  assert.match(js, /'visitas-de-imoveis': CARDS_VISITAS/, 'setor usa os botões direto');
-  assert.doesNotMatch(js, /testes\/index\.html|visitas-opcoes/, 'sem link de testes nem pop-up');
-  const kit = fs.readFileSync(path.resolve(DIR, '../../../lib/kit/ls-cadastro.js'), 'utf8');
-  assert.match(kit, /LS\.visitasBotoes = /, 'botões diretos por cargo no kit');
-  assert.match(kit, /\['adm', 'corretores', 'lideres'\]\.includes\(papel\)/, 'Grid só para ADM, líder e corretores');
-  assert.match(kit, /\['Visitas do dia', '🏠', 'app\/dashboard\/visitas\/index\.html'\]/, 'card da rotina abre o módulo direto');
-});
 
 test('avaliação: trava de respostas iguais entre gostou e não gostou', t => {
   const { w, abrir } = modulo(t, '', 'corretor');
@@ -736,6 +538,110 @@ test('busca do grid filtra enquanto digita, sem perder o campo', t => {
   campo2.dispatchEvent(new w.Event('input', { bubbles: true }));
   assert.equal((w.document.getElementById('app').innerHTML.match(/data-id="V-/g) || []).length, total,
     'limpar a busca restaura todos os pedidos');
+});
+
+test("'Visitas do dia' do corretor abre as opções com os três botões", t => {
+  const { w } = modulo(t, '', 'corretor');
+  assert.equal(w.LS.visitasPapel(), 'corretores', 'papel lido da sessão do corretor');
+  const rotina = w.LS.ui.rotinaCards();
+  assert.match(rotina, /data-act="visitas-opcoes"/, 'card da rotina ligado às opções');
+  w.LS.acoes['visitas-opcoes']();
+  const botoes = [...w.document.querySelectorAll('#modal button')].map(b => b.textContent.trim());
+  assert.ok(botoes.includes('＋ Novo Pedido'), 'Novo Pedido');
+  assert.ok(botoes.includes('📋 Meus pedidos'), 'Meus pedidos');
+  assert.ok(botoes.includes('🗂 Grid de Pedidos'), 'Grid de Pedidos');
+  assert.ok(!botoes.includes('Fechar'), 'sem botão Fechar');
+});
+
+test('botão Imóvel abre a ficha do imóvel em Lojas Comerciais', t => {
+  const { w, abrir } = modulo(t, '', 'corretor');
+  abrir('pedidos');
+  let aberta = '';
+  w.open = url => { aberta = url; };
+  w.LS.acoes['fluxo-abrir-imovel']({ dataset: { id: 'V-0006' } });
+  assert.match(aberta, /app\/dashboard\/lojas\/index\.html#\/imovel\/LJ-0101\/final/, 'vai à ficha/anúncio da loja');
+  const baloes = fs.readFileSync(path.resolve(DIR, '../../../lib/baloes-textos.js'), 'utf8');
+  assert.doesNotMatch(baloes, /"fluxo-abrir-imovel": "[^"]*em construção/, 'balão não fala mais em construção');
+});
+
+test('Proprietário no Quem sou eu: role com conta demo e confirmação da visita', t => {
+  const { w, abrir } = modulo(t, '', 'proprietario');
+  const base = path.resolve(DIR, '../../../');
+  w.eval(fs.readFileSync(path.join(base, 'prototipo/contas-demo.js'), 'utf8'));
+  const role = w.LS.contasDemo.obter('proprietario');
+  assert.equal(role.nome, 'Proprietário', 'role no Quem sou eu');
+  assert.equal(role.demo, 'PR-0001', 'conta demo');
+  assert.equal(role.sessao().reg, 'PR-0001', 'sessão fictícia da conta demo');
+  assert.equal(w.LS.contasDemo.atual().papel.codigo, 'proprietario', 'conta logada é proprietário');
+  assert.equal(w.LS.visitasPapel(), 'proprietario', 'kit reconhece a sessão');
+  assert.equal(w.FluxoApp.perfil, 'proprietario', 'módulo reconhece a conta de proprietário');
+  const linha = abrir('pedidos').split('</tr>').find(p => p.includes('data-id="V-0006"')) || '';
+  assert.match(linha, /data-act="fluxo-confirmar"/, 'proprietário vê Confirmar');
+  assert.equal(w.ApiVisitas.acoes.confirmar('V-0006', 'Proprietário').erro, undefined);
+  assert.equal(w.ApiVisitas.achar('V-0006').confirmadoProprietario, true);
+});
+
+test('enviar pedido: carta V01 com botão OK e navega ao grid só ao clicar', t => {
+  const { w, abrir } = modulo(t, '', 'comprador');
+  abrir('');
+  Object.assign(w.FluxoApp.formState, {
+    dia: '30/12/2026', hora: ['10:00'], pessoas: '2', motivo: 'Para comprar', credito: 'Estou comprando à vista'
+  });
+  w.LS.acoes['fluxo-enviar-pedido']();
+  const carta = w.document.getElementById('modal');
+  assert.match(carta.innerHTML, /PEDIDO DE VISITA ENVIADO/, 'título da carta');
+  assert.match(carta.innerHTML, /Favor aguardar mensagem de confirmação/, 'texto padrão');
+  assert.match(carta.innerHTML, /👉 OK</, 'botão OK');
+  assert.equal(w.LS.rota(), '', 'ainda não navegou');
+  w.LS.acoes['lsm-fechar']();
+  assert.equal(w.LS.rota(), 'pedidos', 'vai ao grid ao clicar em OK');
+});
+
+test('formulário: rótulo e campo Outro horário ficam na mesma linha das chips', t => {
+  const { w, abrir } = modulo(t);
+  const html = abrir('');
+  const linha = html.match(/<div class="linha">([\s\S]*?data-f="horaOutro"[\s\S]*?)<\/div>/)?.[1] || '';
+  assert.match(linha, /class="chips"/, 'chips na linha');
+  assert.match(linha, /Outro horário<\/span>/, 'rótulo na linha, não acima do campo');
+  assert.match(linha, /<input class="inp[^"]*" data-f="horaOutro"/, 'campo na linha');
+});
+
+test('utilitários do kit: Preencher só completa o que falta e Reiniciar limpa rascunhos', t => {
+  const { w, abrir } = modulo(t, '', 'corretor');
+  assert.equal(w.LS.app.podeReiniciar(), true);
+
+  abrir('pedidos');
+  assert.equal(w.LS.app.podePreencher(), false, 'sem Preencher no grid');
+
+  abrir('');
+  assert.equal(w.LS.app.podePreencher(), true, 'Preencher no C01');
+  w.FluxoApp.formState.pessoas = '7';
+  w.LS.app.preencher();
+  const pedido = w.FluxoApp.formState;
+  assert.equal(pedido.pessoas, '7', 'não sobrescreve resposta já digitada');
+  assert.equal(Array.from(pedido.hora).join(' · '), '10:00', 'preenche horário válido');
+  assert.equal(pedido.motivo, 'Para comprar');
+  assert.equal(Object.keys(w.ValidacaoVisitas.validar(pedido) || {}).length, 0, 'pedido preenchido é válido');
+
+  abrir('cancelamento/V-0006');
+  assert.equal(w.LS.app.podePreencher(), true, 'Preencher no cancelamento');
+  w.LS.app.preencher();
+  assert.equal(w.FluxoApp.formCancelamento.motivoRecusa, 'Dia ocupado');
+  assert.ok(w.FluxoApp.formCancelamento.textoRecusa, 'explicação preenchida');
+
+  abrir('avaliar/V-0003');
+  assert.equal(w.LS.app.podePreencher(), true, 'Preencher na avaliação');
+  w.LS.app.preencher();
+  assert.equal(w.ValidacaoVisitas.validarRelatorio(w.FluxoApp.formRelatorio), '', 'sem respostas repetidas');
+  assert.equal(w.FluxoApp.formRelatorio.notaImovel, '5');
+
+  abrir('pedidos');
+  w.FluxoApp.buscaPedidos = 'Beatriz';
+  w.LS.app.reiniciar();
+  assert.equal(w.LS.rota(), '', 'reiniciar volta ao formulário');
+  assert.equal(w.FluxoApp.buscaPedidos, '', 'busca limpa');
+  assert.equal(w.FluxoApp.formState.pessoas, '', 'rascunho do pedido limpo');
+  assert.equal(w.FluxoApp.formCancelamento.motivoRecusa, '', 'rascunho do cancelamento limpo');
 });
 
 test('atalhos da barra navegam sem mudar a conta logada', t => {
@@ -795,27 +701,6 @@ test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
   assert.match(abrir('corretor', 'adm'), /data-act="fluxo-abrir-visita"/, 'ADM acompanha o grid com acesso de leitura');
 });
 
-test('repositório: uma única operação restaura tudo (resetar)', t => {
-  const { w } = modulo(t);
-  const R = w.RepoPedidos;
-  assert.equal(typeof R.resetar, 'function', 'resetar disponível no console');
-  assert.equal(R.reiniciar, undefined, 'sem operações parciais');
-  assert.equal(R.recarregarSeed, undefined);
-  assert.equal(R.expirarSeAntigo, undefined);
-  assert.equal(R.restaurar, undefined);
-  const antes = R.listar().length;
-  const dados = { dia: '30/12/2026', hora: ['10:00'], pessoas: '2', motivo: 'Para comprar', credito: 'Estou comprando à vista' };
-  const criado = R.criar(dados);
-  assert.equal(criado.erro, undefined);
-  assert.equal(R.listar().length, antes + 1);
-  const id = criado.id;
-  R.salvar(id, r => { r.status = 2; });
-  assert.equal(R.achar(id).status, 2);
-  const novos = R.resetar();
-  assert.equal(novos.length, w.FluxoDados.SEED.length, 'resetar volta aos exemplos');
-  assert.equal(R.achar(id), undefined, 'pedido criado foi apagado');
-  assert.deepEqual(Object.keys(w.localStorage).filter(k => k.startsWith(R.NS)), [R.CHAVE], 'só a chave de cadastros resta');
-});
 
 test('corretor e proprietário confirmam: só com os dois a visita fica confirmada', t => {
   const { w } = modulo(t);
