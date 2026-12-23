@@ -205,3 +205,13 @@ test('valores são escritos dentro do PDF, no lugar do marcador; o resto e o arq
   assert.match(t, /Nome: João Fictício, CPF \[Número\]\./); assert.match(t, /Texto fixo do contrato que nunca muda\./); assert.doesNotMatch(t, /Nome Completo/);
   const vazio = await cp.E.cvPdfValores(b, txt, {}, det); assert.equal(vazio.bytes.length, b.byteLength); // sem valor = o próprio arquivo
 });
+
+test('Variáveis: e-mail vazio ou inválido fica vermelho; preenchido fica normal', () => {
+  const s = js('11-site-v3.js');
+  const c = vm.createContext({ cvEhEmail: (n) => /E-?MAIL/.test(n) });
+  vm.runInContext(s.match(/const CV_RX_EMAIL = [^\n]+/)[0] + s.slice(s.indexOf('function cvEmailRuim'), s.indexOf('\n}', s.indexOf('function cvEmailRuim')) + 2) + ';this.f = cvEmailRuim;', c);
+  assert.equal(c.f('E-MAIL DO CORRETOR', ''), 'falta preencher');
+  assert.equal(c.f('E-MAIL DO CORRETOR', 'corretor@'), 'e-mail inválido');
+  assert.equal(c.f('E-MAIL DO CORRETOR', 'corretor@example.invalid'), '');
+  assert.equal(c.f('NOME DO CORRETOR', ''), '');
+});

@@ -308,6 +308,13 @@ const cvBloqueiaEnvio = (cod, d) => { const s = cvSignatarios(cod, d); return s.
 const cvBloqueioTxt = (b) => `<ul class="cv-lista cv-bloq-lista">${b.map((x) => `<li><b>${esc(x.parte)}</b> · ${esc(x.motivo)}${x.valor && !x.ok ? ` (“${esc(x.valor)}”)` : ''}${x.email && !x.ok ? ` · preencha [${esc(x.email)}] em VARIÁVEIS` : ''}</li>`).join('')}</ul>`;
 const cvFaltamTxt = (d) => { const f = cvPartes(d).filter((p) => !p.email); return f.length ? `<p class="cv-mini"><b class="cv-falta-txt">Falta o e-mail de: ${f.map((p) => esc(p.parte)).join(', ')}</b> (cada signatário precisa do seu, por exemplo [${esc(f[0].sugestao)}]).</p>` : ''; };
 const cvFaltaEmail = (d) => { const p = cvPartes(d); return !p.length || p.some((x) => !x.email); };
+// e-mail é obrigatório para o D4Sign: vazio ou inválido fica vermelho; preenchido fica como os outros campos
+function cvEmailRuim(n, valor) {
+  if (!cvEhEmail(n)) return '';
+  const v = String(valor || '').trim();
+  if (!v) return 'falta preencher';
+  return CV_RX_EMAIL.test(v) ? '' : 'e-mail inválido';
+}
 function cvDescVar(n, modulo) {
   if (cvEhEmail(n)) return 'obrigatório · envio D4Sign';
   const t = cvTabela(modulo).find((x) => cvNorm(x[0]) === cvNorm(n)); if (t) return t[1];
@@ -753,7 +760,7 @@ function cvVarsHTML() {
   const faltas = partes.length ? partes.filter((p) => !p.email) : [{ parte: 'cliente', sugestao: (cvTabela(d.modulo).find((x) => cvEhEmail(x[0])) || ['E-MAIL DO CLIENTE'])[0] }];
   const vals = cvValores(cod); if (cvPdfDe(d)) setTimeout(() => { if (S.view.t === 's-vars' && S.view.cod === cod) cvMostrarPdf(cvPdfDados(d, vals)); }, 0);
   const cards = cvOrdemVars(vs, d, vals).map((n) => { const dt = cvDet(d, n);
-    return `<div class="cv-var ${cvEhEmail(n) ? 'email' : ''} ${dt && dt.conferir ? 'conf' : ''}"><b>[${esc(n)}]</b><small>${esc(cvDescVar(n, d.modulo))}</small>${dt ? `<small class="cv-var-de">no documento: ${dt.originais.map((x) => esc(cvOrigTxt(dt, x))).join(' ')}${dt.vezes > 1 ? ` · ${dt.vezes}×` : ''}</small>${dt.contexto ? `<small class="cv-var-de cv-var-ctx">trecho: …${esc(cvTrecho(n, dt.contexto))}</small>` : ''}` : ''}
+    return `<div class="cv-var ${cvEmailRuim(n, vals[n]) ? 'email-ruim' : ''} ${dt && dt.conferir ? 'conf' : ''}"><b>[${esc(n)}]</b><small>${esc(cvDescVar(n, d.modulo))}</small>${cvEhEmail(n) ? `<small class="cv-email-st" role="status">${cvEmailRuim(n, vals[n])}</small>` : ''}${dt ? `<small class="cv-var-de">no documento: ${dt.originais.map((x) => esc(cvOrigTxt(dt, x))).join(' ')}${dt.vezes > 1 ? ` · ${dt.vezes}×` : ''}</small>${dt.contexto ? `<small class="cv-var-de cv-var-ctx">trecho: …${esc(cvTrecho(n, dt.contexto))}</small>` : ''}` : ''}
       <label class="cv-var-val"><span>Valor</span><input class="inp" data-cvval="${esc(n)}" data-cod="${cod}" value="${esc(vals[n] || '')}" maxlength="200" placeholder="vazio · a prévia mostra o marcador"></label>${dt ? `
       ${dt.conferir ? `<span class="cv-var-st"><span class="cv-st conf">⚠ conferir · ${esc(dt.conferir)}</span><button type="button" class="g-bt" data-act="cv-var-conf" data-cod="${cod}" data-n="${esc(n)}">✔ Confirmar</button></span>` : ''}` : ''}</div>`; }).join('')
     + cvCalculadas(d).map(([n, b]) => `<div class="cv-var calc"><b>[${esc(n)}]</b><small>calculada automaticamente a partir de [${esc(b)}] · não precisa preencher</small></div>`).join('')
@@ -779,6 +786,8 @@ function cvGuardarValor(cod, nome, valor) {
   if (String(valor).trim()) vals[nome] = valor; else delete vals[nome];
   DB.cv.valoresEm[cod] = agoraTxt(); gravarDB();
   const campo = document.querySelector(`[data-cvval="${CSS.escape(nome)}"]`);
+  const cartao = campo && cvEhEmail(nome) && campo.closest('.cv-var');
+  if (cartao) { const falta = cvEmailRuim(nome, valor); cartao.classList.toggle('email-ruim', !!falta); cartao.querySelector('.cv-email-st').textContent = falta; }
   if (campo && cvEhEmail(nome)) { const ruim = !!String(valor).trim() && !CV_RX_EMAIL.test(String(valor).trim()); campo.setAttribute('aria-invalid', ruim ? 'true' : 'false'); campo.title = ruim ? 'E-mail inválido: o envio para assinatura fica bloqueado' : ''; }
   const dv = dadosAtuais(ctrPorCod(cod)); if (S.view.t === 's-vars' && cvPdfDe(dv)) cvPdfDepois(cvPdfDados(dv, vals, nome));
   const t = document.getElementById('cv-val-txt'); if (t) t.innerHTML = cvPreenchido(dadosAtuais(ctrPorCod(cod)).conteudo, cvCheios(vals), true);
