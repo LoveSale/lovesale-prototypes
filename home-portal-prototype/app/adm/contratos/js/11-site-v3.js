@@ -392,6 +392,7 @@ function cvImpHTML(r) {
       <button type="button" class="btn contorno cv-imp-limpar" data-act="cv-imp-limpar" ${r.det || r.erros.imp ? '' : 'disabled'} title="Remove o arquivo e as sugestões desta importação. Os campos 1 a 4 ficam como estão."><span aria-hidden="true">🧹</span> LIMPAR IMPORTAÇÃO</button></div>
     <span class="cv-mini${r.det ? ' cv-imp-res-arq' : ''}" id="cv-imp-res">${cvImpResumo(r)}</span>
     ${cvErro('conteudo')}${r.erros.imp ? `<div class="erro cv-imp-erro" role="alert">${esc(r.erros.imp)}</div>` : ''}
+    ${cvWordHTML(r)}
     <div id="cv-imp-rev">${cvRevisaoHTML(r)}</div></div>`;
 }
 // revisão das sugestões (21/12/2026): grupos calculados a partir do resultado de cada importação
@@ -472,7 +473,7 @@ function cvImpValor(n, valor, el) {
   salvarTela();
 }
 function cvImpResumo(r) {
-  if (!r.det) return 'Envie o contrato já formatado. Depois de salvar, os dados são preenchidos em Editar variáveis.';
+  if (!r.det) return 'Envie o contrato já formatado. O Word (.docx) vira PDF no padrão Love Sale. Depois de salvar, os dados são preenchidos em Editar variáveis.';
   if (cvImpZero(r)) { const n = varsDoTexto(r.dados.conteudo).length; return `📁 <b>${esc(r.det.arquivo.nome)}</b> · ${n ? `${n} campo(s) escrito(s) no texto` : 'nenhum campo encontrado'}`; }
   const g = cvGruposRevisao(r.det);
   return `📁 <b>${esc(r.det.arquivo.nome)}</b> · ${g.total} campo(s)${g.preenchidos.length ? ` · ${g.preenchidos.length} já preenchido(s)` : ''}${g.confirmar.length ? ` · <b class="cv-falta-txt">${g.confirmar.length} precisa(m) de confirmação</b>` : ''}${r.det.ignoradas.caixas ? ` · ${r.det.ignoradas.caixas} caixa(s) [ ] ignorada(s)` : ''}${r.det.ignoradas.emailsFixos.length ? ` · e-mail fixo preservado: ${esc(r.det.ignoradas.emailsFixos.join(', '))}` : ''}`;
@@ -490,9 +491,10 @@ async function cvImportarArquivo(f) {
   const r = S.rasc; if (!r || !r.v3 || !f) return;
   if (r.modo === 'editar' && cvEnviadoAssinatura(r.cod)) { cvTrocaBloqueada(r.cod); return; }
   try {
-    const txt = cvLimparTexto(await cvLerArquivo(f)); if (!txt.trim()) throw new Error('o arquivo está vazio');
+    const word = /\.docx$/i.test(f.name) ? await cvWordImportar(f) : null; // Word vira PDF no padrão Love Sale (js/19)
+    const txt = cvLimparTexto(word ? word.texto : await cvLerArquivo(f)); if (!txt.trim()) throw new Error('o arquivo está vazio');
     let pdf; if (/\.pdf$/i.test(f.name)) try { pdf = await cvGuardarPdf(f); } catch (e) { /* sem espaço ou navegação privada: a prévia segue em texto */ }
-    cvAplicarImportacao(txt, { nome: f.name, tamanho: f.size, ...(pdf ? { pdf } : {}) });
+    cvAplicarImportacao(txt, { nome: f.name, tamanho: f.size, ...(pdf ? { pdf } : {}), ...(word ? word.arquivo : {}) });
   } catch (e) { r.erros.imp = (e.soImagem || e.semTexto ? '📄 Não dá para importar: ' : 'Não foi possível ler o arquivo: ') + e.message + '.'; salvarTela(); render(); }
 }
 function cvAplicarImportacao(txt, arquivo) {
@@ -644,7 +646,7 @@ function cvModHTML() {
     <div class="cv-bts">${cvVoltar()}</div>`);
 }
 // PDF do contrato: o da planilha ou o enviado em CRIAR CONTRATO. Contrato sem PDF (Word, TXT, exemplos) continua abrindo em texto.
-const cvPdfDe = (d) => (d.planilha && typeof CV_PLANILHA_PDFS !== 'undefined' && CV_PLANILHA_PDFS[d.planilha.linha]) || (d.anexo && d.anexo.pdf ? { enviado: d.anexo.pdf, arquivo: d.anexo.nome } : null);
+const cvPdfDe = (d) => (d.planilha && typeof CV_PLANILHA_PDFS !== 'undefined' && CV_PLANILHA_PDFS[d.planilha.linha]) || (d.anexo && d.anexo.pdf ? { enviado: d.anexo.pdf, arquivo: d.anexo.nome.replace(/\.docx$/i, '.pdf') } : null);
 // PDF enviado em CRIAR CONTRATO: guardado neste navegador (IndexedDB; o localStorage não comporta arquivo), para a prévia e o ABRIR
 // mostrarem o próprio arquivo. No sistema real ficará no armazenamento do servidor.
 const cvBancoPdf = () => new Promise((ok, erro) => { const q = indexedDB.open('lovesale-contratos-pdf', 1); q.onupgradeneeded = () => q.result.createObjectStore('pdfs'); q.onsuccess = () => ok(q.result); q.onerror = () => erro(q.error); });

@@ -87,6 +87,7 @@ function cvTrocaHTML(r) {
       <small class="cv-imp-aceita" id="cv-imp-aceita">Aceita PDF, Word (.docx) e TXT</small></span>${desfazer}</div>
     ${r.det ? `<span class="cv-mini cv-imp-res-arq" id="cv-imp-res">Novo: ${cvImpResumo(r)}</span>` : ''}
     ${erro}
+    ${cvWordHTML(r)}
     ${r.det ? cvTrocaResumoHTML(r) : ''}
     <div id="cv-imp-rev">${cvRevisaoHTML(r)}</div></div>`;
 }
