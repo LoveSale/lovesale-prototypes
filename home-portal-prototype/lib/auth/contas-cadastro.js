@@ -22,6 +22,8 @@
 
   // Comprador fica fora de lib/modulos.js até o OK do gestor: a sessão dele é { id } e a rota leva o código.
   const COMPRADORES = Object.freeze({ codigo: 'compradores', ns: 'ls-compradores-v1', caminho: 'app/dashboard/compradores/index.html' });
+  // Proprietário também fica fora do catálogo (conta demo do Quem sou eu): sua área é o módulo de visitas.
+  const PROPRIETARIOS = Object.freeze({ codigo: 'proprietario', ns: 'ls-proprietarios-v1', caminho: 'app/dashboard/visitas/index.html' });
 
   const minusculo = valor => String(valor || '').trim().toLowerCase();
 
@@ -87,19 +89,39 @@
     });
   }
 
+  function contaDoProprietario() {
+    const st = LS.store(PROPRIETARIOS.ns);
+    const sessao = st.ler('sessao', null);
+    if (!sessao?.reg) return null;
+    const email = minusculo(sessao.email);
+    return Object.freeze({
+      modulo: PROPRIETARIOS.codigo,
+      ns: PROPRIETARIOS.ns,
+      email,
+      reg: sessao.reg,
+      nome: email || sessao.reg,
+      papel: 'Proprietário',
+      rotulo: 'Proprietário · ' + sessao.reg,
+      caminho: PROPRIETARIOS.caminho,
+      cadastro: PROPRIETARIOS.caminho,
+      area: PROPRIETARIOS.caminho + '#/pedidos'
+    });
+  }
+
   // Conta com registro enviado vem antes de conta só criada; depois vale a ordem do catálogo.
   function atual() {
     const contas = LS.modulos.lista.map(contaDoModulo).filter(Boolean);
-    return contas.find(conta => conta.reg) || contas[0] || contaDoComprador();
+    return contas.find(conta => conta.reg) || contas[0] || contaDoComprador() || contaDoProprietario();
   }
 
   // Sair na Home encerra a sessão de todos os cadastros deste navegador.
   function sair() {
     for (const modulo of LS.modulos.lista) LS.store(modulo.ns).apagar('sessao');
     LS.store(COMPRADORES.ns).apagar('sessao');
+    LS.store(PROPRIETARIOS.ns).apagar('sessao');
   }
 
-  const chavesSessao = new Set([...LS.modulos.lista, COMPRADORES].map(modulo => modulo.ns + ':sessao'));
+  const chavesSessao = new Set([...LS.modulos.lista, COMPRADORES, PROPRIETARIOS].map(modulo => modulo.ns + ':sessao'));
 
   // Avisa quando outra aba entra ou sai de algum cadastro.
   function observar(fn) {
