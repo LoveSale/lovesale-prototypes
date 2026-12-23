@@ -26,10 +26,27 @@ test('não acusa código certo', async () => {
 
 test('os cadastros do catálogo, Compradores e o módulo modelo passam sem erro', async () => {
   const { conferir } = await carregar();
-  for (const alvo of [...catalogo.lista.map(m => m.codigo), 'components/dashboard/compradores', 'starter-modulo']) {
+  for (const alvo of [...catalogo.lista.map(m => m.codigo), 'compradores', 'starter-modulo']) {
     const { arquivos, achados } = conferir([alvo]);
     assert.ok(arquivos.length, alvo);
     const erros = achados.filter(a => a.nivel === 'ERRO').map(a => path.basename(a.arquivo) + ':' + a.linha + ' ' + a.nome);
     assert.deepEqual(erros, [], alvo);
   }
+});
+
+test('acha pelo nome os módulos que não estão no catálogo', async () => {
+  const { conferir } = await carregar();
+  const pastas = {
+    visitas: ['app/dashboard/visitas'],
+    lojas: ['app/dashboard/lojas', 'components/dashboard/lojas', 'lib/api/lojas.js'],
+    compradores: ['components/dashboard/compradores', 'lib/api/compradores.js', 'dashboard-adm/compradores-adm.js'],
+    captacao: ['app/captar-imovel', 'lib/api/captacao.js'],
+    contratos: ['app/adm/contratos'],
+    suporte: ['app/suporte']
+  };
+  for (const [nome, esperadas] of Object.entries(pastas)) {
+    const arquivos = conferir([nome]).arquivos.map(a => a.replace(/\\/g, '/'));
+    for (const pasta of esperadas) assert.ok(arquivos.some(a => a.includes('/' + pasta)), nome + ': ' + pasta);
+  }
+  assert.deepEqual(conferir(['nao-existe']).arquivos, []);
 });

@@ -1,6 +1,6 @@
 /* Confere se um módulo segue o Design Kit. Só lê os arquivos: não muda nada.
    Uso:
-     npm run conferir -- advogados                      (código de lib/modulos.js: usuário, API e ADM)
+     npm run conferir -- advogados                      (nome do módulo: usuário, API e ADM; vale também visitas, lojas, contratos...)
      npm run conferir -- app/adm/contratos              (uma ou mais pastas ou arquivos)
      npm run conferir -- C:/outro/projeto/pasta --tudo  (--tudo mostra todas as linhas; sem ele, as 5 primeiras)
    ERRO: está fora do padrão. AVISO: pode estar; olhe a tela e decida.
@@ -9,7 +9,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import modulos from '../lib/modulos.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EXTENSOES = new Set(['.html', '.js', '.mjs', '.css']);
@@ -82,11 +81,14 @@ function listar(alvo) {
     .flatMap(item => listar(path.join(alvo, item.name)));
 }
 
-// Código do catálogo vira as pastas e os arquivos do módulo. O resto é caminho.
+// Pasta ou arquivo que existe é caminho. Só um nome vira os lugares onde um módulo pode ter arquivos (o que não existe é ignorado).
+const LUGARES = ['app/dashboard/*', 'app/adm/*', 'app/*', 'components/dashboard/*', 'lib/api/*.js', 'lib/validation/*.js', 'dashboard-adm/modulos/*.js',
+  'dashboard-adm/*-adm.js'];
+const FORA_DO_NOME = { captacao: ['app/captar-imovel'] };
 export function alvosDe(pedido) {
-  if (!modulos.obter(pedido)) return [path.isAbsolute(pedido) ? pedido : path.join(RAIZ, pedido)];
-  return ['app/dashboard/' + pedido, 'components/dashboard/' + pedido, 'lib/api/' + pedido + '.js', 'lib/validation/' + pedido + '.js',
-    'dashboard-adm/modulos/' + pedido + '.js'].map(rel => path.join(RAIZ, rel));
+  const caminho = path.isAbsolute(pedido) ? pedido : path.join(RAIZ, pedido);
+  if (fs.existsSync(caminho) || !/^[a-z0-9-]+$/.test(pedido)) return [caminho];
+  return LUGARES.map(lugar => lugar.replace('*', pedido)).concat(FORA_DO_NOME[pedido] || []).map(rel => path.join(RAIZ, rel));
 }
 
 export function conferir(pedidos) {

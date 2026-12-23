@@ -31,10 +31,10 @@
     const MOD = LS.modulos.obter('exemplo');
 
     const passos = [
-      ['Crie a branch', 'git switch -c feat/modulo-<codigo>'],
+      ['Atualize a main', 'git switch main · git pull'],
       ['Gere o módulo', 'node scripts/criar-modulo.mjs --codigo <codigo> --nome "<Nome>" --sigla <SIGLA>'],
       ['Escreva as regras', 'Etapas em dados.js, regras em lib/api/<codigo>.js'],
-      ['Teste e abra o PR', 'npm test · npm run verify · navegador · PR para main']
+      ['Teste e publique', 'npm test · npm run verify:all · navegador · git push origin main']
     ];
 
     function cartao(titulo, texto, botao) {

@@ -78,12 +78,11 @@ O fluxo de visitas vive dentro deste protótipo, em `app/dashboard/visitas/index
 
 Abra `http://localhost:8000/starter-modulo/index.html`. Na **visão do usuário**, crie a conta, use **Preencher essa parte** em cada etapa e envie o cadastro. Depois entre como SuperADM pelo Login e abra **Prévia da ADM**. O módulo de amostra não aparece nos menus oficiais.
 
-### 2. Crie a branch e gere o módulo
+### 2. Atualize a main e gere o módulo
 
 ```powershell
 git switch main
 git pull
-git switch -c feat/modulo-<codigo>
 node scripts/criar-modulo.mjs --codigo <codigo> --nome "<Nome do módulo>" --sigla <SIGLA> --simular
 node scripts/criar-modulo.mjs --codigo <codigo> --nome "<Nome do módulo>" --sigla <SIGLA>
 ```
@@ -103,11 +102,11 @@ O gerador copia os seis arquivos do starter para os caminhos oficiais, acrescent
 5. Se usar outro cadastro, declare em `dependeDe` ou `integraCom` no catálogo.
 6. Arquivos extras (contrato, preços): crie em `components/dashboard/<codigo>/`, acrescente o nome em `scripts` no catálogo e rode `npm run modulos:adm`.
 
-### 4. O que o PR de um módulo novo não deve tocar
+### 4. O que um módulo novo não deve tocar
 
 - `index.html`, `styles/home/` e `components/home/`: a Home lê o catálogo sozinha.
 - Arquivos de outros módulos.
-- `styles/kit/` e `lib/kit/`: mudança global vai em PR próprio, com o Design Kit atualizado.
+- `styles/kit/` e `lib/kit/`: mudança global vai em commit separado, com o Design Kit atualizado e o responsável por ele avisado antes.
 - `starter-modulo/`: o starter continua como modelo para o próximo módulo.
 - O bloco gerado de `dashboard-adm/index.html` nunca é editado à mão. Em conflito, mantenha as duas entradas em `lib/modulos.js` e rode `npm run modulos:adm`.
 
@@ -116,8 +115,8 @@ O gerador copia os seis arquivos do starter para os caminhos oficiais, acrescent
 ```powershell
 npm test                 # testes Node (node --test tests/*.test.cjs)
 npm run verify           # sintaxe, segredos e padrões nos arquivos alterados (sem alteração: confere tudo)
-npm run verify:all       # o mesmo em todos os arquivos rastreados
-npm run verify:release   # tudo + exige branch própria (use antes do PR)
+npm run verify:all       # o mesmo em todos os arquivos rastreados (use antes do push na main)
+npm run verify:release   # tudo + exige branch própria (só para quem trabalha em branch)
 npx playwright install chromium
 npm run qa:visual -- --modulo <codigo> --tag primeira-versao
 ```

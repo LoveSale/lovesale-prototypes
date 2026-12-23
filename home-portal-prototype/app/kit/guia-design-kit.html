@@ -28,7 +28,7 @@
           <p>
             <strong>Antes de criar qualquer tela</strong>, abra o Design Kit em <code>app/kit/index.html</code>. Se a peça existe,
             use a função <code>LS.*</code> ou a classe pronta. Se falta algo, a mudança entra no kit (<code>styles/kit/</code> e
-            <code>lib/kit/</code>) com o Diego, em PR próprio — nunca só no seu módulo.
+            <code>lib/kit/</code>) em commit separado, com o responsável pelo Design Kit avisado antes. Nunca só no seu módulo.
           </p>
           <p>
             <strong>Não renomeie classes do kit e não escreva hex solto</strong> (como <code>&#35;1A3A8F</code>) no CSS/HTML: use
@@ -352,7 +352,7 @@ LS.campos.secao({ titulo: 'PARTE 1 · SEUS DADOS', sub: 'Preencha como está no 
 
           <div>
             <div class="guia-coluna">
-              <h3>Checklist antes do PR</h3>
+              <h3>Checklist antes do push</h3>
               <ul class="checks um guia-checklist" role="list">
                 <li>
                   <label class="ck">
@@ -387,19 +387,19 @@ LS.campos.secao({ titulo: 'PARTE 1 · SEUS DADOS', sub: 'Preencha como está no 
                 <li>
                   <label class="ck">
                     <input type="checkbox">
-                    <span>Não renomeei classes nem criei token novo sem o Diego?</span>
+                    <span>Não renomeei classes nem criei token novo sem avisar o responsável pelo Design Kit?</span>
                   </label>
                 </li>
                 <li>
                   <label class="ck">
                     <input type="checkbox">
-                    <span>Se faltou uma peça, pedi a mudança no kit em PR próprio?</span>
+                    <span>Se faltou uma peça, avisei o responsável e fiz a mudança no kit em commit separado?</span>
                   </label>
                 </li>
                 <li>
                   <label class="ck">
                     <input type="checkbox">
-                    <span>Atualizei as capturas de tela do PR?</span>
+                    <span>Atualizei as capturas de tela?</span>
                   </label>
                 </li>
               </ul>

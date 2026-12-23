@@ -3,14 +3,16 @@
 Instruções para quem programa neste portal, pessoa ou IA. Leia antes de criar ou mudar qualquer tela.
 O portal é um protótipo estático em HTML, CSS e JavaScript, sem build.
 Os caminhos e os comandos deste arquivo partem da pasta `home-portal-prototype/`.
-Se a pasta em que você trabalha tiver um AGENTS.md próprio (ex.: Visitas), siga os dois.
+Se a pasta em que você trabalha tiver um AGENTS.md próprio (ex.: Visitas), siga os dois. Se eles se contradisserem, pergunte ao responsável pelo projeto.
 
 ### O que este projeto é
 
 **É o frontend de teste para o Armando validar telas, textos e fluxos. Não é o projeto final.**
 
 - Faça a tela funcionar de verdade para quem testa: todo botão responde, todo fluxo chega ao fim e nada depende de explicação técnica.
-- Não crie backend, banco de dados, pagamento, envio real de e-mail ou WhatsApp, nem login real. Simule com dados fictícios, guardados no navegador.
+- Não crie backend, banco de dados, pagamento, envio real de e-mail ou WhatsApp, nem login real. Simule com dados fictícios.
+- Os dados ficam no navegador (`localStorage`). No site da Vercel, os cadastros, os testes e os textos dos balões também são sincronizados entre navegadores pela pasta `api/`. Por isso, o que você digita lá pode aparecer para outras pessoas: use só dados fictícios. No seu computador, nada sai do navegador.
+- A pasta `api/` já está pronta. Não crie outra API sem falar com o responsável pelo projeto.
 - As regras ficam em `lib/api/<codigo>.js`, separadas da tela, para servirem de referência ao projeto final.
 - Senha, permissão e bloqueio daqui são só demonstração. A segurança de verdade é do backend do projeto final.
 - Tela aprovada aqui quer dizer visual e fluxo aprovados, não sistema pronto para uso.
@@ -39,7 +41,7 @@ Não apague o que o Design Kit já adapta para telas menores.
 
 ### PDF ou documento do Armando
 
-O Armando pode enviar PDFs com telas desenhadas. O desenho desses PDFs muitas vezes **não segue o padrão Love Sale**. Não copie o visual.
+O Armando pode enviar PDFs com telas desenhadas. O desenho desses PDFs muitas vezes **não segue o padrão Love Sale**. Mesmo quando a tela vem desenhada, o visual é sempre o do Design Kit.
 
 | Tire do PDF | Ignore no PDF e use o Design Kit |
 | :--- | :--- |
@@ -58,7 +60,7 @@ O Armando pode enviar PDFs com telas desenhadas. O desenho desses PDFs muitas ve
 - Usar código de cor, `<dialog>`, `alert`, `confirm`, `onclick` no HTML ou imagem em base64.
 - Renomear classe, token ou função do kit.
 - Pôr regra de negócio dentro de uma tela.
-- Usar senha, e-mail, CPF ou outro dado real. Só dados fictícios (`@example.invalid`).
+- Usar senha, e-mail, CPF ou outro dado real. Só dados fictícios (`@example.invalid`). A única exceção é o acesso de demonstração que já vem preenchido no Login.
 - Escrever texto ou comentário em outro idioma. É tudo em português do Brasil.
 - Mudar arquivo de outro módulo, ou editar à mão o bloco de scripts de `dashboard-adm/index.html`.
 - Decidir regra de negócio sozinho. Na dúvida, pergunte ao responsável pelo projeto.
@@ -74,6 +76,10 @@ O Armando pode enviar PDFs com telas desenhadas. O desenho desses PDFs muitas ve
 | `lib/validation/<codigo>.js` | Validações da role |
 | `lib/api/<codigo>.js` | Regras (`acoes`, `bloqueio`, `feito`) e dados fictícios |
 | `dashboard-adm/modulos/<codigo>.js` | Telas da role na ADM |
+| `app/adm/contratos/`, `app/adm/mensagens/`, `app/adm/termos/` | Módulos da ADM com página própria: Contratos, Mensagens ADM Interno e Termos |
+| `app/suporte/` | Suporte, do usuário e da ADM |
+| `components/modulos-adm/`, `styles/modulos-adm/` | O que os módulos da ADM com página própria dividem entre si |
+| `api/` | Sincronização no site da Vercel (cadastros, testes e balões) |
 | `prototipo/contas-demo.js` | Conta demo da role (botão Quem sou eu) |
 | `styles/kit/` e `lib/kit/` | O Design Kit: estilos e funções |
 | `app/kit/` | As páginas do Design Kit |
@@ -127,7 +133,7 @@ No código, `ADM` é `LS.adm`.
 
 1. Registre o módulo. O GRID abre em `#/<codigo>` e a ficha em `#/<codigo>/ficha/<protocolo>`.
 2. Use as mesmas ações, na mesma ordem, em todas as linhas. O que não couber vai sozinho para **Mais...**.
-3. Não esconda nem deixe botão cinza. Passe `motivo` e o clique explica o bloqueio; passe `feito` quando a ação já aconteceu.
+3. Se o cargo nunca pode usar a ação, não mostre o botão. Se pode, mas ainda não é a hora, mostre sem cinza e passe `motivo`: o clique explica o bloqueio. Passe `feito` quando a ação já aconteceu.
 4. Toda ação leva o prefixo da sigla (`vis-aprovar`), porque os módulos dividem a página.
 5. O que não se desfaz pede `LS.confirmar`. Recusar e pedir ajuste sempre pedem o motivo.
 6. Pendências da ADM vão no lembrete, com `API.lembrarAdm`.
@@ -191,7 +197,7 @@ Para módulo começado ou terminado fora do padrão. Guia com exemplos: `?secao=
 **Não refaça do zero e não troque só as cores.** Mantenha os textos, as regras e os dados que já funcionam.
 
 1. Tire uma imagem de cada tela e anote o que ela faz.
-2. Liste os erros, sem mudar nada: `npm run conferir -- <codigo>` ou `npm run conferir -- <pasta> --tudo`. ERRO está fora do padrão; AVISO precisa ser olhado.
+2. Liste os erros, sem mudar nada: `npm run conferir -- <codigo>` ou `npm run conferir -- <pasta> --tudo`. ERRO está fora do padrão; AVISO precisa ser olhado. Anote o total de erros.
 3. Mostre a lista e o plano antes de começar a mudar.
 4. Carregue o kit na página e troque uma peça de cada vez, nesta ordem:
 
@@ -207,7 +213,7 @@ Para módulo começado ou terminado fora do padrão. Guia com exemplos: `?secao=
 
 5. Leve para `API.acoes` e `API.bloqueio` a regra que estiver dentro da tela, sem mudar o que ela decide.
 6. Apague só o CSS e as funções que ninguém mais usa. Tela, botão ou texto só sai com aviso ao responsável pelo projeto.
-7. Rode o comando de novo até dar 0 erros. Depois compare com as imagens do começo e com o Design Kit: o comando não vê desenho.
+7. Rode o comando de novo. **Módulo novo: 0 erros. Módulo antigo: o total nunca pode aumentar, e cada entrega corrige uma parte.** Depois compare com as imagens do começo e com o Design Kit: o comando não vê desenho.
 
 Corrija só o seu módulo.
 
@@ -218,7 +224,7 @@ Cópia de `app/kit/index.html?secao=regras`. Se houver diferença, vale o Design
 - Antes de criar qualquer tela, procure a peça no Design Kit (`app/kit/index.html`). Se ela existe, use; não faça outra parecida.
 - O documento ou PDF do Armando diz O QUE a tela tem: campos, textos, ordem e regras. O Design Kit diz COMO ela é. Se o desenho do PDF for diferente, siga o Design Kit.
 - No início, faça só as telas de computador (1280, 1440 e 1920 px). Versão de celular só quando o Armando pedir.
-- O visual muda no kit (`styles/kit/` e `lib/kit/`), nunca dentro de um módulo.
+- O visual muda no kit (`styles/kit/` e `lib/kit/`), nunca dentro de um módulo. Mudar uma peça do kit muda as telas de todos: avise antes o responsável pelo Design Kit.
 - Peça de design que vai ser reusada precisa estar no Design Kit antes de ser entregue.
 - Textos em português do Brasil, curtos e diretos. Dados de exemplo são sempre fictícios.
 
@@ -236,7 +242,7 @@ Cópia de `app/kit/index.html?secao=regras`. Se houver diferença, vale o Design
 ### Botões, selos e avisos (`app/kit/index.html?secao=botoes-avisos`)
 
 - Vermelho é a ação principal do usuário; azul, ação da ADM; verde, aprovar ou concluir; contorno, sair ou ação secundária.
-- Botão bloqueado sempre explica o motivo no clique.
+- Se o cargo nunca pode usar o botão, não mostre. Se pode, mas ainda não é a hora, mostre e explique o motivo no clique.
 - Os botões utilitários (Preencher, Reiniciar, Quem sou eu e Testes) são sempre os da pasta `prototipo/`. Nunca faça outro parecido.
 
 ### Pop-ups, cartas e avisos rápidos (`app/kit/index.html?secao=pop-ups`)
@@ -277,9 +283,20 @@ Cópia de `app/kit/index.html?secao=regras`. Se houver diferença, vale o Design
 
 - [ ] Uma instrução por linha, sem código compactado.
 - [ ] Teste do módulo em `tests/<codigo>.test.cjs`, a partir de `tests/starter-modulo.test.cjs`.
-- [ ] `npm test` e `npm run verify` sem erro.
-- [ ] `npm run conferir -- <codigo>` com 0 erros.
+- [ ] `npm test` e `npm run verify:all` sem erro.
+- [ ] `npm run conferir -- <codigo>`: módulo novo com 0 erros; módulo antigo sem aumentar o total.
 - [ ] Navegador: o fluxo do usuário, a ADM e a ficha, no computador (1280, 1440 e 1920), sem erro no console. Celular só se o Armando pediu.
 - [ ] Peça nova aparece no Design Kit.
-- [ ] Trabalho em branch própria, com PR para a `main`. Diego aprova a passagem. Mudança no kit vai em PR separado.
+- [ ] Mudança no kit em commit separado, com o responsável pelo Design Kit avisado antes.
 - [ ] Na entrega, diga o que mudou, o que testou e o que ficou de fora.
+
+### Publicar
+
+O push é direto na `main`, sem PR, e vale para todos os módulos. Como ninguém revisa antes, um erro chega na hora para todos.
+
+1. Faça o commit só dos seus arquivos.
+2. Traga o que os outros publicaram: `git pull --rebase origin main`. Em conflito, mantenha o seu trabalho e o dos outros; na dúvida, pergunte a quem fez. Se foi em `lib/modulos.js` ou `dashboard-adm/index.html`, rode `npm run modulos:adm`.
+3. Rode `npm test` e `npm run verify:all` de novo, já com tudo junto. Com erro, não publique.
+4. Rode `git push origin main`. **Nunca use push forçado.**
+
+IA só faz commit ou push quando a pessoa que está usando pedir.

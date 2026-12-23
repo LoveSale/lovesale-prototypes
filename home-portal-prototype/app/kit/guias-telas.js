@@ -122,14 +122,14 @@ ADM.registrar({
       desc: 'Não refaça do zero e não troque só as cores. Troque uma peça de cada vez pela do Design Kit e mantenha os textos, as regras e os dados que já funcionam.',
       html: () => passos([
         ['Guarde como está', 'Tire uma imagem de cada tela e anote o que ela faz: botões, mensagens, bloqueios e o que fica salvo. É com isso que você confere no final.', ''],
-        ['Liste os erros, sem mudar nada', 'O comando só lê. Ele aceita o código de um cadastro ou qualquer pasta, até de outro projeto. <b>ERRO</b> está fora do padrão; <b>AVISO</b> precisa ser olhado.',
+        ['Liste os erros, sem mudar nada', 'O comando só lê. Ele aceita o nome do módulo ou qualquer pasta, até de outro projeto. Anote o total de erros. <b>ERRO</b> está fora do padrão; <b>AVISO</b> precisa ser olhado.',
           'npm run conferir -- <codigo>\nnpm run conferir -- app/adm/<pasta> --tudo'],
         ['Carregue o Design Kit', 'Ponha <b>styles/kit/kit.css</b> e os scripts do kit na página, na ordem do guia <b>Como usar uma peça</b>. Até terminar a troca, o CSS antigo vem antes do kit.', ''],
         ['Troque na ordem da tabela', 'Uma peça de cada vez, de cima para baixo. Abra a tela depois de cada troca. Se a peça não existe no Design Kit, siga o guia de peça nova.', ''],
         ['Tire as regras da tela', 'Se a tela decide quem pode aprovar ou muda um cadastro, leve essa parte para <b>API.acoes</b> e <b>API.bloqueio</b>. A regra continua igual; só muda de lugar.', ''],
         ['Apague o que sobrou', 'Depois da troca, apague o CSS e as funções antigas que ninguém mais usa. Não apague tela, botão ou texto sem avisar o responsável pelo projeto.', ''],
-        ['Confira de novo', 'O comando precisa terminar com 0 erros. Depois compare com as imagens do começo e com o Design Kit: o comando não vê desenho.',
-          'npm run conferir -- <codigo>\nnpm test\nnpm run verify']
+        ['Confira de novo', 'Módulo novo termina com 0 erros. Em módulo antigo, o total nunca pode aumentar, e cada entrega corrige uma parte. Depois compare com as imagens do começo e com o Design Kit: o comando não vê desenho.',
+          'npm run conferir -- <codigo>\nnpm test\nnpm run verify:all']
       ]) + '<h3>O que trocar, nesta ordem</h3>' + tabela(['O que está errado', 'Troque por'], [
         ['Cores e letras escritas no CSS', c('var(--ls-...)') + ', de ' + c('styles/kit/tokens.css')],
         ['Cabeçalho e Voltar próprios', c('LS.ui.topo')],

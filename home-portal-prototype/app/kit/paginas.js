@@ -39,7 +39,7 @@ window.PaginasKit = (() => {
       guias: ['usar-utilitarios', 'baloes', 'testes', 'contas-demo'],
       regras: [
         'Vermelho é a ação principal do usuário; azul, ação da ADM; verde, aprovar ou concluir; contorno, sair ou ação secundária.',
-        'Botão bloqueado sempre explica o motivo no clique.',
+        'Se o cargo nunca pode usar o botão, não mostre. Se pode, mas ainda não é a hora, mostre e explique o motivo no clique.',
         'Os botões utilitários (Preencher, Reiniciar, Quem sou eu e Testes) são sempre os da pasta `prototipo/`. Nunca faça outro parecido.'
       ]
     },
@@ -124,7 +124,7 @@ window.PaginasKit = (() => {
     'Antes de criar qualquer tela, procure a peça no Design Kit (`app/kit/index.html`). Se ela existe, use; não faça outra parecida.',
     'O documento ou PDF do Armando diz O QUE a tela tem: campos, textos, ordem e regras. O Design Kit diz COMO ela é. Se o desenho do PDF for diferente, siga o Design Kit.',
     'No início, faça só as telas de computador (1280, 1440 e 1920 px). Versão de celular só quando o Armando pedir.',
-    'O visual muda no kit (`styles/kit/` e `lib/kit/`), nunca dentro de um módulo.',
+    'O visual muda no kit (`styles/kit/` e `lib/kit/`), nunca dentro de um módulo. Mudar uma peça do kit muda as telas de todos: avise antes o responsável pelo Design Kit.',
     'Peça de design que vai ser reusada precisa estar no Design Kit antes de ser entregue.',
     'Textos em português do Brasil, curtos e diretos. Dados de exemplo são sempre fictícios.'
   ];

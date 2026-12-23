@@ -44,8 +44,7 @@
             </li>
           </ol>
           <p>
-            <strong>Não presuma pela pasta nem copie o caminho de outro módulo.</strong> Anote a resposta no PR e leve-a para a
-            revisão com o Diego.
+            <strong>Não presuma pela pasta nem copie o caminho de outro módulo.</strong> Anote a resposta na mensagem do commit.
           </p>
         </div>
 
@@ -203,9 +202,8 @@
           <div>
             <ol class="guia-passos">
               <li>
-                <strong>Atualize e crie a branch combinada com o Diego:</strong> <code>git fetch origin</code>,
-                <code>git pull --ff-only origin main</code> e <code>git switch -c feat/modulo-&lt;codigo&gt;</code>. Nunca trabalhe
-                direto na <code>main</code>.
+                <strong>Atualize a <code>main</code>:</strong> <code>git switch main</code> e
+                <code>git pull --ff-only origin main</code>. O trabalho vai direto na <code>main</code>, sem PR.
               </li>
               <li>
                 <strong>Simule o plano antes de gravar:</strong>
@@ -264,7 +262,7 @@ dashboard-adm/modulos/vistoriadores.js</code></pre>
           <p>
             <strong>Atenção:</strong> o módulo passa a existir no código depois do gerador, mas
             <strong>onde ele aparece no site e no ADM</strong> é decisão do Armando/Diego (volte à página 1). Se a resposta pedir
-            outro ponto de entrada, ajuste com quem pediu e registre no PR.
+            outro ponto de entrada, ajuste com quem pediu e registre na mensagem do commit.
           </p>
         </div>
       </section>
@@ -336,7 +334,7 @@ dashboard-adm/modulos/vistoriadores.js</code></pre>
           <h3>Outros lugares (roles, áreas de trabalho, menus)</h3>
           <p>
             Se o Armando ou o Diego disserem que o módulo também aparece na <strong>área de trabalho de uma role</strong>
-            (corretor, fotógrafo, líder etc.) ou em outro menu, isso é uma decisão de produto. Antes de abrir o PR, confirme: qual
+            (corretor, fotógrafo, líder etc.) ou em outro menu, isso é uma decisão de produto. Antes do push, confirme: qual
             tela recebe o botão, qual texto e qual rota. Não reserve espaço lateral para os botões flutuantes de
             <code>prototipo/</code> — eles são temporários e ficam por cima do layout.
           </p>
@@ -350,7 +348,7 @@ kit → prototipo.js → dados.js → arquivos opcionais → documentos-exemplo.
       <section class="card guia-bloco" id="git-entrega" aria-labelledby="titulo-git">
         <h2 id="titulo-git"><span class="guia-num">4.</span> Git no repositório compartilhado</h2>
         <p class="guia-intro">
-          Várias pessoas usam <code>lovesale-prototypes</code> ao mesmo tempo. Trabalhe em PR pequeno, sem tocar no que é de outro
+          Várias pessoas usam <code>lovesale-prototypes</code> ao mesmo tempo. O push é direto na <code>main</code>, sem PR: trabalhe em partes pequenas, sem tocar no que é de outro
           módulo ou do kit global.
         </p>
 
@@ -359,9 +357,8 @@ kit → prototipo.js → dados.js → arquivos opcionais → documentos-exemplo.
             <h3>Boas práticas rápidas</h3>
             <ul class="guia-lista">
               <li>
-                <strong>Branch própria:</strong> <code>feat/modulo-&lt;codigo&gt;</code>, criada a partir da <code>main</code>
-                atualizada (<code>git fetch origin</code> + <code>git pull --ff-only origin main</code>). Traga
-                <code>origin/main</code> antes de abrir/atualizar o PR.
+                <strong>Antes do push:</strong> <code>git pull --rebase origin main</code> e, já com tudo junto,
+                <code>npm test</code> e <code>npm run verify:all</code>. Com erro, não publique. Sem PR, ninguém revisa antes.
               </li>
               <li>
                 <strong>Commits pequenos e claros:</strong> ex. <code>feat(vistoriadores): adiciona dados e regras</code>. Não
@@ -369,12 +366,12 @@ kit → prototipo.js → dados.js → arquivos opcionais → documentos-exemplo.
               </li>
               <li>
                 <strong>Documentação fica fora do repo:</strong> regras, handoffs e guias vivem em
-                <code>C:/LS_portal/docs/</code>. Não grave <code>docs/</code>, <code>HANDOFF.md</code> ou <code>AGENTS.md</code>
-                dentro de <code>lovesale-prototypes</code>.
+                <code>C:/LS_portal/docs/</code>. Não grave <code>docs/</code> nem <code>HANDOFF.md</code>
+                dentro de <code>lovesale-prototypes</code>. O <code>AGENTS.md</code> da raiz é o guia de todos: leia antes de começar.
               </li>
               <li>
                 <strong>Não edite</strong> arquivos de outros módulos, <code>starter-modulo/</code>, <code>styles/kit/</code> ou
-                <code>lib/kit/</code> no PR do módulo. Mudança global no kit = PR próprio com o Diego.
+                <code>lib/kit/</code> junto com o módulo. Mudança no kit vai em commit separado, com o responsável pelo Design Kit avisado antes.
               </li>
               <li>
                 <strong>Conflito no bloco gerado</strong> de <code>dashboard-adm/index.html</code>: mantenha as entradas em
@@ -386,13 +383,13 @@ kit → prototipo.js → dados.js → arquivos opcionais → documentos-exemplo.
             </ul>
 
             <p class="guia-nota guia-nota-vermelha">
-              <strong>No PR, responda:</strong> quem confirmou onde o módulo entra (Armando/Diego), quais botões/rotas foram
-              definidos, quais testes rodou e anexe as capturas reais.
+              <strong>Na mensagem do commit, responda:</strong> quem confirmou onde o módulo entra (Armando/Diego), quais botões/rotas foram
+              definidos e quais testes rodou.
             </p>
           </div>
 
           <div class="guia-coluna">
-            <h3>Checklist antes de abrir o PR</h3>
+            <h3>Checklist antes do push</h3>
             <ul class="checks um guia-checklist" role="list">
               <li>
                 <label class="ck">
@@ -427,7 +424,7 @@ kit → prototipo.js → dados.js → arquivos opcionais → documentos-exemplo.
               <li>
                 <label class="ck">
                   <input type="checkbox">
-                  <span><code>npm run verify</code> / <code>verify:release</code> sem erros?</span>
+                  <span><code>npm run verify:all</code> sem erros?</span>
                 </label>
               </li>
               <li>
@@ -439,7 +436,7 @@ kit → prototipo.js → dados.js → arquivos opcionais → documentos-exemplo.
               <li>
                 <label class="ck">
                   <input type="checkbox">
-                  <span>Capturas de tela atualizadas anexadas ao PR?</span>
+                  <span>Capturas de tela feitas e comparadas com o Design Kit?</span>
                 </label>
               </li>
             </ul>
@@ -450,7 +447,7 @@ kit → prototipo.js → dados.js → arquivos opcionais → documentos-exemplo.
           <h3>Comandos de verificação (na pasta <code>home-portal-prototype/</code>)</h3>
           <pre class="guia-codigo"><code>npm test                 # testes Node (node --test tests/*.test.cjs)
 npm run verify           # sintaxe, segredos e padrões nos arquivos alterados
-npm run verify:release   # tudo + exige branch própria (use antes do PR)
+npm run verify:all       # o mesmo em todos os arquivos (use antes do push)
 npm run modulos:adm      # regenera os blocos de scripts da ADM a partir de lib/modulos.js
 npx playwright install chromium
 npm run qa:visual -- --modulo &lt;codigo&gt; --tag primeira-versao</code></pre>

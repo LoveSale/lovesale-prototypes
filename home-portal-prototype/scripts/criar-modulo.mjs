@@ -164,7 +164,7 @@ function main() {
   console.log('  4. Acrescente a conta demo completa em PAPEIS de prototipo/contas-demo.js (botão Quem sou eu).');
   console.log('  5. Termo próprio do módulo: cadastre em lib/termos-cadastros.js com o próximo código livre.');
   console.log('  6. Crie tests/' + cfg.codigo + '.test.cjs, rode npm test, npm run verify e confira no navegador (npm run serve).');
-  console.log('  7. Compare com o Design Kit (app/kit/index.html) antes de abrir o PR: nenhuma tela com CSS próprio para o que o kit já tem.');
+  console.log('  7. Compare com o Design Kit (app/kit/index.html) antes do push: nenhuma tela com CSS próprio para o que o kit já tem.');
 }
 
 main();
