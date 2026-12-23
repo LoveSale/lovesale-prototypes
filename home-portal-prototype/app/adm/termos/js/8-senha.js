@@ -24,19 +24,19 @@ function senhaRender() {
   const rest = TENTATIVAS - (st.erros || 0);
   const oque = SENHA_ACAO.acao === 'restaurar' ? `voltar o termo ${SENHA_ACAO.cod} para a versão ${SENHA_ACAO.versao}` : `editar o termo ${SENHA_ACAO.cod}`;
   S.pop = { t: 'senha' };
-  popup(`<div class="senha-card" role="dialog" aria-modal="true" aria-label="Senha master">
-    <button class="ed-x senha-x" data-act="pop-fechar" aria-label="Fechar">✕</button>
+  popup(`<div class="card senha-card" role="dialog" aria-modal="true" aria-label="Senha master">
+    <button class="x senha-x" data-act="pop-fechar" aria-label="Fechar">✕</button>
     <div class="senha-ico" aria-hidden="true">🔐</div><h3>SENHA MASTER</h3>
     <p>Para ${esc(oque)}, digite a senha master da ADM e o código do aplicativo autenticador.</p>
     ${bloq ? `<div class="erro-geral">Acesso bloqueado depois de ${TENTATIVAS} erros. Tente de novo em ${Math.ceil((st.bloqueadoAte - Date.now()) / 60000)} minuto(s). A ADM principal foi avisada (simulação).</div>` : `
-    <label class="senha-rot" for="senha-in">Senha master <span class="ast">*</span></label>
-    <div class="senha-campo"><input id="senha-in" type="password" autocomplete="off" maxlength="60"${ehEditar(SENHA_ACAO) ? ` value="${SENHA_DEMO}"` : ''}><button class="senha-olho" data-act="senha-olho" aria-label="Mostrar senha">👁️</button></div>
-    <div class="senha-rot">Código de 6 dígitos do aplicativo autenticador <span class="ast">*</span></div>
-    <div class="senha-dig">${[0, 1, 2, 3, 4, 5].map((i) => `<input data-dig="${i}" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Dígito ${i + 1}"${ehEditar(SENHA_ACAO) ? ` value="${CODIGO_DEMO[i]}"` : ''}>`).join('')}</div>
+    <label class="rot senha-rot" for="senha-in">Senha master <span class="ast">*</span></label>
+    <div class="senha-campo"><input class="inp" id="senha-in" type="password" autocomplete="off" maxlength="60"${ehEditar(SENHA_ACAO) ? ` value="${SENHA_DEMO}"` : ''}><button class="senha-olho" data-act="senha-olho" aria-label="Mostrar senha">👁️</button></div>
+    <div class="rot senha-rot">Código de 6 dígitos do aplicativo autenticador <span class="ast">*</span></div>
+    <div class="senha-dig">${[0, 1, 2, 3, 4, 5].map((i) => `<input class="inp" data-dig="${i}" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Dígito ${i + 1}"${ehEditar(SENHA_ACAO) ? ` value="${CODIGO_DEMO[i]}"` : ''}>`).join('')}</div>
     ${SENHA_ERRO ? `<div class="erro">${esc(SENHA_ERRO)}</div>` : ''}
-    <button class="senha-bt" data-act="senha-ok">${SENHA_ACAO.acao === 'restaurar' ? 'CONFIRMAR E VER ANTES/DEPOIS' : 'CONFIRMAR E EDITAR'}</button>`}
+    <button class="btn grande azul senha-bt" data-act="senha-ok">${SENHA_ACAO.acao === 'restaurar' ? 'Confirmar e ver antes/depois' : 'Confirmar e editar'}</button>`}
     <p class="senha-pe">Tentativas restantes: <b>${bloq ? 0 : rest}</b> · após ${TENTATIVAS} erros o acesso fica bloqueado por ${BLOQUEIO_MIN} minutos e a ADM principal é avisada.<br>Sem uso por ${SESSAO_MIN} minutos, o módulo pede a senha de novo.</p>
-    <div class="senha-demo"><b>DEMONSTRAÇÃO</b> · senha <code>${SENHA_DEMO}</code> · código <code>${CODIGO_DEMO}</code></div>
+    <div class="aviso senha-demo"><b>DEMONSTRAÇÃO</b> · senha <code>${SENHA_DEMO}</code> · código <code>${CODIGO_DEMO}</code></div>
   </div>`, 'pop-senha');
   // Editar: o foco vai para CONFIRMAR E EDITAR (Enter confirma). No celular (≤ 620 px) não foca nada: o balão do botão
   // cobriria o campo e o teclado não precisa abrir.

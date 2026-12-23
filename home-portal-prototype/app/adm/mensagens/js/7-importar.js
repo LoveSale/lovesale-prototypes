@@ -21,7 +21,7 @@ function impRender() {
         <button class="btn contorno" data-act="imp-exemplo">Usar texto de exemplo (feito numa IA)</button>${IMP.arquivo ? `<span class="arq ok">✓ ${esc(IMP.arquivo)}</span>` : ''}</div>
       <p class="ct-mini">O arquivo é lido só neste navegador; nada é enviado. .doc antigo, PDF e imagens não são aceitos.</p>
       ${IMP.erro ? `<div class="erro-geral">${esc(IMP.erro)}</div>` : ''}`;
-    pe = `<button class="btn contorno" data-act="pop-fechar">Cancelar</button><button class="btn navy" data-act="imp-ler">${VARIAVEIS_ATIVAS ? 'LER O TEXTO E ENCONTRAR AS VARIÁVEIS →' : 'LER O TEXTO E CONTINUAR PARA O CADASTRO →'}</button>`;
+    pe = `<button class="btn contorno" data-act="pop-fechar">Cancelar</button><button class="btn azul" data-act="imp-ler">${VARIAVEIS_ATIVAS ? 'Ler o texto e encontrar as variáveis →' : 'Ler o texto e continuar para o cadastro →'}</button>`;
   } else {
     const nomes = varsDoTexto(IMP.texto); const conh = nomes.filter(varConhecida); const desc = nomes.filter((n) => !varConhecida(n));
     const pend = desc.filter((n) => !IMP.trocas[n]);
@@ -37,11 +37,11 @@ function impRender() {
           ${tr ? `<span class="imp-res">✓ ${tr.tipo === 'nova' ? 'nova variável' : 'trocada por'} [${esc(tr.n)}] <button class="link" data-act="imp-desfazer" data-v="${esc(n)}">desfazer</button></span>` : ''}</div>`; }).join('')}</div>` : '<div class="okbox">Todas as variáveis foram reconhecidas.</div>'}
       ${!nomes.length ? '<div class="aviso">O texto não tem variáveis entre colchetes. Pode seguir assim mesmo.</div>' : ''}
       ${IMP.erro ? `<div class="erro-geral">${esc(IMP.erro)}</div>` : ''}`;
-    pe = `<button class="btn contorno" data-act="imp-voltar">← Voltar e trocar o texto</button><button class="btn navy" data-act="imp-continuar" ${pend.length ? 'aria-disabled="true"' : ''}>CONTINUAR PARA O CADASTRO →</button>`;
+    pe = `<button class="btn contorno" data-act="imp-voltar">← Voltar e trocar o texto</button><button class="btn azul" data-act="imp-continuar" ${pend.length ? 'aria-disabled="true"' : ''}>Continuar para o cadastro →</button>`;
   }
-  popup(`<div class="pop-caixa larga" role="dialog" aria-modal="true" aria-label="Importar mensagem">
-    <div class="pop-top"><div><small>IMPORTAR MENSAGEM FEITA FORA DO SISTEMA</small><b>Importar mensagem</b></div><button class="ed-x" data-act="pop-fechar" aria-label="Fechar">✕</button></div>
-    <div class="pop-corpo">${corpo}</div><div class="pop-pe">${pe}</div></div>`);
+  popup(`<div class="mcaixa pop-caixa larga" role="dialog" aria-modal="true" aria-label="Importar mensagem">
+    <div class="mhead pop-top"><div><small>IMPORTAR MENSAGEM FEITA FORA DO SISTEMA</small><b>Importar mensagem</b></div><button class="x" data-act="pop-fechar" aria-label="Fechar">✕</button></div>
+    <div class="mcorpo pop-corpo">${corpo}</div><div class="mpe pop-pe">${pe}</div></div>`);
   S.pop = { t: 'importar' };
   const ta = document.getElementById('imp-texto'); if (ta) ta.focus();
 }

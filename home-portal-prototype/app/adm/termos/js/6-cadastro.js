@@ -47,12 +47,12 @@ function campoDestHTML() {
   // Tipo fora do seletor só aparece se o termo aberto já o tinha: fica no lugar dele e pode ser desmarcado e marcado de novo.
   if (!S.rasc._destAntigos) S.rasc._destAntigos = sel.filter((x) => DEST_FORA_DO_SELETOR.includes(x));
   const visivel = (x) => !DEST_FORA_DO_SELETOR.includes(x) || sel.includes(x) || S.rasc._destAntigos.includes(x);
-  const item = (x) => { const on = sel.includes(x); return `<button class="opc dest-opc ${on ? 'on' : ''}" data-act="dest" data-v="${esc(x)}" role="checkbox" aria-checked="${on}"><i></i><span>${esc(x)}</span></button>`; };
-  return `<div class="f-campo ${S.rasc.erros.destinatarios ? 'tem-erro' : ''}" id="campo-dest"><div class="f-rot" id="rot-dest">4. Quem recebe o termo? <span class="ast">*</span> <span class="f-rot-extra">(marque um ou mais)</span></div>
+  const item = (x) => { const on = sel.includes(x); return `<button class="chip opc dest-opc ${on ? 'on' : ''}" data-act="dest" data-v="${esc(x)}" role="checkbox" aria-checked="${on}"><span>${esc(x)}</span></button>`; };
+  return `<div class="campo f-campo ${S.rasc.erros.destinatarios ? 'tem-erro' : ''}" id="campo-dest"><div class="rot f-rot" id="rot-dest">4. Quem recebe o termo? <span class="ast">*</span> <span class="f-rot-extra">(marque um ou mais)</span></div>
     <div class="dest-grade" role="group" aria-labelledby="rot-dest">
-      <div class="opc-l dest-linha dest-principais">${DEST_PRINCIPAIS.filter(visivel).map(item).join('')}</div>
-      <div class="opc-l dest-linha dest-demais">${[...DEST_DEMAIS.filter(visivel), ...extras].map(item).join('')}</div></div>
-    <div class="f-ajuda" id="dest-resumo">${sel.length ? `${sel.length} marcado(s): ${esc(sel.join(', '))}` : 'Nenhum tipo marcado ainda.'} Nesta prévia a seleção só fica guardada para avaliação: nada é enviado e nenhum aceite é coletado.</div>
+      <div class="chips opc-l dest-linha dest-principais">${DEST_PRINCIPAIS.filter(visivel).map(item).join('')}</div>
+      <div class="chips opc-l dest-linha dest-demais">${[...DEST_DEMAIS.filter(visivel), ...extras].map(item).join('')}</div></div>
+    <div class="det f-ajuda" id="dest-resumo">${sel.length ? `${sel.length} marcado(s): ${esc(sel.join(', '))}` : 'Nenhum tipo marcado ainda.'} Nesta prévia a seleção só fica guardada para avaliação: nada é enviado e nenhum aceite é coletado.</div>
     ${erroDe('destinatarios')}</div>`;
 }
 function cadastroHTML() {
@@ -61,22 +61,22 @@ function cadastroHTML() {
   return `<div class="f-head"><h2>${nova ? 'Novo termo' : `Editar termo ${cod}`}</h2><p>Escreva ou cole o texto do termo: ele sai inteiro em negrito e azul-escuro, no padrão Love Sale, com os parágrafos e as quebras de linha. O código é gerado pelo sistema.</p>
     ${d.finalidade ? `<div class="aviso azulbox">Termo cadastrado no formulário anterior, com <b>Finalidade / onde será usado: ${esc(d.finalidade)}</b>. Esse campo não existe no formulário novo: o valor fica guardado como está e continua aparecendo no Abrir e no Histórico.</div>` : ''}</div>
   <div class="f-form">
-    <div class="f-campo"><div class="f-rot">1. Código do termo</div><input class="inp f-cod" value="${cod} · ${nova ? 'gerado automaticamente' : 'não pode ser alterado'}" disabled aria-label="Código do termo">
-      <div class="f-ajuda">Código sequencial próprio de Termos (0001, 0002, 0003…), separado do código das mensagens. Não muda na edição.</div></div>
-    <div class="f-campo ${r.erros.modulo || r.erros.titulo ? 'tem-erro' : ''}"><div class="f-rot">2. Módulo e título do termo <span class="ast">*</span></div>
+    <div class="campo f-campo"><div class="rot f-rot">1. Código do termo</div><input class="inp inp-trava f-cod" value="${cod} · ${nova ? 'gerado automaticamente' : 'não pode ser alterado'}" disabled aria-label="Código do termo">
+      <div class="det f-ajuda">Código sequencial próprio de Termos (0001, 0002, 0003…), separado do código das mensagens. Não muda na edição.</div></div>
+    <div class="campo f-campo ${r.erros.modulo || r.erros.titulo ? 'tem-erro' : ''}"><div class="rot f-rot">2. Módulo e título do termo <span class="ast">*</span></div>
       <div class="f-dupla"><label class="f-sub">Módulo<select class="inp ${d.modulo ? 'ok' : 'vazio'}" data-f="modulo"><option value="">Escolha o módulo…</option>${MODULOS.map((x) => `<option ${d.modulo === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
         <label class="f-sub">Título do termo<input class="inp ${d.titulo ? 'ok' : 'vazio'}" data-f="titulo" maxlength="${LIM.titulo}" placeholder="ex.: Termo de visita ao imóvel" value="${esc(d.titulo)}" autocomplete="off"></label></div>
-      <div class="f-ajuda">O título aparece no grid, em destaque na prévia e no Histórico. O código do termo é outro: gerado pelo sistema, não muda.</div>${erroDe('modulo')}${erroDe('titulo')}</div>
-    <div class="f-campo ${r.erros.feito_por ? 'tem-erro' : ''}"><div class="f-rot">3. Feito por quem? <span class="ast">*</span></div><input class="inp ${d.feito_por ? 'ok' : 'vazio'}" data-f="feito_por" maxlength="${LIM.feito_por}" placeholder="Nome de quem escreveu o termo" value="${esc(d.feito_por)}" autocomplete="off" aria-label="Feito por quem">
-      <div class="f-ajuda">Data de cadastro automática: ${esc(nova ? hojeTxt() : termoPorCod(r.cod).data_cadastro)}</div>${erroDe('feito_por')}</div>
+      <div class="det f-ajuda">O título aparece no grid, em destaque na prévia e no Histórico. O código do termo é outro: gerado pelo sistema, não muda.</div>${erroDe('modulo')}${erroDe('titulo')}</div>
+    <div class="campo f-campo ${r.erros.feito_por ? 'tem-erro' : ''}"><div class="rot f-rot">3. Feito por quem? <span class="ast">*</span></div><input class="inp ${d.feito_por ? 'ok' : 'vazio'}" data-f="feito_por" maxlength="${LIM.feito_por}" placeholder="Nome de quem escreveu o termo" value="${esc(d.feito_por)}" autocomplete="off" aria-label="Feito por quem">
+      <div class="det f-ajuda">Data de cadastro automática: ${esc(nova ? hojeTxt() : termoPorCod(r.cod).data_cadastro)}</div>${erroDe('feito_por')}</div>
     ${campoDestHTML()}
-    <div class="f-campo ${r.erros.conteudo ? 'tem-erro' : ''}"><div class="f-rot">5. Qual o conteúdo? <span class="ast">*</span></div>
+    <div class="campo f-campo ${r.erros.conteudo ? 'tem-erro' : ''}"><div class="rot f-rot">5. Qual o conteúdo? <span class="ast">*</span></div>
       <div class="ed-barra"><button type="button" id="bt-visualizar" class="btn contorno ed-vis" data-act="f-visualizar" ${temTexto ? '' : 'disabled'} aria-describedby="vis-ajuda">👁️ Visualizar termo</button><span id="vis-ajuda">${temTexto ? 'Abre o termo pronto, no padrão Love Sale. Não salva.' : 'Escreva ou cole o conteúdo para visualizar o termo pronto.'}</span></div>
       <div id="ed-conteudo" class="ed-txt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Conteúdo do termo" spellcheck="true"></div>
-      <div class="f-ajuda">Escreva aqui ou cole um texto pronto, mesmo longo (do Word, de um PDF ou de outro editor). Parágrafos e quebras de linha são mantidos; fonte, cores e estilos de origem viram o padrão Love Sale. <span id="ed-cont">${d.conteudo.length.toLocaleString('pt-BR')} / ${LIM.conteudo.toLocaleString('pt-BR')} caracteres</span></div>${erroDe('conteudo')}</div>
+      <div class="det f-ajuda">Escreva aqui ou cole um texto pronto, mesmo longo (do Word, de um PDF ou de outro editor). Parágrafos e quebras de linha são mantidos; fonte, cores e estilos de origem viram o padrão Love Sale. <span id="ed-cont">${d.conteudo.length.toLocaleString('pt-BR')} / ${LIM.conteudo.toLocaleString('pt-BR')} caracteres</span></div>${erroDe('conteudo')}</div>
     ${r.erro ? `<div class="erro-geral" role="alert">${esc(r.erro)}</div>` : ''}
     <div class="f-pe"><span id="rasc-salvo" class="salvo">${r.salvoEm ? '✓ Rascunho salvo neste navegador às ' + esc(r.salvoEm) : 'O rascunho é salvo a cada campo, neste navegador.'}</span></div>
-    <button class="btn-grande" data-act="f-ir-previa">CONTINUAR PARA A PRÉVIA</button>
+    <button class="btn grande azul f-continuar" data-act="f-ir-previa">Continuar para a prévia</button>
   </div>`;
 }
 function previaPassoHTML() {
@@ -87,7 +87,7 @@ function previaPassoHTML() {
     ${whatsappFormatoHTML(d, cod)}
     <div class="aviso azulbox">Ao salvar, o sistema dá ao termo o código <b>${cod}</b> (sequencial, gerado automaticamente) e a data de cadastro <b>${hojeTxt()}</b>. Os dois não mudam depois.</div>
     ${r.erro ? `<div class="erro-geral" role="alert">${esc(r.erro)}</div>` : ''}
-    <div class="f-bts"><button class="btn contorno" data-act="f-passo" data-v="cadastro">← Voltar ao cadastro</button><button class="btn-grande curto" data-act="f-salvar">✔ SALVAR TERMO</button></div>`;
+    <div class="f-bts"><button class="btn contorno" data-act="f-passo" data-v="cadastro">← Voltar ao cadastro</button><button class="btn grande azul" data-act="f-salvar">✔ Salvar termo</button></div>`;
   }
   const mud = oQueMudou(r.antes, d); const nova = r.versaoAntes + 1;
   const titulo = r.modo === 'restaurar' ? `Voltar o termo ${cod} para a versão ${r.versaoRest}` : `Prévia antes de salvar · termo ${cod}`;
@@ -96,7 +96,7 @@ function previaPassoHTML() {
     <div><div class="ad-t depois">DEPOIS · como vai ficar (v${nova})</div>${previaTermo(d, cod, nova)}</div></div>
   <div class="aviso azulbox"><b>O que muda:</b> ${mud.length ? mud.map((x) => `<em class="mud">${esc(x)}</em>`).join(' ') : 'nada'} · o código ${cod} e a data de cadastro continuam os mesmos.</div>
   ${r.erro ? `<div class="erro-geral" role="alert">${esc(r.erro)}</div>` : ''}
-  <div class="f-bts">${r.modo === 'restaurar' ? `<button class="btn contorno" data-act="nav-hist" data-cod="${cod}">Cancelar</button>` : '<button class="btn contorno" data-act="f-passo" data-v="cadastro">← Voltar e continuar editando</button>'}<button class="btn-grande curto verde" data-act="f-salvar">✔ CONFIRMAR E SALVAR v${nova}</button></div>`;
+  <div class="f-bts">${r.modo === 'restaurar' ? `<button class="btn contorno" data-act="nav-hist" data-cod="${cod}">Cancelar</button>` : '<button class="btn contorno" data-act="f-passo" data-v="cadastro">← Voltar e continuar editando</button>'}<button class="btn grande verde" data-act="f-salvar">✔ Confirmar e salvar v${nova}</button></div>`;
 }
 // ---------- Visualizar termo: abre o que a ADM está escrevendo, no padrão Love Sale; fechar volta ao formulário ----------
 function abrirVisualizar() {
@@ -104,10 +104,10 @@ function abrirVisualizar() {
   const ed = editor(); if (ed) r.dados.conteudo = lerEditor(ed);
   const d = r.dados; if (!d.conteudo.trim()) { estadoVisualizar(); toast('Escreva ou cole o conteúdo para visualizar o termo.'); return; }
   S.pop = { t: 'visualizar' }; S._visVolta = true;
-  popup(`<div class="pop-caixa larga" role="dialog" aria-modal="true" aria-label="Visualizar termo">
-    <div class="pop-top"><div><small>VISUALIZAR TERMO · COMO ESTÁ AGORA NO FORMULÁRIO</small><b>${r.modo === 'nova' ? 'Termo novo' : esc(r.cod)} · ${esc(d.titulo.trim() || 'sem título ainda')}</b></div><button class="ed-x" data-act="pop-fechar" aria-label="Fechar e continuar editando">✕</button></div>
-    <div class="pop-corpo">${previaNada('Só visualização · nada é salvo')}${previaTermo(d, r.modo === 'nova' ? 'ao salvar' : r.cod)}</div>
-    <div class="pop-pe"><button class="btn navy" data-act="pop-fechar">← Fechar e continuar editando</button></div></div>`);
+  popup(`<div class="mcaixa pop-caixa larga" role="dialog" aria-modal="true" aria-label="Visualizar termo">
+    <div class="mhead pop-top"><div><small>VISUALIZAR TERMO · COMO ESTÁ AGORA NO FORMULÁRIO</small><b>${r.modo === 'nova' ? 'Termo novo' : esc(r.cod)} · ${esc(d.titulo.trim() || 'sem título ainda')}</b></div><button class="x" data-act="pop-fechar" aria-label="Fechar e continuar editando">✕</button></div>
+    <div class="mcorpo pop-corpo">${previaNada('Só visualização · nada é salvo')}${previaTermo(d, r.modo === 'nova' ? 'ao salvar' : r.cod)}</div>
+    <div class="mpe pop-pe"><button class="btn azul" data-act="pop-fechar">← Fechar e continuar editando</button></div></div>`);
   const f = document.querySelector('#modal .pop-pe .btn'); if (f) f.focus();
 }
 function visVoltarFoco() { setTimeout(() => { if (!S._visVolta || S.pop) return; S._visVolta = false; const b = document.getElementById('bt-visualizar'); if (b) b.focus({ preventScroll: true }); }, 0); }

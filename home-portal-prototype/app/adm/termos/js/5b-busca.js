@@ -46,7 +46,7 @@ function buscaTopoHTML(tituloGrid) {
   if (S.busca.modo === 'modulo' && buscaAtiva() && !buscaModulos().includes(S.busca.valor)) S.busca.valor = '';
   const ab = S.busca.aberta;
   return `<div class="lp-topo"><h3 class="g-tit">${tituloGrid}</h3>
-    <button class="lp-bt ${ab ? 'on' : ''} ${buscaAtiva() ? 'filtrando' : ''}" data-act="busca-lupa" aria-expanded="${ab}" aria-controls="lp-painel" title="Consultar e achar ${esc(BUSCA_CFG.um || (BUSCA_CFG.nome === 'termo' ? 'um termo' : 'uma mensagem'))}">${LUPA_SVG}<span>BUSCAR</span></button></div>
+    <button class="btn contorno lp-bt ${ab ? 'on' : ''} ${buscaAtiva() ? 'filtrando' : ''}" data-act="busca-lupa" aria-expanded="${ab}" aria-controls="lp-painel" title="Consultar e achar ${esc(BUSCA_CFG.um || (BUSCA_CFG.nome === 'termo' ? 'um termo' : 'uma mensagem'))}">${LUPA_SVG}<span>Buscar</span></button></div>
     ${ab ? buscaPainelHTML() : buscaAtiva() ? buscaResultadoHTML(buscaFiltrar(codigos()).length) : ''}`;
 }
 function buscaCampoHTML() {
@@ -61,8 +61,8 @@ function buscaCampoHTML() {
 function buscaPainelHTML() {
   const m = S.busca.modo;
   const ajuda = { codigo: 'Digite o código. 0005 e 5 acham o mesmo registro.', modulo: 'Só aparecem os módulos que estão no grid.', palavra: 'Procura no título e no conteúdo. Maiúsculas, minúsculas e acentos não fazem diferença.' }[m];
-  return `<div class="lp-painel" id="lp-painel" role="search" aria-label="Buscar no grid de ${esc(BUSCA_CFG.nomes)}">
-    <div class="lp-modos" role="radiogroup" aria-label="Como buscar">${Object.keys(BUSCA_MODOS).map((k) => `<button class="lp-modo ${k === m ? 'on' : ''}" data-act="busca-modo" data-v="${k}" role="radio" aria-checked="${k === m}">${BUSCA_MODOS[k]}</button>`).join('')}</div>
+  return `<div class="card lp-painel" id="lp-painel" role="search" aria-label="Buscar no grid de ${esc(BUSCA_CFG.nomes)}">
+    <div class="lp-modos" role="radiogroup" aria-label="Como buscar">${Object.keys(BUSCA_MODOS).map((k) => `<button class="chip lp-modo ${k === m ? 'on' : ''}" data-act="busca-modo" data-v="${k}" role="radio" aria-checked="${k === m}">${BUSCA_MODOS[k]}</button>`).join('')}</div>
     <div class="lp-linha">${buscaCampoHTML()}<button class="btn contorno lp-limpar" data-act="busca-limpar" ${buscaAtiva() ? '' : 'disabled'}>✕ Limpar busca</button></div>
     <div class="lp-ajuda">${ajuda}</div>
     ${buscaResultadoHTML(buscaFiltrar(codigos()).length)}</div>`;
@@ -72,10 +72,10 @@ function buscaResultadoHTML(n) {
   const v = String(S.busca.valor).trim();
   if (S.busca.modo === 'codigo' && !buscaCodigoValido(v)) return `<div id="lp-res" class="lp-res erro" aria-live="polite">O código tem só números (ex.: 0005 ou 5).</div>`;
   const total = codigos().length;
-  return `<div id="lp-res" class="lp-res ${n ? '' : 'nada'}" aria-live="polite"><span>${n ? `Mostrando <b>${n}</b> de ${total} ${esc(BUSCA_CFG.nomes)} · ${esc(buscaDescricao())}` : `${esc(BUSCA_CFG.nenhum)} · ${esc(buscaDescricao())}`}</span>${S.busca.aberta ? '' : '<button class="lp-link" data-act="busca-limpar">✕ Limpar busca</button>'}</div>`;
+  return `<div id="lp-res" class="lp-res ${n ? '' : 'nada'}" aria-live="polite"><span>${n ? `Mostrando <b>${n}</b> de ${total} ${esc(BUSCA_CFG.nomes)} · ${esc(buscaDescricao())}` : `${esc(BUSCA_CFG.nenhum)} · ${esc(buscaDescricao())}`}</span>${S.busca.aberta ? '' : '<button class="link lp-link" data-act="busca-limpar">✕ Limpar busca</button>'}</div>`;
 }
 // linha da tabela quando a busca não acha nada
-const buscaVazioHTML = () => `<tr><td colspan="${BUSCA_CFG.colunas}" class="vazio-t lp-vazio"><b>${esc(BUSCA_CFG.nenhum)}</b> para ${esc(buscaDescricao())}.<br>Confira o que foi digitado ou <button class="lp-link" data-act="busca-limpar">limpe a busca</button> para ver a lista completa.</td></tr>`;
+const buscaVazioHTML = () => `<tr><td colspan="${BUSCA_CFG.colunas}" class="vazio-t lp-vazio"><b>${esc(BUSCA_CFG.nenhum)}</b> para ${esc(buscaDescricao())}.<br>Confira o que foi digitado ou <button class="link lp-link" data-act="busca-limpar">limpe a busca</button> para ver a lista completa.</td></tr>`;
 
 // ---------- atualização ----------
 // enquanto digita: troca só as linhas e o resultado, sem redesenhar a página (o foco e o teclado do celular ficam no campo)

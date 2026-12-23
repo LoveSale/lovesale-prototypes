@@ -1,0 +1,33 @@
+/* Love Sale · página "Testes" de Mensagens ADM Interno e Controle de Termos. Peças do Design Kit; aqui só a disposição. */
+body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 14px 32px; border-bottom: 1px solid var(--ls-borda); background: var(--ls-branco); }
+body > .faixa { height: var(--ls-faixa-altura); background: var(--ls-faixa); }
+.lg img { display: block; height: 40px; }
+header h1 { margin: 0; color: var(--ls-azul); font-size: var(--ls-fonte-titulo); }
+header small { display: block; color: var(--ls-texto-suave); font-size: var(--ls-fonte-pequena); }
+.bts { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+main { display: flex; flex-direction: column; gap: 14px; max-width: 1100px; margin: 0 auto; padding: 22px 32px 48px; }
+.filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--ls-raio-m); background: var(--ls-branco); }
+.filtros label { display: flex; align-items: center; gap: 6px; color: var(--ls-texto-suave); font-size: var(--ls-fonte-pequena); }
+.filtros .inp { width: auto; }
+.resumo { margin-left: auto; font-size: var(--ls-fonte-compacta); }
+.vazios { color: var(--ls-texto-suave); font-size: var(--ls-fonte-pequena); text-align: center; }
+#lista { display: flex; flex-direction: column; gap: 14px; }
+.tela { overflow: hidden; border: 1px solid var(--ls-borda); border-radius: var(--ls-raio-g); background: var(--ls-branco); }
+.tela-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; background: var(--ls-azul-claro); }
+.tela-top b { color: var(--ls-azul-escuro); }
+.tela-top span { color: var(--ls-texto-suave); font-size: var(--ls-fonte-pequena); }
+.tela-top a { margin-left: auto; color: var(--ls-azul); font-weight: var(--ls-peso-forte); }
+.item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--ls-borda); }
+.ck { position: relative; flex: 0 0 28px; height: 28px; cursor: pointer; }
+.ck input { position: absolute; inset: 0; width: 28px; height: 28px; margin: 0; opacity: 0; cursor: pointer; }
+.ck span { position: absolute; inset: 0; display: grid; place-items: center; border: 2px solid var(--ls-azul); border-radius: var(--ls-raio-p); color: transparent; pointer-events: none; }
+.ck input:checked + span { border-color: var(--ls-verde); background: var(--ls-verde); color: var(--ls-branco); }
+.ck input:focus-visible + span { outline: 3px solid var(--ls-amarelo); outline-offset: 2px; }
+.tx { flex: 1; min-width: 0; }
+.tx b { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tx p, .tx small { margin: 2px 0 0; color: var(--ls-texto-suave); font-size: var(--ls-fonte-compacta); }
+.tx .cortado { display: block; margin-top: 4px; color: var(--ls-apoio-laranja-escuro-1); font-size: var(--ls-fonte-legenda); }
+.item.feito .tx b, .item.feito .tx p { color: var(--ls-verde); text-decoration: line-through; }
+#lista > .vazio, #lista > .erro { padding: 28px; border-radius: var(--ls-raio-m); background: var(--ls-branco); text-align: center; }
+.rodape-voltar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.toast { position: fixed; bottom: 24px; left: 50%; display: none; padding: 10px 18px; border-radius: var(--ls-raio); background: var(--ls-texto); color: var(--ls-branco); transform: translateX(-50%); }

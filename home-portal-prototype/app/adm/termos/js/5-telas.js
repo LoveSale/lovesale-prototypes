@@ -34,10 +34,10 @@ function gridHTML() {
   return `${cabecalho(trilha())}
   <main class="adm-pag">
     <div class="pag-topo"><div><h2>${esc(NOME_DOCS.toUpperCase())}</h2><p>Cadastro e edição dos termos que a Love Sale pede para as pessoas aceitarem. Cada termo ganha um código próprio, usado depois pelos outros módulos.</p></div>
-      <div class="pag-bts"><button class="btn navy" data-act="nova">+ NOVO TERMO</button></div></div>
+      <div class="pag-bts"><button class="btn azul" data-act="nova">+ Novo termo</button></div></div>
     <section class="g-box" aria-label="Grid de termos">
       ${buscaTopoHTML(`GRID PADRÃO LOVE SALE · ${esc(NOME_DOCS.toUpperCase())}`)}
-      <div class="tabwrap"><table class="g-tab tm-tab"><thead><tr><th>CÓDIGO</th><th>TÍTULO</th><th>MÓDULO · QUEM RECEBE</th><th>DATA DE CADASTRO</th><th class="g-th-acoes">AÇÕES</th></tr></thead>
+      <div class="tabwrap"><table class="gadv g-tab tm-tab"><thead><tr><th>CÓDIGO</th><th>TÍTULO</th><th>MÓDULO · QUEM RECEBE</th><th>DATA DE CADASTRO</th><th class="g-th-acoes">AÇÕES</th></tr></thead>
       <tbody>${gridLinhasHTML(buscaFiltrar(codigos()))}</tbody></table></div>
     </section>
     <p class="ct-mini">Textos fictícios, só para demonstrar a tela: não são textos jurídicos.</p>
@@ -52,8 +52,8 @@ function abrirHTML(cod) {
   <main class="adm-pag">
     <div class="pag-voltar">${voltarGrid()}</div>
     <div class="pag-topo ab-topo"><div><h2>Termo ${cod} · ${esc(d.titulo)}</h2><p><span class="sub-info">Versão ${v.versao} · ${esc(v.motivo)} por ${esc(v.por)} em ${esc(v.em)}</span></p></div>
-      <div class="pag-bts"><button class="btn contorno" data-act="grid-previa" data-cod="${cod}">👁️ Prévia</button><button class="btn contorno" data-act="nav-hist" data-cod="${cod}">🕘 Histórico</button><button class="btn navy" data-act="grid-editar" data-cod="${cod}">✏️ EDITAR (senha)</button></div></div>
-    <section class="cad-box"><h3 class="g-tit">CADASTRO DO TERMO</h3>${fichaTermo(cod, m, d)}</section>
+      <div class="pag-bts"><button class="btn contorno" data-act="grid-previa" data-cod="${cod}">👁️ Prévia</button><button class="btn contorno" data-act="nav-hist" data-cod="${cod}">🕘 Histórico</button><button class="btn azul" data-act="grid-editar" data-cod="${cod}">✏️ Editar (senha)</button></div></div>
+    <section class="card cad-box"><h3 class="g-tit">CADASTRO DO TERMO</h3>${fichaTermo(cod, m, d)}</section>
     <div class="pag-voltar">${voltarGrid()}</div>
   </main>`;
 }
@@ -70,7 +70,7 @@ function fichaTermo(cod, m, d) {
   return `<div class="ficha">${topo}
       <div><small>2. Módulo e título do termo</small><b>${esc(d.modulo)}</b><i>Título: ${esc(d.titulo)}</i></div>
       <div><small>3. Feito por quem?</small><b>${esc(d.feito_por)}</b></div>
-      <div class="larga"><small>4. Quem recebe o termo?</small><div class="chips-l">${(d.destinatarios || []).map((x) => `<span class="dest-chip lido">${esc(x)}</span>`).join('')}</div></div>
+      <div class="larga"><small>4. Quem recebe o termo?</small><div class="chips-l">${(d.destinatarios || []).map((x) => `<span class="tag dest-chip">${esc(x)}</span>`).join('')}</div></div>
       <div class="larga"><small>5. Qual o conteúdo?</small><div class="conteudo-lido">${conteudoLido(d.conteudo)}</div></div>
       ${d.finalidade ? `<div><small>Finalidade / onde será usado</small><b>${esc(d.finalidade)}</b><i>do formulário anterior · mantida</i></div>` : ''}</div>`;
 }
@@ -88,21 +88,21 @@ function histHTML(cod) {
         <span class="h-mud">O que mudou: ${mud.map((x) => `<em>${esc(x)}</em>`).join(' ') || '<em>nada</em>'}</span>
         <details><summary>Ver texto desta versão</summary><div class="tm-h-tit"><b>${esc(v.dados.titulo)}</b> · ${cadastroAntigo(v.dados) ? esc(v.dados.finalidade) : `${esc(v.dados.modulo)} · feito por ${esc(v.dados.feito_por)} · quem recebe: ${esc((v.dados.destinatarios || []).join(', ') || '—')}${(v.dados.canais || []).length ? ` · enviar por (campo retirado em 07/12): ${esc(canaisTxt(v.dados.canais))}` : ''}`}</div><div class="conteudo-lido">${conteudoLido(v.dados.conteudo)}</div></details></div>
       <div class="h-bts"><button class="btn contorno" data-act="hist-previa" data-cod="${cod}" data-v="${v.versao}">👁️ Prévia</button>
-        ${v.versao !== atual ? `<button class="btn navy" data-act="hist-restaurar" data-cod="${cod}" data-v="${v.versao}">↺ Voltar para esta versão</button>` : ''}</div></div>`;
+        ${v.versao !== atual ? `<button class="btn azul" data-act="hist-restaurar" data-cod="${cod}" data-v="${v.versao}">↺ Voltar para esta versão</button>` : ''}</div></div>`;
   }).join('');
   return `${cabecalho(trilha('Histórico ' + cod))}
   <main class="adm-pag">
     <div class="pag-voltar">${voltarGrid()}</div>
     <div class="pag-topo"><div><h2>Histórico do termo ${cod} · ${esc(dadosAtuais(m).titulo)}</h2><p><span class="sub-info">${m.versoes.length} versão(ões). Voltar para uma versão cria uma versão nova; nenhuma versão é apagada. O código ${cod} e a data de cadastro ${esc(m.data_cadastro)} nunca mudam.</span></p></div>
       <div class="pag-bts"><button class="btn contorno" data-act="nav-abrir" data-cod="${cod}">📂 Abrir</button></div></div>
-    <section class="cad-box"><h3 class="g-tit">VERSÕES</h3><div class="h-lista">${itens}</div></section>
+    <section class="card cad-box"><h3 class="g-tit">VERSÕES</h3><div class="h-lista">${itens}</div></section>
     <div class="pag-voltar">${voltarGrid()}</div>
   </main>`;
 }
 
 // ----- barra da demonstração -----
 function demoBar() {
-  return `<div class="demo-bar"><b>PRÉVIA</b><span>Dados fictícios · grava só neste navegador · nenhum aceite é coletado</span><button data-act="demo-reset">Restaurar termos de exemplo</button></div>`;
+  return `<div class="aviso azulbox demo-bar"><b>PRÉVIA</b><span>Dados fictícios · grava só neste navegador · nenhum aceite é coletado</span><button class="mini" data-act="demo-reset">Restaurar termos de exemplo</button></div>`;
 }
 
 // ----- render e navegação -----

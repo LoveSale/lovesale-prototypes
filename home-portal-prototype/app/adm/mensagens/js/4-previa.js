@@ -28,15 +28,15 @@ function acaoV4(a) {
   if (!a) return '';
   if (a.tipo === 'opcoes') {
     return `<div class="v4-acao"><div class="v4-acao" role="radiogroup" aria-label="Escolha uma opção">${a.opcoes.map((o) => `<button type="button" class="v4-opc" role="radio" aria-checked="false" data-act="v4-opc" data-v="${esc(o)}"><i aria-hidden="true"></i>${esc(o)}</button>`).join('')}</div>
-      <button type="button" class="v4-bt" data-act="v4-confirmar">${esc(a.rotulo)}</button></div>`;
+      <button type="button" class="btn azul v4-bt" data-act="v4-confirmar">${esc(a.rotulo)}</button></div>`;
   }
   if (a.tipo === 'aceite') {
-    return `<div class="v4-acao"><button type="button" class="v4-link" data-act="v4-ler">${esc(a.link)}</button>
+    return `<div class="v4-acao"><button type="button" class="link v4-link" data-act="v4-ler">${esc(a.link)}</button>
       <label class="v4-caixa"><input type="checkbox" class="v4-marca"><span>${esc(a.caixa)}</span></label>
-      <button type="button" class="v4-bt v4-bt-aceite" data-act="v4-acao" data-v="${esc(a.rotulo)}" disabled>${esc(a.rotulo)}</button>
+      <button type="button" class="btn azul v4-bt v4-bt-aceite" data-act="v4-acao" data-v="${esc(a.rotulo)}" disabled>${esc(a.rotulo)}</button>
       ${a.nota ? `<p class="v4-nota">${esc(a.nota)}</p>` : ''}</div>`;
   }
-  return `<div class="v4-acao"><button type="button" class="v4-bt" data-act="v4-acao" data-v="${esc(a.rotulo)}">${esc(a.rotulo)}</button></div>`;
+  return `<div class="v4-acao"><button type="button" class="btn azul v4-bt" data-act="v4-acao" data-v="${esc(a.rotulo)}">${esc(a.rotulo)}</button></div>`;
 }
 function moduloV4(dados) {
   const m = dados.modulo || '';
@@ -54,8 +54,8 @@ function deParaV4(dados) {
 const v4MarcaHTML = () => `<div class="v4-logo"><img src="${LOGO_H}" alt="Love Sale"><span>Rede de negócios imobiliários</span></div>`;
 function previaCartao(dados, cod) {
   if (cod === 'ENVIO') cod = (S.rasc && S.rasc.cod) || ''; // envio em massa ainda sem código
-  const termo = dados.termo && dados.termo.sim ? `<div class="v4-acao"><p class="v4-anexo">📄 Termo: ${esc(TERMOS[dados.termo.id] || 'termo não escolhido')}</p><button type="button" class="v4-bt" data-act="pv-aceite">✔ LI E ACEITO O TERMO</button></div>` : '';
-  const contrato = dados.contrato && dados.contrato.sim ? `<div class="v4-acao"><p class="v4-anexo">✍️ Contrato: ${esc(CONTRATOS[dados.contrato.id] || 'contrato não escolhido')}</p><button type="button" class="v4-bt" data-act="pv-contrato">🖋 ABRIR CONTRATO PARA ASSINATURA DIGITAL</button></div>` : '';
+  const termo = dados.termo && dados.termo.sim ? `<div class="v4-acao"><p class="v4-anexo">📄 Termo: ${esc(TERMOS[dados.termo.id] || 'termo não escolhido')}</p><button type="button" class="btn azul v4-bt" data-act="pv-aceite">✔ LI E ACEITO O TERMO</button></div>` : '';
+  const contrato = dados.contrato && dados.contrato.sim ? `<div class="v4-acao"><p class="v4-anexo">✍️ Contrato: ${esc(CONTRATOS[dados.contrato.id] || 'contrato não escolhido')}</p><button type="button" class="btn azul v4-bt" data-act="pv-contrato">🖋 ABRIR CONTRATO PARA ASSINATURA DIGITAL</button></div>` : '';
   return `<div class="v4-moldura"><div class="v4-col">
     <article class="v4-card" aria-label="Mensagem no padrão visual Love Sale">
       <h4 class="v4-tit">${esc(dados.nome || 'sem título ainda')}</h4><span class="v4-sep" aria-hidden="true"></span>
@@ -70,17 +70,17 @@ function previaCartao(dados, cod) {
 }
 function previaInfo(dados) {
   const canais = (dados.canais || []).map((c) => CANAIS[c] || c).join(' + ') || 'nenhum canal';
-  return `<div class="pv-info"><span>📤 Canal: <b>${esc(canais)}</b></span><span>👥 ${esc((dados.destinatarios || []).join(', ') || 'sem destinatário')}</span><span class="pv-nada">Prévia com dados de exemplo · nada é enviado</span></div>`;
+  return `<div class="pv-info"><span>📤 Canal: <b>${esc(canais)}</b></span><span>👥 ${esc((dados.destinatarios || []).join(', ') || 'sem destinatário')}</span><span class="selo s-amarelo">Prévia com dados de exemplo · nada é enviado</span></div>`;
 }
 // pop-up do botão "Prévia" do grid (ou de uma versão do Histórico)
 function abrirPreviaPop(cod, versao) {
   const m = msgPorCod(cod); if (!m) return;
   const v = versao ? m.versoes.find((x) => String(x.versao) === String(versao)) : versaoAtual(m); if (!v) return;
   S.pop = { t: 'previa', cod, versao: versao || '' };
-  popup(`<div class="pop-caixa larga" role="dialog" aria-modal="true" aria-label="Prévia da mensagem ${esc(cod)}">
-    <div class="pop-top"><div><small>PRÉVIA · MENSAGEM NO PADRÃO VISUAL LOVE SALE</small><b>${esc(cod)} · ${esc(v.dados.nome)}${versao ? ' · versão ' + esc(v.versao) : ''}</b></div><button class="ed-x" data-act="pop-fechar" aria-label="Fechar">✕</button></div>
-    <div class="pop-corpo">${previaInfo(v.dados)}${previaCartao(v.dados, cod)}<p class="ct-mini">Os valores em azul são os exemplos cadastrados para cada variável. No envio real, o sistema troca pelos dados de quem recebe.</p></div>
-    <div class="pop-pe"><button class="btn contorno" data-act="pop-fechar">Fechar</button></div></div>`);
+  popup(`<div class="mcaixa pop-caixa larga" role="dialog" aria-modal="true" aria-label="Prévia da mensagem ${esc(cod)}">
+    <div class="mhead pop-top"><div><small>PRÉVIA · MENSAGEM NO PADRÃO VISUAL LOVE SALE</small><b>${esc(cod)} · ${esc(v.dados.nome)}${versao ? ' · versão ' + esc(v.versao) : ''}</b></div><button class="x" data-act="pop-fechar" aria-label="Fechar">✕</button></div>
+    <div class="mcorpo pop-corpo">${previaInfo(v.dados)}${previaCartao(v.dados, cod)}<p class="ct-mini">Os valores em azul são os exemplos cadastrados para cada variável. No envio real, o sistema troca pelos dados de quem recebe.</p></div>
+    <div class="mpe pop-pe"><button class="btn contorno" data-act="pop-fechar">Fechar</button></div></div>`);
 }
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]'); if (!el) return;
@@ -129,7 +129,7 @@ const mpAcaoResumo = (a) => (a.tipo === 'opcoes' ? `Opções no cartão: ${a.opc
   : a.tipo === 'aceite' ? `No cartão: ${a.link.replace(/^\W+/, '')} · caixa de concordância · ${a.rotulo}` : `Botão no cartão: ${a.rotulo}`);
 const MP_ABAS = ['msgs', 'tutorial', 'pdf'];
 function mpLinha(x, m) {
-  const cod = x.oficial ? `<b class="mp-cod">MODELO ${x.n}</b><small class="mp-cod-pdf">${esc(x.pe[1])}</small>` : `<b class="mp-cod">${x.cod}</b><small class="mp-prov-tag">Exemplo provisório</small>`;
+  const cod = x.oficial ? `<b class="mp-cod">MODELO ${x.n}</b><small class="mp-cod-pdf">${esc(x.pe[1])}</small>` : `<b class="mp-cod">${x.cod}</b><small class="selo s-amarelo">Exemplo provisório</small>`;
   const ev = x.oficial ? `<b class="mp-rotpdf">${esc(x.rotuloPdf)}</b><small class="mp-ev-def">Evento a definir (o PDF não diz quando envia)</small>` : esc(x.evento);
   return `<tr class="${x.cod === m.cod ? 'on' : ''} ${x.oficial ? 'mp-of' : 'mp-prov'}" data-act="mp-sel" data-v="${x.cod}" tabindex="0" aria-selected="${x.cod === m.cod}">
       <td>${cod}</td><td>${ev}</td><td>${esc(x.para)}</td>
@@ -166,17 +166,17 @@ function mpCorpoHTML() {
       ${previaCartao(dados, m.cod)}
       <p class="ct-mini">Exemplo fictício da prévia, fora do PDF v5. As variáveis {{…}} viram dados de exemplo (ex.: ${esc(MP_EXEMPLOS.adm)}, ${esc(MP_EXEMPLOS.codigo)}). Somente leitura.</p>`;
   return `<div class="mp-grade" role="tabpanel" id="mp-painel-msgs" aria-labelledby="mp-aba-msgs">
-    <div class="tabwrap mp-wrap"><table class="mp-tab" aria-label="Mensagens do módulo"><thead><tr><th>Código</th><th>Modelo / evento</th><th>Destinatário</th><th>Título e texto integral</th></tr></thead><tbody>${linhas}</tbody></table></div>
-    <aside class="mp-lado ${m.oficial ? 'of' : 'prov'}" aria-live="polite">${lado}</aside></div>`;
+    <div class="tabwrap mp-wrap"><table class="gadv mp-tab" aria-label="Mensagens do módulo"><thead><tr><th>Código</th><th>Modelo / evento</th><th>Destinatário</th><th>Título e texto integral</th></tr></thead><tbody>${linhas}</tbody></table></div>
+    <aside class="card mp-lado ${m.oficial ? 'of' : 'prov'}" aria-live="polite">${lado}</aside></div>`;
 }
 function mpRender(foco) {
   const p = S.pop; const corpo = document.querySelector('#modal .mp-corpo'); const rolar = corpo ? corpo.scrollTop : 0;
   const aba = (k, n) => `<button role="tab" id="mp-aba-${k}" class="mp-aba ${p.aba === k ? 'on' : ''}" data-act="mp-aba" data-v="${k}" aria-selected="${p.aba === k}" aria-controls="mp-painel-${k}" tabindex="${p.aba === k ? 0 : -1}">${n}</button>`;
-  popup(`<div class="pop-caixa mp-caixa" role="dialog" aria-modal="true" aria-labelledby="mp-titulo">
-    <div class="mp-top"><div><small>MÓDULO DE MENSAGENS ADM INTERNO</small><b id="mp-titulo">Mensagens padrão</b></div><button class="mp-x" data-act="pop-fechar" aria-label="Fechar Mensagens padrão">✕</button></div>
-    <div class="mp-abas" role="tablist" aria-label="Conteúdo">${aba('msgs', `Mensagens do módulo <span>${MP_MODELOS_V5.length} oficiais</span>`)}${aba('tutorial', 'Tutorial do módulo')}${aba('pdf', '📄 Ver PDF completo')}</div>
-    <div class="pop-corpo mp-corpo">${mpCorpoHTML()}</div>
-    <div class="pop-pe"><span class="mp-leitura">🔒 Somente leitura nesta rodada · nada é editado nem enviado</span><button class="btn navy" data-act="pop-fechar">Fechar</button></div></div>`, 'pop-mp');
+  popup(`<div class="mcaixa pop-caixa mp-caixa" role="dialog" aria-modal="true" aria-labelledby="mp-titulo">
+    <div class="mhead pop-top mp-top"><div><small>MÓDULO DE MENSAGENS ADM INTERNO</small><b id="mp-titulo">Mensagens padrão</b></div><button class="x" data-act="pop-fechar" aria-label="Fechar Mensagens padrão">✕</button></div>
+    <div class="tc-abas mp-abas" role="tablist" aria-label="Conteúdo">${aba('msgs', `Mensagens do módulo <span>${MP_MODELOS_V5.length} oficiais</span>`)}${aba('tutorial', 'Tutorial do módulo')}${aba('pdf', '📄 Ver PDF completo')}</div>
+    <div class="mcorpo pop-corpo mp-corpo">${mpCorpoHTML()}</div>
+    <div class="mpe pop-pe"><span class="mp-leitura">🔒 Somente leitura nesta rodada · nada é editado nem enviado</span><button class="btn azul" data-act="pop-fechar">Fechar</button></div></div>`, 'pop-mp');
   const c = document.querySelector('#modal .mp-corpo'); if (c && foco !== 'aba') c.scrollTop = rolar;
   const alvo = foco === 'aba' ? document.getElementById('mp-aba-' + p.aba) : foco === 'linha' ? document.querySelector(`#modal [data-act="mp-sel"][data-v="${p.sel}"]`) : document.querySelector('#modal .pop-pe .btn');
   if (alvo) alvo.focus({ preventScroll: foco === 'linha' });

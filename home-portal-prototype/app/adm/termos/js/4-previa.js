@@ -13,7 +13,7 @@
 // Termo do formulário anterior: mostra "Onde será usado", como antes.
 function previaInfoTermo(d) {
   if (cadastroAntigo(d)) return `<div class="pv-info tm-onde"><span>📌 Onde será usado: <b>${esc(d.finalidade || '—')}</b></span></div>`;
-  return `<div class="pv-info tm-onde"><span>🗂️ Módulo: <b>${esc(d.modulo || '—')}</b></span><span>👥 ${esc((d.destinatarios || []).join(', ') || 'sem destinatário')}</span><span class="pv-nada">Seleção guardada só para avaliação · nada é enviado e nenhum aceite é coletado</span></div>`;
+  return `<div class="pv-info tm-onde"><span>🗂️ Módulo: <b>${esc(d.modulo || '—')}</b></span><span>👥 ${esc((d.destinatarios || []).join(', ') || 'sem destinatário')}</span><span class="selo s-amarelo">Seleção guardada só para avaliação · nada é enviado e nenhum aceite é coletado</span></div>`;
 }
 // Logotipo. Abaixo da logo só entra o protocolo (se houver). v4MarcaHTML é a marca das mensagens padrão (js/4b).
 const v4LogoHTML = () => `<div class="v4-logo"><img src="${LOGO_H}" alt="Love Sale"><span>Rede de negócios imobiliários</span></div>`;
@@ -43,7 +43,7 @@ function previaTermo(dados, cod, versao) {
 // A ADM cria, revisa e salva; quem confirma o aceite é o destinatário. Aqui a caixa é só demonstrativa: não registra aceite.
 function aceiteDestinatarioHTML() {
   return `<div class="tm-aceite" aria-label="Como o destinatário verá o aceite">
-    <span class="tm-aceite-tag">COMO O DESTINATÁRIO VERÁ</span>
+    <span class="selo s-amarelo tm-aceite-tag">COMO O DESTINATÁRIO VERÁ</span>
     <label class="tm-aceite-caixa"><input type="checkbox" disabled aria-disabled="true"> <b>LI E ACEITO O TERMO</b></label>
     <small>Só para conferência da ADM: quem marca e confirma o aceite é o destinatário. Nada é registrado nesta prévia.</small>
   </div>`;
@@ -62,18 +62,18 @@ function whatsappFormatoHTML(dados, cod, versao) {
         <li>O botão abre a <b>página de confirmação</b> vinculada a este termo (código e versão).</li>
         <li>Na confirmação ficam registrados <b>data, hora, IP e versão</b> do termo aceito.</li>
       </ol>
-      <p class="tm-zap-pend">⏳ Pendente: integração com a Meta (WhatsApp oficial) e teste no número autorizado da Love Sale. Nesta prévia nada é enviado.</p>
+      <p class="aviso tm-zap-pend">⏳ Pendente: integração com a Meta (WhatsApp oficial) e teste no número autorizado da Love Sale. Nesta prévia nada é enviado.</p>
     </div></details>`;
 }
-const previaNada = (txt) => `<div class="pv-info"><span class="pv-nada">${esc(txt)}</span></div>`;
+const previaNada = (txt) => `<div class="pv-info"><span class="selo s-amarelo">${esc(txt)}</span></div>`;
 // pop-up do botão "Prévia" do grid (ou de uma versão do Histórico)
 function abrirPreviaPop(cod, versao) {
   const m = termoPorCod(cod); if (!m) return;
   const v = versao ? m.versoes.find((x) => String(x.versao) === String(versao)) : versaoAtual(m); if (!v) return;
   S.pop = { t: 'previa', cod, versao: versao || '' };
-  popup(`<div class="pop-caixa larga" role="dialog" aria-modal="true" aria-label="Prévia do termo ${esc(cod)}">
-    <div class="pop-top"><div><small>PRÉVIA · ${esc(NOME_DOC.toUpperCase())} NO PADRÃO VISUAL LOVE SALE</small><b>${esc(cod)} · ${esc(v.dados.titulo)}${versao ? ' · versão ' + esc(v.versao) : ''}</b></div><button class="ed-x" data-act="pop-fechar" aria-label="Fechar">✕</button></div>
-    <div class="pop-corpo">${previaNada('Prévia com dados fictícios · nenhum aceite é coletado')}${previaTermo(v.dados, cod, v.versao)}${whatsappFormatoHTML(v.dados, cod, v.versao)}</div>
-    <div class="pop-pe"><button class="btn contorno" data-act="pop-fechar">Fechar</button></div></div>`);
+  popup(`<div class="mcaixa pop-caixa larga" role="dialog" aria-modal="true" aria-label="Prévia do termo ${esc(cod)}">
+    <div class="mhead pop-top"><div><small>PRÉVIA · ${esc(NOME_DOC.toUpperCase())} NO PADRÃO VISUAL LOVE SALE</small><b>${esc(cod)} · ${esc(v.dados.titulo)}${versao ? ' · versão ' + esc(v.versao) : ''}</b></div><button class="x" data-act="pop-fechar" aria-label="Fechar">✕</button></div>
+    <div class="mcorpo pop-corpo">${previaNada('Prévia com dados fictícios · nenhum aceite é coletado')}${previaTermo(v.dados, cod, v.versao)}${whatsappFormatoHTML(v.dados, cod, v.versao)}</div>
+    <div class="mpe pop-pe"><button class="btn contorno" data-act="pop-fechar">Fechar</button></div></div>`);
   const f = document.querySelector('#modal .pop-pe .btn'); if (f) f.focus();
 }

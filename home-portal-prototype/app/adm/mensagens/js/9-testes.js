@@ -145,7 +145,7 @@ function testesHTML() {
   if (!S._testes) return h;
   const linha = (t, i) => `<div class="ts-item ${t.concluido ? 'feito' : ''}" data-id="${t.id}">
       <label class="ts-ck"><input type="checkbox" data-teste-ck="${t.id}" ${t.concluido ? 'checked' : ''} aria-label="Marcar teste ${i + 1} como concluído"><span aria-hidden="true">✓</span></label>
-      <div class="ts-txt"><textarea class="ts-l1 ${excesso(t.id) ? 'passou' : ''}" data-teste="${t.id}" data-campo="linha_1" rows="3" placeholder="Escreva o teste aqui" aria-describedby="cont-${t.id}" ${t.concluido ? 'readonly' : ''}>${esc(excesso(t.id) || textoTeste(t))}</textarea>
+      <div class="ts-txt"><textarea class="inp ts-l1 ${excesso(t.id) ? 'passou' : ''}" data-teste="${t.id}" data-campo="linha_1" rows="3" placeholder="Escreva o teste aqui" aria-describedby="cont-${t.id}" ${t.concluido ? 'readonly' : ''}>${esc(excesso(t.id) || textoTeste(t))}</textarea>
         ${t.concluido ? '' : `<small class="ts-cont ${excesso(t.id) ? 'passou' : ''}" id="cont-${t.id}" role="status">${excesso(t.id) ? esc(avisoLimite(excesso(t.id).length)) + ' Este texto ainda não foi salvo.' : contadorTxt(textoTeste(t).length)}</small>`}
         ${t.concluido ? `<small>Concluído em ${esc(t.concluido_em)}${t.concluido_por ? ' por ' + esc(t.concluido_por) : ''}</small>` : ''}</div>
       <button class="ts-del" data-act="teste-apagar" data-id="${t.id}" aria-label="Apagar teste" title="Apagar teste">🗑</button></div>`;
@@ -155,7 +155,7 @@ function testesHTML() {
     <div class="ts-corpo">
       <div class="ts-cont"><span>Abertos: <b>${abertos.length}</b></span><span>Concluídos: <b>${feitos.length}</b></span><span>Limite: <b>${TESTES_MAX}</b> check boxes por página</span><span class="ts-sync"></span></div>
       ${abertos.map(linha).join('') || '<div class="ts-vazio">Nenhum teste aberto nesta página.</div>'}
-      <button class="ts-novo" data-act="testes-criar" ${abertos.length >= TESTES_MAX ? 'disabled' : ''}>+ NOVO TESTE</button>
+      <button class="btn azul" data-act="testes-criar" ${abertos.length >= TESTES_MAX ? 'disabled' : ''}>+ Novo teste</button>
       ${feitos.length ? `<div class="ts-feitos-t">✓ CONCLUÍDOS · vão para o final</div>${feitos.map(linha).join('')}` : ''}
       <div class="ts-pe">Rede Love Sale · tratando você com respeito e carinho · <button class="link" data-act="testes-todos">ver todos os testes</button></div>
     </div></aside>`;

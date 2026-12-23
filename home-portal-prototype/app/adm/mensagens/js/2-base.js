@@ -4,7 +4,6 @@ const RAIZ_PORTAL = new URL('../../../../', document.currentScript.src).href;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LOGO_H = 'assets/logo-horizontal.png';
 const LOGO_V = 'assets/logo-vertical.png';
-const CORACAO_SVG = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.3 3.2 4.5 6.9 4.5c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3 3.7 0 5.8 3.8 4.4 7.2C19.5 16.4 12 21 12 21z" fill="#E02424"/></svg>';
 const ADM_NOME = 'Armando'; // no sistema real: ADM logada, lida no servidor
 const agoraTxt = () => { const d = new Date(); return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
 const hojeTxt = () => new Date().toLocaleDateString('pt-BR');

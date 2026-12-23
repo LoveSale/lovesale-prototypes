@@ -32,7 +32,7 @@ const MP_CATALOGO = [
 const MP_TUTORIAL = [
   ['1. Para que serve', ['Guarda, num só lugar, os termos que a Love Sale pede para as pessoas aceitarem: uso da plataforma, privacidade de dados, visita ao imóvel, análise de crédito e outros. Cada termo ganha um código próprio, usado depois pelos outros módulos.']],
   ['2. Como usar', [
-    '<b>Cadastrar:</b> no grid, clique em <b>+ NOVO TERMO</b>. Preencha o módulo e o título, quem fez, quem recebe, e o conteúdo (pode colar um texto longo: os parágrafos e as quebras de linha são mantidos). Quem recebe só fica guardado nesta prévia: nada é enviado e nenhum aceite é coletado. Clique em <b>CONTINUAR PARA A PRÉVIA</b>, confira e clique em <b>SALVAR TERMO</b>. O código e a data de cadastro são gerados automaticamente.',
+    '<b>Cadastrar:</b> no grid, clique em <b>+ Novo termo</b>. Preencha o módulo e o título, quem fez, quem recebe, e o conteúdo (pode colar um texto longo: os parágrafos e as quebras de linha são mantidos). Quem recebe só fica guardado nesta prévia: nada é enviado e nenhum aceite é coletado. Clique em <b>Continuar para a prévia</b>, confira e clique em <b>SALVAR TERMO</b>. O código e a data de cadastro são gerados automaticamente.',
     '<b>Visualizar:</b> durante o cadastro, <b>Visualizar termo</b> mostra o termo pronto sem salvar; ao fechar, o formulário continua preenchido. No grid, <b>Abrir</b> mostra o cadastro completo, só para leitura, e <b>Prévia</b> mostra o termo no padrão visual Love Sale.',
     '<b>Editar:</b> clique em <b>Editar</b> no grid ou na tela Abrir e digite a senha de edição. Mude o que precisar, confira a prévia e confirme. Cada edição com mudança gera uma versão nova; salvar sem mudança é bloqueado.',
     '<b>Consultar o histórico:</b> clique em <b>Histórico</b> para ver todas as versões, quem editou, quando e o que mudou. <b>Ver texto desta versão</b> e <b>Prévia</b> mostram uma versão antiga; <b>Voltar para esta versão</b> (com a senha) cria uma versão nova com aquele texto.']],
@@ -49,7 +49,7 @@ const mpRealcar = (t) => esc(t).replace(/\{\{(\w+)\}\}/g, (m) => `<span class="m
 function mpCartao(m) {
   const linhas = mpTexto(m.texto).split('\n');
   const corpo = linhas.map((l) => (l.trim() ? `<p>${esc(l)}</p>` : '<p class="v4-vazio" aria-hidden="true"></p>')).join('');
-  const acao = m.acao ? `<div class="v4-acao"><button type="button" class="v4-bt" data-act="mp-acao" data-v="${esc(m.acao.rotulo)}">${esc(m.acao.rotulo)}</button></div>` : '';
+  const acao = m.acao ? `<div class="v4-acao"><button type="button" class="btn azul v4-bt" data-act="mp-acao" data-v="${esc(m.acao.rotulo)}">${esc(m.acao.rotulo)}</button></div>` : '';
   return `<div class="v4-moldura"><div class="v4-col">
     <article class="v4-card" aria-label="Mensagem no padrão visual Love Sale">
       <h4 class="v4-tit">${esc(m.titulo)}</h4><span class="v4-sep" aria-hidden="true"></span>
@@ -75,23 +75,23 @@ function mpCorpoHTML() {
   }
   const m = MP_CATALOGO.find((x) => x.cod === p.sel) || MP_CATALOGO[0];
   const linhas = MP_CATALOGO.map((x) => `<tr class="${x.cod === m.cod ? 'on' : ''} mp-prov" data-act="mp-sel" data-v="${x.cod}" tabindex="0" aria-selected="${x.cod === m.cod}">
-      <td><b class="mp-cod">${x.cod}</b><small class="mp-prov-tag">Exemplo provisório</small></td><td>${esc(x.evento)}</td><td>${esc(x.para)}</td>
+      <td><b class="mp-cod">${x.cod}</b><small class="selo s-amarelo">Exemplo provisório</small></td><td>${esc(x.evento)}</td><td>${esc(x.para)}</td>
       <td><b class="mp-tit">${esc(x.titulo)}</b><span class="mp-txt">${mpRealcar(x.texto)}</span>${x.acao ? `<span class="mp-acao">Botão no cartão: ${esc(x.acao.rotulo)}</span>` : ''}</td></tr>`).join('');
   return `<div class="mp-grade" role="tabpanel" id="mp-painel-msgs" aria-labelledby="mp-aba-msgs">
-    <div class="tabwrap mp-wrap"><table class="mp-tab" aria-label="Mensagens do módulo"><thead><tr><th>Código</th><th>Evento (quando dispara)</th><th>Destinatário</th><th>Título e texto integral</th></tr></thead>
+    <div class="tabwrap mp-wrap"><table class="gadv mp-tab" aria-label="Mensagens do módulo"><thead><tr><th>Código</th><th>Evento (quando dispara)</th><th>Destinatário</th><th>Título e texto integral</th></tr></thead>
       <tbody><tr class="mp-sec mp-sec-prov"><th colspan="4">${MP_CATALOGO.length} exemplos provisórios <small>fictícios, escritos para a prévia · para validação do Armando</small></th></tr>${linhas}</tbody></table></div>
-    <aside class="mp-lado prov" aria-live="polite"><div class="mp-lado-t"><small>EXEMPLO PROVISÓRIO</small><b>${m.cod}</b></div>
+    <aside class="card mp-lado prov" aria-live="polite"><div class="mp-lado-t"><small>EXEMPLO PROVISÓRIO</small><b>${m.cod}</b></div>
       ${mpCartao(m)}
       <p class="ct-mini">Exemplo fictício, a validar com o Armando. As variáveis {{…}} viram dados de exemplo (ex.: ${esc(MP_EXEMPLOS.adm)}, termo ${esc(MP_EXEMPLOS.codigo)}). Somente leitura: nada é enviado.</p></aside></div>`;
 }
 function mpRender(foco) {
   const p = S.pop; const corpo = document.querySelector('#modal .mp-corpo'); const rolar = corpo ? corpo.scrollTop : 0;
   const aba = (k, n) => `<button role="tab" id="mp-aba-${k}" class="mp-aba ${p.aba === k ? 'on' : ''}" data-act="mp-aba" data-v="${k}" aria-selected="${p.aba === k}" aria-controls="mp-painel-${k}" tabindex="${p.aba === k ? 0 : -1}">${n}</button>`;
-  popup(`<div class="pop-caixa mp-caixa" role="dialog" aria-modal="true" aria-labelledby="mp-titulo">
-    <div class="mp-top"><div><small>${esc(NOME_MODULO.toUpperCase())}</small><b id="mp-titulo">Mensagens padrão</b></div><button class="mp-x" data-act="pop-fechar" aria-label="Fechar Mensagens padrão">✕</button></div>
-    <div class="mp-abas" role="tablist" aria-label="Conteúdo">${aba('msgs', `Mensagens do módulo <span>${MP_CATALOGO.length} exemplos</span>`)}${aba('tutorial', 'Tutorial do módulo')}${aba('pdf', '📄 Ver PDF completo')}</div>
-    <div class="pop-corpo mp-corpo">${mpCorpoHTML()}</div>
-    <div class="pop-pe"><span class="mp-leitura">🔒 Somente leitura nesta rodada · nada é editado nem enviado</span><button class="btn navy" data-act="pop-fechar">Fechar</button></div></div>`, 'pop-mp');
+  popup(`<div class="mcaixa pop-caixa mp-caixa" role="dialog" aria-modal="true" aria-labelledby="mp-titulo">
+    <div class="mhead pop-top mp-top"><div><small>${esc(NOME_MODULO.toUpperCase())}</small><b id="mp-titulo">Mensagens padrão</b></div><button class="x" data-act="pop-fechar" aria-label="Fechar Mensagens padrão">✕</button></div>
+    <div class="tc-abas mp-abas" role="tablist" aria-label="Conteúdo">${aba('msgs', `Mensagens do módulo <span>${MP_CATALOGO.length} exemplos</span>`)}${aba('tutorial', 'Tutorial do módulo')}${aba('pdf', '📄 Ver PDF completo')}</div>
+    <div class="mcorpo pop-corpo mp-corpo">${mpCorpoHTML()}</div>
+    <div class="mpe pop-pe"><span class="mp-leitura">🔒 Somente leitura nesta rodada · nada é editado nem enviado</span><button class="btn azul" data-act="pop-fechar">Fechar</button></div></div>`, 'pop-mp');
   const c = document.querySelector('#modal .mp-corpo'); if (c && foco !== 'aba') c.scrollTop = rolar;
   const alvo = foco === 'aba' ? document.getElementById('mp-aba-' + p.aba) : foco === 'linha' ? document.querySelector(`#modal [data-act="mp-sel"][data-v="${p.sel}"]`) : document.querySelector('#modal .pop-pe .btn');
   if (alvo) alvo.focus({ preventScroll: foco === 'linha' });
