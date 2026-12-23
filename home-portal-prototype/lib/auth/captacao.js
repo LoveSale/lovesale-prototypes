@@ -75,7 +75,23 @@
     window.addEventListener('pageshow', ev => ev.persisted && fn());
   }
 
+  // Por onde a pessoa entrou na captação nesta aba: 'home' ou o código da lista de Minhas captações ('' = não se sabe).
+  // Quem entrou pela Home volta para a Home; os outros voltam para Minhas captações.
+  const CHAVE_ENTRADA = 'lovesale_captacao_entrada';
+  let entrou = '';
+  try { entrou = sessionStorage.getItem(CHAVE_ENTRADA) || ''; } catch { /* sem armazenamento: vale só enquanto a página estiver aberta */ }
+  const entrada = () => entrou;
+  function marcarEntrada(v) {
+    entrou = v;
+    try { sessionStorage.setItem(CHAVE_ENTRADA, v); } catch { /* idem */ }
+  }
+  const HOME = LS.raiz + 'index.html';
+  const daLista = v => TIPOS.some(([codigo]) => codigo === v);
+  // Endereço da escolha do tipo; "de" diz para qual lista o Voltar dela leva.
+  const escolha = (de = entrou) => LS.raiz + 'app/captar-imovel/index.html' + (daLista(de) ? '?de=' + de : '');
+
   // Cada tipo de imóvel tem a própria lista: acima dela, os atalhos levam às captações dos outros tipos (corretor, líder e ADM).
+  // A mesma linha traz o "Nova captação", que leva à escolha do tipo (Captar Imóvel).
   const TIPOS = [['lojas', 'Lojas comerciais'], ['apartamentos', 'Apartamentos'], ['galpoes', 'Galpões'], ['terrenos', 'Terrenos']];
   window.addEventListener('ls:render', ev => {
     const tela = String(ev.detail?.id || '');
@@ -83,11 +99,14 @@
     if (!lista || !/^(inicio|adm-\d+)$/.test(tela)) return;
     const destino = tela === 'inicio' ? '#/' : '#/adm/1';
     const aqui = document.body.dataset.testes;
-    lista.insertAdjacentHTML('afterbegin', '<nav class="lj-ferramentas" aria-label="Captações por tipo de imóvel">' + TIPOS.map(([codigo, nome]) =>
+    const nova = tela === 'inicio' && conta()?.captar
+      ? '<a class="btn verm" data-balao="nova-captacao" href="' + LS.esc(escolha(aqui)) + '">+ Nova captação</a>' : '';
+    lista.insertAdjacentHTML('afterbegin', '<div class="lj-topo-lista"><nav class="lj-ferramentas" aria-label="Captações por tipo de imóvel">' +
+      TIPOS.map(([codigo, nome]) =>
       '<a class="btn mini ' + (codigo === aqui ? 'azul" aria-current="page' : 'contorno') + '" data-balao="captacoes-' + codigo + '" href="' +
-      LS.esc(LS.raiz + 'app/dashboard/' + codigo + '/index.html' + destino) + '">' + nome + '</a>').join('') + '</nav>');
+      LS.esc(LS.raiz + 'app/dashboard/' + codigo + '/index.html' + destino) + '">' + nome + '</a>').join('') + '</nav>' + nova + '</div>');
   });
 
   LS.acao('escolher-cadastro', () => LS.escolherCadastro?.());
-  LS.captacao = Object.freeze({ conta, ehCaptador, cartao, bloqueio, observar });
+  LS.captacao = Object.freeze({ conta, ehCaptador, cartao, bloqueio, observar, entrada, marcarEntrada, daLista, escolha, HOME });
 })();

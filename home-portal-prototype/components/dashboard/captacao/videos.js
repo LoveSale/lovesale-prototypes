@@ -24,7 +24,8 @@ window.CaptacaoVideos = (() => {
   function quadro(v, n) {
     const url = urls.get(v.id);
     const nome = 'Vídeo ' + n + ': ' + esc(v.nome);
-    if (url) return '<video controls playsinline preload="metadata" src="' + esc(url) + '"' + (v.capa ? ' poster="' + esc(v.capa) + '"' : '') + ' aria-label="' + nome + '"></video>';
+    if (url) return '<video controls playsinline preload="metadata" src="' + esc(url) + '"' + (v.capa ? ' poster="' + esc(v.capa) + '"' : '') +
+      ' aria-label="' + nome + '"></video>';
     return v.capa ? '<img src="' + esc(v.capa) + '" alt="' + nome + '">' : '<span class="cv-sem-capa" aria-hidden="true">🎬</span>';
   }
   const galeria = (videos, remover) => '<div class="cv-galeria">' + videos.map((v, i) => '<div class="cv-item"><div class="cv-quadro">' + quadro(v, i + 1) +
@@ -40,12 +41,15 @@ window.CaptacaoVideos = (() => {
     }
     const videos = d.videos || [];
     return '<section class="secao"><div class="sec-t">PARTE 2 · VÍDEOS</div><div class="sec-sub" role="status">' + videos.length + ' de ' + MAX +
-      ' vídeos · opcional · MP4, MOV ou WEBM de até ' + MAX_MB + ' MB</div><div class="lj-linha-bt"><button type="button" class="btn contorno" data-act="video-anexar"' +
+      ' vídeos · opcional · MP4, MOV ou WEBM de até ' + MAX_MB + ' MB</div>' +
+      '<div class="lj-linha-bt"><button type="button" class="btn contorno" data-act="video-anexar"' +
       (lendo ? ' disabled' : '') + '>🎥 ' + (lendo ? 'LENDO O VÍDEO…' : 'ANEXAR VÍDEOS') + '</button>' +
       '<input type="file" hidden multiple data-video-arquivo accept=".mp4,.mov,.webm"></div>' +
       (problemas.length ? '<div class="errbox" role="alert">' + problemas.map(esc).join('<br>') + '</div>' : '') +
       (videos.length ? galeria(videos, true) : '<p class="dica">Nenhum vídeo anexado ainda.</p>') +
-      (videos.some(v => !urls.has(v.id)) ? '<p class="dica">Nesta prévia, o vídeo só toca até a página ser recarregada. A capa e os dados continuam salvos.</p>' : '') +
+      (videos.some(v => !urls.has(v.id))
+        ? '<p class="dica">Nesta prévia, o vídeo só toca até a página ser recarregada. A capa e os dados continuam salvos.</p>'
+        : '') +
       '</section>';
   }
 

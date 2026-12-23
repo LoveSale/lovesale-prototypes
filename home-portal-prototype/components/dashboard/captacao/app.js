@@ -26,6 +26,7 @@
   // ---------- estado da tela ----------
   const mem = { editando: '', cep: '', cepBuscado: '', msgCat: 'TODAS', carta: [], pagina: [], fotoProblemas: [], avisado: '', queroIsso: false, enviado: '' };
   let F = null; // cadastro aberto: { chave, codigo, slug, d, erros, ctx, continua }
+  let antes = null; // o que havia no cadastro antes do Preencher: { chave, d, rascunho, editando }
   const rascunhos = () => st.ler('rascunhos', {});
   const temRascunho = chave => Object.hasOwn(rascunhos(), chave);
   const SEM_ESPACO = 'Não foi possível salvar neste navegador (espaço cheio). Remova algumas fotos e tente de novo.';
@@ -37,6 +38,7 @@
     if (!st.gravar('rascunhos', r)) LS.toast('O navegador está sem espaço: remova algumas fotos antes de continuar.');
   }
   function apagarRascunho(chave) {
+    if (antes?.chave === chave) antes = null; // salvou ou descartou: não há mais o que desfazer
     const r = rascunhos();
     if (!Object.hasOwn(r, chave)) return;
     delete r[chave];
@@ -316,7 +318,6 @@
   };
   const daRede = m => m.para === 'rede';
   const minhasMensagens = () => API.mensagens().filter(m => minha(m) || (daRede(m) && !API.ehDele(EU, API.obter(m.reg) || {})));
-  const CAPTAR = LS.raiz + 'app/captar-imovel/index.html';
   const TOPO_ADM = { voltar: LS.raiz + 'dashboard-adm/index.html#/setor/clientes-e-negocios', rotuloVoltar: 'Dashboard ADM · Clientes e negócios' };
   const VOLTAR_AREA = { voltar: LS.raiz + 'app/area-trabalho/index.html', rotuloVoltar: 'Área de trabalho' };
   // Última lista aberta nesta aba ('' = Minhas captações, 'adm/N' = grade da ADM). As telas internas voltam para ela.
@@ -328,13 +329,17 @@
     try { sessionStorage.setItem(CHAVE_ORIGEM, r); } catch { /* idem */ }
   };
   const listaDeVolta = () => (!EU?.adm ? '' : origem?.startsWith('adm/') ? origem : 'adm/1');
+  // Entrou pela Home › Captar Imóvel: as telas do cadastro voltam para a Home, e não para Minhas captações.
+  const pelaHome = () => !EU?.adm && LS.captacao.entrada() === 'home';
+  const sair = () => (pelaHome() ? location.assign(LS.captacao.HOME) : LS.ir(listaDeVolta()));
   const voltaLista = () => {
+    if (pelaHome()) return { voltar: LS.captacao.HOME };
     const r = listaDeVolta();
     return { voltar: '#/' + r, rotuloVoltar: r ? 'ADM · ' + D.GRADES[r.split('/')[1] - 1].aba : 'Minhas captações' };
   };
   // Telas do proprietário: só quem veio de uma lista (simulação) vê o Voltar; quem abre pelo link do zap, não.
   const voltaSimulacao = () => (origem === null || !(EU?.adm || LS.captacao.ehCaptador(EU)) ? { voltar: '' } : voltaLista());
-  LS.acao('cp-voltar', () => LS.ir(listaDeVolta()));
+  LS.acao('cp-voltar', sair);
   function menuConta(ativa) {
     if (!EU) return '';
     if (EU.adm) return UI.menuConta({ nome: EU.nome, papel: EU.papel, itens: [{ act: 'ir', extra: 'data-v="adm/1"', icone: 'cadastrados',
@@ -378,27 +383,33 @@
     return '<div class="card lj-situacao"><b>' + esc(r.id) + '</b>' + seloSituacao(r) + (API.exclusiva(r) ? selo('EXCLUSIVO', 'verde') : '') +
       '<span>' + API.percentual(r) + '% do cadastro</span>' + prazoHTML(r) + '</div>';
   }
-  const casca = (r, titulo, trilha, miolo) => pagina(topoCorretor(titulo, MOD.nome + ' · ' + r.id + ' · ' + trilha), colMain(situacao(r) + miolo));
+  // O cartão de situação aparece só na tela final: nos formulários ele não entra.
+  const casca = (r, titulo, trilha, miolo) => pagina(topoCorretor(titulo, MOD.nome + ' · ' + r.id + ' · ' + trilha), colMain(miolo));
 
   // ---------- grades ----------
   const cel = UI.cel;
   const gb = UI.gbGrade;
   function grade({ id, titulo, origem: de, destino, colunas, linhas, vazio = 'Nada por aqui ainda.' }) {
-    return '<section class="card"><h3>' + esc(titulo) + '</h3><p class="mp">Origem: ' + esc(de) + ' · Destino: ' + esc(destino) + '</p>' +
-      '<label class="g-busca"><span>🔎</span><input data-cp-busca="' + id + '" placeholder="Buscar por código, nome ou situação" aria-label="Buscar em ' +
-      esc(titulo) + '"></label><div class="gpad"><div class="gpad-t">GRID PADRÃO LOVE SALE · ' + esc(titulo) + '</div><div class="tabwrap">' +
-      '<table class="gadv" data-cp-grade="' + id + '"><thead><tr>' +
-      [...colunas, 'Ações'].map((c, i) => '<th' + (i === colunas.length ? ' class="acoes"' : '') + '>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
-      (linhas.length ? linhas.join('') : '<tr><td colspan="' + (colunas.length + 1) + '"><div class="tc-vazio"><b>' + esc(vazio) + '</b></div></td></tr>') +
-      '</tbody></table></div></div></section>';
+    return '<div class="db-miolo" data-cp-grade="' + id + '">' + LS.adm.grade({
+      titulo,
+      desc: 'Origem: ' + de + ' · Destino: ' + destino,
+      dica: '',
+      buscaAbaixo: true,
+      buscaPh: 'Buscar por código, nome ou situação',
+      gpadT: titulo,
+      colunas: [...colunas, 'Ações'],
+      linhas,
+      vazio
+    }) + '</div>';
   }
   const linha = (cels, acoes, urgente = false) => '<tr' + (urgente ? ' class="lj-urgente"' : '') + '>' + cels.map(c => (c.startsWith('<td') ? c : cel(c))).join('') +
-    '<td class="acoes"><div class="g-acoes">' + acoes.join('') + '</div></td></tr>';
+    '<td class="acoes">' + acoes.join('') + '</td></tr>';
+  // Uma página tem várias grades: cada busca filtra só as linhas da própria grade.
   document.addEventListener('input', ev => {
-    const id = ev.target.dataset?.cpBusca;
-    if (!id) return;
+    const caixa = ev.target.dataset?.gbusca && ev.target.closest('[data-cp-grade]');
+    if (!caixa) return;
     const q = ev.target.value.trim().toLowerCase();
-    document.querySelectorAll('table[data-cp-grade="' + id + '"] tbody tr').forEach(tr => {
+    caixa.querySelectorAll('.gadv tbody tr').forEach(tr => {
       tr.hidden = !!q && !tr.textContent.toLowerCase().includes(q);
     });
   });
@@ -478,7 +489,7 @@
     const equipe = x => API.daEquipe(EU, x.r);
     const listas = ['cadastro', 'captados', 'construtores'].filter(id => GRADE[id]);
     return pagina(topoCorretor('Minhas captações · ' + MOD.nome, 'Área de trabalho · Captação de imóveis', 'inicio', VOLTAR_AREA), colLarga(
-      (EU.captar ? '<div class="lj-ferramentas">' + botao('➕ NOVO ' + UM, 'ir', { cls: 'verm', v: 'nova' }) + '</div>'
+      (EU.captar ? ''
         : '<div class="aviso azulbox" role="status">Seu cadastro de ' + esc(EU.papel.toLowerCase()) +
           ' ainda não está ativo na rede: você pode consultar, mas não captar nem ' +
           'alterar.</div>') +
@@ -494,9 +505,10 @@
   }
   // Entrada pela Home › Captar Imóvel: a COD 1 abre na página e a captação só é criada no botão.
   function telaNova() {
-    const botoes = [[D.MENSAGENS[CODS.inicio].botoes[0], iniciarCaptacao, false, !!D.TERMO_INICIO], ['Agora não', () => { location.href = CAPTAR; }, true]];
+    const botoes = [[D.MENSAGENS[CODS.inicio].botoes[0], iniciarCaptacao, false, !!D.TERMO_INICIO],
+      ['Agora não', () => { location.href = LS.captacao.escolha(); }, true]];
     mem.pagina = botoes.map(b => b[1]);
-    return pagina(topoCorretor('Nova captação', 'Captar Imóvel · ' + MOD.nome, '', { voltar: CAPTAR, rotuloVoltar: 'Captar Imóvel' }),
+    return pagina(topoCorretor('Nova captação', 'Captar Imóvel · ' + MOD.nome, '', { voltar: LS.captacao.escolha(), rotuloVoltar: 'Captar Imóvel' }),
       colMain('<div class="lj-carta-pagina">' + cartaHTML(CODS.inicio, { ...API.valoresMensagem(null), 'nome do corretor': EU.nome },
         { botoes, act: 'cp-carta-pagina', extra: D.TERMO_INICIO ? termoCaixa(D.TERMO_INICIO) : '' }) + '</div>'));
   }
@@ -971,7 +983,8 @@
   LS.acao('voltar-etapa', () => {
     const r = imovelAtual();
     const i = F ? ETAPA[F.slug].i : 0;
-    LS.ir(r && i ? rota(r.id, D.etapas[i - 1].slug) : listaDeVolta());
+    if (!r || !i) return sair();
+    LS.ir(rota(r.id, D.etapas[i - 1].slug));
   });
   function temErros() {
     F.erros = V.etapa(F.slug, F.d);
@@ -1046,9 +1059,10 @@
   // ---------- tela final e ações do imóvel ----------
   const acoesHTML = r => '<div class="lj-acessos" id="cp-acessos">' + D.ACOES.map(a => {
     const motivo = API.motivoAcao(r, a.v);
-    return '<button type="button" class="btn contorno" data-act="cp-acao" data-v="' + a.v + '" data-id="' + esc(r.id) + '"' + (motivo ? ' disabled' : '') +
-      '><span>' + a.ico +
-      ' ' + esc(a.txt.toUpperCase()) + '</span>' + (motivo ? '<small>🔒 ' + esc(motivo) + '</small>' : '') + '</button>';
+    // Bloqueada: mesma aparência; o clique explica o motivo (g-bloq do kit).
+    const acao = motivo ? 'g-bloq" data-acao="cp-acao" data-motivo="' + esc(motivo) : 'cp-acao';
+    return '<button type="button" class="btn contorno" data-act="' + acao + '" data-v="' + a.v + '" data-id="' + esc(r.id) + '"><span>' + a.ico +
+      ' ' + esc(a.txt.toUpperCase()) + '</span></button>';
   }).join('') + '</div>';
   const item = (rot, val) => '<div class="rs-l"><small>' + esc(rot) + '</small><b>' + esc(val) + '</b></div>';
   const fichaHTML = r => '<div class="rs-grade">' + D.ficha(r).filter(([, v]) => v).map(([rot, v]) => item(rot, v)).join('') + '</div>';
@@ -1083,7 +1097,7 @@
         esc(p.situacao === 'CONCLUIDO' ? p.resultado : 'Aguardando') +
       '</li>').join('') + '</ul>' : '';
     return casca(r, MOD.um[0].toUpperCase() + MOD.um.slice(1) + ' ' + r.id, 'Tela final',
-      '<div class="card form"><div class="form-top"><div><h2>' + UM + ' ' + esc(r.id) + '</h2><p>' + esc(API.enderecoCompleto(r.dados.inicial) || 'Em cadastro') +
+      situacao(r) + '<div class="card form"><div class="form-top"><div><h2>' + UM + ' ' + esc(r.id) + '</h2><p>' + esc(API.enderecoCompleto(r.dados.inicial) || 'Em cadastro') +
       '</p></div><span class="pill">Tela final</span></div>' + fichaHTML(r) + (pend.length ? pendenciasHTML(pend) : '') +
       (docs.length ? '<div class="aviso">Documentos ainda não anexados: ' + esc(docs.join(', ')) + '.</div>' : '') +
       '<div class="rodape"><span></span><div class="linha">' + botao('← Voltar', 'cp-voltar') +
@@ -1148,7 +1162,8 @@
   function modalConstrutores(r) {
     LS.modal({
       titulo: '🏗️ Enviar para meus construtores', largo: true,
-      corpo: '<label class="campo"><div class="rot">Planilhas de construtores (até 3 · .csv, .xlsx ou .xls)</div><input type="file" class="inp" multiple accept=".csv,.xlsx,.xls" ' +
+      corpo: '<label class="campo"><div class="rot">Planilhas de construtores (até 3 · .csv, .xlsx ou .xls)</div>' +
+        '<input type="file" class="inp" multiple accept=".csv,.xlsx,.xls" ' +
         'data-cp-planilhas></label>' + termoCaixa(5, r) + '<p class="dica">Mensagem que cada construtor recebe (COD ' + CODS.construtor +
           '):</p><div class="lj-carta-pagina">' +
         cartaHTML(CODS.construtor, { ...API.valoresMensagem(r), 'nome do construtor': 'Construtora X' },
@@ -1158,7 +1173,10 @@
         fn: caixa => {
           const arquivos = [...caixa.querySelector('[data-cp-planilhas]').files];
           if (!arquivos.length || arquivos.length > 3) return LS.toast('Anexe de 1 a 3 planilhas.'), false;
-          if (arquivos.some(a => !/\.(csv|xlsx?)$/i.test(a.name) || a.size > 5 * 1024 * 1024)) return LS.toast('Use planilhas .csv, .xlsx ou .xls de até 5 MB.'), false;
+          if (arquivos.some(a => !/\.(csv|xlsx?)$/i.test(a.name) || a.size > 5 * 1024 * 1024)) {
+            LS.toast('Use planilhas .csv, .xlsx ou .xls de até 5 MB.');
+            return false;
+          }
           if (!caixa.querySelector('input[name="termo5"]').checked) return LS.toast('Marque o termo 5 para enviar.'), false;
           void enviarPlanilhas(r.id, arquivos);
         }
@@ -1244,7 +1262,8 @@
     LS.modal({
       titulo: '📝 Proposta · ' + r.id,
       corpo: '<p class="mp">Valor pedido: <b>' + esc(D.valor(r)) + '</b>. A proposta chega nas mensagens do captador, ' + esc(r.captador) + '.</p>' +
-        '<label class="campo"><div class="rot">Valor da proposta <span class="ast">*</span></div><input class="inp" inputmode="numeric" placeholder="R$ 0,00" data-cp-proposta></label>' +
+        '<label class="campo"><div class="rot">Valor da proposta <span class="ast">*</span></div>' +
+        '<input class="inp" inputmode="numeric" placeholder="R$ 0,00" data-cp-proposta></label>' +
         '<label class="campo"><div class="rot">Condições</div><textarea class="inp" rows="3" data-cp-condicoes></textarea></label>',
       botoes: [{ txt: 'Cancelar', cls: 'contorno' }, {
         txt: 'Enviar proposta', cls: 'verm',
@@ -1413,16 +1432,37 @@
     }
     marcarOrigem('');
     if (p[0] === 'nova') return ['nova', 'Nova captação', telaNova()];
+    LS.captacao.marcarEntrada(MOD.codigo);
     return ['inicio', 'Minhas captações', telaInicio()];
   }
 
   // Botão "Preencher essa parte" do protótipo: dados fictícios do tipo.
   function preencher() {
     if (!F || F.ctx.leitura) return LS.toast('Abra um cadastro para preencher.');
-    Object.assign(F.d, API.exemplo(F.slug, 100 + (Date.now() % 800)));
+    if (!podeDesfazer()) antes = { chave: F.chave, d: structuredClone(F.d), rascunho: temRascunho(F.chave), editando: mem.editando };
+    // Pula o número que cairia num imóvel da rede: o exemplo não pode esbarrar no aviso de captação repetida.
+    const r = API.obter(F.codigo);
+    let n = 100 + (Date.now() % 800);
+    let ex = API.exemplo(F.slug, n);
+    for (let i = 0; i < 50 && r && API.duplicada(r, { ...r.dados, [F.slug]: { ...F.d, ...ex } }); i++) ex = API.exemplo(F.slug, ++n);
+    Object.assign(F.d, ex);
     F.erros = {};
     mudouForm();
     LS.toast('Dados fictícios preenchidos. Confira e salve.');
+  }
+  // Botão "Desfazer" do protótipo: volta ao que estava no formulário antes do primeiro Preencher.
+  const podeDesfazer = () => !!F && !F.ctx.leitura && antes?.chave === F.chave;
+  function desfazer() {
+    if (!podeDesfazer()) return;
+    const { chave, d, rascunho, editando } = antes;
+    antes = null;
+    F.d = d;
+    F.erros = {};
+    if (rascunho) gravarRascunho();
+    else apagarRascunho(chave);
+    mem.editando = editando;
+    LS.render();
+    LS.toast('Preenchimento desfeito: o cadastro voltou ao que era antes.');
   }
   LS.app = {
     modulo: MOD,
@@ -1438,6 +1478,8 @@
     podeReiniciar: () => !!F && !F.ctx.leitura,
     podePreencher: () => !!F && !F.ctx.leitura,
     preencher,
+    podeDesfazer,
+    desfazer,
     // Botão flutuante "Reiniciar" (prototipo.js): descarta só o rascunho do cadastro aberto.
     reiniciar() {
       if (!F) return LS.toast('Abra um cadastro para reiniciar o que foi digitado nele.');

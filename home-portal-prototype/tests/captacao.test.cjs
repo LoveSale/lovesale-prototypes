@@ -149,3 +149,81 @@ test('as listas de cada tipo têm atalho para os outros tipos, para corretor e A
   p.ir('adm/2', 'ADM');
   assert.ok(links().every(x => x.endsWith('#/adm/1')) && links().length === 4);
 });
+
+for (const tipo of TIPOS) {
+  test(tipo + ': "Desfazer" volta ao que havia antes do Preencher e some depois de salvar', t => {
+    const p = abrirTipo(t, tipo);
+    const { id } = p.api.acoes.criar();
+    p.ir('imovel/' + id + '/inicial');
+    const botao = act => p.$('#prototipo [data-act="' + act + '"]');
+    p.digitar('numero', '77');
+    assert.ok(botao('pt-preencher') && !botao('pt-desfazer'), 'antes de preencher não há o que desfazer');
+    p.clicar(botao('pt-preencher'));
+    assert.notEqual(p.$('[data-f="rua"]').value, '');
+    p.clicar(botao('pt-preencher'));
+    p.clicar(botao('pt-desfazer'));
+    assert.equal(p.$('[data-f="rua"]').value, '');
+    assert.equal(p.$('[data-f="numero"]').value, '77', 'o que a pessoa digitou continua');
+    assert.equal(botao('pt-desfazer'), null);
+    p.clicar(botao('pt-preencher'));
+    p.clicar('[data-act="cp-salvar"]');
+    assert.ok(p.api.salva(p.api.obter(id), 'inicial'));
+    p.ir('imovel/' + id + '/inicial');
+    assert.equal(botao('pt-desfazer'), null, 'cadastro salvo não é desfeito');
+    assert.deepEqual(p.erros, []);
+  });
+
+  test(tipo + ': a grade é a do kit, cada busca filtra só a própria grade e a ação bloqueada explica o motivo', t => {
+    const p = abrirTipo(t, tipo);
+    p.ir('');
+    const grades = [...p.w.document.querySelectorAll('[data-cp-grade]')];
+    assert.ok(grades.length > 1 && grades.every(g => g.querySelector('.hub-card .gadv tbody tr')));
+    const visiveis = g => [...g.querySelectorAll('.gadv tbody tr')].filter(tr => !tr.hidden).length;
+    const outras = grades.slice(1).map(visiveis);
+    const campo = grades[0].querySelector('[data-gbusca]');
+    campo.value = 'zzz nada';
+    campo.dispatchEvent(new p.w.Event('input', { bubbles: true }));
+    assert.equal(visiveis(grades[0]), 0);
+    assert.deepEqual(grades.slice(1).map(visiveis), outras);
+    const { id } = p.completa();
+    p.api.acoes.finalizar(id);
+    p.api.atualizar?.(id, r => { r.vendidoEm = p.api.iso(); });
+    p.ir('');
+    p.clicar('[data-act="cp-mais"][data-id="' + id + '"]');
+    const bloqueada = p.$('#modal .lj-acessos [data-act="g-bloq"]');
+    if (tipo === 'terrenos') assert.ok(bloqueada, 'anúncio espera a autorização do proprietário');
+    assert.equal(p.$('#modal .lj-acessos button:disabled'), null);
+    if (!bloqueada) return;
+    p.clicar(bloqueada);
+    assert.match(p.$('#modal').textContent, /Ação bloqueada/);
+    assert.ok(p.$('#modal .mcorpo').textContent.length > 20);
+  });
+}
+
+test('Terrenos, Apartamentos e Galpões: "Nova captação" no alto da lista e Voltar para a Home de quem entrou por ela', t => {
+  for (const tipo of TIPOS) {
+    const p = abrirTipo(t, tipo);
+    p.ir('');
+    assert.match(p.$('.lj-topo-lista > .btn.verm').getAttribute('href'), new RegExp('captar-imovel/index\\.html\\?de=' + tipo + '$'));
+    const { id } = p.api.acoes.criar();
+    p.ir('imovel/' + id + '/inicial');
+    assert.equal(p.$('.topo-voltar').getAttribute('href'), '#/');
+    p.w.LS.captacao.marcarEntrada('home');
+    p.ir('imovel/' + id + '/inicial');
+    assert.equal(p.$('.topo-voltar').href, p.w.LS.raiz + 'index.html');
+  }
+});
+
+test('Terrenos, Apartamentos e Galpões: o cartão de situação não aparece nos formulários, só na tela final', t => {
+  for (const tipo of TIPOS) {
+    const p = abrirTipo(t, tipo);
+    const { id } = p.completa();
+    for (const slug of p.api.SLUGS) {
+      p.ir('imovel/' + id + '/' + slug);
+      assert.ok(p.$('.cp-corpo'), tipo + ' ' + slug);
+      assert.equal(p.$('.lj-situacao'), null, tipo + ' ' + slug);
+    }
+    p.ir('imovel/' + id + '/final');
+    assert.ok(p.$('.lj-situacao'), tipo + ': tela final');
+  }
+});

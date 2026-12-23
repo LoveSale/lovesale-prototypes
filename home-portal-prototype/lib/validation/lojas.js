@@ -20,7 +20,7 @@ window.ValidacaoLojas = (() => {
     html(f, d, erros) {
       const err = erros[f.id];
       return (
-        '<div class="campo' + (err ? ' tem-erro' : '') + '" style="grid-column: span 3"><div class="rot">' + esc(f.l) +
+        '<div class="campo' + (err ? ' tem-erro' : '') + ' campo-cheio"><div class="rot">' + esc(f.l) +
         ' <span class="ast">*</span></div><div class="chips">' +
         donos(d).map(p => '<button type="button" class="chip ' + (d[f.id] === p.id ? 'on' : '') + '" data-act="chip" data-f="' + f.id +
           '" data-v="' + p.id + '">' + esc(nomeDono(d, p.id)) + '</button>').join('') +
@@ -48,14 +48,15 @@ window.ValidacaoLojas = (() => {
       const v = d[f.id] || '';
       const err = erros[f.id];
       if (!v && !d._link_aberto) {
-        return '<div class="campo lj-anuncio" style="grid-column: span 3"><button type="button" class="btn azul grande" data-act="lj-anuncio">' +
+        return '<div class="campo lj-anuncio campo-cheio"><button type="button" class="btn azul grande" data-act="lj-anuncio">' +
           '🔗 ANEXAR LINK DE ANÚNCIO EXTERNO</button></div>';
       }
-      return '<div class="campo lj-anuncio' + (err ? ' tem-erro' : '') + '" style="grid-column: span 3"><label class="rot" for="lj-link-anuncio">' + esc(f.l) +
+      return '<div class="campo lj-anuncio' + (err ? ' tem-erro' : '') + ' campo-cheio"><label class="rot" for="lj-link-anuncio">' + esc(f.l) +
         '</label><div class="lj-anuncio-linha"><input id="lj-link-anuncio" class="inp ' + (err ? 'err' : v ? 'ok' : 'vazio') + '" data-f="' + f.id +
         '" type="url" inputmode="url" autocomplete="off" placeholder="Cole aqui o link: https://…" title="' + DICA_ANUNCIO + '" value="' + esc(v) + '">' +
         '<button type="button" class="btn azul" data-act="lj-anuncio-ver">ABRIR ↗</button>' +
-        '<button type="button" class="btn contorno" data-act="lj-anuncio-tirar">Remover</button></div>' + (err ? '<div class="erro">' + esc(err) + '</div>' : '') + '</div>';
+        '<button type="button" class="btn contorno" data-act="lj-anuncio-tirar">Remover</button></div>' +
+        (err ? '<div class="erro">' + esc(err) + '</div>' : '') + '</div>';
     },
     valor: (f, v) => esc(v || '—'),
     validar: (f, d) => (!String(d[f.id] || '').trim() || urlAnuncio(d[f.id]) ? '' : 'Link inválido. Use um endereço como https://site.com.br/anuncio.')

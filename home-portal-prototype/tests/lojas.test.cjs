@@ -402,7 +402,7 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
   assert.equal(voltar('adm/1'), w.LS.raiz + 'dashboard-adm/index.html#/setor/clientes-e-negocios');
 
   const total = api.lista().length;
-  assert.equal(voltar('nova'), w.LS.raiz + 'app/captar-imovel/index.html');
+  assert.equal(voltar('nova'), w.LS.raiz + 'app/captar-imovel/index.html?de=lojas');
   assert.equal(api.lista().length, total, 'abrir a tela não cria captação');
   w.document.querySelector('#app [data-act="lj-carta-pagina"][data-i="0"]').click();
   assert.equal(api.lista().length, total + 1);
@@ -1061,4 +1061,68 @@ test('cadastro 3 mostra só a parte do tipo de loja marcado no cadastro 1, mesmo
   w.LS.app.preencher();
   doc.querySelector('[data-act="lj-salvar"]').click();
   assert.equal(api.obter('LJ-0102').dados.inicial.tipo_loja, D.RUA, 'salvar o 3 grava o tipo junto');
+});
+
+test('Minhas captações: "Nova captação" leva à escolha do tipo e não aparece para quem só consulta', t => {
+  const { w } = modulo(t, '', 'CRT-0001');
+  const bt = w.document.querySelector('.lj-topo-lista > .btn.verm');
+  assert.match(bt.textContent, /Nova captação/);
+  assert.equal(bt.href, w.LS.raiz + 'app/captar-imovel/index.html?de=lojas');
+  assert.doesNotMatch(w.document.getElementById('app').textContent, /NOVA LOJA/);
+  for (const [rota, conta] of [['', 'CRT-0018'], ['adm/1', 'ADM']]) {
+    assert.equal(modulo(t, rota, conta).w.document.querySelector('.lj-topo-lista > .btn'), null, conta);
+  }
+});
+
+test('quem entrou pela Home volta para a Home; ao passar por Minhas captações, volta para ela', t => {
+  const { abrir, w } = modulo(t, '', 'CRT-0001');
+  const topo = () => w.document.querySelector('.topo-voltar');
+  w.LS.captacao.marcarEntrada('home');
+  for (const tela of ['inicial', 'financeiro', 'final']) {
+    abrir('imovel/LJ-0101/' + tela);
+    assert.equal(topo().href, w.LS.raiz + 'index.html', tela);
+    assert.match(topo().textContent, /Voltar para home/);
+  }
+  abrir('');
+  abrir('imovel/LJ-0101/inicial');
+  assert.equal(topo().getAttribute('href'), '#/');
+  // A escolha do tipo guarda por onde a pessoa entrou.
+  const arquivo = path.resolve(__dirname, '../app/captar-imovel/index.html');
+  const html = fs.readFileSync(arquivo, 'utf8');
+  for (const [busca, entrada, destino] of [['', 'home', 'index.html'], ['?de=terrenos', 'terrenos', 'app/dashboard/terrenos/index.html#/'], ['?de=x', 'home', 'index.html']]) {
+    const dom = new JSDOM(html, { url: 'http://localhost/app/captar-imovel/index.html' + busca, runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
+    t.after(() => dom.window.close());
+    entrarNaCaptacao(dom.window, 'CRT-0001');
+    for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) {
+      dom.window.eval(fs.readFileSync(path.resolve(path.dirname(arquivo), src), 'utf8'));
+    }
+    assert.equal(dom.window.LS.captacao.entrada(), entrada);
+    assert.equal(dom.window.document.querySelector('.topo-voltar').href, dom.window.LS.raiz + destino);
+  }
+});
+
+test('"Desfazer" volta ao que havia antes do Preencher, sem apagar o que a pessoa digitou', t => {
+  const { api, abrir, w } = modulo(t);
+  const botao = act => w.document.querySelector('#prototipo [data-act="' + act + '"]');
+  abrir('imovel/LJ-0101/inicial');
+  const rua = () => w.document.querySelector('[data-f="rua"]').value;
+  const antes = rua();
+  assert.equal(botao('pt-desfazer'), null);
+  botao('pt-preencher').click();
+  botao('pt-desfazer').click();
+  assert.equal(rua(), antes);
+  assert.ok(!('LJ-0101:inicial' in api.st.ler('rascunhos', {})), 'sem rascunho antes, sem rascunho depois');
+  assert.equal(botao('pt-desfazer'), null);
+});
+
+test('MAIS INFORMAÇÕES: a ação bloqueada tem a aparência normal e o clique explica o motivo', t => {
+  const { abrir, w } = modulo(t);
+  const doc = w.document;
+  abrir('');
+  const linha = [...doc.querySelectorAll('.g-acoes')].find(l => l.querySelector('[data-act="g-bloq"]'));
+  [...linha.querySelectorAll('[data-v]')].forEach(b => b.remove());
+  linha.querySelector('[data-act="lj-mais"]').click();
+  assert.equal(doc.querySelector('#modal button:disabled'), null);
+  doc.querySelector('#modal .lj-acessos [data-act="g-bloq"]').click();
+  assert.match(doc.getElementById('modal').textContent, /Ação bloqueada.*Libera depois de FINALIZAR CADASTRO/s);
 });

@@ -27,6 +27,7 @@
   const mem = { editando: '', cep: '', cepBuscado: '', msgCat: 'TODAS', vendedor: {}, carta: [], pagina: [] };
   let F = null; // cadastro aberto: { chave, codigo, slug, d, erros, ctx }
   const clone = o => JSON.parse(JSON.stringify(o));
+  let antes = null; // o que havia no cadastro antes do Preencher: { chave, d, rascunho, editando }
   const rascunhos = () => st.ler('rascunhos', {});
   const temRascunho = chave => Object.hasOwn(rascunhos(), chave);
   function gravarRascunho() {
@@ -36,6 +37,7 @@
     if (!st.gravar('rascunhos', r)) LS.toast('O navegador está sem espaço: remova algumas fotos antes de continuar.');
   }
   function apagarRascunho(chave) {
+    if (antes?.chave === chave) antes = null; // salvou ou descartou: não há mais o que desfazer
     const r = rascunhos();
     if (!Object.hasOwn(r, chave)) return;
     delete r[chave];
@@ -297,7 +299,6 @@
   };
   const msgsCorretor = () => API.mensagens().filter(minha);
   // Cada visão volta para o próprio acesso: nova captação → Captar Imóvel; corretor → Área de trabalho; ADM → Clientes e negócios.
-  const CAPTAR = LS.raiz + 'app/captar-imovel/index.html';
   const TOPO_ADM = { voltar: LS.raiz + 'dashboard-adm/index.html#/setor/clientes-e-negocios', rotuloVoltar: 'Dashboard ADM · Clientes e negócios' };
   const VOLTAR_AREA = { voltar: LS.raiz + 'app/area-trabalho/index.html', rotuloVoltar: 'Área de trabalho' };
   // Última lista aberta nesta aba ('' = Minhas captações, 'adm/N' = grade da ADM). As telas internas voltam para ela.
@@ -310,16 +311,26 @@
   };
   // A lista lembrada pode ser de outra conta: a ADM só volta para as grades e o corretor, para as captações dele.
   const listaDeVolta = () => (!EU?.adm ? '' : origem?.startsWith('adm/') ? origem : 'adm/1');
+  // Entrou pela Home › Captar Imóvel: as telas do cadastro voltam para a Home, e não para Minhas captações.
+  const pelaHome = () => !EU?.adm && LS.captacao.entrada() === 'home';
+  const sair = () => (pelaHome() ? location.assign(LS.captacao.HOME) : LS.ir(listaDeVolta()));
   const voltaLista = () => {
+    if (pelaHome()) return { voltar: LS.captacao.HOME };
     const r = listaDeVolta();
     return { voltar: '#/' + r, rotuloVoltar: r ? 'ADM · ' + ABAS[r.split('/')[1] - 1] : 'Minhas captações' };
   };
   // Telas do vendedor e do proprietário: só quem veio de uma lista (simulação) vê o Voltar; quem abre pelo link do zap, não.
   const voltaSimulacao = () => (origem === null || !(EU?.adm || LS.captacao.ehCaptador(EU)) ? { voltar: '' } : voltaLista());
-  LS.acao('lj-voltar', () => LS.ir(listaDeVolta()));
+  LS.acao('lj-voltar', sair);
   function menuConta(ativa) {
     if (!EU) return '';
-    if (EU.adm) return UI.menuConta({ nome: EU.nome, papel: EU.papel, itens: [{ act: 'ir', extra: 'data-v="adm/1"', icone: 'cadastrados', rotulo: 'Captações da rede' }] });
+    if (EU.adm) {
+      return UI.menuConta({
+        nome: EU.nome,
+        papel: EU.papel,
+        itens: [{ act: 'ir', extra: 'data-v="adm/1"', icone: 'cadastrados', rotulo: 'Captações da rede' }]
+      });
+    }
     if (!LS.captacao.ehCaptador(EU)) return UI.menuConta({ nome: EU.nome, papel: EU.rotulo || EU.papel });
     const naoLidas = msgsCorretor().filter(m => !m.lida).length;
     return UI.menuConta({
@@ -432,7 +443,8 @@
   // Mesma grade para o corretor (só as dele), o líder (as dele e as da equipe) e a ADM (todas).
   function gradeCaptacoes({ id, titulo, filtro, vazio }) {
     const linhas = API.grades.captacoes(filtro).map(l => linha([
-      cel(esc(l.codigo)), cel('<span class="lj-tipo">' + esc(l.tipo) + '</span>'), cel(esc(l.cidade)), cel(esc(l.bairro)), cel(esc(l.endereco)), cel(esc(l.proprietario)),
+      cel(esc(l.codigo)), cel('<span class="lj-tipo">' + esc(l.tipo) + '</span>'), cel(esc(l.cidade)),
+      cel(esc(l.bairro)), cel(esc(l.endereco)), cel(esc(l.proprietario)),
       '<td>' + (l.travada ? selo('TRAVADA', 'vermelho') : selo(l.status, l.status === 'Na rede' ? 'verde' : l.status === 'Em cadastro' ? 'azul' :
         'amarelo')) + (l.querComprar ? '<span class="lj-oportunidade">🏠 Quer comprar outro imóvel</span>' : '') + '</td>',
       cel(l.pct + '%'), cel(esc(l.lider)), cel(esc(l.captador))
@@ -457,7 +469,9 @@
   }
   const telaInicio = () => pagina(topoCorretor('Minhas captações', 'Área de trabalho · Captação de imóveis', 'inicio', VOLTAR_AREA),
     '<main class="conteudo lj-captacoes"><div class="col-main">' +
-    (EU.captar ? '' : '<div class="aviso azulbox" role="status">Seu cadastro de ' + esc(EU.papel.toLowerCase()) +
+    (EU.captar
+      ? ''
+      : '<div class="aviso azulbox" role="status">Seu cadastro de ' + esc(EU.papel.toLowerCase()) +
       ' ainda não está ativo na rede: você pode consultar, mas não captar nem alterar.</div>') +
     gradeCaptacoes({ id: 'minhas', titulo: 'Minhas captações', filtro: l => API.ehDele(EU, l), vazio: 'Você ainda não captou nenhum imóvel.' }) +
     (EU.tipo === 'lider' ? gradeCaptacoes({ id: 'equipe', titulo: 'Captações da minha equipe · só consulta', filtro: l => API.daEquipe(EU, l),
@@ -469,10 +483,11 @@
   }
   // Entrada pela Home › Captar Imóvel › Lojas comerciais: a COD 1 abre na página e a captação só é criada no "Entendi".
   function telaNova() {
-    const botoes = [['ENTENDI · INICIAR CADASTRO', iniciarCaptacao], ['Agora não', () => { location.href = CAPTAR; }, true]];
+    const botoes = [['ENTENDI · INICIAR CADASTRO', iniciarCaptacao], ['Agora não', () => { location.href = LS.captacao.escolha(); }, true]];
     mem.pagina = botoes.map(b => b[1]);
-    return pagina(topoCorretor('Nova captação', 'Captar Imóvel · Lojas comerciais', '', { voltar: CAPTAR, rotuloVoltar: 'Captar Imóvel' }),
-      colMain('<div class="lj-carta-pagina">' + cartaHTML(1, { ...API.valoresMensagem(null), 'nome do corretor': EU.nome }, { botoes, act: 'lj-carta-pagina' }) + '</div>'));
+    return pagina(topoCorretor('Nova captação', 'Captar Imóvel · Lojas comerciais', '', { voltar: LS.captacao.escolha(), rotuloVoltar: 'Captar Imóvel' }),
+      colMain('<div class="lj-carta-pagina">' +
+        cartaHTML(1, { ...API.valoresMensagem(null), 'nome do corretor': EU.nome }, { botoes, act: 'lj-carta-pagina' }) + '</div>'));
   }
   LS.acao('lj-abrir', el => {
     const loja = API.obter(el.dataset.id);
@@ -547,7 +562,8 @@
     const enviado = linkEnviado(loja);
     return '<div class="aviso azulbox lj-link-dono">' + (enviado
       ? 'Link com o nome de <b>' + esc(loja.captador) + '</b>. Cole no WhatsApp do proprietário: o que ele preencher nos cadastros 1 - 2 - 3 volta ' +
-        'para cá.' + (API.salva(loja, 'proprietarios') ? '' : ' Enquanto espera, você pode deixar os campos abaixo em branco e continuar.') + campoLink(loja.linkVendedor)
+        'para cá.' + (API.salva(loja, 'proprietarios') ? '' : ' Enquanto espera, você pode deixar os campos abaixo em branco e continuar.') +
+        campoLink(loja.linkVendedor)
       : 'Prefere que o proprietário preencha? Copie o link e mande para ele pelo WhatsApp.') +
       '<div class="lj-linha-bt">' + botao('📋 Copiar link para o proprietário', 'lj-link-copiar', { cls: 'azul mini', id: loja.id }) +
       (enviado ? botao('Abrir como vendedor (simulação)', 'lj-vendedor', { cls: 'contorno mini', id: loja.linkVendedor.token }) : '') + '</div></div>';
@@ -594,7 +610,8 @@
     };
     const quantas = c => fotos.filter(f => categoriaFoto(f.cat) === c).length;
     return '<section class="secao"><div class="sec-t">PARTE 1 · BOTÕES</div><div class="lj-linha-bt">' +
-      D.CATEGORIAS_FOTO.map(c => botao(c.ico + ' ' + esc(c.txt.toUpperCase()) + (c.v === 'PLANILHA' ? '' : ' · ' + quantas(c) + ' de ' + c.max), 'lj-foto-cat', { v: c.v }) +
+      D.CATEGORIAS_FOTO.map(c => botao(c.ico + ' ' + esc(c.txt.toUpperCase()) + (c.v === 'PLANILHA' ? '' : ' · ' + quantas(c) + ' de ' + c.max),
+        'lj-foto-cat', { v: c.v }) +
         '<input type="file" hidden multiple data-lj-foto="' + c.v + '" accept="' +
         (c.v === 'PLANILHA' ? '.xlsx,.xls,.csv,.pdf' : '.jpg,.jpeg,.png,.webp') + '">').join('') + '</div>' +
       (mem.fotoProblemas?.length ? '<div class="errbox" role="alert">' + mem.fotoProblemas.map(esc).join('<br>') + '</div>' : '') +
@@ -790,7 +807,9 @@
     const total = pessoas.length * D.CERTIDOES_PESSOAIS.length;
     const feitas = pessoas.reduce((s, p) => s + D.CERTIDOES_PESSOAIS.filter(([k]) => d.pessoais?.[p.id + ':' + k]).length, 0);
     const imovel = D.CERTIDOES_IMOVEL.filter(([k]) => d.imovel?.[k]).length;
-    const situacaoDe = (anexadas, todas, sufixo) => (anexadas === todas ? 'Todas as certidões foram anexadas ✓' : 'Faltam ' + (todas - anexadas) + ' de ' + todas + sufixo);
+    const situacaoDe = (anexadas, todas, sufixo) => (anexadas === todas
+      ? 'Todas as certidões foram anexadas ✓'
+      : 'Faltam ' + (todas - anexadas) + ' de ' + todas + sufixo);
     return '<section class="secao"><div class="sec-t">PARTE 1 · CERTIDÕES PESSOAIS DOS PROPRIETÁRIOS</div>' +
       '<div class="sec-sub" role="status">' + (total ? situacaoDe(feitas, total, ' certidões pessoais.')
         : 'Cadastre os proprietários no cadastro 2 para ver as certidões pessoais.') + '</div>' +
@@ -886,9 +905,9 @@
       return;
     }
     const loja = lojaAtual();
-    if (!loja || !F) return LS.ir(listaDeVolta());
-    const i = ETAPA[F.slug].i;
-    LS.ir(i ? rota(loja.id, D.etapas[i - 1].slug) : listaDeVolta());
+    const i = loja && F ? ETAPA[F.slug].i : 0;
+    if (!i) return sair();
+    LS.ir(rota(loja.id, D.etapas[i - 1].slug));
   });
   const rolarErro = () => setTimeout(() => document.querySelector('.tem-erro')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   LS.acao('lj-seguir', () => {
@@ -974,7 +993,8 @@
   function cod5(loja) {
     const extra = '<div class="lj-pilulas" role="radiogroup" aria-label="Prazo só com a minha equipe">' +
       D.DIAS_EQUIPE.map(n => '<label class="lj-pilula"><input type="radio" name="lj_cod5" value="' + n + '"> ' + n + ' dias</label>').join('') + '</div>' +
-      '<label class="lj-opcao"><input type="radio" name="lj_cod5" value="REDE"><span>Quero enviar agora mesmo <b class="lj-azul">para toda a rede</b> poder vender.</span></label>' +
+      '<label class="lj-opcao"><input type="radio" name="lj_cod5" value="REDE">' +
+        '<span>Quero enviar agora mesmo <b class="lj-azul">para toda a rede</b> poder vender.</span></label>' +
       termoCaixa(1, { numero: false }) + termoCaixa(2, { numero: false }) +
       '<p class="dica">Escolha uma opção e marque os dois termos para confirmar.</p>';
     carta(5, loja, [['CONFIRMAR E CONTINUAR', r => {
@@ -999,14 +1019,16 @@
     if (!loja) return;
     const liberado = !!loja.finalizadoEm;
     const grupos = D.MAIS_INFO.map(g => ({ ...g, botoes: g.botoes.filter(([v]) => !naLinha.includes(v)) })).filter(g => g.botoes.length);
-    const corpo = (grupos.length ? '' : '<p class="mp">Todas as ações já estão na linha.</p>') + grupos.map(g => '<section class="lj-grupo"><h4>' + esc(g.titulo) + '</h4><div class="lj-acessos">' +
+    const corpo = (grupos.length ? '' : '<p class="mp">Todas as ações já estão na linha.</p>') +
+      grupos.map(g => '<section class="lj-grupo"><h4>' + esc(g.titulo) + '</h4><div class="lj-acessos">' +
       g.botoes.map(([v, txt, , tipo]) => {
         const trava = tipo === 'final' && !liberado;
-        return '<button type="button" class="btn contorno' + (tipo === 'obra' ? ' obra' : '') + '" data-act="' + actImovel(v) + '" data-v="' + v + '" data-id="' +
-          esc(codigo) + '"' + (trava ? ' disabled' : '') + '><span>' + esc(txt.toUpperCase()) + '</span>' +
-          (tipo === 'obra' ? '<small>em construção</small>' : '') + (trava ? '<small>🔒 após finalizar o cadastro</small>' : '') + '</button>';
-      }).join('') + '</div></section>').join('') +
-      (liberado || !grupos.some(g => g.botoes.some(b => b[3] === 'final')) ? '' : '<p class="dica">🔒 = libera depois de FINALIZAR CADASTRO ou FAZER DEPOIS · FINALIZAR AGORA</p>');
+        // Bloqueada: mesma aparência; o clique explica o motivo (g-bloq do kit).
+        const acao = trava ? 'g-bloq" data-acao="' + actImovel(v) + '" data-motivo="' + SO_DEPOIS_DE_ENVIAR : actImovel(v);
+        return '<button type="button" class="btn contorno' + (tipo === 'obra' ? ' obra' : '') + '" data-act="' + acao + '" data-v="' + v + '" data-id="' +
+          esc(codigo) + '"><span>' + esc(txt.toUpperCase()) + '</span>' +
+          (tipo === 'obra' ? '<small>em construção</small>' : '') + '</button>';
+      }).join('') + '</div></section>').join('');
     LS.modal({ titulo: 'MAIS INFORMAÇÕES · ' + codigo + ' · P12', corpo, classe: 'lj-modal-acoes', botoes: [{ txt: '✖ Fechar', cls: 'contorno' }] });
   }
   LS.acao('lj-mais', el => abrirMaisInfo(el.dataset.id, [...(el.closest('.g-acoes')?.querySelectorAll('.gb[data-v]') || [])].map(b => b.dataset.v)));
@@ -1143,7 +1165,8 @@
     const status = rede.txt + (loja.exclusividadeTravada ? ' · exclusividade travada'
       : loja.liberadaEm ? (rede.tipo === 'LIBERADA' ? ' pela ADM' : ' · exclusividade liberada pela ADM')
       : loja.exclusividade ? ' · exclusividade de ' + loja.captador : ' · sem exclusividade ainda');
-    const area = e3.area_priv ? D.metrosQuadrados(e3.area_priv) + textoVagas(e3.vagas) + (D.temVaga(e3) && e3.tipo_garagem ? ' (' + e3.tipo_garagem + ')' : '') : '—';
+    const area = e3.area_priv ? D.metrosQuadrados(e3.area_priv) + textoVagas(e3.vagas) + (D.temVaga(e3) && e3.tipo_garagem
+      ? ' (' + e3.tipo_garagem + ')' : '') : '—';
     const item = (rot, val) => '<div class="rs-l"><small>' + esc(rot) + '</small><b>' + esc(val) + '</b></div>';
         const sub = [loja.dados.inicial.tipo_loja, API.enderecoCompleto(loja.dados.inicial)].filter(Boolean).join(' · ') || 'Em cadastro';
     const pedidos = loja.pedidos.length
@@ -1157,7 +1180,8 @@
       (D.temLocacao({ finalidade: fin }) ? item('Aluguel pedido', API.moeda(API.centavos(d6.aluguel))) : '') + item('Área', area) + '</div>' +
       '<div class="rodape"><button type="button" class="link" data-act="lj-sobre">SOBRE O MÓDULO · NOTAS E CORREÇÃO</button><div class="linha">' +
       botao('← Voltar', 'lj-voltar') +
-      botao(!API.podeEditar(EU, loja) ? 'VER CADASTRO' : API.completo(loja) ? 'REVER CADASTRO' : 'CONTINUAR CADASTRO', 'ir', { cls: 'verm', v: formulario(loja) }) + '</div></div></div>' +
+      botao(!API.podeEditar(EU, loja) ? 'VER CADASTRO' : API.completo(loja) ? 'REVER CADASTRO' : 'CONTINUAR CADASTRO', 'ir', { cls: 'verm', v: formulario(loja) }) +
+      '</div></div></div>' +
       '<section class="card">' + pedidos + '<h4 class="kicker">HISTÓRICO</h4><ul class="hist">' +
       loja.historico.slice(-8).reverse().map(h => '<li><b>' + esc(API.quando(h.em)) + '</b> · ' + esc(h.por) + ': ' + esc(h.texto) + '</li>').join('') +
       '</ul></section>');
@@ -1547,6 +1571,7 @@
     }
     marcarOrigem('');
     if (p[0] === 'nova') return ['nova', 'Nova captação', telaNova()];
+    LS.captacao.marcarEntrada('lojas');
     return ['inicio', 'Minhas captações', telaInicio()];
   }
 
@@ -1562,7 +1587,8 @@
         p1_email: 'roberto.faria@example.invalid', p1_civil: 'Solteiro(a)', contato: 'p1', destino: [D.COMPRA_OUTRO]
       },
       especificacoes: {
-        termo10: true, termo11: true, area_priv: '72 m²', frente: '5,50 metros', situacao: 'Vaga', banheiros: '1', vagas: '1', tipo_garagem: 'Demarcada', energia: 'Trifásica',
+        termo10: true, termo11: true, area_priv: '72 m²', frente: '5,50 metros', situacao: 'Vaga', banheiros: '1',
+        vagas: '1', tipo_garagem: 'Demarcada', energia: 'Trifásica',
         itens: ['Vitrine', 'Porta de enrolar'],
         ...(shopping ? { shopping: 'Praiamar Shopping', piso: 'Piso L1', luc: n, condominio: 'R$ 2.100,00' }
           : { local_rua: 'Esquina', movimento: 'Alto', estacionamento: 'Zona azul', acessibilidade: 'Rampa', ancoras: 'Supermercado e banco na mesma quadra' })
@@ -1576,11 +1602,27 @@
       anexos: { anexos: { MATRICULA: { nome: 'matricula-exemplo.pdf', tamanho: 120000, em: API.iso() } } },
       certidoes: { termo4: true }
     };
+    if (!podeDesfazer()) antes = { chave: F.chave, d: clone(F.d), rascunho: temRascunho(F.chave), editando: mem.editando };
     Object.assign(F.d, valores[F.slug] || {});
     F.erros = {};
     gravarRascunho();
     LS.render();
     LS.toast('Dados fictícios preenchidos. Confira e salve.');
+  }
+
+  // Botão "Desfazer" do protótipo: volta ao que estava no formulário antes do primeiro Preencher.
+  const podeDesfazer = () => !!F && !F.ctx.leitura && antes?.chave === F.chave;
+  function desfazer() {
+    if (!podeDesfazer()) return;
+    const { chave, d, rascunho, editando } = antes;
+    antes = null;
+    F.d = d;
+    F.erros = {};
+    if (rascunho) gravarRascunho();
+    else apagarRascunho(chave);
+    mem.editando = editando;
+    LS.render();
+    LS.toast('Preenchimento desfeito: o cadastro voltou ao que era antes.');
   }
 
   LS.app = {
@@ -1597,6 +1639,8 @@
     podeReiniciar: () => !!F && !F.ctx.leitura,
     podePreencher: () => !!F && !F.ctx.leitura,
     preencher,
+    podeDesfazer,
+    desfazer,
     // Botão flutuante "Reiniciar" (prototipo.js): descarta só o rascunho do cadastro aberto.
     reiniciar() {
       if (!F) return LS.toast('Abra um cadastro para reiniciar o que foi digitado nele.');

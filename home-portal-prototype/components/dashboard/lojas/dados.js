@@ -192,7 +192,8 @@
   const etapas = [
     {
       slug: 'inicial', nome: 'Inicial', titulo: 'Cadastro inicial do imóvel', sub: 'Onde fica a loja comercial', obrigatoria: true,
-      secoes: [sec('PARTE 1 · ANÚNCIO EXTERNO (SE HOUVER)', '', [op('link_anuncio', 'Link do anúncio externo', 'lj-link')]), sec('PARTE 2 · LOCALIZAÇÃO', 'Digite o CEP: rua, bairro e cidade são preenchidos sozinhos.', [
+      secoes: [sec('PARTE 1 · ANÚNCIO EXTERNO (SE HOUVER)', '', [op('link_anuncio', 'Link do anúncio externo', 'lj-link')]),
+        sec('PARTE 2 · LOCALIZAÇÃO', 'Digite o CEP: rua, bairro e cidade são preenchidos sozinhos.', [
         f('tipo_loja', '1. Tipo de loja', 'chips', { span: 3, opcoes: OPCOES.tipoLoja }),
         f('cep', '2. CEP', 'texto', { mask: 'cep', redesenhar: true }),
         f('numero', '3. Número', 'texto', { ph: 'Nº' }),
@@ -309,7 +310,8 @@
     },
     { slug: 'fotos', nome: 'Fotos', titulo: 'Fotos e vídeos do imóvel', sub: 'Anexar fotos e vídeos', obrigatoria: false, secoes: [] },
     { slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre o imóvel', obrigatoria: false, secoes: [] },
-    { slug: 'anexos', nome: 'Anexos', titulo: 'Documentos do(s) proprietário(s) e do imóvel', sub: 'Documentos e observações gerais', obrigatoria: false, secoes: [] },
+    { slug: 'anexos', nome: 'Anexos', titulo: 'Documentos do(s) proprietário(s) e do imóvel', sub: 'Documentos e observações gerais',
+      obrigatoria: false, secoes: [] },
     {
       slug: 'certidoes', nome: 'Certidões', titulo: 'Certidões negativas para venda',
       sub: 'Certidões pessoais dos proprietários e certidões do imóvel', obrigatoria: false, secoes: []
@@ -415,7 +417,8 @@
       'A Rede Love Sale trabalha com o valor de ' + COMISSAO + '% sobre o valor da venda para fins de comissão geral.',
       'Entretanto, comissões acima dessa porcentagem poderão ser feitas entre corretores e vendedores, de comum acordo.',
       'Não temos restrições sobre isso, sendo as tratativas de responsabilidade única dos corretores envolvidos na transação de venda ou locação.'
-    ], ['CONTINUAR'], { quando: 'No botão VER SOBRE COMISSÕES ou ao entrar no campo 62 (bônus de comissão) do cadastro ' + cad('financeiro'), assinatura: 'Rede Love Sale' })
+    ], ['CONTINUAR'], { quando: 'No botão VER SOBRE COMISSÕES ou ao entrar no campo 62 (bônus de comissão) do cadastro ' + cad('financeiro'),
+      assinatura: 'Rede Love Sale' })
   };
   const ORDEM_MENSAGENS = [1, 14, 15, 2, 5, 16, 7, 17, 8, 4, 3, 6, 9, 10, 11, 12, 13];
 

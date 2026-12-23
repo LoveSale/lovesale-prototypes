@@ -419,7 +419,8 @@
         .map(l => ({
           codigo: l.id, tipo: tipoCurto(l), cidade: l.dados.inicial.cidade_uf || '—', bairro: l.dados.inicial.bairro || '—',
           endereco: ruaNumero(l.dados.inicial) || '—', proprietario: nomeVendedor(l) || '—', status: situacaoRede(l, ms).txt, pct: percentual(l),
-          lider: nomeLider(l), captador: l.captador, captadorId: l.captadorId, travada: l.exclusividadeTravada, querComprar: querComprar(l), enviado: !!l.finalizadoEm
+          lider: nomeLider(l), captador: l.captador, captadorId: l.captadorId, travada: l.exclusividadeTravada, querComprar: querComprar(l),
+          enviado: !!l.finalizadoEm
         }))
         .sort((a, b) => b.codigo.localeCompare(a.codigo)),
     prazo: (ms = agora()) =>

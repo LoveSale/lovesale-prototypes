@@ -19,9 +19,6 @@
   --ls-apoio-amarelo-escuro-1: var(--ls-texto-suave);
   --ls-apoio-laranja-escuro-4: var(--ls-azul-escuro);
 }
-.s-amarelo {
-  box-shadow: inset 0 0 0 1px var(--ls-azul-feito-borda);
-}
 
 /* Cadastro 1: link do anúncio externo */
 .lj-anuncio-linha {
@@ -105,6 +102,15 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 14px;
+}
+
+/* Minhas captações: tipos de imóvel à esquerda e "Nova captação" à direita */
+.lj-topo-lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 /* Linha com botões dentro do formulário (adicionar proprietário/dívida, enviar link) */
@@ -413,9 +419,6 @@ fieldset.lj-trava:disabled {
   }
   .lj-previas .lsm-carta {
     width: 100%;
-  }
-  .passos-l {
-    gap: 2px;
   }
   .passos-l .passo .bola {
     width: 22px;
