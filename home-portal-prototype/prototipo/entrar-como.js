@@ -1,5 +1,6 @@
 /* Love Sale · Página "Quem sou eu" da prévia (prototipo/entrar-como.html).
    ?papel=<role>[&reg=<código>]: entra direto na conta (sem senha). A ADM abre o Dashboard ADM e as outras roles abrem a Home.
+   &ir=<página do portal>: depois de entrar, abre essa página (link de uma role aberto de fora: LS.linkDemo, em prototipo.js).
    Sem parâmetros: lista as roles, a conta demo completa de cada uma e todas as situações da semente. */
 (() => {
   'use strict';
@@ -14,12 +15,22 @@
   // "aguardando_lider" → "AGUARDANDO LIDER"; textos já em caixa alta ficam como estão.
   const situacao = r => String(r.status || (r.d?.nome_completo ? 'Cadastro iniciado' : 'Só login')).replace(/_/g, ' ').toUpperCase();
 
+  // Só páginas das roles deste portal. No link do comprador, o código passa a ser o da conta demo.
+  function destino(codigo) {
+    const ir = q.get('ir');
+    if (!ir) return '';
+    const url = new URL(ir, LS.raiz);
+    if (!['app/dashboard/', 'dashboard-adm/'].some(pasta => url.href.startsWith(LS.raiz + pasta))) return '';
+    if (codigo === 'compradores') url.hash = url.hash.replace(/^#\/c\/[^/]+/, '#/c/' + D.atual().reg);
+    return url.href;
+  }
+
   function entrar(codigo, reg) {
     const p = D.obter(codigo);
     raiz.innerHTML = '<section class="card qse-aviso" role="status"><h2>Entrando como ' + esc(p?.nome || codigo) + (reg ? ' · ' + esc(reg) : '') + '...</h2>' +
       '<p class="mp">Preparando a conta demo e os cenários deste navegador.</p></section>';
     D.entrar(codigo, reg)
-      .then(url => location.replace(url))
+      .then(url => location.replace(destino(codigo) || url))
       .catch(e => {
         raiz.innerHTML = '<section class="card"><h2>Não foi possível entrar</h2><p class="mp">' + esc(e.message) + '</p>' +
           '<a class="btn contorno" href="' + esc(D.pagina()) + '">Ver todas as contas</a></section>';

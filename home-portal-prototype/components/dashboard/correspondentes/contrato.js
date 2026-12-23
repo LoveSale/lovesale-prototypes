@@ -7,6 +7,8 @@
   const p = (t, s) => '<p><strong>' + t + '</strong> ' + s + '</p>';
   const h = t => '<p><strong>' + t.toUpperCase() + '</strong></p>';
   const VERSAO = 'v2-prototipo';
+  // CPF ou, para quem atua como pessoa jurídica, o CNPJ informado no cadastro 2.
+  const doc = d => esc(window.CorrespondentesDados?.documento(d) || '[cpf_cnpj]');
   function contrato(d, codigo) {
     return (
       '<div class="contrato-fot-aviso">Modelo para demonstração: a razão social e o CNPJ da Rede Love Sale e os valores entre colchetes ainda precisam de confirmação e revisão jurídica. O aceite deste protótipo é simulado.</div><article class="contrato-fot-papel"><header><img src="' +
@@ -17,7 +19,7 @@
       '<p>Pelo presente termo, a <strong>[REDE_LOVE_SALE_RAZAO_SOCIAL]</strong>, CNPJ <strong>[CNPJ_LOVE_SALE]</strong>, doravante REDE LOVE SALE, e <strong>' +
       val(d, 'nome_completo') +
       '</strong>, CPF/CNPJ <strong>' +
-      val(d, 'cpf_cnpj') +
+      doc(d) +
       '</strong>, doravante CORRESPONDENTE, ajustam o que segue.</p>' +
       h('1. Objeto e cadastro') +
       p('1.1 Referência.', 'Este termo trata do módulo de correspondentes bancários da Rede Love Sale.') +
@@ -127,7 +129,7 @@
     credito: d =>
       p(
         '4.1 Consulta.',
-        '' + val(d, 'nome_completo') + ' autoriza a Rede Love Sale a consultar seu nome e CPF/CNPJ ' + val(d, 'cpf_cnpj') + ' no SPC/Serasa.'
+        '' + val(d, 'nome_completo') + ' autoriza a Rede Love Sale a consultar seu nome e CPF/CNPJ ' + doc(d) + ' no SPC/Serasa.'
       ) +
       p('4.2 Finalidade.', 'A consulta serve somente para a análise do cadastro de correspondente.') +
       p('4.3 Veracidade.', 'O CORRESPONDENTE declara que as informações dos cadastros são verdadeiras.')

@@ -22,7 +22,7 @@
       sigla: 'COR',
       ns: 'ls-correspondentes-v2',
       // contrato: textos dos termos, catalogados no Controle de Termos também a partir da ADM (16/12/2026).
-      scripts: ['contrato']
+      scripts: ['contrato', 'campos']
     },
     {
       codigo: 'fotografos',

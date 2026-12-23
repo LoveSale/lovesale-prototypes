@@ -1491,24 +1491,74 @@
 .loc-corretor-grade .gadv th:nth-child(4) {
   width: 17%;
 }
-/* 7 colunas (Código+Nome juntos): 1 Correspondente · 2 Bancos · 3 Especialidades · 4 Atuação · 5 Documentos · 6 Status · 7 Ações */
-.cor-cadastros .gadv th:nth-child(1) {
-  width: 22%;
+/* Correspondentes · quatro grids (PDF v13). Pendentes: 1 Código/Nome · 2 Cidade · 3 Bancos · 4 Modalidades · 5 Enviado em · 6 Prazo · 7 Situação */
+.cor-pendentes .gadv th:nth-child(1) {
+  width: 18.5%;
 }
-.cor-cadastros .gadv th:nth-child(2) {
-  width: 12%;
+.cor-pendentes .gadv th:nth-child(2) {
+  width: 10.5%;
 }
-.cor-cadastros .gadv th:nth-child(3) {
-  width: 19.7%;
+.cor-pendentes .gadv th:nth-child(3) {
+  width: 11.5%;
 }
-.cor-cadastros .gadv th:nth-child(4) {
-  width: 16.8%;
+.cor-pendentes .gadv th:nth-child(4) {
+  width: 13.5%;
 }
-.cor-cadastros .gadv th:nth-child(5) {
+.cor-pendentes .gadv th:nth-child(5) {
+  width: 13.5%;
+}
+.cor-pendentes .gadv th:nth-child(6) {
+  width: 15%;
+}
+.cor-pendentes .gadv th:nth-child(7) {
   width: 17.5%;
 }
-.cor-cadastros .gadv th:nth-child(6) {
-  width: 12%;
+/* Cadastrados: 1 Código/Nome · 2 Cidade · 3 Bancos · 4 Modalidades · 5 Corretores · 6 Financiamentos · 7 Conta bancária · 8 Aprovado em */
+.cor-cadastrados .gadv th:nth-child(1) {
+  width: 16.5%;
+}
+.cor-cadastrados .gadv th:nth-child(2) {
+  width: 10%;
+}
+.cor-cadastrados .gadv th:nth-child(3) {
+  width: 11.5%;
+}
+.cor-cadastrados .gadv th:nth-child(4) {
+  width: 13.3%;
+}
+.cor-cadastrados .gadv th:nth-child(5) {
+  width: 12.2%;
+}
+.cor-cadastrados .gadv th:nth-child(6) {
+  width: 11.2%;
+}
+.cor-cadastrados .gadv th:nth-child(7) {
+  width: 12.3%;
+}
+.cor-cadastrados .gadv th:nth-child(8) {
+  width: 13%;
+}
+/* Nos dois grids com mais colunas, o título fica menor para não encostar no da coluna vizinha. */
+.cor-cadastros:is(.cor-pendentes, .cor-cadastrados) .gadv th {
+  padding-inline: 6px;
+  font-size: var(--ls-fonte-micro);
+  letter-spacing: 0;
+}
+/* Recusados e Inativos: 1 Código/Nome · 2 Cidade · 3 Data · 4 Motivo · 5 Por */
+.cor-cadastros:is(.cor-recusados, .cor-inativos) .gadv th:nth-child(1) {
+  width: 22%;
+}
+.cor-cadastros:is(.cor-recusados, .cor-inativos) .gadv th:nth-child(2) {
+  width: 14%;
+}
+.cor-cadastros:is(.cor-recusados, .cor-inativos) .gadv th:nth-child(3) {
+  width: 14%;
+}
+.cor-cadastros:is(.cor-recusados, .cor-inativos) .gadv th:nth-child(4) {
+  width: 36%;
+}
+.cor-cadastros:is(.cor-recusados, .cor-inativos) .gadv th:nth-child(5) {
+  width: 14%;
 }
 /* 1 Locatário · 2 Imóvel · 3 Renda · 4 SPC · 5 Corretor · 6 Status · 7 Ações */
 .loc-grid .gadv th:nth-child(1) {
@@ -1816,7 +1866,6 @@
   letter-spacing: -0.2px;
 }
 .cor-bancos,
-.cor-atuacao,
 .loc-imovel,
 .loc-renda {
   display: flex;
@@ -1828,7 +1877,6 @@
 .cor-bancos .sv-tag {
   max-width: 100%;
 }
-.cor-atuacao small,
 .loc-imovel small,
 .loc-renda small {
   line-height: 1.25;

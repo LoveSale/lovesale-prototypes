@@ -11,8 +11,14 @@ window.ApiCorrespondentes = (() => {
   const POR_ADM = 'Armando (ADM)';
   const dataEnvio = '03/12/2026';
   const dataCert = '04/12/2026 09:15';
-  const dataAceite = '05/12/2026 10:12';
-  const enviado = 'Cadastro enviado (4 etapas) · CADASTRO CONCLUÍDO';
+  const enviado = 'Cadastro enviado (7 cadastros) · AGUARDANDO ANÁLISE';
+  const HORA_MS = 3600000;
+  const dataHora = ts => new Date(ts).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+  // 'dd/mm/aaaa hh:mm' gravado no histórico → momento em milissegundos (0 quando não dá para ler).
+  const momento = txt => {
+    const [, dia, mes, ano, h = '12', min = '00'] = /^(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2}))?/.exec(String(txt || '')) || [];
+    return ano ? Date.parse(ano + '-' + mes + '-' + dia + 'T' + h + ':' + min + ':00-03:00') : 0;
+  };
   const enderecos = {
     Santos: ['11060-001', 'Avenida Ana Costa', 'Gonzaga'],
     'São Vicente': ['11310-080', 'Rua Frei Gaspar', 'Centro'],
@@ -45,8 +51,8 @@ window.ApiCorrespondentes = (() => {
       origem: 'Instagram',
       aceite_lgpd: true,
       aceite_whatsapp: true,
-      forma_atuacao: 'Autônomo com CPF',
-      anos_profissao: String(4 + n),
+      forma_atuacao: D().FORMAS[1],
+      anos_profissao: 4 + n + ' anos',
       certificado: D().CERTIFICADO_EXEMPLO,
       cidade_moradia: cidade,
       cidades_atuacao: capital ? 'São Paulo, Osasco' : [cidade, cidade === 'São Vicente' ? 'Santos' : 'São Vicente'].join(', '),
@@ -55,29 +61,30 @@ window.ApiCorrespondentes = (() => {
       escritura_gov: 'Não',
       verifica_restricoes: 'Sim',
       bancos_correspondencia: ['Caixa Econômica Federal', 'Itaú'],
-      equipe: 'Sozinho(a)',
+      equipe: D().EQUIPES[0],
+      cadastrar_conta: 'Sim',
       banco: '104 · Caixa Econômica Federal',
       agencia: '0451',
       numero_conta: '000123' + (40 + n) + '-' + (n % 10),
       tipo_conta: 'Corrente',
       favorecido_nome: nome,
       favorecido_cpf_cnpj: cpf,
-      tipo_chave_pix: 'E-mail',
       chave_pix: email,
-      aceite_banco: true,
       modalidades: ['SBPE', 'MCMV'],
       faixa_valor: 'Até R$ 350 mil',
       produtos: ['Consórcio'],
       aceite_consulta: true,
       declaracao_veracidade: true,
-      aceite_lgpd: true,
       ...extra
     };
   };
   const parecer = (motivo, em = dataCert) => ({ motivo, por: POR_ADM, em });
-  const semente = (n, nome, cidade, status, { cert = '', fin = 'conferir', d, correcao, desativacao } = {}) => {
+  // horas: há quanto tempo o cadastro foi enviado (prazo de 48 h). antigo: enviado antes da assinatura do termo no cadastro 7.
+  const semente = (n, nome, cidade, status, { cert = '', fin = 'conferir', d, correcao, desativacao, recusa, horas = 0, antigo = false, ...resto } = {}) => {
     const dados = base(n, nome, cidade, d);
     if (dados.certificado) dados.anexos = { certificado: 'exemplo' };
+    const envio = horas ? dataHora(Date.now() - horas * HORA_MS) : dataEnvio + ' 08:50';
+    if (!antigo) dados.assina_termo_servicos = { em: envio, versao: 'v2-prototipo', nome, documento: D().documento(dados) };
     const r = {
       id: 'COR-' + String(n).padStart(4, '0'),
       demonstracao: n,
@@ -85,9 +92,12 @@ window.ApiCorrespondentes = (() => {
       status,
       cert,
       fin,
-      criado: dataEnvio,
-      hist: [[dataEnvio + ' 08:50', enviado]]
+      criado: envio.slice(0, 10),
+      enviadoEm: momento(envio),
+      hist: [[envio, enviado]],
+      ...resto
     };
+    if (!antigo) r.contrato = { em: dados.assina_termo_servicos.em, versao: dados.assina_termo_servicos.versao };
     if (dados.comprovante_bancario) {
       dados.anexos = { ...dados.anexos, comprovante_bancario: 'exemplo' };
       if (cert === 'ok') Object.assign(r, { comprov: 'ok', comprovPor: POR_ADM, comprovEm: dataCert });
@@ -97,54 +107,80 @@ window.ApiCorrespondentes = (() => {
       r.certEm = dataCert;
       r.hist.push([dataCert, 'Certificado conferido · ADM']);
     }
-    if (['verificado', 'ativo'].includes(status)) r.hist.push(['04/12/2026 15:10', 'Cadastro verificado · ADM']);
-    if (status === 'ativo') {
-      r.contrato = { em: dataAceite, versao: 'v2-prototipo' };
-      r.hist.push([dataAceite, 'Contrato aceito pelo correspondente']);
+    if (['verificado', 'ativo', 'inativo'].includes(status)) {
+      Object.assign(r, { aprovadoEm: '04/12/2026 15:10', aprovadoPor: POR_ADM });
+      r.hist.push([r.aprovadoEm, 'Cadastro aprovado · ADM']);
     }
     if (correcao) {
-      r.correcao = { etapas: [1], ...parecer(correcao) };
-      r.hist.push([r.correcao.em, 'Ajuste solicitado · ' + correcao]);
+      r.correcao = { etapas: [D().ETAPA.certificado], ...parecer(correcao) };
+      r.hist.push([r.correcao.em, 'Correção pedida · ' + correcao]);
     }
     if (desativacao) {
-      r.antes = 'concluido';
+      r.antes = 'ativo';
       r.desativacao = parecer(desativacao, '05/12/2026 17:30');
-      r.hist.push([r.desativacao.em, 'Cadastro desativado · ' + desativacao]);
+      r.hist.push([r.desativacao.em, 'Cadastro inativado · ' + desativacao]);
+    }
+    if (recusa) {
+      r.recusa = parecer(recusa, '05/12/2026 11:20');
+      r.hist.push([r.recusa.em, 'Cadastro recusado · ' + recusa]);
     }
     return r;
   };
+  // Quem responde Não na mensagem da conta bancária fica sem estes dados.
+  const SEM_CONTA = Object.freeze({
+    cadastrar_conta: 'Não', banco: '', agencia: '', numero_conta: '', tipo_conta: '', favorecido_nome: '', favorecido_cpf_cnpj: '', chave_pix: ''
+  });
   const SEMENTE = () => [
-    semente(1, 'Paulo Henrique Duarte', 'Santos', 'ativo', { cert: 'ok', fin: 'conferido' }),
-    semente(2, 'Renata Campos Vieira', 'São Vicente', 'verificado', { cert: 'ok' }),
+    semente(1, 'Paulo Henrique Duarte', 'Santos', 'ativo', {
+      cert: 'ok',
+      fin: 'conferido',
+      d: {
+        equipe: D().EQUIPES[1],
+        assessores: [
+          { nome: 'Lívia Barros Teixeira', cpf: cpfTeste(318453001), zap: '(13) 90000-2001', email: 'livia.teste@example.invalid' },
+          { nome: 'Caio Fontes Araújo', cpf: cpfTeste(318453002), zap: '(13) 90000-2002', email: 'caio.teste@example.invalid' }
+        ]
+      },
+      corretores: ['CRT-0001', 'CRT-0002', 'CRT-0003', 'CRT-0005'],
+      sistemas: { caixa1: 'https://caixa1.example.invalid/', itau: 'https://itau.example.invalid/' },
+      financiamentos: [
+        { id: 'FIN-0002', corretor: 'CRT-0002', imovel: 'IM-2105', observacoes: 'Comprador vai usar FGTS na entrada.', em: '10/12/2026 14:05' },
+        { id: 'FIN-0001', corretor: 'CRT-0001', imovel: 'IM-2101', observacoes: 'Aguardando a certidão atualizada do imóvel.', em: '08/12/2026 09:40' }
+      ]
+    }),
+    semente(2, 'Renata Campos Vieira', 'São Vicente', 'verificado', { cert: 'ok', antigo: true }),
     semente(3, 'Marcos Antônio Lopes', 'Guarujá', 'corrigir', {
       fin: 'divergente',
       d: { certificado: '' },
       correcao: 'Anexe o certificado de correspondente para seguirmos com a verificação.'
     }),
-    semente(4, 'Juliana Freitas Moraes', 'Praia Grande', 'concluido'),
+    semente(4, 'Juliana Freitas Moraes', 'Praia Grande', 'concluido', { horas: 6 }),
     semente(5, 'Sérgio Batista Nunes', 'Santos', 'inativo', {
       cert: 'ok',
       fin: 'conferido',
       desativacao: 'O titular solicitou a retirada do cadastro após encerrar o atendimento como correspondente.'
     }),
-    semente(6, 'Camila Mendes Ribeiro', 'São Paulo', 'concluido', { d: { certificado: '', comprovante_bancario: D().COMPROVANTE_EXEMPLO } }),
-    semente(7, 'Eduardo Martins Azevedo', 'Santos', 'concluido', { cert: 'ok', d: { comprovante_bancario: D().COMPROVANTE_EXEMPLO } }),
-    semente(8, 'Mirela Torres Nascimento', 'São Paulo', 'concluido', { cert: 'ok' }),
-    semente(9, 'Rafael Gomes Peixoto', 'Praia Grande', 'verificado', { cert: 'ok' }),
-    semente(10, 'Patrícia Leite Machado', 'São Paulo', 'ativo', { cert: 'ok', fin: 'conferido' }),
-    semente(11, 'André Silveira Campos', 'Guarujá', 'ativo', { cert: 'ok', fin: 'conferido' }),
+    semente(6, 'Camila Mendes Ribeiro', 'São Paulo', 'concluido', { horas: 30, d: { certificado: '', comprovante_bancario: D().COMPROVANTE_EXEMPLO } }),
+    semente(7, 'Eduardo Martins Azevedo', 'Santos', 'concluido', { horas: 55, cert: 'ok', d: { comprovante_bancario: D().COMPROVANTE_EXEMPLO } }),
+    semente(8, 'Mirela Torres Nascimento', 'São Paulo', 'concluido', { horas: 20, cert: 'ok' }),
+    semente(9, 'Rafael Gomes Peixoto', 'Praia Grande', 'verificado', { cert: 'ok', antigo: true }),
+    semente(10, 'Patrícia Leite Machado', 'São Paulo', 'ativo', { cert: 'ok', fin: 'conferido', corretores: ['CRT-0001', 'CRT-0008'] }),
+    semente(11, 'André Silveira Campos', 'Guarujá', 'ativo', { cert: 'ok', fin: 'conferido', corretores: ['CRT-0003', 'CRT-0008'] }),
     semente(12, 'Beatriz Costa Carvalho', 'São Paulo', 'inativo', {
-      desativacao: 'A titular pediu o encerramento do cadastro durante a análise porque deixou de prestar serviços de crédito.'
-    })
+      cert: 'ok',
+      desativacao: 'A titular pediu o encerramento do cadastro porque deixou de prestar serviços de crédito.'
+    }),
+    semente(14, 'Lucas Prado Siqueira', 'São Vicente', 'recusado', { recusa: 'O certificado enviado pertence a outra pessoa e não foi substituído no prazo.' }),
+    semente(15, 'Daniela Rios Amaral', 'Santos', 'ativo', { cert: 'ok', fin: 'sem_conta', d: { ...SEM_CONTA }, corretores: ['CRT-0001'] })
   ];
 
   // ---------- base comum do kit (lista, código sequencial, conta só com hash, mensagens) ----------
   const B = LS.criarApi({ ns: 'ls-correspondentes-v2', prefixo: LS.modulos.obter('correspondentes').sigla, semente: SEMENTE ,
     inicio: { dono: 'Correspondente', etapas: () => D().etapas } });
   const { gravarLista, atualizar, criarConta, entrar, mensagens, marcarLidas } = B;
-  const versaoSemente = 3;
+  const versaoSemente = 4;
   const chaveSemente = 'semente-linha-producao';
-  const ultimoCodigo = registros => Math.max(B.st.ler('seq', 0), ...registros.map(r => +r.id.split('-')[1] || 0), 12);
+  const ultimoCodigo = registros => Math.max(B.st.ler('seq', 0), ...registros.map(r => +r.id.split('-')[1] || 0), 15);
 
   // Mantém os códigos das cinco fichas antigas e qualquer ficha criada ou trabalhada manualmente.
   const migrarSementesAntigas = registros => {
@@ -186,18 +222,62 @@ window.ApiCorrespondentes = (() => {
       registros.push(exemplo);
     }
   };
+  // ---------- PDF v13 (23/12/2026): de 4 etapas para 7 cadastros ----------
+  // Respostas antigas passam para as opções novas. Vale para cadastros enviados e para rascunhos; pode rodar mais de uma vez.
+  const TROCAS = {
+    forma_atuacao: { 'Empresa correspondente': 0, 'Autônomo com CNPJ': 1, 'Autônomo com CPF': 1 },
+    equipe: { 'Sozinho(a)': 0, 'Com assistentes': 1 },
+    faixa_valor: { 'R$ 350 mil a R$ 1,5 mi': 1, 'Acima de R$ 1,5 mi': 2, 'Qualquer valor': -1 }
+  };
+  const normalizar = d => {
+    if (d.forma_atuacao === 'Autônomo com CNPJ' && d.cnpj_empresa && !d.cnpj) Object.assign(d, { tipo_pessoa: 'Pessoa jurídica (CNPJ)', cnpj: d.cnpj_empresa });
+    const opcoes = { forma_atuacao: D().FORMAS, equipe: D().EQUIPES, faixa_valor: D().FAIXAS };
+    for (const [campo, de] of Object.entries(TROCAS)) {
+      if (Object.hasOwn(de, d[campo])) d[campo] = opcoes[campo][de[d[campo]]] || '';
+    }
+    if (!d.cadastrar_conta && d.banco) d.cadastrar_conta = 'Sim';
+    return d;
+  };
+  const ETAPAS_ANTIGAS = { 0: [0], 1: [1, 2, 3, 4], 2: [6], 3: [5, 6] };
+  const migrarParaV13 = registros => {
+    const exemplos = new Map(SEMENTE().map(r => [r.demonstracao, r]));
+    for (const r of registros) {
+      normalizar(r.d);
+      const antigo = !r.enviadoEm;
+      r.enviadoEm ||= momento(r.hist?.[0]?.[0] || r.criado);
+      if (antigo && r.correcao?.etapas) {
+        const soCertificado = r.cert === 'erro' || !r.d.certificado;
+        r.correcao.etapas = [...new Set(r.correcao.etapas.flatMap(i => (i === 1 && soCertificado ? [D().ETAPA.certificado] : ETAPAS_ANTIGAS[i] || [])))].sort();
+      }
+      const exemplo = exemplos.get(r.demonstracao);
+      if (!exemplo) continue;
+      // Demonstrações: ganham o que a versão nova mostra (assinatura, prazo, corretores, financiamentos), sem mudar o andamento.
+      if (exemplo.d.assina_termo_servicos && r.status !== 'verificado' && !r.d.assina_termo_servicos) {
+        r.d.assina_termo_servicos = { ...exemplo.d.assina_termo_servicos, nome: r.d.nome_completo, documento: D().documento(r.d) };
+        r.contrato ||= exemplo.contrato;
+      }
+      if (r.status === 'concluido') r.enviadoEm = exemplo.enviadoEm;
+      for (const campo of ['corretores', 'sistemas', 'financiamentos', 'aprovadoEm', 'aprovadoPor']) if (exemplo[campo] && !r[campo] && r.status === exemplo.status) r[campo] = exemplo[campo];
+    }
+    for (const exemplo of exemplos.values()) {
+      if (exemplo.demonstracao < 14 || registros.some(r => r.demonstracao === exemplo.demonstracao)) continue;
+      if (registros.some(r => r.id === exemplo.id)) exemplo.id = 'COR-' + String(ultimoCodigo(registros) + 1).padStart(4, '0');
+      registros.push(exemplo);
+    }
+  };
   const lista = () => {
     const registros = B.lista();
     const versao = B.st.ler(chaveSemente, 0);
     if (versao >= versaoSemente) return registros;
     if (!versao) migrarSementesAntigas(registros);
+    migrarParaV13(registros);
 
     // Quem já conferiu a ficha inicial recebe uma nova demonstração uma única vez.
     const temExemplo = registros.some(
-      r => r.demonstracao && r.status === 'concluido' && estacao(r) === 'g1' && r.d.certificado && r.d.anexos?.certificado === 'exemplo'
+      r => r.demonstracao && r.status === 'concluido' && !docsOk(r) && r.d.certificado && r.d.anexos?.certificado === 'exemplo'
     );
     if (!temExemplo && !registros.some(r => r.demonstracao === 13)) {
-      const exemplo = semente(13, 'Helena Ribeiro Prado', 'Santos', 'concluido');
+      const exemplo = semente(13, 'Helena Ribeiro Prado', 'Santos', 'concluido', { horas: 2 });
       exemplo.id = 'COR-' + String(ultimoCodigo(registros) + 1).padStart(4, '0');
       registros.unshift(exemplo);
     }
@@ -217,7 +297,17 @@ window.ApiCorrespondentes = (() => {
     lista();
     return B.proximoCodigo();
   };
-  const docUsado = (doc, menosId) => lista().some(r => r.id !== menosId && LS.dig(r.d.cpf_cnpj) === doc);
+  // CNPJ fictício com dígitos válidos, para o botão Preencher.
+  const cnpjTeste = base => {
+    let s = String(base).padStart(8, '0').slice(-8) + '0001';
+    const pesos = [[5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]];
+    for (const p of pesos) {
+      const resto = p.reduce((soma, peso, i) => soma + peso * +s[i], 0) % 11;
+      s += resto < 2 ? 0 : 11 - resto;
+    }
+    return LS.mascara('cnpj', s);
+  };
+  const docUsado = (doc, menosId) => lista().some(r => r.id !== menosId && [r.d.cpf_cnpj, r.d.cnpj].some(v => v && LS.dig(v) === doc));
 
   // ---------- mensagens (registro do que foi enviado) ----------
   function enviarMensagem(cod, r, para) {
@@ -236,17 +326,18 @@ window.ApiCorrespondentes = (() => {
       link_recuperar_senha: '(link de recuperação)',
       whatsapp_adm: '(13) 0000-0000'
     };
-    if (r?.correcao) v.motivo = r.correcao.motivo;
-    B.registrarMensagem({ cod, tag: m.tag, titulo: m.titulo, texto: B.preencher(m.texto, v), para: para || m.para, reg: r ? r.id : '' });
+    v.motivo = (r?.recusa || r?.correcao)?.motivo;
+    const texto = B.preencher(m.texto, v) + (m.destaque ? '\n\n' + m.destaque : '');
+    B.registrarMensagem({ cod, tag: m.tag, titulo: m.titulo, texto, para: para || m.para, reg: r ? r.id : '' });
   }
 
   // ================= REGRAS: ações que mudam o cadastro =================
   // Usadas pela visão do usuário, pela visão de administrador (dashboard-adm) e pelas simulações do protótipo.
-  // O certificado é obrigatório para verificar. O comprovante bancário é opcional, mas precisa ser conferido quando enviado.
+  // O certificado é obrigatório para aprovar. O comprovante bancário só existe em cadastros antigos e, quando enviado, precisa ser conferido.
   const docsOk = r => r.cert === 'ok' && (!r.d.comprovante_bancario || r.comprov === 'ok');
   const DOCUMENTOS = {
-    certificado: { campo: 'cert', nome: 'Certificado', etapa: 1 },
-    comprovante_bancario: { campo: 'comprov', nome: 'Comprovante bancário', etapa: 2 }
+    certificado: { campo: 'cert', nome: 'Certificado', get etapa() { return D().ETAPA.certificado; } },
+    comprovante_bancario: { campo: 'comprov', nome: 'Comprovante bancário', get etapa() { return D().ETAPA.conta; } }
   };
   const docsAConferir = r => Object.keys(DOCUMENTOS).filter(k => r.d[k] && r[DOCUMENTOS[k].campo] !== 'ok');
   // Documentos recusados que esperam o reenvio do correspondente: [{ id, etapa, motivo }].
@@ -257,11 +348,29 @@ window.ApiCorrespondentes = (() => {
           .filter(([, doc]) => r[doc.campo] === 'erro')
           .map(([id, doc]) => ({ id, etapa: doc.etapa, motivo: r.correcao?.docs?.[id] || r.correcao?.motivo || '' }));
   const podeEnviarComprovante = r => !!r.d.comprovante_bancario && r.comprov === 'ok' && !r.comprovEnvio && r.status !== 'inativo';
-  const estacao = r => {
-    if (r.status === 'corrigir') return 'g1';
-    if (r.status === 'concluido') return docsOk(r) ? 'g2' : 'g1';
-    return r.status === 'verificado' ? 'g3' : '';
+  // Estação da linha de produção. Convidado e Em cadastro vêm de quem ainda não enviou (emPreenchimento).
+  const ESTACAO = { concluido: 'analise', corrigir: 'correcao', verificado: 'aprovado', ativo: 'aprovado' };
+  const estacao = r => ESTACAO[r.status] || '';
+  const emPreenchimento = () => LS.preenchimento.lista('correspondentes').map(e => ({ ...e, estacao: e.nome || e.etapa ? 'em_cadastro' : 'convidado' }));
+  // Grid em que o cadastro aparece na ADM. Recusados e Inativos são grids separados (PDF v13, p. 30).
+  const VISAO = { ativo: 'cadastrados', recusado: 'recusados', inativo: 'inativos' };
+  const visao = r => (r.status === 'ativo' && !r.contrato ? 'pendentes' : VISAO[r.status] || 'pendentes');
+  // Prazo de 48 h da ADM: conta do envio (ou do reenvio) e só corre enquanto o cadastro aguarda análise.
+  const prazo = (r, agora = Date.now()) => {
+    const horas = (agora - (r.enviadoEm || momento(r.criado))) / HORA_MS;
+    const resta = D().PRAZO_ANALISE_H - horas;
+    return { corre: r.status === 'concluido', horas, resta, vencido: r.status === 'concluido' && resta <= 0 };
   };
+  const CORRETOR = id => D().CORRETORES.find(c => c.id === id);
+  const corretoresDe = r => (r.corretores || []).map(CORRETOR).filter(Boolean);
+  // Demonstração: quem é aprovado agora já recebe os corretores fictícios das cidades em que atua, para testar a área.
+  const relacionarCorretores = r => {
+    if (r.corretores?.length) return;
+    const cidades = String(r.d.cidades_atuacao || '').split(/,\s*/);
+    r.corretores = D().CORRETORES.filter(c => cidades.includes(c.cidade)).map(c => c.id);
+  };
+  const financiamentosDe = r =>
+    (r.financiamentos || []).map(x => ({ ...x, corretor: CORRETOR(x.corretor) || { id: x.corretor, nome: x.corretor }, imovel: D().IMOVEIS.find(i => i.id === x.imovel) || { id: x.imovel } }));
   const erroCadastro = erro => ({ ok: false, erro });
   const mudar = (id, fn, txt) => {
     const registros = lista();
@@ -273,6 +382,19 @@ window.ApiCorrespondentes = (() => {
     r.hist.push([em, txt]);
     return gravarLista(registros) ? { ok: true, cadastro: r } : erroCadastro('Não foi possível salvar o cadastro.');
   };
+  // Guarda só o que vale para as respostas dadas: sem conta não há dados bancários; sozinho(a) não há assessores.
+  const limpar = original => {
+    const d = JSON.parse(JSON.stringify(original));
+    if (d.cadastrar_conta === 'Não') Object.assign(d, SEM_CONTA);
+    if (d.equipe !== D().EQUIPES[1]) delete d.assessores;
+    return d;
+  };
+  const finInicial = d => (d.cadastrar_conta === 'Não' ? 'sem_conta' : 'conferir');
+  const contratoDe = d => ({ em: d.assina_termo_servicos.em, versao: d.assina_termo_servicos.versao });
+  const comMotivo = (motivo, erro, fazer) => {
+    const texto = String(motivo || '').trim();
+    return texto ? fazer(texto) : erroCadastro(erro);
+  };
   const gravarCorrecao = (r, etapas, motivo, em) => {
     r.status = 'corrigir';
     r.correcao = { etapas, ...parecer(motivo, em) };
@@ -283,11 +405,22 @@ window.ApiCorrespondentes = (() => {
       const contato = B.erroContato(d);
       if (contato) return erroCadastro(contato);
       if (Object.keys(window.ValidacaoCorrespondentes?.aceites(d) || {}).length) return erroCadastro('Marque os termos obrigatórios do resumo.');
-      d = LS.aceitesResumo.gravar(window.CorrespondentesDados.aceitesEnvio, d);
+      if (!d.assina_termo_servicos?.em) return erroCadastro('Leia e assine o termo de prestação de serviços no cadastro 7.');
+      d = limpar(LS.aceitesResumo.gravar(window.CorrespondentesDados.aceitesEnvio, d));
       lista();
       const id = B.codigoDoCadastro(d.email),
         l = lista();
-      l.unshift({ id, d: JSON.parse(JSON.stringify(d)), status: 'concluido', cert: '', fin: 'conferir', criado: LS.hoje(), hist: [[LS.agora(), enviado]] });
+      l.unshift({
+        id,
+        d,
+        status: 'concluido',
+        cert: '',
+        fin: finInicial(d),
+        criado: LS.hoje(),
+        enviadoEm: Date.now(),
+        contrato: contratoDe(d),
+        hist: [[LS.agora(), enviado], [d.assina_termo_servicos.em, 'Termo de prestação de serviços assinado (' + d.assina_termo_servicos.versao + ')']]
+      });
       gravarLista(l);
       enviarMensagem('Cód. 5', obter(id));
       enviarMensagem('Cód. 6', obter(id), 'ADM interna');
@@ -309,11 +442,16 @@ window.ApiCorrespondentes = (() => {
             // Comprovante novo precisa ser conferido e enviado de novo ao financeiro.
             if (campo === 'comprov') delete r.comprovEnvio;
           }
-          r.d = JSON.parse(JSON.stringify(d));
+          const conta = x => JSON.stringify(['cadastrar_conta', 'banco', 'agencia', 'numero_conta', 'tipo_conta', 'favorecido_nome', 'chave_pix'].map(k => x[k] || ''));
+          const novo = limpar(d);
+          if (conta(novo) !== conta(r.d)) r.fin = finInicial(novo);
+          r.d = novo;
+          if (novo.assina_termo_servicos?.em) r.contrato = contratoDe(novo);
           r.status = 'concluido';
+          r.enviadoEm = Date.now();
           r.correcao = null;
         },
-        'Correção enviada pelo correspondente · CADASTRO CONCLUÍDO'
+        'Correção enviada pelo correspondente · AGUARDANDO ANÁLISE'
       );
       if (resultado.ok) enviarMensagem('Cód. 9', resultado.cadastro, 'ADM interna');
       return resultado;
@@ -322,12 +460,46 @@ window.ApiCorrespondentes = (() => {
       return mudar(
         id,
         (r, em) => {
-          if (estacao(r) !== 'g3') return 'O cadastro precisa ser verificado para aceitar o contrato.';
+          if (r.status !== 'verificado') return 'O cadastro precisa ser aprovado para assinar o termo.';
           r.status = 'ativo';
           r.contrato = { em, versao };
+          relacionarCorretores(r);
         },
-        'Contrato aceito pelo correspondente (' + versao + ')'
+        'Termo de prestação de serviços assinado (' + versao + ')'
       );
+    },
+    // Link do sistema de cada banco (Caixa 1, Caixa 2, Itaú, Bradesco, Santander). Vazio apaga o link.
+    salvarSistema(id, sistema, link) {
+      const alvo = D().SISTEMAS.find(s => s.v === sistema);
+      const texto = String(link || '').trim();
+      if (!alvo) return erroCadastro('Sistema não encontrado.');
+      if (texto && !/^https:\/\/[^\s/@]+\.[^\s@]+$/i.test(texto)) return erroCadastro('Cole o endereço completo do sistema, começando com https://');
+      return mudar(
+        id,
+        r => {
+          if (r.status !== 'ativo') return 'Só o correspondente ativo pode cadastrar os sistemas.';
+          r.sistemas = { ...r.sistemas, [sistema]: texto };
+        },
+        (texto ? 'Link do ' + alvo.nome + ' salvo' : 'Link do ' + alvo.nome + ' apagado') + ' pelo correspondente'
+      );
+    },
+    salvarFinanciamento(id, { corretor, imovel, observacoes = '' }) {
+      const texto = String(observacoes).trim();
+      if (!corretor) return erroCadastro('Selecione o corretor.');
+      if (!D().IMOVEIS.some(i => i.id === imovel)) return erroCadastro('Selecione o imóvel.');
+      if (texto.length > 1500) return erroCadastro('Escreva até 1.500 letras nas observações.');
+      const numeros = lista().flatMap(r => r.financiamentos || []).map(x => +x.id.split('-')[1] || 0);
+      const codigo = 'FIN-' + String(Math.max(0, ...numeros) + 1).padStart(4, '0');
+      const ret = mudar(
+        id,
+        (r, em) => {
+          if (r.status !== 'ativo') return 'Só o correspondente ativo pode cadastrar financiamentos.';
+          if (!(r.corretores || []).includes(corretor)) return 'Este corretor não está relacionado a você.';
+          r.financiamentos = [{ id: codigo, corretor, imovel, observacoes: texto, em }, ...(r.financiamentos || [])];
+        },
+        'Financiamento ' + codigo + ' salvo pelo correspondente (' + corretor + ' · ' + imovel + ')'
+      );
+      return ret.ok ? { ...ret, codigo } : ret;
     },
     // --- ADM interna ---
     // resultado: { certificado | comprovante_bancario: { st, motivo, versao: { arquivo, ref }, disponivel } }
@@ -350,7 +522,7 @@ window.ApiCorrespondentes = (() => {
       const ret = mudar(
         id,
         (r, em) => {
-          if (r.status !== 'concluido' || estacao(r) !== 'g1' || itens.some(x => !docsAConferir(r).includes(x.k))) {
+          if (r.status !== 'concluido' || itens.some(x => !docsAConferir(r).includes(x.k))) {
             return 'O cadastro precisa ter documentos aguardando conferência.';
           }
           if (itens.some(x => x.versao && (r.d[x.k] !== x.versao.arquivo || r.d.anexos?.[x.k] !== x.versao.ref))) {
@@ -398,58 +570,98 @@ window.ApiCorrespondentes = (() => {
       const ret = mudar(
         id,
         (r, em) => {
-          if (r.status !== 'concluido') return 'O cadastro precisa estar aguardando a conferência ou a verificação.';
+          if (bloqueio.falta(r)) return bloqueio.falta(r);
           gravarCorrecao(r, etapas, texto, em);
         },
-        'Ajuste solicitado (' + nomes + '): ' + texto + ' · ADM'
+        'Correção pedida (' + nomes + '): ' + texto + ' · ADM'
       );
       if (ret.ok) enviarMensagem('Cód. 11', ret.cadastro);
       return ret;
     },
-    verificar(id) {
-      const resultado = mudar(
+    // Consulta SPC/Serasa do próprio correspondente, autorizada no cadastro 7. A ADM consulta e registra o resultado.
+    registrarSpc(id, { resultado, pendencias = '' }) {
+      const texto = String(pendencias).trim();
+      if (!RESULTADO_SPC[resultado]) return erroCadastro('Escolha o resultado da consulta.');
+      if (resultado === 'COM_RESTRICOES' && !texto) return erroCadastro('Com restrições, descreva as pendências.');
+      return mudar(
         id,
-        r => {
-          if (estacao(r) !== 'g2') return 'O cadastro precisa estar concluído e com o certificado conferido.';
-          r.status = 'verificado';
+        (r, em) => {
+          if (bloqueio.spc(r)) return bloqueio.spc(r);
+          r.spc = { resultado, pendencias: resultado === 'COM_RESTRICOES' ? texto : '', por: LS.quemAdm(), em };
         },
-        'Cadastro verificado · ADM'
+        'Consulta SPC/Serasa: ' + RESULTADO_SPC[resultado] + ' · ' + LS.quemAdm()
       );
-      if (resultado.ok) {
-        enviarMensagem('Cód. 7', resultado.cadastro);
-        enviarMensagem('Cód. 8', resultado.cadastro);
-      }
-      return resultado;
     },
-    desativar(id, motivo) {
-      const texto = String(motivo || '').trim();
-      if (!texto) return erroCadastro('Escreva o motivo da desativação.');
+    aprovar(id) {
       const resultado = mudar(
         id,
         (r, em) => {
-          if (r.status === 'inativo') return 'O cadastro já está desativado.';
-          r.antes = r.status;
-          r.status = 'inativo';
-          r.desativacao = parecer(texto, em);
+          const motivo = bloqueio.aprovar(r);
+          if (motivo) return motivo;
+          Object.assign(r, { status: r.contrato ? 'ativo' : 'verificado', aprovadoEm: em, aprovadoPor: LS.quemAdm() });
+          if (r.contrato) relacionarCorretores(r);
         },
-        'Cadastro desativado: ' + texto + ' · ADM'
+        'Cadastro aprovado · ' + LS.quemAdm()
       );
-      if (resultado.ok) enviarMensagem('Cód. 10', resultado.cadastro);
+      if (!resultado.ok) return resultado;
+      // Cadastro antigo, enviado sem assinar o termo: recebe o termo e fica ativo depois da assinatura.
+      enviarMensagem(resultado.cadastro.status === 'ativo' ? 'Cód. 7' : 'Cód. 8', resultado.cadastro);
       return resultado;
     },
-    reativar(id, motivo) {
-      const texto = String(motivo || '').trim();
-      if (!texto) return erroCadastro('Escreva o motivo da reativação.');
-      return mudar(
+    recusar: (id, motivo) =>
+      comMotivo(motivo, 'Escreva o motivo da recusa.', texto => {
+        const resultado = mudar(
+          id,
+          (r, em) => {
+            if (bloqueio.recusar(r)) return bloqueio.recusar(r);
+            r.status = 'recusado';
+            r.correcao = null;
+            r.recusa = { motivo: texto, por: LS.quemAdm(), em };
+          },
+          'Cadastro recusado: ' + texto + ' · ' + LS.quemAdm()
+        );
+        if (resultado.ok) enviarMensagem('Cód. 12', resultado.cadastro);
+        return resultado;
+      }),
+    // Volta para Pendentes com novo prazo de 48 h. O motivo da recusa continua no histórico.
+    reabrir: id =>
+      mudar(
         id,
         r => {
-          if (r.status !== 'inativo') return 'O cadastro precisa estar desativado.';
-          r.status = r.antes || (r.contrato ? 'ativo' : 'verificado');
-          delete r.desativacao;
+          if (r.status !== 'recusado') return 'Só cadastros recusados podem ser reabertos.';
+          r.status = 'concluido';
+          r.enviadoEm = Date.now();
+          delete r.recusa;
         },
-        LS.quemAdm() + ' · cadastro reativado · Motivo: ' + texto
-      );
-    },
+        'Cadastro reaberto · AGUARDANDO ANÁLISE · ' + LS.quemAdm()
+      ),
+    desativar: (id, motivo) =>
+      comMotivo(motivo, 'Escreva o motivo da inativação.', texto => {
+        const resultado = mudar(
+          id,
+          (r, em) => {
+            if (bloqueio.inativar(r)) return bloqueio.inativar(r);
+            r.antes = r.status;
+            r.status = 'inativo';
+            r.desativacao = { motivo: texto, por: LS.quemAdm(), em };
+          },
+          'Cadastro inativado: ' + texto + ' · ' + LS.quemAdm()
+        );
+        if (resultado.ok) enviarMensagem('Cód. 10', resultado.cadastro);
+        return resultado;
+      }),
+    reativar: (id, motivo) =>
+      comMotivo(motivo, 'Escreva o motivo da reativação.', texto =>
+        mudar(
+          id,
+          r => {
+            if (r.status !== 'inativo') return 'O cadastro precisa estar inativo.';
+            r.status = r.antes || (r.contrato ? 'ativo' : 'verificado');
+            delete r.desativacao;
+          },
+          'Cadastro reativado · Motivo: ' + texto + ' · ' + LS.quemAdm()
+        )
+      ),
     // --- ADM financeiro (independente da verificação) ---
     registrarAcessoBancario(id) {
       mudar(id, () => {}, 'Acesso aos dados bancários completos · financeiro');
@@ -471,9 +683,6 @@ window.ApiCorrespondentes = (() => {
         },
         'Dados bancários divergentes: ' + motivo + ' · financeiro'
       );
-    },
-    convidar(nome) {
-      enviarMensagem('Cód. 1', { id: '', d: { nome_completo: nome } }, 'Correspondente');
     }
   };
 
@@ -786,7 +995,7 @@ window.ApiCorrespondentes = (() => {
 
   // ---------- motivos de bloqueio e ações já feitas (regras, não desenho) ----------
   // A grade única da ADM mostra os botões sempre; o motivo aparece no clique ("Ação bloqueada"). Texto vazio = ação liberada.
-  const verificado = r => ['verificado', 'ativo'].includes(r.status);
+  const aprovado = r => ['verificado', 'ativo'].includes(r.status);
   const bloqueio = {
     zap: r => (r.d.telefone ? '' : 'WhatsApp não cadastrado.'),
     enviar: r => {
@@ -795,23 +1004,28 @@ window.ApiCorrespondentes = (() => {
       if (r.comprovEnvio) return 'O comprovante já foi enviado ao financeiro.';
       return r.status === 'inativo' ? 'Cadastro inativo.' : '';
     },
-    verificar: r => {
-      if (estacao(r) === 'g2') return '';
+    aprovar: r => {
       if (r.status === 'corrigir') return 'Aguarde o correspondente reenviar a correção.';
-      if (verificado(r)) return 'O cadastro já foi verificado.';
-      if (r.status === 'inativo') return 'Cadastro inativo.';
-      return 'Confira o certificado' + (r.d.comprovante_bancario ? ' e o comprovante' : '') + ' antes de verificar.';
+      if (aprovado(r)) return 'O cadastro já foi aprovado.';
+      if (r.status !== 'concluido') return 'Só cadastros aguardando análise podem ser aprovados.';
+      if (docsOk(r)) return '';
+      if (!r.d.certificado) return 'O correspondente ainda não enviou o certificado. Use Pedir correção.';
+      return 'Abra e confirme ' + (r.cert === 'ok' ? 'o comprovante bancário' : 'o certificado') + ' antes de aprovar.';
     },
     falta: r => {
       if (r.status === 'concluido') return '';
-      return r.status === 'corrigir'
-        ? 'Já existe um pedido de correção aguardando o reenvio.'
-        : 'O pedido de ajuste só se aplica ao cadastro aguardando conferência/verificação.';
+      return r.status === 'corrigir' ? 'Já existe um pedido de correção aguardando o reenvio.' : 'Só cadastros aguardando análise recebem pedido de correção.';
     },
+    recusar: r => (['concluido', 'corrigir'].includes(r.status) ? '' : 'Só cadastros aguardando análise ou correção podem ser recusados.'),
+    inativar: r => (aprovado(r) ? '' : 'Só cadastros aprovados podem ser inativados.'),
+    certificado: r => (r.d.certificado ? '' : 'O correspondente ainda não enviou o certificado.'),
+    spc: r => (r.d.aceite_consulta ? '' : 'O correspondente não autorizou a consulta SPC/Serasa.'),
+    termo: r => (r.contrato ? '' : 'O termo ainda não foi assinado.'),
+    conta: r => (r.fin === 'sem_conta' ? 'O correspondente não cadastrou conta bancária.' : ''),
     // Financeiro
     comprovante: r => (r.d.comprovante_bancario ? '' : 'O correspondente não enviou comprovante bancário (é opcional).'),
-    conferirBancarios: r => (r.fin === 'conferido' ? 'Dados já conferidos.' : ''),
-    divergencia: r => (r.fin === 'divergente' ? 'Já marcado como divergente. Aguarde a correção.' : ''),
+    conferirBancarios: r => bloqueio.conta(r) || (r.fin === 'conferido' ? 'Dados já conferidos.' : ''),
+    divergencia: r => bloqueio.conta(r) || (r.fin === 'divergente' ? 'Já marcado como divergente. Aguarde a correção.' : ''),
     // Fila de consultas: recebe o pedido, não o cadastro.
     definirQuem: x => (finalizada(x) ? 'Pedido já finalizado.' : ''),
     consultar: x => {
@@ -823,7 +1037,7 @@ window.ApiCorrespondentes = (() => {
   const feito = {
     conferir: docsOk,
     enviar: r => !!r.comprovEnvio,
-    verificar: r => verificado(r) || !!r.contrato,
+    aprovar: aprovado,
     falta: r => r.status === 'corrigir',
     reativar: r => (r.hist || []).some(h => /reativado/i.test(h[1] || ''))
   };
@@ -831,6 +1045,14 @@ window.ApiCorrespondentes = (() => {
     aguardaAdm: r => r.status === 'concluido',
     grupoCadastro: r => LS.grupoCadastro(r.status, r.contrato ? ['ativo'] : []),
     estacao,
+    visao,
+    prazo,
+    enviadoEm: r => dataHora(r.enviadoEm || momento(r.criado)),
+    emPreenchimento,
+    corretoresDe,
+    financiamentosDe,
+    normalizar,
+    docsOk,
     docsAConferir,
     docsComErro,
     podeEnviarComprovante,
@@ -847,6 +1069,7 @@ window.ApiCorrespondentes = (() => {
     atualizar,
     proximoCodigo,
     docUsado,
+    cnpjTeste,
     emailCadastroUsado: B.emailCadastroUsado,
     errosContato: B.errosContato,
     verificarContato: B.verificarContato,

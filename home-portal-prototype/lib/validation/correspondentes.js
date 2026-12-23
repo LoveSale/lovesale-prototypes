@@ -9,7 +9,8 @@ window.ValidacaoCorrespondentes = (() => {
     switch (f.id) {
       case 'nome_completo': return String(v).trim().split(/\s+/).length < 2 ? 'Informe nome e sobrenome.' : '';
       case 'data_nascimento': return LS.valido.idade(v) < 18 ? 'É necessário ter 18 anos ou mais.' : '';
-      case 'cpf_cnpj': return usado(LS.dig(v)) ? 'Este CPF/CNPJ já está cadastrado na rede.' : '';
+      case 'cpf_cnpj':
+      case 'cnpj': return usado(LS.dig(v)) ? 'Este CPF/CNPJ já está cadastrado na rede.' : '';
       case 'chave_pix': return ''; // chave Pix livre no modelo padrão: o tipo antigo (tipo_chave_pix) não vale mais
       default: return '';
     }

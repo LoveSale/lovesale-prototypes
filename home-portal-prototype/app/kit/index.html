@@ -879,13 +879,13 @@
       },
       correspondentes: {
         nome: 'Correspondentes',
-        colunas: ['Correspondente', 'Bancos', 'Especialidades', 'Atuação', 'Documentos', 'Status', 'Ações'],
+        colunas: ['Código / Nome', 'Cidade', 'Bancos', 'Modalidades', 'Enviado em', 'Prazo 48 h', 'Situação', 'Ações'],
         nomeNaPrimeira: true,
-        acoes: ['Abrir', 'Zap', 'Comprov.', 'Verificar', 'Pedir ajuste', 'Desativar', 'Histórico'],
+        acoes: ['Ver cadastro', 'Certificado', 'SPC / Serasa', 'Aprovar', 'Pedir correção', 'Recusar', 'Zap'],
         linhas: [
-          { cod: 'COR-2001', nome: 'Pessoa de Exemplo Um', local: 'Bauru/SP', grupo: 'pendentes', celulas: ['Caixa<small>Itaú</small>', 'SBPE · MCMV', 'Bauru<small>+1 cidade</small>', 'Certificado ok<small>Sem comprov. bancário</small>'], status: ['A verificar', 'amarelo'] },
-          { cod: 'COR-2002', nome: 'Pessoa de Exemplo Dois', local: 'Santos/SP', grupo: 'cadastrados', celulas: ['Itaú', 'Consórcio', 'Santos<small>+2 cidades</small>', 'Certificado ok<small>Comprov. aprovado</small>'], status: ['Ativo', 'verde'] },
-          { cod: 'COR-2003', nome: 'Pessoa de Exemplo Três', local: 'Guarujá/SP', grupo: 'recusados', celulas: ['Caixa', 'SBPE', 'Guarujá', 'Comprov. vencido'], status: ['Recusado', 'cinza'] }
+          { cod: 'COR-2001', nome: 'Pessoa de Exemplo Um', local: 'Bauru/SP', grupo: 'pendentes', celulas: ['Bauru', 'Caixa<small>Itaú</small>', 'SBPE<small>MCMV</small>', '20/12/2026 09:10', 'Restam 12 h'], status: ['Aguardando análise', 'amarelo'] },
+          { cod: 'COR-2002', nome: 'Pessoa de Exemplo Dois', local: 'Santos/SP', grupo: 'cadastrados', celulas: ['Santos', 'Itaú', 'SBPE', '12/12/2026 14:00', 'Já respondido'], status: ['Ativo', 'verde'] },
+          { cod: 'COR-2003', nome: 'Pessoa de Exemplo Três', local: 'Guarujá/SP', grupo: 'recusados', celulas: ['Guarujá', 'Caixa', 'SBPE', '10/12/2026 11:30', 'Já respondido'], status: ['Não aprovado', 'vermelho'] }
         ]
       },
       corretores: {
@@ -1106,7 +1106,7 @@
       ['Administradoras (admi-)', '.admi-cadastros'],
       ['Advogados (adv-)', '.adv-acoes .adv-adm .adv-auditoria .adv-conteudo .adv-contrato .adv-contrato-sit .adv-contrato-texto .adv-doc-item .adv-estacao .adv-estacao-indicadores .adv-icone .adv-motivo-completo ' +
         '.adv-oab-bloco .adv-oab-modal .adv-oab-resumo .adv-producao .adv-renovacoes .adv-seta .adv-status'],
-      ['Correspondentes (cor-)', '.cor-acoes .cor-atuacao .cor-bancos .cor-cadastros .cor-docs-conferencia .cor-envio .cor-esp'],
+      ['Correspondentes (cor-)', '.cor-acoes .cor-bancos .cor-cadastros .cor-docs-conferencia .cor-envio .cor-esp'],
       ['Corretores (crt-)', '.crt-acoes .crt-cadastros'],
       ['Fotógrafos (fot-)', '.fot-acoes .fot-cadastros'],
       ['Investidores (inv-)', '.inv-acoes .inv-cadastrados .inv-grid .inv-responsavel'],
@@ -1650,6 +1650,9 @@
               '<code>ns</code>, <code>api</code>, <code>scripts</code> e <code>sessao</code>, como Compradores.</li>' +
             '<li><strong>Para onde vai:</strong> a ADM abre o Dashboard ADM e todas as outras roles abrem a Home. ' +
               'No módulo, todo <code>LS.acao(\'sair\', ...)</code> limpa a sessão e termina com <code>LS.irHome()</code>.</li>' +
+            '<li><strong>Link de uma tela:</strong> quem recebe o link de uma tela interna, como ' +
+              '<code>app/dashboard/advogados/index.html#/todas-mensagens</code>, entra na conta demo da role e abre nessa tela. Os links da ADM (<code>dashboard-adm/index.html#/...</code>) entram como SuperADM. ' +
+              'Já vem pronto no <code>prototipo.js</code>. Telas de cadastro, de entrada e convites abrem sem conta.</li>' +
             '<li>Rode <code>npm test</code>: <code>tests/contas-demo.test.cjs</code> falha se um cadastro do catálogo ficar sem conta demo. ' +
               'Depois abra <strong>Quem sou eu → Todas as situações de cada role</strong> e entre em cada conta.</li>' +
           '</ol>' +

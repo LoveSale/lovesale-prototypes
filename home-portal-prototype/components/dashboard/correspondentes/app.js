@@ -1,6 +1,7 @@
 /* Correspondentes Bancários · telas e fluxo do protótipo, montados só com peças do kit (LS.ui, LS.adm, LS.campos).
-   Fluxo do usuário: convite → criar conta → 4 etapas → resumo com aceites → ENVIAR CADASTRO (gera COR-0000)
-     → cartão de espera / acompanhamento → (ADM verifica) → contrato com 3 confirmações → área de trabalho.
+   Fluxo do usuário: convite → criar conta → 7 cadastros (mensagem M1 antes do 7) → resumo com aceites → ENVIAR CADASTRO
+     → mensagem M2 e área → a ADM aprova (M3), pede correção (M4) ou recusa (M5) → área com corretores, sistemas e financiamentos.
+   Cadastro antigo aprovado sem a assinatura do termo ainda passa pela tela do contrato.
    Menu da conta: acompanhamento e notificações desde o envio.
    A visão de administrador NÃO fica aqui: está em dashboard-adm/ (provisória). As regras ficam em lib/api/correspondentes.js. */
 (() => {
@@ -8,7 +9,8 @@
   const D = window.CorrespondentesDados,
     V = window.ValidacaoCorrespondentes,
     API = window.ApiCorrespondentes,
-    T = window.CorrespondentesTermos;
+    T = window.CorrespondentesTermos,
+    CC = window.CorrespondentesCampos;
   const UI = LS.ui,
     C = LS.campos,
     esc = LS.esc,
@@ -20,7 +22,15 @@
   LS.iniciarEntrada(st);
   const sessao = () => st.ler('sessao', {});
   const gravarSessao = s => st.gravar('sessao', s);
-  const rascunho = () => st.ler('rascunho', { d: {}, etapa: 0, erros: {}, voltaResumo: false });
+  const VERSAO_R = 13;
+  const novoRascunho = (d = {}) => ({ d, etapa: 0, erros: {}, voltaResumo: false, versao: VERSAO_R });
+  // Rascunho das 4 etapas antigas: as respostas passam para os 7 cadastros e a pessoa continua a partir do 2.
+  const atualizarRascunho = r => {
+    if (r.versao === VERSAO_R) return r;
+    API.normalizar(r.d);
+    return { ...r, versao: VERSAO_R, erros: {}, etapa: r.etapa ? 1 : 0 };
+  };
+  const rascunho = () => atualizarRascunho(st.ler('rascunho', novoRascunho()));
   let R = rascunho(); // rascunho em memória (salvo a cada mudança)
   const salvarR = () => st.gravar('rascunho', R);
   // O VER TERMO preenche os campos entre colchetes com os dados abertos do cadastro.
@@ -29,7 +39,7 @@
     const s = sessao();
     return s.reg ? API.obter(s.reg) : null;
   };
-  const mem = { aba: {}, busca: '', erroConta: {}, erroLogin: '', msgPadrao: '', contrato: [false, false, false] };
+  const mem = { aba: {}, busca: '', erroConta: {}, erroLogin: '', msgPadrao: '', contrato: [false, false, false], fin: {} };
   const podeEditarEtapa = i => {
     const r = meu();
     return !r || (r.status === 'corrigir' && (r.correcao?.etapas || []).includes(i));
@@ -61,33 +71,42 @@
       salvas: R.salvas,
       docs,
       etapas,
-      extra: Object.keys(V.aceites(r.d)).length ? aceitesHTML() : '',
-      extraPendencia: Object.keys(V.aceites(R.d)).length ? 'Marque as autorizações para o envio.' : ''
+      extra: (Object.keys(V.aceites(r.d)).length ? aceitesHTML() : '') + (assinarDeNovo(r) ? C.secao({ titulo: 'TERMO DE PRESTAÇÃO DE SERVIÇOS', campos: [ASSINATURA] }, R.d, {}) : ''),
+      extraPendencia: Object.keys(V.aceites(R.d)).length ? 'Marque as autorizações para o envio.' : assinarDeNovo(r) && !CC.valida(R.d) ? 'Leia e assine o termo com os dados corrigidos.' : ''
     };
   };
   const docUsado = doc => API.docUsado(doc, meu()?.id);
 
-  // dados derivados: e-mail da conta e favorecido iguais ao cadastro básico (RN-10)
+  // Nome, CPF ou CNPJ corrigido: a assinatura do termo precisa ser refeita com os dados novos.
+  const ASSINATURA = V.campos(D.ETAPA.conta).find(f => f.id === 'assina_termo_servicos');
+  const assinarDeNovo = r => !!r.d.assina_termo_servicos && (r.d.nome_completo !== R.d.nome_completo || D.documento(r.d) !== D.documento(R.d));
+
+  // dados derivados: e-mail da conta e documento do favorecido igual ao do cadastro 2
   const sincronizar = d => {
     d.email = sessao().email || d.email;
-    d.favorecido_nome = d.nome_completo || '';
-    d.favorecido_cpf_cnpj = d.cpf_cnpj || '';
+    d.favorecido_cpf_cnpj = D.comConta(d) ? D.documento(d) : '';
   };
   const todosCampos = D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceitesEnvio);
   // chave Pix livre no modelo padrão: sem máscara nem tipo, mesmo em rascunhos antigos com tipo_chave_pix guardado
-  D.etapas[2].secoes.flatMap(s => s.campos).find(c => c.id === 'chave_pix').mask = d => V.mascaraPix(d);
+  V.campos(D.ETAPA.conta).find(c => c.id === 'chave_pix').mask = d => V.mascaraPix(d);
   C.definir(todosCampos);
   C.ligar(
     () => R.d,
     (id, redesenhar, preenchidos = []) => {
-      if (id === 'tipo_pessoa') R.d.cpf_cnpj = '';
-      if (id === 'tipo_chave_pix') R.d.chave_pix = '';
       if (id) delete R.erros[id];
       for (const campo of preenchidos) delete R.erros[campo];
       sincronizar(R.d);
       salvarR();
       if (redesenhar) LS.render();
     }
+  );
+  CC.ligar(
+    () => R.d,
+    id => {
+      delete R.erros[id];
+      salvarR();
+    },
+    () => meu()?.id || LS.preenchimento.obter('correspondentes', sessao().email)?.id || ''
   );
 
   // ---------- progresso ----------
@@ -102,7 +121,7 @@
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'Correspondente' && r && m.reg === r.id);
   // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'correspondentes', nome: r => r.d.nome_completo, mensagens: msgsUsuario });
-  const analiseCadastro = 'A ADM está verificando seu cadastro e certificado. Após a aprovação, você poderá aceitar o contrato e começar a receber pedidos de trabalho.';
+  const analiseCadastro = 'O gestor está analisando seu cadastro e seu certificado. O prazo é de ' + D.PRAZO_ANALISE_H + ' horas no máximo.';
   const topoUsuario = (titulo, trilha, opts = {}) => {
     const r = meu();
     const liberado = r && ['verificado', 'ativo'].includes(r.status);
@@ -151,7 +170,7 @@
               tag: ent.tag,
               aviso: ent.aviso,
               texto:
-                'Faça parte da Rede Love Sale como <b>correspondente bancário parceiro</b>. Depois da verificação e do aceite do contrato, corretores da rede encontram você para os financiamentos dos clientes.',
+                'Faça parte da Rede Love Sale como <b>correspondente bancário parceiro</b>. Depois da aprovação, corretores da rede encontram você para os financiamentos dos clientes.',
               erros: mem.erroConta
             })
           )
@@ -174,12 +193,12 @@
             tag: ent.tag,
             titulo: ent.titulo,
             texto:
-              'Ficamos muito felizes em ter você na <b>Rede Love Sale</b>. Crie a sua conta para começar o cadastro: são 4 etapas e tudo fica salvo enquanto você preenche.' +
+              'Ficamos muito felizes em ter você na <b>Rede Love Sale</b>. Crie a sua conta para começar o cadastro: são 7 cadastros curtos e tudo fica salvo enquanto você preenche.' +
               ent.selo,
             passos: [
-              ['Crie sua conta', 'e preencha os 4 cadastros'],
-              ['A equipe confere', 'dados e certificado'],
-              ['Aceite o contrato', 'e receba pedidos dos corretores']
+              ['Crie sua conta', 'e preencha os 7 cadastros'],
+              ['O gestor analisa', 'em até ' + D.PRAZO_ANALISE_H + ' horas'],
+              ['Área liberada', 'com seus corretores e financiamentos']
             ],
             entrar: 'Se você já é um correspondente parceiro Love Sale,'
           })
@@ -187,6 +206,7 @@
       ];
     }
     const tm = TM.tela(rota, r);
+    avisarSituacao(r);
     if (tm) return [tm.id, tm.titulo, pagina(topoUsuario(tm.titulo, tm.trilha, { ativo: tm.id }), tm.html)];
     // ainda não enviou
     if (!r) {
@@ -213,6 +233,26 @@
             statusCor: 'cinza',
             avisoTitulo: 'Quer voltar a atuar com a rede?',
             avisoTexto: 'Fale com a equipe Love Sale. Seus dados continuam guardados.'
+          })
+        )
+      ];
+    if (r.status === 'recusado')
+      return [
+        'recusado',
+        'Cadastro não aprovado',
+        pagina(
+          topoUsuario('Cadastro de Correspondente Bancário', 'Início · Cadastro não aprovado'),
+          UI.espera({
+            nome: LS.primeiroNome(r.d.nome_completo),
+            codigo: r.id,
+            alerta: true,
+            etiqueta: 'CADASTRO NÃO APROVADO',
+            titulo: 'Seu cadastro não foi aprovado',
+            texto: 'neste momento seu cadastro não foi aprovado.',
+            status: D.STATUS.recusado.txt,
+            statusCor: 'vermelho',
+            avisoTitulo: 'Motivo',
+            avisoTexto: r.recusa?.motivo || 'Fale com o suporte para saber o motivo.'
           })
         )
       ];
@@ -243,7 +283,12 @@
     if (rota === 'meus-dados') return ['meus-dados', 'Meus dados', telaMeusDados()];
     if (rota === 'contrato' || (r.status === 'verificado' && !rota)) return ['contrato', 'Contrato de prestação de serviços', telaContrato()];
     if (rota === 'acompanhamento') return ['acompanhamento', 'Acompanhamento do cadastro', telaAcompanhamento()];
-    if (rota === 'consultas' && r.status === 'ativo') return ['consultas', 'Consultas de SPC', telaConsultas()];
+    if (r.status === 'ativo') {
+      if (rota === 'consultas') return ['consultas', 'Consultas de SPC', telaConsultas()];
+      if (rota === 'meus-corretores') return ['meus-corretores', 'Meus corretores', telaCorretores()];
+      if (rota === 'meus-financiamentos') return ['meus-financiamentos', 'Meus financiamentos', telaFinanciamentos()];
+      if (rota === 'meus-financiamentos/novo') return ['novo-financiamento', 'Novo financiamento', telaNovoFinanciamento()];
+    }
     return ['area', 'Área de trabalho', telaArea()];
   };
 
@@ -259,8 +304,7 @@
     const nErros = Object.keys(R.erros).length;
     const ultimo = i === N - 1;
     const avancar = r ? 'Salvar e voltar à correção' : R.voltaResumo ? 'Salvar e voltar ao resumo' : ultimo ? 'Salvar e ver resumo →' : 'Salvar e continuar →';
-    const aviso = e.aviso && UI.avisoEtapaCadastro({ titulo: e.titulo, texto: e.aviso }, sessao().email, e.slug);
-    if (aviso) return aviso;
+    if (i === D.ETAPA.conta && !r && !R.d.cadastrar_conta && LS.rota() !== 'area') return mensagemConta();
     return pagina(
       topoUsuario('Cadastro de Correspondente Bancário', 'Início · Cadastro · Etapa ' + (i + 1) + ' de ' + N),
       colMain(
@@ -281,6 +325,20 @@
       )
     );
   }
+  // Mensagem M1: pergunta uma vez, antes do cadastro 7. A resposta pode ser trocada no próprio cadastro.
+  const mensagemConta = () =>
+    UI.paginaMensagemCadastro({
+      ...LS.mensagensPadrao.usar('correspondentes:Cód. 13', { nome_completo: LS.primeiroNome(R.d.nome_completo) }),
+      botao: false,
+      acoesHTML: ['Não', 'Sim'].map(v => '<button type="button" class="lsm-carta-btn" data-act="conta-agora" data-v="' + v + '">' + v.toUpperCase() + '</button>').join('')
+    });
+  LS.acao('conta-agora', el => {
+    R.d.cadastrar_conta = el.dataset.v;
+    sincronizar(R.d);
+    salvarR();
+    LS.render();
+    window.scrollTo(0, 0);
+  });
   LS.acao('etapa', el => {
     R.etapa = +el.dataset.i;
     R.erros = {};
@@ -341,9 +399,8 @@
           pedido: !!meu()?.correcao?.etapas.includes(i),
           editar,
           campos: e.secoes
-            .filter(s => !s.sugestao)
             .flatMap(s => s.campos)
-            .filter(f => C.visivel(f, R.d) && f.tipo !== 'aceite')
+            .filter(f => C.visivel(f, R.d) && !['aceite', 'info'].includes(f.tipo))
         })
       )
       .join('');
@@ -396,10 +453,9 @@
     const s = sessao();
     s.reg = id;
     gravarSessao(s);
-    R = { d: {}, etapa: 0, erros: {}, voltaResumo: false };
+    R = novoRascunho();
     salvarR();
-    const registro = meu();
-    UI.abrirAreaCadastro({ nome: registro.d.nome_completo, codigo: id, avisoTexto: analiseCadastro });
+    LS.ir('area', () => cartaDoStatus('Cód. 5', meu(), () => LS.ir('area')));
   });
   LS.acao('cf-etapa', el => {
     R.etapa = +el.dataset.i;
@@ -421,7 +477,7 @@
           LS.toast(resultado.erro);
           return false;
         }
-        R = { d: {}, etapa: 0, erros: {}, voltaResumo: false };
+        R = novoRascunho();
         salvarR();
         LS.ir('area');
       }
@@ -436,27 +492,31 @@
         nome: LS.primeiroNome(r.d.nome_completo),
         codigo: r.id,
         titulo: 'Parabéns! Cadastro enviado.',
-        texto: 'recebemos seus 4 cadastros. A equipe Love Sale vai conferir seus dados e o certificado de correspondente.',
-        status: 'CADASTRO CONCLUÍDO',
-        avisoTitulo: 'Acompanhe a verificação',
+        texto: 'recebemos seus 7 cadastros. O gestor vai analisar seus dados e o certificado em até ' + D.PRAZO_ANALISE_H + ' horas.',
+        status: D.STATUS.concluido.txt,
+        avisoTitulo: 'Acompanhe a análise',
         avisoTexto:
           'Você será avisado por WhatsApp e e-mail quando a equipe concluir. Enquanto isso, acompanhe o andamento em "Acompanhar cadastro". Você pode sair e voltar usando seu e-mail e senha.'
       })
     );
   }
 
-  // Grid 3 · Meus cadastros (4 linhas), só consulta. A correção pedida abre a Tela de Correção Focada.
+  // Meus cadastros (7 linhas), só consulta. A correção pedida abre a Tela de Correção Focada.
   const statusEtapa = (r, i) => {
-    if (i === 2) return r.fin === 'conferido' ? ['CONFERIDO', 'verde'] : r.fin === 'divergente' ? ['DIVERGENTE', 'vermelho'] : ['EM CONFERÊNCIA', 'amarelo'];
+    if (i === D.ETAPA.conta && r.fin === 'sem_conta') return ['SEM CONTA', 'cinza'];
+    if (i === D.ETAPA.conta) return r.fin === 'conferido' ? ['CONFERIDO', 'verde'] : r.fin === 'divergente' ? ['DIVERGENTE', 'vermelho'] : ['EM CONFERÊNCIA', 'amarelo'];
     return r.status === 'concluido' ? ['EM CONFERÊNCIA', 'amarelo'] : ['PREENCHIDO', 'verde'];
   };
   const resumoEtapa = (r, i) => {
     const d = r.d;
     return [
-      d.nome_completo + ' · ' + LS.mascarar('doc', d.cpf_cnpj) + ' · ' + d.cidade + '/' + d.uf,
-      d.forma_atuacao + ' · ' + (d.bancos_correspondencia || []).join(', '),
-      (d.banco || '').split(' · ')[1] + ' · conta ' + LS.mascarar('conta', d.numero_conta) + ' · Pix ' + d.tipo_chave_pix,
-      (d.modalidades || []).join(', ') + ' · ' + d.faixa_valor
+      d.nome_completo + ' · ' + LS.mascarar('doc', d.cpf_cnpj),
+      (d.tipo_pessoa || '') + ' · ' + d.cidade + '/' + d.uf,
+      [d.forma_atuacao, d.empresa].filter(Boolean).join(' · '),
+      (d.certificado ? 'Certificado enviado' : 'Sem certificado') + ' · ' + (d.assessores?.length ? d.assessores.length + ' assessor(es)' : 'sozinho(a)'),
+      d.cidades_atuacao || '',
+      (d.bancos_correspondencia || []).join(', ') + ' · ' + (d.modalidades || []).join(', '),
+      D.comConta(d) ? (d.banco || '').split(' · ')[1] + ' · conta ' + LS.mascarar('conta', d.numero_conta) : 'Sem conta bancária'
     ][i];
   };
   const gridMeus = r =>
@@ -505,7 +565,7 @@
         titulo: e.titulo,
         d: r.d,
         editar: false,
-        campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, r.d) && f.tipo !== 'aceite')
+        campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, r.d) && !['aceite', 'info'].includes(f.tipo))
       })
     });
   });
@@ -528,7 +588,7 @@
           esc(r.id) +
           '</b> · enviado em ' +
           esc(r.criado) +
-          '. Você ainda não recebe pedidos de trabalho: isso só acontece depois da verificação e do aceite do contrato.</p>' +
+          '. O gestor responde em até ' + D.PRAZO_ANALISE_H + ' horas.</p>' +
           gridMeus(r) +
           '</div>'
       )
@@ -604,21 +664,151 @@
       r.status === 'ativo'
         ? '<div class="card hero"><div><div class="kicker">ÁREA DE TRABALHO</div><h2>Olá, ' +
           esc(LS.primeiroNome(r.d.nome_completo)) +
-          '!</h2><p>Seu cadastro está verificado e o contrato foi aceito em ' +
+          '!</h2><p>Seu cadastro está aprovado e o termo foi assinado em ' +
           esc(r.contrato.em) +
-          '. Seu perfil aparece para os corretores da rede com nome, bancos, modalidades, cidades e serviços.</p></div><ol class="passos"><li>Pedidos de trabalho chegam pelos corretores da rede.</li><li>Atenda o comprador e conduza o financiamento.</li><li>Informe o valor pago pelo banco no sistema.</li></ol></div>' +
-          '<div class="card"><h3>Pedidos de trabalho</h3><p class="mp">Nenhum pedido ainda. Os pedidos chegam pelo módulo dos corretores (integração com outro módulo, fora deste protótipo).</p></div>'
-        : '<div class="card hero"><div><div class="kicker">ÁREA DE TRABALHO</div><h2>Cadastro verificado!</h2><p>Falta aceitar o contrato de prestação de serviços. Só depois do aceite seu perfil aparece para os corretores.</p></div><div><button class="btn verde grande" data-act="ir" data-v="contrato">Ler e aceitar o contrato</button></div></div>';
+          '. Seu perfil aparece para os corretores da rede com nome, bancos, modalidades, cidades e serviços.</p></div><ol class="passos"><li>Veja os corretores que trabalham com você.</li><li>Atenda o comprador e conduza o financiamento.</li><li>Registre cada caso em Meus financiamentos.</li></ol></div>'
+        : '<div class="card hero"><div><div class="kicker">ÁREA DE TRABALHO</div><h2>Cadastro aprovado!</h2><p>Falta aceitar o contrato de prestação de serviços. Só depois do aceite seu perfil aparece para os corretores.</p></div><div><button class="btn verde grande" data-act="ir" data-v="contrato">Ler e aceitar o contrato</button></div></div>';
     return pagina(topo, UI.areaTrabalho({
       usuario: r.d.nome_completo,
       cargo: 'Correspondente bancário',
       cadastro: 'meus-dados',
       rotulo: 'Meus dados',
-      antes: [...(r.status === 'ativo' ? [['consultas', 'Consultas de SPC', '🔎', pendentesSPC(r)]] : []), ...TM.cartoes(r)],
+      antes: [
+        ...(r.status === 'ativo'
+          ? [['meus-corretores', 'Meus corretores', '👥'], ['meus-financiamentos', 'Meus financiamentos', '🏠'], ['consultas', 'Consultas de SPC', '🔎', pendentesSPC(r)]]
+          : []),
+        ...TM.cartoes(r)
+      ],
       mensagens: false,
-      conteudo: card + '<div class="card"><h3>Meus cadastros</h3>' + gridMeus(r) + '</div>'
+      conteudo: (r.status === 'ativo' ? secaoIndicacoes() + secaoSistemas(r) : '') + card + '<div class="card"><h3>Meus cadastros</h3>' + gridMeus(r) + '</div>'
     }));
   }
+  // ---------- mensagens da análise (M2 a M5): tela inteira, com o botão da mensagem ----------
+  const cartaDoStatus = (cod, r, depois) =>
+    UI.mensagemCadastro({
+      ...LS.mensagensPadrao.usar('correspondentes:' + cod, { nome_completo: LS.primeiroNome(r.d.nome_completo), motivo: (r.recusa || r.correcao)?.motivo || '' }),
+      botao: D.MENSAGENS.find(m => m.id === cod).botao,
+      depois
+    });
+  const CARTAS = {
+    ativo: ['Cód. 7', () => LS.ir('area')],
+    corrigir: ['Cód. 11', () => LS.ir('correcao')],
+    recusado: ['Cód. 12', () => LS.ir('suporte')]
+  };
+  // Aparece uma vez por resposta da ADM, na primeira entrada depois dela.
+  function avisarSituacao(r) {
+    const [cod, depois] = CARTAS[r?.status] || [];
+    const m = cod && API.mensagens().find(x => x.reg === r.id && x.cod === cod && x.para === 'Correspondente');
+    if (!m || st.ler('viu-' + r.id, '') === m.id) return;
+    st.gravar('viu-' + r.id, m.id);
+    setTimeout(() => cartaDoStatus(cod, r, depois), 0);
+  }
+
+  // ---------- área: indicações e sistemas dos bancos (PDF v13, pp. 20 e 21) ----------
+  const cartao = (emoji, titulo, sub, atributos) =>
+    '<button type="button" class="qcard area-card" ' + atributos + '><span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>' + esc(sub) + '</small></button>';
+  const secao = (id, titulo, cartoes) =>
+    '<section class="area-secao" aria-labelledby="' + id + '"><h2 class="area-secao-titulo" id="' + id + '">' + esc(titulo) + '</h2><div class="area-grade">' + cartoes.join('') + '</div></section>';
+  const secaoIndicacoes = () =>
+    secao('area-indicacoes', 'Indicações', [
+      cartao('📣', 'Quero indicar mais corretores', 'Em construção', 'data-act="area-em-breve" data-item="Quero indicar mais corretores"'),
+      cartao('🤝', 'Minhas indicações', 'Em construção', 'data-act="area-em-breve" data-item="Minhas indicações"')
+    ]);
+  const secaoSistemas = r =>
+    secao('area-sistemas', 'Sistemas dos bancos', [
+      '<a class="qcard area-card" href="' + esc(D.SIMULADOR_CAIXA) + '" target="_blank" rel="noopener noreferrer"><span class="area-card-emoji" aria-hidden="true">🧮</span><strong>Simular Caixa</strong><small>Abrir o simulador</small></a>',
+      ...D.SISTEMAS.map(s => cartao('🏦', s.txt, r.sistemas?.[s.v] ? 'Abrir ou trocar o link' : 'Cadastrar o link', 'data-act="sistema" data-v="' + s.v + '"'))
+    ]);
+  LS.acao('sistema', el => {
+    const r = meu();
+    const s = D.SISTEMAS.find(x => x.v === el.dataset.v);
+    const atual = r.sistemas?.[s.v] || '';
+    LS.modal({
+      titulo: s.txt,
+      corpo:
+        (atual ? '<p class="mp"><a class="btn azul" href="' + esc(atual) + '" target="_blank" rel="noopener noreferrer">Abrir o ' + esc(s.nome) + '</a></p>' : '<p class="mp">Cole o link do ' + esc(s.nome) + ' que você usa. Depois, este botão abre o sistema.</p>') +
+        '<label class="campo"><div class="rot">Link do sistema</div><input id="sis_link" class="inp ' + (atual ? 'ok' : 'vazio') + '" type="url" placeholder="https://" value="' + esc(atual) + '"></label>' +
+        '<p class="ct-mini">Guarde só o endereço. Nunca coloque usuário ou senha aqui.</p><div class="erro" id="sis_erro" role="alert" hidden></div>',
+      botoes: [
+        {
+          txt: 'Salvar link',
+          cls: 'verde',
+          fn: () => {
+            const ret = API.acoes.salvarSistema(r.id, s.v, document.getElementById('sis_link').value);
+            if (!ret.ok) {
+              const erro = document.getElementById('sis_erro');
+              erro.textContent = ret.erro;
+              erro.hidden = false;
+              return false;
+            }
+            LS.toast('Link salvo.');
+            LS.render();
+          }
+        },
+        { txt: 'Cancelar', cls: 'contorno' }
+      ]
+    });
+  });
+
+  // ---------- Meus corretores e Meus financiamentos (PDF v13, p. 23) ----------
+  const tabela = (colunas, linhas, vazio) =>
+    linhas.length
+      ? '<div class="gpad"><div class="tabwrap"><table class="gadv"><thead><tr>' + colunas.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + linhas.join('') + '</tbody></table></div></div>'
+      : '<div class="tc-vazio"><b>' + vazio + '</b></div>';
+  const linkZap = c => '<a class="link" href="https://wa.me/55' + LS.dig(c.zap) + '" target="_blank" rel="noopener noreferrer">' + esc(c.zap) + '</a>';
+  const semCorretor = 'Nenhum corretor relacionado a você ainda.';
+  function telaCorretores() {
+    const lista = API.corretoresDe(meu());
+    return pagina(
+      topoUsuario('Meus corretores', 'Início · Área de trabalho · Meus corretores', { ativo: 'area' }),
+      colMain('<div class="card"><h2>Meus corretores</h2><p class="mp">Corretores que trabalham com você. Dados fictícios para teste.</p>' +
+        tabela(['Corretor', 'Cidade', 'Zap'], lista.map(c => '<tr>' + UI.cel(esc(c.nome), esc(c.id)) + '<td>' + esc(c.cidade) + '</td><td>' + linkZap(c) + '</td></tr>'), semCorretor) +
+        '</div>' + UI.voltarArea())
+    );
+  }
+  function telaFinanciamentos() {
+    const lista = API.financiamentosDe(meu());
+    return pagina(
+      topoUsuario('Meus financiamentos', 'Início · Área de trabalho · Meus financiamentos', { ativo: 'area' }),
+      colMain('<div class="card"><h2>Meus financiamentos</h2><p class="mp">Registre cada financiamento com o corretor, o imóvel e suas observações.</p>' +
+        '<p class="linha"><button type="button" class="btn azul" data-act="ir" data-v="meus-financiamentos/novo">+ Novo financiamento</button></p>' +
+        tabela(['Financiamento', 'Corretor', 'Imóvel', 'Observações'], lista.map(x => '<tr>' + UI.cel(esc(x.id), 'Salvo em ' + esc(x.em)) + UI.cel(esc(x.corretor.nome), esc(x.corretor.id)) +
+          UI.cel(esc(x.imovel.endereco || x.imovel.id), esc([x.imovel.id, x.imovel.bairro, x.imovel.cidade, x.imovel.valor].filter(Boolean).join(' · '))) + '<td>' + esc(x.observacoes || '—').replace(/\n/g, '<br>') + '</td></tr>'), 'Nenhum financiamento salvo ainda.') +
+        '</div>' + UI.voltarArea())
+    );
+  }
+  const opcao = (nome, v, rotulo) => '<td><input type="radio" name="' + nome + '" value="' + esc(v) + '" data-fin="' + nome + '" aria-label="' + esc(rotulo) + '"' + (mem.fin[nome] === v ? ' checked' : '') + '></td>';
+  function telaNovoFinanciamento() {
+    const bloco = (titulo, html) => '<section class="secao"><div class="sec-t">' + titulo + '</div>' + html + '</section>';
+    const erro = mem.fin.erro ? '<div class="erro" role="alert">' + esc(mem.fin.erro) + '</div>' : '';
+    return pagina(
+      topoUsuario('Meus financiamentos', 'Início · Meus financiamentos · Novo', { ativo: 'area' }),
+      colMain('<div class="card form"><div class="form-top"><div><h2>Novo financiamento</h2><p>Escolha o corretor e o imóvel e escreva suas observações.</p></div></div>' +
+        bloco('1. SELECIONE O CORRETOR', tabela(['Escolher', 'Corretor', 'Cidade', 'Zap'], API.corretoresDe(meu()).map(c => '<tr>' + opcao('corretor', c.id, c.nome) + UI.cel(esc(c.nome), esc(c.id)) + '<td>' + esc(c.cidade) + '</td><td>' + linkZap(c) + '</td></tr>'), semCorretor)) +
+        bloco('2. SELECIONE O IMÓVEL', tabela(['Escolher', 'Código', 'Endereço', 'Cidade e bairro', 'Valor'], D.IMOVEIS.map(x => '<tr>' + opcao('imovel', x.id, x.endereco) + '<td><b>' + esc(x.id) + '</b></td><td>' + esc(x.endereco) + '</td>' + UI.cel(esc(x.cidade), esc(x.bairro)) + '<td>' + esc(x.valor) + '</td></tr>'), 'Nenhum imóvel disponível.')) +
+        bloco('3. SELECIONE A ANÁLISE DE CRÉDITO DO COMPRADOR', '<div class="aviso">Em construção. A lista das análises do comprador vai aparecer aqui.</div>') +
+        bloco('4. OBSERVAÇÕES', '<label class="campo"><div class="rot">Escreva à vontade</div><textarea class="inp ' + (mem.fin.observacoes ? 'ok' : 'vazio') + '" rows="10" maxlength="1500" data-fin="observacoes">' + esc(mem.fin.observacoes || '') + '</textarea></label>') +
+        erro +
+        '<div class="rodape"><button type="button" class="btn contorno" data-act="ir" data-v="meus-financiamentos">← Voltar</button><button type="button" class="btn verde" data-act="fin-salvar">Salvar</button></div></div>')
+    );
+  }
+  document.addEventListener('input', ev => {
+    const campo = ev.target.dataset?.fin;
+    if (campo) mem.fin[campo] = ev.target.value;
+  });
+  LS.acao('fin-salvar', () => {
+    const ret = API.acoes.salvarFinanciamento(meu().id, mem.fin);
+    if (!ret.ok) {
+      mem.fin.erro = ret.erro;
+      LS.render();
+      document.querySelector('.form > .erro')?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    mem.fin = {};
+    LS.toast('Financiamento ' + ret.codigo + ' salvo.');
+    LS.ir('meus-financiamentos');
+  });
+
   // ---------- consultas de SPC que a ADM enviou para este correspondente (22/12/2026) ----------
   const Q = API.consultas;
   const ORIGEM = { corretores: 'Corretor', locatarios: 'Locatário', compradores: 'Comprador' };
@@ -710,7 +900,7 @@
                 titulo: e.titulo,
                 d: r.d,
                 editar: false,
-                campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, r.d) && f.tipo !== 'aceite')
+                campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, r.d) && !['aceite', 'info'].includes(f.tipo))
               })
             )
             .join('') +
@@ -740,7 +930,7 @@
     }
     await API.criarConta(email, s1);
     gravarSessao({ email });
-    R = { d: { email }, etapa: 0, erros: {}, voltaResumo: false };
+    R = novoRascunho({ email });
     // ?ref=CODIGO: "Como conheceu" fica travado no convite, só com o código de quem indicou.
     LS.convite.aplicar(R.d, 'correspondentes', 'origem');
     salvarR();
@@ -761,7 +951,7 @@
     gravarSessao({ email, reg: reg ? reg.id : undefined });
     if (!reg) {
       // Quem ainda não enviou volta para o rascunho guardado, na etapa em que parou.
-      R = LS.preenchimento.rascunho('correspondentes', email) || { d: { email }, etapa: 0, erros: {}, voltaResumo: false };
+      R = atualizarRascunho(LS.preenchimento.rascunho('correspondentes', email) || novoRascunho({ email }));
       salvarR();
       return LS.ir('cadastro/' + D.etapas[R.etapa].slug);
     }
@@ -791,17 +981,17 @@
     cidade: 'Santos',
     uf: 'SP',
     telefone: '(13) 90000-0001',
-    forma_atuacao: 'Autônomo com CPF',
-    anos_profissao: '5',
+    forma_atuacao: D.FORMAS[1],
+    anos_profissao: '5 anos',
     cidade_moradia: 'Santos',
     cidades_atuacao: 'Santos, São Vicente, Guarujá',
-    equipe: 'Sozinho(a)',
+    equipe: D.EQUIPES[0],
+    cadastrar_conta: 'Sim',
     bancos_correspondencia: ['Caixa Econômica Federal', 'Itaú'],
     banco: '104 · Caixa Econômica Federal',
     agencia: '0451',
     numero_conta: '00012345-6',
     tipo_conta: 'Corrente',
-    tipo_chave_pix: 'E-mail',
     modalidades: ['SBPE', 'MCMV'],
     faixa_valor: 'Até R$ 350 mil'
   };
@@ -842,28 +1032,26 @@
     let n = 0;
     for (let volta = 0; volta < 3; volta++)
       for (const f of campos) {
-        if (!C.visivel(f, d) || f.travado || !C.precisaPreencher(f, d) || (f.req === false && !['certificado'].includes(f.id))) continue;
+        if (!C.visivel(f, d) || f.travado || f.tipo === 'info' || !C.precisaPreencher(f, d) || (f.req === false && !['certificado'].includes(f.id))) continue;
+        const cnpjLivre = () => {
+          let k = 0;
+          while (API.docUsado(LS.dig(API.cnpjTeste(52730000 + k)), meu()?.id)) k++;
+          return API.cnpjTeste(52730000 + k);
+        };
         let v = preencherExemplos[f.id];
         if (f.id === 'nome_completo') v = C.completarNome(d[f.id], v);
         if (f.id === 'telefone') v = API.whatsappTeste();
         if (f.id === 'cpf_cnpj') {
           let k = 0;
-          do {
-            v = /CNPJ/.test(d.tipo_pessoa) ? LS.mascara('cnpj', '998870' + String(k).padStart(2, '0') + '0001') : API.cpfTeste(987650000 + k);
-            k++;
-          } while (API.docUsado(LS.dig(v), meu()?.id) && k < 500);
-          if (/CNPJ/.test(d.tipo_pessoa)) {
-            const b = LS.dig(v).slice(0, 12);
-            let s = b;
-            for (const p of [
-              [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2],
-              [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
-            ]) {
-              const r = p.reduce((a, w, i) => a + w * +s[i], 0) % 11;
-              s += r < 2 ? 0 : 11 - r;
-            }
-            v = LS.mascara('cnpj', s);
-          }
+          do v = API.cpfTeste(987650000 + k++);
+          while (API.docUsado(LS.dig(v), meu()?.id) && k < 500);
+        }
+        if (f.id === 'favorecido_nome') v = d.nome_completo;
+        if (f.tipo === 'assessores') v = CC.completarAssessores(d);
+        if (f.tipo === 'assinatura') {
+          CC.assinar(d);
+          n++;
+          continue;
         }
         if (f.id === 'chave_pix') v = d.email;
         if (f.id === 'certificado') {
@@ -885,7 +1073,7 @@
                       : f.tipo === 'email'
                         ? 'teste@example.invalid'
                         : f.mask === 'cnpj'
-                          ? '11.222.333/0001-81'
+                          ? cnpjLivre()
                           : f.mask === 'cep'
                             ? '11060-001'
                             : 'Exemplo';
@@ -923,8 +1111,9 @@
     reiniciar() {
       const s = sessao();
       gravarSessao({});
-      R = { d: {}, etapa: 0, erros: {}, voltaResumo: false };
+      R = novoRascunho();
       salvarR();
+      mem.fin = {};
       mem.contrato = [false, false, false];
       LS.ir('convite');
       if (s.reg) LS.toast('Cadastro reiniciado. O cadastro ' + s.reg + ' continua na visão de administrador.');

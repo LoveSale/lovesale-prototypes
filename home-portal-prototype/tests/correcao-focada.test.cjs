@@ -158,6 +158,8 @@ test('correspondentes · cada documento recusado aparece com o próprio motivo',
       comprovante_bancario: { st: 'erro', motivo: 'Conta ilegível.' }
     });
   });
+  assert.match(p.$('.mensagem-cadastro').textContent, /CORREÇÃO NO SEU CADASTRO.*Certificado vencido\./s, 'mensagem M4 na primeira entrada');
+  await p.clicar('lsm-fechar');
   conferirTela(p, 'Certificado vencido.', { uploads: ['certificado', 'comprovante_bancario'] });
   assert.deepEqual([...p.w.document.querySelectorAll('.cf-doc-motivo')].map(e => e.firstChild.nextSibling.textContent.trim()), ['Certificado vencido.', 'Conta ilegível.']);
   await conferirResumo(p);
@@ -170,10 +172,10 @@ test('correspondentes · cada documento recusado aparece com o próprio motivo',
 
 test('correspondentes · ajuste geral abre só as etapas pedidas pela ADM', async t => {
   const p = await abrir(t, 'correspondentes', 'COR-0003');
-  conferirTela(p, p.r().correcao.motivo, { etapas: [1] });
+  conferirTela(p, p.r().correcao.motivo, { etapas: [3] });
   await p.ir('cadastro/' + p.w.CorrespondentesDados.etapas[0].slug);
   assert.ok(p.$('.cf-banner'), 'etapa não pedida continua travada');
-  await corrigirEtapa(p, 1);
+  await corrigirEtapa(p, 3);
   await enviar(p);
   assert.equal(p.r().status, 'concluido');
 });

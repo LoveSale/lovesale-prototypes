@@ -103,47 +103,35 @@ window.FluxoCadastros = (() => {
         {
           t: 'Cadastro completo',
           quem: 'Correspondente',
-          curto: '4 etapas, com certificado.',
-          onde: 'Depende só do correspondente. O certificado é obrigatório e o comprovante bancário é opcional.',
-          fazer: 'Preencha as 4 etapas e envie.',
+          curto: '7 cadastros, com termo assinado.',
+          onde: 'Depende só do correspondente. A conta bancária é opcional e o termo de prestação de serviços é assinado no cadastro 7.',
+          fazer: 'Preencha os 7 cadastros, assine o termo e envie.',
           fase2: 'O próprio correspondente, no site oficial.',
           links: [usuario('correspondentes', 'Abrir o cadastro')],
           fonte: 'lib/api/correspondentes.js · enviarCadastro'
         },
         {
-          t: 'Conferir documentos',
+          t: 'Conferir certificado e SPC',
           tipo: 'trava',
           quem: 'ADM Interna',
-          curto: 'Certificado e comprovante.',
-          onde: 'Sem o certificado conferido o cadastro não avança. Se a pessoa enviou comprovante bancário, ele também precisa ser conferido.',
-          fazer: 'Em Pendentes › Conferir documentos, dê o parecer. Depois a ADM pode enviar o comprovante ao financeiro, ' +
-            'mas a resposta do financeiro não trava o cadastro.',
+          curto: 'Prazo de 48 horas.',
+          onde: 'Sem o certificado conferido o cadastro não pode ser aprovado. O SPC/Serasa foi autorizado pelo correspondente no cadastro 7.',
+          fazer: 'Em Pendentes, abra Certificado e confirme o arquivo. Em SPC / Serasa, registre o resultado da consulta.',
           fase2: 'ADM Interna confere. O Setor Financeiro (outra equipe) valida a conta.',
           links: [adm('correspondentes/pendentes', 'Abrir na ADM')],
           deps: { financeiro: 'apoio' },
-          fonte: 'lib/api/correspondentes.js · conferirDocumentos, enviarComprovante'
+          fonte: 'lib/api/correspondentes.js · conferirDocumentos, registrarSpc'
         },
         {
-          t: 'Verificar o cadastro',
+          t: 'Aprovar, pedir correção ou recusar',
           tipo: 'trava',
           quem: 'ADM Interna',
-          curto: 'Libera o contrato.',
-          onde: 'O contrato só aparece para o correspondente depois desta verificação.',
-          fazer: 'Em Pendentes › Verificar cadastro, clique em Verificar.',
+          curto: 'A área é liberada na hora.',
+          onde: 'Aprovado, o correspondente fica ativo. Com correção pedida, continua em Pendentes. Recusado, pode ser reaberto.',
+          fazer: 'Em Pendentes, use Aprovar, Pedir correção ou Recusar. O correspondente recebe a mensagem da decisão.',
           fase2: ADM_FASE2,
           links: [adm('correspondentes/pendentes', 'Abrir na ADM')],
-          fonte: 'lib/api/correspondentes.js · verificar'
-        },
-        {
-          t: 'Aceitar o contrato',
-          tipo: 'trava',
-          quem: 'Correspondente',
-          curto: 'A ADM não aceita por ele.',
-          onde: 'O cadastro fica em Aguardando contrato até a própria pessoa aceitar. Sem o aceite, ela não pode responder SPC nem crédito.',
-          fazer: 'Entre como o correspondente verificado e aceite o contrato.',
-          fase2: 'O próprio correspondente, no site oficial.',
-          links: [usuario('correspondentes', 'Abrir como correspondente'), adm('correspondentes/pendentes', 'Acompanhar na ADM')],
-          fonte: 'lib/api/correspondentes.js · aceitarContrato'
+          fonte: 'lib/api/correspondentes.js · aprovar, pedirCorrecao, recusar'
         },
         {
           t: 'Ativo na vitrine',

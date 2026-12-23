@@ -167,7 +167,7 @@ async function conferirQuadros(a) {
       [adv.ST.NOVO, adv.ST.VERIF, adv.ST.FALTA, adv.ST.OK, adv.ST.COMPLETO, adv.ST.RENOV],
       [adv.ST.ATIVO], [adv.ST.REC, adv.ST.NAOREN]
     ]],
-    ['correspondentes', a.ApiCorrespondentes, [['concluido', 'corrigir', 'verificado'], ['ativo'], ['inativo']]],
+    ['correspondentes', a.ApiCorrespondentes, [['concluido', 'corrigir', 'verificado'], ['ativo'], ['recusado']]],
     ['fotografos', a.ApiFotografos, [[fot.ST.AGUARD, fot.ST.ANALISE, fot.ST.LIDER, fot.ST.PEND], [fot.ST.ATIVO], [fot.ST.REC, fot.ST.INATIVO]]],
     ['investidores', a.ApiInvestidores, [['novo'], ['atendimento', 'aguardando', 'compra'], ['inativo']]],
     ['locatarios', a.ApiLocatarios, [
@@ -181,6 +181,8 @@ async function conferirQuadros(a) {
   ];
   const ir = async rota => { a.LS.ir(rota); await tick(); };
   assert.equal(a.ApiCorrespondentes.grupoCadastro({ status: 'ativo', contrato: null }), 'pendentes');
+  assert.equal(a.ApiCorrespondentes.grupoCadastro({ status: 'inativo' }), 'recusados');
+  assert.equal(a.ApiCorrespondentes.visao({ status: 'inativo' }), 'inativos', 'Correspondentes tem grid próprio de Inativos');
   for (const [modulo, api, estados] of cenarios) {
     const base = api.lista()[0];
     const prefixo = base.id.split('-')[0];
@@ -202,7 +204,8 @@ async function conferirQuadros(a) {
       // Grades únicas abrem direto no grid, sem os três cards e sem a Linha de Produção.
       assert.ok(a.document.querySelector('table.gadv'), modulo + ' abre o grid único');
       assert.equal(a.document.querySelectorAll('.dbq-grade').length, 0, modulo + ' sem cards intermediários');
-      assert.equal(a.document.querySelectorAll('.adv-producao').length, 0, modulo + ' sem Linha de Produção');
+      // Correspondentes voltou a ter Linha de Produção em Pendentes (PDF v13, 23/12/2026).
+      assert.equal(a.document.querySelectorAll('.adv-producao').length, modulo === 'correspondentes' ? 1 : 0, modulo + ' · Linha de Produção');
     } else {
       const cards = [...a.document.querySelectorAll('.dbq-tit')].map(el => el.textContent);
       assert.deepEqual(cards, ['Pendentes', 'Cadastrados', 'Recusados'], modulo);
