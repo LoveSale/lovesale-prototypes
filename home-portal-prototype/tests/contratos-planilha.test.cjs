@@ -17,25 +17,31 @@ test('cada linha de documento da planilha (9 a 39) aparece uma vez: cadastrada o
   ctx.P.forEach((p) => assert.ok(p.motivo, 'linha ' + p.linha));
 });
 
-const SEM_PDF = [13, 18]; // PDFs com nome e CRECI de pessoa real: não são publicados
-
 test('todo contrato cadastrado tem o PDF original, com o tamanho do arquivo do Drive, e todas as páginas em imagem', () => {
-  assert.equal(Object.keys(ctx.F).length, ctx.M.length - SEM_PDF.length);
-  ctx.M.filter((m) => !SEM_PDF.includes(m.linha)).forEach((m) => {
+  assert.equal(Object.keys(ctx.F).length, ctx.M.length);
+  ctx.M.forEach((m) => {
     const f = ctx.F[m.linha]; assert.ok(f, 'linha ' + m.linha);
     const b = fs.readFileSync(path.join(base, 'arquivos/planilha', f.arquivo));
-    assert.equal(b.subarray(0, 5).toString(), '%PDF-'); assert.equal(b.length, m.tamanho, 'linha ' + m.linha);
+    assert.equal(b.subarray(0, 5).toString(), '%PDF-');
+    if (![13, 18].includes(m.linha)) assert.equal(b.length, m.tamanho, 'linha ' + m.linha); // 13 e 18: cópia sem o corretor real
     for (let i = 1; i <= f.paginas; i++) assert.ok(fs.existsSync(path.join(base, 'arquivos/planilha/paginas', `${String(m.linha).padStart(2, '0')}-${i}.webp`)), `linha ${m.linha}, página ${i}`);
   });
 });
 
-test('PDF com dado de pessoa real fica fora do repositório, e o texto da carga não traz o CRECI', () => {
-  const nomes = [...fs.readdirSync(path.join(base, 'arquivos/planilha')), ...fs.readdirSync(path.join(base, 'arquivos/planilha/paginas'))];
-  SEM_PDF.forEach((l) => {
-    assert.equal(ctx.F[l], undefined);
-    assert.ok(!nomes.some((n) => n.startsWith(l + '-')), 'linha ' + l);
-  });
+test('os PDFs 13 e 18 e o texto da carga não trazem o corretor real', () => {
+  const zlib = require('node:zlib');
   assert.doesNotMatch(js('1b-planilha-contratos.js'), /CRECI:? ?37/);
+  [13, 18].forEach((l) => {
+    const bin = fs.readFileSync(path.join(base, 'arquivos/planilha', ctx.F[l].arquivo));
+    const lat = bin.toString('latin1');
+    // cópia regravada por inteiro: uma tabela só, sem a versão anterior guardada dentro do arquivo
+    assert.equal(lat.split('startxref').length - 1, 1, 'linha ' + l);
+    let tudo = lat;
+    for (const m of lat.matchAll(/stream\r?\n/g)) {
+      try { tudo += zlib.inflateSync(bin.subarray(m.index + m[0].length)).toString('latin1'); } catch { /* não é compactado */ }
+    }
+    assert.doesNotMatch(tudo, /Ferrari|37\.301/i, 'linha ' + l);
+  });
 });
 
 test('a ordem da carga não muda o número dos contratos que já existiam (linhas novas só no fim)', () => {
