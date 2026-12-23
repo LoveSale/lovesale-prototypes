@@ -712,6 +712,32 @@ test('avaliação: trava de respostas iguais entre gostou e não gostou', t => {
   assert.equal(w.ValidacaoVisitas.validarRelatorio(f), '', 'sem repetição libera');
 });
 
+test('busca do grid filtra enquanto digita, sem perder o campo', t => {
+  const { w, abrir } = modulo(t, '', 'corretor');
+  const html = abrir('pedidos');
+  const campo = w.document.querySelector('[data-gbusca]');
+  assert.ok(campo, 'campo de busca no grid');
+  const total = (html.match(/data-id="V-/g) || []).length;
+  assert.ok(total > 1, 'pedidos no grid');
+
+  const nome = w.ApiVisitas.achar('V-0006').comprador;
+  campo.value = nome;
+  campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+  const filtrado = w.document.getElementById('app').innerHTML;
+  assert.equal(w.FluxoApp.buscaPedidos, nome, 'termo guardado no estado');
+  assert.ok((filtrado.match(/data-id="V-/g) || []).length < total, 'filtragem aconteceu ao digitar');
+  assert.match(filtrado, new RegExp('data-id="V-0006"'), 'mostra o pedido do nome buscado');
+  assert.equal(w.document.querySelector('[data-gbusca]').value.toLowerCase(), nome.toLowerCase(),
+    'campo mantém o que foi digitado');
+  assert.equal(w.document.activeElement, w.document.querySelector('[data-gbusca]'), 'foco preservado');
+
+  const campo2 = w.document.querySelector('[data-gbusca]');
+  campo2.value = '';
+  campo2.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.equal((w.document.getElementById('app').innerHTML.match(/data-id="V-/g) || []).length, total,
+    'limpar a busca restaura todos os pedidos');
+});
+
 test('atalhos da barra navegam sem mudar a conta logada', t => {
   const { w, abrir } = modulo(t, '', 'corretor');
   abrir('pedidos');

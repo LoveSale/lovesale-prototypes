@@ -58,6 +58,8 @@
     // Campos 1 a 9 da C02: o corretor pode corrigir sem mexer no rascunho do C01.
     formStateVisita: null,
     formStateVisitaId: "",
+    // Busca em tempo real do grid de pedidos (enquanto digita).
+    buscaPedidos: "",
     get erros() { return erros; },
     set erros(v) { erros = v || {}; },
     get perfil() { return perfil; },
@@ -210,5 +212,19 @@
       const on = Array.isArray(valor) ? valor : [valor];
       chips.forEach(b => b.classList.toggle("on", on.includes(b.dataset.v)));
     });
+  });
+
+  // Busca em tempo real no grid de pedidos: filtra a cada tecla digitada,
+  // redesenhando sem perder o foco nem o caret do campo.
+  LS.adm?.ligarBusca?.(v => {
+    if (LS.app.tela()?.id !== "pedidos") return;
+    window.FluxoApp.buscaPedidos = v;
+    const pos = document.activeElement?.selectionStart;
+    LS.render();
+    const campo = document.querySelector("[data-gbusca]");
+    if (campo) {
+      campo.focus();
+      if (typeof pos === "number") campo.setSelectionRange(pos, pos);
+    }
   });
 })();

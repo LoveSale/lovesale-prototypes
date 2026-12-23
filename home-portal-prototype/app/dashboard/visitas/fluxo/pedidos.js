@@ -23,9 +23,21 @@
     // Comprador (ou rota #/meus-pedidos) vê só os próprios pedidos.
     const comprador = window.PerfilVisitas.nome();
     const meus = somenteMeus || perfil === "comprador";
-    const pedidos = meus
+    let pedidos = meus
       ? window.RepoPedidos.listar().filter(r => r.comprador === comprador || comprador === "Visitante Love Sale")
       : window.RepoPedidos.listar();
+    // Busca em tempo real: filtra enquanto a pessoa digita.
+    const busca = String(window.FluxoApp.buscaPedidos || "").trim().toLowerCase();
+    if (busca) {
+      const termos = busca.split(/\s+/);
+      pedidos = pedidos.filter(r => {
+        const texto = [
+          r.id, r.comprador, r.dia, Array.isArray(r.hora) ? r.hora.join(" ") : r.hora,
+          r.motivo, r.credito, FD.status(r.status).nome, r.observacao
+        ].filter(Boolean).join(" ").toLowerCase();
+        return termos.every(t => texto.includes(t));
+      });
+    }
     // No pedido pendente, quem já confirmou sabe quem falta: o comprador vê
     // "PEDIDO PENDENTE"; os demais veem "AGUARDANDO CORRETOR/PROPRIETÁRIO".
     const seloStatus = (r, perfil) => {
@@ -49,7 +61,11 @@
         ? "Seus pedidos de visita. Abra para ver os detalhes e acompanhe o status."
         : `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. O pedido chega ao corretor e ao proprietário ao mesmo tempo; a visita fica confirmada quando os dois aprovam.`,
       colunas: ["Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Status", "Ações"],
-      linhas
+      linhas,
+      busca,
+      buscaPh: "Buscar por nome, status, data ou motivo",
+      buscaAbaixo: true,
+      vazio: busca ? "Nenhum pedido encontrado para esta busca." : "Nenhum pedido de visita."
     })}</main>`;
   };
 })();

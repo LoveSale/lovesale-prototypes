@@ -77,6 +77,12 @@ podem chamar `LS.*` e registrar listeners que rodam depois dos do kit.
 | `ui/` | `modais.js` | Configuração dos modais (Zap, Maps, resultado, similares). |
 | `ui/` | `perfil.js` | Cargo derivado da conta logada ("Quem sou eu"), sem seletor nem `?perfil=`. |
 
+**Busca em tempo real (`fluxo/pedidos.js` + `infra/estado.js`):** o grid de
+pedidos usa o campo `data-gbusca` do kit (`ADM.grade` com `buscaAbaixo: true`).
+`ADM.ligarBusca` filtra a cada tecla digitada (por nome, status, data, hora,
+motivo, crédito ou código) e redesenha sem perder o foco/caret; o termo fica em
+`FluxoApp.buscaPedidos`.
+
 **Regra de ouro sobre CSS: o módulo não tem CSS local nem CSS inline.** Tudo
 usa classes do kit (`.btn`, `.gb`, `.tool3d`, `.ficha`, `.info`, `.selo`,
 `.lsm-carta`, `.inp`, `.inp-trav`). Se faltar um ajuste visual, ele vai para o
