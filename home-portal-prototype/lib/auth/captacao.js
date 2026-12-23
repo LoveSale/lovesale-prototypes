@@ -107,6 +107,37 @@
       LS.esc(LS.raiz + 'app/dashboard/' + codigo + '/index.html' + destino) + '">' + nome + '</a>').join('') + '</nav>' + nova + '</div>');
   });
 
+  // Botão Preencher (prototipo/): completa só o que falta ou está inválido em d. O que a pessoa digitou fica.
+  // valores: dados fictícios do cadastro. campos(d): os campos à mostra. Devolve se algo mudou.
+  const PADRAO = ['texto', 'bool', 'aceite', 'chips', 'select', 'checks', 'multi', 'area', 'email'];
+  const semValor = v => LS.vazio(v) || (typeof v === 'object' && !Object.keys(v).length);
+  function completar(d, valores, campos) {
+    const C = LS.campos;
+    const falta = (f, id) => (f ? C.precisaPreencher(f, d) || semValor(d[id]) : semValor(d[id]));
+    let mudou = false;
+    for (const [id, v] of Object.entries(valores)) {
+      if (!falta(campos(d).find(f => f.id === id), id) || semValor(v)) continue;
+      d[id] = v;
+      mudou = true;
+    }
+    // Obrigatórios que só aparecem por uma resposta da pessoa (ex.: segundo proprietário). Uma resposta pode abrir outro campo.
+    for (let volta = 0; volta < 3; volta++) {
+      for (const f of campos(d)) {
+        if (!C.obrig(f) || f.travado || !C.visivel(f, d) || !falta(f, f.id) || !PADRAO.includes(f.tipo || 'texto')) continue;
+        const [, dono, resto] = /^p(\d+)_(.+)$/.exec(f.id) || [];
+        const mask = C.mascaraDe(f, d);
+        const antes = d[f.id];
+        d[f.id] = ['cpf', 'doc'].includes(mask) ? LS.mascara('cpf', LS.cpfTeste(9000 + (+dono || 0) + (/conj/.test(f.id) ? 50 : 0)))
+          : mask === 'tel' ? '(13) 90000-0101'
+            : dono && resto === 'nome' ? 'Pessoa Exemplo ' + 'ABCDEFGHIJ'[+dono - 1] + ' (fictício)'
+              : (dono && valores['p1_' + resto] && resto !== 'email' && valores['p1_' + resto]) || C.valorPadrao(f, d);
+        if (C.precisaPreencher(f, d)) d[f.id] = antes;
+        else mudou = true;
+      }
+    }
+    return mudou;
+  }
+
   LS.acao('escolher-cadastro', () => LS.escolherCadastro?.());
-  LS.captacao = Object.freeze({ conta, ehCaptador, cartao, bloqueio, observar, entrada, marcarEntrada, daLista, escolha, HOME });
+  LS.captacao = Object.freeze({ conta, ehCaptador, cartao, bloqueio, observar, entrada, marcarEntrada, daLista, escolha, completar, HOME });
 })();

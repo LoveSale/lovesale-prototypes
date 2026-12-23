@@ -151,26 +151,45 @@ test('as listas de cada tipo têm atalho para os outros tipos, para corretor e A
 });
 
 for (const tipo of TIPOS) {
-  test(tipo + ': "Desfazer" volta ao que havia antes do Preencher e some depois de salvar', t => {
+  test(tipo + ': Preencher completa só o que falta e Reiniciar volta ao convite, como nos outros módulos', t => {
     const p = abrirTipo(t, tipo);
     const { id } = p.api.acoes.criar();
     p.ir('imovel/' + id + '/inicial');
     const botao = act => p.$('#prototipo [data-act="' + act + '"]');
+    assert.equal(botao('pt-reiniciar').textContent, 'Reiniciar');
+    assert.equal(botao('pt-preencher').textContent, 'Preencher');
     p.digitar('numero', '77');
-    assert.ok(botao('pt-preencher') && !botao('pt-desfazer'), 'antes de preencher não há o que desfazer');
     p.clicar(botao('pt-preencher'));
     assert.notEqual(p.$('[data-f="rua"]').value, '');
-    p.clicar(botao('pt-preencher'));
-    p.clicar(botao('pt-desfazer'));
-    assert.equal(p.$('[data-f="rua"]').value, '');
     assert.equal(p.$('[data-f="numero"]').value, '77', 'o que a pessoa digitou continua');
-    assert.equal(botao('pt-desfazer'), null);
-    p.clicar(botao('pt-preencher'));
-    p.clicar('[data-act="cp-salvar"]');
-    assert.ok(p.api.salva(p.api.obter(id), 'inicial'));
+    p.clicar(botao('pt-reiniciar'));
+    assert.match(p.$('#modal').textContent, /Voltar ao convite/);
+    p.clicar([...p.w.document.querySelectorAll('#modal button')].find(b => b.textContent.trim() === 'Reiniciar'));
+    assert.equal(p.rota(), 'nova');
+    assert.ok(p.api.obter(id), 'a captação continua na lista');
     p.ir('imovel/' + id + '/inicial');
-    assert.equal(botao('pt-desfazer'), null, 'cadastro salvo não é desfeito');
+    assert.equal(p.$('[data-f="rua"]').value, '', 'o rascunho saiu');
+    for (const slug of p.api.SLUGS) {
+      p.ir('imovel/' + id + '/' + slug);
+      if (!botao('pt-preencher')) continue;
+      p.clicar(botao('pt-preencher'));
+      p.clicar('[data-act="cp-salvar"]');
+      assert.ok(p.api.salva(p.api.obter(id), slug), slug);
+    }
+    p.ir('');
+    assert.ok(botao('pt-reiniciar') && !botao('pt-preencher'), 'na lista, só o Reiniciar');
     assert.deepEqual(p.erros, []);
+  });
+
+  test(tipo + ': Preencher completa também o segundo proprietário', t => {
+    const p = abrirTipo(t, tipo);
+    const { id } = p.api.acoes.criar();
+    p.api.acoes.salvar(id, 'inicial', p.api.exemplo('inicial', 777));
+    const d = { n: 2, qtd: '2', p1_nome: 'Ana Digitada' };
+    assert.ok(p.w.LS.captacao.completar(d, p.api.exemplo('proprietarios', 5), x => p.V.campos('proprietarios', x)));
+    assert.equal(d.p1_nome, 'Ana Digitada');
+    assert.deepEqual(Object.keys(p.V.etapa('proprietarios', d)), []);
+    assert.equal(p.w.LS.captacao.completar(d, p.api.exemplo('proprietarios', 5), x => p.V.campos('proprietarios', x)), false);
   });
 
   test(tipo + ': a grade é a do kit, cada busca filtra só a própria grade e a ação bloqueada explica o motivo', t => {

@@ -26,7 +26,6 @@
   // ---------- estado da tela ----------
   const mem = { editando: '', cep: '', cepBuscado: '', msgCat: 'TODAS', carta: [], pagina: [], fotoProblemas: [], avisado: '', queroIsso: false, enviado: '' };
   let F = null; // cadastro aberto: { chave, codigo, slug, d, erros, ctx, continua }
-  let antes = null; // o que havia no cadastro antes do Preencher: { chave, d, rascunho, editando }
   const rascunhos = () => st.ler('rascunhos', {});
   const temRascunho = chave => Object.hasOwn(rascunhos(), chave);
   const SEM_ESPACO = 'Não foi possível salvar neste navegador (espaço cheio). Remova algumas fotos e tente de novo.';
@@ -38,7 +37,6 @@
     if (!st.gravar('rascunhos', r)) LS.toast('O navegador está sem espaço: remova algumas fotos antes de continuar.');
   }
   function apagarRascunho(chave) {
-    if (antes?.chave === chave) antes = null; // salvou ou descartou: não há mais o que desfazer
     const r = rascunhos();
     if (!Object.hasOwn(r, chave)) return;
     delete r[chave];
@@ -1439,30 +1437,20 @@
   // Botão "Preencher essa parte" do protótipo: dados fictícios do tipo.
   function preencher() {
     if (!F || F.ctx.leitura) return LS.toast('Abra um cadastro para preencher.');
-    if (!podeDesfazer()) antes = { chave: F.chave, d: structuredClone(F.d), rascunho: temRascunho(F.chave), editando: mem.editando };
-    // Pula o número que cairia num imóvel da rede: o exemplo não pode esbarrar no aviso de captação repetida.
     const r = API.obter(F.codigo);
+    const tentar = n => {
+      const d = structuredClone(F.d);
+      return { d, mudou: LS.captacao.completar(d, API.exemplo(F.slug, n), x => V.campos(F.slug, x)) };
+    };
+    // Pula o número que cairia num imóvel da rede: o exemplo não pode esbarrar no aviso de captação repetida.
     let n = 100 + (Date.now() % 800);
-    let ex = API.exemplo(F.slug, n);
-    for (let i = 0; i < 50 && r && API.duplicada(r, { ...r.dados, [F.slug]: { ...F.d, ...ex } }); i++) ex = API.exemplo(F.slug, ++n);
-    Object.assign(F.d, ex);
+    let novo = tentar(n);
+    for (let i = 0; i < 50 && r && API.duplicada(r, { ...r.dados, [F.slug]: novo.d }); i++) novo = tentar(++n);
+    if (!novo.mudou) return LS.toast('Esta parte já está preenchida.');
+    F.d = novo.d;
     F.erros = {};
     mudouForm();
     LS.toast('Dados fictícios preenchidos. Confira e salve.');
-  }
-  // Botão "Desfazer" do protótipo: volta ao que estava no formulário antes do primeiro Preencher.
-  const podeDesfazer = () => !!F && !F.ctx.leitura && antes?.chave === F.chave;
-  function desfazer() {
-    if (!podeDesfazer()) return;
-    const { chave, d, rascunho, editando } = antes;
-    antes = null;
-    F.d = d;
-    F.erros = {};
-    if (rascunho) gravarRascunho();
-    else apagarRascunho(chave);
-    mem.editando = editando;
-    LS.render();
-    LS.toast('Preenchimento desfeito: o cadastro voltou ao que era antes.');
   }
   LS.app = {
     modulo: MOD,
@@ -1475,31 +1463,24 @@
     tela() {
       return this._tela;
     },
-    podeReiniciar: () => !!F && !F.ctx.leitura,
+    // Mesmo botão dos outros módulos (prototipo/): sai do cadastro aberto e volta ao convite para começar outra captação.
+    podeReiniciar: () => (!!F && !F.ctx.leitura) || (!!EU?.captar && !/^(proprietario|confirmacao)\b/.test(LS.rota())),
     podePreencher: () => !!F && !F.ctx.leitura,
     preencher,
-    podeDesfazer,
-    desfazer,
-    // Botão flutuante "Reiniciar" (prototipo.js): descarta só o rascunho do cadastro aberto.
     reiniciar() {
-      if (!F) return LS.toast('Abra um cadastro para reiniciar o que foi digitado nele.');
-      apagarRascunho(F.chave);
+      const aberto = F;
+      if (aberto) apagarRascunho(aberto.chave);
       F = null;
       mem.editando = '';
-      LS.render();
-      LS.toast('Rascunho descartado: o cadastro voltou ao que estava salvo.');
+      // Quem preenche pelo link não tem convite: o cadastro só volta ao que estava salvo.
+      if (!EU?.captar || aberto?.ctx.token) {
+        LS.render();
+        return LS.toast('Cadastro reiniciado.');
+      }
+      LS.ir('nova');
+      if (aberto) LS.toast('Cadastro reiniciado. A captação ' + aberto.codigo + ' continua em Minhas captações.');
     }
   };
-  LS.acao('pt-reiniciar', () => LS.confirmar({
-    titulo: 'Descartar o rascunho', sim: 'Descartar', fn: () => LS.app.reiniciar(),
-    texto: 'Apagar o que foi digitado neste cadastro e voltar ao que estava salvo? Os outros cadastros e captações não mudam.'
-  }), { substituir: true });
-  window.addEventListener('ls:render', () => {
-    const bt = document.querySelector('#prototipo [data-act="pt-reiniciar"]');
-    if (!bt) return;
-    bt.title = 'Descartar o rascunho deste cadastro';
-    bt.querySelector('small').innerHTML = 'Descartar<br>rascunho';
-  });
   // Trocou de conta em outra aba: o que estava aberto pode não ser desta conta.
   LS.captacao.observar(() => {
     F = null;

@@ -27,7 +27,6 @@
   const mem = { editando: '', cep: '', cepBuscado: '', msgCat: 'TODAS', vendedor: {}, carta: [], pagina: [] };
   let F = null; // cadastro aberto: { chave, codigo, slug, d, erros, ctx }
   const clone = o => JSON.parse(JSON.stringify(o));
-  let antes = null; // o que havia no cadastro antes do Preencher: { chave, d, rascunho, editando }
   const rascunhos = () => st.ler('rascunhos', {});
   const temRascunho = chave => Object.hasOwn(rascunhos(), chave);
   function gravarRascunho() {
@@ -37,7 +36,6 @@
     if (!st.gravar('rascunhos', r)) LS.toast('O navegador está sem espaço: remova algumas fotos antes de continuar.');
   }
   function apagarRascunho(chave) {
-    if (antes?.chave === chave) antes = null; // salvou ou descartou: não há mais o que desfazer
     const r = rascunhos();
     if (!Object.hasOwn(r, chave)) return;
     delete r[chave];
@@ -1602,27 +1600,12 @@
       anexos: { anexos: { MATRICULA: { nome: 'matricula-exemplo.pdf', tamanho: 120000, em: API.iso() } } },
       certidoes: { termo4: true }
     };
-    if (!podeDesfazer()) antes = { chave: F.chave, d: clone(F.d), rascunho: temRascunho(F.chave), editando: mem.editando };
-    Object.assign(F.d, valores[F.slug] || {});
+    const mudou = LS.captacao.completar(F.d, valores[F.slug] || {}, d => V.campos(F.slug, d, F.ctx).filter(f => C.visivel(f, d)));
+    if (!mudou) return LS.toast('Esta parte já está preenchida.');
     F.erros = {};
     gravarRascunho();
     LS.render();
     LS.toast('Dados fictícios preenchidos. Confira e salve.');
-  }
-
-  // Botão "Desfazer" do protótipo: volta ao que estava no formulário antes do primeiro Preencher.
-  const podeDesfazer = () => !!F && !F.ctx.leitura && antes?.chave === F.chave;
-  function desfazer() {
-    if (!podeDesfazer()) return;
-    const { chave, d, rascunho, editando } = antes;
-    antes = null;
-    F.d = d;
-    F.erros = {};
-    if (rascunho) gravarRascunho();
-    else apagarRascunho(chave);
-    mem.editando = editando;
-    LS.render();
-    LS.toast('Preenchimento desfeito: o cadastro voltou ao que era antes.');
   }
 
   LS.app = {
@@ -1636,34 +1619,24 @@
     tela() {
       return this._tela;
     },
-    podeReiniciar: () => !!F && !F.ctx.leitura,
+    // Mesmo botão dos outros módulos (prototipo/): sai do cadastro aberto e volta ao convite para começar outra captação.
+    podeReiniciar: () => (!!F && !F.ctx.leitura) || (!!EU?.captar && !/^(vendedor|confirmacao)\b/.test(LS.rota())),
     podePreencher: () => !!F && !F.ctx.leitura,
     preencher,
-    podeDesfazer,
-    desfazer,
-    // Botão flutuante "Reiniciar" (prototipo.js): descarta só o rascunho do cadastro aberto.
     reiniciar() {
-      if (!F) return LS.toast('Abra um cadastro para reiniciar o que foi digitado nele.');
-      apagarRascunho(F.chave);
+      const aberto = F;
+      if (aberto) apagarRascunho(aberto.chave);
       F = null;
       mem.editando = '';
-      LS.render();
-      LS.toast('Rascunho descartado: o cadastro voltou ao que estava salvo.');
+      // Quem preenche pelo link não tem convite: o cadastro só volta ao que estava salvo.
+      if (!EU?.captar || aberto?.ctx.vendedor) {
+        LS.render();
+        return LS.toast('Cadastro reiniciado.');
+      }
+      LS.ir('nova');
+      if (aberto) LS.toast('Cadastro reiniciado. A captação ' + aberto.codigo + ' continua em Minhas captações.');
     }
   };
-  // O botão flutuante do protótipo fala em "voltar ao convite"; aqui ele só descarta o rascunho do cadastro aberto.
-  LS.acao('pt-reiniciar', () => LS.confirmar({
-    titulo: 'Descartar o rascunho',
-    texto: 'Apagar o que foi digitado neste cadastro e voltar ao que estava salvo? Os outros cadastros e captações não mudam.',
-    sim: 'Descartar',
-    fn: () => LS.app.reiniciar()
-  }), { substituir: true });
-  window.addEventListener('ls:render', () => {
-    const bt = document.querySelector('#prototipo [data-act="pt-reiniciar"]');
-    if (!bt) return;
-    bt.title = 'Descartar o rascunho deste cadastro';
-    bt.querySelector('small').innerHTML = 'Descartar<br>rascunho';
-  });
   function recomecarTudo() {
     API.acoes.recomecar();
     F = null;

@@ -139,6 +139,9 @@ test('link do vendedor: 7 dias, cadastros 1-2-3 e aviso COD 11 ao corretor', t =
 test('o rascunho guarda o que foi digitado e "Reiniciar" descarta só o rascunho', t => {
   const { api, abrir, w } = modulo(t);
   abrir('imovel/LJ-0101/inicial');
+  const rua = w.document.querySelector('[data-f="rua"]');
+  rua.value = '';
+  rua.dispatchEvent(new w.Event('input', { bubbles: true }));
   w.LS.app.preencher();
   const rasc = api.st.ler('rascunhos', {});
   assert.equal(rasc['LJ-0101:inicial'].rua, 'Av. Ana Costa');
@@ -1101,18 +1104,24 @@ test('quem entrou pela Home volta para a Home; ao passar por Minhas captações,
   }
 });
 
-test('"Desfazer" volta ao que havia antes do Preencher, sem apagar o que a pessoa digitou', t => {
+test('Preencher completa só o que falta e Reiniciar volta ao convite, como nos outros módulos', t => {
   const { api, abrir, w } = modulo(t);
-  const botao = act => w.document.querySelector('#prototipo [data-act="' + act + '"]');
-  abrir('imovel/LJ-0101/inicial');
-  const rua = () => w.document.querySelector('[data-f="rua"]').value;
-  const antes = rua();
-  assert.equal(botao('pt-desfazer'), null);
+  const doc = w.document;
+  const botao = act => doc.querySelector('#prototipo [data-act="' + act + '"]');
+  const { id } = api.acoes.criar({ id: 'CRT-0001', nome: 'Mariana Alves Ribeiro' });
+  abrir('imovel/' + id + '/inicial');
+  const campo = c => doc.querySelector('[data-f="' + c + '"]');
+  assert.equal(botao('pt-reiniciar').textContent, 'Reiniciar');
+  campo('numero').value = '77';
+  campo('numero').dispatchEvent(new w.Event('input', { bubbles: true }));
   botao('pt-preencher').click();
-  botao('pt-desfazer').click();
-  assert.equal(rua(), antes);
-  assert.ok(!('LJ-0101:inicial' in api.st.ler('rascunhos', {})), 'sem rascunho antes, sem rascunho depois');
-  assert.equal(botao('pt-desfazer'), null);
+  assert.notEqual(campo('rua').value, '');
+  assert.equal(campo('numero').value, '77');
+  botao('pt-reiniciar').click();
+  assert.match(doc.getElementById('modal').textContent, /Voltar ao convite/);
+  [...doc.querySelectorAll('#modal button')].find(b => b.textContent.trim() === 'Reiniciar').click();
+  assert.equal(w.location.hash, '#/nova');
+  assert.ok(api.obter(id) && !(id + ':inicial' in api.st.ler('rascunhos', {})));
 });
 
 test('MAIS INFORMAÇÕES: a ação bloqueada tem a aparência normal e o clique explica o motivo', t => {
