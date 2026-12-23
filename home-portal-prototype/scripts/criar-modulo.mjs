@@ -162,9 +162,10 @@ function main() {
   console.log('  2. Ajuste as regras em lib/api/' + cfg.codigo + '.js e a grade em dashboard-adm/modulos/' + cfg.codigo + '.js.');
   console.log('  3. Em lib/modulos.js, confira mensagens.nome e mensagens.todos (ex.: "Vistoriador(a)", "todos os vistoriadores da rede").');
   console.log('  4. Acrescente a conta demo completa em PAPEIS de prototipo/contas-demo.js (botão Quem sou eu).');
-  console.log('  5. Termo próprio do módulo: cadastre em lib/termos-cadastros.js com o próximo código livre.');
-  console.log('  6. Crie tests/' + cfg.codigo + '.test.cjs, rode npm test, npm run verify e confira no navegador (npm run serve).');
-  console.log('  7. Compare com o Design Kit (app/kit/index.html) antes do push: nenhuma tela com CSS próprio para o que o kit já tem.');
+  console.log('  5. Crie a área "' + cfg.codigo + '" em lib/baloes-textos.js (botão Editar balões).');
+  console.log('  6. Termo próprio do módulo: cadastre em lib/termos-cadastros.js com o próximo código livre.');
+  console.log('  7. Crie tests/' + cfg.codigo + '.test.cjs, rode npm test, npm run verify e confira no navegador (npm run serve).');
+  console.log('  8. Compare com o Design Kit (app/kit/index.html) antes do push: nenhuma tela com CSS próprio para o que o kit já tem.');
 }
 
 main();

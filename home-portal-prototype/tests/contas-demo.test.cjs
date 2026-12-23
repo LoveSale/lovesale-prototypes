@@ -16,8 +16,7 @@ function pagina() {
   const erros = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => erros.push(e.message));
-  // Aberta de dentro do portal: de fora, o link da ADM trocaria a conta (LS.linkDemo).
-  const dom = new JSDOM(html, { url: 'http://localhost/' + rel, referrer: 'http://localhost/index.html', runScripts: 'outside-only', virtualConsole: vc });
+  const dom = new JSDOM(html, { url: 'http://localhost/' + rel, runScripts: 'outside-only', virtualConsole: vc });
   dom.window.scrollTo = () => {};
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
   for (const s of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) {
@@ -146,7 +145,7 @@ test('Sair da conta (22/12/2026): todo módulo encerra a sessão e vai para a Ho
   assert.ok(total >= 12, 'módulos com Sair da conta: ' + total);
 });
 
-test('Quem sou eu e Preencher (21/12/2026): na área de trabalho aparece o Quem sou eu e some o Preencher; na tela de cadastro, o contrário', async () => {
+test('Quem sou eu (23/12/2026): sempre visível, na área de trabalho e no cadastro; o Preencher só no cadastro', async () => {
   const fsP = require('node:fs');
   const html = rel => fsP.readFileSync(path.join(raiz, rel), 'utf8');
   const { JSDOM: J, VirtualConsole: VC } = require('jsdom');
@@ -171,49 +170,27 @@ test('Quem sou eu e Preencher (21/12/2026): na área de trabalho aparece o Quem 
   assert.equal(area.getElementById('prototipo-quem-sou-eu').hidden, false, 'Quem sou eu na área de trabalho');
   assert.equal(area.querySelector('[data-act="pt-preencher"]'), null, 'sem Preencher na área de trabalho');
   const cadastro = await abrir('#/criar-conta', false);
-  assert.equal(cadastro.getElementById('prototipo-quem-sou-eu').hidden, true, 'Quem sou eu escondido na tela de cadastro');
+  assert.equal(cadastro.getElementById('prototipo-quem-sou-eu').hidden, false, 'Quem sou eu na tela de cadastro');
+  assert.ok(cadastro.body.classList.contains('com-quem-sou-eu'), 'Reiniciar e Preencher ficam acima dele');
   assert.ok(cadastro.querySelector('[data-act="pt-preencher"]'), 'Preencher na tela de cadastro');
 });
 
-test('Link de uma role aberto de fora (23/12/2026): entra na conta demo e volta para a mesma tela', () => {
-  const { w } = pagina();
-  w.eval(fs.readFileSync(path.join(raiz, 'prototipo/prototipo.js'), 'utf8'));
-  const base = 'http://localhost/app/dashboard/';
-  const link = (endereco, origem = '') => {
-    const r = w.LS.linkDemo(base + endereco, origem);
-    const q = r && new URL(r).searchParams;
-    return r && q.get('papel') + ' > ' + q.get('ir');
-  };
-  for (const m of w.LS.modulos.lista) {
-    const tela = m.codigo + '/index.html#/todas-mensagens';
-    assert.equal(link(tela), m.codigo + ' > app/dashboard/' + tela);
-    for (const aberta of ['', '#/', '#/entrar', '#/criar-conta', '#/cadastro/basico', '#/resumo', '#/correcao']) {
-      assert.equal(link(m.codigo + '/index.html' + aberta), '', m.codigo + ' ' + aberta);
-    }
+test('Botões utilitários (23/12/2026): todo módulo carrega Testes, Quem sou eu e Editar balões', () => {
+  const ler = rel => fs.readFileSync(path.join(raiz, rel), 'utf8');
+  const modulos = fs.readdirSync(path.join(raiz, 'app/dashboard')).filter(m => fs.existsSync(path.join(raiz, 'app/dashboard', m, 'index.html')));
+  assert.ok(modulos.length >= 14);
+  const paginas = [...modulos.map(m => 'app/dashboard/' + m + '/index.html'), 'dashboard-adm/index.html', 'starter-modulo/app/dashboard/exemplo/index.html'];
+  for (const rel of paginas) {
+    const html = ler(rel);
+    for (const arquivo of ['prototipo/testes.css', 'prototipo/edicao-baloes.js', 'prototipo/botao-testes.js']) assert.ok(html.includes(arquivo), rel + ': ' + arquivo);
   }
-  const advogado = 'advogados/index.html#/todas-mensagens';
-  assert.ok(link(advogado, 'https://web.whatsapp.com/'));
-  assert.equal(link(advogado, 'http://localhost/index.html'), '', 'navegação dentro do portal não troca a conta');
-  assert.equal(link('advogados/index.html?ref=CRT-0001#/area'), '', 'convite');
-  assert.equal(link('visitas/index.html#/area'), '', 'página que não é de uma role');
-  // Compradores: grids do corretor e do líder, e área do comprador.
-  assert.match(link('compradores/index.html#/meus'), /^corretores > /);
-  assert.match(link('compradores/index.html#/lider'), /^lideres > /);
-  assert.match(link('compradores/index.html#/c/CMP-0044/area'), /^compradores > /);
-  assert.equal(link('compradores/index.html#/c/CMP-0044/basico'), '');
-  assert.equal(link('compradores/index.html#/link?por=CRT-0001'), '');
-  // ADM (23/12/2026): qualquer tela do Dashboard ADM, sem trocar quem já está na ADM.
-  const adm = (tela, origem = '') => w.LS.linkDemo('http://localhost/dashboard-adm/' + tela, origem);
-  for (const tela of ['', 'index.html', 'index.html#/advogados/pendentes']) {
-    const q = new URL(adm(tela)).searchParams;
-    assert.equal(q.get('papel') + ' > ' + q.get('ir'), 'adm > dashboard-adm/' + tela);
+  const { areas } = require('../lib/baloes-textos.js');
+  for (const m of modulos) assert.ok(areas[ler('app/dashboard/' + m + '/index.html').match(/data-testes="([^"]+)"/)[1]], m + ': área em lib/baloes-textos.js');
+  for (const m of modulos) assert.ok(ler('app/dashboard/' + m + '/index.html').includes('prototipo/prototipo.js'), m + ': Preencher e Reiniciar');
+  assert.match(ler('prototipo/botao-testes.js'), /quem-sou-eu\.js/);
+  assert.match(ler('prototipo/testes.css'), /@import url\("quem-sou-eu\.css"\)/);
+  // Módulos com botão Testes próprio: o Quem sou eu entra pelo edicao-baloes.js.
+  for (const rel of ['app/adm/contratos', 'app/adm/mensagens', 'app/adm/termos', 'app/suporte']) {
+    assert.ok(ler(rel + '/index.html').includes('prototipo/edicao-baloes.js'), rel);
   }
-  assert.equal(adm('index.html#/', 'http://localhost/app/dashboard/corretores/index.html'), '', 'de dentro do portal, pede o Login');
-  w.LS.auth = { atual: () => ({ role: 'SUPERADM' }) };
-  assert.equal(adm('index.html#/'), '');
-  // Outra conta aberta: troca. Conta da própria role: fica como está.
-  w.LS.store('ls-corretores-v1').gravar('sessao', { email: 'a@example.invalid', reg: 'CRT-0002' });
-  assert.ok(link(advogado));
-  w.LS.store('ls-advogados-v2').gravar('sessao', { email: 'b@example.invalid', reg: 'ADV-0106' });
-  assert.equal(link(advogado), '');
 });

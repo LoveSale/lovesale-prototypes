@@ -167,6 +167,45 @@ test('editar dentro da mensagem COD: "Usar este botão" executa e Escape não fe
   assert.ok($('#modal .lsm-carta'));
 });
 
+test('editar os botões de dentro do "Mais...": o balão das ações e o editor ficam abertos juntos (23/12/2026)', async t => {
+  const { w, doc, $, editar, escrever } = abrir(t, LOJAS);
+  await w.LS.edicaoBaloes.pronto;
+  // Sem medidas no jsdom, a linha com "Mais..." é montada à mão, com a mesma ação do kit.
+  const linha = doc.createElement('div');
+  linha.innerHTML = '<button type="button" class="gb mais" data-act="g-mais">Mais...</button>';
+  doc.body.append(linha);
+  const mais = linha.firstElementChild;
+  let executou = 0;
+  w.LS.acao('g-mais', el => w.LS.balao({
+    ancora: el, titulo: 'Mais ações',
+    html: '<button type="button" class="gb" data-act="lj-vendedor">Vendedor</button><button type="button" class="gb" data-act="lj-editar">Editar</button>'
+  }));
+  w.LS.acao('lj-vendedor', () => executou++);
+  mais.getBoundingClientRect = () => ({ left: 500, right: 572, top: 100, bottom: 164, width: 72, height: 64 });
+  editar();
+  mais.click();
+  await tick();
+  assert.ok($('.gb-balao'), 'as ações abrem');
+  assert.match($('.baloes-editor .baloes-botao').textContent, /Mais/, 'com o editor do próprio Mais...');
+  $('.gb-balao [data-act="lj-vendedor"]').click();
+  assert.ok($('.gb-balao'), 'escolher um botão interno não fecha as ações');
+  assert.equal($('.baloes-editor textarea').value, baloes.areas.lojas.textos['lj-vendedor']);
+  assert.equal(executou, 0, 'o botão não executa');
+  $('.baloes-editor textarea').click();
+  assert.ok($('.gb-balao'), 'clicar no editor também não fecha');
+  await escrever('Texto do botão interno.');
+  assert.equal(w.LS.baloes.texto('lj-vendedor'), 'Texto do botão interno.');
+  assert.ok($('.gb-balao'), 'depois de salvar, dá para editar o próximo');
+  $('.gb-balao [data-act="lj-editar"]').click();
+  $('.baloes-editor textarea').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal($('.baloes-editor'), null);
+  assert.ok($('.gb-balao'), 'Escape no editor fecha só o editor');
+  $('.gb-balao [data-act="lj-vendedor"]').click();
+  $('[data-bl="usar"]').click();
+  assert.equal(executou, 1, 'Usar este botão executa a ação');
+  assert.equal($('.gb-balao'), null);
+});
+
 test('conflito: avisa o texto da outra pessoa e só troca ao salvar de novo', async t => {
   const { blob, api } = await comApi(t);
   const a = abrir(t, LOJAS, { api });

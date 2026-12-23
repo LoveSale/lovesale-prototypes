@@ -383,11 +383,13 @@
   // Só fecha se o botão sair da tela.
   let balao = null;
   let ancoraBalao = null;
+  // data-manter-balao: ferramenta aberta junto com o balão (editor de balões). Mexer nela não fecha o "Mais..." (23/12/2026).
+  const mantemBalao = ev => !!ev.target.closest?.('[data-manter-balao]');
   const escBalao = ev => {
-    if (ev.key === 'Escape') fecharBalao();
+    if (ev.key === 'Escape' && !mantemBalao(ev)) fecharBalao();
   };
   const foraDoBalao = ev => {
-    if (balao && !balao.contains(ev.target)) fecharBalao();
+    if (balao && !balao.contains(ev.target) && !mantemBalao(ev)) fecharBalao();
   };
   const seguirAncora = () => {
     if (!balao) return;
@@ -411,7 +413,10 @@
   function posicionarBalao(caixa, alvo) {
     caixa.style.maxHeight = '';
     const largura = caixa.offsetWidth;
-    const esquerda = Math.max(10, Math.min(window.innerWidth - largura - 10, alvo.right - largura));
+    // Painel lateral aberto (testes ou editor de balões): a página encolhe pela direita e o balão fica no espaço que sobra.
+    const reservado = parseFloat(getComputedStyle(document.body).paddingRight) || 0;
+    const limite = window.innerWidth - reservado - 10;
+    const esquerda = Math.max(10, Math.min(limite - largura, alvo.right - largura));
     // Abre para baixo; se não couber embaixo e houver mais espaço em cima, abre para cima (seta embaixo).
     const espacoAbaixo = window.innerHeight - alvo.bottom - 20;
     const espacoAcima = alvo.top - 20;
@@ -425,6 +430,11 @@
     caixa.style.setProperty('--seta', Math.max(16, Math.min(largura - 16, alvo.left + alvo.width / 2 - esquerda)) + 'px');
   }
   LS.fecharBalao = fecharBalao;
+  // Um painel lateral abriu ou fechou: a tabela mudou de tamanho. Traz a linha de volta para a tela, sem fechar o balão.
+  LS.ajustarBalao = () => {
+    ancoraBalao?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    seguirAncora();
+  };
   LS.balao = ({ ancora, titulo, sub = '', html }) => {
     fecharBalao();
     const caixa = document.createElement('div');

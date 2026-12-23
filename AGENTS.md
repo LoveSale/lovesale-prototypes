@@ -149,17 +149,21 @@ No código, `ADM` é `LS.adm`.
 
 ### Botões utilitários
 
-São os botões flutuantes do canto direito. Veja em `?secao=utilitarios` e o passo a passo em `?secao=usar-utilitarios`. O módulo criado pelo gerador já vem com eles.
+São as ferramentas de teste do canto direito da tela. Os cinco são **obrigatórios em todo módulo**, novo ou antigo, feito por você ou pelo seu Claude. Veja em `?secao=utilitarios` e o passo a passo em `?secao=usar-utilitarios`. O módulo criado pelo gerador já vem com eles ligados: faltam só a conta demo e a área dos balões. O `npm test` falha se algum ficar de fora.
 
-| Botão | Para que serve | O que o módulo precisa ter |
+| Botão | Como se usa | O que o módulo precisa ter |
 | :--- | :--- | :--- |
-| Preencher | Completa a parte atual com dados fictícios | `podePreencher` e `preencher` em `LS.app` |
-| Reiniciar | Volta ao convite e começa outro cadastro | `podeReiniciar` e `reiniciar` em `LS.app` |
-| Quem sou eu | Troca para a conta demo de qualquer role | A role em `PAPEIS` (`prototipo/contas-demo.js`) |
-| Testes | Cria e lista os testes da página | `data-testes` no `<body>` e os scripts de testes |
-| Editar balões (menu Testes) | O gestor escreve o texto que explica cada botão | A área em `lib/baloes-textos.js`, com `travado: false` |
+| Preencher | Um clique completa a parte atual do cadastro com dados fictícios | `podePreencher` e `preencher` em `LS.app` |
+| Reiniciar | Clique e confirme: volta ao convite para testar outro cadastro | `podeReiniciar` e `reiniciar` em `LS.app` |
+| Quem sou eu | Clique e escolha a role: entra na conta demo dela, sem senha | A role em `PAPEIS` (`prototipo/contas-demo.js`) |
+| Testes | Abre o menu para criar e ver os testes da página | `data-testes` no `<body>` e os scripts de testes |
+| Editar balões (menu Testes) | O gestor clica em um botão da tela, escreve o texto que o explica e salva | A área em `lib/baloes-textos.js`, com `travado: false` |
 
 - O Preencher só aparece se `podeReiniciar` também for verdadeiro. Ele completa só o que falta e usa CPF de teste.
+- O Quem sou eu fica sempre visível, em todas as telas, inclusive no cadastro. Ele vem junto com o Testes. Nunca esconda nem cubra.
+- Para o Editar balões, carregue nesta ordem, depois do kit: `lib/baloes-textos.js` e `lib/kit/ls-baloes.js`. Depois do `app.js`: `prototipo/edicao-baloes.js` e, por último, `prototipo/botao-testes.js`.
+- A área em `lib/baloes-textos.js` tem o mesmo nome do `data-testes`. A chave do texto é o `data-act` do botão. Botões com o mesmo `data-act` e textos diferentes ganham `data-balao="<nome>"`.
+- Botões de dentro do "Mais...": em Editar balões, clique em "Mais..." e depois na ação. As ações e o editor ficam abertos juntos.
 - Não crie outro botão de preencher ou de teste dentro do módulo.
 - Balões aprovados pelo gestor: `npm run baloes:travar -- <codigo>`.
 
@@ -243,7 +247,8 @@ Cópia de `app/kit/index.html?secao=regras`. Se houver diferença, vale o Design
 
 - Vermelho é a ação principal do usuário; azul, ação da ADM; verde, aprovar ou concluir; contorno, sair ou ação secundária.
 - Se o cargo nunca pode usar o botão, não mostre. Se pode, mas ainda não é a hora, mostre e explique o motivo no clique.
-- Os botões utilitários (Preencher, Reiniciar, Quem sou eu e Testes) são sempre os da pasta `prototipo/`. Nunca faça outro parecido.
+- Os botões utilitários (Preencher, Reiniciar, Quem sou eu, Testes e Editar balões) são obrigatórios em todo módulo e são sempre os da pasta `prototipo/`. Nunca faça outro parecido.
+- O Quem sou eu fica sempre visível, em todas as telas. Nunca esconda nem cubra.
 
 ### Pop-ups, cartas e avisos rápidos (`app/kit/index.html?secao=pop-ups`)
 

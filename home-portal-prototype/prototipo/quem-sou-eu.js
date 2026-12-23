@@ -1,6 +1,7 @@
 /* Love Sale · Botão flutuante "Quem sou eu", acima do botão Testes (21/12/2026).
    Mostra a conta deste navegador e troca, sem criar conta e sem senha, para a conta demo de qualquer role
-   (ADM inclusa) ou para qualquer situação da semente. Carregado pelo botao-testes.js em todas as páginas. Só protótipo. */
+   (ADM inclusa) ou para qualquer situação da semente. Carregado pelo botao-testes.js em todas as páginas;
+   nos módulos com botão Testes próprio, pelo edicao-baloes.js. Desenho em quem-sou-eu.css. Só protótipo. */
 (() => {
   'use strict';
 
@@ -11,15 +12,8 @@
   const caixa = document.createElement('div');
   caixa.id = 'prototipo-quem-sou-eu';
   document.body.append(caixa);
-  // Escondido só na tela de cadastro (formulário aberto, item 49). Na área de trabalho e nas outras telas do
-  // módulo ele aparece (21/12/2026). LS.emTelaDeCadastro vem de prototipo/prototipo.js.
-  const mostrar = () => {
-    const esconder = !!LS.emTelaDeCadastro?.();
-    caixa.hidden = esconder;
-    document.body.classList.toggle('com-quem-sou-eu', !esconder);
-  };
-  mostrar();
-  window.addEventListener('ls:render', mostrar);
+  // Sempre visível, em toda tela de todo módulo (23/12/2026). A classe abre espaço para Reiniciar e Preencher, acima dele.
+  document.body.classList.add('com-quem-sou-eu');
   let aberto = false;
 
   const icone = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
@@ -29,9 +23,9 @@
     const eu = D.atual();
     const quem = eu ? esc(eu.papel.nome) + '<span>' + esc(eu.nome + (eu.reg ? ' · ' + eu.reg : '')) + '</span>' : 'Visitante<span>Nenhuma conta neste navegador</span>';
     caixa.innerHTML =
-      '<button type="button" class="pt-fab qse-fab" data-qse="menu" aria-expanded="' + aberto + '" title="Quem sou eu">' + icone + '<small>Quem sou eu</small></button>' +
+      '<button type="button" class="qse-fab" data-qse="menu" aria-expanded="' + aberto + '" title="Quem sou eu">' + icone + '<small>Quem sou eu</small></button>' +
       (aberto
-        ? '<div class="testes-menu qse-menu" aria-label="Quem sou eu"><p class="qse-eu">Você está como: <b>' + quem + '</b></p>' +
+        ? '<div class="qse-menu" aria-label="Quem sou eu"><p class="qse-eu">Você está como: <b>' + quem + '</b></p>' +
           '<b class="qse-tit">Entrar na conta demo</b>' +
           D.PAPEIS.map(p =>
             '<a href="' + esc(D.pagina(p.codigo)) + '"' + (eu?.papel.codigo === p.codigo ? ' aria-current="true"' : '') + '>' + p.ico + ' ' + esc(p.nome) + '</a>'

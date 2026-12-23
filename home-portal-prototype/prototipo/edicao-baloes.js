@@ -6,6 +6,8 @@
 
   const LS = window.LS;
   const baloes = LS.baloes;
+  // Contratos, Mensagens, Termos e Suporte têm botão Testes próprio, sem botao-testes.js: o Quem sou eu entra por aqui (23/12/2026).
+  if (!LS.testes) carregarQuemSouEu();
   if (!baloes || baloes.travado) return;
 
   const { LIMITE_TEXTO } = LS.baloesTextos;
@@ -16,6 +18,7 @@
   const rascunhos = new Map();
   const caixa = document.createElement('div');
   caixa.id = 'prototipo-baloes';
+  caixa.dataset.manterBalao = ''; // clicar no editor não fecha o "Mais..."
   document.body.append(caixa);
   let ativo = false;
   let aberto = null; // { el, chave } do botão em edição
@@ -91,10 +94,20 @@
     document.querySelectorAll('.balao-alvo').forEach(x => x.classList.remove('balao-alvo'));
     el?.classList.add('balao-alvo');
   }
+  // As ações do "Mais..." ficam no espaço à esquerda do editor. O balão próprio de alguns módulos não se ajusta sozinho.
+  function ajustarMais() {
+    if (LS.ajustarBalao) return LS.ajustarBalao();
+    const acoes = document.querySelector('.gb-balao');
+    const editor = caixa.querySelector('.baloes-editor');
+    if (!acoes || !editor) return;
+    const limite = editor.getBoundingClientRect().left - acoes.offsetWidth - 10;
+    acoes.style.left = Math.max(10, Math.min(acoes.offsetLeft, limite)) + 'px';
+  }
   function fechar() {
     aberto = null;
     marcar(null);
     caixa.querySelector('.baloes-editor')?.remove();
+    ajustarMais();
   }
 
   const nomeDoBotao = el => (el.getAttribute('aria-label') || el.textContent).replace(/\s+/g, ' ')
@@ -115,12 +128,13 @@
         <div class="erro" id="bl-erro" role="alert"></div>
       </div>
       <div class="mpe">
-        <button type="button" class="btn azul" data-bl="salvar">Salvar balão</button>
         <button type="button" class="btn contorno" data-bl="usar">Usar este botão</button>
+        <button type="button" class="btn azul" data-bl="salvar">Salvar balão</button>
       </div></aside>`);
     const entrada = caixa.querySelector('textarea');
     entrada.value = rascunhos.get(chave) ?? baloes.texto(chave);
     entrada.addEventListener('input', () => rascunhos.set(chave, entrada.value));
+    ajustarMais();
     entrada.focus();
   }
 
@@ -165,8 +179,11 @@
     fechar();
     const botao = el.isConnected ? el : [...document.querySelectorAll('button, a, [role="button"]')].find(x => baloes.chave(x) === chave);
     if (!botao) return LS.toast('Este botão não está mais na tela.');
+    executar(botao);
+  }
+  function executar(botao) {
     usando = true;
-    botao.click();
+    botao.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); // click() é ignorado dentro de outro click()
     usando = false;
   }
 
@@ -177,9 +194,12 @@
     if (!el) return;
     ev.preventDefault();
     ev.stopImmediatePropagation();
+    // "Mais..." abre as ações junto com o editor: assim o gestor também edita os botões de dentro dele.
+    if (el.matches('.gb.mais, .gb[data-resto]')) executar(el);
     abrir(el);
   }, true);
   caixa.addEventListener('click', ev => {
+    ev.stopPropagation(); // módulos com "Mais..." próprio também não o fecham
     const acao = ev.target.closest('[data-bl]')?.dataset.bl;
     if (acao === 'sair') definirModo(false);
     else if (acao === 'fechar') fechar();
@@ -212,4 +232,18 @@
   }
   if (retomar) definirModo(true);
   LS.edicaoBaloes.pronto = consultar();
+
+  function carregarQuemSouEu() {
+    const estilo = document.createElement('link');
+    estilo.rel = 'stylesheet';
+    estilo.href = new URL('prototipo/quem-sou-eu.css', LS.raiz).href;
+    document.head.append(estilo);
+    document.body.classList.add('testes-proprio');
+    for (const caminho of ['lib/modulos.js', 'prototipo/contas-demo.js', 'prototipo/quem-sou-eu.js']) {
+      const s = document.createElement('script');
+      s.src = new URL(caminho, LS.raiz).href;
+      s.async = false;
+      document.head.append(s);
+    }
+  }
 })();

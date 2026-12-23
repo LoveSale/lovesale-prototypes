@@ -1,0 +1,149 @@
+/* Love Sale · Botão flutuante "Quem sou eu", o menu dele e a página de contas demo.
+   Folha própria: também vale nos módulos que não carregam testes.css. Só precisa de styles/kit/tokens.css. */
+
+/* Sempre em evidência (23/12/2026): fica acima dos pop-ups e das mensagens de tela cheia. */
+.qse-fab {
+  position: fixed;
+  right: 8px;
+  bottom: 85px;
+  z-index: 59;
+  box-sizing: border-box;
+  width: 56px;
+  height: 58px;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid var(--ls-branco);
+  border-radius: var(--ls-raio);
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+  box-shadow: var(--ls-sombra-flutuante);
+  font-family: var(--ls-fonte);
+  cursor: pointer;
+}
+.qse-fab:hover:not(:disabled),
+.qse-fab:focus-visible {
+  background: var(--ls-azul-escuro);
+}
+.qse-fab > svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.qse-fab small {
+  font-size: var(--ls-fonte-micro);
+  font-weight: var(--ls-peso-titulo);
+  line-height: 1.1;
+  text-align: center;
+}
+body.com-quem-sou-eu .pt-pilha {
+  bottom: 155px;
+}
+.qse-menu {
+  position: fixed;
+  right: 72px;
+  bottom: 85px;
+  z-index: 59;
+  box-sizing: border-box;
+  width: 320px;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1.5px solid var(--ls-azul);
+  border-radius: var(--ls-raio-m);
+  background: var(--ls-branco);
+  box-shadow: var(--ls-sombra-flutuante);
+  color: var(--ls-texto);
+  font-family: var(--ls-fonte);
+}
+.qse-menu a {
+  flex: none;
+  padding: 10px 12px;
+  border-radius: var(--ls-raio);
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-corpo);
+  font-weight: var(--ls-peso-titulo);
+  text-align: left;
+  text-decoration: none;
+}
+.qse-menu a:hover,
+.qse-menu a[aria-current] {
+  background: var(--ls-azul-claro);
+}
+.qse-eu,
+.qse-tit {
+  display: block;
+  margin: 4px 10px 6px;
+  font-size: var(--ls-fonte-legenda);
+}
+.qse-eu b {
+  display: flex;
+  flex-direction: column;
+  color: var(--ls-azul);
+}
+.qse-eu b span {
+  color: var(--ls-texto-suave);
+  font-weight: var(--ls-peso-medio);
+}
+.qse-tit {
+  color: var(--ls-azul-escuro);
+  text-transform: uppercase;
+}
+
+/* Módulos com botões próprios no canto (Contratos, Mensagens, Termos e Suporte): fica acima deles. */
+.testes-proprio .qse-fab {
+  right: 24px;
+  bottom: 155px;
+}
+.testes-proprio .qse-menu {
+  right: 88px;
+  bottom: 85px;
+}
+
+/* Com o painel de testes ou o editor de balões aberto, sai de cima dele. */
+@media (min-width: 621px) {
+  body:has(:is(.testes-painel, .baloes-editor)):not(.testes-proprio) .qse-fab {
+    right: 388px;
+  }
+  body:has(:is(.testes-painel, .baloes-editor)):not(.testes-proprio) .qse-menu {
+    right: 452px;
+  }
+}
+
+/* ---------- página prototipo/entrar-como.html ---------- */
+.qse-pagina .qse-topo {
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.qse-papel > .linha {
+  align-items: center;
+  gap: 14px;
+}
+.qse-ico {
+  font-size: var(--ls-fonte-grande);
+}
+.qse-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.qse-txt h2 {
+  margin: 0;
+}
+.qse-situacoes {
+  margin-top: 12px;
+}
+.qse-situacoes summary {
+  cursor: pointer;
+  color: var(--ls-azul);
+  font-weight: var(--ls-peso-titulo);
+}

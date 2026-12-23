@@ -432,11 +432,18 @@
       gap: 12px;
       align-items: center;
     }
-    .vt-fab .pt-fab {
+    .vt-fab :is(.pt-fab, .qse-fab, .testes-menu) {
       position: static;
       z-index: auto;
       flex: none;
       overflow-wrap: normal;
+    }
+    .vt-fab-menu {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .vt-fab-menu .testes-menu {
+      width: auto;
     }
     .vt-util {
       display: grid;
@@ -1042,7 +1049,7 @@
     const UTILITARIOS = [
       {
         nome: 'Preencher',
-        cls: 'cad-util preencher',
+        cls: 'pt-fab cad-util preencher',
         ico: iconeUtil('<path d="M5 13l4 4L19 7M4 5h8M4 21h16M20 14v7"/>'),
         texto: 'Completa a parte atual com dados fictícios. Não apaga o que a pessoa já digitou.',
         onde: 'criar conta, etapas, resumo e correção.',
@@ -1050,7 +1057,7 @@
       },
       {
         nome: 'Reiniciar',
-        cls: 'cad-util reiniciar',
+        cls: 'pt-fab cad-util reiniciar',
         ico: iconeUtil('<path d="M3 12a9 9 0 1 0 3-7M3 4v7h7"/>'),
         texto: 'Volta ao convite para começar outro cadastro. Pede confirmação, e o que já foi enviado continua na ADM.',
         onde: 'ao criar a conta e depois de entrar no módulo.',
@@ -1061,16 +1068,24 @@
         cls: 'qse-fab',
         ico: iconeUtil('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
         texto: 'Mostra a conta aberta e troca para a conta demo de qualquer role, ADM inclusa, sem senha.',
-        onde: 'em todas as páginas com o botão Testes, menos durante o preenchimento do cadastro.',
+        onde: 'sempre, em todas as telas de todos os módulos, inclusive no cadastro, nas mensagens e sobre os pop-ups.',
         aviso: 'Amostra parada. Na tela real, abre a lista de contas demo.'
       },
       {
         nome: 'Testes',
-        cls: 'testes-fab',
+        cls: 'pt-fab testes-fab',
         ico: iconeUtil('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v3h8V3M8 12l2 2 4-4M8 17h8"/>'),
         texto: 'Abre o menu com Testes desta página, Criar teste, Editar balões e Ver página de testes.',
-        onde: 'em todas as páginas. Editar balões só entra no menu quando a área tem balões e não está travada.',
+        onde: 'em todas as páginas.',
         aviso: 'Amostra parada. Na tela real, abre o menu de testes.'
+      },
+      {
+        nome: 'Editar balões',
+        menu: 'Textos que explicam os botões',
+        ico: '💬',
+        texto: 'Liga o modo de edição: o gestor clica em qualquer botão da tela e escreve o texto do balão dele. O "Mais..." abre as ações, e cada uma também pode ser editada.',
+        onde: 'dentro do menu Testes, enquanto os balões do módulo não estão travados.',
+        aviso: 'Amostra parada. Na tela real, liga a edição dos balões.'
       }
     ];
     const iconeTestes = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/>' +
@@ -1412,13 +1427,15 @@
           '<button class="btn verm">Enviar</button>'),
 
         // Botões flutuantes das ferramentas do portal: desenho de prototipo/testes.css e prototipo/prototipo.css.
-        sec('utilitarios', 'Botões utilitários · Preencher, Reiniciar, Quem sou eu e Testes',
-          'Ficam no canto direito da tela e ajudam a testar o portal. São os mesmos em todos os módulos e na ADM. O módulo carrega os arquivos e o botão aparece sozinho na tela certa.',
-          '<div class="vt-util">' + UTILITARIOS.map((u, i) => '<div class="vt-peca"><small>' + u.nome + '</small><div class="vt-fab">' +
-            '<button type="button" class="pt-fab ' + u.cls + '" data-act="vt-util" data-i="' + i + '">' + u.ico + '<small>' + u.nome + '</small></button>' +
+        sec('utilitarios', 'Botões utilitários · Preencher, Reiniciar, Quem sou eu, Testes e Editar balões',
+          'Ficam no canto direito da tela e ajudam a testar o portal. São obrigatórios e iguais em todos os módulos e na ADM. O módulo carrega os arquivos e cada botão aparece sozinho na tela certa.',
+          '<div class="vt-util">' + UTILITARIOS.map((u, i) => '<div class="vt-peca"><small>' + u.nome + '</small><div class="vt-fab' + (u.menu ? ' vt-fab-menu' : '') + '">' +
+            (u.menu
+              ? '<div class="testes-menu"><button type="button" data-act="vt-util" data-i="' + i + '">' + u.ico + ' ' + u.nome + ' <span>' + u.menu + '</span></button></div>'
+              : '<button type="button" class="' + u.cls + '" data-act="vt-util" data-i="' + i + '">' + u.ico + '<small>' + u.nome + '</small></button>') +
             '<p class="mp">' + u.texto + '</p></div><p class="mp"><b>Aparece:</b> ' + u.onde + '</p></div>').join('') + '</div>' +
           '<div class="vt-linha sep-topo"><a class="btn azul" href="index.html?secao=usar-utilitarios">Como usar no seu módulo</a></div>',
-          'prototipo/prototipo.js   ·   prototipo/botao-testes.js   ·   LS.app.podeReiniciar   ·   LS.app.podePreencher'),
+          'prototipo/prototipo.js   ·   prototipo/botao-testes.js   ·   prototipo/edicao-baloes.js   ·   LS.app.podeReiniciar   ·   LS.app.podePreencher'),
 
         sec('selos', 'Selos de status',
           'Cor pelo significado: amarelo aguardando · azul em andamento · verde ok · vermelho problema · cinza inativo.',
@@ -1637,7 +1654,7 @@
 
         // Contas demo (21/12/2026): todo cadastro novo ganha uma conta demo completa no "Quem sou eu".
         sec('contas-demo', 'Como criar a conta demo de um cadastro novo',
-          'O botão Quem sou eu fica acima do Testes, em toda página que carrega o botão Testes. Ele troca a conta do navegador ' +
+          'O botão Quem sou eu fica acima do Testes e está sempre visível, em toda tela de todo módulo. Ele troca a conta do navegador ' +
           'para qualquer role, ADM inclusa, sem criar conta e sem senha. Todo cadastro novo precisa ter a sua conta demo completa.',
           '<ol class="mp">' +
             '<li>Na semente de <code>lib/api/&lt;módulo&gt;.js</code>, deixe um registro na situação mais avançada (ativo, com o perfil ' +
@@ -1650,9 +1667,6 @@
               '<code>ns</code>, <code>api</code>, <code>scripts</code> e <code>sessao</code>, como Compradores.</li>' +
             '<li><strong>Para onde vai:</strong> a ADM abre o Dashboard ADM e todas as outras roles abrem a Home. ' +
               'No módulo, todo <code>LS.acao(\'sair\', ...)</code> limpa a sessão e termina com <code>LS.irHome()</code>.</li>' +
-            '<li><strong>Link de uma tela:</strong> quem recebe o link de uma tela interna, como ' +
-              '<code>app/dashboard/advogados/index.html#/todas-mensagens</code>, entra na conta demo da role e abre nessa tela. Os links da ADM (<code>dashboard-adm/index.html#/...</code>) entram como SuperADM. ' +
-              'Já vem pronto no <code>prototipo.js</code>. Telas de cadastro, de entrada e convites abrem sem conta.</li>' +
             '<li>Rode <code>npm test</code>: <code>tests/contas-demo.test.cjs</code> falha se um cadastro do catálogo ficar sem conta demo. ' +
               'Depois abra <strong>Quem sou eu → Todas as situações de cada role</strong> e entre em cada conta.</li>' +
           '</ol>' +
@@ -1823,6 +1837,8 @@
             '<li>Carregue lib/baloes-textos.js e lib/kit/ls-baloes.js depois de ls-api.js.</li>' +
             '<li>Carregue prototipo/edicao-baloes.js antes de prototipo/botao-testes.js: o menu Testes ganha Editar balões.</li>' +
             '<li>Botão sem texto aparece vazio só no modo de edição, para o gestor escrever.</li>' +
+            '<li>Botões de dentro do Mais...: no modo de edição, o clique em Mais... abre as ações e o editor juntos. Clique na ação que quer mudar; as ações continuam abertas. ' +
+              'Pop-up ou menu próprio que fecha com clique fora precisa ignorar cliques em [data-manter-balao], que é o editor.</li>' +
           '</ol>',
           '<script src="…/lib/baloes-textos.js"><\/script> <script src="…/lib/kit/ls-baloes.js"><\/script> (depois de ls-api.js)\n' +
           '<script src="…/prototipo/edicao-baloes.js"><\/script> (antes de botao-testes.js)   ·   LS.baloes.texto(chave)   ·   data-balao="<chave>"'),

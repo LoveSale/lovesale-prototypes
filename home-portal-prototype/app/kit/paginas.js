@@ -40,7 +40,8 @@ window.PaginasKit = (() => {
       regras: [
         'Vermelho é a ação principal do usuário; azul, ação da ADM; verde, aprovar ou concluir; contorno, sair ou ação secundária.',
         'Se o cargo nunca pode usar o botão, não mostre. Se pode, mas ainda não é a hora, mostre e explique o motivo no clique.',
-        'Os botões utilitários (Preencher, Reiniciar, Quem sou eu e Testes) são sempre os da pasta `prototipo/`. Nunca faça outro parecido.'
+        'Os botões utilitários (Preencher, Reiniciar, Quem sou eu, Testes e Editar balões) são obrigatórios em todo módulo e são sempre os da pasta `prototipo/`. Nunca faça outro parecido.',
+        'O Quem sou eu fica sempre visível, em todas as telas. Nunca esconda nem cubra.'
       ]
     },
     {

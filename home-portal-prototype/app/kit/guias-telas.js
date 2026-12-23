@@ -147,13 +147,19 @@ ADM.registrar({
       trilha: 'Preencher, Reiniciar, Quem sou eu, Testes e Editar balões no seu módulo',
       acesso: 'Como ligar Preencher, Reiniciar, Quem sou eu, Testes e Editar balões no seu módulo.',
       titulo: 'Usar os botões utilitários no seu módulo',
-      desc: 'O módulo criado pelo gerador já vem com os botões. Você só ajusta os dados fictícios, a conta demo e os textos dos balões. Em página feita à mão, siga todos os passos.',
-      html: () => tabela(['Botão', 'O que o módulo precisa ter'], [
+      desc: 'Os cinco são obrigatórios em todo módulo, feito por você ou pelo seu Claude. O módulo criado pelo gerador já vem com eles ligados: você só ajusta os dados fictícios e cria a conta demo e a área dos balões. Em página feita à mão, siga todos os passos.',
+      html: () => tabela(['Botão', 'Como se usa', 'Onde aparece'], [
+        ['<b>Preencher</b>', 'Clique para completar a parte atual com dados fictícios. O que já foi digitado fica como está', 'No cadastro: criar conta, etapas, resumo e correção'],
+        ['<b>Reiniciar</b>', 'Clique e confirme para voltar ao convite e testar outro cadastro. O que já foi enviado continua na ADM', 'Ao criar a conta e depois de entrar no módulo'],
+        ['<b>Quem sou eu</b>', 'Clique e escolha a role para entrar na conta demo dela, sem senha. A ADM abre o Dashboard ADM; as outras abrem a Home', 'Sempre, em todas as telas. Nunca esconda nem cubra'],
+        ['<b>Testes</b>', 'Clique para criar um teste da tela, ver os testes dela ou abrir a página de testes', 'Em todas as telas'],
+        ['<b>Editar balões</b>', 'Abra Testes → Editar balões, clique em um botão da tela, escreva o texto e salve. Para os botões de dentro do "Mais...", clique nele e depois na ação. Termine em "Sair da edição"', 'No menu Testes, enquanto os balões não estão travados']
+      ]) + tabela(['Botão', 'O que o módulo precisa ter'], [
         ['<b>Preencher</b>', c('LS.app.podePreencher') + ' e ' + c('LS.app.preencher') + ', no app.js'],
         ['<b>Reiniciar</b>', c('LS.app.podeReiniciar') + ' e ' + c('LS.app.reiniciar') + ', no app.js'],
-        ['<b>Quem sou eu</b>', 'A role em ' + c('PAPEIS') + ' (' + c('prototipo/contas-demo.js') + '). O botão vem junto com o Testes'],
+        ['<b>Quem sou eu</b>', 'A role em ' + c('PAPEIS') + ' (' + c('prototipo/contas-demo.js') + '). O botão vem junto com o Testes, sem outro script'],
         ['<b>Testes</b>', c('data-testes') + ' no body e os scripts de testes'],
-        ['<b>Editar balões</b>, no menu Testes', 'A área em ' + c('lib/baloes-textos.js') + ', com ' + c('travado: false')]
+        ['<b>Editar balões</b>', 'A área em ' + c('lib/baloes-textos.js') + ', com ' + c('travado: false')]
       ]) + passos([
         ['Carregue os arquivos', 'Os estilos entram depois do kit. O prototipo.js entra depois dos scripts do kit e antes do app.js. Os outros entram depois do app.js, nesta ordem.',
           '<link rel="stylesheet" href="../../../prototipo/testes.css">\n<link rel="stylesheet" href="../../../prototipo/prototipo.css">\n\n<body data-testes="<codigo>">\n\n' +
@@ -171,9 +177,12 @@ ADM.registrar({
         ['Crie a conta demo', 'Sem ela, a role não aparece em <b>Quem sou eu</b>. Aponte para o cadastro mais completo da semente.',
           "{ codigo: '<codigo>', nome: 'Minha role', ico: '🏷️', demo: '<SIGLA>-0001', sub: 'Ativo, com o perfil completo' }"],
         ['Ligue o Editar balões', 'Crie a área em <b>lib/baloes-textos.js</b> com o mesmo nome de <b>data-testes</b>, copiando a estrutura de uma área que já existe. A chave de cada texto é o <b>data-act</b> do botão. ' +
-          'Depois o gestor clica em <b>Testes → Editar balões</b>, escolhe o botão e escreve o texto.', ''],
+          'Se dois botões usam o mesmo <b>data-act</b> e precisam de textos diferentes, dê um nome próprio com <b>data-balao</b>. ' +
+          'Depois o gestor clica em <b>Testes → Editar balões</b>, escolhe o botão e escreve o texto.',
+          '// lib/baloes-textos.js, dentro de areas\n"<codigo>": {\n  "travado": false,\n  "textos": {\n    "g-mais": "Mostra os outros botões desta linha.",\n    "<data-act do botão>": "O que este botão faz."\n  }\n}\n\n<button type="button" class="btn azul" data-act="salvar" data-balao="salvar-endereco">Salvar</button>'],
         ['Trave os balões quando o gestor aprovar', 'O comando traz os textos do site para o código e tira Editar balões do menu daquela área.', 'npm run baloes:travar -- <codigo>'],
-        ['Confira', 'Na área de trabalho aparecem Testes, Quem sou eu e Reiniciar. Numa etapa do cadastro aparecem Testes, Reiniciar e Preencher. Na ADM aparecem Testes e Quem sou eu.', '']
+        ['Confira', 'Na área de trabalho aparecem Testes, Quem sou eu e Reiniciar. Numa etapa do cadastro aparecem os quatro, com o Preencher. Na ADM aparecem Testes e Quem sou eu. Em todas, o menu Testes tem Editar balões. ' +
+          'O <b>npm test</b> falha se o módulo não carregar os botões.', '']
       ]) + botoes([['index.html?secao=utilitarios', 'Ver os botões'], ['index.html?secao=testes', 'Botão de Testes'], ['index.html?secao=contas-demo', 'Contas demo'], ['index.html?secao=baloes', 'Balões dos botões']])
     },
     {

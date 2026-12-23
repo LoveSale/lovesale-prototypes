@@ -86,8 +86,7 @@
     document.getElementById('prototipo')?.replaceChildren();
     const login = new URL('../app/login/index.html?restrito=1', location.href);
     login.searchParams.set('adm', location.hash || '#/');
-    // Prévia: link da ADM aberto de fora entra na conta demo (LS.linkDemo, em prototipo/prototipo.js).
-    location.replace(LS.entradaPorLink || login.href);
+    location.replace(login.href);
     return null;
   }
 

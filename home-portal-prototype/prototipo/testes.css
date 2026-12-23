@@ -1,4 +1,5 @@
 /* Love Sale · Botão e painel de testes do gestor. Carregue styles/kit/kit.css antes desta folha. */
+@import url("quem-sou-eu.css");
 
 #prototipo-testes,
 #modal.modal-teste {
@@ -377,78 +378,6 @@ textarea.teste-txt:focus {
 }
 
 /* ---------- "Quem sou eu" (quem-sou-eu.js): acima do Testes; Reiniciar e Preencher sobem um degrau ---------- */
-.qse-fab {
-  bottom: 85px;
-  background: var(--ls-azul);
-  border-color: var(--ls-azul);
-  color: var(--ls-branco);
-}
-.qse-fab:hover,
-.qse-fab:focus-visible {
-  background: var(--ls-azul-escuro);
-}
-.qse-fab small {
-  font-size: var(--ls-fonte-micro);
-}
-body.com-quem-sou-eu .pt-pilha {
-  bottom: 155px;
-}
-.qse-menu {
-  bottom: 85px;
-  width: 320px;
-  max-height: calc(100vh - 110px);
-  overflow-y: auto;
-}
-.qse-menu a[aria-current] {
-  background: var(--ls-azul-claro);
-}
-.qse-eu,
-.qse-tit {
-  display: block;
-  margin: 4px 10px 6px;
-  font-size: var(--ls-fonte-legenda);
-}
-.qse-eu b {
-  display: flex;
-  flex-direction: column;
-  color: var(--ls-azul);
-}
-.qse-eu b span {
-  color: var(--ls-texto-suave);
-  font-weight: var(--ls-peso-medio);
-}
-.qse-tit {
-  color: var(--ls-azul-escuro);
-  text-transform: uppercase;
-}
-.qse-pagina .qse-topo {
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-.qse-papel > .linha {
-  align-items: center;
-  gap: 14px;
-}
-.qse-ico {
-  font-size: var(--ls-fonte-grande);
-}
-.qse-txt {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.qse-txt h2 {
-  margin: 0;
-}
-.qse-situacoes {
-  margin-top: 12px;
-}
-.qse-situacoes summary {
-  cursor: pointer;
-  color: var(--ls-azul);
-  font-weight: var(--ls-peso-titulo);
-}
-
 @media (max-width: 620px) {
   .ts-navegacao {
     align-items: stretch;
@@ -542,6 +471,21 @@ body.com-quem-sou-eu .pt-pilha {
     max-height: none;
     margin: 0;
     border-radius: var(--ls-raio-gg) 0 0 var(--ls-raio-gg);
+  }
+  /* A faixa "Editando balões" fica centralizada no espaço à esquerda do editor. */
+  #prototipo-baloes:has(.baloes-editor) .baloes-faixa {
+    left: calc((100vw - 380px) / 2);
+    max-width: calc(100vw - 420px);
+  }
+  /* Pop-up largo não passa por baixo do Quem sou eu, que fica sempre visível. */
+  body.com-quem-sou-eu #modal:not(.modal-teste) {
+    box-sizing: border-box;
+    padding: 0 72px;
+  }
+  /* Pop-up aberto junto com o editor: ocupa o espaço que sobra, para todos os botões dele ficarem à mão. */
+  body:has(.baloes-editor) #modal:not(.modal-teste) {
+    box-sizing: border-box;
+    padding: 0 452px 0 16px;
   }
   #modal.modal-teste .mcaixa {
     box-shadow: var(--ls-sombra-menu);
