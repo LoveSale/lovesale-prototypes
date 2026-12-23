@@ -135,7 +135,8 @@ function exemplo() {
   aviso('SU-05', P('P-0004'), { ts: t - 60 * H });
   aviso('SU-07', P('P-0005'), { ts: t - 20 * H });
   aviso('SU-09', P('P-0006'), { ts: t - 9 * H });
-  return st;
+  S = JSON.parse(JSON.stringify(S)); // cada pedido com as suas próprias listas (o modelo "base" é compartilhado)
+  return S;
 }
 function carregar() {
   try { const st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (st && st.v === VERSAO_DADOS && Array.isArray(st.pedidos)) { S = st; regularizarStatusExternos(); return; } } catch (e) {}
@@ -281,6 +282,6 @@ function marcarLidos(p) {
   if (mudou) salvar();
 }
 const naoLidosDoCorretor = (cid) => S.avisos.filter((a) => a.codigo === 'SU-10' && a.para_id === cid && !a.lido);
-const classePill = (st) => ({ 'ABERTO': 'aberto', 'NOVA': 'nova', 'EM ATENDIMENTO': 'atendimento', 'EM ANÁLISE': 'analise', 'ENCAMINHADO À T.I.': 'encaminhado',
-  'RESPONDIDO': 'respondido', 'RESPONDIDA': 'respondido', 'FECHADO': 'fechado', 'FECHADA': 'fechado' }[st] || 'fechado');
-const pill = (st, p) => `<span class="pill ${classePill(st)}">${esc(st)}</span>${p && p.reaberto && !/FECHAD/.test(st) ? ' <span class="pill reaberto">reaberto</span>' : ''}`;
+// cores dos selos do Design Kit (mesma leitura do Suporte da área de trabalho)
+const classePill = (st) => (/RESPOND/.test(st) ? 's-verde' : /FECHAD/.test(st) ? 's-cinza' : /ATENDIMENTO|ANÁLISE|ENCAMINHADO/.test(st) ? 's-amarelo' : 's-azul');
+const pill = (st, p) => `<span class="selo ${classePill(st)}">${esc(st)}</span>${p && p.reaberto && !/FECHAD/.test(st) ? ' <span class="selo s-amarelo">reaberto</span>' : ''}`;

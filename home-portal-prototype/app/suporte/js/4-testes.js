@@ -107,20 +107,16 @@ function btPainelHTML(pg) {
   if (!BT.painel) return '';
   const itens = btDaPagina(pg.chave); const ab = itens.filter((t) => !t.concluido); const co = itens.filter((t) => t.concluido);
   const cheio = ab.length >= BT_LIMITE_ABERTOS;
-  return `<div class="fundo" data-act="bt-fundo"><div class="modal bt-painel" role="dialog" aria-modal="true" aria-labelledby="bt-tit">
-    <div class="cab"><div class="logo"><img src="${LOGO}" alt="Love Sale" style="height:40px"></div><h1 id="bt-tit">TESTES DO ARMANDO · ${pg.area}</h1>
-      <p class="sub">📍 ${pg.area} · Suporte · ${esc(pg.rotulo)}</p></div>
-    <div class="bt-cont"><span>Abertos: ${ab.length}</span><span>Concluídos: ${co.length}</span><span>Limite: ${BT_LIMITE_ABERTOS}</span><span id="bt-status" style="color:var(--azul);font-weight:700"></span></div>
-    <div class="m-corpo" style="white-space:normal">
-      ${ab.map(btItem).join('') || '<p class="vazio">Nenhum teste aberto nesta página.</p>'}
-      ${BT.popup ? `<div style="margin-top:10px"><label class="rot-campo" for="bt-novo">Novo teste · ${esc(pg.rotulo)}</label>
-        <textarea class="campo" id="bt-novo" rows="3" maxlength="${BT_LIMITE_TEXTO}" aria-describedby="bt-aviso"></textarea>
-        <span class="conta" data-conta="bt-novo">0/${BT_LIMITE_TEXTO}</span><p class="msg-erro" id="bt-aviso" role="alert"></p>
-        <div class="m-pe" style="padding:0"><button type="button" class="bt-contorno" data-act="bt-cancelar">Cancelar</button><button type="button" class="bt-principal" style="margin-top:0" data-act="bt-salvar">Salvar teste</button></div></div>`
-        : `<button type="button" class="bt-principal" data-act="bt-novo" ${cheio ? 'disabled' : ''}>+ NOVO TESTE</button>${cheio ? `<p class="msg-erro">Limite de ${BT_LIMITE_ABERTOS} testes abertos. Conclua ou apague um para criar outro.</p>` : ''}`}
-      ${co.length ? `<p class="rot-campo">Concluídos</p>${co.map(btItem).join('')}` : ''}
-    </div>
-    <div class="m-pe"><button type="button" class="bt-contorno" data-act="bt-fechar">FECHAR</button></div></div></div>`;
+  return modalBase(`Testes do Armando · ${pg.area}`, `<p class="sa-nota">📍 ${pg.area} · Suporte · ${esc(pg.rotulo)}</p>
+    <div class="bt-cont"><span>Abertos: ${ab.length}</span><span>Concluídos: ${co.length}</span><span>Limite: ${BT_LIMITE_ABERTOS}</span><span id="bt-status"></span></div>
+      ${ab.map(btItem).join('') || '<p class="mp">Nenhum teste aberto nesta página.</p>'}
+      ${BT.popup ? `<div class="campo"><label for="bt-novo">Novo teste · ${esc(pg.rotulo)}</label>
+        <textarea class="inp" id="bt-novo" rows="3" maxlength="${BT_LIMITE_TEXTO}" aria-describedby="bt-aviso"></textarea>
+        <small class="sa-conta" data-conta="bt-novo">0/${BT_LIMITE_TEXTO}</small><div class="erro" id="bt-aviso" role="alert"></div>
+        <div class="sa-acoes"><button type="button" class="btn contorno" data-act="bt-cancelar">Cancelar</button><button type="button" class="btn azul" data-act="bt-salvar">Salvar teste</button></div></div>`
+        : `<button type="button" class="btn azul" data-act="bt-novo" ${cheio ? 'disabled' : ''}>+ NOVO TESTE</button>${cheio ? `<p class="erro">Limite de ${BT_LIMITE_ABERTOS} testes abertos. Conclua ou apague um para criar outro.</p>` : ''}`}
+      ${co.length ? `<h3 class="sup-tit">Concluídos</h3>${co.map(btItem).join('')}` : ''}
+    `, `<button type="button" class="btn contorno" data-act="bt-fechar">Fechar</button>`, { fechar: 'bt-fechar', fundo: 'bt-fundo', largo: true });
 }
 function btTodosHTML() {
   const vis = BT.cache.filter((t) => !t.apagado && t.linha_1.trim())
@@ -129,14 +125,14 @@ function btTodosHTML() {
   const grupos = new Map();
   vis.forEach((t) => { const k = t.tela_id; if (!grupos.has(k)) grupos.set(k, { tela: t.tela, url: t.pagina_url, area: t.area, itens: [] }); grupos.get(k).itens.push(t); });
   const totalAb = BT.cache.filter((t) => !t.apagado && !t.concluido && t.linha_1.trim()).length;
-  return cartao({ titulo: 'TESTES DO ARMANDO · SUPORTE', sub: 'Todos os testes do módulo Suporte · SITE e ADM', largo: true, voltar: BT.volta || '#/t1', semDuo: true, p: 'Testes',
-    corpo: `<div class="barra-grid"><span class="origem">Abertos no total: <b>${totalAb}</b> · Outros testes: <a href="${RAIZ_PORTAL}testes/index.html">Testes do portal</a></span>
-        <label class="perfil-sel">Área<select data-act="bt-filtro-area">${[['todas', 'SITE e ADM'], ['SITE', 'Testes SITE'], ['ADM', 'Testes ADM']].map(([v, l]) => `<option value="${v}" ${BT.filtroArea === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label class="perfil-sel">Situação<select data-act="bt-filtro-sit">${[['abertos', 'Abertos'], ['concluidos', 'Concluídos'], ['todos', 'Todos']].map(([v, l]) => `<option value="${v}" ${BT.filtroSit === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <button type="button" class="bt-acao" data-act="bt-copiar">Copiar abertos</button><button type="button" class="bt-acao" data-act="bt-atualizar">Atualizar</button></div>
-      ${[...grupos.values()].map((g) => `<div class="bt-grupo"><h3><span><span class="pill ${g.area === 'ADM' ? 'atendimento' : 'respondido'}">${esc(g.area)}</span> Suporte · ${esc(g.tela)}</span>
-          <a class="bt-acao cheio" href="${esc(g.url)}" data-act="bt-ir">Ir para esta página →</a></h3>
-          ${g.itens.map((t) => `<div class="bt-ov-item ${t.concluido ? 'concluido' : ''}"><input type="checkbox" data-act="bt-check" data-id="${t.id}" ${t.concluido ? 'checked' : ''} aria-label="Concluído"><span>${esc(t.linha_1)}</span></div>`).join('')}</div>`).join('') || '<p class="vazio">Nenhum teste com esse filtro.</p>'}` });
+  return cartao({ titulo: 'TESTES DO ARMANDO · SUPORTE', sub: 'Todos os testes do módulo Suporte · SITE e ADM', largo: true, voltar: BT.volta || '#/t1', semDuo: true, semPerfil: true,
+    corpo: `<div class="sup-barra"><span class="sa-nota sup-origem">Abertos no total: <b>${totalAb}</b> · Outros testes: <a href="${RAIZ_PORTAL}testes/index.html">Testes do portal</a></span>
+        <label class="sup-sim">Área<select class="inp" data-act="bt-filtro-area">${[['todas', 'SITE e ADM'], ['SITE', 'Testes SITE'], ['ADM', 'Testes ADM']].map(([v, l]) => `<option value="${v}" ${BT.filtroArea === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="sup-sim">Situação<select class="inp" data-act="bt-filtro-sit">${[['abertos', 'Abertos'], ['concluidos', 'Concluídos'], ['todos', 'Todos']].map(([v, l]) => `<option value="${v}" ${BT.filtroSit === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <button type="button" class="btn contorno" data-act="bt-copiar">Copiar abertos</button><button type="button" class="btn contorno" data-act="bt-atualizar">Atualizar</button></div>
+      ${[...grupos.values()].map((g) => `<div class="bt-grupo"><h3><span><span class="selo ${g.area === 'ADM' ? 's-amarelo' : 's-verde'}">${esc(g.area)}</span> Suporte · ${esc(g.tela)}</span>
+          <a class="btn azul" href="${esc(g.url)}" data-act="bt-ir">Ir para esta página →</a></h3>
+          ${g.itens.map((t) => `<div class="bt-ov-item ${t.concluido ? 'concluido' : ''}"><input type="checkbox" data-act="bt-check" data-id="${t.id}" ${t.concluido ? 'checked' : ''} aria-label="Concluído"><span>${esc(t.linha_1)}</span></div>`).join('')}</div>`).join('') || '<p class="mp">Nenhum teste com esse filtro.</p>'}` });
 }
 // ações do botão de testes (chamadas pelo 5-app.js)
 function btAcao(act, el, alvo) {
