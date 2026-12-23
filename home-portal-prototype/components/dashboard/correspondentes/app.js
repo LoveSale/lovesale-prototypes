@@ -619,7 +619,7 @@
       conteudo: card + '<div class="card"><h3>Meus cadastros</h3>' + gridMeus(r) + '</div>'
     }));
   }
-  // ---------- consultas de SPC que a ADM enviou para este correspondente (Roberto, 22/12/2026) ----------
+  // ---------- consultas de SPC que a ADM enviou para este correspondente (22/12/2026) ----------
   const Q = API.consultas;
   const ORIGEM = { corretores: 'Corretor', locatarios: 'Locatário', compradores: 'Comprador' };
   const pendentesSPC = r => (r.status === 'ativo' ? Q.minhas(r.id).filter(x => x.status === 'aguardando').length : 0);

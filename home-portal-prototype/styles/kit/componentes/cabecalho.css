@@ -47,7 +47,7 @@
   align-items: flex-start;
   gap: 2px;
 }
-/* Fundo sólido: sem a faixa translúcida por cima do conteúdo ao rolar (pedido do Roberto, 17/12/2026). */
+/* Fundo sólido: sem a faixa translúcida por cima do conteúdo ao rolar (17/12/2026). */
 .topo-voltar-linha {
   display: flex;
   padding: 8px 28px 0;

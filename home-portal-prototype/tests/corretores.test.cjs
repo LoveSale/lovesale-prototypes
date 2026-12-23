@@ -1,5 +1,5 @@
 /* Teste local de fluxo DOM do módulo Corretores v5 (CRT-0000) e das integrações (Líderes, Correspondentes, Locatários, Investidores).
-  Depende do jsdom em ../../love-sale/frontend/node_modules (PC do Roberto), como os outros testes desta pasta.
+  Depende do jsdom em ../../love-sale/frontend/node_modules (PC de desenvolvimento), como os outros testes desta pasta.
   Rode na raiz: node tests/corretores.test.cjs. Não substitui o teste visual no navegador. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -53,7 +53,7 @@ async function main() {
     L = w.ApiLideres,
     Q = w.ApiCorrespondentes.consultas;
   assert.equal(D.MENSAGENS.length, 26);
-  // Ajustes de layout pedidos pelo Roberto (18/12/2026).
+  // Ajustes de layout pedidos em 18/12/2026.
   const etapaDe = slug => D.etapas.find(e => e.slug === slug);
   const campoDe = (slug, id) => etapaDe(slug).secoes.flatMap(s => s.campos).find(f => f.id === id);
   assert.equal(campoDe('profissional', 'veiculo').novaLinha, true, 'Veículo na linha de baixo');
@@ -414,11 +414,11 @@ async function main() {
   assert.equal(a.document.querySelectorAll('[data-cr-filtro]').length, 4);
   // Botão SPC: escolha entre registrar (ADM) ou encaminhar ao correspondente (opcional).
   a.document.querySelector('[data-act="cr-cpf"][data-id="CRT-0018"]').click();
-  assert.match(a.document.querySelector('#modal').textContent, /Registrar resultado \(ADM\).*Encaminhar ao correspondente/);
+  assert.match(a.document.querySelector('#modal').textContent, /Encaminhar ao correspondente.*Registrar resultado \(ADM\)/);
   a.document.querySelector('#modal [data-act="mbotao"][data-i="1"]').click();
   await tick();
   assert.match(a.document.querySelector('#modal').textContent, /Correspondente bancário/);
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   await tick();
   assert.equal(a.ApiCorretores.obter('CRT-0018').status, 'verificacao');
   assert.ok(a.ApiCorrespondentes.consultas.daOrigem('corretores', 'CRT-0018'));
@@ -433,7 +433,7 @@ async function main() {
   // pop-up das 3 opções de liderança
   a.document.querySelector('[data-act="cr-aprovar"][data-id="CRT-0025"]').click();
   assert.equal(a.document.querySelector('#modal [data-f="cr_vinculo"]'), null, 'Aprovar não escolhe a liderança');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   assert.equal(a.ApiCorretores.obter('CRT-0025').status, 'escolher_lider');
   assert.ok(linha('CRT-0025').querySelector('[data-act="cr-escolher-lider"]'), 'Escolher liderança na linha');
   click(a, 'cr-escolher-lider', '[data-id="CRT-0025"]');
@@ -539,7 +539,7 @@ async function main() {
   a.LS.ir('corretores/cadastrados');
   await tick();
   a.document.querySelector('[data-act="cr-promover"][data-id="CRT-0003"]').click();
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   await tick();
   const promo = a.ApiLideres.daPromocao('CRT-0003');
   assert.ok(promo && promo.status === 'promocao');

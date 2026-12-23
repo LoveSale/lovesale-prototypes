@@ -45,7 +45,7 @@
     return [12, 13].includes(numero.length) && numero.startsWith('55') ? numero.slice(2) : numero;
   };
 
-  // ---------- código definitivo desde a criação da conta (Roberto, 22/12/2026) ----------
+  // ---------- código definitivo desde a criação da conta (22/12/2026) ----------
   // Quem cria a conta já recebe o código da role e fica em PREENCHENDO CADASTRO, numa lista separada (<ns>:preenchendo).
   // Por não estar em "cadastros", a pessoa não aparece em vitrines, não recebe clientes e não entra na fila de análise.
   // No envio, o cadastro usa o mesmo código. Parado há 30 dias: ARQUIVADO (nada é apagado; é só entrar e continuar).

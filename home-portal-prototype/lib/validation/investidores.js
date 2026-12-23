@@ -1,6 +1,6 @@
 /* Investidores de Leilão · validação das 5 etapas (v3). A etapa 5 (bancários) é opcional:
    só é conferida quando o investidor escolheu preencher no Cód. 2 (bancarios_opcao = 'preencher'), e mesmo assim nenhum
-   campo é obrigatório: o que foi escrito passa só pela conferência do formato (Roberto, 22/12/2026). */
+   campo é obrigatório: o que foi escrito passa só pela conferência do formato (22/12/2026). */
 window.ValidacaoInvestidores = (() => {
   const D = window.InvestidoresDados;
   const campos = i => D.etapas[i].secoes.flatMap(s => s.campos);

@@ -1,5 +1,5 @@
 /* Love Sale · Design Kit · cidades e bairros (ls-lugares.js)
-   Fonte única das listas de cidade e de bairro de todos os cadastros (Roberto, 22/12/2026). Carregue antes de ls-campos.js.
+   Fonte única das listas de cidade e de bairro de todos os cadastros (22/12/2026). Carregue antes de ls-campos.js.
      LS.lugares.cidades('SP')      cidades do estado; sem estado, todas as cidades do Brasil em ordem alfabética
      LS.lugares.cidadesUF()        todas com o estado: "Santos – SP" (as de SP primeiro)
      LS.lugares.cidadesRede()      para campo sem estado ao lado: "Santos" (SP, sem sigla; o litoral primeiro) e depois "Recife – PE"

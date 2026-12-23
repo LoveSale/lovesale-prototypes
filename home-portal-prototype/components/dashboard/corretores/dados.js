@@ -122,7 +122,7 @@ window.CorretoresDados = (() => {
     'Regularização documental',
     'Outros'
   ];
-  // Preservado por decisão do Roberto (match com Locatários e Investidores): até 3, a 4ª é bloqueada pelo kit.
+  // Preservado por decisão do gestor (match com Locatários e Investidores): até 3, a 4ª é bloqueada pelo kit.
   const ESPECIALIDADES = [
     'Residencial',
     'Comercial',
@@ -182,7 +182,7 @@ window.CorretoresDados = (() => {
 
   // ---------- os 9 cadastros ----------
   const etapas = [
-    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. Dados pessoais, endereço, CRECI, área de atuação
+    // Cadastro básico unificado (18/12/2026): igual em todas as roles. Dados pessoais, endereço, CRECI, área de atuação
     // e a autorização de consulta SPC/CRECI seguem na etapa Profissional (a fase do básico da ADM cobre as duas etapas).
     LS.cadastroBasico.etapa({ modulo: 'corretores', lgpd: 'dados', act: 'cr-termo' }, { titulo: 'Cadastro básico Love Sale' }),
     etapa('profissional', 'Profissional', 'Dados pessoais e profissionais', 'Seus dados, CRECI, área de atuação e como você atua hoje. A ADM verifica CPF e CRECI antes da aprovação.', [
@@ -214,7 +214,7 @@ window.CorretoresDados = (() => {
         ...blocoCidade(3)
       ]),
       sec('AUTORIZAÇÃO DE CONSULTA', '', [
-        // Correção LGPD aprovada pelo Roberto: a autorização vem antes do envio, antes de qualquer envio de CPF ao correspondente.
+        // Correção LGPD aprovada: a autorização vem antes do envio, antes de qualquer envio de CPF ao correspondente.
         F('autoriza_consulta_cpf_creci', 'Autorizo consultar meu CPF no SPC/Serasa e meu CRECI no conselho regional.', 'aceite', {
           span: 3,
           html:
@@ -270,7 +270,7 @@ window.CorretoresDados = (() => {
       'Formação',
       'Sua formação, cursos e idiomas.',
       [
-        // 1 item por linha (pedido do Roberto, 18/12/2026): 2º grau › faculdade › pós, cada formulário logo ao lado da escolha.
+        // 1 item por linha (18/12/2026): 2º grau › faculdade › pós, cada formulário logo ao lado da escolha.
         sec('ESCOLARIDADE', 'Informe a sua formação.', [
           F('segundo_grau', 'Concluiu o 2º grau?', 'bool', { novaLinha: true }),
           F('escola_nome', 'Nome da escola', 'texto', { req: false, se: d => d.segundo_grau === 'Sim' }),
@@ -701,7 +701,7 @@ window.CorretoresDados = (() => {
     }
   ];
 
-  // Termos do resumo (Roberto, 22/12/2026): os que a pessoa já marcou nas etapas vêm marcados.
+  // Termos do resumo (22/12/2026): os que a pessoa já marcou nas etapas vêm marcados.
   const aceites = LS.aceitesResumo.campos({
     modulo: 'corretores',
     lgpd: { chave: 'dados' },

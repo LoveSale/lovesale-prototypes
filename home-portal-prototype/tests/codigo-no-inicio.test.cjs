@@ -1,4 +1,4 @@
-/* Código definitivo desde a criação da conta, em todas as roles (Roberto, 22/12/2026).
+/* Código definitivo desde a criação da conta, em todas as roles (22/12/2026).
    1. criar a conta já dá o código, o status PREENCHENDO CADASTRO e a caixa Todas as mensagens;
    2. quem preenche não entra em cadastros: sem vitrine, sem clientes e fora da fila de análise;
    3. lembretes com 1, 3 e 7 dias, ARQUIVADO com 30 dias e volta sem perder o código nem o rascunho;
@@ -178,8 +178,8 @@ test('Administradora convidada continua com o código do convite', async () => {
   assert.equal(w.ApiTodasMensagens.usuarios().filter(u => u.reg === convidada.id).length, 1);
 });
 
-test('Design Kit: guia Código no início em Acessos do portal', () => {
+test('Design Kit: guia Código no início em Guias do Armando', () => {
   const html = fs.readFileSync(path.join(raiz, 'app/kit/index.html'), 'utf8');
   assert.ok(html.includes("'codigo-inicio': ['codigo-inicio']"), 'seção ligada ao mapa de páginas próprias');
-  assert.ok(html.includes('index.html?secao=codigo-inicio'), 'cartão em Acessos do portal');
+  assert.ok(fs.readFileSync(path.resolve(__dirname, '../app/kit/guias-armando.js'), 'utf8').includes("guia('codigo-inicio')"), 'cartão em Guias do Armando');
 });

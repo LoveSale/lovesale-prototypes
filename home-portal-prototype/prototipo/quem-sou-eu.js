@@ -1,4 +1,4 @@
-/* Love Sale · Botão flutuante "Quem sou eu", acima do botão Testes (pedido do Roberto, 21/12/2026).
+/* Love Sale · Botão flutuante "Quem sou eu", acima do botão Testes (21/12/2026).
    Mostra a conta deste navegador e troca, sem criar conta e sem senha, para a conta demo de qualquer role
    (ADM inclusa) ou para qualquer situação da semente. Carregado pelo botao-testes.js em todas as páginas. Só protótipo. */
 (() => {
@@ -12,7 +12,7 @@
   caixa.id = 'prototipo-quem-sou-eu';
   document.body.append(caixa);
   // Escondido só na tela de cadastro (formulário aberto, item 49). Na área de trabalho e nas outras telas do
-  // módulo ele aparece (Roberto, 21/12/2026). LS.emTelaDeCadastro vem de prototipo/prototipo.js.
+  // módulo ele aparece (21/12/2026). LS.emTelaDeCadastro vem de prototipo/prototipo.js.
   const mostrar = () => {
     const esconder = !!LS.emTelaDeCadastro?.();
     caixa.hidden = esconder;

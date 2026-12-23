@@ -32,7 +32,7 @@ const escolher = async (w, f, v) => {
   acao(w, 'dd-op', '[data-f="' + f + '"][data-v="' + v + '"]');
   await tick();
 };
-// Botões "Adicionar outra cidade" e "Remover cidade n" (pedido do Roberto, 18/12/2026: sem a pergunta Sim/Não).
+// Botões "Adicionar outra cidade" e "Remover cidade n" (18/12/2026: sem a pergunta Sim/Não).
 const adicionar = async (w, n) => {
   acao(w, 'cr-mais-cidade', '[data-n="' + n + '"]');
   await tick();

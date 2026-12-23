@@ -1942,6 +1942,7 @@
 .db-previa-coracao {
   transform: scale(.52);
   transform-origin: top left;
+  width: 192%; /* 100% ÷ 0,52: o coração é montado no tamanho real antes de reduzir */
   height: 400px;
 }
 /* Advogados · contrato de parceria na ficha (até 10 linhas), no lugar de Liberar. */

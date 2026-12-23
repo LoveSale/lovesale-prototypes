@@ -254,7 +254,7 @@
     '<td class="acoes"><div class="inv-acoes">' + G.botaoOpcoes(r) + '</div></td></tr>';
   function gradeInvestidores(rota) {
     const e = E(), sel = filtroInv(rota), todos = API.lista();
-    // Quem ainda está preenchendo já aparece com as opções de investimento (Roberto, 22/12/2026).
+    // Quem ainda está preenchendo já aparece com as opções de investimento (22/12/2026).
     const parciais = API.emPreenchimento();
     const inicio = ADM.preenchendo('investidores', { busca: e.busca, colunas: cfg.investidores.col.length, separado: true, fora: parciais.map(r => r.codigo) });
     const contadas = FILTROS_INV.map(f => ({ ...f, on: f.v === sel.v,

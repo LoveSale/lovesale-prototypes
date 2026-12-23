@@ -1,4 +1,4 @@
-/* Investidores de Leilão · opções do investidor nos grids da ADM, do Corretor e do Líder (Roberto, 22/12/2026).
+/* Investidores de Leilão · opções do investidor nos grids da ADM, do Corretor e do Líder (22/12/2026).
    Mostra também quem ainda está preenchendo: depois do Básico, as opções de investimento já aparecem para quem vai atender.
    Uso na área do Corretor/Líder: GradeInvestidores.meus(codigo) → grid "Meus investidores" (só os dele, sem CPF nem dados bancários).
    Uso na ADM: GradeInvestidores.interesses(d), parceria(d), etapa(r) e a ação inv-opcoes (janela com todas as opções).

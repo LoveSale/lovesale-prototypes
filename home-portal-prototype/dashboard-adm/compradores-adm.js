@@ -1,5 +1,5 @@
 /* ===== Dashboard ADM · COMPRADORES (job Compradores v11, 20/12/2026) =====
-   Pessoas & contratação › Cadastros › Compradores: primeiro quadro dos cadastros (pedido do Roberto, 20/12/2026),
+   Pessoas & contratação › Cadastros › Compradores: primeiro quadro dos cadastros (20/12/2026),
    rota própria #/compradores dentro da moldura da ADM. O endereço antigo #/novos-compradores leva para cá.
    Fase 1 do módulo: só na ADM. É o mesmo grid do líder e do corretor (components/dashboard/compradores/grade.js),
    com os botões NOVOS COMPRADORES, LÍDER (envio ao líder da cidade) e FILTRAR à esquerda.
@@ -46,7 +46,7 @@
     return [ROTA, 'Compradores', ADM.shell({ trilha, voltar: cadastros, miolo })];
   }
 
-  // ---------- botão SPC: a ADM consulta e registra, ou encaminha a um correspondente (Roberto, 22/12/2026) ----------
+  // ---------- botão SPC: a ADM consulta e registra, ou encaminha a um correspondente (22/12/2026) ----------
   const { opcao, escolhido, resultado } = G;
   // O LS.modal fecha depois do clique: o próximo pop-up abre no ciclo seguinte.
   const depois = fn => () => {

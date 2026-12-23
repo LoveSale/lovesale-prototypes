@@ -730,7 +730,7 @@ window.ApiInvestidores = (() => {
     return !!q && !['aprovado', 'negado', 'respondida', 'cancelada'].includes(q.status);
   };
   const interesses = d => Object.entries(D.INTERESSES).filter(([, x]) => x.se(d)).map(([k]) => k);
-  // ---------- opções do investidor nos grids da ADM, do Corretor e do Líder (Roberto, 22/12/2026) ----------
+  // ---------- opções do investidor nos grids da ADM, do Corretor e do Líder (22/12/2026) ----------
   // Mesmo sem completar o cadastro, o investidor que já concluiu o Básico (com o aceite LGPD) aparece para quem vai atender,
   // só com as opções de investimento: sem CPF, contato, nascimento, dados bancários ou autorização de crédito.
   const OPCOES_GRID = ['nome_completo', 'cidades_investimento', 'cidades_outra', 'tipos_imovel', 'tipo_outro', 'cidades_compra', 'cidades_compra_outras',

@@ -225,7 +225,7 @@
       botoes: somenteVer
         ? [{ txt: 'Fechar', cls: 'contorno' }]
         : [
-            { txt: 'Cancelar', cls: 'verm' },
+            { txt: 'Cancelar', cls: 'contorno' },
             {
               txt: 'Enviar fotos',
               cls: 'verde',

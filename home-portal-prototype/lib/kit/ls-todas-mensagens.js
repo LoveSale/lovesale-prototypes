@@ -1,5 +1,5 @@
 /* Love Sale · Design Kit · Todas as Mensagens (ls-todas-mensagens.js)
-   Tela padrão do botão TODAS AS MENSAGENS, igual para qualquer role e para a ADM (somente leitura). Desde 22/12/2026 (Roberto) o miolo
+   Tela padrão do botão TODAS AS MENSAGENS, igual para qualquer role e para a ADM (somente leitura). Desde 22/12/2026 o miolo
    é o chat de ls-mensagens-chat.js: contatos e conversa no lugar do grid, sem coluna da esquerda nem faixa azul.
    Aqui ficam os filtros, a busca, a ligação com a role e a janela de leitura. Peças do kit: .chip, .selo, .btn, LS.modal e tokens --ls-*.
    As regras ficam em lib/api/todas-mensagens.js (window.ApiTodasMensagens), carregado antes deste arquivo.
@@ -203,7 +203,7 @@
     if (!m) return;
     const ro = ctx.somenteLeitura;
     const para = m.para.reg ? ctx.usuario || m.para.reg : API().PAPEIS[ctx.papel].todos;
-    // O aceite existe só na tela Ver termo (Roberto, 22/12/2026).
+    // O aceite existe só na tela Ver termo (22/12/2026).
     const oficialTermo = m.termo && API().termoOficial ? API().termoOficial(m.termo) : { codigo: '', versao: '', rotulo: '', conteudo: '' };
     const esperadoTermo = m.termo ? { codigo: oficialTermo.codigo, versao: oficialTermo.versao, referencia: oficialTermo.rotulo } : null;
     // Qualquer pendência de leitura vale para a versão vigente (mesmo que outra versão tenha saído no meio).
@@ -238,13 +238,13 @@
       abrirMensagem(navegacao[k]);
       return false;
     };
-    const botoes = [{ txt: '◀ Anterior', cls: 'contorno', desligado: i === 0, fn: i > 0 ? ir(i - 1) : null }];
+    const botoes = [{ txt: '◀ Anterior', cls: 'contorno', lado: 'esquerda', desligado: i === 0, fn: i > 0 ? ir(i - 1) : null }];
     if (!ro) botoes.push({ txt: m.lida ? '✓ Já lida' : '☑ Já li', cls: 'verde', desligado: m.lida, fn: () => jaLi(m) });
     botoes.push({ txt: 'Próxima ▶', cls: 'contorno', desligado: i >= navegacao.length - 1, fn: i < navegacao.length - 1 ? ir(i + 1) : null });
     termoAberto = m.termo ? { m, doc: docConteudo, esperado: esperadoTermo } : null;
     LS.modal({ titulo: codigo(m) + ' · ' + m.titulo, corpo, botoes, largo: true, classe: 'tm-modal' });
   }
-  // Ver termo (pedido do Roberto, 21/12/2026): o termo abre em tela cheia para ler bem, com o aceite nessa mesma tela
+  // Ver termo (21/12/2026): o termo abre em tela cheia para ler bem, com o aceite nessa mesma tela
   // e o botão Voltar, que retorna direto para a mensagem.
   LS.acao('tm-ler-doc', el => {
     const t = termoAberto;

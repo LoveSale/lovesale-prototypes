@@ -94,7 +94,7 @@ window.LideresDados = (() => {
   const TAMANHOS = ['Até 3 pessoas', '4 a 5 pessoas', '6 a 10 pessoas', '11 a 15 pessoas', '16 a 20 pessoas', 'Mais de 20 pessoas'];
   // "Outra quantidade" é texto livre; o primeiro número escrito é o limite da equipe (RN-19).
   const quantidadeEscrita = txt => Number(/\d+/.exec(String(txt || '').replace(/(\d)\.(?=\d{3})/g, '$1'))?.[0] || 0);
-  // Especializações (Roberto, 22/12/2026): uma ou outra por linha; sem as 3 preferidas.
+  // Especializações (22/12/2026): uma ou outra por linha; sem as 3 preferidas.
   const CONHECIMENTO = [['muito', 'Conheço muito'], ['pouco', 'Conheço pouco']];
   const NIVEIS = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
 
@@ -175,7 +175,7 @@ window.LideresDados = (() => {
 
   // ---------- as 10 etapas, em ordem fixa (RN-06) ----------
   const etapas = [
-    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. RG, nascimento, CRECI, endereço,
+    // Cadastro básico unificado (18/12/2026): igual em todas as roles. RG, nascimento, CRECI, endereço,
     // atuação e documentos seguem na etapa Dados (reaproveitada do corretor na promoção, como o Básico).
     LS.cadastroBasico.etapa({ modulo: 'lideres' }),
     etapa('dados', 'Dados', 'Dados pessoais, CRECI e documentos', [
@@ -345,7 +345,7 @@ window.LideresDados = (() => {
       titulo: 'Como funciona a liderança na Love Sale',
       texto: 'Na maior parte do tempo, você liderará a distância, em reuniões agendadas automaticamente pelo sistema. Além das suas próprias vendas, você participará dos fechamentos com a equipe.\n\nConsiderando essa rotina, quantos corretores você conseguiria liderar?'
     }),
-    // Bancários é a última etapa antes do resumo (Roberto, 22/12/2026).
+    // Bancários é a última etapa antes do resumo (22/12/2026).
     etapa('bancarios', 'Bancários', 'Dados bancários', [
       // Modelo padrão de dados bancários (kit, igual a Corretores). Para o líder a etapa continua opcional.
       sec('CONTA PARA PAGAMENTOS', 'Se quiser, informe a conta que receberá suas comissões.', LS.bancarios.campos({ ids: { documento: 'doc_favorecido' }, req: false }))

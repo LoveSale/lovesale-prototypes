@@ -318,7 +318,7 @@ window.ApiAdministradoras = (() => {
     return r ? 'Administradora já na rede.' : '';
   };
 
-  // Quem pode indicar e reportar problema (Roberto, 22/12/2026): só corretor ou líder liberado e com a conta aberta neste navegador.
+  // Quem pode indicar e reportar problema (22/12/2026): só corretor ou líder liberado e com a conta aberta neste navegador.
   // Devolve { id, papel, liberado, area } ou null para o visitante. O código do link (?ref=) não vale como login.
   const INDICADORES = [
     { modulo: 'corretores', papel: 'corretor', liberados: ['ativo'] },
@@ -706,7 +706,7 @@ window.ApiAdministradoras = (() => {
       return res;
     },
 
-    // Reabrir (Roberto, 22/12/2026): a recusada volta para nova análise, com motivo, e a verificação é refeita.
+    // Reabrir (22/12/2026): a recusada volta para nova análise, com motivo, e a verificação é refeita.
     // Arquivadas antes do envio voltam para onde estavam: indicação, convite ou perfil incompleto (com novo prazo).
     reabrir(id, motivo) {
       const erro = textoObrigatorio(motivo, 'Informe o motivo da reabertura.');

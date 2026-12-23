@@ -1,5 +1,5 @@
 /* Fotógrafos · campo "preços por categoria de imóvel" (tipo precos-fot, registrado no kit em LS.campos.tipos).
-   Categorias (pedido do Roberto, 16/12/2026), todas com preço do imóvel inteiro:
+   Categorias (16/12/2026), todas com preço do imóvel inteiro:
    - Kitnets, salas livings e studios;
    - Imóveis com 1, 2 e 3 dormitórios;
    - Imóvel com (X) dormitórios: opcional; o fotógrafo escolhe a quantidade (4 a 10) e, escolhida, os preços ficam obrigatórios.

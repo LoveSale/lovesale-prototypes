@@ -1506,7 +1506,7 @@ window.ApiCorretores = (() => {
       if (r.status === 'completo' && docsComErro(r).length) return Object.values(r.docs).some(doc => !doc.st);
       return esperaAdm(r);
     },
-    // CONVIDADO: criou a conta e ainda está preenchendo; não conta como pendente da ADM (Roberto, 22/12/2026).
+    // CONVIDADO: criou a conta e ainda está preenchendo; não conta como pendente da ADM (22/12/2026).
     grupoCadastro: r => (r.status === 'convidado' ? 'preenchendo' : LS.grupoCadastro(r.status, ['ativo'])),
     ...B,
     acoes,

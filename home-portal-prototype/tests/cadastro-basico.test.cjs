@@ -1,4 +1,4 @@
-/* Cadastro básico unificado (pedido do Roberto, 18/12/2026).
+/* Cadastro básico unificado (18/12/2026).
    A primeira etapa é igual nas 8 roles de cadastro de pessoas: nome, CPF, WhatsApp, e-mail travado, como conheceu
    (com a lista suspensa só dos corretores ATIVOS), observações em 2 linhas e somente os aceites LGPD e WhatsApp.
    O que está no básico não se repete nas etapas seguintes (menos nos dados bancários). */
@@ -20,7 +20,7 @@ const MODULOS = {
   locatarios: 'LocatariosDados'
 };
 const ROTULOS = ['Nome completo', 'CPF', 'WhatsApp com DDD', 'E-mail', 'Como conheceu a Rede Love Sale?', 'Corretor que indicou', 'Observações'];
-// Dados bancários podem repetir nome e CPF do titular (exceção pedida pelo Roberto).
+// Dados bancários podem repetir nome e CPF do titular (exceção pedida).
 const BANCARIO = /banc|favorecid|titular|pix|conta|agencia/;
 
 function pagina(t, modulo, antes) {
@@ -136,5 +136,5 @@ test('base de corretores sem nenhum ATIVO: a lista "Corretor que indicou" fica v
 test('Design Kit: o guia "Cadastro básico" abre na página própria', () => {
   const html = fs.readFileSync(path.resolve(__dirname, '../app/kit/index.html'), 'utf8');
   assert.ok(html.includes("'cadastro-basico': ['cadastro-basico']"), 'seção ligada ao mapa de páginas próprias');
-  assert.ok(html.includes('index.html?secao=cadastro-basico'), 'cartão em Acessos do portal');
+  assert.ok(fs.readFileSync(path.resolve(__dirname, '../app/kit/guias-armando.js'), 'utf8').includes("guia('cadastro-basico')"), 'cartão em Guias do Armando');
 });

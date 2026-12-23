@@ -289,7 +289,7 @@
         grupo('Etapa do cadastro', 'etapa', op.etapas) +
         '</div>',
       botoes: [
-        { txt: 'Limpar', cls: 'contorno', fn: () => limparFiltro() },
+        { txt: 'Limpar', cls: 'contorno', lado: 'esquerda', fn: () => limparFiltro() },
         {
           txt: 'Filtrar',
           cls: 'azul',

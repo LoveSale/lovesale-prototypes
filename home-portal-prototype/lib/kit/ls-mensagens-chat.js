@@ -1,5 +1,5 @@
 /* Love Sale · Design Kit · Mensagens em chat (ls-mensagens-chat.js)
-   Miolo da tela Todas as Mensagens (aprovado pelo Roberto em 22/12/2026, no lugar do grid): contatos à esquerda (setores da rede e
+   Miolo da tela Todas as Mensagens (aprovado em 22/12/2026, no lugar do grid): contatos à esquerda (setores da rede e
    pessoas de outras roles) e a conversa em balões à direita. Filtros, busca, "Já li" e a janela de leitura ficam em
    ls-todas-mensagens.js, que chama UI.mensagensChat.corpo. Regras das conversas em lib/api/mensagens-chat.js.
    Para ligar numa role use UI.mensagensDaRole. Guias no Design Kit: ?secao=mensagens-chat (desenho e regras)

@@ -1,5 +1,5 @@
 /* Teste de fluxo de Investidores de Leilão v3 em DOM (jsdom).
-   ATENÇÃO: só roda no PC do Roberto, porque usa o jsdom instalado em ../../love-sale/frontend/node_modules.
+   ATENÇÃO: só roda no PC de desenvolvimento, porque usa o jsdom instalado em ../../love-sale/frontend/node_modules.
    Rode na raiz de Cadastros: node tests/investidores.test.cjs. Não substitui o teste no navegador.
    Cobre: entrada aberta (Cód. 1) e ?ref= só com código; 5 etapas na ordem v3 (Básico sem endereço, cidades da Etapa 2
    pré-preenchendo a Etapa 3, Cód. 3 da parceria, Cód. 2 pulando ou preenchendo bancários); 100% + Cód. 4/5; roteamento
@@ -162,7 +162,7 @@ async function main() {
   const cartaVenda = w.document.querySelector('.mensagem-cadastro .lsm-carta');
   assert.ok(cartaVenda);
   assert.match(cartaVenda.textContent, /Após o envio do cadastro, o corretor responsável pela captação entrará em contato/);
-  assert.equal(cartaVenda.querySelectorAll('.lsm-carta-att').length, 0, 'sem "Att: Equipe Love Sale" (Roberto, 17/12/2026)');
+  assert.equal(cartaVenda.querySelectorAll('.lsm-carta-att').length, 0, 'sem "Att: Equipe Love Sale" (17/12/2026)');
   mensagemBotao(w, 'Continuar');
   clicar(w, 'chip', '[data-f="imovel_para_venda"][data-v="Não"]');
   assert.equal(V.campos(3).some(f => f.id === 'aviso_fgts'), false, 'sem a faixa amarela da regra da Caixa (22/12/2026)');
@@ -464,7 +464,7 @@ async function main() {
   igual(abasInv(), ['todos', 'preenchendo', 'pendentes', 'cadastrados', 'recusados']);
   assert.equal(a.document.querySelectorAll('.adv-producao').length, 0, 'sem Linha de Produção');
   assert.equal(a.document.querySelector('[data-act="inv-ofertar"], [data-act="inv-aguardar"], [data-act="inv-compra"]'), null);
-  // Quem ainda está preenchendo já aparece com as opções escolhidas (Roberto, 22/12/2026).
+  // Quem ainda está preenchendo já aparece com as opções escolhidas (22/12/2026).
   const parciais = a.ApiInvestidores.emPreenchimento();
   assert.ok(parciais.length >= 2);
   assert.match(a.document.querySelector('.gadv tbody').textContent, /Otávio Ramos Bittencourt.*PREENCHENDO/);
@@ -502,7 +502,7 @@ async function main() {
   assert.ok(opcoes.includes('LID-0001') && opcoes.includes('CRT-0001'));
   assert.equal(opcoes.includes('LID-0004'), false);
   a.document.querySelector('input[name="inv-resp"][value="CRT-0001"]').click();
-  clicar(a, 'mbotao');
+  clicar(a, 'mbotao', '[data-i="0"]');
   assert.equal(a.ApiInvestidores.obter(viaLider.id).responsavel.id, 'CRT-0001');
   // filtro de interesse
   const sel = a.document.querySelector('[data-inv-interesse]');

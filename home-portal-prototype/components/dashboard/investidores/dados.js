@@ -56,7 +56,7 @@ window.InvestidoresDados = (() => {
   const EXPERIENCIAS = ['Já comprei imóvel para investir', 'Será o meu 1º investimento'];
   const BANCARIOS_DEPOIS = 'Você pode finalizar agora e informar seus dados bancários depois, quando for necessário.';
   const etapas = [
-    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. A data de nascimento segue em Atividade.
+    // Cadastro básico unificado (18/12/2026): igual em todas as roles. A data de nascimento segue em Atividade.
     LS.cadastroBasico.etapa({ modulo: 'investidores', act: 'ler-termo' }),
     etapa('atividade', 'Atividade', [
       sec('DADOS PESSOAIS', '', [
@@ -129,7 +129,7 @@ window.InvestidoresDados = (() => {
         F('valor_dinheiro', 'Valor em dinheiro disponível', 'select', { opcoes: faixas(50, 1000, 10).concat('Acima de R$ 1.000.000') }),
         F('valor_fgts', 'Valor de FGTS disponível', 'select', { opcoes: ['Não disponho de FGTS', ...faixas(5, 300, 5)], req: false })
       ]),
-      // A pergunta é o próprio título da seção (Roberto, 22/12/2026).
+      // A pergunta é o próprio título da seção (22/12/2026).
       sec('EXPERIÊNCIA COM INVESTIMENTO EM IMÓVEIS', '', [
         F('experiencia', 'Experiência com investimento em imóveis', 'multi', { opcoes: EXPERIENCIAS, span: 3, semRotulo: true })
       ]),
@@ -151,7 +151,7 @@ window.InvestidoresDados = (() => {
             'Seus dados bancários são tratados conforme a Lei nº 13.709/2018, com acesso restrito e registrado, e não são repassados ' +
             'para propaganda de terceiros. Você pode pedir a correção ou a exclusão a qualquer momento.</div>'
         }),
-        // Modelo padrão de dados bancários (kit). A conta pode ser no CPF ou no CNPJ que a pessoa informar (Roberto, 21/12/2026).
+        // Modelo padrão de dados bancários (kit). A conta pode ser no CPF ou no CNPJ que a pessoa informar (21/12/2026).
         // Nenhum campo é obrigatório (22/12/2026): o que for escrito só passa pela conferência do formato.
         ...LS.bancarios.campos({ ids: { documento: 'cpf_cnpj_favorecido' }, documentoLivre: true, req: false })
       ])
@@ -337,7 +337,7 @@ window.InvestidoresDados = (() => {
         'Verifique e realoque se precisar.',
       'AVISOS'
     ),
-    // Aparece na tela ao marcar "Sim" no interesse em novos imóveis (Roberto, 22/12/2026).
+    // Aparece na tela ao marcar "Sim" no interesse em novos imóveis (22/12/2026).
     M(
       21,
       'Investidor',

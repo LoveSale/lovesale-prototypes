@@ -1,4 +1,4 @@
-/* Ajustes pedidos pelo Roberto em 17/12/2026: botões sem piscar, uma conta por navegador, Cadastre-se no menu da Home,
+/* Ajustes pedidos em 17/12/2026: botões sem piscar, uma conta por navegador, Cadastre-se no menu da Home,
    "Ver cadastro" com a ficha, Voltar como o do navegador e logo para a Home, Especialidades, VER TERMO e
    TODAS AS MENSAGENS como primeiro cartão do advogado. Dados fictícios. Não substitui a conferência no navegador. */
 const test = require('node:test');
@@ -105,7 +105,7 @@ test('Área de trabalho: "Ver cadastro" abre a ficha em todos os cadastros; TODA
   const cartoes = [...w.document.querySelectorAll('.area-card')].map(c => c.dataset.v);
   const ocultas = w.ApiTodasMensagens.oculto;
   if (!ocultas) assert.equal(cartoes[0], 'todas-mensagens', 'TODAS AS MENSAGENS primeiro');
-  assert.equal(cartoes.includes('todas-mensagens'), !ocultas, 'oculto por enquanto (Roberto, 17/12/2026)');
+  assert.equal(cartoes.includes('todas-mensagens'), !ocultas, 'oculto por enquanto (17/12/2026)');
   assert.equal(cartoes[ocultas ? 0 : 1], 'ver-cadastro');
   assert.equal(w.document.querySelector('.area-card[data-v="ver-cadastro"] strong').textContent, 'Ver cadastro');
 });
@@ -190,7 +190,7 @@ test('Anexos no padrão de Advogados em todos os cadastros: 1 por linha e borda 
   assert.match(css, /\.fot-doc-item\.tem-erro \{\s*border: 2px solid var\(--ls-vermelho\);/);
 });
 
-test('Corretores: Documentos sem anexo não avança nem abre o aviso da Formação (bug relatado pelo Roberto, 17/12/2026)', () => {
+test('Corretores: Documentos sem anexo não avança nem abre o aviso da Formação (bug relatado em 17/12/2026)', () => {
   const app = ler('components/dashboard/corretores/app.js');
   assert.match(app, /if \(D\.etapas\[i\]\.slug === 'documentos'\) V\.docsFaltando\(R\.d\)\.forEach\(k => \(R\.erros\[k\] = 'Anexe o arquivo\.'\)\);/);
   const avancar = app.slice(app.indexOf("LS.acao('avancar'"), app.indexOf("LS.acao('cr-enviar-cadastro'"));

@@ -89,7 +89,7 @@ function main() {
 
   if (state.cycle >= MAX_CYCLES) {
     console.error(`[TRAVA ANTI-LOOP] Branch '${branch}' ja atingiu o limite de ${MAX_CYCLES} ciclos de auditoria.`);
-    console.error('Interrompa correcoes automaticas e apresente as divergencias ao Roberto para decisao.');
+    console.error('Interrompa correcoes automaticas e apresente as divergencias ao responsavel para decisao.');
     process.exit(3);
   }
 

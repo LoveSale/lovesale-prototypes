@@ -21,7 +21,7 @@
   const MOD = LS.modulos.obter('administradoras');
   const N = D.etapas.length;
   const NP = D.perfil.length;
-  // Fluxo único (Roberto, 18/12/2026): quem ainda não enviou vê uma barra só com as 7 etapas.
+  // Fluxo único (18/12/2026): quem ainda não enviou vê uma barra só com as 7 etapas.
   const TOTAL = N + NP;
   const PAPEL = 'Administradora de Imóveis';
   const AREA_CORRETOR = LS.raiz + 'app/area-trabalho/index.html';
@@ -49,7 +49,7 @@
     const bruto = new URLSearchParams(location.search).get('convite') || '';
     return /^ADMI-\d{4}$/.test(bruto) ? API.acoes.conviteAberto(bruto) : null;
   };
-  // Quem indica ou reporta problema precisa entrar: vale o código da conta, API.indicadorLogado() (Roberto, 22/12/2026).
+  // Quem indica ou reporta problema precisa entrar: vale o código da conta, API.indicadorLogado() (22/12/2026).
 
   // ---------- campos: uma definição para todas as telas; os dados abertos dependem da rota ----------
   const FILTRO_TODAS = 'Todas';
@@ -189,7 +189,7 @@
     const nav = liberada ? UI.navUsuario([{ act: 'ir', extra: ' data-v="area"', txt: 'Área de trabalho', on: rotaAtiva === 'area' }]) : '';
     return UI.topo({ titulo, trilha, conta, nav });
   };
-  // Voltar para home (Roberto, 17/12/2026): o botão do topo só leva para a Home, como nos outros cadastros.
+  // Voltar para home (17/12/2026): o botão do topo só leva para a Home, como nos outros cadastros.
   const topoCorretor = (titulo, trilha) => UI.topo({ titulo, trilha });
   const pagina = (cabecalho, miolo) => '<div class="principal cheia">' + cabecalho + miolo + '</div>';
   const colMain = html => '<main class="conteudo"><div class="col-main conteudo-centro">' + html + '</div></main>';
@@ -240,7 +240,7 @@
       if (i >= 0) return ['perfil-' + lista[i].slug, 'Perfil · ' + lista[i].nome, telaBloco(i)];
       return ['perfil', 'Perfil da administradora', telaPerfil()];
     }
-    // Recusada ou desligada: tela de encerramento. Todos os outros status têm área de trabalho (Roberto, 22/12/2026).
+    // Recusada ou desligada: tela de encerramento. Todos os outros status têm área de trabalho (22/12/2026).
     if (API.encerrada(r)) return ['encerrado', 'Cadastro encerrado', telaEncerrada(r)];
     return ['area', 'Área de trabalho', telaArea()];
   }

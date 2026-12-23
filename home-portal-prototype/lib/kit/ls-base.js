@@ -99,7 +99,7 @@
     LS.origensNovas.set(ns + '|' + chave + '|' + id, 'novo-' + carimbo);
   };
   LS.origemNova = (ns, chave, id) => LS.origensNovas.get(ns + '|' + chave + '|' + id) || '';
-  // ---------- uma conta por navegador (pedido do Roberto, 17/12/2026) ----------
+  // ---------- uma conta por navegador (17/12/2026) ----------
   // A sessão da ADM (lib/auth/sessao.js) e a de cada cadastro (<ns>:sessao) não ficam abertas juntas.
   // Entrar ou criar conta num cadastro encerra a ADM e os outros cadastros; entrar na ADM encerra os cadastros.
   // Sessões já duplicadas de antes: vale a última conta que entrou (ls-conta-ativa-v1); sem registro, fica a ADM.
@@ -312,7 +312,7 @@
       return [10, 11].includes(n.length) && LS.DDDS.includes(n.slice(0, 2)) && (n.length === 10 || n[2] === '9');
     }
   });
-  // Fase de protótipo (pedido do Roberto, 16/12/2026): CPF, CNPJ e telefone aceitam qualquer combinação de dígitos,
+  // Fase de protótipo (16/12/2026): CPF, CNPJ e telefone aceitam qualquer combinação de dígitos,
   // desde que tenham a quantidade oficial (CPF 11, CNPJ 14, telefone 10 ou 11 com DDD). A máscara continua a mesma.
   // Para voltar às regras oficiais, troque LS.modoPrototipo para false.
   LS.modoPrototipo = true;
@@ -435,7 +435,7 @@
       '<div class="gb-balao-cab"><b>' +
       LS.esc(titulo) +
       '</b>' +
-      '<button type="button" class="gb-balao-x" aria-label="Fechar">✕</button></div>' +
+      LS.botaoFechar({ act: '', cls: 'gb-balao-x' }) + '</div>' +
       (sub ? '<div class="gb-balao-sub">' + LS.esc(sub) + '</div>' : '') +
       '<div class="gb-balao-grade">' +
       html +
@@ -600,7 +600,7 @@
     else location.hash = novo;
   };
 
-  // Saiu da conta: toda role vai para a Home (pedido do Roberto, 22/12/2026). Todo LS.acao('sair') termina aqui.
+  // Saiu da conta: toda role vai para a Home (22/12/2026). Todo LS.acao('sair') termina aqui.
   // replace: o Voltar do navegador não reabre a tela da conta encerrada.
   LS.irHome = () => location.replace(LS.raiz + 'index.html');
 
@@ -645,6 +645,57 @@
   // botoes: [{ txt, cls:'verm'|'azul'|'verde'|'contorno'…, fn(caixa) → false mantém aberto }]
   let botoesAtuais = [];
   let focoModal;
+  // Padrão dos pop-ups (22/12/2026): sair (Cancelar, Fechar, Voltar) fica à ESQUERDA e confirmar (Enviar, Aprovar,
+  // Salvar) fica à DIREITA, em qualquer ordem que o módulo passe. O texto decide o lado; `lado: 'esquerda' | 'direita'` só para exceção.
+  const TEXTO_DE_SAIDA = /^[^\p{L}]*(cancelar|fechar|voltar)(?!\p{L})/iu;
+  const PESO_CONFIRMAR = { contorno: 0, verm: 1 };
+  // Botão colorido com ação própria (ex.: "Cancelar pedido" em vermelho) é uma confirmação, não uma saída.
+  const temAcaoForte = b => !!b.fn && !!b.cls && b.cls !== 'contorno';
+  LS.ladoDoBotao = b => b.lado || (TEXTO_DE_SAIDA.test(b.txt) && !temAcaoForte(b) ? 'esquerda' : 'direita');
+  const ordenarBotoes = botoes => {
+    const lista = botoes.map((b, i) => ({ b, i, lado: LS.ladoDoBotao(b) }));
+    const saida = lista.filter(x => x.lado === 'esquerda');
+    const confirmar = lista.filter(x => x.lado === 'direita');
+    if (!saida.length || !confirmar.length) return lista.map(x => ({ ...x, lado: 'direita' }));
+    // Entre vários botões de confirmar, o principal (cor cheia) é o último da direita.
+    const peso = x => PESO_CONFIRMAR[x.b.cls] ?? 2;
+    // Com `lado` escolhido à mão, a ordem do módulo é mantida (ex.: Anterior · Já li · Próxima).
+    if (botoes.some(b => b.lado)) return [...saida, ...confirmar];
+    return [...saida, ...confirmar.sort((x, y) => peso(x) - peso(y))];
+  };
+  // O [X] de fechar é um só em todos os pop-ups, cartas, termos, tutorial e balões. `cls` só posiciona.
+  LS.botaoFechar = ({ act = 'mfechar', cls = 'x' } = {}) =>
+    '<button type="button" class="' + cls + '"' + (act ? ' data-act="' + act + '"' : '') + ' aria-label="Fechar">✕</button>';
+  // Só o desenho da caixa (o Design Kit mostra parado). Nas telas, use LS.modal.
+  LS.modalHTML = ({ titulo, corpo, botoes = [], largo = false }) =>
+    '<div class="mcaixa' +
+    (largo || botoes.length > 2 ? ' mc-largo' : '') + // três botões cabem numa linha só
+    '" role="dialog" aria-modal="true" aria-label="' +
+    LS.esc(titulo) +
+    '"><div class="mhead"><h3>' +
+    LS.esc(titulo) +
+    '</h3>' +
+    LS.botaoFechar() +
+    '</div><div class="mcorpo">' +
+    corpo +
+    '</div><div class="mpe">' +
+    ordenarBotoes(botoes)
+      .map(
+        ({ b, i, lado }) =>
+          '<button type="button" class="btn ' +
+          (b.cls || 'azul') +
+          '" data-act="mbotao" data-lado="' +
+          lado +
+          '" data-i="' +
+          i +
+          '"' +
+          (b.desligado ? ' disabled' : '') +
+          '>' +
+          LS.esc(b.txt) +
+          '</button>'
+      )
+      .join('') +
+    '</div></div>';
   LS.modal = ({ titulo, corpo, botoes = [{ txt: 'Fechar', cls: 'contorno' }], largo = false, classe = '', semMoldura = false }) => {
     const m = document.getElementById('modal');
     botoesAtuais = botoes;
@@ -657,33 +708,9 @@
       m.querySelector('button[data-act="mfechar"]')?.focus();
       return m.querySelector('[role="dialog"]');
     }
-    m.innerHTML =
-      fundo + '<div class="mcaixa' +
-      (largo ? ' mc-largo' : '') +
-      '" role="dialog" aria-modal="true" aria-label="' +
-      LS.esc(titulo) +
-      '">' +
-      '<div class="mhead"><h3>' + LS.esc(titulo) + '</h3><button class="x" data-act="mfechar" aria-label="Fechar">✕</button></div>' +
-      '<div class="mcorpo">' +
-      corpo +
-      '</div><div class="mpe">' +
-      botoes
-        .map(
-          (b, i) =>
-            '<button class="btn ' +
-            (b.cls || 'azul') +
-            '" data-act="mbotao" data-i="' +
-            i +
-            '"' +
-            (b.desligado ? ' disabled' : '') +
-            '>' +
-            LS.esc(b.txt) +
-            '</button>'
-        )
-        .join('') +
-      '</div></div>';
+    m.innerHTML = fundo + LS.modalHTML({ titulo, corpo, botoes, largo });
     m.hidden = false;
-    setTimeout(() => (m.querySelector('.mcorpo input, .mcorpo textarea, .mpe .btn') || m.querySelector('.x'))?.focus(), 30);
+    setTimeout(() => (m.querySelector('.mcorpo input, .mcorpo textarea') || m.querySelector('.mpe [data-i="0"]') || m.querySelector('.x'))?.focus(), 30);
     return m.querySelector('.mcaixa');
   };
   LS.fecharModal = () => {
@@ -714,7 +741,7 @@
       ]
     });
 
-  // ---------- catálogo das mensagens padrão (Roberto, 22/12/2026) ----------
+  // ---------- catálogo das mensagens padrão (22/12/2026) ----------
   // Toda mensagem padrão do portal entra sozinha em Tecnologia › Mensagens ADM Interno (módulo do Endio) e recebe de lá o próximo
   // número livre (0006, 0007...). Não existe faixa de número por cadastro. O módulo registra a lista em dados.js:
   // LS.mensagensPadrao.catalogar('<módulo>', [...]). O id da mensagem no código (CR-03, Cód. 5, conta-criada) só serve por dentro.
@@ -1039,7 +1066,7 @@
     const direita = pe.direita ? LS.esc(pe.direita) : oficial ? 'P1 – CÓD <b>' + LS.esc(oficial) + '</b>' : '';
     const fechar = inerte ? '' : ' data-act="lsm-fechar"';
     // Só o protocolo (ex.: "CADASTRO ENVIADO · Protocolo ADV-0127") vai para baixo da logo. Destaque que é mensagem
-    // (ex.: "A equipe Love Sale vai conferir...") continua em cima, junto do texto (Roberto, 17/12/2026).
+    // (ex.: "A equipe Love Sale vai conferir...") continua em cima, junto do texto (17/12/2026).
     const destaqueHTML = destaque ? '<div class="lsm-carta-destaque">' + formatarMensagem(destaque) + '</div>' : '';
     const protocolo = /^(?:[^·]+ · )?Protocolo:? +[A-Z]+-\d+$/i.test(String(destaque).trim());
     return (
@@ -1048,7 +1075,7 @@
       '"' +
       (estilo ? ' style="' + LS.esc(estilo) + '"' : '') +
       '>' +
-      (inerte || tela ? '' : '<button type="button" class="lsm-x" data-act="lsm-fechar" aria-label="Fechar">✕</button>') +
+      (inerte || tela ? '' : LS.botaoFechar({ act: 'lsm-fechar', cls: 'lsm-x' })) +
       '<div class="lsm-carta-conteudo">' +
       '<div class="lsm-carta-tit">' +
       formatarMensagem(titulo) +
@@ -1058,7 +1085,7 @@
       (protocolo ? '' : destaqueHTML) +
       (botao ? '<button type="button" class="lsm-carta-btn"' + (inerte ? ' tabindex="-1"' : fechar) + '>👉 ' + LS.esc(botao) + '</button>' : '') +
       acoesHTML +
-      // Pedido do Roberto (17/12/2026): sem o "Att: Equipe Love Sale"; o destaque (ex.: "CADASTRO ENVIADO · Protocolo ADV-0127")
+      // Pedido de 17/12/2026: sem o "Att: Equipe Love Sale"; o destaque (ex.: "CADASTRO ENVIADO · Protocolo ADV-0127")
       // fica embaixo da logo, em todas as mensagens dos cadastros.
       '<img class="lsm-carta-logo" src="' +
       LS.asset('logo-h.png') +
@@ -1109,7 +1136,7 @@
   const ROLES_DO_PREFIXO = { ADM: ['ADMIN'], LID: ['CORRETOR', 'LIDER'], CRT: ['CORRETOR'], CR: ['CORRETOR'] };
   // Quem pode convidar quem (§3.3). Líderes: convite da ADM, promoção de corretor ou cadastro aberto pelo site.
   const fontes = {};
-  // Cadastro encerrado não convida (Roberto, 22/12/2026). Sem a fonte do módulo na página, lê o cadastro salvo no navegador.
+  // Cadastro encerrado não convida (22/12/2026). Sem a fonte do módulo na página, lê o cadastro salvo no navegador.
   // Código que não existe aqui continua aceito: a ADM vê "código não encontrado" na ficha.
   const ENCERRADOS = ['recusado', 'bloqueado', 'inativo'];
   const MODULO_DO_PREFIXO = { LID: 'lideres', CRT: 'corretores' };

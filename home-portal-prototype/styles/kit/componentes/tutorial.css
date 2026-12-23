@@ -55,16 +55,6 @@
 .tut-editar:hover {
   background: var(--ls-branco);
 }
-.tut-x {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--ls-raio-circulo);
-  border: 0;
-  background: color-mix(in srgb, var(--ls-branco) 18%, transparent);
-  color: var(--ls-branco);
-  font-size: var(--ls-fonte-grande);
-  cursor: pointer;
-}
 .tut-corpo {
   padding: 20px 24px 6px;
   display: flex;
@@ -96,9 +86,9 @@
 }
 .tut-bts {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 14px 0 4px;
+  padding: 14px 24px 4px;
 }
 .tut-pe {
   display: flex;
@@ -120,6 +110,22 @@
 }
 .tut-corpo:hover {
   scrollbar-color: var(--ls-apoio-azul-medio-3) transparent;
+}
+/* Celular: logo menor para o título e o [X] caberem. */
+@media (max-width: 560px) {
+  .tut-top {
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .tut-top img {
+    height: 34px;
+  }
+  .tut-tit {
+    min-width: 0;
+  }
+  .tut-tit b {
+    font-size: var(--ls-fonte-grande);
+  }
 }
 /* Editor do tutorial: qualquer perfil pode ajustar o texto e salvar. */
 .tut-cx {

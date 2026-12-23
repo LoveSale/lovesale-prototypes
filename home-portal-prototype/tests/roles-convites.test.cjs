@@ -1,6 +1,6 @@
 /* Teste local (Fase 1 da reestruturação de roles): helper de roles e convites do kit (?ref=CODIGO),
    entrada aberta nos módulos não exclusivos e fila compartilhada de consultas SPC/crédito em Correspondentes.
-   Depende do jsdom em ../../love-sale/frontend/node_modules (PC do Roberto). Não substitui o teste no navegador. */
+   Depende do jsdom em ../../love-sale/frontend/node_modules (PC de desenvolvimento). Não substitui o teste no navegador. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');

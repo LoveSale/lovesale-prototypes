@@ -1,4 +1,4 @@
-/* Ajustes do Roberto (21/12/2026): botão de concluir no topo do resumo, termos só em cima, busca do corretor que indicou
+/* Ajustes (21/12/2026): botão de concluir no topo do resumo, termos só em cima, busca do corretor que indicou
    e mudanças do cadastro de investidores. Dados fictícios. */
 const test = require('node:test');
 const assert = require('node:assert/strict');

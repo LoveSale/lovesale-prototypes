@@ -1,4 +1,4 @@
-/* Padrão de 17/12/2026 (Roberto): em todas as roles, o cadastro é feito completo de uma vez.
+/* Padrão de 17/12/2026: em todas as roles, o cadastro é feito completo de uma vez.
    Ninguém para no cadastro básico esperando a ADM aprovar para depois preencher o restante.
    Dados fictícios (@example.invalid). Não substitui a conferência no navegador. */
 const test = require('node:test');

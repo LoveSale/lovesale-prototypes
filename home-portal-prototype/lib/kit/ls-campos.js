@@ -55,8 +55,8 @@
 
   // Rótulo que muda com outra resposta (lDe: d => texto). Ex.: "CPF do titular" ou "CNPJ do titular".
   C.rotulo = (f, d) => (f.lDe ? f.lDe(d || {}) : f.l);
-  // Lista com busca (Roberto, 21/12/2026): select com busca: true deixa digitar para achar a opção, sem diferenciar acento.
-  // Lista longa (Roberto, 22/12/2026): com mais de 7 opções (cidades, estados, bancos…) a busca liga sozinha em todos os cadastros.
+  // Lista com busca (21/12/2026): select com busca: true deixa digitar para achar a opção, sem diferenciar acento.
+  // Lista longa (22/12/2026): com mais de 7 opções (cidades, estados, bancos…) a busca liga sozinha em todos os cadastros.
   const MUITAS_OPCOES = 7;
   const textoBusca = (f, d) =>
     f.busca === false ? '' : f.busca || (f.lista || f.livre || C.ops(f, d).length > MUITAS_OPCOES ? 'Digite para procurar' : '');
@@ -387,7 +387,7 @@
         );
       }
       case 'upload': {
-        // Padrão de Advogados para todos os cadastros (pedido do Roberto, 17/12/2026): um documento por linha,
+        // Padrão de Advogados para todos os cadastros (17/12/2026): um documento por linha,
         // nome do documento, arquivo anexado, situação (✓ Anexado / Pendente) e os botões Ver, Remover, Anexar e Fotografar.
         // Os botões são type="button" e usam as ações do kit (up-*), que nunca enviam o cadastro.
         const acoes =
@@ -467,7 +467,7 @@
   // `fluxo`: 1 item por linha (campo marcado com novaLinha abre a linha) e o campo condicional logo ao lado da escolha.
   // Pergunta Sim/Não que abre campo (padrão de 18/12/2026): a pergunta fica sozinha na linha e o campo aberto vem logo
   // ao lado dos botões Sim/Não. Só vale para Sim/Não; múltipla escolha continua como está. Um campo de outra pergunta
-  // só abre ao lado quando marcado com `inline: true` (ex.: "Você atua como" em Fotógrafos, pedido do Roberto).
+  // só abre ao lado quando marcado com `inline: true` (ex.: "Você atua como" em Fotógrafos).
   // `larguras: [trigger, aberto...]` troca a proporção da linha quando os pills da pergunta são largos demais
   // para a coluna padrão (ex.: tipo_pessoa em Fotógrafos fica com 2 colunas e o CPF/CNPJ aberto com 1).
   const simNao = f => f.tipo === 'bool' || (f.tipo === 'chips' && String(f.opcoes) === 'Sim,Não');
@@ -514,7 +514,7 @@
     }
     return saida;
   };
-  // Dados pessoais (Roberto, 22/12/2026, todos os cadastros): a seção com `identidade` abre com o nome e o CPF do cadastro básico,
+  // Dados pessoais (22/12/2026, todos os cadastros): a seção com `identidade` abre com o nome e o CPF do cadastro básico,
   // só para leitura. São só exibição: não entram nos campos, na validação, no resumo nem na ficha da ADM.
   const identidade = (s, d) => {
     if (!s.identidade) return '';
@@ -860,7 +860,7 @@
         LS.icones.upload +
         '<strong>Arraste e solte o arquivo aqui</strong><span>ou escolha um arquivo no seu computador · PDF, JPG ou PNG até 5 MB</span><button type="button" class="btn azul anexo-escolher">Escolher arquivo</button><input class="anexo-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden><input class="anexo-camera" type="file" accept="image/*" capture="environment" hidden></div><div class="anexo-erro" role="alert" hidden></div><div class="anexo-visual" hidden><div class="anexo-nome" aria-live="polite"></div><div class="anexo-preview"></div></div></div>',
       botoes: [
-        { txt: 'Cancelar', cls: 'verm' },
+        { txt: 'Cancelar', cls: 'contorno' },
         {
           txt: 'Enviar',
           cls: 'verde',
@@ -874,7 +874,7 @@
       ]
     });
     const $ = s => caixa.querySelector(s);
-    const enviar = caixa.querySelectorAll('.mpe .btn')[1];
+    const enviar = caixa.querySelector('.mpe [data-lado="direita"]');
     const escolher = f => {
       const erro = $('.anexo-erro');
       if (!f || !TIPOS.includes(f.type) || f.size > 5 * 1024 * 1024) {
@@ -1004,7 +1004,7 @@
       '<div class="anexo-visual"><div class="anexo-nome">' + (prev ? C.nomeAnexo(nomeArquivo) : esc(nomeArquivo)) + '</div>' + '<div class="anexo-preview">' + prev + '</div>' + nota + '</div>'
     );
   };
-  // ---------- tela cheia do anexo (pedido do Roberto, 17/12/2026) ----------
+  // ---------- tela cheia do anexo (17/12/2026) ----------
   // Botão no nome do arquivo: abre o PDF ou a foto ocupando a janela inteira, por cima de tudo, sem sair da página.
   // Foto: + e − aumentam e diminuem (e a rolagem mostra o resto). Esc ou Fechar volta para a tela anterior.
   C.nomeAnexo = nome =>

@@ -1,4 +1,4 @@
-/* Botões ITBI e Lei do inquilinato da Home (Roberto, 22/12/2026). */
+/* Botões ITBI e Lei do inquilinato da Home (22/12/2026). */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

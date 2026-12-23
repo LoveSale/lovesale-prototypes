@@ -1,4 +1,4 @@
-/* Contas demo da prévia (prototipo/contas-demo.js) e botão "Quem sou eu" (pedido do Roberto, 21/12/2026).
+/* Contas demo da prévia (prototipo/contas-demo.js) e botão "Quem sou eu" (21/12/2026).
    Todo cadastro do catálogo precisa de uma conta demo completa; entrar troca a conta sem senha. Dados fictícios. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -105,13 +105,13 @@ test('Quem sou eu: botão acima do Testes, com todas as roles e a página de tod
   assert.equal(links.filter(h => h.includes('entrar-como.html?papel=')).length, w.LS.contasDemo.PAPEIS.length);
   assert.ok(links.some(h => /entrar-como\.html\?de=/.test(h)));
   assert.match(doc.querySelector('.qse-eu').textContent, /Visitante/);
-  // Pedido do Roberto (21/12/2026): só ícone e nome em cada role, sem "Sair de todas as contas".
+  // Pedido de 21/12/2026: só ícone e nome em cada role, sem "Sair de todas as contas".
   assert.equal(doc.querySelectorAll('.qse-menu a span').length, 0);
   assert.doesNotMatch(doc.querySelector('.qse-menu').textContent, /Sair de todas as contas/);
   assert.deepEqual(erros, []);
 });
 
-test('Quem sou eu (Roberto, 22/12/2026): ADM abre o Dashboard ADM e todas as outras roles abrem a Home', async () => {
+test('Quem sou eu (22/12/2026): ADM abre o Dashboard ADM e todas as outras roles abrem a Home', async () => {
   const { w } = pagina();
   const D = w.LS.contasDemo;
   const HOME = 'http://localhost/index.html';
@@ -131,7 +131,7 @@ test('Quem sou eu (Roberto, 22/12/2026): ADM abre o Dashboard ADM e todas as out
   assert.equal(w.localStorage.getItem('ls-contas-demo:ultima-pagina'), null);
 });
 
-test('Sair da conta (Roberto, 22/12/2026): todo módulo encerra a sessão e vai para a Home', () => {
+test('Sair da conta (22/12/2026): todo módulo encerra a sessão e vai para a Home', () => {
   const pasta = path.join(raiz, 'components/dashboard');
   const arquivos = fs.readdirSync(pasta).map(m => path.join(pasta, m, 'app.js')).filter(a => fs.existsSync(a));
   arquivos.push(path.join(raiz, 'components/site/topo-publico.js'), path.join(raiz, 'starter-modulo/components/dashboard/exemplo/app.js'));
@@ -145,7 +145,7 @@ test('Sair da conta (Roberto, 22/12/2026): todo módulo encerra a sessão e vai 
   assert.ok(total >= 12, 'módulos com Sair da conta: ' + total);
 });
 
-test('Quem sou eu e Preencher (Roberto, 21/12/2026): na área de trabalho aparece o Quem sou eu e some o Preencher; na tela de cadastro, o contrário', async () => {
+test('Quem sou eu e Preencher (21/12/2026): na área de trabalho aparece o Quem sou eu e some o Preencher; na tela de cadastro, o contrário', async () => {
   const fsP = require('node:fs');
   const html = rel => fsP.readFileSync(path.join(raiz, rel), 'utf8');
   const { JSDOM: J, VirtualConsole: VC } = require('jsdom');

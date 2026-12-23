@@ -4,7 +4,7 @@
 .adv-espacar .checks {
   row-gap: 12px;
 }
-/* Cada opção ocupa sempre a altura de 2 linhas (pedido do Roberto, 17/12/2026): as linhas da grade ficam com o
+/* Cada opção ocupa sempre a altura de 2 linhas (17/12/2026): as linhas da grade ficam com o
    mesmo espaçamento, tenha a opção 1 ou 2 linhas de texto. */
 .adv-espacar .checks .ck {
   min-height: 2.8em;

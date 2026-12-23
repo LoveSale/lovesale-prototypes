@@ -1,7 +1,7 @@
 /* Teste local de fluxo DOM do módulo Líderes de Vendas (LID-0000), incluindo as quatro estações da ADM:
   "+ Convidar líder" (ADM · link pessoal com token de uso único), promoção de Corretor ATIVO (corretor_origem_id, dados reaproveitados, CORRETOR + LIDER),
   Grid 5 (aceitar/devolver corretor em 48 h), Grid 6 Minha equipe (vagas RN-19, ATIVO COM EQUIPE RN-20, link ?ref=LID-0000) e mural.
-  Depende do jsdom em ../../love-sale/frontend/node_modules (PC do Roberto). Não substitui o teste visual no navegador. */
+  Depende do jsdom em ../../love-sale/frontend/node_modules (PC de desenvolvimento). Não substitui o teste visual no navegador. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -89,7 +89,7 @@ async function main() {
   campo('lid_cv_nome', 'Helena Duarte Fontes');
   campo('lid_cv_zap', '(13) 90000-0006');
   campo('lid_cv_email', 'helena.lider@example.invalid');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   await tick(80);
   const convite = LA.convites()[0];
   assert.equal(LA.convites().length, totalConvites + 1);
@@ -230,11 +230,11 @@ async function main() {
   assert.match(modal(), /Locação/);
   a.LS.fecharModal();
   click(a, 'lid-pedir-ajuste', '[data-id="LID-0004"]');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   assert.equal(LA.obter('LID-0004').status, 'analise');
   const motivoAjuste = 'Confira o CRECI físico e informe a unidade da federação em que ele foi emitido.';
   campo('lid_motivo', motivoAjuste);
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   const ajuste = LA.obter('LID-0004');
   assert.equal(ajuste.status, 'ajuste');
   assert.equal(ajuste.motivo, motivoAjuste);
@@ -247,10 +247,10 @@ async function main() {
   click(a, 'lid-abrir', '[data-id="LID-0004"]');
   await tick();
   click(a, 'lid-bloquear');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   assert.equal(LA.obter('LID-0004').status, 'ajuste');
   campo('lid_motivo_bloqueio', 'O titular solicitou a suspensão temporária do acesso.');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   await tick();
   assert.match(a.location.hash, /recusados/);
   const bloqueio = LA.obter('LID-0004');
@@ -264,10 +264,10 @@ async function main() {
   click(a, 'lid-abrir', '[data-id="LID-0004"]');
   await tick();
   click(a, 'lid-desbloquear');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   assert.equal(LA.obter('LID-0004').status, 'bloqueado', 'desbloquear exige motivo');
   campo('lid_motivo_desbloqueio', 'O titular confirmou a identidade.');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   await tick();
   assert.match(a.location.hash, /pendentes/);
   assert.equal(LA.obter('LID-0004').motivo, motivoAjuste);
@@ -278,24 +278,24 @@ async function main() {
   click(a, 'lid-creci', '[data-id="LID-0004"]');
   assert.match(modal(), /Consultar CRECI/);
   escolherConsulta(a, 'ATIVO');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   assert.equal(LA.obter('LID-0004').creci.resultado, 'ATIVO', 'sem comprovante');
   assert.equal(a.document.querySelector('#modal [type="file"]'), null, 'a consulta não pede arquivo');
   assert.equal(LA.obter('LID-0004').status, 'analise', 'consultar não aprova');
   click(a, 'lid-creci', '[data-id="LID-0004"]');
   escolherConsulta(a, 'NÃO ENCONTRADO');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   assert.equal(LA.obter('LID-0004').creci.resultado, 'NÃO ENCONTRADO');
   assert.equal(LA.obter('LID-0004').status, 'analise');
   assert.equal(LA.acoes.consultarCreci('LID-0004', 'INATIVO').ok, true, 'sem comprovante também registra');
   assert.match(LA.acoes.aprovar('LID-0004').erro, /CRECI ATIVO/);
   click(a, 'lid-creci', '[data-id="LID-0004"]');
   escolherConsulta(a, 'ATIVO');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   await tick();
   assert.equal(LA.obter('LID-0004').status, 'analise', 'consultar o CRECI não aprova');
   click(a, 'lid-aprovar', '[data-id="LID-0004"]');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   await tick();
   assert.match(a.location.hash, /cadastrados/);
   const aprovado = LA.obter('LID-0004');
@@ -306,7 +306,7 @@ async function main() {
   assert.equal(aprovado.creci.por, a.LS.quemAdm(), 'quem consultou');
   assert.match(aprovado.creci.em, dataHora);
   click(a, 'lid-nivel', '[data-id="LID-0004"]');
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   assert.ok(LA.obter('LID-0004').nivel);
 
   // Armazenamentos anteriores recebem as amostras faltantes sem sobrescrever códigos usados pela ADM.
@@ -349,7 +349,7 @@ async function main() {
   assert.equal(L.reservadas(L.obter('LID-0002')), 1, 'CRT-0025 já reserva a vaga (RN-19)');
   // aceitar pela tela
   click(l, 'lid-aceitar-cr', '[data-id="CRT-0025"]');
-  click(l, 'mbotao');
+  click(l, 'mbotao', '[data-i="0"]');
   await tick();
   assert.equal(CR.obter('CRT-0025').status, 'completo', 'cadastro completo (17/12/2026): após o aceite, vai direto para a conferência dos documentos');
   assert.ok(CR.mensagens().some(m => m.reg === 'CRT-0025' && m.cod === 'CR-09'));
@@ -361,10 +361,10 @@ async function main() {
   assert.equal(L.reservadas(L.obter('LID-0002')), 2);
   l.LS.render();
   click(l, 'lid-devolver-cr', '[data-id="CRT-0024"]');
-  click(l, 'mbotao');
+  click(l, 'mbotao', '[data-i="0"]');
   assert.ok(!l.document.querySelector('#lid-dev-erro').hidden, 'sem motivo não devolve');
   l.document.getElementById('lid-dev-motivo').value = 'Já tenho corretor nesses bairros.';
-  click(l, 'mbotao');
+  click(l, 'mbotao', '[data-i="0"]');
   await tick();
   assert.equal(CR.obter('CRT-0024').status, 'escolher_lider', 'volta à escolha da liderança');
   assert.equal(L.reservadas(L.obter('LID-0002')), 1, 'vaga liberada na hora');
@@ -380,7 +380,7 @@ async function main() {
   assert.match(texto(l), /MURAL DA REDE/);
   click(l, 'lid-obs-cr', '[data-id="CRT-0025"]');
   l.document.getElementById('lid-obs-texto').value = 'Conheço o trabalho, recomendo (teste).';
-  click(l, 'mbotao');
+  click(l, 'mbotao', '[data-i="0"]');
   assert.equal(CR.obter('CRT-0025').observacoes.length, 1);
   assert.ok(CR.mensagens().some(m => m.cod === 'CR-16' && m.para === 'ADM interna' && m.reg === 'CRT-0025'));
   // RN-20: 1º corretor ATIVO → ATIVO COM EQUIPE (Cód. 10 e 11); sem nenhum ATIVO → VERIFICADO
@@ -407,7 +407,7 @@ async function main() {
   a2.LS.ir('corretores/cadastrados');
   await tick();
   click(a2, 'cr-promover', '[data-id="CRT-0005"]');
-  click(a2, 'mbotao');
+  click(a2, 'mbotao', '[data-i="0"]');
   await tick();
   const promo = a2.ApiLideres.daPromocao('CRT-0005');
   assert.ok(promo && promo.status === 'promocao' && promo.corretor_origem_id === 'CRT-0005');
@@ -477,7 +477,7 @@ async function main() {
   await tick();
   assert.match(p.location.hash, /correcao/);
   click(p, 'cf-reenviar');
-  click(p, 'mbotao');
+  click(p, 'mbotao', '[data-i="0"]');
   await tick();
   const reenviado = LAjuste.obter(promo.id);
   assert.equal(reenviado.status, 'analise');

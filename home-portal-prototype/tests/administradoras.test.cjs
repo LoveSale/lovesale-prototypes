@@ -344,7 +344,7 @@ test('telas do usuário: convite, Indicar, Diretório, perfil público sem docum
   assert.ok(w.document.querySelector('.bv-card'), 'boas-vindas');
   assert.ok(w.document.querySelector('.topo .faixa'), 'cabeçalho com faixa (LS.ui.topo)');
 
-  // Indicar pede login de corretor ou líder (Roberto, 22/12/2026).
+  // Indicar pede login de corretor ou líder (22/12/2026).
   const crt = w.LS.store(w.LS.modulos.obter('corretores').ns);
   crt.gravar('cadastros', [{ id: 'CRT-0003', status: 'ativo', d: { email: 'corretor.3@example.invalid' } }]);
   crt.gravar('sessao', { email: 'corretor.3@example.invalid', reg: 'CRT-0003' });

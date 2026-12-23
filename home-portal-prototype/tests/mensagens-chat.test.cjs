@@ -1,4 +1,4 @@
-/* Mensagens em chat: miolo de Todas as Mensagens nas 9 roles (Roberto, 22/12/2026). Contatos por setor e por pessoa, conversa em
+/* Mensagens em chat: miolo de Todas as Mensagens nas 9 roles (22/12/2026). Contatos por setor e por pessoa, conversa em
    balões, filtros que somam e janela de leitura. Dados fictícios. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -70,9 +70,9 @@ test('tela: contatos, conversa, "Já li" e filtros da tela oficial', async () =>
   const w = await abrir();
   assert.ok(!w.document.querySelector('.tm-grade'), 'sem o grid');
   assert.equal(contatos(w)[0], 'Jurídico');
-  // Correções do Roberto (22/12/2026): sem menu lateral nem palavra chave; o nome fica só no menu da conta.
+  // Correções (22/12/2026): sem menu lateral nem palavra chave; o nome fica só no menu da conta.
   assert.ok(!w.document.querySelector('.tm-lado, #tm-refs, [data-act="tm-ultimas10"]'));
-  assert.equal(w.document.querySelector('.tm-faixa'), null, 'sem a faixa azul (Roberto, 22/12/2026)');
+  assert.equal(w.document.querySelector('.tm-faixa'), null, 'sem a faixa azul (22/12/2026)');
   assert.match(w.document.querySelector('.topo').textContent, /Helena Castro Machado/);
   assert.match(w.document.querySelector('.chat-consultas [data-act="tm-periodo"]').textContent, /Consultar por período/);
   assert.equal(w.document.querySelector('[data-tm-busca]').placeholder, 'Buscar por código ou palavra chave');
@@ -131,7 +131,7 @@ test('contrato e termo continuam na janela Abrir, com aceite', async () => {
   assert.match(modal.className, /tm-modal/);
   assert.match(modal.textContent, /Ver termo/);
   assert.match(modal.textContent, /Mensagem 1 de 1/, 'Anterior e Próxima seguem a conversa');
-  // O aceite existe só na tela Ver termo (Roberto, 22/12/2026).
+  // O aceite existe só na tela Ver termo (22/12/2026).
   const aceitar = () => $$(w, '#modal button').find(b => /Aceitar termo/.test(b.textContent));
   assert.ok(!aceitar(), 'sem Aceitar termo na mensagem');
   modal.querySelector('[data-act="tm-ler-doc"]').click();

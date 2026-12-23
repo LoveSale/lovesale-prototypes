@@ -59,7 +59,7 @@
     return { codigo: r.id, motivo: r.falta, d: R.d, original: r.d, total: N, salvas: R.salvas, docs, etapas };
   };
   // etapas que o advogado pode editar agora
-  // Retomar o perfil: a etapa em que a pessoa parou; sem rascunho aberto (novo login), a primeira incompleta (Roberto, 22/12/2026).
+  // Retomar o perfil: a etapa em que a pessoa parou; sem rascunho aberto (novo login), a primeira incompleta (22/12/2026).
   const etapaDoPerfil = r => {
     if (R.etapa > 0) return R.etapa;
     const falta = D.etapas.findIndex((_, k) => k > 0 && !V.completa(k, r.d, usado));

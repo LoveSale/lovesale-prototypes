@@ -11,7 +11,7 @@
   const FORA = '.g-busca, .var-lista, [class^="testes-"], [class*=" testes-"], [class^="bl-"], [data-enter="nao"]';
   const CAIXA = '.mcaixa, .lsm-carta, form, .form, main, #app';
   // Do mais específico ao mais geral: vale o primeiro que existir na caixa.
-  const PRINCIPAL = ['[type=submit]', '.rodape .btn.verm', '.mpe .btn:not(.contorno)', '.lsm-carta-btn', '.btn.verm', '.btn.azul', '.btn.verde'];
+  const PRINCIPAL = ['[type=submit]', '.rodape .btn.verm', '.mpe [data-lado="direita"]:not(.contorno)', '.mpe .btn:not(.contorno)', '.lsm-carta-btn', '.btn.verm', '.btn.azul', '.btn.verde'];
 
   const visivel = el => !el.disabled && !el.closest('[hidden], fieldset:disabled') && (el.checkVisibility?.() ?? true);
   // Botões de resposta e radios do mesmo campo contam como um campo só.

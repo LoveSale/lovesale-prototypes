@@ -1,4 +1,4 @@
-/* Correções pedidas pelo Roberto em 22/12/2026: resumo de todos os cadastros, termos no fim, nome e CPF bloqueados,
+/* Correções pedidas em 22/12/2026: resumo de todos os cadastros, termos no fim, nome e CPF bloqueados,
    órgão emissor, lista longa com procura, Líderes (CRECI jurídico, bancários no fim) e investidores nos grids. */
 const test = require('node:test');
 const assert = require('node:assert/strict');

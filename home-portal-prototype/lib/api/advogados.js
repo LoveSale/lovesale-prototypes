@@ -281,8 +281,8 @@ window.ApiAdvogados = (() => {
   };
   const erro = erro => ({ erro });
   // ---------- contrato de parceria (17/12/2026) ----------
-  // O gestor ainda decide se o contrato do advogado vai para o módulo Contratos de Assinatura Digital (pedido do
-  // Roberto): por enquanto o texto fica só no cadastro do advogado, sem nenhuma ligação com app/adm/contratos.
+  // O gestor ainda decide se o contrato do advogado vai para o módulo Contratos de Assinatura Digital:
+  // por enquanto o texto fica só no cadastro do advogado, sem nenhuma ligação com app/adm/contratos.
   const LINHAS_CONTRATO = 10;
   const LIMITE_CONTRATO = 4000;
   // Entrada no Diretório Jurídico por seis meses, com as mensagens LS-0120 e LS-0110.
@@ -582,7 +582,7 @@ window.ApiAdvogados = (() => {
   return Object.freeze({
     ...B, lista, obter,
     aguardaAdm: r => !!proximaAcaoAdm(r),
-    // Básico enviado e perfil por concluir: Preenchendo, fora da fila de análise (Roberto, 22/12/2026).
+    // Básico enviado e perfil por concluir: Preenchendo, fora da fila de análise (22/12/2026).
     grupoCadastro: r => (r.status === ST().APROV && !r.falta) ? 'preenchendo' : LS.grupoCadastro(r.status, [ST().ATIVO], [ST().NAOREN]),
     linhasContrato: LINHAS_CONTRATO,
     limiteContrato: LIMITE_CONTRATO,

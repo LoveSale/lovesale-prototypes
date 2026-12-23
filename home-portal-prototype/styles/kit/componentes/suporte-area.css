@@ -104,7 +104,7 @@
   font-size: var(--ls-fonte-compacta);
   font-weight: var(--ls-peso-forte);
 }
-/* Meus pedidos (pedido do Roberto, 21/12/2026): colunas com largura própria, sem amontoar.
+/* Meus pedidos (21/12/2026): colunas com largura própria, sem amontoar.
    "Resposta nova" fica na coluna Status, embaixo do status; a linha respondida ganha fundo e faixa vermelha. */
 .sa-grade {
   table-layout: fixed;

@@ -1,4 +1,4 @@
-/* Fotógrafos + estado civil e nacionalidade nas oito roles + chave Pix legada (pedidos do Roberto, 18/12/2026):
+/* Fotógrafos + estado civil e nacionalidade nas oito roles + chave Pix legada (18/12/2026):
    "Você atua como" em linha única com o formulário ao lado, termo do drone no fim, (X) dormitórios dinâmico,
    "Prefere receber os pedidos por" em linha única, estado civil e nacionalidade fora do cadastro básico em
    todas as roles e tipo_chave_pix antigo ignorado na máscara e na validação. Dados fictícios. */

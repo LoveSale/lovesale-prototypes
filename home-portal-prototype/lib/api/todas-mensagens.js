@@ -1,7 +1,7 @@
 /* Love Sale · Todas as Mensagens (v3) · base e regras do protótipo (lib/api/todas-mensagens.js).
-   Job de 17/12/2026 (analista Armando Ferrari Neto, programador Roberto): cada usuário consulta num grid as mensagens,
+   Job de 17/12/2026 (analista Armando Ferrari Neto): cada usuário consulta num grid as mensagens,
    os termos de aceitação e os contratos que recebeu. A ADM consulta as de todos pelo botão MENSAGENS DE TODOS.
-   Liberado para todas as roles com cadastro (pedido do Roberto, 22/12/2026). A fase 1 era só Advogados. PAPEIS[x].liberado controla cada role.
+   Liberado para todas as roles com cadastro (22/12/2026). A fase 1 era só Advogados. PAPEIS[x].liberado controla cada role.
    Regras (PDF, itens 3, 7, 10 e 11):
    - cada usuário só enxerga as próprias mensagens (LGPD): as do papel dele para todos e as enviadas só para ele;
    - "Já li" é separado de "Aceitar termo"; o aceite grava dia, hora e usuário e nunca pode ser desfeito;
@@ -540,7 +540,7 @@
     return r.novas;
   }
 
-  // ---------- entrega das mensagens dos cadastros (Roberto, 22/12/2026) ----------
+  // ---------- entrega das mensagens dos cadastros (22/12/2026) ----------
   // Cada cadastro grava as mensagens na própria base. Aqui elas chegam a quem deve receber, de qualquer role, sem esperar
   // a pessoa abrir a área: por isso a ADM já vê a mensagem na hora. Mensagens para a equipe da ADM ficam na aba Mensagens de cada módulo.
   // DONO: como cada cadastro chama o próprio usuário no campo "para".
@@ -670,7 +670,7 @@
     return Object.keys(PAPEIS).filter(papel => PAPEIS[papel].liberado).flatMap(papel => {
       const api = window['Api' + papel[0].toUpperCase() + papel.slice(1)];
       const fora = PAPEIS[papel].semConta || [];
-      // Quem criou a conta e ainda não enviou o cadastro também já está na rede e recebe mensagens (Roberto, 22/12/2026).
+      // Quem criou a conta e ainda não enviou o cadastro também já está na rede e recebe mensagens (22/12/2026).
       const andamento = LS.preenchimento.lista(papel);
       const situacao = e => (e ? (e.arquivado ? 'Cadastro arquivado' : 'Preenchendo cadastro') : '');
       const enviados = (api?.lista() || []).filter(r => !fora.includes(r.status)).map(r => {

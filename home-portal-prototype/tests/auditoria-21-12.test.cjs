@@ -1,4 +1,4 @@
-/* Correções da auditoria de 21/12/2026 (autorizadas pelo Roberto em 22/12/2026): caminhos sem volta, telas de encerramento,
+/* Correções da auditoria de 21/12/2026 (autorizadas em 22/12/2026): caminhos sem volta, telas de encerramento,
    recuperação de senha simulada, reabertura de administradora e convites de cadastros encerrados. Dados fictícios. */
 const test = require('node:test');
 const assert = require('node:assert/strict');

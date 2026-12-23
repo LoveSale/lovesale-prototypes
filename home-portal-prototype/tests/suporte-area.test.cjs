@@ -80,7 +80,7 @@ test('SUPORTE em Todas as Mensagens abre a página dentro da área de trabalho, 
   w.ApiAdvogados.st.gravar('sessao', { email: r.d.email, reg: 'ADV-0105' });
   w.LS.ir('todas-mensagens');
   await espera(20);
-  // O botão do suporte fica no pé das conversas com a rede (Roberto, 22/12/2026).
+  // O botão do suporte fica no pé das conversas com a rede (22/12/2026).
   w.document.querySelector('li .chat-contato[data-v="Jurídico"]').click();
   const botao = w.document.querySelector('[data-act="tm-suporte"]');
   assert.equal(botao.tagName, 'BUTTON', 'não é mais um link para a prévia');

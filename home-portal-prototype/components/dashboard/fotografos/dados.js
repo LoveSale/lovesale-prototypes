@@ -145,7 +145,7 @@
   ];
 
   const etapas = [
-    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. Dados pessoais e foto seguem em Endereço.
+    // Cadastro básico unificado (18/12/2026): igual em todas as roles. Dados pessoais e foto seguem em Endereço.
     LS.cadastroBasico.etapa({ modulo: 'fotografos', ids: { cpf: 'cpf_cnpj', origem: 'origem_cadastro' } }),
     {
       slug: 'endereco',
@@ -162,7 +162,7 @@
             f('nacionalidade', 'Nacionalidade', 'select', { opcoes: NACIONALIDADE, inline: true, larguras: [1, 1], largura: '341px' }),
             f('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' }),
             // "Você atua como" em linha única. Com CNPJ, o campo abre ao lado. O CPF já aparece travado no começo da parte
-            // (o segundo CPF saiu em 22/12/2026, pedido do Roberto).
+            // (o segundo CPF saiu em 22/12/2026).
             // larguras [2, 1]: com o campo aberto ao lado, os dois pills continuam lado a lado na mesma linha.
             f('tipo_pessoa', 'Você atua como', 'chips', { opcoes: ['Pessoa física (CPF)', 'Pessoa jurídica (CNPJ)'], span: 3, inline: true, larguras: [2, 1] }),
             f('cnpj', 'CNPJ', 'texto', { mask: 'cnpj', se: PJ }),
@@ -409,7 +409,7 @@
           ]
         },
         {
-          // Termo de voos com drone no final do formulário (pedido do Roberto): só aparece para quem faz drone.
+          // Termo de voos com drone no final do formulário: só aparece para quem faz drone.
           titulo: 'PARTE 4 · VOOS COM DRONE',
           sub: 'Leia e marque o aceite obrigatório para voos com drone.',
           campos: [f('aceite_drone', 'Voos com drone', 'checks', { todos: true, span: 3, se: SERV('Drone'), ...checksTermos([opcaoTermo('Li e aceito o ', 'drone')]) })]
@@ -756,7 +756,7 @@
     ]
   };
 
-  // Termos do resumo, acima de ENVIAR CADASTRO (Roberto, 22/12/2026): o que já foi marcado nas etapas vem marcado.
+  // Termos do resumo, acima de ENVIAR CADASTRO (22/12/2026): o que já foi marcado nas etapas vem marcado.
   const aceites = LS.aceitesResumo.campos({ modulo: 'fotografos' });
 
   window.FotografosDados = Object.freeze({

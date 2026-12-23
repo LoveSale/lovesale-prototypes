@@ -503,7 +503,7 @@ window.ApiCorrespondentes = (() => {
   //   CRD-0000 · pré-análise de crédito      → Investidores (credito_aprovado = Não + consentimento de consulta)
   // Sem consentimento do titular nenhum pedido entra na fila (LGPD). A grade mostra o CPF mascarado;
   // o CPF completo só aparece ao abrir o pedido para consultar, e esse acesso fica no histórico.
-  // Prazo de 24 h por pedido (Roberto, 22/12/2026; antes 4 h); depois disso, um lembrete a cada 2 h (o job real é do backend; aqui roda ao abrir as telas).
+  // Prazo de 24 h por pedido (22/12/2026; antes 4 h); depois disso, um lembrete a cada 2 h (o job real é do backend; aqui roda ao abrir as telas).
   // Fica num armazenamento próprio (ls-consultas-v1) para ser o mesmo para todos os módulos.
   const FQ = LS.store('ls-consultas-v1'),
     HORA = 3600000,

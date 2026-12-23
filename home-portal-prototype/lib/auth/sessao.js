@@ -1,5 +1,5 @@
 /* Conta SuperADM e sessão local do protótipo.
-   Duas formas de entrar (decisão do Roberto, 12/12/2026, tela de login do Diego):
+   Duas formas de entrar (decisão de 12/12/2026, tela de login do Diego):
    1. Usuário e senha: o código só conhece o hash; a sessão guarda um token derivado da senha,
       então não basta gravar { role: 'SUPERADM' } no localStorage para abrir a ADM.
    2. Conta Google: qualquer conta Google entra como SuperADM. O token do Google NÃO é conferido
@@ -29,7 +29,7 @@
       token: 'ade99a59ee1b282126dbc99e16680cf1e972c16659de5d11f6d0babda551f531'
     }
   ]);
-  // Ambiente de teste (pedido do Roberto, 12/12/2026): o formulário do Login já vem preenchido com este acesso.
+  // Ambiente de teste (12/12/2026): o formulário do Login já vem preenchido com este acesso.
   // Vale apenas neste protótipo. Remover antes de usar dados reais.
   const demo = Object.freeze({ usuario: 'armando@lovesale.com', senha: 'amor121212' });
 

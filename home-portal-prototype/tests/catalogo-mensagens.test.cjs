@@ -1,4 +1,4 @@
-/* Catálogo de mensagens (LS.mensagensPadrao), edição pela ADM e consultas de SPC na área do correspondente (Roberto, 22/12/2026).
+/* Catálogo de mensagens (LS.mensagensPadrao), edição pela ADM e consultas de SPC na área do correspondente (22/12/2026).
    Dados fictícios. */
 const test = require('node:test');
 const assert = require('node:assert/strict');

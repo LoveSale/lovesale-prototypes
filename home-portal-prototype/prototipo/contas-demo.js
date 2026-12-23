@@ -1,4 +1,4 @@
-/* Love Sale · Contas demo da prévia (pedido do Roberto, 21/12/2026). Só protótipo: no sistema real a sessão vem do backend.
+/* Love Sale · Contas demo da prévia (21/12/2026). Só protótipo: no sistema real a sessão vem do backend.
    O botão "Quem sou eu" (prototipo/quem-sou-eu.js) e o Login rápido da tela Entrar trocam a conta deste navegador
    para qualquer role, sem criar conta e sem digitar senha, pela página prototipo/entrar-como.html.
 
@@ -24,7 +24,7 @@
     return ret.comprador;
   }
 
-  // Conta demo 100% finalizada (pedido do Roberto, 21/12/2026): já passou pelas boas-vindas do coração e pela escolha,
+  // Conta demo 100% finalizada (21/12/2026): já passou pelas boas-vindas do coração e pela escolha,
   // então a área de trabalho abre direto. As mensagens continuam em Todas as Mensagens.
   function boasVindasVistas(api, r) {
     api.atualizar?.(r.id, x => {
@@ -169,7 +169,7 @@
   }
 
   // Entra como a conta demo da role (reg vazio) ou como um registro da semente (reg) e devolve a página de chegada:
-  // ADM no Dashboard ADM e as outras roles sempre na Home (pedido do Roberto, 22/12/2026).
+  // ADM no Dashboard ADM e as outras roles sempre na Home (22/12/2026).
   async function entrar(codigo, reg) {
     const p = obter(codigo);
     if (!p) throw new Error('Role desconhecida: ' + codigo);

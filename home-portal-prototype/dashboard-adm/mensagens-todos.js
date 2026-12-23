@@ -4,9 +4,9 @@
    - Grid de usuários: total de mensagens, não lidas, termos pendentes e último acesso.
    - Ver mensagens: a mesma tela do usuário (chat), só para leitura e sem as conversas entre pessoas, e cada abertura fica registrada (LGPD).
    - Reenviar mensagem e lembrete de termo pendente.
-   - Catálogo de mensagens (#/mensagens-de-todos/catalogo): todas as mensagens padrão, com o número de Mensagens ADM Interno, edição e histórico (Roberto, 22/12/2026).
+   - Catálogo de mensagens (#/mensagens-de-todos/catalogo): todas as mensagens padrão, com o número de Mensagens ADM Interno, edição e histórico (22/12/2026).
      Regras em LS.mensagensPadrao (lib/kit/ls-base.js).
-   Todas as roles com cadastro (Roberto, 22/12/2026): ApiTodasMensagens.usuarios() reúne quem está em PAPEIS[x].liberado.
+   Todas as roles com cadastro (22/12/2026): ApiTodasMensagens.usuarios() reúne quem está em PAPEIS[x].liberado.
    Regras em lib/api/todas-mensagens.js; tela do usuário em lib/kit/ls-todas-mensagens.js. Carregado depois de modulos-adm.js. */
 (() => {
   'use strict';
@@ -218,8 +218,8 @@
         '<p class="mp">Para deixar em negrito, escreva entre asteriscos: *assim*.</p><div class="erro" id="mt-cat-erro" role="alert" hidden></div>',
       largo: true,
       botoes: [
+        ...(m.editada ? [{ txt: 'Voltar ao original', cls: 'contorno', lado: 'direita', fn: () => depois(CAT.restaurar(codigo, quem()), codigo + ' voltou ao texto original.') }] : []),
         { txt: 'Salvar texto', cls: 'verde', fn: () => depois(CAT.salvar(codigo, { titulo: valorDe('mt-cat-titulo'), texto: valorDe('mt-cat-texto'), destaque: valorDe('mt-cat-destaque') }, quem()), codigo + ' salva. Vale para as próximas mensagens.') },
-        ...(m.editada ? [{ txt: 'Voltar ao original', cls: 'contorno', fn: () => depois(CAT.restaurar(codigo, quem()), codigo + ' voltou ao texto original.') }] : []),
         { txt: 'Cancelar', cls: 'contorno' }
       ]
     });

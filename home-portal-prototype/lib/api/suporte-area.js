@@ -1,5 +1,5 @@
 /* Love Sale · Suporte na área de trabalho (lib/api/suporte-area.js).
-   Pedido do Roberto (19/12/2026): o botão SUPORTE de Todas as Mensagens abre uma página dentro da área de trabalho
+   Pedido de 19/12/2026: o botão SUPORTE de Todas as Mensagens abre uma página dentro da área de trabalho
    do usuário. Fluxo todo na tela: escolhe o atendimento, marca as opções (em cima), escreve assunto e mensagem (embaixo),
    envia, vê Meus pedidos, abre o detalhe com RESPOSTAS e HISTÓRICO e responde "Resolveu? SIM / NÃO".
    Integração com a ADM: grava no MESMO estado do módulo app/suporte/ (chave lovesale_previa_suporte_v1, mesmo formato).

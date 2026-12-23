@@ -21,7 +21,7 @@
     '<svg class="ls-icone-zap" viewBox="0 0 24 24" aria-hidden="true">' +
     '<circle cx="12" cy="12" r="12"/><path d="M6.5 17.5l.8-2.6A6 6 0 1 1 9.1 17l-2.6.5z"/>' +
     '<path class="ls-zap-telefone" d="M9.6 8.8c-.6.3-.9 1-.5 1.9.7 1.8 2.2 3.3 4.1 4 .8.3 1.5 0 1.8-.6l.2-.6-1.7-.9-.7.8a6 6 0 0 1-2.2-2.2l.6-.7-.8-1.7z"/></svg>';
-  // ---------- botões da grade ADM já clicados (pedido do Roberto, 16/12/2026) ----------
+  // ---------- botões da grade ADM já clicados (16/12/2026) ----------
   // Na ADM, o azul suave (.gb.feito) não segue mais a etapa do fluxo: o botão fica azul depois do
   // primeiro clique do gestor e assim continua. Guardado neste navegador por ação e registro.
   // Fora da ADM (gradeCliques desligado), vale o `feito` que o módulo passar.
@@ -59,9 +59,10 @@
         ev => {
           const botao = ev.target.closest?.('button.gb[data-act][data-id]');
           if (!botao || botao.classList.contains('prim') || botao.classList.contains('mais')) return;
-          if (botao.dataset.act === 'g-bloq') return;
+          if (botao.dataset.act === 'g-bloq' || !botao.dataset.id) return;
           registrarClique(botao.dataset.act, botao.dataset.id);
-          document.querySelectorAll('button.gb[data-act][data-id]').forEach(outro => {
+          // Abrir (prim) e Mais... têm cor fixa, mesmo que usem a mesma ação e o mesmo registro.
+          document.querySelectorAll('button.gb[data-act][data-id]:not(.prim, .mais)').forEach(outro => {
             if (outro.dataset.act === botao.dataset.act && outro.dataset.id === botao.dataset.id) outro.classList.add('feito');
           });
         },
@@ -74,7 +75,7 @@
   UI.gb = ({ ico, txt, act, id = '', prim = false, motivo = '', destaque = '', aviso = false, feito = false, valor = '', resto = false }) => {
     const extras = (valor ? ' data-v="' + esc(valor) + '"' : '') + (resto ? ' data-resto' : '');
     const icone = txt === 'Zap' ? UI.iconeZap : ico;
-    const marcado = cliquesLigados ? !prim && LS.gradeCliques.foi(act, id) : feito;
+    const marcado = !prim && (cliquesLigados ? LS.gradeCliques.foi(act, id) : feito);
     const base = 'gb' + (prim ? ' prim' : '') + (marcado ? ' feito' : '');
     const conteudo = '<span aria-hidden="true">' + icone + '</span>' + esc(txt);
     if (motivo)
@@ -104,7 +105,7 @@
   UI.gbGrade = ({ destaque, aviso, ...resto }) => UI.gb({ ...resto, aviso: true });
   UI.cel = (b, small = '') => '<td><b>' + b + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</td>';
 
-  // ---------- termos dos cadastros: "· VER TERMO" e catálogo no Controle de Termos (pedido do Roberto, 16/12/2026) ----------
+  // ---------- termos dos cadastros: "· VER TERMO" e catálogo no Controle de Termos (16/12/2026) ----------
   // Cada cadastro registra os seus termos (LS.termos.registrar) e monta o aceite com LS.termos.rotulo: o texto fica sem
   // link e o link vai só em "VER TERMO". Os termos registrados entram na fila CHAVE_TERMOS_FILA; o módulo Controle de
   // Termos (app/adm/termos, de outro programador) junta a fila ao abrir e cada termo vira um registro editável lá.
@@ -236,7 +237,7 @@
       return valor != null && String(valor).trim() ? String(valor) : trecho;
     });
   };
-  // Cartão padrão dos termos (mesmo visual da prévia do Controle de Termos e da imagem aprovada pelo Roberto).
+  // Cartão padrão dos termos (mesmo visual da prévia do Controle de Termos e da imagem aprovada).
   // Att: Equipe Love Sale fica no corpo, acima da logo; abaixo da logo só entra o protocolo, quando o termo tiver.
   const paragrafosCartaoTermo = texto => {
     const linhas = String(texto || '').replace(/\r\n?/g, '\n').split('\n');
@@ -265,7 +266,7 @@
       '<div class="v4-logo"><img src="' + LS.asset('logo-h.png') + '" alt="Love Sale"><span>Rede de negócios imobiliários</span></div>' +
       (protocolo ? '<p class="v4-protocolo">' + esc(protocolo) + '</p>' : '') +
       '<div class="v4-pe"><span>CONTROLE DE TERMOS</span><span>' + codTxt + '</span></div>' +
-      (fechar ? '<button type="button" class="v4-x" data-act="mfechar" aria-label="Fechar">✕</button>' : '') +
+      (fechar ? LS.botaoFechar({ cls: 'v4-x' }) : '') +
       '</article>';
     return fechar ? card : '<div class="ls-termo-moldura">' + card + '</div>';
   };
@@ -372,7 +373,7 @@
     enviarCatalogo
   });
 
-  // ---------- Cadastro básico unificado (Roberto, 18/12/2026) ----------
+  // ---------- Cadastro básico unificado (18/12/2026) ----------
   // A primeira etapa é igual em todas as roles de cadastro de pessoas: nome, CPF, WhatsApp, e-mail travado,
   // como conheceu (com lista suspensa dos corretores ATIVOS), observações em 2 linhas, aceite LGPD e aceite de WhatsApp.
   // ids: troca o id de um campo para manter os dados antigos do módulo (ex.: { whatsapp: 'celular' } em Advogados).
@@ -475,7 +476,7 @@
   };
   // ---------- dados bancários padrão (modelo de Corretores · todas as roles, 18/12/2026) ----------
   // ids: nomes dos campos no módulo (ex.: { conta: 'numero_conta' }). req: false deixa a etapa opcional (o Pix já é opcional).
-  // cpf: campo do cadastro que preenche o documento do titular. O favorecido abre vazio (Roberto, 22/12/2026) e a pessoa escreve o nome;
+  // cpf: campo do cadastro que preenche o documento do titular. O favorecido abre vazio (22/12/2026) e a pessoa escreve o nome;
   // só com travarFavorecido ele vem do cadastro (campo `nome`).
   // travarDocumento: conta só no CPF/CNPJ do cadastro (regra do módulo). travarFavorecido: nome do favorecido fixo também.
   // documentoLivre: o documento abre vazio (não copia o CPF do cadastro) e o campo vira CPF ou CNPJ conforme a escolha.
@@ -582,9 +583,9 @@
     true
   );
 
-  // ---------- termos do resumo (Roberto, 22/12/2026, todos os cadastros) ----------
+  // ---------- termos do resumo (22/12/2026, todos os cadastros) ----------
   // Ficam no fim do resumo, logo acima de ENVIAR CADASTRO: LGPD e consulta SPC/Serasa (obrigatórios) e oportunidades (opcional).
-  // O que a pessoa já aceitou em outra etapa vem só pré-marcado: ela pode desmarcar (Roberto, 22/12/2026). Obrigatório desmarcado não envia.
+  // O que a pessoa já aceitou em outra etapa vem só pré-marcado: ela pode desmarcar (22/12/2026). Obrigatório desmarcado não envia.
   // O que ela nunca viu abre desmarcado.
   // campos({ modulo, spc: { id, marcado, chave, l }, lgpd, extras }) → lista de campos `aceite` (o módulo valida com LS.campos.validar).
   //   lgpd: { id, chave } · marcado: d => bool, quando a autorização está dentro de outro campo de uma etapa anterior
@@ -724,7 +725,7 @@
     );
   };
   // destino: rota da tela de mensagens da role. Com Todas as Mensagens liberada, passe 'todas-mensagens'
-  // (pedido do Roberto, 21/12/2026: o item leva para Todas as Mensagens, não para o antigo Minhas mensagens).
+  // (21/12/2026: o item leva para Todas as Mensagens, não para o antigo Minhas mensagens).
   UI.itemNotificacoes = (num, rota, destino = 'mensagens') => ({
     act: 'ir',
     extra: 'data-v="' + destino + '"',
@@ -858,7 +859,7 @@
     const chave = new URLSearchParams(location.search).get('depois') || '';
     return Object.hasOwn(DEPOIS_DE_ENTRAR, chave) ? LS.raiz + DEPOIS_DE_ENTRAR[chave] : '';
   };
-  // "Esqueci minha senha" do login dos cadastros (Roberto, 22/12/2026): recuperação simulada, igual à do login do portal.
+  // "Esqueci minha senha" do login dos cadastros (22/12/2026): recuperação simulada, igual à do login do portal.
   // Nenhum e-mail sai do protótipo, e a resposta é a mesma quando o e-mail não tem conta (não revela quem está cadastrado).
   LS.acao('esqueci-senha', () => {
     const digitado = document.getElementById('l_email')?.value.trim() || '';
@@ -1126,7 +1127,7 @@
       .join('') +
     '</div></section>';
 
-  // Resumo do cadastro (Roberto, 22/12/2026, todos os cadastros): título centralizado, sem subtítulo, sem balão e sem botão no topo.
+  // Resumo do cadastro (22/12/2026, todos os cadastros): título centralizado, sem subtítulo, sem balão e sem botão no topo.
   // Os termos (LS.aceitesResumo.campos) e o botão ENVIAR CADASTRO ficam no fim da página.
   UI.resumoTitulo = (titulo = 'Confira seus dados e envie seu cadastro abaixo') =>
     '<div class="rs-titulo"><h2>' + esc(titulo) + '</h2></div>';
@@ -1253,7 +1254,7 @@
   };
 
   // ---------- cartão de agradecimento / espera (mesmo cartão em todos os módulos) ----------
-  // alerta: true = tela de encerramento (recusado, inativo, bloqueado, vencido); ganha o botão do suporte (Roberto, 22/12/2026).
+  // alerta: true = tela de encerramento (recusado, inativo, bloqueado, vencido); ganha o botão do suporte (22/12/2026).
   UI.botaoSuporte = () => '<a class="btn azul" href="' + esc(LS.raiz + 'app/suporte/index.html') + '">🛟 Falar com o suporte</a>';
   UI.espera = ({
     nome,
@@ -1353,7 +1354,7 @@
     LS.render();
   });
   UI.avisoEtapaCadastro = (aviso, conta, etapa) => {
-    // Na área de trabalho o aviso não aparece: ele só abre a etapa do cadastro (Roberto, 22/12/2026).
+    // Na área de trabalho o aviso não aparece: ele só abre a etapa do cadastro (22/12/2026).
     if (!aviso || LS.rota() === 'area') return '';
     const chave = conta + '/' + etapa;
     if (avisosEtapaLidos.has(chave)) return '';
@@ -1483,8 +1484,15 @@
 
   // ---------- mensagem do fundador no coração (depois da aprovação) ----------
   // linhas: cada linha do texto vira um parágrafo. depois(): o que acontece em "Continuar".
+  // O desenho ocupa a caixa inteira (viewBox justo). O pontilhado é o mesmo contorno, menor e no mesmo centro.
+  const CONTORNO_CORACAO =
+    'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
   const CORACAO =
-    '<svg viewBox="0 0 24 24" preserveAspectRatio="none" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#fff" stroke="#E02424" stroke-width=".55"/><path d="M12 20.2l-1.2-1.1C6 14.8 2.9 12 2.9 8.6c0-2.6 2-4.7 4.6-4.7 1.6 0 3.1.8 4.5 2.4 1.4-1.6 2.9-2.4 4.5-2.4 2.6 0 4.6 2.1 4.6 4.7 0 3.4-3.1 6.2-7.9 10.5L12 20.2z" fill="none" stroke="#F5B5B5" stroke-width=".12" stroke-dasharray=".35 .3"/></svg>';
+    '<svg viewBox="1.7 2.7 20.6 19" preserveAspectRatio="none" aria-hidden="true"><path class="cor-borda" d="' +
+    CONTORNO_CORACAO +
+    '"/><path class="cor-pontos" transform="translate(1.2 1.12) scale(.9)" d="' +
+    CONTORNO_CORACAO +
+    '"/></svg>';
   UI.coracaoHTML = ({ titulo, texto, codigo, assinatura = 'Armando Ferrari Neto', cargo = 'FUNDADOR', inerte = false }) =>
     '<div class="cor-box"><img class="cor-logo" src="' +
     LS.asset('logo-q.png') +
@@ -1622,7 +1630,7 @@
       UI.areaCompradores() +
       conteudo + '</main>';
   };
-  // Compradores (job v11, pedido do Roberto em 20/12/2026): "Convidar comprador" e "Quero lembrar" na área de trabalho de todas as roles;
+  // Compradores (job v11, 20/12/2026): "Convidar comprador" e "Quero lembrar" na área de trabalho de todas as roles;
   // o grid "Meus compradores" na do corretor e o da equipe na do líder. O convite leva o código de quem convidou (?por=modulo:REG).
   UI.areaCompradores = () => {
     const codigo = /[/]dashboard[/]([a-z0-9]+)[/]/.exec(location.pathname)?.[1] || '';
@@ -1676,7 +1684,7 @@
     );
   };
 
-  // ---------- Ver cadastro: a ficha do próprio cadastro, só para consulta (pedido do Roberto, 17/12/2026) ----------
+  // ---------- Ver cadastro: a ficha do próprio cadastro, só para consulta (17/12/2026) ----------
   // blocos: [{ titulo, campos }] ou as etapas do módulo (secoes → campos; seções de sugestão ficam de fora).
   UI.blocosFicha = (etapas, d) =>
     etapas
@@ -1691,7 +1699,7 @@
         })
       )
       .join('');
-  // Volta para a área de trabalho no fim de Meus dados e de Ver cadastro (Roberto, 22/12/2026).
+  // Volta para a área de trabalho no fim de Meus dados e de Ver cadastro (22/12/2026).
   UI.voltarArea = () => '<p class="linha"><button type="button" class="btn contorno" data-act="ir" data-v="area">← Área de trabalho</button></p>';
   UI.fichaCadastro = ({ codigo, corpo, texto = 'Dados que você enviou, só para consulta. Para alterar, fale com o suporte.' }) =>
     '<div class="card form ficha-cadastro"><div class="form-top"><div><h2>Meu cadastro</h2><p>' + esc(texto) + '</p></div><span class="pill">' + esc(codigo) + '</span></div>' + corpo + '</div>' + UI.voltarArea();
@@ -1790,14 +1798,14 @@
           '</div>';
     const botoes =
       modo === 'editar'
-        ? '<button class="btn azul grande" data-act="tut-salvar">Salvar</button><button class="btn contorno" data-act="tut-cancelar">Cancelar</button>'
+        ? '<button class="btn contorno grande" data-act="tut-cancelar">Cancelar</button><button class="btn azul grande" data-act="tut-salvar">Salvar</button>'
         : '<button class="tut-editar" data-act="tut-editar">Editar texto</button><button class="btn azul grande" data-act="mfechar">Entendi, fechar</button>';
     m.innerHTML =
       '<div class="mfundo" data-act="mfechar"></div><div class="tut" role="dialog" aria-label="Tutorial do módulo"><div class="tut-top"><img src="' +
       LS.asset('logo-h.png') +
       '" alt="Love Sale – Rede de Negócios Imobiliários"><div class="tut-tit"><b>TUTORIAL DO MÓDULO</b><small>' +
       esc(subtitulo) +
-      '</small></div><button class="tut-x" data-act="mfechar" aria-label="Fechar">✕</button></div>' +
+      '</small></div>' + LS.botaoFechar({ cls: 'tut-x' }) + '</div>' +
       (abas.length
         ? '<div class="tc-abas tc-abas-tut" role="tablist">' +
           abas

@@ -61,7 +61,7 @@
     const erro = dialogo.querySelector('#ts-erro');
     const conflito = dialogo.querySelector('.ts-conflito');
     const confirmar = conflito.querySelector('input');
-    const submit = dialogo.querySelector('.mpe button');
+    const submit = dialogo.querySelector('.mpe [data-lado="direita"]');
 
     entrada.addEventListener('input', () => {
       guardarRascunho(chave, { valor: entrada.value, base });

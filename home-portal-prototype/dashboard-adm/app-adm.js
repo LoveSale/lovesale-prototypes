@@ -126,7 +126,7 @@
     return telaSetor(rota);
   }
 
-  // Ficha ou página que não existe: avisa e mostra o caminho de volta, em vez de abrir o início em silêncio (Roberto, 22/12/2026).
+  // Ficha ou página que não existe: avisa e mostra o caminho de volta, em vez de abrir o início em silêncio (22/12/2026).
   function telaNaoEncontrada(mod, pagina) {
     const ficha = /^(?:[a-z]+-)?ficha\/(.+)$/.exec(pagina);
     const titulo = ficha ? 'Cadastro não encontrado' : 'Página não encontrada';

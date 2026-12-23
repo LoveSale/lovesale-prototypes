@@ -38,7 +38,7 @@
   const ABAS = { pendentes: D.ABAS_PEND, cadastrados: D.ABAS_CAD, recusados: D.ABAS_REC };
   const abaDe = r => API.grupoCadastro(r) === 'preenchendo' ? 'preenchendo' : ABAS[API.grupoCadastro(r)].find(a => a.st.includes(r.status))?.v || 'c4';
   // Na grade, "Contrato enviado" tem aba própria; nos resumos da ADM continua contando como pendente.
-  // Básico enviado e perfil por concluir: fica em Preenchendo, fora da fila de análise (Roberto, 22/12/2026).
+  // Básico enviado e perfil por concluir: fica em Preenchendo, fora da fila de análise (22/12/2026).
   const preenchendoPerfil = r => API.grupoCadastro(r) === 'preenchendo';
   const grupoGrade = r => (r.status === ST.CONTRATO ? 'contrato' : API.grupoCadastro(r));
   const motivoStatus = r => r.falta || r.motivo || (A.oabIrregular(r) && r.status === ST.OK ? 'Situação no CNA: ' + r.oab.sit : '');
@@ -711,7 +711,7 @@
       'Recusar documento'
     );
   });
-  // ---------- contrato (no lugar de Liberar, pedido do Roberto em 16/12/2026) ----------
+  // ---------- contrato (no lugar de Liberar, 16/12/2026) ----------
   // Sem envio ao módulo Contratos de Assinatura Digital até a decisão do gestor (17/12/2026): tudo fica no cadastro.
   LS.acao('adv-contrato-gerar', el => {
     const r = reg(el.dataset.id);

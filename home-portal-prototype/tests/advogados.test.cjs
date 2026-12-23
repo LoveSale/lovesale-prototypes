@@ -660,7 +660,7 @@ test('anexar documento no perfil não envia o cadastro e o modal bloqueia o avan
   assert.equal(w.document.getElementById('modal').hidden, true);
 });
 
-// ---------- grade ADM de Advogados (pedido do Roberto, 16/12/2026) ----------
+// ---------- grade ADM de Advogados (16/12/2026) ----------
 test('grade ADM: abas com Contrato enviado, busca abaixo do título, colunas ID e OAB, agrupada por status e FIFO', t => {
   const { w } = modulo(t, '#/advogados');
   w.LS.render();

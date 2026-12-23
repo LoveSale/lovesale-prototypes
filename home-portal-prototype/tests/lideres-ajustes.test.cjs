@@ -1,4 +1,4 @@
-/* Líderes · ajustes do Roberto (22/12/2026): especializações em vendas e em locação com "Conheço muito | Conheço pouco",
+/* Líderes · ajustes (22/12/2026): especializações em vendas e em locação com "Conheço muito | Conheço pouco",
    Potencial da sua equipe e quantidade escrita à mão. Dados fictícios. */
 const test = require('node:test');
 const assert = require('node:assert/strict');

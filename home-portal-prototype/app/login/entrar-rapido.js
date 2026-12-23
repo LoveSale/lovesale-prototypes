@@ -1,4 +1,4 @@
-/* Login rápido da prévia (pedido do Roberto, 20/12/2026; todas as roles em 21/12/2026): botões ao lado do Entrar para
+/* Login rápido da prévia (20/12/2026; todas as roles em 21/12/2026): botões ao lado do Entrar para
    abrir, sem criar conta e sem senha, a conta demo de cada role. As roles vêm de prototipo/contas-demo.js (PAPEIS),
    as mesmas do botão "Quem sou eu"; cada botão abre prototipo/entrar-como.html. Só protótipo. */
 (() => {

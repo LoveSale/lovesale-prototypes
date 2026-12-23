@@ -295,7 +295,8 @@
 /* Login do portal (LS.ui.loginPortal): tela do Diego com as cores do kit. */
 .lp-previas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  /* 472px: o cartão de 440px do Login real mais as bordas da amostra. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 472px), 1fr));
   gap: 14px;
   align-items: start;
 }

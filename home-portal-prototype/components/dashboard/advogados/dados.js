@@ -78,7 +78,7 @@
   const escritorio = d => d.forma_atuacao && d.forma_atuacao !== 'Advogado autônomo';
 
   const etapas = [
-    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. OAB, comarcas e dados pessoais seguem em Profissional.
+    // Cadastro básico unificado (18/12/2026): igual em todas as roles. OAB, comarcas e dados pessoais seguem em Profissional.
     LS.cadastroBasico.etapa({ modulo: 'advogados', ids: { nome: 'nome', whatsapp: 'celular', corretor: 'indicador' } }),
     {
       slug: 'oab',
@@ -229,7 +229,7 @@
               todos: true,
               span: 3,
               htmlOpcoes: {
-                // VER TERMO também nos termos de uso da rede (pedido do Roberto, 17/12/2026).
+                // VER TERMO também nos termos de uso da rede (17/12/2026).
                 'Li e aceito os termos de uso da Rede Love Sale': LS.termos.rotulo('Li e aceito os termos de uso da Rede Love Sale', 'advogados', 'uso'),
                 ['Li e assino digitalmente o ' + TERMO + ' (sem vínculo empregatício)']: LS.termos.rotulo(
                   'Li e assino digitalmente o ' + TERMO + ' (sem vínculo empregatício)',
@@ -527,7 +527,7 @@
     ].join('\n\n')
   });
 
-  // Termos do resumo (Roberto, 22/12/2026): a autorização de consulta da etapa OAB já inclui as restrições no nome e vem marcada.
+  // Termos do resumo (22/12/2026): a autorização de consulta da etapa OAB já inclui as restrições no nome e vem marcada.
   const aceites = LS.aceitesResumo.campos({
     modulo: 'advogados',
     spc: { marcado: d => (Array.isArray(d.aceites) ? d.aceites : []).includes(ACEITE_CONSULTA_CADASTRAL) }

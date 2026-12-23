@@ -29,7 +29,7 @@ window.LocatariosDados = (() => {
     link('aceite_termos_rede', 'Li e aceito os ', 'termos da Rede Love Sale.'),
     link('autoriza_consulta_spc', 'Autorizo a ', 'consulta do meu CPF no SPC/Serasa.')];
   const etapas = [
-    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. Renda e moradores seguem em Imóvel,
+    // Cadastro básico unificado (18/12/2026): igual em todas as roles. Renda e moradores seguem em Imóvel,
     // os aceites da rede e do SPC em Garantia e a data de nascimento em Pessoais.
     LS.cadastroBasico.etapa({ modulo: 'locatarios', lgpd: 'aceite_lgpd', ids: { origem: 'origem_cadastro' } }, { slug: 'locatario' }),
     etapa('imovel', 'Imóvel', 'Perfil do imóvel', [
@@ -201,7 +201,7 @@ window.LocatariosDados = (() => {
     }
     return d;
   };
-  // Termos do resumo, acima de ENVIAR CADASTRO (Roberto, 22/12/2026): os que já foram marcados nas etapas vêm marcados.
+  // Termos do resumo, acima de ENVIAR CADASTRO (22/12/2026): os que já foram marcados nas etapas vêm marcados.
   const aceitesResumo = LS.aceitesResumo.campos({
     modulo: 'locatarios',
     lgpd: { chave: 'aceite_lgpd' },

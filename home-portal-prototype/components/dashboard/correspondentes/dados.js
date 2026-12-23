@@ -16,7 +16,7 @@
   const BANCOS_PAGAMENTO = LS.bancarios.BANCOS;
 
   const etapas = [
-    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles. Dados pessoais e endereço seguem na etapa 2.
+    // Cadastro básico unificado (18/12/2026): igual em todas as roles. Dados pessoais e endereço seguem na etapa 2.
     LS.cadastroBasico.etapa({ modulo: 'correspondentes', ids: { cpf: 'cpf_cnpj', whatsapp: 'telefone' } }),
     {
       slug: 'trabalho-atual',
@@ -152,7 +152,7 @@
       texto: () => window.CorrespondentesTermos?.termos?.[chave]?.({}) || ''
     })
   );
-  // Termos do resumo, acima de ENVIAR CADASTRO (Roberto, 22/12/2026): os que já foram marcados nas etapas vêm marcados.
+  // Termos do resumo, acima de ENVIAR CADASTRO (22/12/2026): os que já foram marcados nas etapas vêm marcados.
   const daEtapa = (campo, html) => ({ ...campo, html: html || LS.esc(campo.l) });
   const aceiteBanco = etapas[2].secoes[2].campos[0];
   const aceitesEnvio = LS.aceitesResumo.campos({

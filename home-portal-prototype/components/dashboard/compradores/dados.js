@@ -21,7 +21,7 @@
     'Terreno',
     'Galpão comercial / industrial'
   ];
-  // A pessoa pode escolher mais de um tipo (Roberto, 22/12/2026). O andar só aparece quando um deles é apartamento.
+  // A pessoa pode escolher mais de um tipo (22/12/2026). O andar só aparece quando um deles é apartamento.
   const COM_ANDAR = 'Apartamento';
   const NAO_SEI = 'Não sei';
   const DISTANCIAS_PRAIA = ['Vista mar', 'Vista lateral mar', '1 quadra mar', '2 quadras mar', '3 quadras mar', '4 quadras mar'];
@@ -78,7 +78,7 @@
     ]
   };
 
-  // ---------- Etapa 1 · Cadastro básico unificado (igual ao das outras roles · Roberto, 21/12/2026) ----------
+  // ---------- Etapa 1 · Cadastro básico unificado (igual ao das outras roles · 21/12/2026) ----------
   // Aqui o login é pelo WhatsApp: ele vem travado, e o e-mail é digitado. Sem ?ref=, não há origem travada nem código de convite.
   // Cidade, horário e forma de atendimento ficam na etapa Imóvel desejado (a cidade também no resumo do pedido).
   const TRAVADO = { whatsapp: true, email: false };
@@ -268,7 +268,7 @@
     ]
   };
 
-  // Respiro (Roberto, 20/12/2026): cada cadastro em partes, uma pergunta por linha (span 3).
+  // Respiro (20/12/2026): cada cadastro em partes, uma pergunta por linha (span 3).
   // Só ficam lado a lado as respostas que andam juntas (valor mínimo/máximo, observação da escolha, quem indicou, renda e explicação, veículo).
   // grupos: [título, [[id, span], ...]]; a numeração PARTE n acompanha só as partes visíveis (LS.campos.secoesVisiveis).
   function dividir(form, grupos) {
@@ -299,7 +299,7 @@
 
   // Os 3 cadastros que contam para a etapa do grid, na ordem do CONTINUAR (básico → imóvel desejado → perfil financeiro).
   const CADASTROS = [basico, imovel, financeiro];
-  // Resumo do cadastro: termos acima de ENVIAR CADASTRO (Roberto, 22/12/2026). O que já foi aceito vem marcado.
+  // Resumo do cadastro: termos acima de ENVIAR CADASTRO (22/12/2026). O que já foi aceito vem marcado.
   const conferir = {
     slug: 'conferir',
     nome: 'Resumo do cadastro',
@@ -308,7 +308,7 @@
   const FORMULARIOS = { lembrar, basico, imovel, financeiro, permuta, resumo, conferir };
   const camposDe = slug => FORMULARIOS[slug].secoes.flatMap(s => s.campos);
 
-  // ---------- etapas do cadastro do comprador (padrão dos outros cadastros · Roberto, 21/12/2026) ----------
+  // ---------- etapas do cadastro do comprador (padrão dos outros cadastros · 21/12/2026) ----------
   // Básico › mensagem do resumo do pedido › Imóvel desejado › mensagem do perfil financeiro › Perfil financeiro (dá para pular)
   // › mensagem da permuta › Permuta (dá para pular) › Resumo do cadastro.
   const PASSOS = [
@@ -332,8 +332,8 @@
   const RODAPE = tela => ({ esquerda: 'M – COMPRADORES', direita: tela + ' · CÓD ' + LS.mensagensPadrao.exibir('compradores', tela) });
   const OP_RESUMO = 'Quero somente passar um resumo do pedido de compra que estou fazendo.';
   const OP_COMPLETO = 'Quero fazer meu pedido de imóvel completo.';
-  // Avisos que chegam em TODAS AS MENSAGENS (Roberto, 22/12/2026). P1.3 e P1.5 usam o texto oficial de MENSAGENS.
-  // Textos aprovados pelo Roberto em 22/12/2026. Colchetes: dados do comprador.
+  // Avisos que chegam em TODAS AS MENSAGENS (22/12/2026). P1.3 e P1.5 usam o texto oficial de MENSAGENS.
+  // Textos aprovados em 22/12/2026. Colchetes: dados do comprador.
   const AVISOS = LS.mensagensPadrao.catalogar('compradores', {
     concluido: { para: 'Comprador', quando: 'Quando o comprador envia o cadastro.', titulo: 'Parabéns! Cadastro concluído', texto: '[nome], recebemos o seu cadastro de comprador na Rede Love Sale.\nO sistema separa os imóveis do seu perfil e o seu corretor fala com você.' },
     analise: { para: 'Comprador', quando: 'Quando a equipe usa o botão Análise / crédito.', titulo: 'Análise de crédito', texto: '[nome], o seu corretor vai falar com você sobre a análise de crédito.' },

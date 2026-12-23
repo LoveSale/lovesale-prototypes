@@ -27,7 +27,7 @@ function pagina(rel, antes) {
   }
   return dom.window;
 }
-// Tela em chat (Roberto, 22/12/2026): contatos dos setores, conversa aberta e mensagem.
+// Tela em chat (22/12/2026): contatos dos setores, conversa aberta e mensagem.
 const contato = (w, setor) => [...w.document.querySelectorAll('li .chat-contato')].find(b => b.dataset.v === setor);
 const setoresNaTela = w => [...w.document.querySelectorAll('li .chat-contato')].map(b => b.dataset.v).filter(v => !v.includes('|')).sort();
 function lerTudo(w) {
@@ -145,7 +145,7 @@ test('Advogados: botão TODAS AS MENSAGENS (N) na área e tela isolada para 2 ad
     const n = w.ApiTodasMensagens.naoLidas('advogados', reg);
     const cartao = w.document.querySelector('.area-card[data-v="todas-mensagens"]');
     if (w.ApiTodasMensagens.oculto) {
-      // Oculto por enquanto (Roberto, 17/12/2026): sem cartão; a rota continua.
+      // Oculto por enquanto (17/12/2026): sem cartão; a rota continua.
       assert.equal(cartao, undefined, 'cartão oculto na área de ' + nome);
       w.LS.ir('todas-mensagens');
     } else {
@@ -369,7 +369,7 @@ test('Rechecagem do Testador: ler o termo antes de aceitar e janela atualizada a
   abrirMsg(w, termo);
   assert.equal(w.document.querySelector('#modal .tm-doc'), null, 'o termo não fica espremido dentro da janela da mensagem');
   w.document.querySelector('#modal [data-act="tm-ler-doc"]').click();
-  // Pedido do Roberto (21/12/2026): Ver termo abre em tela cheia, com o aceite e o Voltar para a mensagem.
+  // Pedido de 21/12/2026: Ver termo abre em tela cheia, com o aceite e o Voltar para a mensagem.
   assert.ok(w.document.getElementById('modal').classList.contains('tm-termo-cheio'), 'Ver termo abre em tela cheia');
   const doc = w.document.querySelector('#modal .tm-doc');
   assert.ok(doc.querySelector('.v4-card'), 'termo usa o cartão padrão do kit');
@@ -629,7 +629,7 @@ test('v4 bordas: bloqueia aceite se versão mudar durante confirmação e ignora
   assert.equal(msgLem.rodape.direita, 'P1 · COD ____');
 });
 
-test('Item 50 (Roberto, 21/12/2026): menu da conta leva a Todas as Mensagens com aviso e o antigo Minhas mensagens sumiu', async () => {
+test('Item 50 (21/12/2026): menu da conta leva a Todas as Mensagens com aviso e o antigo Minhas mensagens sumiu', async () => {
   const w = pagina('app/dashboard/advogados/index.html');
   const API = w.ApiAdvogados;
   API.st.gravar('sessao', { email: API.obter('ADV-0105').d.email, reg: 'ADV-0105' });
@@ -702,7 +702,7 @@ test('Correção item 50 (Testador): V1 → V2 → V3 antes de ler a V2 avisa, b
   assert.equal(T.listar('advogados', 'ADV-0105').todas.find(m => m.id === lgpd.id).aceite?.referencia, 'COD 0005 · V3');
 });
 
-// ---------- todas as roles (pedido do Roberto, 22/12/2026) ----------
+// ---------- todas as roles (22/12/2026) ----------
 const ROLES = {
   advogados: ['ADV-0105', 'ADV-0104'],
   corretores: ['CRT-0001', 'CRT-0002'],

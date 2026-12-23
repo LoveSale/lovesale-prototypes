@@ -9,6 +9,7 @@
     "serve": "node scripts/serve-local.mjs",
     "modulos:adm": "node scripts/sincronizar-modulos-adm.mjs",
     "qa:visual": "node scripts/qa-visual.mjs",
+    "conferir": "node scripts/conferir-padrao.mjs",
     "verify": "node scripts/checks/verify-gate.mjs",
     "verify:release": "node scripts/checks/verify-gate.mjs --release",
     "verify:all": "node scripts/checks/verify-gate.mjs --all",

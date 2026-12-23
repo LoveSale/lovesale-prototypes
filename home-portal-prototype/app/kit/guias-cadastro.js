@@ -1,5 +1,5 @@
 /* Design Kit · guias dos padrões de cadastro (22/12/2026).
-   Cada guia vira uma página própria (?secao=<id>) e um botão em Acessos do portal. Guia novo: acrescente um item em GUIAS.
+   Cada guia vira uma página própria (?secao=<id>) e um cartão em Guias do Armando. Guia novo: acrescente um item em GUIAS.
    Usado só por app/kit/index.html. As amostras chamam as funções do kit, com dados fictícios. */
 window.GuiasCadastro = (() => {
   'use strict';
@@ -232,6 +232,7 @@ window.GuiasCadastro = (() => {
         ['LS.ui.cadastrosHome()', 'Lista de Escolha seu cadastro, usada na Home e no Login.'],
         ['LS.visitasBotoes({ cls, cards })', 'Desenha os atalhos de Visitas como botões ou cartões. O grid de pedidos aparece para ADM, líderes e corretores.'],
         ['LS.gradeCliques', 'Lembra em azul suave o botão que o gestor já clicou. Automático na grade da ADM.'],
+        ['LS.raiz', 'Caminho até a raiz do portal, para montar links que funcionam em qualquer pasta.'],
         ['LS.agora() · LS.hoje()', 'Data e hora no formato do portal, para o histórico e as mensagens.'],
         ['LS.ui.todasMensagens · todasMensagensReiniciar', 'Tela de mensagens. No módulo use LS.ui.mensagensDaRole.'],
         ['LS.ui.tmLado · tmBotaoLado · tmFaixa', 'Coluna de botões à esquerda e faixa de título das telas de mensagens e suporte.'],
@@ -245,6 +246,6 @@ window.GuiasCadastro = (() => {
     ids: GUIAS.map(g => g.id),
     titulos: Object.fromEntries(GUIAS.map(g => [g.id, [g.nome, 'Design Kit · ' + g.trilha]])),
     secoes: sec => GUIAS.map(g => sec(g.id, g.titulo, g.desc, g.html(), g.uso)),
-    acessos: acesso => GUIAS.map(g => acesso(g.nome, g.acesso, '<a class="btn azul" href="index.html?secao=' + g.id + '">' + g.nome + '</a>')).join('')
+    itens: GUIAS.map(({ id, nome, acesso }) => ({ id, nome, acesso })) // cartões em Guias do Armando
   });
 })();

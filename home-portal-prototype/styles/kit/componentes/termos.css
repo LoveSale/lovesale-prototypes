@@ -64,25 +64,7 @@
   position: absolute;
   top: 20px;
   right: 20px;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--ls-raio-circulo);
-  border: 0;
-  background: var(--ls-fundo);
-  color: var(--ls-texto-forte);
-  font-size: var(--ls-fonte-media);
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
   z-index: 2;
-}
-.v4-card .v4-x:hover {
-  background: var(--ls-borda);
-}
-.v4-card .v4-x:focus-visible {
-  outline: 2px solid var(--ls-azul);
-  outline-offset: 2px;
 }
 .ls-termo-moldura {
   display: flex;

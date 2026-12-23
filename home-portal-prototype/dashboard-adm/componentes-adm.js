@@ -137,7 +137,7 @@
   };
   // Preenchendo (22/12/2026) tem filtro, rota e nome, mas fica fora dos quadros e dos totais acima: não depende da ADM.
   Object.defineProperty(ADM.gruposCadastro, 'preenchendo', { value: { nome: 'Preenchendo', icone: 'documento', desc: 'Criaram a conta e ainda não enviaram o cadastro.' } });
-  // Ordem das grades de cadastro (pedido do Roberto, 16/12/2026): a lista vem agrupada por status, na ordem do fluxo
+  // Ordem das grades de cadastro (16/12/2026): a lista vem agrupada por status, na ordem do fluxo
   // (pendentes → contrato enviado → cadastrados → recusados; dentro do grupo, a ordem dos status do módulo) e,
   // dentro de cada status, por ordem de chegada (FIFO: o cadastro mais antigo primeiro, pela data de cadastro
   // "criado"; empate ou sem data, pelo código, que é sequencial). Correção de 17/12/2026: antes valia só o código.
@@ -209,7 +209,7 @@
     (detalhe ? '<small>' + detalhe + '</small>' : '') +
     '</td>';
 
-  // ---------- quem ainda está preenchendo (Roberto, 22/12/2026) ----------
+  // ---------- quem ainda está preenchendo (22/12/2026) ----------
   // Filtro "Preenchendo" das grades: código definitivo, etapa em que parou e situação (PREENCHENDO CADASTRO ou ARQUIVADO após 30 dias).
   // Não entra na fila de análise nem em Pendentes. Antes do aceite LGPD a pessoa só deu o e-mail, que aparece mascarado.
   // separado: a grade tem uma coluna para o código e outra para o nome. fora: códigos que a grade já mostra em outra linha.
@@ -453,7 +453,7 @@
         { txt: 'Cancelar', cls: 'contorno' }
       ]
     });
-    const botaoEl = caixa.querySelector('.mpe button');
+    const botaoEl = caixa.querySelector('.mpe [data-lado="direita"]');
     const aviso = caixa.querySelector('.adm-consulta > .erro');
     const campoDetalhe = caixa.querySelector('.adm-consulta-detalhe');
     const resultado = () => caixa.querySelector('[name="adm_consulta"]:checked')?.value || '';

@@ -108,7 +108,7 @@ test('campos dos 3 cadastros: básico unificado e, no job v11, imóvel desejado 
   assert.equal(D.camposDe('lembrar').find(f => f.id === 'lembrar_data').mask, 'data');
   assert.equal(D.camposDe('lembrar').find(f => f.id === 'lembrar_obs').linhas, 5);
   assert.equal(D.camposDe('resumo').find(f => f.id === 'resumo_texto').linhas, 10);
-  // Respiro (Roberto, 20/12/2026): cada cadastro em partes, uma pergunta por linha; só pares que andam juntos dividem a linha.
+  // Respiro (20/12/2026): cada cadastro em partes, uma pergunta por linha; só pares que andam juntos dividem a linha.
   const PARES = ['valor_de', 'valor_ate', 'ja_viu', 'ja_viu_obs', 'dormitorios_obs', 'area_minima', 'area_nao_sei', 'animais', 'animais_obs', 'praia_distancia', 'renda', 'renda_obs', 'veiculo_valor', 'veiculo_obs'];
   for (const c of D.CADASTROS.slice(1)) {
     assert.ok(c.secoes.length >= 3, c.slug + ' dividido em partes');
@@ -652,7 +652,7 @@ test('login rápido: cenários com todas as etapas, movimentos e ações para o 
   assert.match(js, /contasDemo\.pagina/, 'mesma página do Quem sou eu');
 });
 
-test('correções do Roberto (22/12): nome no login, sem "Continuar como", imóvel desejado com as novas opções', t => {
+test('correções (22/12): nome no login, sem "Continuar como", imóvel desejado com as novas opções', t => {
   const { w, API, D, abrir } = comprador(t);
   assert.ok(API.acoes.loginRapido('(13) 90000-7080').erros.login_nome, 'nome obrigatório no pré-cadastro');
   const { r } = API.acoes.loginRapido('(13) 90000-7080', { nome: 'Olívia  Reis Prado' });
@@ -701,7 +701,7 @@ test('SPC do comprador: a ADM consulta e registra, com CPF e autorização; líd
   abrir('compradores');
   clicar(w, 'tr[data-cmp="CMP-0001"] [data-act="cmp-spc"]');
   const botoes = [...w.document.querySelectorAll('#modal .mpe button')].map(b => b.textContent.trim());
-  assert.deepEqual(botoes, ['Consultar (ADM)', 'Encaminhar ao correspondente', 'Fechar']);
+  assert.deepEqual(botoes, ['Fechar', 'Encaminhar ao correspondente', 'Consultar (ADM)']);
   assert.equal(API.acoes.registrarSpc('CMP-0001', 'COM_RESTRICOES', 'Pendência fictícia').ok, true);
   const r = API.obter('CMP-0001');
   assert.equal(r.spc.resultado, 'COM_RESTRICOES');

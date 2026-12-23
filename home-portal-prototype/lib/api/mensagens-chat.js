@@ -55,7 +55,7 @@
     return new Date(a, m - 1, d, h, min).getTime();
   };
 
-  // Conversa de exemplo (Roberto, 22/12/2026): advogado e líder de vendas das contas demo. Dados fictícios.
+  // Conversa de exemplo (22/12/2026): advogado e líder de vendas das contas demo. Dados fictícios.
   const EXEMPLO = (() => {
     const helena = 'advogados|ADV-0105';
     const marcelo = 'lideres|LID-0001';

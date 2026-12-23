@@ -151,7 +151,7 @@
       pct: completa(0) ? 11 : 0,
       legendaBloqueio: 'Liberada depois da aprovação'
     });
-  // Etapa depois da primeira incompleta fica com cadeado e aviso (Roberto, 22/12/2026). Na correção pedida pela ADM todas abrem.
+  // Etapa depois da primeira incompleta fica com cadeado e aviso (22/12/2026). Na correção pedida pela ADM todas abrem.
   const progressoNovo = i => {
     const limite = corrigindoBasico(meu()) ? N - 1 : primeiraIncompleta();
     return UI.progresso({
@@ -659,7 +659,7 @@
     return true;
   };
   const rolarErro = () => document.querySelector('.tem-erro')?.scrollIntoView({ block: 'center' });
-  // Bancários: o CPF do titular vem do cadastro; o nome do favorecido fica em branco para a pessoa escrever (Roberto, 22/12/2026).
+  // Bancários: o CPF do titular vem do cadastro; o nome do favorecido fica em branco para a pessoa escrever (22/12/2026).
   const documentoTitular = i => {
     if (D.etapas[i].slug !== 'bancarios') return;
     R.d.titular_tipo = R.d.titular_tipo || 'CPF';
@@ -819,7 +819,7 @@
   LS.acao('avancar', async () => {
     const i = R.etapa || 0;
     R.erros = i <= 1 ? V.etapa(i, R.d, usadoPorOutro) : V.etapa(i, R.d);
-    // Documentos (pedido do Roberto, 17/12/2026): o cadastro completo só é enviado com os documentos obrigatórios.
+    // Documentos (17/12/2026): o cadastro completo só é enviado com os documentos obrigatórios.
     // Sem anexo, a etapa não avança: cada documento que falta fica com a borda vermelha. Antes a tela abria o aviso
     // da etapa seguinte (CR-21) e voltava para os Documentos, sem explicar o motivo.
     if (D.etapas[i].slug === 'documentos') V.docsFaltando(R.d).forEach(k => (R.erros[k] = 'Anexe o arquivo.'));

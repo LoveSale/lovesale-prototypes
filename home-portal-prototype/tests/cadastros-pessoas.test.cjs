@@ -1,4 +1,4 @@
-/* Cadastros de pessoas (pedido do Roberto, 16/12/2026): termos com "· VER TERMO" catalogados no Controle de Termos,
+/* Cadastros de pessoas (16/12/2026): termos com "· VER TERMO" catalogados no Controle de Termos,
    preços de Fotógrafos por quantidade de dormitórios, fontes 20% maiores e ordem das grades da ADM.
    Dados fictícios (@example.invalid). Não substitui a conferência no navegador. */
 const test = require('node:test');
@@ -122,7 +122,7 @@ test('balões dos botões nos oito cadastros, com edição pelo menu Testes', ()
   assert.ok(w.LS.edicaoBaloes, 'menu Testes ganha Editar balões');
   const kit = ler('app/kit/index.html');
   assert.match(kit, /sec\('baloes', 'Balões dos botões e edição de balões'/);
-  assert.ok(kit.indexOf('href="#baloes"') < kit.indexOf("sec('servicos'"), 'atalho logo no início do kit');
+  assert.match(ler('app/kit/guias-armando.js'), /guia\('baloes'\)/, 'cartão em Guias do Armando');
 });
 
 test('FIFO pela data de cadastro e termos de Administradoras no catálogo (17/12/2026)', async () => {

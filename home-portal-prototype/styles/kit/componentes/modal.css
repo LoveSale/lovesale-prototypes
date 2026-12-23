@@ -38,13 +38,45 @@
   font-size: var(--ls-fonte-subtitulo-p);
   color: var(--ls-azul);
 }
-.x {
+/* [X] único de fechar: mesma medida, cor e raio em pop-up, carta, termo, tutorial, balão Mais... e painel de Testes.
+   Desenhado por LS.botaoFechar. As outras classes só dizem onde ele fica (22/12/2026). */
+.x,
+.lsm-x,
+.v4-x,
+.tut-x,
+.gb-balao-x,
+.ts-x {
+  flex: none;
+  display: grid;
+  place-items: center;
   width: 36px;
   height: 36px;
+  padding: 0;
   border: 0;
   background: var(--ls-fundo);
   border-radius: var(--ls-raio-p);
+  color: var(--ls-azul-escuro);
+  font: inherit;
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1;
   cursor: pointer;
+}
+.x:hover,
+.lsm-x:hover,
+.v4-x:hover,
+.tut-x:hover,
+.gb-balao-x:hover,
+.ts-x:hover {
+  background: var(--ls-borda);
+}
+.x:focus-visible,
+.lsm-x:focus-visible,
+.v4-x:focus-visible,
+.tut-x:focus-visible,
+.gb-balao-x:focus-visible,
+.ts-x:focus-visible {
+  outline: 2px solid var(--ls-azul);
+  outline-offset: 2px;
 }
 .mcorpo {
   padding: 18px 20px;
@@ -60,6 +92,10 @@
   justify-content: flex-end;
   padding: 14px 20px;
   border-top: 1px solid var(--ls-borda);
+}
+/* Sair à esquerda, confirmar à direita: o espaço livre fica entre os dois grupos. */
+.mpe [data-lado="esquerda"]:has(+ [data-lado="direita"]) {
+  margin-right: auto;
 }
 #modal .mcaixa.contrato-fot-modal {
   width: min(900px, 94vw);
@@ -121,13 +157,6 @@
   position: absolute;
   top: 14px;
   right: 14px;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--ls-raio-circulo);
-  border: 0;
-  background: var(--ls-borda);
-  font-size: var(--ls-fonte-media);
-  cursor: pointer;
 }
 #modal .lsmsg {
   max-height: 94vh;
@@ -230,7 +259,7 @@ a.lsm-carta-btn {
   font-weight: var(--ls-peso-titulo);
   line-height: 1.6;
 }
-/* Protocolo do cadastro: embaixo da logo, centralizado (Roberto, 17/12/2026). */
+/* Protocolo do cadastro: embaixo da logo, centralizado (17/12/2026). */
 .lsm-carta-destaque.lsm-carta-protocolo {
   margin: -8px 0 22px;
   text-align: center;
@@ -308,11 +337,6 @@ a.lsm-carta-btn {
 }
 .lsm-carta .lsm-x {
   z-index: 2;
-  background: var(--ls-fundo);
-  color: var(--ls-texto-forte);
-}
-.lsm-carta .lsm-x:hover {
-  background: var(--ls-borda);
 }
 @media (max-width: 520px) {
   .lsm-carta-conteudo {

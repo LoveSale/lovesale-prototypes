@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="../../styles/home/area-trabalho.css">
   <link rel="stylesheet" href="../../dashboard-adm/estilo-adm.css">
   <link rel="stylesheet" href="../../prototipo/testes.css">
+  <link rel="stylesheet" href="../../prototipo/prototipo.css">
   <style>
     /* Estilo só de Design Kit (moldura das amostras). Não usar nas telas dos módulos. */
     .vt {
@@ -212,7 +213,26 @@
     .vt-peca .card.auth {
       box-shadow: none;
     }
-    /* Acessos do portal: um cartão por recurso, com título, descrição e botão. */
+    /* Celular: a moldura da amostra não aperta a peça, que fica quase do tamanho real. */
+    @media (max-width: 600px) {
+      .vt-sec {
+        padding: 18px 12px;
+      }
+      .vt-pecas > .card.vt-peca {
+        padding: 14px 10px;
+      }
+      .vt-peca {
+        padding: 10px;
+      }
+      .lp-previas .vt-peca {
+        padding-inline: 0;
+        border-inline: 0;
+      }
+      .lp-previas .vt-peca > small {
+        padding-inline: 8px;
+      }
+    }
+    /* Um cartão por página ou recurso, com título, descrição e botão. */
     .vt-acessos {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -246,13 +266,58 @@
       justify-content: center;
       text-align: center;
     }
-    /* Seletor do GRID de exemplo: uma pílula por cadastro. */
+    .vt-acesso[hidden] {
+      display: none;
+    }
+    .vt-pagina ul {
+      margin: 0 0 4px;
+      padding-left: 18px;
+      font-size: var(--ls-fonte-compacta);
+    }
+    .vt-pagina a:not(.btn) {
+      color: var(--ls-azul);
+      font-weight: var(--ls-peso-medio);
+    }
+    .vt-armando {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-left: 6px solid var(--ls-vermelho);
+    }
+    .vt-armando h2 {
+      margin: 0 0 4px;
+      color: var(--ls-azul);
+      font-size: var(--ls-fonte-titulo-p);
+    }
+    .vt-armando p {
+      margin: 0;
+      color: var(--ls-texto-suave);
+      font-size: var(--ls-fonte-compacta);
+    }
+    .vt-busca {
+      max-width: 420px;
+    }
+    .vt-regras {
+      display: grid;
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    /* Seletor em pílulas: GRID de exemplo e páginas do Design Kit. */
     .vt-seletor {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       padding: 14px 16px 0;
     }
+    .vt-paginas {
+      padding: 0;
+    }
+    .vt-seletor a {
+      text-decoration: none;
+    }
+    .vt-seletor a,
     .vt-seletor button {
       border: 1px solid var(--ls-azul-borda);
       background: var(--ls-branco);
@@ -264,6 +329,7 @@
       font-weight: var(--ls-peso-forte);
       cursor: pointer;
     }
+    .vt-seletor a.on,
     .vt-seletor button.on {
       background: var(--ls-azul);
       border-color: var(--ls-azul);
@@ -368,6 +434,14 @@
     }
     .vt-fab .pt-fab {
       position: static;
+      z-index: auto;
+      flex: none;
+      overflow-wrap: normal;
+    }
+    .vt-util {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      gap: 14px;
     }
   </style>
 </head>
@@ -390,7 +464,12 @@
   <script src="../../lib/auth/sessao.js"></script>
   <!-- Só para a seção da visão de administrador -->
   <script src="../../dashboard-adm/componentes-adm.js"></script>
+  <script src="../../lib/api/suporte-area.js"></script>
+  <script src="../../lib/kit/ls-suporte-area.js"></script>
   <script src="guias-cadastro.js"></script>
+  <script src="guias-telas.js"></script>
+  <script src="guias-armando.js"></script>
+  <script src="paginas.js"></script>
   <script>
   (() => {
     'use strict';
@@ -399,13 +478,26 @@
     const ADM = LS.adm;
     const C = LS.campos;
     const esc = LS.esc;
-    // Páginas próprias do catálogo, selecionadas pelo parâmetro secao.
-    const secaoPedida = new URLSearchParams(location.search).get('secao');
-    const secaoValida = ['grade', 'adm', 'senhas', 'login-padrao', 'testes', 'contas-demo', 'todas-mensagens', 'mensagens-chat', 'cadastro-basico', 'codigo-inicio', 'cidades-bairros', 'mensagens-padrao', ...GuiasCadastro.ids].includes(secaoPedida);
+    // ?secao=<página de design>, ?secao=<guia> ou ?secao=<peça>: a peça abre a página dela, já na posição certa.
+    // Links antigos (index.html#baloes) continuam valendo.
+    const GUIAS = ['grade', 'menu-adm', 'senhas', 'login-padrao', 'testes', 'contas-demo', 'todas-mensagens', 'mensagens-chat', 'cadastro-basico', 'codigo-inicio',
+      'cidades-bairros', 'mensagens-padrao', 'baloes', 'como-usar', ...GuiasCadastro.ids, ...GuiasTelas.ids];
+    // Guias que mudaram de endereço.
+    const APELIDOS = { servicos: 'guias-armando', guias: 'guias-armando', guia: 'como-usar', sessao: 'senhas' };
+    const endereco = new URLSearchParams(location.search).get('secao') || (/^#[\w-]+$/.test(location.hash) ? location.hash.slice(1) : '');
+    const pedido = APELIDOS[endereco] || endereco;
+    const pagina = PaginasKit.obter(pedido) || (GUIAS.includes(pedido) ? null : PaginasKit.paginaDa(pedido)) || null;
+    const secaoPedida = pagina ? pagina.id : pedido;
+    const secaoValida = !!pagina || ['regras', 'guias-armando', ...GUIAS].includes(secaoPedida);
     const noGuiaLogin = secaoPedida === 'login-padrao';
     const titulosSecao = {
+      regras: ['Regras do design', 'Design Kit · Todas as regras, prontas para copiar'],
+      'guias-armando': ['Guias do Armando', 'Design Kit · Guias, documentos e planilhas para programadores'],
+      'como-usar': ['Como usar uma peça', 'Design Kit · Como levar uma peça para o seu código'],
+      baloes: ['Balões dos botões', 'Design Kit · O texto que explica cada botão'],
+      ...Object.fromEntries(PaginasKit.lista.map(p => [p.id, [p.nome, 'Design Kit · ' + p.desc]])),
       grade: ['Botões do GRID', 'Design Kit · Como implementar o GRID de botões no módulo'],
-      adm: ['MENU ADM', 'Design Kit · Como implementar o módulo na ADM'],
+      'menu-adm': ['MENU ADM', 'Design Kit · Como implementar o módulo na ADM'],
       senhas: ['Sistema de senhas', 'Design Kit · Login do portal e botão do Google'],
       'login-padrao': ['Login padrão', 'Design Kit · Guia de implementação'],
       testes: ['Botão de Testes', 'Design Kit · Como instalar o botão Testes em um módulo'],
@@ -416,7 +508,8 @@
       'codigo-inicio': ['Código no início', 'Design Kit · Como dar o código da role na criação da conta'],
       'cidades-bairros': ['Cidades e bairros', 'Design Kit · Como escolher vários bairros ou cidades numa lista com busca'],
       'mensagens-padrao': ['Mensagens com código', 'Design Kit · Como catalogar as mensagens do seu módulo'],
-      ...GuiasCadastro.titulos
+      ...GuiasCadastro.titulos,
+      ...GuiasTelas.titulos
     };
 
     // ---------- Mensagens em chat: padrão e amostras (dados fictícios) ----------
@@ -547,7 +640,7 @@
     LS.acao('vt-modal', () => LS.modal({
       titulo: 'Pop-up padrão',
       corpo: '<p class="mp">Um só modelo de pop-up para tudo (decisão 1 do kit).</p>',
-      botoes: [{ txt: 'Confirmar', cls: 'verm' }, { txt: 'Cancelar', cls: 'contorno' }]
+      botoes: [{ txt: 'Cancelar', cls: 'contorno' }, { txt: 'Confirmar', cls: 'verm' }]
     }));
     LS.acao('vt-modal-largo', () => LS.modal({
       titulo: 'Pop-up largo',
@@ -558,7 +651,7 @@
       titulo: 'Formulário extenso',
       classe: 'modal-formulario',
       corpo: C.secao({ titulo: 'PARTE 1 · DADOS', sub: 'Variante ampla: as listas abrem no fluxo, sem cortar no rodapé.', campos: campos.slice(0, 6) }, d, {}),
-      botoes: [{ txt: 'Salvar', cls: 'azul' }, { txt: 'Cancelar', cls: 'contorno' }]
+      botoes: [{ txt: 'Cancelar', cls: 'contorno' }, { txt: 'Salvar', cls: 'azul' }]
     }));
     LS.acao('vt-confirmar', () => LS.confirmar({
       titulo: 'Ação que não se desfaz',
@@ -571,6 +664,14 @@
       destaque: 'Leva poucos minutos e fica salvo sozinho.',
       codigo: '0009'
     }));
+    LS.acao('vt-visor', () => C.verArquivo('Documento de exemplo'));
+    LS.acao('vt-escolher', () => LS.escolherCadastro());
+    LS.acao('vt-termo', () => LS.modal({
+      classe: 'ls-termo-modal',
+      semMoldura: true,
+      corpo: LS.termos.cartao({ titulo: 'Termo de exemplo', conteudo: '**1. Objeto.** Texto da cláusula de exemplo.\n\n**2. Prazo.** Texto da cláusula de exemplo.', fechar: true })
+    }));
+    LS.acao('vt-copiar-regras', () => copiar(PaginasKit.regrasMarkdown(), 'Regras copiadas. Cole no AGENTS.md.'));
     LS.acao('vt-toast', () => LS.toast('Aviso rápido: some sozinho em 4 segundos.'));
     LS.acao('tutorial', () => UI.tutorial({
       subtitulo: 'Cadastro de exemplo · primeira página do módulo',
@@ -605,15 +706,16 @@
       aoConcluir: () => LS.toast('Conferência concluída (exemplo).')
     }));
     // Copia a linha de código da caixa cinza para colar no módulo.
-    LS.acao('vt-copiar', el => {
-      const texto = el.textContent;
-      const ok = () => LS.toast('Código copiado.');
+    const copiar = (texto, aviso) => {
+      const ok = () => LS.toast(aviso);
       try {
         navigator.clipboard.writeText(texto).then(ok, () => LS.toast('Selecione o texto e copie com Ctrl+C.'));
       } catch (e) {
         LS.toast('Selecione o texto e copie com Ctrl+C.');
       }
-    });
+    };
+    LS.acao('vt-copiar', el => copiar(el.textContent, 'Código copiado.'));
+    LS.acao('vt-util', el => LS.toast(UTILITARIOS[+el.dataset.i].aviso));
     LS.acao('vt-testes', () => LS.toast('Nas páginas reais, o botão abre: Testes desta página, Criar teste e Ver página de testes.'));
     const acoesDeAmostra = ['vt-exemplo', 'voltar-area', 'g-abrir', 'g-zap', 'ir', 'etapa', 'avancar', 'voltar-etapa', 'rs-editar', 'aba', 'um-item', 'sair', 'g-convidar', 'adm-msgs', 'cf-etapa', 'cf-reenviar', 'msg-cat', 'voltar', 'bv-criar', 'entrar', 'aceitar-convite', 'login', 'ct-linha'];
     acoesDeAmostra.forEach(a => {
@@ -627,8 +729,8 @@
       sub: 'Pessoa de Exemplo · EXE-0001 · 3 ações',
       html: [
         UI.gb({ ico: '⚠️', txt: 'Pedir ajuste', act: 'vt-exemplo', id: 'EXE-0001' }),
-        UI.gb({ ico: '⛔', txt: 'Recusar', act: 'vt-exemplo', id: 'EXE-0001' }),
-        UI.gb({ ico: '🕘', txt: 'Histórico', act: 'vt-exemplo', id: 'EXE-0001' })
+        UI.gb({ ico: '⛔', txt: 'Recusar', act: 'vt-exemplo', id: 'EXE-0002' }),
+        UI.gb({ ico: '🕘', txt: 'Histórico', act: 'vt-exemplo', id: 'EXE-0003' })
       ].join('')
     }));
     // Consulta manual (CRECI, OAB/CNA, SPC): peça única da ADM, sem comprovante.
@@ -664,20 +766,6 @@
       html +
       (uso ? '<code class="vt-uso" data-act="vt-copiar" title="Clique para copiar">' + esc(uso) + '</code>' : '') +
       '</section>';
-
-    const indice = [
-      ['guias', 'Guias para programadores'], ['servicos', 'Acessos do portal'], ['senhas', 'Sistema de senhas'], ['guia', 'Guia do programador'], ['cores', 'Cores'], ['home', 'Home institucional'],
-      ['tipografia', 'Tipografia'], ['raios', 'Raios'], ['sombras', 'Sombras'], ['breakpoints', 'Breakpoints'], ['cabecalho', 'Cabeçalho e faixa'], ['botoes', 'Botões'],
-      ['selos', 'Selos'], ['progresso', 'Progresso'], ['form', 'Formulário e etapas'], ['status', 'Status e avisos'],
-      ['resumo', 'Resumo'], ['correcao', 'Correção focada'], ['espera', 'Situação do cadastro'], ['popups', 'Pop-ups e mensagem'],
-      ['grade-unica', 'GRID único da ADM'], ['adm', 'Quadros da ADM'], ['links-adm', 'Links da ADM'],
-      ['sessao', 'Sessão compartilhada'], ['testes', 'Botão de Testes'], ['baloes', 'Balões dos botões'],
-      ['entrada', 'Entrada do cadastro'], ['login-portal', 'Login do portal'], ['resumo-cadastro', 'Resumo do cadastro'], ['campos-22-12', 'Opções dos campos'], ['mais-acoes', 'Popover Mais ações'],
-      ['correcao-fluxo', 'Fluxo de correção'], ['pecas-adm', 'Peças da ADM'], ['pecas-modulos', 'Peças dos módulos'],
-      ['media-kit', 'Media Kit']
-    ];
-    const linkIndice = ([alvo, nome]) => '<a href="#' + alvo + '" onclick="document.getElementById(\'' + alvo +
-      '\').scrollIntoView();return false">' + nome + '</a>';
 
     const cores = [
       ['--ls-azul', 'Azul principal'], ['--ls-azul-escuro', 'Azul escuro'], ['--ls-azul-botao', 'Botão Abrir'],
@@ -773,8 +861,10 @@
       'Bloquear': '🚫', 'Inativar': '🚫', 'Convite': '📨', 'Verificar CRECI/CNPJ': '🔎', 'Aprovar registros': '✅', 'Pedir info': '✏️',
       '+5 dias': '⏳', 'Problemas': '⚑', 'Suspender': '⏸️'
     };
+    // Uma ação por botão, como nos GRIDs reais: com a mesma ação em todos, um clique marcava a linha inteira.
+    const acaoDeExemplo = txt => 'vt-acao-' + txt.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '');
     const botoesGrade = (acoes, cod) => acoes.map((txt, i) =>
-      gbg({ ico: ICO_ACAO[txt] || '•', txt, act: 'vt-acao', id: cod || txt, prim: i === 0, feito: txt.startsWith('Consultar') })).join('');
+      gbg({ ico: ICO_ACAO[txt] || '•', txt, act: acaoDeExemplo(txt), id: cod || txt, prim: i === 0, feito: txt.startsWith('Consultar') })).join('');
     const GRIDS = {
       advogados: {
         nome: 'Advogados',
@@ -886,7 +976,7 @@
       LS.render();
       document.querySelector('.vt-seletor button[aria-selected="true"]')?.focus({ preventScroll: true });
     });
-    LS.acao('vt-acao', el => LS.toast('Ação de exemplo: "' + (el.dataset.id || '') + '".'));
+    new Set(Object.values(GRIDS).flatMap(g => g.acoes)).forEach(txt => LS.acao(acaoDeExemplo(txt), el => LS.toast('Ação de exemplo: "' + txt + ' ' + (el.dataset.id || '') + '".')));
     const gradeExemplo = () => {
       const g = GRIDS[gridAtivo];
       const seletor = '<div class="vt-seletor" role="tablist" aria-label="GRID de exemplo">' +
@@ -948,6 +1038,41 @@
         '</td><td><code>' + codigoUnicode(e) + '</code></td><td><code>' + chave + '</code></td><td>' + (usadoPor(chave) || '—') + '</td></tr>').join('') +
       '</tbody></table></div>';
 
+    const iconeUtil = d => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+    const UTILITARIOS = [
+      {
+        nome: 'Preencher',
+        cls: 'cad-util preencher',
+        ico: iconeUtil('<path d="M5 13l4 4L19 7M4 5h8M4 21h16M20 14v7"/>'),
+        texto: 'Completa a parte atual com dados fictícios. Não apaga o que a pessoa já digitou.',
+        onde: 'criar conta, etapas, resumo e correção.',
+        aviso: 'Amostra parada. Na tela real, preenche a parte atual com dados fictícios.'
+      },
+      {
+        nome: 'Reiniciar',
+        cls: 'cad-util reiniciar',
+        ico: iconeUtil('<path d="M3 12a9 9 0 1 0 3-7M3 4v7h7"/>'),
+        texto: 'Volta ao convite para começar outro cadastro. Pede confirmação, e o que já foi enviado continua na ADM.',
+        onde: 'ao criar a conta e depois de entrar no módulo.',
+        aviso: 'Amostra parada. Na tela real, pede confirmação e volta ao convite.'
+      },
+      {
+        nome: 'Quem sou eu',
+        cls: 'qse-fab',
+        ico: iconeUtil('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
+        texto: 'Mostra a conta aberta e troca para a conta demo de qualquer role, ADM inclusa, sem senha.',
+        onde: 'em todas as páginas com o botão Testes, menos durante o preenchimento do cadastro.',
+        aviso: 'Amostra parada. Na tela real, abre a lista de contas demo.'
+      },
+      {
+        nome: 'Testes',
+        cls: 'testes-fab',
+        ico: iconeUtil('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v3h8V3M8 12l2 2 4-4M8 17h8"/>'),
+        texto: 'Abre o menu com Testes desta página, Criar teste, Editar balões e Ver página de testes.',
+        onde: 'em todas as páginas. Editar balões só entra no menu quando a área tem balões e não está travada.',
+        aviso: 'Amostra parada. Na tela real, abre o menu de testes.'
+      }
+    ];
     const iconeTestes = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/>' +
       '<path d="M8 3v3h8V3M8 12l2 2 4-4M8 17h8"/></svg>';
 
@@ -990,11 +1115,12 @@
     ];
 
     // ---------- página ----------
-    function pagina() {
+    function desenhar() {
       const topo = UI.topo({
         titulo: secaoValida ? titulosSecao[secaoPedida][0] : 'Love Sale · Design Kit',
         trilha: secaoValida ? titulosSecao[secaoPedida][1] : 'Catálogo dos componentes aprovados do portal unificado',
-        voltar: secaoValida ? 'index.html' : '../../dashboard-adm/index.html',
+        voltar: !secaoValida ? '../../dashboard-adm/index.html' : GUIAS.includes(secaoPedida) ? 'index.html?secao=guias-armando' : 'index.html',
+        rotuloVoltar: !secaoValida ? 'Voltar' : GUIAS.includes(secaoPedida) ? 'Voltar para os guias' : 'Voltar para o Design Kit',
         tutorial: !noGuiaLogin,
         conta: noGuiaLogin ? '' : UI.menuConta({
           nome: 'Pessoa de Exemplo',
@@ -1007,21 +1133,11 @@
         })
       });
 
-      // Seções que moram nas páginas próprias (?secao=grade e ?secao=adm) saem do índice da raiz.
-      const indiceRaiz = indice.filter(([alvo]) => !['grade-unica', 'mais-acoes', 'adm'].includes(alvo));
-      const comoUsar = '<div class="vt-sec"><h2>Como usar</h2>' +
-        '<p>Esta página mostra cada peça do kit com dados de exemplo. Antes de criar qualquer tela, procure aqui a peça com a mesma ' +
-        'finalidade e use a função indicada. Mudou o visual? Mude no kit (styles/kit e lib/kit), nunca só num módulo.</p>' +
-        '<p>Mudou na raiz, muda para todos: quem carrega os arquivos do kit (styles/kit/kit.css e lib/kit/*.js) e usa as classes, as funções e as ' +
-        'variáveis --ls-* recebe a mudança sozinho. Quem copia os arquivos para outro projeto, ou escreve o código da cor (#1A3A8F) em vez da variável, ' +
-        'fica com a versão antiga. Desde 11/12/2026 o CSS do kit não tem nenhuma cor solta (npm run verify bloqueia hex fora de tokens.css).</p>' +
-        '<div class="vt-indice">' + indiceRaiz.map(linkIndice).join(' · ') + '</div></div>';
-
       // ---------- guia do programador: como levar uma peça desta página para o código ----------
       const passo = (n, titulo, texto, codigo) => '<div class="vt-peca"><small>Passo ' + n + ' · ' + titulo + '</small>' +
         '<p class="mp">' + texto + '</p>' + (codigo ? '<code class="vt-uso" data-act="vt-copiar" title="Clique para copiar">' + esc(codigo) + '</code>' : '') + '</div>';
       const guia = sec('guia', 'Guia do programador · como pegar uma peça e usar no seu código',
-        'Cada seção desta página mostra a peça pronta e, na caixa cinza de baixo, a linha de código que a desenha. Clique na caixa cinza para copiar. ' +
+        'Cada página do Design Kit mostra a peça pronta e, na caixa cinza de baixo, a linha de código que a desenha. Clique na caixa cinza para copiar. ' +
         'A peça vem do kit (styles/kit/ e lib/kit/): você chama a função ou usa a classe, sem copiar CSS para o seu módulo.',
         '<div class="vt-pecas">' +
           passo(1, 'Carregue o kit na sua página',
@@ -1032,7 +1148,7 @@
             '<script src="../../../lib/kit/ls-campos.js"><\/script>\n<script src="../../../lib/kit/ls-cadastro.js"><\/script>\n' +
             '<script src="../../../lib/kit/ls-api.js"><\/script>\n<script src="meu-modulo.js"><\/script>') +
           passo(2, 'Ache a peça e copie a linha da caixa cinza',
-            'Use o índice do topo. Ex.: em "Botões" ou "Selos", a caixa cinza mostra a chamada. O nome entre aspas é o texto que você troca.',
+            'Procure a peça na busca da primeira página. Ex.: em "Botões" ou "Selos", a caixa cinza mostra a chamada. O nome entre aspas é o texto que você troca.',
             "LS.ui.selo('AGUARDANDO APROVAÇÃO')") +
           passo(3, 'Monte a tela com as funções e entregue o HTML ao kit',
             'A página é desenhada por LS.app.render(rota), que devolve o HTML. As funções LS.ui.* devolvem texto HTML; junte as peças e devolva.',
@@ -1079,7 +1195,7 @@
       // As prévias ficam inertes. O formulário de recuperação recebe um ID próprio só no catálogo.
       // Imagem do configurador oficial do Google, localizada só para a prévia.
       const imagemGoogle = '<img class="lp-previa-google" src="' + LS.asset('botao-google-previa.png') + '"' +
-        ' width="240" height="40" alt="Continuar com o Google">';
+        ' width="320" height="40" alt="Continuar com o Google">';
       const previaEntrar = semMain(UI.loginPortal({ tela: 'entrar' }))
         .replace('<div id="lp-google" class="lp-google"></div>', '<div id="lp-google" class="lp-google">' + imagemGoogle + '</div>');
       const previaSenha = semMain(UI.loginPortal({ tela: 'entrar', passo: 'senha', email: 'dev@example.invalid' }))
@@ -1157,9 +1273,9 @@
                 <li>Na entrada por senha, o token deriva de <code>SHA-256('ls-sessao-v2:' + senha)</code>.
                   A lista de acessos guarda o hash do token de referência. <code>LS.auth.atual()</code> verifica a sessão a cada leitura.</li>
                 <li>Os dois acessos SuperADM são o e-mail e a senha anteriores e o usuário e a senha do protótipo do Diego. A lista guarda os hashes.</li>
-                <li>A pedido do Roberto, o formulário de teste vem preenchido com <code>demo</code>, em texto puro. Remova <code>demo</code> antes de usar dados reais.</li>
+                <li>O formulário de teste vem preenchido com <code>demo</code>, em texto puro. Remova <code>demo</code> antes de usar dados reais.</li>
                 <li>Qualquer conta Google entra como SuperADM e mostra seu nome no topo. A assinatura do token fica sem verificação,
-                  conforme decisão do Roberto confirmada pelo Diego para o protótipo.</li>
+                  conforme decisão confirmada pelo Diego para o protótipo.</li>
                 <li>O login de produção depende do backend do Diego, com cookie <code>HttpOnly</code>, hash de senha com sal e validação no servidor.</li>
               </ul>
               <p class="mp sep-topo">Carregue <code>lib/auth/sha256.js</code> antes de <code>lib/auth/sessao.js</code> em toda página que usa a sessão.</p>
@@ -1178,7 +1294,7 @@
                   nas origens JavaScript autorizadas do Google Cloud.</li>
                 <li>Ou crie um Client ID próprio do portal e autorize essas duas origens nele.</li>
               </ol>
-              <p class="aviso">Use o botão oficial. O pop-up simulado foi testado e revertido a pedido do Roberto.</p>
+              <p class="aviso">Use o botão oficial. Não crie um pop-up simulado no lugar dele.</p>
             </div>
 
             <div class="card vt-peca">
@@ -1263,7 +1379,20 @@
           'O link ← Voltar para home fica em uma linha própria logo abaixo do cabeçalho, alinhado à logo; o conjunto cabeçalho + Voltar é fixo no topo (`.topo-fixo`) e o Voltar não some ao rolar. A linha interna tem altura mínima de 82 px (`--ls-topo-altura`), a mesma do tutorial, para a navbar sem coração ficar do mesmo tamanho. ' +
           'Use tutorial:false nas telas públicas (Login e Sobre Nós) para esconder o coração. ' +
           'A faixa usa o token --ls-faixa; a ADM usa a moldura própria (dashboard-adm/moldura.js).',
-          '<div class="vt-faixa"></div>',
+          '<div class="vt-pecas">' +
+            '<div class="vt-peca"><small>Cabeçalho padrão · LS.ui.topo() · todas as telas</small>' +
+              '<header class="topo vt-topo"><div class="faixa"></div><div class="topo-in">' +
+                '<div class="topo-marca"><img class="logo" src="' + LS.asset('logo-h.png') + '" alt="Love Sale"></div>' +
+                '<div class="sep"></div>' +
+                '<div class="tit"><h1>Título da página</h1><div class="trilha">Rede Love Sale · Trilha da página</div></div>' +
+                '<div class="sobre"><button class="heart" type="button" tabindex="-1" aria-label="Tutorial do módulo">' +
+                  LS.icones.coracao +
+                '</button><small>Tutorial do módulo</small></div>' +
+              '</div></header>' +
+              '<div class="topo-voltar-linha"><a class="topo-voltar" href="#" onclick="return false">' +
+                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>Voltar para home</a></div>' +
+            '</div>' +
+          '</div>',
           "LS.ui.topo({ titulo, trilha, conta, nav, voltar, tutorial })  ·  voltar: linha ← Voltar para home no conjunto fixo (padrão: Home; '' esconde)  ·  tutorial:false esconde o coração  ·  .faixa { background: var(--ls-faixa) }"),
 
         sec('botoes', 'Botões',
@@ -1281,6 +1410,15 @@
             '<button class="btn verm" disabled>desligado</button>' +
           '</div>',
           '<button class="btn verm">Enviar</button>'),
+
+        // Botões flutuantes das ferramentas do portal: desenho de prototipo/testes.css e prototipo/prototipo.css.
+        sec('utilitarios', 'Botões utilitários · Preencher, Reiniciar, Quem sou eu e Testes',
+          'Ficam no canto direito da tela e ajudam a testar o portal. São os mesmos em todos os módulos e na ADM. O módulo carrega os arquivos e o botão aparece sozinho na tela certa.',
+          '<div class="vt-util">' + UTILITARIOS.map((u, i) => '<div class="vt-peca"><small>' + u.nome + '</small><div class="vt-fab">' +
+            '<button type="button" class="pt-fab ' + u.cls + '" data-act="vt-util" data-i="' + i + '">' + u.ico + '<small>' + u.nome + '</small></button>' +
+            '<p class="mp">' + u.texto + '</p></div><p class="mp"><b>Aparece:</b> ' + u.onde + '</p></div>').join('') + '</div>' +
+          '<div class="vt-linha sep-topo"><a class="btn azul" href="index.html?secao=usar-utilitarios">Como usar no seu módulo</a></div>',
+          'prototipo/prototipo.js   ·   prototipo/botao-testes.js   ·   LS.app.podeReiniciar   ·   LS.app.podePreencher'),
 
         sec('selos', 'Selos de status',
           'Cor pelo significado: amarelo aguardando · azul em andamento · verde ok · vermelho problema · cinza inativo.',
@@ -1369,36 +1507,58 @@
           }) + '</div>',
           'LS.ui.espera({ nome, codigo, status, statusCor, etiqueta, titulo, texto, avisoTitulo, avisoTexto, alerta, acoesHTML })'),
 
-        sec('popups', 'Pop-ups, avisos e mensagem padrão (LS.modal)',
-          'Um modelo de pop-up para tudo, inclusive anexos (decisão 1). Nunca use &lt;dialog&gt;. Escape fecha e o foco volta ao botão de origem. ' +
-          'Variantes: largo (largo: true) e formulário extenso (classe: \'modal-formulario\'). A mensagem padrão usa a carta abaixo, com título azul, ' +
-          'traço vermelho, CTA, assinatura, logo e rodapé. O tutorial do módulo é o coração do cabeçalho (.sobre > .heart), não um botão de texto.',
-          '<div class="vt-linha">' +
-            '<button class="btn azul" data-act="vt-modal">LS.modal</button>' +
-            '<button class="btn azul" data-act="vt-modal-largo">LS.modal largo</button>' +
-            '<button class="btn azul" data-act="vt-modal-form">modal-formulario</button>' +
-            '<button class="btn verm" data-act="vt-confirmar">LS.confirmar</button>' +
-            '<button class="btn azul" data-act="vt-msg">LS.mensagem</button>' +
-            '<button class="btn contorno" data-act="vt-toast">LS.toast</button>' +
-            '<div class="sobre"><button class="heart" type="button" data-act="tutorial" aria-label="Tutorial do módulo" title="Tutorial do módulo">' +
-              LS.icones.coracao +
-            '</button><small>Tutorial do módulo</small></div>' +
-            '<button class="btn contorno" data-act="vt-anexar">LS.campos.anexar</button>' +
-            '<button class="btn contorno" data-act="vt-zap">LS.adm.zap</button>' +
-            '<button class="btn contorno" data-act="vt-docs">LS.adm.conferirDocs</button>' +
+        sec('popups', 'Pop-up padrão',
+          'Um modelo só para tudo. Sair fica à esquerda e confirmar fica à direita, sempre. O [X] é o mesmo em todos. ' +
+          'O kit separa os botões sozinho pelo texto, em qualquer ordem que você passe.',
+          '<div class="vt-pecas">' +
+            '<div class="vt-peca"><small>Dois botões · sair à esquerda, confirmar à direita</small>' +
+              '<div class="vt-centro vt-fundo-modal" inert>' + LS.modalHTML({
+                titulo: 'Título curto do pop-up',
+                corpo: '<p class="mp">Uma frase dizendo o que vai acontecer.</p>',
+                botoes: [{ txt: 'Cancelar', cls: 'contorno' }, { txt: 'Enviar', cls: 'verde' }]
+              }) + '</div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Três botões · o principal é o último da direita</small>' +
+              '<div class="vt-centro vt-fundo-modal" inert>' + LS.modalHTML({
+                titulo: 'Consulta de SPC',
+                corpo: '<p class="mp">Escolha quem faz a consulta.</p>',
+                botoes: [{ txt: 'Fechar', cls: 'contorno' }, { txt: 'Encaminhar ao correspondente', cls: 'contorno' }, { txt: 'Consultar', cls: 'azul' }]
+              }) + '</div>' +
+            '</div>' +
           '</div>' +
-          '<div class="vt-peca sep-topo"><small>Mensagem padrão · LS.mensagem · .lsmsg.lsm-carta</small>' +
-            '<div class="vt-centro vt-fundo-modal">' + LS.mensagemHTML({
-              titulo: 'Bem-vinda à Rede Love Sale',
-              texto: 'Olá, Juliana! ❤️\n\n*Recebemos seu cadastro para compra de imóvel.*\nAqui você terá ajuda de centenas de corretores e muitos imóveis disponíveis.\n\n*Pedimos que nos fale o tipo de imóvel que deseja comprar.*',
-              botao: 'Informar o imóvel desejado',
-              codigo: '0009',
-              rodape: { esquerda: 'M1 – MÓDULO COMPRADORES', direita: 'P1 – CÓD 0181' },
-              inerte: true
-            }) + '</div>' +
+          '<div class="tabwrap sep-topo"><table class="gadv"><thead><tr><th>Parte</th><th>Padrão</th></tr></thead><tbody>' +
+            '<tr><td><b>Esquerda</b></td><td>Cancelar, Fechar, Voltar · sempre com contorno</td></tr>' +
+            '<tr><td><b>Direita</b></td><td>Enviar, Aprovar, Salvar, Continuar, Confirmar</td></tr>' +
+            '<tr><td><b>[X]</b></td><td>Quadrado de 36 px, cinza claro, no canto de cima à direita</td></tr>' +
+            '<tr><td><b>Um botão só</b></td><td>Fica à direita</td></tr>' +
+            '<tr><td><b>Teclado</b></td><td>Esc fecha e o foco volta para o botão de origem</td></tr>' +
+          '</tbody></table></div>',
+          "LS.modal({\n  titulo: 'Enviar documento',\n  corpo: '<p class=\"mp\">Texto curto.</p>',\n  botoes: [\n" +
+          "    { txt: 'Cancelar', cls: 'contorno' },\n    { txt: 'Enviar', cls: 'verde', fn: caixa => { /* devolva false para não fechar */ } }\n  ]\n});\n" +
+          "// Exceção: { txt: 'Limpar', lado: 'esquerda' }. Consulta: LS.ladoDoBotao(botao).\n" +
+          "// Caixa própria (carta, termo): use LS.botaoFechar({ act, cls }) para o [X]. LS.modalHTML(...) devolve só o desenho."),
+
+        sec('popups-tipos', 'Todos os pop-ups',
+          'Clique para abrir cada um. Todos seguem a mesma regra de botões e o mesmo [X].',
+          '<div class="vt-linha">' +
+            '<button class="btn azul" data-act="vt-modal">Pop-up padrão</button>' +
+            '<button class="btn azul" data-act="vt-modal-largo">Pop-up largo</button>' +
+            '<button class="btn azul" data-act="vt-modal-form">Formulário extenso</button>' +
+            '<button class="btn azul" data-act="vt-confirmar">Confirmação</button>' +
+            '<button class="btn azul" data-act="vt-anexar">Anexar documento</button>' +
+            '<button class="btn azul" data-act="vt-visor">Ver documento</button>' +
+            '<button class="btn azul" data-act="vt-docs">Conferir documentos</button>' +
+            '<button class="btn azul" data-act="vt-zap">Zap</button>' +
+            '<button class="btn azul" data-act="vt-escolher">Escolha seu cadastro</button>' +
+            '<button class="btn azul" data-act="vt-termo">Termo</button>' +
+            '<button class="btn azul" data-act="vt-msg">Carta</button>' +
+            '<button class="btn azul" data-act="tutorial">Tutorial do módulo</button>' +
+            '<button class="btn azul" data-act="vt-balao">Balão Mais ações</button>' +
+            '<button class="btn azul" data-act="vt-toast">Aviso rápido</button>' +
           '</div>',
-          "LS.mensagemHTML({ titulo, texto, destaque, codigo, botao, rodape })   ·   " +
-          "LS.mensagem({ titulo, texto, destaque, codigo, botao, depois })"),
+          "LS.modal({ largo: true })   ·   LS.modal({ classe: 'modal-formulario' })   ·   LS.confirmar({ titulo, texto, sim, fn })   ·   LS.campos.anexar({ nome, fn })   ·   " +
+          "LS.campos.verArquivo(titulo)   ·   LS.adm.conferirDocs({ api, id, nome, docs, aoConcluir })   ·   LS.adm.zap({ nome, cod, tel })   ·   LS.escolherCadastro()   ·   " +
+          "LS.termos.abrir(modulo, chave)   ·   LS.mensagem({ titulo, texto, codigo })   ·   LS.balao({ ancora, titulo, html })   ·   LS.toast(texto)"),
 
         sec('grade-unica', 'GRID único da ADM · sem pulso e sem cinza',
           'Padrão aprovado em todos os módulos: as mesmas ações, na ordem do fluxo, em todas as linhas; botões de 72 × 64 px numa linha só; ' +
@@ -1461,7 +1621,7 @@
             'os registros entre navegadores.</p>' +
           '<div class="vt-linha">' +
             '<a class="btn contorno" href="../../app/dashboard/lojas/index.html">Abrir exemplo em Lojas Comerciais</a>' +
-            '<a class="btn contorno" href="index.html#baloes">Adicionar Editar balões ao menu</a>' +
+            '<a class="btn contorno" href="index.html?secao=baloes">Adicionar Editar balões ao menu</a>' +
           '</div>',
           '<!-- Exemplo para app/dashboard/meu-modulo/index.html -->\n' +
           '<!-- No head, depois de styles/kit/kit.css -->\n' +
@@ -1475,7 +1635,7 @@
           '<script src="../../../prototipo/edicao-testes.js"><\/script>\n' +
           '<script src="../../../prototipo/botao-testes.js"><\/script>'),
 
-        // Contas demo (pedido do Roberto, 21/12/2026): todo cadastro novo ganha uma conta demo completa no "Quem sou eu".
+        // Contas demo (21/12/2026): todo cadastro novo ganha uma conta demo completa no "Quem sou eu".
         sec('contas-demo', 'Como criar a conta demo de um cadastro novo',
           'O botão Quem sou eu fica acima do Testes, em toda página que carrega o botão Testes. Ele troca a conta do navegador ' +
           'para qualquer role, ADM inclusa, sem criar conta e sem senha. Todo cadastro novo precisa ter a sua conta demo completa.',
@@ -1500,7 +1660,7 @@
           "{ codigo: 'meu-modulo', nome: 'Minha role', ico: '🏷️', demo: 'MEU-0001', sub: 'Ativo, com o perfil completo',\n" +
           '  preparar: r => window.ApiMeuModulo.acoes.cenariosDemo(r.id) }'),
 
-        // Código definitivo desde a criação da conta (pedido do Roberto, 22/12/2026).
+        // Código definitivo desde a criação da conta (22/12/2026).
         sec('codigo-inicio', 'Código da role desde a criação da conta',
           'Quem cria a conta (e-mail e senha) já recebe o código definitivo, a caixa Todas as Mensagens e o status PREENCHENDO CADASTRO. ' +
           'No envio, o código é o mesmo. Parado há 30 dias, o cadastro fica ARQUIVADO: nada é apagado e a pessoa continua quando quiser.',
@@ -1527,7 +1687,7 @@
           '// grade da ADM\n' +
           "const andamento = ADM.preenchendo('meu-modulo', { busca, colunas: 7 }); // { n, linhas }"),
 
-        // Catálogo de mensagens (pedido do Roberto, 22/12/2026): toda mensagem tem um código só dela.
+        // Catálogo de mensagens (22/12/2026): toda mensagem tem um código só dela.
         sec('mensagens-padrao', 'Mensagens com código: catálogo único',
           'Toda mensagem que a pessoa recebe ou vê na tela entra sozinha em Tecnologia › Mensagens ADM Interno e ganha de lá o próximo número livre. ' +
           'Não existe faixa de número por cadastro. A ADM edita o texto lá ou em Mensagens de todos › Catálogo de mensagens: é o mesmo registro.',
@@ -1545,7 +1705,7 @@
           "const MENSAGENS = LS.mensagensPadrao.catalogar('<role>', [\n  { id: 'cadastro-enviado', para: 'usuario', quando: 'Ao enviar o cadastro.',\n    titulo: 'Cadastro enviado', texto: '[nome], recebemos o seu cadastro.' }\n]);\n\n" +
           "// na tela\nLS.ui.mensagemCadastro(LS.mensagensPadrao.usar('<role>:cadastro-enviado', { nome: 'Ana' }));"),
 
-        // Cidades e bairros (pedido do Roberto, 22/12/2026): padrão de todos os cadastros, atuais e novos.
+        // Cidades e bairros (22/12/2026): padrão de todos os cadastros, atuais e novos.
         sec('cidades-bairros', 'Cidades e bairros: lista com busca e várias escolhas',
           'Todo campo de cidade ou de bairro é uma lista: a pessoa rola ou digita para achar. Quando pode escolher mais de um, ' +
           'ela toca em cada item, a lista continua aberta e os escolhidos aparecem embaixo com ✕ para tirar.',
@@ -1566,7 +1726,7 @@
           "F('cidade', 'Cidade', 'select', { opcoesDe: () => LS.lugares.cidadesRede() }),\n" +
           "F('bairros', 'Bairros', 'multi', {\n  lista: true, item: 'bairro', max: 3, livre: true,\n  opcoesDe: d => LS.lugares.bairros(d.cidade)\n})"),
 
-        // Cadastro básico unificado (pedido do Roberto, 18/12/2026): guia para os programadores das roles.
+        // Cadastro básico unificado (18/12/2026): guia para os programadores das roles.
         sec('cadastro-basico', 'Cadastro básico: a primeira etapa igual em todas as roles',
           'Toda role de cadastro de pessoas começa pelo mesmo básico: nome, CPF, WhatsApp, e-mail travado (vem da conta), ' +
           'como conheceu a Rede Love Sale (com a lista suspensa só dos corretores ATIVOS em "Indicado pelo corretor"), ' +
@@ -1635,11 +1795,13 @@
 
         // Guias dos padrões de cadastro (app/kit/guias-cadastro.js).
         ...GuiasCadastro.secoes(sec),
+        // Guias de montagem de tela e de peça nova (app/kit/guias-telas.js).
+        ...GuiasTelas.secoes(sec),
 
-        // Mensagens em chat (Roberto, 22/12/2026): desenho e regras da tela Todas as Mensagens. As amostras usam as funções da própria tela.
+        // Mensagens em chat (22/12/2026): desenho e regras da tela Todas as Mensagens. As amostras usam as funções da própria tela.
         ...amostrasChat(),
 
-        // Padrão oficial de balões (pedido do Roberto, 16/12/2026). Origem: Lojas Comerciais; aplicado também nos 8 cadastros de pessoas.
+        // Padrão oficial de balões (16/12/2026). Origem: Lojas Comerciais; aplicado também nos 8 cadastros de pessoas.
         sec('baloes', 'Balões dos botões e edição de balões',
           'Cada botão explica o que faz num balão, ao passar o mouse ou chegar pelo teclado. O desenho é o da dica do kit (data-dica). ' +
           'Os textos de cada área (body[data-testes]) ficam em lib/baloes-textos.js; a chave é a ação do botão (data-act) ou o nome em data-balao. ' +
@@ -1747,13 +1909,16 @@
                 nome: 'Pessoa de Exemplo',
                 linha: 'EXE-0001 · Santos/SP',
                 selo: UI.selo('EM ANÁLISE', 'azul'),
-                acoes: ADM.gbGrade({ ico: '📑', txt: 'Conferir docs', act: 'vt-exemplo', id: 'EXE-0001', feito: true }) +
-                  ADM.gbGrade({ ico: '✅', txt: 'Aprovar', act: 'vt-exemplo', id: 'EXE-0001' }),
+                acoes: ADM.gbGrade({ ico: '📑', txt: 'Conferir docs', act: 'vt-exemplo', id: 'EXE-0005', feito: true }) +
+                  ADM.gbGrade({ ico: '✅', txt: 'Aprovar', act: 'vt-exemplo', id: 'EXE-0004' }),
                 prog: { pct: 50, passos: [{ nome: 'Básico', estado: 'ok' }, { nome: 'Documentos', estado: 'falta' }] },
                 etapas: [{ titulo: 'Cadastro básico', tag: ADM.tag('Conferido'), secoes: [{ t: 'Dados pessoais', campos: [
                   { l: 'Nome completo', v: 'Pessoa de Exemplo' }, { l: 'CPF', v: LS.exemplos.cpf }, { l: 'E-mail', v: 'exemplo@example.invalid', largo: true }] }] }],
                 historico: [['10/12/2026 09:12', 'Cadastro enviado'], ['10/12/2026 10:40', 'Armando (ADM) · consulta do CRECI: ATIVO']]
               }) + '</div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Histórico do cadastro na ficha da ADM · grade.css (.hist)</small>' +
+              '<ul class="hist"><li><b>10/12/2026 09:12</b> · Cadastro enviado</li><li><b>10/12/2026 10:40</b> · ADM: documentos conferidos</li><li><b>10/12/2026 11:05</b> · ADM: cadastro aprovado</li></ul>' +
             '</div>' +
             '<div class="vt-peca"><small>Mensagens padrão do módulo · LS.adm.mensagensPadrao + LS.adm.previaMensagem</small>' +
               '<div class="vt-caixa vt-ficha">' + ADM.mensagensPadrao({
@@ -1779,31 +1944,9 @@
           "LS.adm.consultar({ titulo, topo, link, rotulo, opcoes, confirmar, detalhe, aoRegistrar })  ·  LS.adm.destino({ nome, detalhe, rota })  ·  " +
           "LS.adm.mensagensPadrao({ itens, sel, previa })  ·  LS.adm.resumoCadastro(API)  ·  LS.adm.tag(txt, tipo)"),
 
-        sec('pecas-modulos', 'Peças dos módulos · componentes do kit usados dentro dos cadastros',
-          'Peças que já existem no kit (styles/kit/componentes/ e lib/kit/) e são usadas pelos módulos, mas não tinham amostra aqui. ' +
-          'As que têm função no kit usam a própria função; as demais repetem a marcação do módulo indicado, com dados fictícios.',
+        sec('pecas-modulos', 'Campos e tabelas especiais',
+          'Peças que nasceram num cadastro e servem para qualquer um. Repita a marcação do exemplo.',
           '<div class="vt-pecas">' +
-            '<div class="vt-peca"><small>Mensagem do fundador (coração) · LS.ui.coracao · coracao.css · usada após a aprovação</small>' +
-              '<div class="vt-centro vt-fundo-modal">' + UI.coracaoHTML({ titulo: 'Parabéns, *Pessoa de Exemplo*!', texto: 'Seu cadastro foi aprovado.\nAgora você faz parte da Rede Love Sale.', codigo: '0009', inerte: true }) + '</div>' +
-            '</div>' +
-            '<div class="vt-peca"><small>Escolha depois do coração · LS.ui.escolha · .lsmsg + .esc-op · Fotógrafos</small>' +
-              '<div class="vt-centro">' + UI.escolhaHTML({ opcoes: ['Quero ver meu perfil de fotógrafo parceiro', 'Ir para a área de trabalho e iniciar os trabalhos'], codigo: '0009', inerte: true }) + '</div>' +
-            '</div>' +
-            '<div class="vt-peca"><small>Navegação e menu de acompanhamento do usuário · LS.ui.navUsuario · LS.ui.menuAcompanhamento · LS.ui.itemNotificacoes</small>' +
-              '<div class="vt-linha">' + UI.navUsuario([{ act: 'vt-exemplo', txt: 'Área de trabalho', on: true }]) +
-                UI.menuAcompanhamento({ nome: 'Pessoa de Exemplo', papel: 'Parceiro · EXE-0001', naoLidas: 2, rota: 'area', area: true, mensagens: 'todas-mensagens' }) + '</div>' +
-            '</div>' +
-            '<div class="vt-peca"><small>Área de trabalho · LS.ui.areaTrabalho · igual em todas as roles · guia Conclusão e área de trabalho</small>' +
-              semMain(UI.areaTrabalho({
-                usuario: 'Pessoa de Exemplo',
-                cargo: 'Corretor',
-                antes: [['todas-mensagens', 'TODAS AS MENSAGENS', '📨', 2]],
-                mensagens: false
-              })) +
-            '</div>' +
-            '<div class="vt-peca"><small>Links de convite (?ref=CÓDIGO) · LS.ui.linksConvite · só os módulos que o código pode convidar</small>' +
-              UI.linksConvite('LID-0001') +
-            '</div>' +
             '<div class="vt-peca"><small>Matriz de escolhas e notas · escolhas.css (.esc-tab, .esc-nota) · Líderes de Vendas</small>' +
               '<div class="esc-wrap"><table class="esc-tab"><thead><tr><th>Especialidade</th><th>Detalhe</th><th class="esc-col">Conheço</th><th class="esc-col">Preferida</th></tr></thead><tbody>' +
                 '<tr class="on"><td><b>Apartamentos</b></td><td><small>Venda</small></td><td><label class="esc-ck"><input type="checkbox" checked tabindex="-1"></label></td><td><label class="esc-ck"><input type="checkbox" checked tabindex="-1"></label></td></tr>' +
@@ -1828,9 +1971,6 @@
                 '<p>Pelo presente termo, a <strong>[RAZÃO SOCIAL]</strong> e <strong>Pessoa de Exemplo</strong> combinam as condições abaixo.</p>' +
                 '<p><strong>1. OBJETO.</strong> Texto da cláusula de exemplo.</p></article>' +
             '</div>' +
-            '<div class="vt-peca"><small>Histórico do cadastro na ficha da ADM · grade.css (.hist)</small>' +
-              '<ul class="hist"><li><b>10/12/2026 09:12</b> · Cadastro enviado</li><li><b>10/12/2026 10:40</b> · ADM: documentos conferidos</li><li><b>10/12/2026 11:05</b> · ADM: cadastro aprovado</li></ul>' +
-            '</div>' +
             '<div class="vt-peca"><small>Campos especiais · formulario.css (.valor-calculado, .campos.linha-repetivel) · Locatários</small>' +
               '<div class="campo"><div class="rot">Renda total (calculada)</div><div class="valor-calculado"><b>' + LS.exemplos.moeda + '</b></div></div>' +
               '<div class="campos linha-repetivel sep-topo"><label class="campo"><div class="rot">Nome</div><input class="inp ok" tabindex="-1" placeholder="Pessoa de Exemplo"></label>' +
@@ -1838,21 +1978,58 @@
                 '<label class="campo"><div class="rot">Idade</div><input class="inp ok" tabindex="-1" placeholder="0"></label>' +
                 '<button class="mini" type="button" tabindex="-1">Remover</button></div>' +
             '</div>' +
-            '<div class="vt-peca"><small>Cabeçalho padrão · LS.ui.topo() · todas as telas</small>' +
-              '<header class="topo vt-topo"><div class="faixa"></div><div class="topo-in">' +
-                '<div class="topo-marca"><img class="logo" src="' + LS.asset('logo-h.png') + '" alt="Love Sale"></div>' +
-                '<div class="sep"></div>' +
-                '<div class="tit"><h1>Título da página</h1><div class="trilha">Rede Love Sale · Trilha da página</div></div>' +
-                '<div class="sobre"><button class="heart" type="button" tabindex="-1" aria-label="Tutorial do módulo">' +
-                  LS.icones.coracao +
-                '</button><small>Tutorial do módulo</small></div>' +
-              '</div></header>' +
-              '<div class="topo-voltar-linha"><a class="topo-voltar" href="#" onclick="return false">' +
-                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>Voltar para home</a></div>' +
+          '</div>',
+          '.esc-tab   ·   .pf-galeria   ·   .fot-precos   ·   .contrato-fot-papel   ·   .valor-calculado   ·   .linha-repetivel'),
+
+        sec('area', 'Área de trabalho e menu da conta',
+          'A mesma tela para todas as roles. O módulo só passa o nome, o cargo e os cartões.',
+          '<div class="vt-pecas">' +
+            '<div class="vt-peca"><small>Área de trabalho · LS.ui.areaTrabalho · igual em todas as roles · guia Conclusão e área de trabalho</small>' +
+              semMain(UI.areaTrabalho({
+                usuario: 'Pessoa de Exemplo',
+                cargo: 'Corretor',
+                antes: [['todas-mensagens', 'TODAS AS MENSAGENS', '📨', 2]],
+                mensagens: false
+              })) +
+            '</div>' +
+            '<div class="vt-peca"><small>Navegação e menu de acompanhamento do usuário · LS.ui.navUsuario · LS.ui.menuAcompanhamento · LS.ui.itemNotificacoes</small>' +
+              '<div class="vt-linha">' + UI.navUsuario([{ act: 'vt-exemplo', txt: 'Área de trabalho', on: true }]) +
+                UI.menuAcompanhamento({ nome: 'Pessoa de Exemplo', papel: 'Parceiro · EXE-0001', naoLidas: 2, rota: 'area', area: true, mensagens: 'todas-mensagens' }) + '</div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Links de convite (?ref=CÓDIGO) · LS.ui.linksConvite · só os módulos que o código pode convidar</small>' +
+              UI.linksConvite('LID-0001') +
             '</div>' +
           '</div>',
-          "LS.ui.topo({ titulo, trilha, voltar, tutorial })  ·  LS.ui.coracao({ titulo, texto, codigo, depois })  ·  LS.ui.escolha({ opcoes, codigo, fn })  ·  LS.ui.navUsuario(itens)  ·  " +
-          "LS.ui.menuAcompanhamento({ nome, papel, naoLidas, rota })  ·  LS.ui.areaTrabalho({ usuario, cargo, antes: TM.cartoes(r), mensagens: false })  ·  LS.ui.linksConvite(codigo)"),
+          "LS.ui.areaTrabalho({ usuario, cargo, antes: TM.cartoes(r), mensagens: false })  ·  LS.ui.menuAcompanhamento({ nome, papel, naoLidas, rota })  ·  " +
+          'LS.ui.navUsuario(itens)  ·  LS.ui.linksConvite(codigo)'),
+
+        sec('suporte-tela', 'Suporte dentro da área',
+          'A pessoa escolhe o atendimento, descreve e acompanha em Meus pedidos. Já vem pronto com Todas as Mensagens.',
+          '<div class="vt-caixa vt-limpa" inert>' + semMain(UI.suporteArea({ papel: 'corretores', reg: 'CRT-0000', usuario: 'Pessoa de Exemplo' })) + '</div>',
+          'LS.ui.suporteArea({ papel, reg, usuario, voltar })'),
+
+        sec('cartas', 'Cartas e mensagens',
+          'Mensagem importante chega como carta: título azul, traço vermelho, botão, logo e código no rodapé.',
+          '<div class="vt-pecas">' +
+            '<div class="vt-peca"><small>Mensagem padrão · LS.mensagem</small>' +
+              '<div class="vt-centro vt-fundo-modal">' + LS.mensagemHTML({
+                titulo: 'Bem-vinda à Rede Love Sale',
+                texto: 'Olá, Juliana! ❤️\n\n*Recebemos seu cadastro para compra de imóvel.*\nAqui você terá ajuda de centenas de corretores e muitos imóveis disponíveis.\n\n*Pedimos que nos fale o tipo de imóvel que deseja comprar.*',
+                botao: 'Informar o imóvel desejado',
+                codigo: '0009',
+                rodape: { esquerda: 'M1 – MÓDULO COMPRADORES', direita: 'P1 – CÓD 0181' },
+                inerte: true
+              }) + '</div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Mensagem do fundador (coração) · LS.ui.coracao · coracao.css · usada após a aprovação</small>' +
+              '<div class="vt-centro vt-fundo-modal">' + UI.coracaoHTML({ titulo: 'Parabéns, *Pessoa de Exemplo*!', texto: 'Seu cadastro foi aprovado.\nAgora você faz parte da Rede Love Sale.', codigo: '0009', inerte: true }) + '</div>' +
+            '</div>' +
+            '<div class="vt-peca"><small>Escolha depois do coração · LS.ui.escolha · .lsmsg + .esc-op · Fotógrafos</small>' +
+              '<div class="vt-centro">' + UI.escolhaHTML({ opcoes: ['Quero ver meu perfil de fotógrafo parceiro', 'Ir para a área de trabalho e iniciar os trabalhos'], codigo: '0009', inerte: true }) + '</div>' +
+            '</div>' +
+          '</div>',
+          "LS.mensagemHTML({ titulo, texto, destaque, codigo, botao, rodape })   ·   LS.mensagem({ titulo, texto, destaque, codigo, botao, depois })   ·   " +
+          'LS.ui.coracao({ titulo, texto, codigo, depois })   ·   LS.ui.escolha({ opcoes, codigo, fn })'),
 
         sec('media-kit', 'Media Kit · imagens, logos, ícones e animações da marca (public/assets/)',
           'Todo arquivo de mídia do portal fica em public/assets/. Use pelo caminho ou por LS.asset(\'arquivo\'), que já resolve o ../ certo. ' +
@@ -1922,123 +2099,85 @@
         'O portal usa o Login padrão do Diego. O guia reúne as prévias, a implementação da sessão e os passos para liberar o Google.',
         '<a class="btn azul" href="index.html?secao=login-padrao">Ver guia Login padrão</a>');
 
-      // ---------- acessos do portal, no topo da página (fora do catálogo de peças) ----------
-      // Cada item tem título, descrição e o botão do recurso.
-      const acesso = (titulo, descricao, botao) => '<article class="vt-acesso">' +
-        '<b>' + titulo + '</b><p>' + descricao + '</p>' + botao + '</article>';
-      const planilhaApi = 'https://docs.google.com/spreadsheets/d/10uZoGqtyPYNFD2gToWxZHpwzJUeY4zasH3IFKSxogPg/edit?usp=sharing';
-      const planilhaEntrega = 'https://docs.google.com/spreadsheets/d/1MvS0mB2wkLh2XLWcb0vmXfkimbDJYmkPRh163QhMVhQ/edit?gid=0#gid=0';
-      const docContratos = 'https://docs.google.com/document/d/1WKbJSQTWL_f2uTLP7OB_nmmu_4yi37jT36MZUF4jZkA/edit?tab=t.0';
-      const planilhaContratos = 'https://docs.google.com/spreadsheets/d/1frLrp7-SeU-zKPjOAf3JgOA_o5ix7a4l-mewvS7To7s/edit?gid=0#gid=0';
+      // ---------- montagem das páginas ----------
+      const achar = id => secoes.find(secao => secao.includes('<section class="vt-sec" id="' + id + '"')) || '';
+      const moldura = html => '<div class="principal cheia">' + topo + '<div class="vt">' + html + '</div></div>';
+      const linkPagina = (id, nome) => '<a href="index.html?secao=' + id + '"' + (id === secaoPedida ? ' class="on" aria-current="page"' : '') + '>' + nome + '</a>';
+      const menuPaginas = '<nav class="vt-seletor vt-paginas" aria-label="Páginas do Design Kit">' +
+        PaginasKit.lista.map(p => linkPagina(p.id, p.ico + ' ' + p.nome)).join('') + linkPagina('regras', '📌 Regras do design') + '</nav>';
+      const comCodigo = texto => esc(texto).replace(/`([^`]+)`/g, '<code>$1</code>');
+      const listaRegras = regras => '<ul class="mp vt-regras">' + regras.map(regra => '<li>' + comCodigo(regra) + '</li>').join('') + '</ul>';
 
-      const guias = [
-        sec('guias', 'Guias para programadores',
-          'Versões navegáveis dos três guias em PDF: do módulo no protótipo ao Design Kit e ao Dashboard ADM.',
-          '<div class="vt-acessos sep-topo">' +
-            acesso('Plugar seu módulo no protótipo', 'O caminho enxuto para colocar um módulo novo no portal estático da Love Sale.',
-              '<a class="btn azul" href="guia-plugar-modulo.html">Plugar seu módulo no protótipo</a>') +
-            acesso('Design Kit e elementos padrão', 'Como usar as peças aprovadas do portal sem criar CSS novo nem espalhar hex solto.',
-              '<a class="btn azul" href="guia-design-kit.html">Design Kit e elementos padrão</a>') +
-            acesso('Adicionar módulo no Dashboard ADM', 'Rotas, menu lateral, grade padrão, selos, ações sem pulso, ficha e regras em lib/api/.',
-              '<a class="btn azul" href="guia-dashboard-adm.html">Adicionar módulo no Dashboard ADM</a>') +
-            // Padrão de balões (16/12/2026): atalho para a seção, logo no início do kit.
-            acesso('Balões dos botões e edição de balões', 'O texto que explica cada botão e como o gestor edita esse texto pelo menu Testes.',
-              '<a class="btn azul" href="#baloes" onclick="document.getElementById(\'baloes\').scrollIntoView();return false">Balões dos botões</a>') +
-          '</div>')
-      ];
-
-      const acessos = [
-        sec('servicos', 'Acessos do portal',
-          '',
-          '<div class="vt-acessos sep-topo">' +
-            acesso('Entrega do módulo pronto', 'Fazer uma cópia desse checklist e enviar ao Armando.',
-              '<a class="btn azul" href="' + planilhaEntrega + '" target="_blank" rel="noopener">Entrega do módulo pronto</a>') +
-            acesso('Guia rápido para novos devs', 'Do protótipo na Vercel à implementação e revisão no repositório principal.',
-              '<a class="btn azul" href="guia-rapido-devs.html">Guia rápido para novos devs</a>') +
-            acesso('Mensagem padrão', 'Modelo de mensagem aprovado para falar com o candidato.',
-              '<a class="btn azul" href="https://docs.google.com/document/d/1N1pqr41v_D1At62TIvBh4V2r7B9eidccqlE9xCOdvE0/edit?usp=sharing" ' +
-              'target="_blank" rel="noopener">Mensagem padrão</a>') +
-            acesso('Termos de aceitação', 'Checklist de aceite e liberação de pagamento dos programadores contratados.',
-              '<a class="btn azul" href="termos-aceitacao.html">Termos de aceitação</a>') +
-            acesso('Módulo de contratos digitais', 'Documento do módulo de contratos digitais.',
-              '<a class="btn azul" href="' + docContratos + '" target="_blank" rel="noopener">Módulo de contratos digitais</a>') +
-            acesso('Módulo aprovado do site em app', 'Documento de referência no Google Docs.',
-              '<a class="btn azul" href="https://docs.google.com/document/d/1egMn9VToxOZqzplYBabubEwscx3yPs1lHzeAZxRblHs/edit?tab=t.0" ' +
-              'target="_blank" rel="noopener">MÓDULO APROVADO DO SITE EM APP</a>') +
-            acesso('Tutorial Claude', 'Tutorial no Google Docs.',
-              '<a class="btn azul" href="https://docs.google.com/document/d/1EDxCpGHUWAYuLaOFl4kxjY8tJnDNMhPzX5-5NGDKVLw/edit?tab=t.0" ' +
-              'target="_blank" rel="noopener">Tutorial Claude</a>') +
-            acesso('Contratos digitáveis', 'Planilha da versão digitável dos contratos.',
-              '<a class="btn azul" href="' + planilhaContratos + '" target="_blank" rel="noopener">Contratos digitáveis</a>') +
-            acesso('Backend', 'Documentação técnica do backend do portal.',
-              '<a class="btn azul" href="https://docs.google.com/document/d/1u30Spzk7X5gdcRektTvtR39OFOTx3LpP9fbQ-xsc1AQ/edit?usp=sharing" ' +
-              'target="_blank" rel="noopener">Backend</a>') +
-            acesso('Botões do GRID', 'Como implementar o GRID de ações no módulo, com a peça e o exemplo de uso.',
-              '<a class="btn azul" href="index.html?secao=grade">Botões do GRID</a>') +
-            acesso('Botão de Testes', 'Como instalar o botão flutuante Testes e registrar testes por tela no módulo.',
-              '<a class="btn azul" href="index.html?secao=testes">Botão de Testes</a>') +
-            acesso('Contas demo', 'Como criar a conta demo completa de um cadastro novo no botão Quem sou eu.',
-              '<a class="btn azul" href="index.html?secao=contas-demo">Contas demo</a>') +
-            acesso('Todas as Mensagens', 'Script de conexão do botão TODAS AS MENSAGENS (N) e da tela de mensagens, termos e contratos na sua role.',
-              '<a class="btn azul" href="index.html?secao=todas-mensagens">Todas as Mensagens</a>') +
-            acesso('Mensagens em chat', 'Desenho e regras do chat: contatos, consultas, balões, cores e o que a ADM vê.',
-              '<a class="btn azul" href="index.html?secao=mensagens-chat">Mensagens em chat</a>') +
-            acesso('Cadastro básico', 'Como usar a primeira etapa igual em todas as roles: dados, como conheceu, observações e termos.',
-              '<a class="btn azul" href="index.html?secao=cadastro-basico">Cadastro básico</a>') +
-            acesso('Cidades e bairros', 'Lista com busca para escolher uma ou várias cidades e bairros, igual em todos os cadastros.',
-              '<a class="btn azul" href="index.html?secao=cidades-bairros">Cidades e bairros</a>') +
-            acesso('Mensagens com código', 'Como dar o código oficial às mensagens do seu módulo e deixar o texto editável pela ADM.',
-              '<a class="btn azul" href="index.html?secao=mensagens-padrao">Mensagens com código</a>') +
-            acesso('Código no início', 'A pessoa recebe o código definitivo ao criar a conta e aparece em Preenchendo na ADM até enviar.',
-              '<a class="btn azul" href="index.html?secao=codigo-inicio">Código no início</a>') +
-            GuiasCadastro.acessos(acesso) +
-            acesso('MENU ADM', 'Como registrar o módulo e montar o quadro e os botões da ADM.',
-              '<a class="btn azul" href="index.html?secao=adm">MENU ADM</a>') +
-            acesso('Controle APIs', 'Planilha de controle das APIs do portal.',
-              '<a class="btn azul" href="' + planilhaApi + '" target="_blank" rel="noopener">Controle APIs</a>') +
-            acesso('Login padrão', 'Guia de implementação do login padrão do Diego Sampaio.',
-              '<a class="btn azul" href="index.html?secao=login-padrao">Login padrão</a>') +
-          '</div>',
-          '<a class="btn azul" href="URL" target="_blank" rel="noopener">Recurso</a>'),
-
-        sec('senhas', 'Sistema de senhas',
-          'Resumo da sessão do portal, com acesso ao guia Login padrão.',
-          '<div class="vt-acessos">' +
-            acesso('Sistema de senhas', 'Sessão do portal e configuração do Google.',
-              '<a class="btn azul" href="index.html?secao=senhas">Sistema de senhas</a>') +
-          '</div>',
-          '<a class="btn azul" href="index.html?secao=senhas">Sistema de senhas</a>')
-      ];
-
-      const naPaginaPropria = ['grade-unica', 'mais-acoes', 'adm', 'login-padrao', 'contas-demo', 'todas-mensagens', 'mensagens-chat', 'chat-contatos', 'chat-consultas', 'chat-conversa', 'chat-cores',
-        'cadastro-basico', 'codigo-inicio', 'cidades-bairros', 'mensagens-padrao', ...GuiasCadastro.ids];
-      const secoesRaiz = secoes.filter(secao => !naPaginaPropria.some(id => secao.includes('id="' + id + '"')));
+      if (pagina) {
+        const nestaPagina = '<div class="vt-indice" aria-label="Nesta página">' + pagina.secoes.map(([id, nome]) => '<a href="#' + id + '" data-act="vt-ir" data-v="' + id + '">' + nome + '</a>').join('') + '</div>';
+        const comoPlugar = (pagina.guias || []).length
+          ? '<div class="vt-sec"><h2>Como plugar no módulo</h2><div class="vt-linha">' +
+            pagina.guias.map(id => '<a class="btn contorno" href="index.html?secao=' + id + '">' + titulosSecao[id][0] + '</a>').join('') + '</div></div>'
+          : '';
+        return moldura(menuPaginas + nestaPagina + pagina.secoes.map(([id]) => achar(id)).join('') + comoPlugar);
+      }
+      if (secaoPedida === 'regras') {
+        return moldura(menuPaginas +
+          '<section class="vt-sec" id="regras"><h2>Regras do design</h2><p>O resumo do que todo programador precisa seguir. O botão copia tudo, pronto para o AGENTS.md.</p>' +
+          '<button type="button" class="btn azul" data-act="vt-copiar-regras">Copiar todas as regras</button></section>' +
+          '<section class="vt-sec"><h2>Para qualquer tela</h2>' + listaRegras(PaginasKit.REGRAS_GERAIS) + '</section>' +
+          PaginasKit.lista.map(p => '<section class="vt-sec"><h2>' + p.ico + ' ' + p.nome + '</h2>' + listaRegras(p.regras) +
+            '<a class="btn contorno" href="index.html?secao=' + p.id + '">Ver as peças</a></section>').join(''));
+      }
+      if (secaoPedida === 'guias-armando') return moldura(GuiasArmando.html(sec));
       if (secaoValida) {
-        // Botões do GRID leva também o Popover Mais ações (botão Mais... das linhas do GRID).
+        // Guia: página própria, aberta por Guias do Armando ou por "Como plugar no módulo".
         const alvos = {
-          grade: ['grade-unica', 'mais-acoes'],
-          adm: ['adm'],
-          senhas: [],
-          'login-padrao': ['login-padrao'],
-          testes: ['testes'],
-          'contas-demo': ['contas-demo'],
-          'todas-mensagens': ['todas-mensagens'],
+          grade: ['grade-unica'],
+          'menu-adm': ['adm'],
+          senhas: ['sessao'],
+          'como-usar': [],
           'mensagens-chat': ['mensagens-chat', 'chat-contatos', 'chat-consultas', 'chat-conversa', 'chat-cores'],
           'cadastro-basico': ['cadastro-basico'],
-          'codigo-inicio': ['codigo-inicio'],
-          'cidades-bairros': ['cidades-bairros'],
-          'mensagens-padrao': ['mensagens-padrao']
+          'codigo-inicio': ['codigo-inicio']
         }[secaoPedida] || [secaoPedida];
-        const guiaSecao = { grade: guiaGrade, adm: guiaAdm, senhas: guiaSenhas }[secaoPedida] || '';
-        const conteudo = alvos.map(alvo => secoes.find(secao => secao.includes('id="' + alvo + '"')) || '').join('');
-        return '<div class="principal cheia">' + topo + '<div class="vt">' + guiaSecao + conteudo + '</div></div>';
+        const guiaSecao = { grade: guiaGrade, 'menu-adm': guiaAdm, senhas: guiaSenhas, 'como-usar': guia }[secaoPedida] || '';
+        return moldura(guiaSecao + alvos.map(achar).join(''));
       }
-      return '<div class="principal cheia">' + topo + '<div class="vt">' + guias.join('') + acessos.join('') + comoUsar + guia + secoesRaiz.join('') + '</div></div>';
+
+      // ---------- primeira página: guias do Armando, busca e um cartão por página de design ----------
+      const cartao = p => '<article class="vt-acesso vt-pagina"><b><span aria-hidden="true">' + p.ico + '</span> ' + p.nome + '</b><p>' + p.desc + '</p>' +
+        '<ul>' + p.secoes.map(([id, nome]) => '<li><a href="index.html?secao=' + id + '">' + nome + '</a></li>').join('') + '</ul>' +
+        '<a class="btn azul" href="index.html?secao=' + p.id + '">Abrir</a></article>';
+      return moldura(
+        '<section class="vt-sec vt-armando" id="armando"><div><h2>Guias do Armando</h2><p>Guias, documentos e planilhas para programadores. Aqui embaixo fica só o design.</p></div>' +
+          '<a class="btn verm grande" href="index.html?secao=guias-armando">Abrir guias do Armando</a></section>' +
+        '<section class="vt-sec" id="design"><h2>Design padrão</h2><p>Escolha uma página ou procure a peça pelo nome.</p>' +
+          '<label class="campo vt-busca"><span class="rot">Procurar peça</span><input class="inp" type="search" id="vt-busca" placeholder="Ex.: pop-up, botão, chat" autocomplete="off"></label>' +
+          '<div class="vt-acessos sep-topo">' + PaginasKit.lista.map(cartao).join('') +
+            '<article class="vt-acesso vt-pagina"><b><span aria-hidden="true">📌</span> Regras do design</b><p>Todas as regras em frases curtas, prontas para copiar para o AGENTS.md.</p>' +
+              '<a class="btn azul" href="index.html?secao=regras">Abrir</a></article>' +
+          '</div><p class="mp" id="vt-nada" hidden>Nenhuma peça com esse nome.</p></section>');
     }
+
+    // Busca da primeira página: compara sem acento o nome da página, a descrição e as peças.
+    const semAcento = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/-/g, '').toLowerCase().replace(/oes\b/g, 'ao');
+    document.addEventListener('input', ev => {
+      if (ev.target.id !== 'vt-busca') return;
+      const palavras = semAcento(ev.target.value).split(/\s+/).filter(Boolean);
+      const cartoes = [...document.querySelectorAll('.vt-pagina')];
+      cartoes.forEach(c => {
+        const texto = semAcento(c.textContent);
+        c.hidden = !palavras.every(p => texto.includes(p));
+      });
+      document.getElementById('vt-nada').hidden = cartoes.some(c => !c.hidden);
+    });
+    // Endereço antigo (#baloes) aberto com o Design Kit já na tela: carrega a página da peça.
+    window.addEventListener('hashchange', () => {
+      const id = location.hash.slice(1);
+      if (/^[\w-]+$/.test(id) && !document.getElementById(id)) location.replace('index.html?secao=' + id);
+    });
+    const irPara = id => document.getElementById(id)?.scrollIntoView();
+    LS.acao('vt-ir', el => irPara(el.dataset.v));
 
     LS.app = {
       tela: () => ({ id: 'kit', nome: 'Design Kit' }),
-      render: pagina
+      render: desenhar
     };
 
     // A amostra da Home não pode ter rolagem própria: o iframe assume a altura do conteúdo.
@@ -2066,7 +2205,12 @@
     };
     window.addEventListener('ls:render', () => setTimeout(ajustarFrames, 60));
     window.addEventListener('resize', ajustarFrames);
-    document.addEventListener('DOMContentLoaded', LS.render);
+    document.addEventListener('DOMContentLoaded', () => {
+      LS.render();
+      // Link direto para uma peça: ?secao=<peça>, ?secao=<página>#<peça> ou o antigo #<peça>.
+      const alvo = pagina && pedido !== pagina.id ? pedido : location.hash.slice(1);
+      if (alvo && !alvo.startsWith('/')) irPara(alvo);
+    });
   })();
   </script>
 </body>

@@ -158,11 +158,6 @@
   position: absolute;
   right: 8px;
   top: 8px;
-  border: 0;
-  background: transparent;
-  color: var(--ls-branco);
-  font-size: var(--ls-fonte-grande);
-  cursor: pointer;
 }
 .ts-corpo {
   padding: 14px 16px;

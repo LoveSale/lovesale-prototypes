@@ -3,7 +3,7 @@
      #/                      Login rápido pelo WhatsApp (?por=modulo:REG quando veio do convite)
      #/link?por=modulo:REG   CONVIDAR COMPRADOR (área de trabalho de todas as roles): imagem 1080 × 1080 com o nome de quem convida
      #/lembrar?por=modulo:REG QUERO LEMBRAR (Tela 0, área de trabalho de todas as roles): lembretes de quem convida
-     #/c/<CMP-0000>/<tela>   MEU CADASTRO em 4 etapas (Roberto, 21/12/2026), com as mensagens padrão entre elas:
+     #/c/<CMP-0000>/<tela>   MEU CADASTRO em 4 etapas (21/12/2026), com as mensagens padrão entre elas:
                              basico (etapa 1) · pedido (1.1) · detalhar (1.4) · vender (1.5) · imovel (etapa 2) · escolha (2.1)
                              · financeiro (etapa 3, opcional) · troca (3.1) · permuta (etapa 4, opcional) · conferir (resumo e envio)
                              Só o resumo do pedido: resumo (1.2) · enviado (1.3)

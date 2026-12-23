@@ -1,4 +1,4 @@
-/* Lista de escolher vários (cidades e bairros) · padrão do kit para todos os cadastros (Roberto, 22/12/2026). */
+/* Lista de escolher vários (cidades e bairros) · padrão do kit para todos os cadastros (22/12/2026). */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

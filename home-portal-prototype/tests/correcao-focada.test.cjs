@@ -87,7 +87,7 @@ async function conferirResumo(p) {
 async function enviar(p) {
   assert.equal(p.reenviar().disabled, false, 'reenviar liberado');
   await p.clicar('cf-reenviar');
-  await p.clicar('mbotao');
+  await p.clicar('mbotao', '[data-i="0"]');
   await tick();
   assert.equal(p.$('.cf-banner'), null, 'saiu da correção');
 }

@@ -289,20 +289,6 @@
   text-transform: uppercase;
   color: var(--ls-azul);
 }
-.gb-balao-x {
-  border: 0;
-  background: none;
-  color: var(--ls-texto-suave);
-  font-size: var(--ls-fonte-grande);
-  line-height: 1;
-  cursor: pointer;
-  padding: 2px 4px;
-  border-radius: var(--ls-raio-p);
-}
-.gb-balao-x:hover {
-  background: var(--ls-fundo);
-  color: var(--ls-vermelho);
-}
 .gb-balao-sub {
   font-size: var(--ls-fonte-pequena);
   color: var(--ls-texto-suave);
@@ -322,13 +308,20 @@
   max-width: none;
   margin: 0;
 }
-/* Hover sem mover o botão: o deslocamento fazia o botão tremer quando o mouse ficava na borda. */
-.gb:hover:not(:disabled) {
+/* Hover sem mover o botão: o deslocamento fazia o botão tremer quando o mouse ficava na borda.
+   Abrir (.prim) e Mais... (.mais) têm cor fixa: não mudam com o mouse, no clique nem depois dele. */
+.gb:hover:where(:not(.prim, .mais)):not(:disabled) {
   filter: brightness(0.96);
 }
 .gb:active:not(:disabled) {
   transform: translateY(1px);
   box-shadow: 0 1px 0 var(--ls-azul-borda);
+}
+.gb.prim:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--ls-azul-escuro);
+}
+.gb.mais:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--ls-amarelo-medio);
 }
 .gb:disabled,
 .gb.off {
@@ -344,7 +337,7 @@
 }
 /* Botão já clicado pelo gestor na grade ADM: fica em azul suave para sempre (LS.gradeCliques).
    Fora da ADM, .feito continua marcando a ação concluída no fluxo, no mesmo tom. */
-.gb.feito {
+.gb.feito:where(:not(.prim, .mais)) {
   background: var(--ls-azul-clicado);
   border-color: var(--ls-azul-clicado-borda);
   color: var(--ls-azul-escuro);
@@ -545,7 +538,7 @@
 }
 
 /* Próxima ação de quem está vendo (LS.ui.gb({ destaque })): contorno amarelo fixo + marca "!".
-   Sem pulso desde 17/12/2026 (pedido do Roberto: nenhum botão pisca, em nenhuma tela). */
+   Sem pulso desde 17/12/2026 (nenhum botão pisca, em nenhuma tela). */
 .gb.proxima {
   position: relative;
   box-shadow: 0 0 0 3px var(--ls-amarelo);

@@ -79,7 +79,7 @@ test('módulos sem estilo solto, cor fora dos tokens, pop-up próprio ou alerta 
 });
 
 test('Design Kit: toda função do kit usada nos módulos tem explicação', () => {
-  const kit = ler('app/kit/index.html') + ler('app/kit/guias-cadastro.js');
+  const kit = ler('app/kit/index.html') + ler('app/kit/guias-cadastro.js') + ler('app/kit/paginas.js');
   const usos = arquivosDosModulos().map(ler).join('\n');
   const faltam = [];
   // Linha do tempo antiga: só Lojas, Visitas e a rota sem botão #/<módulo>/mensagens da ADM. Não ensinar em módulo novo.
@@ -94,8 +94,8 @@ test('Design Kit: toda função do kit usada nos módulos tem explicação', () 
   assert.deepEqual([...new Set(faltam)], [], 'Explique em app/kit/index.html ou em app/kit/guias-cadastro.js');
 });
 
-test('Design Kit: cada guia de cadastro abre na página própria e tem botão em Acessos do portal', t => {
-  const raiz = abrir(t, 'app/kit/index.html');
+test('Design Kit: cada guia de cadastro abre na página própria e tem cartão em Guias do Armando', t => {
+  const raiz = abrir(t, 'app/kit/index.html', '?secao=guias-armando');
   raiz.LS.render();
   const { ids } = raiz.GuiasCadastro;
   for (const id of ids) {
@@ -108,7 +108,7 @@ test('Design Kit: cada guia de cadastro abre na página própria e tem botão em
 });
 
 test('Design Kit: não mostra nem ensina peça retirada', () => {
-  const paginas = ['app/kit/index.html', 'app/kit/guias-cadastro.js', 'app/kit/guia-plugar-modulo.html', 'app/kit/guia-design-kit.html', 'app/kit/guia-dashboard-adm.html'];
+  const paginas = ['app/kit/index.html', 'app/kit/guias-cadastro.js', 'app/kit/guias-telas.js', 'app/kit/guias-armando.js', 'app/kit/paginas.js', 'app/kit/guia-plugar-modulo.html', 'app/kit/guia-design-kit.html', 'app/kit/guia-dashboard-adm.html'];
   // Linha do tempo de mensagens, Minhas mensagens, balão guia, lista livre de bairros e classes apagadas.
   const retiradas = /UI\.mensagens\(|LS\.ui\.mensagens\(|telaMensagens|linha do tempo|Minhas mensagens|guiaResumo|guiaScroll|guia scroll|clica em \+ ADICIONAR|class="contadores|class="tagm|versão anterior/i;
   for (const rel of paginas) assert.doesNotMatch(ler(rel), retiradas, rel);

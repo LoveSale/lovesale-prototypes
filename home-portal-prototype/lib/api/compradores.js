@@ -258,7 +258,7 @@
     if (s.basico) return D.ETAPAS.BASICO;
     return D.ETAPAS.LOGIN;
   }
-  // ---------- etapas do cadastro (Roberto, 21/12/2026) ----------
+  // ---------- etapas do cadastro (21/12/2026) ----------
   // Etapa resolvida: salva ou, nas opcionais (perfil financeiro e permuta), pulada pelo comprador.
   const resolvida = (r, slug) => !!r.salvas?.[slug] || !!r.puladas?.[slug];
   const pulada = (r, slug) => !r.salvas?.[slug] && !!r.puladas?.[slug];
@@ -268,7 +268,7 @@
   const etapaPendente = r =>
     D.PASSOS.find(p => !resolvida(r, p.slug) || (r.salvas?.[p.slug] && Object.keys(validar(r, p.slug, r.d)).length)) || null;
   // Primeira tela que falta, na ordem do cadastro. As mensagens (pedido, escolha, troca) ficam entre as etapas.
-  // Quem mandou só o resumo do pedido não terminou o cadastro: segue para a etapa 2 (Roberto, 22/12/2026).
+  // Quem mandou só o resumo do pedido não terminou o cadastro: segue para a etapa 2 (22/12/2026).
   function proximaTela(r) {
     if (concluido(r)) return 'area';
     if (!r.salvas?.basico) return 'basico';
@@ -340,7 +340,7 @@
   const filaSpc = () => window.ApiCorrespondentes?.consultas || null;
 
   // ---------- botões do grid: motivo do bloqueio e ação já feita (regras, não telas) ----------
-  // SPC: só a ADM consulta ou encaminha (Roberto, 22/12/2026). Líder e corretor não veem o resultado (LGPD).
+  // SPC: só a ADM consulta ou encaminha (22/12/2026). Líder e corretor não veem o resultado (LGPD).
   function bloqueio(r, act, papel = 'adm') {
     if (act === 'cmp-spc') return bloqueioSpc(r, papel);
     if (act === 'cmp-imoveis' && !r.salvas?.imovel) return 'Libera depois do cadastro do imóvel desejado.';

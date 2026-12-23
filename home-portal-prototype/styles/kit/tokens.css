@@ -12,7 +12,7 @@
   /* Ação já feita na grade única da ADM ("azul médio" das regras dos módulos): .gb.feito */
   --ls-azul-feito:#A8C0EE;
   --ls-azul-feito-borda:#7D9FDF;
-  /* Botão da grade ADM já clicado pelo gestor (pedido do Roberto, 16/12/2026): azul mais fraco que o feito */
+  /* Botão da grade ADM já clicado pelo gestor (16/12/2026): azul mais fraco que o feito */
   --ls-azul-clicado:#D3E0F8;
   --ls-azul-clicado-borda:#A8C0EE;
 
@@ -222,8 +222,8 @@
   :root{--ls-acoes-max:340px}
 }
 
-/* Cadastros de pessoas (pedido do Roberto, 16/12/2026): todas as fontes 20% maiores nas telas dos 8 cadastros.
-   17/12/2026 (Roberto): 10% menores que isso (20% × 0,9 = 8% acima do kit).
+/* Cadastros de pessoas (16/12/2026): todas as fontes 20% maiores nas telas dos 8 cadastros.
+   17/12/2026: 10% menores que isso (20% × 0,9 = 8% acima do kit).
    As páginas app/dashboard/<cadastro>/index.html marcam <body data-escala-cadastro>. Os apelidos (--ls-texto-*,
    --ls-titulo-*) são repetidos aqui porque o var() deles é resolvido onde foram declarados. */
 [data-escala-cadastro]{

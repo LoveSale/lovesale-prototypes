@@ -1,4 +1,4 @@
-/* Teste local de fluxo DOM. Depende do jsdom em ../../love-sale/frontend/node_modules (PC do Roberto).
+/* Teste local de fluxo DOM. Depende do jsdom em ../../love-sale/frontend/node_modules (PC de desenvolvimento).
   Rode na raiz: node Cadastros/tests/locatarios.test.cjs. Não substitui o teste visual no navegador. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -18,7 +18,7 @@ function pagina(rel) {
     dom.window.eval(fs.readFileSync(path.resolve(path.dirname(file), s[1]), 'utf8'));
   return dom;
 }
-const click = (w, act) => { const el = w.document.querySelector('[data-act="' + act + '"]'); assert.ok(el, act); el.click(); };
+const click = (w, act, extra = '') => { const el = w.document.querySelector('[data-act="' + act + '"]' + extra); assert.ok(el, act + extra); el.click(); };
 const D6 = d => d.nome_completo && d.cidade_busca && d.tipo_garantia && d.rg && d.ref_pessoal_nome && d.canais;
 async function main() {
   const dom = pagina('app/dashboard/locatarios/index.html'), w = dom.window;
@@ -216,7 +216,7 @@ async function main() {
   abrirLista();
   assert.equal(a.document.querySelectorAll('[data-act="dd-op"][data-f="loc_corretor"]').length, 1);
   a.document.querySelector('[data-act="dd-op"][data-f="loc_corretor"]').click();
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   assert.equal(a.ApiLocatarios.obter('LOC-0003').corretor.id, 'CRT-FUNDADOR');
   for (const rota of ['locatarios', 'locatarios/novos', 'locatarios/verificacoes', 'locatarios/completos', 'locatarios/corretor',
     'locatarios/ficha/' + id, 'locatarios/corretor-ficha/' + id, 'locatarios/mensagens', 'locatarios/mensagens-padrao']) {
@@ -283,7 +283,7 @@ async function main() {
   const opsA = [...a.document.querySelectorAll('[data-act="dd-op"][data-f="loc_corretor"]')].map(x => x.textContent);
   assert.match(opsA[0], /LID-0002 · Líder/, 'indicador no topo');
   a.document.querySelector('[data-act="dd-op"][data-f="loc_corretor"]').click();
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   assert.equal(LA.obter(viaLid.id).corretor.id, 'LID-0002');
   assert.equal(LA.obter(viaLid.id).corretor.lider, true);
   // Grid 4: ver como o Líder
@@ -305,7 +305,7 @@ async function main() {
   assert.equal(botao('analisar-renda').dataset.act, 'loc-analisar-renda');
   // Botão SPC (11/12/2026): primeiro a escolha entre registrar pela ADM ou encaminhar ao correspondente.
   botao('enviar-spc').click();
-  assert.match(modal().textContent, /Registrar resultado \(ADM\).*Encaminhar ao correspondente/);
+  assert.match(modal().textContent, /Encaminhar ao correspondente.*Registrar resultado \(ADM\)/);
   modal().querySelector('[data-act="mbotao"][data-i="1"]').click();
   await tick();
   assert.equal(modal().querySelector('[data-f="loc_verificacao"], [data-f="loc_renda"]'), null);
@@ -313,7 +313,7 @@ async function main() {
   const superadmin = modal().querySelector('[data-act="dd-op"][data-f="loc_correspondente"]');
   assert.match(superadmin.textContent, /^SUPERADMIN · Superadmin/);
   superadmin.click();
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   const consulta = Q.daOrigem('locatarios', novo);
   assert.equal(consulta.correspondente_id, 'SUPERADMIN');
   a.LS.ir('locatarios/verificacoes');
@@ -331,7 +331,7 @@ async function main() {
     assert.ok(resumo.textContent.includes(valor), valor);
   assert.equal(resumo.querySelector('.s-' + camposLoc.cor(dados)).textContent, camposLoc.percentual(dados));
   modal().querySelector('[data-f="loc_renda"][data-v="Conferida"]').click();
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   // A ADM aprova direto com a renda conferida, sem esperar o SPC do correspondente (decisão de 11/12/2026).
   assert.equal(botao('aprovar').dataset.act, 'loc-aprovar');
   assert.equal(Q.responderSPC(consulta.id, { resultado: 'SEM_RESTRICOES', correspondente_id: 'SUPERADMIN' }).ok, true);
@@ -366,7 +366,7 @@ async function main() {
   await tick();
   assert.equal(LA.obter(semAceite).aceitoEm ?? null, null);
   botao('aceitar', semAceite).click();
-  click(a, 'mbotao');
+  click(a, 'mbotao', '[data-i="0"]');
   assert.ok(LA.obter(semAceite).aceitoEm);
   assert.ok(!LA.obter(novo).hist.some(([, t]) => t.includes('cartão de contato')));
   a.LS.ir('locatarios/ficha/' + novo);

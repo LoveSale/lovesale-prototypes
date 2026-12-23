@@ -119,7 +119,7 @@
     ])
   ];
 
-  // ---------- Fluxo único do cadastro (Roberto, 18/12/2026): 7 etapas, sem repetir os dados da empresa ----------
+  // ---------- Fluxo único do cadastro (18/12/2026): 7 etapas, sem repetir os dados da empresa ----------
   // 1 Responsável (básico unificado) · 2 Empresa (dados, sede e contatos) · 3 Atuação, carteira e serviços ·
   // 4 Condições e atendimento · 5 Documentos · 6 Ética e termo final. As etapas 5 e 6 ficam em "perfil" (regras da API).
   // Repasse pela indicação (etapa Condições): a pergunta abre o termo pelo "· VER TERMO" (editável no Controle de Termos).
@@ -134,7 +134,7 @@
     ].join('\n\n')
   });
   const etapas = [
-    // Cadastro básico unificado (Roberto, 18/12/2026): igual em todas as roles (responsável pela administradora).
+    // Cadastro básico unificado (18/12/2026): igual em todas as roles (responsável pela administradora).
     // A cidade do responsável fica na etapa Empresa (Parte 4) e os termos da rede na etapa final.
     LS.cadastroBasico.etapa({ modulo: 'administradoras' }, { codigo: 'C02', nome: 'Cadastro básico', titulo: 'Cadastro básico Love Sale' }),
     {
@@ -144,7 +144,7 @@
       titulo: 'Dados da administradora',
       sub: 'Informe os dados da empresa, a sede e os contatos.',
       secoes: [
-        // Quem responde pela administradora, com o nome e o CPF do cadastro básico (Roberto, 22/12/2026).
+        // Quem responde pela administradora, com o nome e o CPF do cadastro básico (22/12/2026).
         sec('PARTE 1 · DADOS PESSOAIS DO RESPONSÁVEL', '', [
           f('estado_civil', 'Estado civil do responsável', 'select', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'] }),
           f('nacionalidade', 'Nacionalidade do responsável', 'select', { opcoes: ['Brasileira', 'Estrangeira'], inline: true, larguras: [1, 1], largura: '341px' }),
@@ -167,7 +167,7 @@
           f('sede_uf', 'UF', 'select', { opcoes: UFS })
         ]),
         sec('PARTE 4 · CONTATOS E EQUIPE', '', [
-          // Cidade do responsável: veio da etapa de Atuação para cá (pedido do Roberto, 18/12/2026).
+          // Cidade do responsável: veio da etapa de Atuação para cá (18/12/2026).
           f('cidade', 'Cidade do responsável', 'select', { opcoes: CIDADES }),
           f('telefone_fixo', 'Telefone fixo', 'texto', { mask: 'tel', ph: '(00) 0000-0000' }),
           f('site', 'Site', 'texto', { ph: 'www.suaadministradora.com.br' }),
@@ -176,7 +176,7 @@
         ])
       ]
     },
-    // A antiga etapa "Atuação, carteira e serviços" virou duas (pedido do Roberto, 18/12/2026: muitas opções numa tela só).
+    // A antiga etapa "Atuação, carteira e serviços" virou duas (18/12/2026: muitas opções numa tela só).
     {
       slug: 'atuacao',
       codigo: 'C04',
@@ -248,7 +248,7 @@
   ];
 
   // Anotação do Armando: o termo de autorização fica ao final do cadastro (resumo), gravado em log.
-  // Desde 22/12/2026 (Roberto) ele fica junto com os termos do resumo: LGPD, SPC/Serasa e oportunidades.
+  // Desde 22/12/2026 ele fica junto com os termos do resumo: LGPD, SPC/Serasa e oportunidades.
   const aceitesEnvio = LS.aceitesResumo.campos({
     modulo: 'administradoras',
     extras: [f('autoriza_consulta', 'Autorizo a consulta do CRECI e do CNPJ', 'aceite', { span: 3 })]
