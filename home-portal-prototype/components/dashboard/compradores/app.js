@@ -564,12 +564,7 @@
   LS.acao('cmp-im-favoritar', movimento('favoritou', 'Favoritado. O seu corretor foi avisado.'));
   LS.acao('cmp-im-visita', el => {
     movimento('visita', 'Pedido de visita enviado ao seu corretor.')(el);
-    LS.modal({
-      titulo: 'Quero visita',
-      corpo: '<p class="mp">O seu corretor recebeu o pedido de visita. O agendamento segue no módulo de visitas.</p>' +
-        '<p class="mp"><a class="btn azul" href="' + esc(LS.raiz + 'app/dashboard/visitas/index.html') + '">🏠 Abrir o módulo de visitas</a></p>',
-      botoes: [{ txt: 'Fechar', cls: 'contorno' }]
-    });
+    location.href = LS.raiz + 'app/dashboard/visitas/index.html';
   });
   LS.acao('cmp-im-simulacao', el => {
     movimento('simulacao', 'Pedido de simulação enviado ao seu corretor.')(el);

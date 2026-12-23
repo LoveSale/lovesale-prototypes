@@ -18,9 +18,11 @@
 
   const formState = {
     dia: dataPadrao, hora: [], pessoas: "", acompanhantes: "", motivo: "", credito: "",
-    maps: "", observacao: "",
-    motivoRecusa: "Dia ocupado", textoRecusa: "", envPara: []
+    maps: "", observacao: "", envPara: []
   };
+  // Rascunho próprio do formulário de cancelamento: nunca compartilha
+  // respostas com o pedido (C01) nem entre pedidos diferentes.
+  const formCancelamento = { motivoRecusa: "", textoRecusa: "" };
   // C07 · Avaliar visita: rascunho próprio do comprador, separado do C01
   // (que é do comprador). As respostas são gravadas no pedido ao enviar.
   const formRelatorio = {
@@ -36,9 +38,9 @@
   function limparRascunhos() {
     Object.assign(formState, {
       dia: dataPadrao, hora: [], horaOutro: "", pessoas: "", acompanhantes: "",
-      motivo: "", credito: "", maps: "", observacao: "",
-      motivoRecusa: "Dia ocupado", textoRecusa: "", envPara: []
+      motivo: "", credito: "", maps: "", observacao: "", envPara: []
     });
+    Object.assign(formCancelamento, { motivoRecusa: "", textoRecusa: "" });
     Object.assign(formRelatorio, {
       notaImovel: "", gostou: [], naoGostou: [], interesse: "",
       preco: "", sugestaoPreco: "", decisor: "Sim", limpeza: "", objeto: ""
@@ -50,6 +52,7 @@
 
   window.FluxoApp = {
     formState,
+    formCancelamento,
     formRelatorio,
     limparRascunhos,
     // Campos 1 a 9 da C02: o corretor pode corrigir sem mexer no rascunho do C01.
@@ -81,6 +84,7 @@
     const modal = document.getElementById("modal");
     const modalAberto = modal && !modal.hidden;
     if (document.querySelector?.('form[data-forma="avaliar"]')) return formRelatorio;
+    if (document.querySelector?.('form[data-forma="cancelamento"]')) return formCancelamento;
     const rota = LS.rota();
     const emVisita = rota.startsWith("visita/") || rota.startsWith("proprietario/");
     return emVisita && formStateVisitaAtual() && !modalAberto ? window.FluxoApp.formStateVisita : formState;
@@ -118,25 +122,6 @@
     R.definirCaret(el, R.posAposDigito(el.value, caretAntes));
     caretAntes = null;
     agendarValidacaoData(el);
-  });
-
-  // Campo "Outro horário" (hh:mm): máscara do módulo; backspace = posição - 1.
-  let caretHora = null;
-  document.addEventListener("beforeinput", ev => {
-    const el = ev.target;
-    if (el?.dataset?.f !== "horaOutro") return;
-    const pos = el.selectionStart ?? el.value.length;
-    caretHora = Math.max(0, pos + R.ajusteCaret(ev.inputType));
-  }, true);
-  document.addEventListener("input", ev => {
-    const el = ev.target;
-    if (el?.dataset?.f !== "horaOutro" || caretHora == null) return;
-    const novo = R.mascaraHora(el.value);
-    if (novo !== el.value) el.value = novo;
-    let pos = caretHora;
-    if (/^insert/.test(ev.inputType || "") && caretHora > 2) pos = Math.min(el.value.length, caretHora + 1);
-    R.definirCaret(el, pos);
-    caretHora = null;
   });
 
   // Regras de data e horário: infra/regras.js (via validacao.js).

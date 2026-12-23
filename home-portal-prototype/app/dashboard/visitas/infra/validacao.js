@@ -12,7 +12,7 @@
 
   // Regras de data, horário e caret ficam em infra/regras.js (fonte única).
   const R = window.RegrasVisitas;
-  const { erroData, erroHoras, erroHoraLivre, mascaraHora, visitaAindaNaoAconteceu } = R;
+  const { erroData, erroHoras, visitaAindaNaoAconteceu } = R;
 
   const CAMPOS_PEDIDO = [
     {
@@ -25,13 +25,9 @@
       valida(v, d) { return erroHoras(d.dia, v); }
     },
     {
-      id: "horaOutro", l: "Outro horário (hh:mm)", tipo: "texto", ph: "hh:mm", req: false,
-      // Sempre visível; obrigatório e validado só quando "Outro" foi marcado.
-      valida(v, d) {
-        if (!(Array.isArray(d.hora) && d.hora.includes("Outro"))) return "";
-        if (!v) return "Informe o horário no formato hh:mm quando marcar Outro.";
-        return erroHoraLivre(v, d);
-      }
+      id: "horaOutro", l: "Outro horário", tipo: "texto", ph: "digite o horário", req: false,
+      // Texto livre, sempre visível ao lado das opções; obrigatório só quando
+      // "Outro" foi marcado (checado no envio em acoes.js).
     },
     { id: "pessoas", l: "Quantas pessoas irão na visita?", tipo: "texto", mask: "num", req: true, ph: "____" },
     { id: "acompanhantes", l: "Estarei visitando o imóvel com estas pessoas", tipo: "texto", req: false, ph: "nomes" },
@@ -41,27 +37,27 @@
     { id: "observacao", l: "Observação (5 linhas)", tipo: "area", linhas: 5, req: false }
   ];
 
-  // Ordem do formulário de avaliação: avaliação do imóvel → interesse/negociação
-  // → campos livres (textbox) no final.
+  // Ordem do formulário de avaliação: perguntas sobre a visita e o comprador,
+  // preço, as duas notas do corretor e, no final, os campos de texto livre.
   const CAMPOS_RELATORIO = [
-    { id: "notaImovel", l: "Qual a nota final do imóvel?", tipo: "chips", opcoes: NOTAS, req: true },
-    { id: "limpeza", l: "Qual a nota final para limpeza e aparência?", tipo: "chips", opcoes: NOTAS, req: true },
-    { id: "gostou", l: "O que mais gostou no imóvel?", tipo: "multi", opcoes: OPCOES_QUALIDADES },
-    { id: "naoGostou", l: "O que não gostou no imóvel?", tipo: "multi", opcoes: OPCOES_QUALIDADES },
-    { id: "interesse", l: "Quais os interesses do comprador, após a visita?", tipo: "multi",
-      opcoes: ["Fazer proposta", "Visitar de novo", "Ver outros imóveis parecidos", "Sem interesse neste imóvel"], req: true },
-    { id: "decisor", l: "A pessoa que decide esteve na visita?", tipo: "bool", req: true },
-    { id: "preco", l: "O preço pedido está", tipo: "chips",
+    { id: "preco", l: "De acordo com o corretor, o preço está:", tipo: "chips",
       opcoes: ["Abaixo do mercado", "Justo para o mercado", "Acima do mercado"], req: true },
+    { id: "gostou", l: "O que o comprador mais gostou no imóvel?", tipo: "multi", opcoes: OPCOES_QUALIDADES },
+    { id: "naoGostou", l: "O que o comprador não gostou no imóvel?", tipo: "multi", opcoes: OPCOES_QUALIDADES },
+    { id: "interesse", l: "O que o comprador se interessou, após a visita?", tipo: "multi",
+      opcoes: ["Fazer proposta", "Visitar de novo", "Ver outros imóveis parecidos", "Sem interesse neste imóvel"], req: true },
+    { id: "decisor", l: "O comprador esteve na visita?", tipo: "bool", req: true },
+    { id: "notaImovel", l: "Qual a nota final do imóvel, para o corretor?", tipo: "chips", opcoes: NOTAS, req: true },
+    { id: "limpeza", l: "Qual a nota final para aparência, para o corretor?", tipo: "chips", opcoes: NOTAS, req: true },
     // Campos de texto livre sempre no final.
-    { id: "sugestaoPreco", l: "Sugestão de valor / observações sobre o preço", tipo: "area", linhas: 3 },
-    { id: "objeto", l: "Objeto quebrado ou pendência para comunicar", tipo: "area", linhas: 3 }
+    { id: "sugestaoPreco", l: "Sugestão de valor e observações referente ao preço do corretor:", tipo: "area", linhas: 3 },
+    { id: "objeto", l: "Objeto quebrado ou pendência para comunicar:", tipo: "area", linhas: 3 }
   ];
 
   const EXTRAS = [
     { id: "envPara", l: "Enviar para", tipo: "multi", opcoes: OPCOES.destinatarios, req: false },
-    { id: "motivoRecusa", l: "Motivo", tipo: "chips", opcoes: OPCOES.recusa },
-    { id: "textoRecusa", l: "Recusa", tipo: "area" }
+    { id: "motivoRecusa", l: "Motivo", tipo: "chips", opcoes: OPCOES.cancelamento },
+    { id: "textoRecusa", l: "Cancelamento", tipo: "area" }
   ];
 
   C.definir(CAMPOS_PEDIDO.concat(CAMPOS_RELATORIO, EXTRAS));
@@ -72,14 +68,21 @@
     EXTRAS,
     erroData,
     erroHoras,
-    erroHoraLivre,
-    mascaraHora,
     visitaAindaNaoAconteceu,
     validar(d) {
       return C.validar(CAMPOS_PEDIDO, d, (f, v, dados) =>
         f.id === "horaOutro" && Array.isArray(dados.hora) && dados.hora.includes("Outro") && !v
-          ? "Informe o horário no formato hh:mm quando marcar Outro."
+          ? "Informe o outro horário quando marcar Outro."
           : "");
+    },
+    // Trava: "o que mais gostou" e "o que não gostou" não podem repetir opções.
+    validarRelatorio(d) {
+      const gostou = Array.isArray(d.gostou) ? d.gostou : [];
+      const naoGostou = Array.isArray(d.naoGostou) ? d.naoGostou : [];
+      const repetidos = gostou.filter(x => naoGostou.includes(x));
+      return repetidos.length
+        ? "Não é possível marcar a mesma opção em \"O que o comprador mais gostou\" e \"O que o comprador não gostou\": " + repetidos.join(", ") + "."
+        : "";
     }
   };
 })();

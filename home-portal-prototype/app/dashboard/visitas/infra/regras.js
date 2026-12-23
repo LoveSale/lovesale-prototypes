@@ -26,12 +26,6 @@
     return escolhida < HOJE() ? "Escolha uma data a partir de hoje." : "";
   }
 
-  // Máscara hh:mm do campo "Outro horário" (o kit não tem máscara de hora).
-  function mascaraHora(v) {
-    const x = String(v ?? "").replace(/\D/g, "").slice(0, 4);
-    return x.length > 2 ? x.slice(0, 2) + ":" + x.slice(2) : x;
-  }
-
   // Um horário é passado quando a data é hoje e ele é <= ao horário atual.
   function horarioPassado(dia, hhmm) {
     if (!ehHora(hhmm)) return false;
@@ -41,8 +35,8 @@
     return emMinutos(hhmm) <= agora.getHours() * 60 + agora.getMinutes();
   }
 
-  // Horários do pedido (multi, até 3): "Outro" não tem hora fixa e é validado
-  // à parte em erroHoraLivre; os demais não podem ser passados hoje.
+  // Horários do pedido (multi, até 3): "Outro" é texto livre e os demais não
+  // podem ser passados hoje.
   function erroHoras(dia, horas) {
     if (erroData(dia) || !Array.isArray(horas) || !horas.length) return "";
     const passados = horas.filter(h => ehHora(h) && horarioPassado(dia, h));
@@ -51,16 +45,12 @@
       : "";
   }
 
-  function erroHoraLivre(v, d) {
-    if (!ehHora(v)) return "Informe o horário no formato hh:mm.";
-    return horarioPassado(d.dia, v)
-      ? "Horário anterior ao atual não está disponível hoje: " + v + "."
-      : "";
-  }
-
-  // Avaliação liberada só depois da data/hora da visita (último horário).
-  // Se só "Outro" foi marcado, usa o fim do dia como referência.
+  // Trava da avaliação: só depois de confirmada E realizada (status 3) e
+  // depois da data/hora da visita (último horário).
   function visitaAindaNaoAconteceu(r) {
+    if (r.status === 4) return "Este pedido foi cancelado e não pode ser avaliado.";
+    if (r.status === 5) return "Esta visita foi cancelada e não pode ser avaliada.";
+    if (r.status < 3) return "Uma visita só pode ser avaliada depois de ser confirmada e realizada.";
     if (!/^\d{2}\/\d{2}\/\d{4}$/.test(String(r.dia || ""))) return "Data da visita inválida.";
     const [d, m, a] = String(r.dia).split("/").map(Number);
     const data = new Date(a, m - 1, d);
@@ -95,8 +85,8 @@
   };
 
   window.RegrasVisitas = {
-    HOJE, emMinutos, ehHora, erroData, mascaraHora, horarioPassado,
-    erroHoras, erroHoraLivre, visitaAindaNaoAconteceu,
+    HOJE, emMinutos, ehHora, erroData, horarioPassado,
+    erroHoras, visitaAindaNaoAconteceu,
     ajusteCaret, digitosAte, posAposDigito, definirCaret
   };
 })();

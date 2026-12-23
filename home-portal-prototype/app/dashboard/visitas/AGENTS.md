@@ -62,7 +62,7 @@ podem chamar `LS.*` e registrar listeners que rodam depois dos do kit.
 | `dados/records/` | `dados.js` | Dados puros: `STATUS`, `IMOVEL`, `MENSAGENS`, `GRIDS`, `SEED`. |
 | `dados/` | `repositorio.js` | Acesso ao localStorage. Uma única operação de restauração: `RepoPedidos.resetar()`. |
 | `infra/` | `botoes.js` | **Catálogo único** de ações/botões e regras de disponibilidade por perfil/status. |
-| `infra/` | `regras.js` | **Fonte única** das regrinhas do módulo: `erroData`, `mascaraHora`, `horarioPassado`, `erroHoras`, `erroHoraLivre`, `visitaAindaNaoAconteceu` e helpers de caret (`ajusteCaret`, `digitosAte`, `posAposDigito`, `definirCaret`). |
+| `infra/` | `regras.js` | **Fonte única** das regrinhas do módulo: `erroData`, `horarioPassado`, `erroHoras`, `visitaAindaNaoAconteceu` e helpers de caret (`ajusteCaret`, `digitosAte`, `posAposDigito`, `definirCaret`). |
 | `infra/` | `validacao.js` | Definições dos campos do pedido/relatório/extras via `LS.campos.definir`; consome `regras.js`. |
 | `infra/` | `api.js` | Regras de negócio e transições de status. Toda mudança passa por `ApiVisitas.acoes`. |
 | `infra/` | `app.js` | Router `LS.app`: `render(rota)` / `tela()`, títulos e barra de atalhos (sem selo de versão). |
@@ -72,10 +72,10 @@ podem chamar `LS.*` e registrar listeners que rodam depois dos do kit.
 | `fluxo/` | `pedido.js` | C01 — formulário de pedido (raiz, sem hash). |
 | `fluxo/` | `pedidos.js` | Grid P2 — `#/pedidos` (e alias `#/corretor`). |
 | `fluxo/` | `visita.js` | Tela de visitação — `#/visita/V-XXXX` (alias `#/detalhes`, `#/proprietario`). |
-| `fluxo/` | `recusa.js` | Tela de recusa/cancelamento com motivo — `#/recusa/V-XXXX`. |
+| `fluxo/` | `cancelamento.js` | Tela de cancelamento com motivo — `#/cancelamento/V-XXXX`. |
 | `ui/` | `mensagens.js` | `#/mensagens` — histórico e padrões V01–V13. |
 | `ui/` | `modais.js` | Configuração dos modais (Zap, Maps, resultado, similares). |
-| `ui/` | `perfil.js` | Seletor "Ver como" no topo (`<select class="inp">`) e persistência do cargo. |
+| `ui/` | `perfil.js` | Cargo derivado da conta logada ("Quem sou eu"), sem seletor nem `?perfil=`. |
 
 **Regra de ouro sobre CSS: o módulo não tem CSS local nem CSS inline.** Tudo
 usa classes do kit (`.btn`, `.gb`, `.tool3d`, `.ficha`, `.info`, `.selo`,
@@ -112,8 +112,9 @@ perder o foco (`focusout`). A máscara do kit joga o caret para o fim ao trocar
 | `#/corretor` | alias de `#/pedidos` | `pedidos` |
 | `#/visita/V-0005` | Visita ao imóvel | `visita` |
 | `#/detalhes/V-0005`, `#/proprietario/V-0005` | aliases de `#/visita` | `visita` |
-| `#/recusa/V-0005` | Recusa/cancelamento | `recusa` |
-| `#/avaliar/V-0005` | Avaliação da visita (corretor, após data/hora) | `avaliar` |
+| `#/cancelamento/V-0005` | Cancelamento | `cancelamento` |
+| `#/meus-pedidos` | Grid só dos pedidos do usuário logado | `pedidos` |
+| `#/avaliar/V-0005` | Avaliação da visita (corretor, só após confirmada e realizada + data/hora) | `avaliar` |
 | `#/mensagens` | Mensagens padrão | `mensagens` |
 
 `#/pedido` não é tela: o formulário é a raiz. Links antigos com esse hash são
@@ -121,7 +122,7 @@ redirecionados para a raiz (`app.js`).
 
 O `document.title` vem de `ls-base.js`: `'Love Sale · ' + LS.app.tela().nome`.
 Os nomes ficam em `NOMES` (`app.js`) e **não** incluem códigos como C01/Grid P2:
-são "Pedido de visita", "Pedidos de visitas", "Visita ao imóvel", "Recusa da
+são "Pedido de visita", "Pedidos de visitas", "Visita ao imóvel", "Cancelamento da
 visita", "Avaliar visita" e "Mensagens".
 
 ---
@@ -135,7 +136,7 @@ Fonte: `records/maps.js` → `STATUS`, reutilizado por `dados.js`.
 | 1 | Pedido pendente | `s-amarelo` | Pedido enviado ao corretor **e** ao proprietário ao mesmo tempo. No grid, para corretor/proprietário/ADM/líder, o selo detalha "AGUARDANDO CORRETOR" ou "AGUARDANDO PROPRIETÁRIO" quando só um confirmou; o comprador vê "PEDIDO PENDENTE". |
 | 2 | Visita confirmada | `s-verde` | Corretor **e** proprietário confirmaram. |
 | 3 | Visita realizada | `s-azul` | Corretor finalizou a visita. |
-| 4 | Pedido recusado | `s-vermelho` | Alguém recusou ainda no pedido pendente. |
+| 4 | Pedido cancelado | `s-vermelho` | Alguém cancelou ainda no pedido pendente. |
 | 5 | Visita cancelada | `s-vermelho` | Alguém cancelou depois de confirmada. |
 
 ### Regras (`api.js`)
@@ -144,8 +145,8 @@ Fonte: `records/maps.js` → `STATUS`, reutilizado por `dados.js`.
 - `confirmar(id, quem)`: corretor e proprietário confirmam; grava
   `confirmadoCorretor` / `confirmadoProprietario`. **Só quando os dois
   confirmam** muda para 2 e envia V08 ao corretor e ao comprador + V09 a todos.
-- `recusar(id, motivo, quem)`: no status 1 → 4. Grava `recusaMotivo` e
-  `recusadoPor`.
+- `cancelarPedido(id, motivo, quem)`: no status 1 → 4. Grava `cancelamentoMotivo` e
+  `canceladoPor`.
 - `cancelar(id, motivo, quem)`: no status 2 → 5. Grava `cancelamentoMotivo` e
   `canceladoPor`.
 - `finalizar(id)`: 2 → 3, envia V09. Do corretor na visita confirmada: ele
@@ -157,16 +158,12 @@ Fonte: `records/maps.js` → `STATUS`, reutilizado por `dados.js`.
   reenvio). O modal não tem mais botão "Finalizar visita" no rodapé.
 - `maps(id, destinatarios)` e `credito(id)` registram mensagens sem mudar status
   (exceto a marcação de `analiseCredito`). `credito` não tem bloqueio por status:
-  funciona inclusive em pedido recusado/cancelado.
+  funciona inclusive em pedido cancelado.
 
-**Recusa × cancelamento:** a diferença é *quando* acontece, não o cargo. Recusa
-= pedido pendente (01 → 04); cancelamento = visita confirmada (02 → 05). O
-registro sempre traz **motivo e quem enviou**. Não existem mais status por cargo.
-
-**Rótulo no pedido pendente:** quem já confirmou vê **Cancelar** (desiste da
-própria confirmação); quem ainda não confirmou vê **Recusar**. A ação real
-continua seguindo o status: no 01 ainda é recusa (→ 04), no 02 é cancelamento
-(→ 05). Depois que os dois confirmam, os dois veem Cancelar.
+**Cancelamento:** todo cancelamento usa o mesmo botão "Cancelar Pedido" e a
+mesma página `#/cancelamento/V-XXXX`. Não existe mais "recusa": no pedido
+pendente (01 → 04) ou na visita confirmada (02 → 05), o registro sempre traz
+**motivo e quem enviou**.
 
 ---
 
@@ -174,13 +171,12 @@ continua seguindo o status: no 01 ainda é recusa (→ 04), no 02 é cancelament
 
 Perfis em `perfil.js`: `comprador`, `corretor`, `lider`, `proprietario`, `adm`.
 
-- O seletor "Ver como" fica no topo e **não muda a URL**: persiste em
-  `localStorage('ls-visitas-v1:perfil-teste')`.
+- Não há mais seletor "Ver como" nem `?perfil=`: o cargo vem da conta logada
+  ("Quem sou eu"), lida em `ui/perfil.js`; sem sessão, assume comprador.
 - **ADM e líder**: só leitura. Veem o grid, a C02 e os quatro botões padrão;
   nenhum botão de operação. Na C02, o formulário aparece em coluna única e os
   campos usam `.inp-trav`.
-- **Corretor e proprietário**: confirmam/recusam no pedido pendente; cancelam
-  na visita confirmada. O corretor envia crédito/chaves.
+- **Corretor e proprietário**: confirmam no pedido pendente; cancelam no pendente ou confirmado. O corretor envia crédito/chaves.
 - **Comprador**: pede a visita, vê "Imóveis similares" (V13) e avalia a visita
   pelo C07 ("Avaliar visita") em todo pedido; o envio finaliza a visita e o
   botão some.
@@ -196,17 +192,17 @@ Perfis em `perfil.js`: `comprador`, `corretor`, `lider`, `proprietario`, `adm`.
 | `pedido` | `fluxo-abrir-visita` | Abrir | Abre a tela de visitação do pedido. |
 | `imovel` | `fluxo-abrir-imovel` | Imóvel | Abre a página do imóvel (em construção no protótipo: mostra aviso). |
 | `maps` | `fluxo-abrir-maps` | Maps | Abre o Google Maps em nova aba e mostra a carta V03, **para qualquer perfil**. |
-| `zap` | `fluxo-modal-zap` | Contato | Abre o modal com Corretor Vendas, Líder e Proprietário; leva ao perfil do colaborador dentro do site (nova aba) e mostra V15. |
+| `zap` | `fluxo-modal-zap` | Contato | Abre o modal com Vendedor captador, Corretor Vendas, Líder e Proprietário; leva ao perfil do usuário (contatos) e mostra V15. |
 | `confirmar` | `fluxo-confirmar` | Confirmar visitação | Registra a confirmação de quem clicou. |
-| `recusar` | `fluxo-recusar` | Recusar pedido / Cancelar Pedido | Único botão de desistência, sempre presente: diz "Recusar pedido" no 1 e "Cancelar Pedido" depois. O botão só navega a `#/recusa`; a **página** valida o status e, se não for possível, mostra a carta e o Voltar. |
-| `credito` | `fluxo-credito` | Análise de crédito | Do corretor em **todos** os status de pedido (inclusive recusado/cancelado); envia V04 (ou lembra com V05). |
+| `cancelarPedido` | `fluxo-cancelar` | Cancelar Pedido | Único botão de cancelamento, sempre presente; só navega a `#/cancelamento`, onde a página valida o status. |
+| `credito` | `fluxo-credito` | Análise de crédito | Do corretor em **todos** os status de pedido (inclusive cancelado); envia V04 (ou lembra com V05). |
 | `chaves` | `fluxo-chaves` | Chaves | Do corretor em **todos** os status; mostra carta V14 (módulo simulado). |
-| `resultado` | `fluxo-avaliar-visita` | Avaliar visita | Do corretor, em todo pedido; navega a `#/avaliar/V-XXXX`. Substituiu "Finalizar visita": o envio finaliza (2→3, V09), grava respostas e envia V12. |
+| `resultado` | `fluxo-avaliar-visita` | Avaliar visita | Do corretor, em todo pedido; navega a `#/avaliar/V-XXXX`, que só libera após status 3. O botão FINALIZAR da C02 realiza (2→3, V09) antes de liberar. |
 | `similares` | `fluxo-modal-similares` | Imóveis similares | Sugestão para o comprador (V13), sem mudar status. |
 
 ### Ordem (contrato)
 1. **Pedido → Imóvel.**
-2. **Confirmar e Recusar/Cancelar logo após Imóvel** (corretor e proprietário).
+2. **Confirmar e Cancelar Pedido logo após Imóvel** (corretor e proprietário).
 3. Maps → Contato.
 4. Ações específicas (crédito, chaves, avaliar, similares).
 
@@ -220,8 +216,8 @@ sempre presente** no perfil correto, **em qualquer status**, mesmo depois de
 executado. Depois
 do uso ele recebe a marca do kit `.gb.feito`. Um novo clique **não é silencioso**:
 a API devolve o motivo e o módulo abre uma carta padrão (`LS.mensagem`) com
-título "AÇÃO NÃO POSSÍVEL" e o texto do erro. Aplicam-se: Confirmar, Recusar,
-Cancelar, Avaliar visita e Enviar para comprador. **Não** se aplica a ações não
+título "AÇÃO NÃO POSSÍVEL" e o texto do erro. Aplicam-se: Confirmar,
+Cancelar Pedido, Cancelar visita, Avaliar visita e Enviar para comprador. **Não** se aplica a ações não
 únicas (Análise de crédito, Chaves, Maps), que podem ser repetidas.
 
 **Regra global de mensagem padrão:** todo botão de ação ou submissão de
@@ -230,10 +226,19 @@ que aconteceu e o que pode acontecer a seguir — inclusive erros de validação
 sem permissão. Mensagens novas criadas para isso: **V14** (Chaves) e **V15**
 (Contato / perfil aberto), listadas na seção 7.
 
-**Validação nas páginas (botões que navegam):** o botão de recusa só leva a
-`#/recusa`. Quem verifica se a ação é possível é a **página de destino**: nos
+**Pontos de entrada (todos por cargo, sem pop-up):** `LS.visitasBotoes()`
+(`lib/kit/ls-cadastro.js`) gera os botões direto: **Novo Pedido** (todo usuário),
+**Meus pedidos** (`#/meus-pedidos`) e **Grid de Pedidos** (**só ADM, líder e
+corretores**). No setor `visitas-de-imoveis` da ADM
+(`dashboard-adm/modulos-adm.js`) os três aparecem como cards direto (sem o
+antigo link de Testes); na rotina, "Visitas do dia" abre o módulo direto; na
+grade de compradores, `LS.visitasBotoes()` mostra os botões do cargo. Sem
+`?perfil=`: o cargo vem da sessão logada (na ADM, sempre `adm`).
+
+**Validação nas páginas (botões que navegam):** o botão de cancelamento só leva a
+`#/cancelamento`. Quem verifica se a ação é possível é a **página de destino**: nos
 status 3/4/5 ela mostra a carta "Ação não possível" com o motivo e um botão
-**Voltar** no rodapé (`fluxo/recusa.js`), sem formulário de envio.
+**Voltar** no rodapé (`fluxo/cancelamento.js`), sem formulário de envio.
 
 A C02 (tela de visitação) mostra o formulário completo em coluna única. No
 rodapé, para o corretor, há **ENVIAR PARA COMPRADOR** e **FINALIZAR** (este
@@ -244,9 +249,9 @@ pessoas", antes de data/horário.
 ### Barra de controles (abaixo do cabeçalho, em TODA página)
 
 Logo **abaixo do título "Visita de Imóveis"** (dentro de `barra()`, antes dos
-atalhos do portal), `infra/app.js` renderiza sempre: **Ver como** (`select`), **Grid de pedidos**
+atalhos do portal), `infra/app.js` renderiza sempre: **Grid de pedidos**
 (`visitas-ir-pedidos`) e **Novo Pedido** (`visitas-ir-formulario`). Eles só
-navegam, sem alterar o cargo — o seletor escolhe o perfil de teste. A antiga
+navegam, sem alterar o cargo — a conta logada define o perfil. A antiga
 pilha flutuante (`.pt-pilha`) foi removida.
 
 **Voltar** (`visitas-voltar`, em `infra/acoes.js`): o link do topo sempre diz
@@ -257,9 +262,9 @@ e abre o grid, para não ficar com as últimas respostas. "Novo Pedido" também
 limpa os rascunhos.
 
 ### Modal Contato (.antigo Zap)
-Botão do grid rotulado **Contato**; balão: "Leva ao perfil do colaborador dentro
-do site: Corretor Vendas, Líder ou Proprietário (ficha do imóvel)". O modal tem
-três botões rotulados só com o cargo. Não há botão "Fechar": o ✕ do cabeçalho
+Botão do grid rotulado **Contato**; balão fala em abrir o **perfil do usuário**
+(onde ficam os contatos), sem WhatsApp. O modal tem quatro botões: **Vendedor
+captador**, **Corretor Vendas**, **Líder** e **Proprietário**. Não há botão "Fechar": o ✕ do cabeçalho
 serve para isso. Os links abrem em nova aba:
 
 - **Corretor Vendas** → `dashboard-adm/index.html#/corretores/ficha/CRT-0001`
@@ -283,7 +288,7 @@ carta do kit (`LS.mensagem` → `.lsm-carta`) com título, texto, código e roda
 | V02 | Novo pedido — enviado ao corretor **e** ao proprietário. |
 | V03 | Localização/Maps. |
 | V04 · V05 | Link de análise de crédito e lembrete. |
-| V07 | Recusa do pedido (motivo + quem). |
+| V07 | Cancelamento do pedido (motivo + quem). |
 | V08 | Visita aprovada — ao corretor e ao comprador. |
 | V09 | Confirmação/visita realizada a todos. |
 | V11 | Cancelamento da visita (motivo + quem). |
@@ -310,11 +315,10 @@ e variáveis como `[imovel]`, `[dia]`, `[hora]` são preenchidas.
 - `erroHoras`: quando a data é **hoje**, horários iguais ou anteriores ao agora
   são rejeitados — ao selecionar a chip (`infra/estado.js`) e no envio
   (`api.js` → `pedido`). Em datas futuras qualquer horário da lista serve.
-- **"Outro"** é uma opção do `multi` de horários (até 3); o campo `horaOutro`
-  com máscara `hh:mm` fica **sempre visível** (aplicada em `regras.js`, caret
-  preservado, **backspace = posição - 1**), mas só é **obrigatório** quando
-  "Outro" está marcado. No envio, "Outro" é substituído pelo horário digitado.
-  `erroHoraLivre` também barra horário passado hoje.
+- **"Outro"** é uma opção do `multi` de horários (até 3), junto com `17:00`. O
+  campo `horaOutro` fica **sempre visível ao lado das opções** (`.linha`), como
+  **texto livre sem máscara**, e só é **obrigatório** quando "Outro" está
+  marcado. No envio, "Outro" é substituído pelo texto digitado.
 - No formulário de pedido (C01), "Quantas pessoas irão na visita?" e
   "Estarei visitando o imóvel com estas pessoas" vêm **no topo**, antes da
   data e dos horários.
@@ -324,15 +328,18 @@ e variáveis como `[imovel]`, `[dia]`, `[hora]` são preenchidas.
 - **Enviar pedido leva ao grid `#/pedidos`** (não à tela de visitação).
 - **Todos os formulários e exibições de respostas são de coluna única**
   (`.campos`, sem `.ficha`/seções/`.campos.tres`): pedido (C01), visitação
-  (C02), recusa e avaliação. O formulário de avaliação mora em `#/avaliar/V-XXXX`
-  (`fluxo/avaliar.js`): só do corretor e só depois da data/hora da visita
-  (considerando o **último horário** do pedido); o envio finaliza (2→3, V09),
-  grava `relatorioCorretor` e envia V12. O retorno ao grid acontece **só ao
+  (C02), cancelamento e avaliação. O formulário de avaliação mora em `#/avaliar/V-XXXX`
+  (`fluxo/avaliar.js`): só do corretor, **depois de confirmada e realizada (status 3)** e da
+data/hora da visita (último horário); o envio grava `relatorioCorretor` e V12. O retorno ao grid acontece **só ao
   fechar a carta** V12; reenvio é permitido **apenas se alguma resposta mudou**
   (caso contrário, carta "A avaliação já foi enviada e nada foi alterado").
-- **Ordem do formulário de avaliação**: nota do imóvel → limpeza → o que
-  gostou → o que não gostou → interesse → decisor → preço → **campos de texto
-  livre no final** (sugestão de valor e objetos quebrados/pendências).
+- **Ordem do formulário de avaliação** (todos os textos deixam o cargo explícito):
+  preço do corretor → o que o comprador mais gostou → o que o comprador não
+  gostou → interesse do comprador → se o comprador esteve na visita → nota final
+  do imóvel para o corretor → nota final para aparência para o corretor →
+  **campos de texto livre no final** (sugestão de valor e pendências).
+  **Trava**: não é permitido marcar a mesma opção em "o que mais gostou" e "o
+  que não gostou" (`V.validarRelatorio`).
 - Motivos, crédito e qualidade usam `chips`; `maps` é booleano.
 
 ---
@@ -387,10 +394,10 @@ e variáveis como `[imovel]`, `[dia]`, `[hora]` são preenchidas.
 
 ```bash
 cd home-portal-prototype
-npm test                 # 248/248
+npm test                 # suíte completa
 npm run verify           # gate sem erros
 npm run serve -- --port 8000
-# conferir no navegador: ordem dos botões, Zap, Maps, recusa/cancelamento
+# conferir no navegador: ordem dos botões, Contato, Maps, cancelamento
 ```
 
 Só então fazer `git add -A`, commit na `modulo/visitas` e, com autorização,

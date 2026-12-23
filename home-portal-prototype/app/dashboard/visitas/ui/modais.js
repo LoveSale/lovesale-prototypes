@@ -50,8 +50,9 @@
       });
       return {
         titulo: "💬 CONTATO",
-        corpo: '<p class="mp">Escolha o perfil que você quer ver:</p>',
+        corpo: '<p class="mp">Escolha o perfil que você quer ver. Os contatos ficam no perfil do usuário:</p>',
         botoes: [
+          botao("corretor", "Vendedor captador", "dashboard-adm/index.html#/corretores/ficha/CRT-0001"),
           botao("corretor", "Corretor Vendas", "dashboard-adm/index.html#/corretores/ficha/CRT-0001"),
           botao("lider", "Líder", "dashboard-adm/index.html#/lideres/ficha/LID-0001"),
           botao("proprietario", "Proprietário", "app/dashboard/lojas/index.html#/imovel/LJ-0101/proprietarios")

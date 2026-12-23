@@ -59,7 +59,7 @@
           <button type="button" class="btn contorno" data-act="fluxo-avaliar-visita" data-id="${esc(r.id)}" data-balao="fluxo-avaliar-visita">🏁 FINALIZAR</button>
         </div>` : ""}
       </div>
-      ${r.recusaMotivo ? `<div class="card"><div class="sec-t">RECUSA DO PROPRIETÁRIO · GRID 2-N</div><p class="mp">${esc(r.recusaMotivo)}</p></div>` : ""}
+      ${r.cancelamentoMotivo ? `<div class="card"><div class="sec-t">CANCELAMENTO DO PEDIDO</div><p class="mp">${esc(r.cancelamentoMotivo)}</p></div>` : ""}
       <div class="card"><div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul></div>
     </main>`;
   };

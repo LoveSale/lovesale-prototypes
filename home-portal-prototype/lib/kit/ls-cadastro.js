@@ -1553,6 +1553,49 @@
         : '<button type="button" class="qcard area-card" data-act="area-em-breve" data-item="' + esc(titulo) + '">' + miolo + '</button>';
     }).join('');
   LS.acao('area-em-breve', el => LS.toast('Em breve: ' + (el.dataset.item || 'atalho') + '.'));
+  // Entradas do módulo de visitas: botões diretos por cargo, sem pop-up.
+  // O cargo NÃO vai na URL: vem da conta logada ("Quem sou eu").
+  LS.visitasPapel = () => {
+    if (typeof location !== 'undefined' && /dashboard-adm/.test(location.pathname)) return 'adm';
+    const papel = LS.contasDemo?.atual?.()?.papel || '';
+    if (papel === 'adm' || LS.auth?.atual?.()) return 'adm';
+    return papel;
+  };
+  LS.visitasBotoes = ({ cls = 'btn contorno', cards = false } = {}) => {
+    const base = LS.raiz + 'app/dashboard/visitas/index.html';
+    const papel = LS.visitasPapel();
+    const itens = [
+      { txt: '＋ Novo Pedido', emoji: '＋', href: base, cls: 'btn azul' },
+      { txt: '📋 Meus pedidos', emoji: '📋', href: base + '#/meus-pedidos', cls }
+    ];
+    // Grid de Pedidos só para ADM, líder e corretores.
+    if (['adm', 'corretores', 'lideres'].includes(papel)) {
+      itens.push({ txt: '🗂 Grid de Pedidos', emoji: '🗂', href: base + '#/pedidos', cls });
+    }
+    return itens.map(b => cards
+      ? '<a class="qcard area-card" href="' + esc(b.href) + '">' +
+        '<span class="area-card-emoji" aria-hidden="true">' + b.emoji + '</span>' +
+        '<strong>' + esc(b.txt.replace(/^[^\s]+\s/, '')) + '</strong><small>Abrir</small></a>'
+      : '<a class="' + b.cls + '" href="' + esc(b.href) + '">' + b.txt + '</a>'
+    ).join('');
+  };
+  LS.visitasOpcoes = () => {
+    const base = LS.raiz + 'app/dashboard/visitas/index.html';
+    const papel = LS.visitasPapel();
+    const botoes = [
+      { txt: '＋ Novo Pedido', cls: 'azul', fn: () => { location.href = base; } },
+      { txt: '📋 Meus pedidos', cls: 'contorno', fn: () => { location.href = base + '#/meus-pedidos'; } }
+    ];
+    if (['adm', 'corretores', 'lideres'].includes(papel)) {
+      botoes.push({ txt: '🗂 Grid de Pedidos', cls: 'contorno', fn: () => { location.href = base + '#/pedidos'; } });
+    }
+    return LS.modal({
+      titulo: '🏠 Visitas de imóveis',
+      corpo: '<p class="mp">Escolha o que você quer abrir. O módulo segue o seu perfil logado.</p>',
+      botoes
+    });
+  };
+  LS.acao('visitas-opcoes', () => LS.visitasOpcoes());
   // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'TODAS AS MENSAGENS', '📨', 4]] (Todas as Mensagens, 17/12/2026).
   // antes: os mesmos cartões, mas no começo da rotina. O 4º item (opcional) é o contador do sino no canto superior direito.
   // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).

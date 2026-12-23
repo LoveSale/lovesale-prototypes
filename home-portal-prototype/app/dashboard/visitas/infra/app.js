@@ -12,15 +12,11 @@
   const RAIZ = LS.raiz;
 
   // Controles que ficam logo abaixo do título "Visita de Imóveis" na barra do
-  // módulo, presente em TODA tela: cargo de teste + atalhos de navegação.
-  const barraControles = () => {
-    const perfil = (window.FluxoApp && window.FluxoApp.perfil) || PERFIL.atual();
-    return `<div class="info"><div class="form-top"><div class="linha">
-      ${PERFIL.seletor(perfil)}
-      <button type="button" class="btn contorno" data-act="visitas-ir-pedidos">Grid de pedidos</button>
-      <button type="button" class="btn contorno" data-act="visitas-ir-formulario">Novo Pedido</button>
-    </div></div></div>`;
-  };
+  // módulo, presente em TODA tela: atalhos de navegação (sem "Ver como").
+  const barraControles = () => `<div class="info"><div class="form-top"><div class="linha">
+    <button type="button" class="btn contorno" data-act="visitas-ir-pedidos">Grid de pedidos</button>
+    <button type="button" class="btn contorno" data-act="visitas-ir-formulario">Novo Pedido</button>
+  </div></div></div>`;
 
   const topo = (titulo, voltar) => {
     const destino = voltar === false ? "" : (voltar || "#/pedidos");
@@ -49,11 +45,11 @@
   // Roteiro público. O C01 é o formulário da raiz (sem hash): não há rota #/pedido.
   const idDe = rota => {
     if (rota === "") return "pedido";
-    if (rota === "pedidos" || rota === "corretor") return "pedidos";
+    if (rota === "pedidos" || rota === "corretor" || rota === "meus-pedidos") return "pedidos";
     if (rota === "mensagens") return "mensagens";
     // Alias antigo: #/detalhes/V-... abre a mesma tela de visitação (#/visita).
     if (rota.startsWith("detalhes/") || rota.startsWith("visita/") || rota.startsWith("proprietario/")) return "visita";
-    if (rota.startsWith("recusa/")) return "recusa";
+    if (rota.startsWith("cancelamento/") || rota.startsWith("recusa/")) return "cancelamento";
     if (rota.startsWith("avaliar/")) return "avaliar";
     return "";
   };
@@ -62,7 +58,7 @@
     pedido: "Pedido de visita",
     pedidos: "Pedidos de visitas",
     visita: "Visita ao imóvel",
-    recusa: "Recusa da visita",
+    cancelamento: "Cancelamento da visita",
     avaliar: "Avaliar visita",
     mensagens: "Mensagens"
   };
@@ -82,16 +78,16 @@
       const id = visaoDoPerfil(idDe(rota), perfil);
       const pagina = {
         pedido: () => P.pedido && P.pedido(),
-        pedidos: () => P.pedidos && P.pedidos(),
+        pedidos: () => P.pedidos && P.pedidos(rota === "meus-pedidos"),
         visita: () => P.visita && P.visita(rota.split("/")[1]),
-        recusa: () => P.recusa && P.recusa(rota.split("/")[1]),
+        cancelamento: () => P.cancelamento && P.cancelamento(rota.split("/")[1]),
         avaliar: () => P.avaliar && P.avaliar(rota.split("/")[1]),
         mensagens: () => P.mensagens && P.mensagens()
       }[id];
       const html = (pagina && pagina()) || '<main class="conteudo"><div class="card"><p>Tela não encontrada.</p></div></main>';
       this._tela = {
         id,
-        nome: ["visita", "recusa", "avaliar"].includes(id)
+        nome: ["visita", "cancelamento", "avaliar"].includes(id)
           ? NOMES[id] + " · " + rota.split("/")[1]
           : (NOMES[id] || NOMES.pedido)
       };

@@ -46,7 +46,7 @@
       imovel: r.imovel, dia: r.dia, hora: Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora, comprador: r.comprador,
       corretor: FD.IMOVEL.corretor, maps: FD.IMOVEL.maps,
       link: "https://exemplo.invalid/analise-rapida-credito",
-      recusa: r.recusaMotivo || "", motivo: r.cancelamentoMotivo || "",
+      motivo: r.cancelamentoMotivo || "",
       lista: FD.similares().join("\n"), cidade: FD.IMOVEL.cidade,
       bairros: FD.IMOVEL.bairro, valor: "R$ 900.000", tipo: "Apartamento",
       quartos: FD.IMOVEL.quartos, "dormitórios": FD.IMOVEL.quartos,
@@ -68,7 +68,7 @@
       }
       // Cada envio do C01 cria um pedido novo (status 01). Pedidos anteriores
       // do mesmo comprador não impedem nem são reaproveitados.
-      const comprador = LS.auth?.atual?.()?.nome || "Visitante Love Sale";
+      const comprador = window.PerfilVisitas.nome();
       const r = {
         id: B.proximoCodigo(), imovel: FD.IMOVEL.codigo,
         comprador, dia: d.dia, hora: Array.isArray(d.hora) ? d.hora.slice() : [d.hora].filter(Boolean), pessoas: Number(d.pessoas),
@@ -81,7 +81,7 @@
       l.unshift(r);
       B.gravarLista(l);
       registrar("V02", r.id); // ao corretor
-      registrar("V02", r.id, { para: "Proprietário", texto: "Você recebeu um novo pedido de visita ao seu imóvel.\nImóvel: " + r.imovel + " · Dia: " + r.dia + " · Hora: " + (Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora) + "\nConfirme ou recuse a visita." });
+      registrar("V02", r.id, { para: "Proprietário", texto: "Você recebeu um novo pedido de visita ao seu imóvel.\nImóvel: " + r.imovel + " · Dia: " + r.dia + " · Hora: " + (Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora) + "\nConfirme ou cancele a visita." });
       return { ok: true, id: r.id, aviso: "Pedido enviado ao corretor e ao proprietário." };
     },
 
@@ -124,16 +124,16 @@
       return { ok: true, aviso: "Grid 3 · Link de análise rápida enviado (V04)." };
     },
 
-    // Recusa no pedido pendente (01): qualquer uma das partes recusa → 04.
-    recusar(id, motivo, quem = "Corretor captador") {
+    // Cancelamento no pedido pendente (01): qualquer uma das partes cancela → 04.
+    cancelarPedido(id, motivo, quem = "Corretor captador") {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 1) return { erro: "Só é possível recusar um pedido pendente." };
-      if (!motivo) return { erro: "Informe o motivo da recusa." };
-      B.atualizar(id, x => { x.recusaMotivo = motivo; x.recusadoPor = quem; });
-      mudar(id, 4, quem, "Pedido recusado pelo " + quem + " → status 04");
-      registrar("V07", id, { texto: "Pedido recusado por " + quem + ".\nMotivo: " + motivo });
-      return { ok: true, aviso: "Pedido recusado. Motivo e responsável registrados." };
+      if (r.status !== 1) return { erro: "Só é possível cancelar um pedido pendente." };
+      if (!motivo) return { erro: "Informe o motivo do cancelamento." };
+      B.atualizar(id, x => { x.cancelamentoMotivo = motivo; x.canceladoPor = quem; });
+      mudar(id, 4, quem, "Pedido cancelado pelo " + quem + " → status 04");
+      registrar("V07", id, { texto: "Pedido cancelado por " + quem + ".\nMotivo: " + motivo });
+      return { ok: true, aviso: "Pedido cancelado. Motivo e responsável registrados." };
     },
 
     // Cancelamento depois de confirmada (02): qualquer uma das partes cancela → 05.
@@ -148,14 +148,22 @@
       return { ok: true, aviso: "Visita cancelada. Motivo e responsável registrados." };
     },
 
-    // #/avaliar: relatório do corretor, liberado só depois da data/hora da
-    // visita (último horário do pedido). Não altera o status.
+    // Finalizar visita (botão da C02): 2 → 3, envia V09.
+    realizar(id) {
+      const r = achar(id);
+      if (!r) return { erro: "Visita não encontrada." };
+      if (r.status !== 2) return { erro: "Só é possível finalizar uma visita confirmada." };
+      mudar(id, 3, "Corretor captador", "Visita realizada → status 03");
+      registrar("V09", id);
+      return { ok: true, aviso: "Visita realizada. V09 enviada a todos." };
+    },
+
+    // #/avaliar: relatório do corretor, só depois de confirmada e realizada
+    // (status 3) e da data/hora da visita. Não altera o status.
     relatorio(id, dados) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status === 4 || r.status === 5)
-        return { erro: r.status === 4 ? "Este pedido foi recusado." : "Esta visita foi cancelada." };
-      const erro = window.ValidacaoVisitas.visitaAindaNaoAconteceu(r);
+      const erro = window.RegrasVisitas.visitaAindaNaoAconteceu(r);
       if (erro) return { erro };
       // Reenvio só quando houve alteração nas respostas (comparação normalizada
       // para ignorar campos de texto/chips vazios omitidos).
@@ -170,20 +178,15 @@
         normalizar(r.relatorioCorretor || {}) === normalizar(dados);
       if (iguais) return { erro: "A avaliação já foi enviada e nada foi alterado." };
       const reenvio = !!r.resultadoCorretorEnviado;
-      const finalizou = r.status === 2;
-      if (finalizou) {
-        mudar(id, 3, "Corretor captador", "Visita realizada → status 03");
-        registrar("V09", id);
-      }
       B.atualizar(id, x => { x.relatorioCorretor = dados; x.resultadoCorretorEnviado = true; });
       registrarHistorico(id, "Corretor captador",
         reenvio ? "Avaliação da visita atualizada e reenviada" : "Avaliação da visita enviada");
       registrar("V12", id);
       return {
-        ok: true, finalizou, reenvio,
+        ok: true, reenvio,
         aviso: reenvio
           ? "Avaliação atualizada e reenviada ao líder, vendedor e ADM."
-          : "Visita realizada e avaliação enviada ao líder, vendedor e ADM."
+          : "Avaliação enviada ao líder, vendedor e ADM."
       };
     },
 

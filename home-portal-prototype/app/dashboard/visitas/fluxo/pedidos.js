@@ -17,12 +17,13 @@
       `<span aria-hidden="true">${a.ico}</span>${esc(a.nome)}</button>`
     ).join("");
 
-  P.pedidos = function pedidos() {
+  P.pedidos = function pedidos(somenteMeus = false) {
     const comum = window.AppVisitas.comum;
     const perfil = window.FluxoApp.perfil;
-    // Comprador vê os pedidos que fez; sem login, vê os de exemplo (visitante).
-    const comprador = window.LS.auth?.atual?.()?.nome || "Visitante Love Sale";
-    const pedidos = perfil === "comprador"
+    // Comprador (ou rota #/meus-pedidos) vê só os próprios pedidos.
+    const comprador = window.PerfilVisitas.nome();
+    const meus = somenteMeus || perfil === "comprador";
+    const pedidos = meus
       ? window.RepoPedidos.listar().filter(r => r.comprador === comprador || comprador === "Visitante Love Sale")
       : window.RepoPedidos.listar();
     // No pedido pendente, quem já confirmou sabe quem falta: o comprador vê

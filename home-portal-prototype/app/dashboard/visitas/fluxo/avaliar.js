@@ -14,7 +14,7 @@
     if (window.FluxoApp.perfil !== "corretor")
       return "Somente o corretor avalia a visita.";
     if (r.status === 4 || r.status === 5)
-      return r.status === 4 ? "Este pedido foi recusado." : "Esta visita foi cancelada.";
+      return r.status === 4 ? "Este pedido foi cancelado." : "Esta visita foi cancelada.";
     return V.visitaAindaNaoAconteceu(r);
   };
 

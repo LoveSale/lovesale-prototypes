@@ -66,15 +66,6 @@
     else LS.mensagem({ titulo: "AÇÃO CONCLUÍDA", texto: ret.aviso, codigo: "VISITA", botao: "Ok, entendi" });
   }
 
-  // Seletor de cargos: altera o perfil corrente e redesenha a tela sem sair dela.
-  LS.acao("visitas-perfil", (el) => {
-    const p = String(el.value || "").toLowerCase();
-    if (!window.PerfilVisitas.TODOS.includes(p)) return;
-    window.PerfilVisitas.salvar(p);
-    A.perfil = p;
-    LS.render();
-  });
-
   function abrirLogin() {
     const demo = LS.auth?.demo || {};
     LS.modal({
@@ -129,11 +120,10 @@
   });
 
   LS.acao("fluxo-abrir-visita", el => LS.ir("visita/" + el.dataset.id));
-  // Recusa (01) e cancelamento (02): o botão só navega. Quem decide se a ação
-  // é possível é a página #/recusa (mostra a carta e o Voltar quando não for).
-  const abrirRecusa = el => LS.ir("recusa/" + el.dataset.id);
-  LS.acao("fluxo-recusar", abrirRecusa);
-  LS.acao("fluxo-cancelar", abrirRecusa);
+  // Cancelamento (01 e 02): o botão só navega para #/cancelamento, onde a
+  // página decide se a ação é possível (carta + Voltar quando não for).
+  const abrirCancelamento = el => LS.ir("cancelamento/" + el.dataset.id);
+  LS.acao("fluxo-cancelar", abrirCancelamento);
   LS.acao("fluxo-abrir-imovel", () => LS.toast("A página do imóvel está em construção neste protótipo."));
   // Mensagem nova (V14): local das chaves no módulo do imóvel (simulado).
   LS.acao("fluxo-chaves", () => LS.mensagem({
@@ -149,13 +139,31 @@
   });
   LS.acao("fluxo-credito", el => executar("credito", el.dataset.id));
   // Avaliar visita: navega para a página #/avaliar/V-XXXX (só corretor).
-  LS.acao("fluxo-avaliar-visita", el => LS.ir("avaliar/" + el.dataset.id));
+  LS.acao("fluxo-avaliar-visita", el => {
+    const r = API.achar(el.dataset.id);
+    if (!r) return erroEstado("Visita não encontrada.");
+    if (r.status === 2) {
+      const ret = API.acoes.realizar(el.dataset.id);
+      if (ret.erro) return erroEstado(ret.erro);
+      LS.render();
+      return LS.mensagem({
+        titulo: "VISITA REALIZADA",
+        texto: ret.aviso + "\nAgora você já pode avaliar a visita.",
+        codigo: "V09",
+        botao: "Avaliar visita",
+        depois: () => LS.ir("avaliar/" + el.dataset.id)
+      });
+    }
+    LS.ir("avaliar/" + el.dataset.id);
+  });
   LS.acao("fluxo-enviar-avaliacao", el => {
     if (A.perfil !== "corretor") return semPermissao();
     const f = A.formRelatorio;
     if (!f.notaImovel || !f.limpeza || !f.interesse || !f.preco || !f.decisor) {
-      return erroEstado("Preencha nota, limpeza, interesse, preço e decisor para enviar a avaliação.");
+      return erroEstado("Preencha nota, aparência, interesse, preço e se o comprador esteve na visita.");
     }
+    const conflito = V.validarRelatorio(f);
+    if (conflito) return erroEstado(conflito);
     const ret = API.acoes.relatorio(el.dataset.id, {
       nota: Number(f.notaImovel), gostou: f.gostou || [], naoGostou: f.naoGostou || [],
       interesse: f.interesse, preco: f.preco, sugestaoPreco: f.sugestaoPreco || "",
@@ -198,11 +206,11 @@
     // campo livre (hh:mm) antes de validar e gravar.
     if (Array.isArray(A.formState.hora) && A.formState.hora.includes("Outro")) {
       if (!A.formState.horaOutro) {
-        A.erros = { horaOutro: "Informe o horário no formato hh:mm quando marcar Outro." };
+        A.erros = { horaOutro: "Informe o outro horário quando marcar Outro." };
         LS.render();
         return erroEstado(A.erros.horaOutro);
       }
-      A.formState.hora = A.formState.hora.map(h => h === "Outro" ? V.mascaraHora(A.formState.horaOutro) : h);
+      A.formState.hora = A.formState.hora.map(h => h === "Outro" ? A.formState.horaOutro.trim() : h);
     }
     const erros = V.validar(A.formState);
     if (Object.keys(erros).length) {
@@ -219,14 +227,14 @@
     A.mostrarMensagem("V01", ret.id, () => LS.ir("pedidos"));
   });
 
-  LS.acao("fluxo-enviar-recusa", el => {
-    const motivo = [A.formState.motivoRecusa, A.formState.textoRecusa || ""].filter(Boolean).join(" — ");
+  LS.acao("fluxo-enviar-cancelamento", el => {
+    const motivo = [A.formCancelamento.motivoRecusa, A.formCancelamento.textoRecusa || ""].filter(Boolean).join(" — ");
     const quem = A.perfil === "proprietario" ? "Proprietário"
       : A.perfil === "comprador" ? "Comprador" : "Corretor captador";
     const r = API.achar(el.dataset.id);
-    // Pedido pendente (01) → recusado; visita confirmada (02) → cancelada.
+    // Pedido pendente (01) → cancelado (04); visita confirmada (02) → cancelada (05).
     const ret = r && r.status === 1
-      ? API.acoes.recusar(el.dataset.id, motivo, quem)
+      ? API.acoes.cancelarPedido(el.dataset.id, motivo, quem)
       : API.acoes.cancelar(el.dataset.id, motivo, quem);
     if (ret.erro) return erroEstado(ret.erro);
     LS.ir("visita/" + el.dataset.id);
@@ -240,12 +248,12 @@
     secoes: [
       { titulo: "Para que serve", itens: ["Pedir a visita de um imóvel pelo botão QUERO VISITAR.", "Enviar o pedido ao corretor e ao proprietário ao mesmo tempo.", "Registrar o resultado depois da visita."] },
       { titulo: "Vantagens", itens: ["Confirmação em duas pontas: corretor e proprietário aprovam.", "Maps e Zap disponíveis para todos os perfis.", "O comprador avalia a visita (C07) e vê imóveis similares."] },
-      { titulo: "Regras em resumo", itens: ["Pedido pendente até os dois confirmarem.", "Recusar no pedido gera Pedido recusado; cancelar depois de confirmada gera Visita cancelada.", "Recusa e cancelamento registram motivo e quem enviou."] }
+      { titulo: "Regras em resumo", itens: ["Pedido pendente até os dois confirmarem.", "Cancelar no pedido gera Pedido cancelado; cancelar depois de confirmada gera Visita cancelada.", "O cancelamento registra motivo e quem enviou."] }
     ]
   }));
 
   document.addEventListener("DOMContentLoaded", () => {
     LS.render();
-    if (A.perfil === "comprador" && !LS.auth?.atual?.()) abrirLogin();
+    if (A.perfil === "comprador" && !LS.contasDemo?.atual?.()) abrirLogin();
   });
 })();

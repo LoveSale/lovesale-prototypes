@@ -319,7 +319,7 @@
     const r = API.obter(el.dataset.id);
     return r && API.visivel(r, perfilAtual) ? r : null;
   };
-  const VISITAS = '<p class="mp"><a class="btn azul" href="' + esc(LS.raiz + 'app/dashboard/visitas/index.html') + '">🏠 Abrir o módulo de visitas</a></p>';
+  const VISITAS = '<p class="mp">🏠 Visitas de imóveis: ' + LS.visitasBotoes() + '</p>';
   LS.acao('cmp-todos', limparFiltro);
   LS.acao('cmp-limpar', limparFiltro);
   LS.acao('cmp-filtrar', abrirFiltro);

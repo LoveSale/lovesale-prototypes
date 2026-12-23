@@ -66,15 +66,16 @@
   };
 
   // ---------- 3. outros módulos nos setores ----------
+  // Botões direto (sem pop-up), um card por destino do módulo de visitas.
+  const VISITAS_BASE = LS.raiz + 'app/dashboard/visitas/index.html';
+  const CARDS_VISITAS = [
+    { tit: 'Novo Pedido', emoji: '＋', href: VISITAS_BASE, linha: 'Pedido de visita' },
+    { tit: 'Meus pedidos', emoji: '📋', href: VISITAS_BASE + '#/meus-pedidos', linha: 'Pedidos do usuário logado' },
+    { tit: 'Grid de Pedidos', emoji: '🗂', href: VISITAS_BASE + '#/pedidos', linha: 'Grid de pedidos de visitas' }
+  ];
   const CARDS_NOS_SETORES = {
-    'vendas-imoveis': [
-      { tit: 'Visitas · pedidos e confirmações', emoji: '🏠', href: LS.raiz + 'app/dashboard/visitas/index.html', linha: 'Módulo de visita ao imóvel' }
-    ],
-    // Setor de visitas: só a entrada do módulo e a página de testes.
-    'visitas-de-imoveis': [
-      { tit: 'Visitas · módulo', emoji: '🏠', href: LS.raiz + 'app/dashboard/visitas/index.html', linha: 'Pedidos, confirmações e visitações' },
-      { tit: 'Testes · visitas', emoji: '🧪', href: LS.raiz + 'testes/index.html?m=visitas', linha: 'Testes gravados no módulo de visitas' }
-    ]
+    'vendas-imoveis': CARDS_VISITAS,
+    'visitas-de-imoveis': CARDS_VISITAS
   };
 
   // ---------- telas próprias da prévia, dentro da moldura do Roberto ----------

@@ -61,10 +61,10 @@
     V03: { titulo: "LOCALIZAÇÃO DO IMÓVEL (Maps)", para: "Os marcados em Enviar para", texto: "Segue o local do imóvel para visitação.\nImóvel: [imovel]\nDia: [dia]\nHora: [hora]\n📍 [maps]" },
     V04: { titulo: "ANÁLISE RÁPIDA DE CRÉDITO", para: "Comprador", texto: "Prezado comprador, Sr(a). [comprador].\nPara evitar perda de tempo na visitação, é necessário fazer a sua análise rápida de crédito.\nFavor responder às perguntas e saberemos se você possui algum impedimento de crédito que não conheça.\nIsso auxilia o corretor na seleção de imóveis e a ajudá-lo com qualquer impedimento que tenha na aquisição do crédito imobiliário.\nSegue o link da análise rápida: [link]\nCorretor: [corretor]" },
     V05: { titulo: "LEMBRETE · ANÁLISE DE CRÉDITO NÃO FEITA", para: "Comprador", texto: "Verificamos que sua análise rápida de crédito ainda não foi feita. Estou enviando um link para saber se teremos impedimentos de crédito ou não.\nLink: [link]" },
-    V07: { titulo: "RECUSA DA VISITA", para: "Proprietário (tela) → grid do corretor", texto: "Favor explicar a recusa (3 linhas):\n[recusa]\n[ ENVIAR RECUSA ]" },
+    V07: { titulo: "CANCELAMENTO DO PEDIDO", para: "Proprietário (tela) → grid do corretor", texto: "Favor explicar o cancelamento (3 linhas):\n[motivo]\n[ ENVIAR CANCELAMENTO ]" },
     V08: { titulo: "VISITA APROVADA PELO PROPRIETÁRIO", para: "Corretor captador", texto: "O proprietário confirmou o dia da visita.\nDia: [dia] · Hora: [hora]\nAperte CONFIRMADO na sua área de serviço." },
     V09: { titulo: "VISITA CONFIRMADA", para: "ADM · Líder · Corretor · Comprador · Vendedor", texto: "A visita foi confirmada pelo corretor.\nDia: [dia]\nHora: [hora]\nComprador: [comprador]\nNossa rede irá lembrá-los 2 horas antes da visita.\nAtt. Equipe Love Sale." },
-    V11: { titulo: "CANCELAMENTO DA VISITA (RECUSADO)", para: "Líder de vendas · Comprador · Proprietário", texto: "Cancelamento da visita.\nImóvel: [imovel]\nComprador: [comprador]\nMotivo do cancelamento: [motivo]" },
+    V11: { titulo: "CANCELAMENTO DA VISITA", para: "Líder de vendas · Comprador · Proprietário", texto: "Cancelamento da visita.\nImóvel: [imovel]\nComprador: [comprador]\nMotivo do cancelamento: [motivo]" },
     V12: { titulo: "RELATÓRIO ENVIADO (na tela)", para: "Corretor (na tela) · Líder · Vendedor · ADM", texto: "Esse relatório será enviado para o líder de vendas, o vendedor e a ADM Rede Love Sale.\nAtt. Equipe Love Sale." },
     V13: { titulo: "IMÓVEIS SIMILARES", para: "Comprador", texto: "Separamos imóveis parecidos com o que você visitou: mesmo número de quartos, na mesma cidade e com preço próximo.\n[lista]\nCorretor: [corretor]" },
     // Mensagens criadas para a regra de carta padrão em todo botão.
@@ -158,10 +158,10 @@
       motivo: MAPS.opcoes?.motivos?.[0], credito: MAPS.opcoes?.credito?.[0],
       maps: true, observacao: "",
       status: 4, confirmadoCorretor: false, confirmadoProprietario: false,
-      recusaMotivo: "Dia ocupado", recusadoPor: "Proprietário",
+      cancelamentoMotivo: "Dia ocupado", canceladoPor: "Proprietário",
       historico: [
         ["15/12/2026 08:30", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
-        ["15/12/2026 10:00", "Proprietário · Pedido recusado (Dia ocupado) → status 04"]
+        ["15/12/2026 10:00", "Proprietário · Pedido cancelado (Dia ocupado) → status 04"]
       ]
     },
     {
