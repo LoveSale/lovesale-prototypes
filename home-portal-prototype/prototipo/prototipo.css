@@ -26,6 +26,15 @@
   border-color: var(--ls-azul-escuro);
   color: var(--ls-branco);
 }
+.cad-util.desfazer {
+  background: var(--ls-branco);
+  border: 2px solid var(--ls-azul);
+  color: var(--ls-azul);
+}
+.cad-util.desfazer:hover:not(:disabled) {
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul);
+}
 .cad-util.reiniciar {
   background: var(--ls-branco);
   border: 2px dashed var(--ls-azul-escuro);
