@@ -548,13 +548,14 @@
       erro: 'Não foi possível consultar o CEP agora. Preencha o endereço manualmente.'
     }[mem.cep];
     const dup = API.duplicada(r, comTela(r));
-    const end = [d.rua, d.numero, d.bairro, d.cidade_uf].filter(Boolean).join(', ');
+    const end = API.enderecoCompleto(d);
     return secoesHTML(secoes.map(s => ({ ...s, campos: s.campos.map(f => (f.id === 'cep' && msgCep ? { ...f, dica: msgCep } : f)) }))) +
       (dup ? '<div class="errbox" id="cp-repetido" role="alert">' + MOD.um[0].toUpperCase() + MOD.um.slice(1) + ' já em nossa rede: <b>' + esc(dup.r.id) +
         '</b> (captador ' +
         esc(dup.r.captador) + '). Não é possível continuar com este endereço. Fale com a Rede Love ADM se achar que é um engano.</div>' : '') +
-      (d.rua ? '<div class="lj-linha-bt"><a class="btn contorno" data-balao="ver-no-mapa" href="https://www.google.com/maps/search/?api=1&amp;query=' +
-        encodeURIComponent(end) + '" target="_blank" rel="noopener noreferrer">📍 VER NO GOOGLE MAPS</a></div>' : '');
+      // Mesma linha do pino de Lojas Comerciais.
+      (end && d.rua ? '<p class="dica">📍 Confira o pino do imóvel: <a href="https://www.google.com/maps/search/?api=1&amp;query=' +
+        encodeURIComponent(end) + '" target="_blank" rel="noopener noreferrer">ver ' + esc(end) + ' no mapa</a></p>' : '');
   }
   function reaproveitar(r, slug) {
     const outro = !F.ctx.leitura && D.REAPROVEITA?.slug === slug && API.mesmoPredio(r);

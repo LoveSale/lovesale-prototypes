@@ -246,3 +246,19 @@ test('Terrenos, Apartamentos e Galpões: o cartão de situação não aparece no
     assert.ok(p.$('.lj-situacao'), tipo + ': tela final');
   }
 });
+
+test('Terrenos, Apartamentos e Galpões: o pino da localização é a mesma linha de Lojas Comerciais', t => {
+  for (const tipo of TIPOS) {
+    const p = abrirTipo(t, tipo);
+    const { id } = p.api.acoes.criar();
+    const linha = () => [...p.w.document.querySelectorAll('#app p.dica')].find(x => x.textContent.startsWith('📍'));
+    p.ir('imovel/' + id + '/inicial');
+    assert.equal(linha(), undefined, 'sem endereço, sem pino');
+    p.clicar('#prototipo [data-act="pt-preencher"]');
+    const end = p.api.enderecoCompleto(p.api.st.ler('rascunhos', {})[id + ':inicial']);
+    assert.equal(linha().textContent, '📍 Confira o pino do imóvel: ver ' + end + ' no mapa');
+    assert.equal(linha().querySelector('a').href, 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(end));
+    assert.equal(p.$('[data-f="pino"]'), null);
+    assert.doesNotMatch(p.$('#app').textContent, /VER NO GOOGLE MAPS/);
+  }
+});

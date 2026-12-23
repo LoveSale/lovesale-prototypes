@@ -32,8 +32,7 @@
             f('numero', '3. Número', 'cp-ns', { ph: 'Nº', ns: SEM_NUMERO, nsTxt: 'S/N (sem número)', span: 2 })),
           f('complemento', '7. Lote / quadra / complemento', 'texto', { span: 3, ph: 'Ex.: Lote 12 · Quadra B', se: d => d.numero === SEM_NUMERO,
             dica: 'Obrigatório quando o terreno não tem número.' }),
-          op('complemento', '7. Lote / quadra / complemento', 'texto', { span: 3, ph: 'Ex.: Lote 12 · Quadra B', se: d => d.numero !== SEM_NUMERO }),
-          op('pino', '📍 Pino do terreno no mapa', 'texto', { span: 3, ph: 'Cole aqui o link ou as coordenadas do pino' })
+          op('complemento', '7. Lote / quadra / complemento', 'texto', { span: 3, ph: 'Ex.: Lote 12 · Quadra B', se: d => d.numero !== SEM_NUMERO })
         ]),
         sec('PARTE 2 · TAMANHO', 'O app calcula o m² sozinho.', [
           f('irregular', '8. Terreno é irregular?', 'chips', { span: 3, opcoes: OPCOES.naoSim }),
