@@ -58,6 +58,12 @@ test('Editar e Criar contrato: sem o texto do contrato, a lista de variáveis e 
   assert.match(grava, /S\.rasc\.det \? cvDadosTrocados\(atual, S\.rasc\) : atual/); // sem trocar o arquivo, o conteúdo gravado não muda
 });
 
+test('linha amarela só logo depois de salvar: some ao trocar de tela e não fica gravada', () => {
+  assert.match(js('11-site-v3.js'), /S\.recemSalvo === cod \? 'nova'/);
+  assert.match(js('5-telas.js'), /S\.view\.t !== 's-todos'\) S\.recemSalvo = ''/);
+  assert.doesNotMatch(js('2-base.js'), /recemSalvo/);
+});
+
 test('Todos os contratos: a planilha fica só com o botão e o resumo, sem a lista de pendentes', () => {
   const src = js('11-site-v3.js');
   assert.match(src, /PLANILHA DE CONTRATOS<\/a>/);

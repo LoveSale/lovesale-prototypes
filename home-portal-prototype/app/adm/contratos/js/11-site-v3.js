@@ -568,7 +568,7 @@ function cvSalvar(semCamposOk) {
   const r = S.rasc; const ed = r.modo === 'editar';
   const c = gravarContrato({ cod: ed ? r.cod : '', dados, motivo: ed ? (r.det ? `Arquivo trocado: ${r.det.arquivo.nome}` : 'Edição') : r.det ? `Importado de ${r.det.arquivo.nome}` : 'Criação', origem: !ed && r.det ? 'IMPORTADO' : undefined, status: 'CADASTRADO' });
   if (r.det && r.det.valores) Object.keys(r.det.detectadas).forEach((n) => { if (dados.conteudo.includes('[' + n + ']') && (r.det.valores[n] !== undefined || (r.det.valoresDoc || {})[n] !== undefined || cvValores(c.cod)[n] !== undefined)) cvGuardarValor(c.cod, n, r.det.valores[n] || ''); });
-  fecharModal(); S.rasc = null; S.destaque = c.cod; S.view = { t: 's-todos' }; salvarTela(); render(); window.scrollTo(0, 0);
+  fecharModal(); S.rasc = null; S.destaque = c.cod; S.recemSalvo = c.cod; S.view = { t: 's-todos' }; salvarTela(); render(); window.scrollTo(0, 0);
   toast(`Contrato salvo · Nº ${c.cod}${ed ? ' · versão ' + versaoAtual(c).versao : ''} · status ${c.status === 'CADASTRADO' ? 'Cadastrado' : c.status}.${cvConferir(dados).length ? ` ${cvConferir(dados).length} variável(is) a conferir em Editar variáveis.` : ''}${cvFaltaEmail(dados) ? ' Complete os e-mails das partes em Editar variáveis.' : ''}`);
 }
 const cvCaixa = (t, cor, corpo, bts) => `<div class="cv-caixa ${cor}" role="dialog" aria-modal="true" aria-label="${esc(t)}"><div class="cv-caixa-top">${esc(t)}<button class="cv-caixa-x" data-act="pop-fechar" aria-label="Fechar">✕</button></div><div class="cv-caixa-corpo">${corpo}</div><div class="cv-caixa-pe">${bts}</div></div>`;
@@ -594,7 +594,7 @@ function cvPrevia() {
 function cvGrid(cods, vazio) {
   const linhas = cods.map((cod) => {
     const c = ctrPorCod(cod); const d = dadosAtuais(c);
-    return `<tr class="${S.destaque === cod ? 'nova' : ''} ${c.retirado ? 'cv-ret' : ''}">
+    return `<tr class="${S.recemSalvo === cod ? 'nova' : ''} ${c.retirado ? 'cv-ret' : ''}">
       <td data-r="Módulo">${esc(d.modulo || '—')}</td>
       <td data-r="Título"><span class="g-nome">${esc(d.titulo || 'sem título')}</span>${cvFaltaEmail(d) ? '<span class="cv-tag-falta" title="' + esc(CV_ALERTA_EMAIL) + '">⚠ sem e-mail das partes</span>' : ''}<span class="cv-tag-rasc${c.status === 'CADASTRADO' ? ' cv-tag-cad' : ''}" title="${esc((STATUS[c.status] || ['', ''])[1])}">${c.status === 'CADASTRADO' ? 'Cadastrado' : esc(c.status)}${d.detectadas ? ` · ${varsDoTexto(d.conteudo).length} ${varsDoTexto(d.conteudo).length === 1 ? 'variável' : 'variáveis'}${cvConferir(d).length ? ` · ${cvConferir(d).length} a conferir` : ''}` : ''}</span>${c.retirado ? `<span class="cv-tag-ret">fora do grid desde ${esc(c.retirado.em)}</span>` : ''}</td>
       <td data-r="Nº contrato"><b class="g-cod">${cod}</b></td>

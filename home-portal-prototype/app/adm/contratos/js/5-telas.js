@@ -144,6 +144,8 @@ const demoBar = () => '<div class="demo-bar"><b>PRÉVIA</b><span>Dados fictício
 
 // ----- render e navegação -----
 function render() {
+  // linha amarela do contrato recém-salvo: some ao trocar de tela; não é gravada, então some também ao recarregar
+  if (S.view.t !== 's-todos') S.recemSalvo = '';
   if (typeof entradaBloqueada === 'function' && entradaBloqueada()) {
     document.getElementById('app').innerHTML = `<div class="adm-site ent-site">${entradaHTML()}</div>` + (typeof testesHTML === 'function' ? testesHTML() : '');
     if (typeof testesInfo === 'function') testesInfo();
