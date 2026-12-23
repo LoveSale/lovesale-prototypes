@@ -212,13 +212,13 @@ function paginaAtual() {
   if (p === 'envio-hist') return ['pop-envio-historico', 'Pop-up · Botão 2 · Histórico da pessoa'];
   const CV_POPS = { 'cv-previa': 'Pop-up · Pré-visualizar contrato', 'cv-abrir': 'Pop-up · Abrir contrato', 'cv-editar': 'Pop-up · Editar contrato · Atenção',
     'cv-sem-email-envio': 'Pop-up · Contrato sem e-mail das partes (assinatura)',
-    'cv-nova-var': 'Pop-up · Nova variável', 'cv-enviar': 'Pop-up · Enviar para assinatura' };
+    'cv-enviar': 'Pop-up · Enviar para assinatura' };
   if (CV_POPS[p]) return ['pop-' + p, CV_POPS[p]];
   const v = S.view;
-  const CV_TELAS = { 's-todos': ['cv-todos', '2 · Todos os contratos'], 's-mod': ['cv-por-modulo', '3 · Contratos por módulo'], 's-vars': ['cv-variaveis', '4 · Variáveis'],
-    's-ass': ['cv-assinatura', '5 · Assinatura digital'], 's-ver': ['cv-versoes', '6 · Histórico de versões'] };
+  const CV_TELAS = { 's-todos': ['cv-todos', '1 · Todos os contratos'], 's-mod': ['cv-por-modulo', '2 · Contratos por módulo'], 's-vars': ['cv-variaveis', 'Variáveis do contrato'],
+    's-ass': ['cv-assinatura', '3 · Assinatura digital'], 's-ver': ['cv-versoes', '4 · Histórico de versões'], 's-fmt': ['cv-formatacao', '5 · Padrão de formatação'] };
   if (CV_TELAS[v.t]) return CV_TELAS[v.t];
-  if (v.t === 's-cad') return S.rasc && S.rasc.modo === 'editar' ? ['cv-editar', '2 · Editar contrato'] : ['cv-cadastrar', '1 · Cadastrar contrato'];
+  if (v.t === 's-cad') return S.rasc && S.rasc.modo === 'editar' ? ['cv-editar', 'Editar contrato'] : ['cv-cadastrar', 'Cadastrar contrato'];
   if (v.t === 'grid') return ['ctr-grid', 'Botão 1 · Grid de contratos'];
   if (v.t === 'abrir') return ['ctr-abrir', 'Botão 1 · Abrir contrato'];
   if (v.t === 'hist') return ['ctr-historico', 'Botão 1 · Histórico'];
@@ -229,12 +229,12 @@ function paginaAtual() {
     const modo = S.rasc.modo === 'nova' ? 'novo' : 'editar'; const passo = S.rasc.passo === 'previa' ? 'previa' : 'cadastro';
     return ['ctr-' + modo + '-' + passo, (modo === 'novo' ? 'Cadastro 2 · Novo contrato' : 'Cadastro 2 · Editar contrato') + (passo === 'previa' ? ' · Prévia e salvar' : '')];
   }
-  return ['cv-todos', '2 · Todos os contratos'];
+  return ['cv-todos', '1 · Todos os contratos'];
 }
 function irParaPagina(k) {
   fecharModal(); S.rasc = null; IMP = null;
   const cod = ctrPorCod('0003') ? '0003' : codigos()[0];
-  const cvMapa = { 'cv-todos': 's-todos', 'cv-por-modulo': 's-mod', 'cv-variaveis': 's-vars', 'cv-assinatura': 's-ass', 'cv-versoes': 's-ver' };
+  const cvMapa = { 'cv-todos': 's-todos', 'cv-por-modulo': 's-mod', 'cv-variaveis': 's-vars', 'cv-assinatura': 's-ass', 'cv-versoes': 's-ver', 'cv-formatacao': 's-fmt' };
   if (cvMapa[k]) { S.view = { t: cvMapa[k] }; if (k === 'cv-por-modulo') S.view.modulo = 'Love Repasse de Imóveis'; salvarTela(); return; }
   if (k === 'cv-cadastrar') { cvNova(); return; }
   if (k === 'cv-editar') { S.view = { t: 's-todos' }; salvarTela(); render(); pedirSenha({ acao: 'editar-v3', cod: cvCodPadrao() }); return; }
@@ -243,7 +243,7 @@ function irParaPagina(k) {
     if (p === 'cv-previa') { // cadastro novo com um exemplo curto (sem e-mail das partes)
       cvNova(); Object.assign(S.rasc.dados, { modulo: 'Love Repasse de Imóveis', titulo: 'Contrato de exemplo', resumo: 'Exemplo para conferir a tela.', conteudo: 'Contrato entre [NOME DO VENDEDOR] e [NOME DO COMPRADOR].' });
       salvarTela(); render(); cvPrevia(); return; }
-    if (p === 'cv-nova-var') { S.view = { t: 's-vars', cod: c0 }; salvarTela(); render(); cvNovaVar(c0); return; }
+    if (p === 'cv-nova-var') { S.view = { t: 's-vars', cod: c0 }; salvarTela(); render(); return; } // janela retirada em 23/12/2026: testes antigos abrem VARIÁVEIS
     if (p === 'cv-sem-email-envio') { S.view = { t: 's-ass', cod }; salvarTela(); render(); cvAssEnviar(cod); return; }
     if (p === 'cv-enviar') { S.view = { t: 's-ass', cod: c0 }; salvarTela(); render(); cvAssEnviar(c0); return; }
     S.view = { t: 's-todos' }; salvarTela(); render(); if (p === 'cv-abrir') cvAbrir(c0); else cvPedirEdicao(c0); return;

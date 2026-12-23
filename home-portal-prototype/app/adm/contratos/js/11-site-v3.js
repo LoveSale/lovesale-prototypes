@@ -1,15 +1,17 @@
-// ===== CONTRATOS DIGITÁVEIS · TELA DO SITE (PDF v3, 14/12/2026) · 6 botões na lateral =====
-// 1 Cadastrar contrato · 2 Todos os contratos · 3 Contratos por módulo · 4 Variáveis · 5 Assinatura digital · 6 Histórico de versões.
+// ===== CONTRATOS DIGITÁVEIS · TELA DO SITE (PDF v3, 14/12/2026) · 5 botões na lateral =====
+// 1 Todos os contratos (com CRIAR CONTRATO no topo) · 2 Contratos por módulo · 3 Assinatura digital · 4 Histórico de versões ·
+// 5 Padrão de formatação (23/12/2026 · js/15-padrao-formatacao.js).
+// 22/12/2026: Cadastrar contrato e Variáveis saíram da lateral. As telas continuam: o cadastro abre em CRIAR CONTRATO e as
+// variáveis em Editar variáveis e em Assinatura digital → Completar variáveis.
 // Usa os mesmos contratos, versões e eventos já gravados (js/3-armazenamento.js): nada do que existia é apagado.
 // PRÉVIA: o envio para o D4Sign é SIMULADO (nada é enviado nem assinado). As variáveis vêm de tabelas FICTÍCIAS
 // no lugar do módulo de tabelas do Diego (js/1-dados.js · CV_TABELAS), até essa fonte estar disponível.
 const CV_BOTOES = [
-  ['s-cad', '➕', 'CADASTRAR CONTRATO', 'novo modelo'],
   ['s-todos', '📚', 'TODOS OS CONTRATOS', 'mais recentes primeiro'],
   ['s-mod', '🗂️', 'CONTRATOS POR MÓDULO', 'consulta por módulo'],
-  ['s-vars', '🔤', 'VARIÁVEIS', 'variáveis de cada contrato'],
   ['s-ass', '✍️', 'ASSINATURA DIGITAL', 'envio pelo D4Sign'],
-  ['s-ver', '🕓', 'HISTÓRICO DE VERSÕES', 'quem alterou e quando']
+  ['s-ver', '🕓', 'HISTÓRICO DE VERSÕES', 'quem alterou e quando'],
+  ['s-fmt', '🎨', 'PADRÃO DE FORMATAÇÃO', 'texto para o Claude e exemplo']
 ];
 const CV_ALERTA_EMAIL = 'contrato não possui e-mail das partes. Não será possível o envio pelo e-mail ao cliente pelo D4Sign app.';
 const CV_ALERTA_EDITAR = '<p><b>Atenção</b>, quando você editar o conteúdo, pode ser que necessite de alguma <b>variável não prevista no cadastro</b> onde será originado o contrato.</p><p>Nesse caso, o melhor será <b>excluir o contrato e salvar outro feito em IA externamente</b>.</p><p>Att., <b>Armando</b>.</p>';
@@ -139,23 +141,46 @@ function cvRotuloClaro(n, todos) {
 }
 // marcador como veio no documento: lacuna do Word ("CPF: _____") ou colchete ("[Número]")
 const cvOrigTxt = (dt, o) => (dt && dt.lacuna ? o : dt && dt.escrito && !/[\[\]]/.test(o) && (dt.doc || []).includes(o) ? '“' + o + '” (escrito)' : '[' + o + ']');
+function cvNovoDaPlanilha(db, m, em) {
+  const n = String(Math.max(0, ...Object.keys(db.ctrs).map(Number)) + 1).padStart(4, '0');
+  const det = m.leitura === 'importacao' ? cvDetectarImportacao(m.texto) : cvDetectar(m.texto); const nv = Object.keys(det.detectadas).length;
+  const conferir = Object.values(det.detectadas).filter((v) => v.conferir).length;
+  const dados = { ...dadosVazios(), modulo: m.modulo, titulo: m.titulo, resumo: m.resumo, feito_por: 'Armando (planilha)', conteudo: det.conteudo,
+    original: m.semOriginal ? '' : m.texto, canais: ['d4sign'], anexo: { nome: m.arquivo, tamanho: m.tamanho }, varsExtras: [], detectadas: det.detectadas, ignoradas: det.ignoradas,
+    planilha: cvDadosPlanilha(m) };
+  db.ctrs[n] = { cod: n, data_cadastro: hojeTxt(), status: 'RASCUNHO', origem: 'PLANILHA',
+    eventos: [{ em, por: 'sistema', txt: `Carga da planilha de contratos (linha ${m.linha}, ${m.arquivo}): ${nv} variável(is) detectada(s)${conferir ? `, ${conferir} a conferir` : ''}. Fica como RASCUNHO.` }],
+    versoes: [{ versao: 1, em, por: ADM_NOME, motivo: `Carga da planilha (linha ${m.linha})`, dados }] };
+  if (det.valores && Object.keys(det.valores).length) { db.cv.valores = db.cv.valores || {}; db.cv.valores[n] = { ...det.valores }; }
+  return n;
+}
+const cvDadosPlanilha = (m) => ({ linha: m.linha, link: m.link, tipo: m.tipo, moduloPlanilha: m.moduloPlanilha, aviso: m.aviso || '', nota: m.nota || '', semOriginal: !!m.semOriginal });
+const cvPendentesPlanilha = () => CV_PLANILHA_PENDENTES.map(({ linha, titulo, modulo, link, motivo }) => ({ linha, titulo, modulo, link, motivo }));
 function cvCarregarPlanilha(db) {
   if (!db || !db.cv || db.cv.planilha || typeof CV_PLANILHA_MODELOS === 'undefined') return db;
-  const em = agoraTxt(); const cods = [];
-  CV_PLANILHA_MODELOS.forEach((m) => { // o Contrato de Locação vem primeiro na lista (validou o fluxo), depois os demais
-    const n = String(Math.max(0, ...Object.keys(db.ctrs).map(Number)) + 1).padStart(4, '0');
-    const det = cvDetectar(m.texto); const nv = Object.keys(det.detectadas).length;
-    const conferir = Object.values(det.detectadas).filter((v) => v.conferir).length;
-    const dados = { ...dadosVazios(), modulo: m.modulo, titulo: m.titulo, resumo: m.resumo, feito_por: 'Armando (planilha)', conteudo: det.conteudo,
-      original: m.semOriginal ? '' : m.texto, canais: ['d4sign'], anexo: { nome: m.arquivo, tamanho: m.tamanho }, varsExtras: [], detectadas: det.detectadas, ignoradas: det.ignoradas,
-      planilha: { linha: m.linha, link: m.link, tipo: m.tipo, moduloPlanilha: m.moduloPlanilha, aviso: m.aviso || '', nota: m.nota || '', semOriginal: !!m.semOriginal } };
-    db.ctrs[n] = { cod: n, data_cadastro: hojeTxt(), status: 'RASCUNHO', origem: 'PLANILHA',
-      eventos: [{ em, por: 'sistema', txt: `Carga da planilha de contratos (linha ${m.linha}, ${m.arquivo}): ${nv} variável(is) detectada(s)${conferir ? `, ${conferir} a conferir` : ''}. Vínculo com as tabelas do Diego pendente: fica como RASCUNHO.` }],
-      versoes: [{ versao: 1, em, por: ADM_NOME, motivo: `Carga da planilha (linha ${m.linha})`, dados }] };
-    cods.push(n);
-  });
+  const em = agoraTxt(); // o Contrato de Locação vem primeiro na lista (validou o fluxo), depois os demais
+  const cods = CV_PLANILHA_MODELOS.map((m) => cvNovoDaPlanilha(db, m, em));
   db.cv.ajustes = Object.fromEntries(CV_PLANILHA_MODELOS.filter((m) => m.revisao).map((m) => [m.linha, m.revisao]));
-  db.cv.planilha = { em, cods, pendentes: CV_PLANILHA_PENDENTES.map(({ linha, titulo, modulo, link, motivo }) => ({ linha, titulo, modulo, link, motivo })) };
+  db.cv.planilha = { em, cods, pendentes: cvPendentesPlanilha() };
+  return db;
+}
+// 22/12/2026 · navegador que já tinha a carga: inclui só as linhas que faltam, sem mudar número nem conteúdo do que existe.
+// Se o mesmo arquivo já foi importado à mão (mesmo nome e tamanho), aproveita aquele contrato em vez de criar outro.
+const cvNomeArq = (n) => String(n || '').replace(/\.[a-z0-9]+$/i, '').replace(/\s*\(\d+\)$/, '').trim().toLowerCase();
+function cvCompletarPlanilha(db) {
+  if (!db || !db.cv || !db.cv.planilha || typeof CV_PLANILHA_MODELOS === 'undefined') return db;
+  const pl = db.cv.planilha; const em = agoraTxt(); const cods = () => Object.keys(db.ctrs).sort();
+  const tem = new Set(cods().flatMap((k) => db.ctrs[k].versoes.map((v) => v.dados.planilha && v.dados.planilha.linha)).filter(Boolean));
+  CV_PLANILHA_MODELOS.filter((m) => !tem.has(m.linha)).forEach((m) => {
+    const igual = cods().filter((k) => !versaoAtual(db.ctrs[k]).dados.planilha && db.ctrs[k].versoes.some((v) => v.dados.anexo && v.dados.anexo.tamanho === m.tamanho && cvNomeArq(v.dados.anexo.nome) === cvNomeArq(m.arquivo)));
+    const k = igual.find((x) => !db.ctrs[x].retirado) || igual[0];
+    if (k) {
+      versaoAtual(db.ctrs[k]).dados.planilha = cvDadosPlanilha(m);
+      db.ctrs[k].eventos.push({ em, por: 'sistema', txt: `Contrato já cadastrado: vinculado à linha ${m.linha} da planilha e ao PDF original (${m.arquivo}). Número e conteúdo mantidos.` });
+    }
+    pl.cods.push(k || cvNovoDaPlanilha(db, m, em));
+  });
+  pl.pendentes = cvPendentesPlanilha();
   return db;
 }
 // trocas no conteúdo já com nomes (navegadores com carga antiga). Padrões sem dados pessoais: casam pela forma
@@ -189,7 +214,7 @@ function cvAjustarPlanilha(db) {
     if (rev >= m.revisao) return;
     const em = agoraTxt(); db.cv.ajustes[m.linha] = m.revisao;
     const c = Object.values(db.ctrs).find((x) => x.origem === 'PLANILHA' && x.versoes[0].dados.planilha && x.versoes[0].dados.planilha.linha === m.linha);
-    if (!c) return;
+    if (!c || !versaoAtual(c).dados.planilha) return; // arquivo trocado em EDITAR CONTEÚDO: o ajuste era do texto anterior
     if (m.semOriginal) c.versoes.forEach((v) => { v.dados.original = ''; if (v.dados.planilha) v.dados.planilha.semOriginal = true; });
     const ant = versaoAtual(c).dados; let conteudo = ant.conteudo || ''; const feitos = []; const faltaram = [];
     (CV_AJUSTES_PLANILHA[m.linha] || []).filter((a) => a.rev > rev).forEach((a) => {
@@ -206,8 +231,13 @@ function cvAjustarPlanilha(db) {
   });
   return db;
 }
-function cvMigrarTudo(db) { cvMigrar(db); cvCarregarPlanilha(db); cvAjustarPlanilha(db); return db; }
-cvMigrarTudo(DB); gravarDB();
+// aviso retirado da tela em 23/12/2026: sai também do histórico já gravado neste navegador
+function cvLimparAvisoVinculo(db) {
+  Object.values((db && db.ctrs) || {}).forEach((c) => (c.eventos || []).forEach((e) => {
+    e.txt = String(e.txt || '').replace('Vínculo com as tabelas do Diego pendente: fica como RASCUNHO.', 'Fica como RASCUNHO.');
+  }));
+}
+function cvMigrarTudo(db) { cvLimparAvisoVinculo(db); cvMigrar(db); cvCarregarPlanilha(db); cvAjustarPlanilha(db); cvCompletarPlanilha(db); return db; }
 
 // ----- variáveis, partes e e-mails -----
 const cvNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
@@ -294,10 +324,10 @@ const cvCodsRecentes = (comRetirados) => cvCods(comRetirados).sort((a, b) => (Nu
 const cvCods = (comRetirados) => Object.keys(DB.ctrs).sort((a, b) => a.localeCompare(b)).filter((k) => comRetirados || !DB.ctrs[k].retirado);
 const cvCodPadrao = () => { const l = cvCods(); return l.find((k) => !cvFaltaEmail(dadosAtuais(DB.ctrs[k]))) || l[0] || ''; };
 
-// ----- página: lateral com os 6 botões + painel -----
+// ----- página: lateral com os 5 botões + painel -----
 const cvTrilha = (t) => `<span>Área de trabalho da ADM</span><i>›</i><button class="link" data-act="cv-ir" data-v="s-todos">Contratos Digitáveis</button><i>›</i><b>${esc(t)}</b>`;
 function cvPagina(chave, ico, titulo, sub, corpo) {
-  const ativo = chave === 's-edit' ? 's-todos' : chave;
+  const ativo = ['s-edit', 's-cad', 's-vars'].includes(chave) ? 's-todos' : chave; // telas abertas a partir de Todos os contratos
   return `${cabecalho(cvTrilha(titulo))}
   <main class="adm-pag cv-pag"><div class="cv-grade">
     <nav class="cv-lado" aria-label="Botões do módulo Contratos Digitáveis">
@@ -319,13 +349,12 @@ function cvNovoRasc(modo, cod, d) {
   return { v3: true, modo, cod: cod || '', dados, inicial: JSON.stringify(dados), erros: {}, det: null };
 }
 function cvNova() { if (!(S.rasc && S.rasc.v3 && S.rasc.modo === 'nova')) S.rasc = cvNovoRasc('nova', '', {}); S.view = { t: 's-cad' }; salvarTela(); render(); window.scrollTo(0, 0); }
-function cvIniciarEdicao(cod) { const c = ctrPorCod(cod); if (!c) return; S.rasc = cvNovoRasc('editar', cod, dadosAtuais(c)); S.view = { t: 's-cad' }; salvarTela(); render(); window.scrollTo(0, 0); }
-const cvMudou = () => !!(S.rasc && S.rasc.v3 && JSON.stringify(S.rasc.dados) !== S.rasc.inicial);
+function cvIniciarEdicao(cod) { const c = ctrPorCod(cod); if (!c) return; S.rasc = cvNovoRasc('editar', cod, dadosAtuais(c)); S.view = { t: 's-cad', cod }; salvarTela(); render(); window.scrollTo(0, 0); }
+const cvMudou = () => !!(S.rasc && S.rasc.v3 && (JSON.stringify(S.rasc.dados) !== S.rasc.inicial || (S.rasc.modo === 'editar' && S.rasc.det)));
 const cvErro = (k) => (S.rasc.erros[k] ? `<div class="erro">${esc(S.rasc.erros[k])}</div>` : '');
-function cvVarsTextoHTML(d) {
-  const vs = varsDoTexto(d.conteudo);
-  return vs.length ? `${vs.length} variável(is) no texto: ${vs.map((n) => `<mark class="cv-v">[${esc(n)}]</mark>`).join(' ')}` : 'Escreva as variáveis entre colchetes, por exemplo [NOME DO VENDEDOR].';
-}
+// 23/12/2026 · EDITAR mostra os campos 1 a 4 e a troca do arquivo (js/16-trocar-arquivo.js). Sem trocar o arquivo, o conteúdo e os
+// valores gravados não mudam; os valores são editados em VARIÁVEIS.
+// 23/12/2026 · CRIAR também não mostra o texto nem a lista de variáveis: o conteúdo vem do arquivo e se confere em PRÉ-VISUALIZAR.
 function cvCadHTML() {
   const r = S.rasc; const d = r.dados; const ed = r.modo === 'editar';
   const num = ed ? r.cod : proximoCodigo();
@@ -341,32 +370,27 @@ function cvCadHTML() {
     </div>
     <label class="f-campo ${r.erros.resumo ? 'tem-erro' : ''}"><span class="f-rot">4. Resumo do assunto do contrato <span class="ast">*</span> <small>· 3 linhas</small></span>
       <textarea class="inp cv-resumo" id="cv-res" rows="3" maxlength="400" placeholder="Em poucas palavras, do que trata o contrato">${esc(d.resumo)}</textarea>${cvErro('resumo')}</label>
-    ${cvImpHTML(r)}
-    <label class="f-campo ${r.erros.conteudo ? 'tem-erro' : ''}"><span class="f-rot">5. Conteúdo do contrato <span class="ast">*</span> <small>· as variáveis ficam no botão VARIÁVEIS</small></span>
-      <textarea class="inp cv-conteudo" id="cv-cont" rows="12" placeholder="Cole ou escreva o texto do contrato. Use [NOME DA VARIÁVEL] onde entra um dado.">${esc(d.conteudo)}</textarea>${cvErro('conteudo')}
-      <span class="cv-vtxt" id="cv-vtxt">${cvVarsTextoHTML(d)}</span></label>
-    <div class="cv-bts cv-bts-fixa">${cvVoltar()}<button class="btn contorno cv-bt-previa" data-act="cv-previa"><span aria-hidden="true">👁️</span> <span class="cv-so-largo">PRÉ-VISUALIZAR</span><span class="cv-so-estreito">PRÉVIA</span></button><button class="btn navy" data-act="cv-salvar" ${ed ? '' : 'title="Salva o modelo com status CADASTRADO. As variáveis de cada cliente podem ficar em branco."'}><span aria-hidden="true">💾</span> <span class="cv-so-largo">SALVAR CONTRATO</span><span class="cv-so-estreito">SALVAR</span></button></div>`;
+    ${ed ? cvTrocaHTML(r) : cvImpHTML(r)}
+    <div class="cv-bts cv-bts-fixa">${cvVoltar()}${ed ? `<button class="btn contorno" data-act="cv-ir" data-v="s-vars" data-cod="${r.cod}"><span aria-hidden="true">🔤</span> VARIÁVEIS</button>` : ''}<button class="btn contorno cv-bt-previa" data-act="cv-previa"><span aria-hidden="true">👁️</span> <span class="cv-so-largo">PRÉ-VISUALIZAR</span><span class="cv-so-estreito">PRÉVIA</span></button><button class="btn navy" data-act="cv-salvar" ${ed ? '' : 'title="Salva o modelo com status CADASTRADO. As variáveis de cada cliente podem ficar em branco."'}><span aria-hidden="true">💾</span> <span class="cv-so-largo">SALVAR CONTRATO</span><span class="cv-so-estreito">SALVAR</span></button></div>`;
   return cvPagina(ed ? 's-edit' : 's-cad', ed ? '✏️' : '📄', ed ? `EDITAR CONTRATO Nº ${r.cod}` : 'CONTRATOS DIGITÁVEIS · CADASTRAR CONTRATO',
     'ADM · todos os contratos da rede num só lugar', corpo);
 }
-// importar contrato (21/12/2026): botões acima do campo 5, no padrão do "Cadastro 3 · Importar contrato" (js/7-importar.js)
+// 5 · arquivo do contrato (obrigatório), no padrão do "Cadastro 3 · Importar contrato" (js/7-importar.js)
 // um botão só para arquivo (22/12/2026): o tipo vem da extensão (.pdf, .docx ou .txt)
 const CV_IMP_ACEITA = '.pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain';
-const CV_IMP_COLADO = 'texto colado no campo 5';
 function cvImpHTML(r) {
-  return `<div class="f-campo cv-imp"><span class="f-rot">Importar contrato <small>· opcional · envie o arquivo do contrato ou cole o texto no campo 5 e clique em IMPORTAR TEXTO</small></span>
+  return `<div class="f-campo cv-imp ${r.erros.conteudo ? 'tem-erro' : ''}"><span class="f-rot">5. Arquivo do contrato <span class="ast">*</span> <small>· os dados que mudam ficam entre [colchetes]</small></span>
     <div class="cv-imp-bts"><span class="cv-imp-arq"><label class="btn navy ct-file"><span aria-hidden="true">📁</span> ENVIAR ARQUIVO<input type="file" id="cv-imp-arq" data-cvimp="arquivo" accept="${CV_IMP_ACEITA}" aria-describedby="cv-imp-aceita"></label>
       <small class="cv-imp-aceita" id="cv-imp-aceita">Aceita PDF, Word (.docx) e TXT</small></span>
-      <button type="button" class="btn contorno" data-act="cv-imp-texto"><span aria-hidden="true">📥</span> IMPORTAR TEXTO</button>
-      <button type="button" class="btn contorno cv-imp-limpar" data-act="cv-imp-limpar" ${r.det || r.erros.imp ? '' : 'disabled'} title="Remove o texto importado, o arquivo e as sugestões desta importação. Os campos 1 a 4 ficam como estão."><span aria-hidden="true">🧹</span> LIMPAR IMPORTAÇÃO</button></div>
+      <button type="button" class="btn contorno cv-imp-limpar" data-act="cv-imp-limpar" ${r.det || r.erros.imp ? '' : 'disabled'} title="Remove o arquivo e as sugestões desta importação. Os campos 1 a 4 ficam como estão."><span aria-hidden="true">🧹</span> LIMPAR IMPORTAÇÃO</button></div>
     <span class="cv-mini${r.det ? ' cv-imp-res-arq' : ''}" id="cv-imp-res">${cvImpResumo(r)}</span>
-    ${r.erros.imp ? `<div class="erro cv-imp-erro" role="alert">${esc(r.erros.imp)}</div>` : ''}
+    ${cvErro('conteudo')}${r.erros.imp ? `<div class="erro cv-imp-erro" role="alert">${esc(r.erros.imp)}</div>` : ''}
     <div id="cv-imp-rev">${cvRevisaoHTML(r)}</div></div>`;
 }
-// revisão das sugestões (21/12/2026): três grupos calculados a partir do resultado de cada importação
+// revisão das sugestões (21/12/2026): grupos calculados a partir do resultado de cada importação
 // 1. "Já preenchidos" (aberto, no topo): valor vindo do documento ou digitado, sempre visível e editável;
 // 2. "Precisa de confirmação": só quando há dúvida real (valores diferentes no documento, data ou parte sem rótulo);
-// 3. "Campos em branco" (recolhido): abre pelo botão MOSTRAR; os detalhes técnicos ficam em "Ver detalhes".
+// Os campos em branco não aparecem aqui (23/12/2026): são preenchidos em VARIÁVEIS, depois de salvar.
 function cvGruposRevisao(det) {
   const vals = det.valores || {}; const doc = det.valoresDoc || {}; const todas = Object.keys(det.detectadas);
   const tem = (n) => !!String(vals[n] || '').trim();
@@ -376,27 +400,18 @@ function cvGruposRevisao(det) {
   return g;
 }
 // 22/12/2026 · importação sem nenhum campo: quase sempre é o arquivo errado ou um modelo sem marcadores. Avisa sem bloquear.
-// O aviso sai quando a pessoa troca o arquivo, limpa a importação ou escreve um [CAMPO] no texto.
+// O aviso sai quando a pessoa troca o arquivo ou limpa a importação.
 const cvImpZero = (r) => !!(r && r.det && !Object.keys(r.det.detectadas).length);
 const cvImpSemCampos = (r) => cvImpZero(r) && !varsDoTexto(r.dados.conteudo).length;
-const cvImpColado = (r) => r.det.arquivo.nome === CV_IMP_COLADO;
-const cvImpOnde = (r) => cvImpColado(r) ? 'no texto colado' : `em “${esc(r.det.arquivo.nome)}”`;
 function cvSemCamposHTML(r) {
-  const col = cvImpColado(r);
   return `<section class="cv-aviso-zero" role="alert"><span class="cv-aviso-zero-i" aria-hidden="true">⚠️</span><div>
-    <h3>Nenhum campo encontrado ${cvImpOnde(r)}</h3>
-    <p>O texto foi importado, mas não achamos dados para preencher, como nome, CPF ou valor. <b>${col ? 'Confira se este é o texto certo.' : 'Confira se este é o arquivo certo.'}</b></p>
-    <p>${col ? 'Se for, tente enviar o arquivo do contrato.' : `Se for, tente enviar o mesmo contrato em ${/\.pdf$/i.test(r.det.arquivo.nome) ? 'Word (.docx)' : 'PDF'}.`}</p>
-    <button type="button" class="btn navy" data-act="cv-imp-outro"><span aria-hidden="true">📁</span> ${col ? 'ENVIAR UM ARQUIVO' : 'ENVIAR OUTRO ARQUIVO'}</button></div></section>`;
-}
-// texto do campo 5 mudou: atualiza só o resumo e o aviso, sem redesenhar a tela (o cursor fica no lugar)
-function cvAtualizarAvisoZero() {
-  const r = S.rasc; if (!cvImpZero(r)) return;
-  const res = document.getElementById('cv-imp-res'); if (res) res.innerHTML = cvImpResumo(r);
-  const rev = document.getElementById('cv-imp-rev'); const sem = cvImpSemCampos(r); if (rev && sem !== !!rev.firstElementChild) rev.innerHTML = cvRevisaoHTML(r);
+    <h3>Nenhum campo encontrado em “${esc(r.det.arquivo.nome)}”</h3>
+    <p>O arquivo foi lido, mas não achamos dados para preencher, como nome, CPF ou valor. <b>Confira se este é o arquivo certo.</b></p>
+    <p>Se for, tente enviar o mesmo contrato em ${/\.pdf$/i.test(r.det.arquivo.nome) ? 'Word (.docx)' : 'PDF'}.</p>
+    <button type="button" class="btn navy" data-act="cv-imp-outro"><span aria-hidden="true">📁</span> ENVIAR OUTRO ARQUIVO</button></div></section>`;
 }
 function cvConfirmarSemCampos() {
-  modal('Salvar contrato sem campos?', `<p class="mp">Este contrato <b>não tem nenhum campo para preencher</b>. Ele vai sair igual para todos os clientes.</p><p class="mp">Texto importado ${cvImpColado(S.rasc) ? 'por colagem no campo 5' : `de <b>${esc(S.rasc.det.arquivo.nome)}</b>`}.</p>`,
+  modal('Salvar contrato sem campos?', `<p class="mp">Este contrato <b>não tem nenhum campo para preencher</b>. Ele vai sair igual para todos os clientes.</p><p class="mp">Arquivo: <b>${esc(S.rasc.det.arquivo.nome)}</b>.</p>`,
     [{ n: 'Salvar mesmo assim', cls: 'contorno', fn: () => { cvSalvar(true); } }], 'Voltar e revisar', 'cv-m-zero');
 }
 function cvRevisaoHTML(r) {
@@ -404,12 +419,12 @@ function cvRevisaoHTML(r) {
   if (cvImpZero(r)) return cvImpSemCampos(r) ? cvSemCamposHTML(r) : '';
   const vals = r.det.valores || {}; const todas = Object.keys(r.det.detectadas); const nomes = todas;
   const calc = (n) => cvBaseCalculada(n, todas);
-  const g = cvGruposRevisao(r.det); const aberto = !!r.det.verBrancos;
+  const g = cvGruposRevisao(r.det); if (!g.preenchidos.length && !g.confirmar.length) return '';
   const detalhes = (n, v) => `<details class="cv-rev-det"><summary>Ver detalhes</summary>
       ${v.doc && v.doc.length ? `<div class="cv-rev-c"><small>${v.doModelo ? 'valor que veio no modelo' : 'valor no documento'}</small>${v.doc.map((x) => esc(x)).join(' · ')}</div>` : ''}
       <div class="cv-rev-o"><small>marcador no documento</small>${v.originais.map((o) => `<code>${esc(cvOrigTxt(v, o))}</code>`).join(' ')}</div>
       <div class="cv-rev-x2"><small>ocorrências</small>${v.vezes > 1 ? `aparece ${v.vezes} vezes no contrato · um campo só preenche todas` : 'aparece 1 vez no contrato'}</div>
-      ${v.contexto ? `<div class="cv-rev-c"><small>trecho</small>…${esc(v.contexto)}</div>` : ''}${v.nota ? `<div class="cv-rev-c"><small>observação</small>${esc(v.nota)}</div>` : ''}
+      ${v.contexto ? `<div class="cv-rev-c"><small>trecho</small>…${esc(cvTrecho(n, v.contexto))}</div>` : ''}${v.nota ? `<div class="cv-rev-c"><small>observação</small>${esc(v.nota)}</div>` : ''}
       <label class="cv-rev-n"><small>nome da variável no sistema · mude só se estiver errado</small><input class="inp" data-cvren="${esc(n)}" value="${esc(n)}" maxlength="40"></label></details>`;
   const campo = (n, v) => { if (calc(n)) return `<p class="cv-mini cv-rev-calc">Calculado automaticamente a partir de ${esc(cvRotuloClaro(calc(n), nomes))}.</p>`;
     const val = vals[n] || ''; const mail = cvEhEmail(n);
@@ -424,22 +439,11 @@ function cvRevisaoHTML(r) {
   const lista = (xs) => `<div class="cv-rev-l">${xs.map(([n, v]) => item(n, v)).join('')}</div>`;
   const qtd = (k, um, varios) => `${k} ${k === 1 ? um : varios}`;
   return `<section class="cv-rev" aria-label="Revisar os campos do contrato">
-    <h3 class="cv-rev-cab">🔎 Revisar os campos do contrato · ${qtd(g.total, 'campo', 'campos')}</h3>
-    <p class="cv-rev-tot"><span class="cv-st ok">${qtd(g.preenchidos.length, 'preenchido', 'preenchidos')}</span>${g.confirmar.length ? ` <span class="cv-st conf">${g.confirmar.length} para confirmar</span>` : ''} <span class="cv-st pend">${g.brancos.length} em branco</span></p>
-    <p class="cv-mini">Cada campo vale para todos os trechos em que aparece. Os valores ficam no rascunho e podem ser mudados aqui ou depois em VARIÁVEIS; o texto do modelo continua com os marcadores. Confira em <button type="button" class="link" data-act="cv-previa">PRÉ-VISUALIZAR</button>.</p>
-    <h4 class="cv-rev-gr ok">✔ Já preenchidos · ${g.preenchidos.length}</h4>
-    ${g.preenchidos.length ? lista(g.preenchidos) : '<p class="cv-mini cv-rev-vazio">O documento não trouxe nenhum valor preenchido.</p>'}
-    ${g.confirmar.length ? `<h4 class="cv-rev-gr">⚠ Precisa de confirmação · ${g.confirmar.length}</h4>${lista(g.confirmar)}` : ''}
-    ${g.brancos.length ? `<div class="cv-rev-brancos"><h4 class="cv-rev-gr br">Campos em branco · ${g.brancos.length}</h4>
-      <button type="button" class="btn contorno cv-rev-exp" data-act="cv-rev-brancos" aria-expanded="${aberto}" aria-controls="cv-rev-brancos-l"><span aria-hidden="true">${aberto ? '▴' : '▾'}</span> ${aberto ? 'ESCONDER OS CAMPOS EM BRANCO' : `MOSTRAR OS ${g.brancos.length} CAMPOS EM BRANCO`}</button>
-      <div id="cv-rev-brancos-l"${aberto ? '' : ' hidden'}>${lista(g.brancos)}</div></div>` : '<p class="cv-esc-ok">✔ Nenhum campo em branco.</p>'}</section>`;
-}
-// abre/fecha os campos em branco sem redesenhar a tela (o que foi digitado continua no lugar)
-function cvAlternarBrancos(bt) {
-  const r = S.rasc; if (!r || !r.det) return; r.det.verBrancos = !r.det.verBrancos; salvarTela();
-  const l = document.getElementById('cv-rev-brancos-l'); const n = cvGruposRevisao(r.det).brancos.length;
-  if (l) l.hidden = !r.det.verBrancos;
-  if (bt) { bt.setAttribute('aria-expanded', String(r.det.verBrancos)); bt.innerHTML = `<span aria-hidden="true">${r.det.verBrancos ? '▴' : '▾'}</span> ${r.det.verBrancos ? 'ESCONDER OS CAMPOS EM BRANCO' : `MOSTRAR OS ${n} CAMPOS EM BRANCO`}`; }
+    <h3 class="cv-rev-cab">🔎 ${r.modo === 'editar' ? 'Conferir os campos preenchidos' : 'Conferir o que veio preenchido no arquivo'}</h3>
+    <p class="cv-rev-tot"><span class="cv-st ok">${qtd(g.preenchidos.length, 'preenchido', 'preenchidos')}</span>${g.confirmar.length ? ` <span class="cv-st conf">${g.confirmar.length} para confirmar</span>` : ''}</p>
+    <p class="cv-mini">Cada campo vale para todos os trechos em que aparece. Os valores ficam no rascunho e podem ser mudados aqui ou depois em Editar variáveis. Os outros campos você preenche em Variáveis. Confira em <button type="button" class="link" data-act="cv-previa">PRÉ-VISUALIZAR</button>.</p>
+    ${g.preenchidos.length ? `<h4 class="cv-rev-gr ok">✔ Já preenchidos · ${g.preenchidos.length}</h4>${lista(g.preenchidos)}` : ''}
+    ${g.confirmar.length ? `<h4 class="cv-rev-gr">⚠ Precisa de confirmação · ${g.confirmar.length}</h4>${lista(g.confirmar)}` : ''}</section>`;
 }
 // texto da decisão em forma de pergunta
 function cvPergunta(c) {
@@ -461,10 +465,10 @@ function cvImpValor(n, valor, el) {
   salvarTela();
 }
 function cvImpResumo(r) {
-  if (!r.det) return 'O texto do arquivo vai para o campo 5. Cada dado a preencher vira uma variável entre colchetes, como [CPF DO PROPRIETÁRIO 1]. Depois você confere os nomes aqui.';
+  if (!r.det) return 'Envie o contrato já formatado. Depois de salvar, os dados são preenchidos em Editar variáveis.';
   if (cvImpZero(r)) { const n = varsDoTexto(r.dados.conteudo).length; return `📁 <b>${esc(r.det.arquivo.nome)}</b> · ${n ? `${n} campo(s) escrito(s) no texto` : 'nenhum campo encontrado'}`; }
   const g = cvGruposRevisao(r.det);
-  return `📁 <b>${esc(r.det.arquivo.nome)}</b> · ${g.total} campo(s) · ${g.preenchidos.length} preenchido(s) · ${g.brancos.length} em branco${g.confirmar.length ? ` · <b class="cv-falta-txt">${g.confirmar.length} precisa(m) de confirmação</b>` : ''}${r.det.ignoradas.caixas ? ` · ${r.det.ignoradas.caixas} caixa(s) [ ] ignorada(s)` : ''}${r.det.ignoradas.emailsFixos.length ? ` · e-mail fixo preservado: ${esc(r.det.ignoradas.emailsFixos.join(', '))}` : ''}`;
+  return `📁 <b>${esc(r.det.arquivo.nome)}</b> · ${g.total} campo(s)${g.preenchidos.length ? ` · ${g.preenchidos.length} já preenchido(s)` : ''}${g.confirmar.length ? ` · <b class="cv-falta-txt">${g.confirmar.length} precisa(m) de confirmação</b>` : ''}${r.det.ignoradas.caixas ? ` · ${r.det.ignoradas.caixas} caixa(s) [ ] ignorada(s)` : ''}${r.det.ignoradas.emailsFixos.length ? ` · e-mail fixo preservado: ${esc(r.det.ignoradas.emailsFixos.join(', '))}` : ''}`;
 }
 // limpeza de texto de IA (js/6) sem estragar lacunas: "__texto__" (negrito do Markdown) não pode comer "_____" do Word
 const cvLimparTexto = (t) => limparIA(String(t || '').replace(/_{2,}/g, (m) => '\u0001' + m.length + '\u0002')).replace(/\u0001(\d+)\u0002/g, (m, n) => '_'.repeat(Number(n)));
@@ -477,43 +481,40 @@ async function cvLerArquivo(f) {
 }
 async function cvImportarArquivo(f) {
   const r = S.rasc; if (!r || !r.v3 || !f) return;
+  if (r.modo === 'editar' && cvEnviadoAssinatura(r.cod)) { cvTrocaBloqueada(r.cod); return; }
   try {
     const txt = cvLimparTexto(await cvLerArquivo(f)); if (!txt.trim()) throw new Error('o arquivo está vazio');
-    cvAplicarImportacao(txt, { nome: f.name, tamanho: f.size });
+    let pdf; if (/\.pdf$/i.test(f.name)) try { pdf = await cvGuardarPdf(f); } catch (e) { /* sem espaço ou navegação privada: a prévia segue em texto */ }
+    cvAplicarImportacao(txt, { nome: f.name, tamanho: f.size, ...(pdf ? { pdf } : {}) });
   } catch (e) { r.erros.imp = (e.soImagem || e.semTexto ? '📄 Não dá para importar: ' : 'Não foi possível ler o arquivo: ') + e.message + '.'; salvarTela(); render(); }
 }
-// antes = o campo 5 antes da primeira importação (o LIMPAR volta para ele); texto colado conta como importado
-function cvAplicarImportacao(txt, arquivo, antes) {
+function cvAplicarImportacao(txt, arquivo) {
   const r = S.rasc; const det = cvDetectarImportacao(txt);
-  r.det = { ...det, valores: { ...det.valores }, valoresDoc: { ...det.valores }, original: txt, arquivo, antes: r.det ? r.det.antes : antes !== undefined ? antes : r.dados.conteudo, base: det.conteudo, revisado: 0 };
+  const { valores, diferentes } = cvManterValores(det, r.modo === 'editar' ? cvValores(r.cod) : {});
+  r.det = { ...det, valores: { ...valores }, valoresDoc: { ...valores }, diferentes, original: txt, arquivo, base: det.conteudo, revisado: 0 };
   r.dados.conteudo = det.conteudo; delete r.erros.imp; delete r.erros.conteudo;
   salvarTela(); render();
-  if (cvImpZero(r)) { toast(`${arquivo.nome}: texto importado, mas nenhum campo encontrado. Veja o aviso.`); return; }
+  if (cvImpZero(r)) { toast(`${arquivo.nome}: arquivo lido, mas nenhum campo encontrado. Veja o aviso.`); return; }
   const g = cvGruposRevisao(r.det);
-  toast(`${arquivo.nome}: ${g.total} campo(s), ${g.preenchidos.length} preenchido(s), ${g.brancos.length} em branco${g.confirmar.length ? `, ${g.confirmar.length} precisa(m) de confirmação` : ''}. Revise abaixo dos botões.`);
+  toast(`${arquivo.nome}: ${g.total} campo(s)${g.preenchidos.length ? `, ${g.preenchidos.length} já preenchido(s)` : ''}${g.confirmar.length ? `, ${g.confirmar.length} precisa(m) de confirmação` : ''}. Confira em PRÉ-VISUALIZAR.`);
 }
-function cvImportarTexto() {
-  const r = S.rasc; if (!r || !r.v3) return; const txt = r.dados.conteudo;
-  if (!txt.trim()) { r.erros.imp = 'Para IMPORTAR TEXTO, cole primeiro o texto do contrato no campo 5 (logo abaixo). Para um arquivo, use ENVIAR ARQUIVO.'; render(); return; }
-  cvAplicarImportacao(cvLimparTexto(txt), { nome: CV_IMP_COLADO, tamanho: txt.length }, '');
-}
-// alterações feitas depois da importação: texto do campo 5 editado ou variáveis revisadas (renomeadas/confirmadas)
+// alterações feitas depois da importação: variáveis revisadas (renomeadas/confirmadas) ou valores mudados
 const cvImpValMudou = (r) => JSON.stringify(r.det.valores || {}) !== JSON.stringify(r.det.valoresDoc || {});
-const cvImpAlterado = (r) => !!(r && r.det && (r.det.revisado || cvImpValMudou(r) || (r.det.base !== undefined && r.dados.conteudo !== r.det.base)));
+const cvImpAlterado = (r) => !!(r && r.det && (r.det.revisado || cvImpValMudou(r)));
 let CV_TROCA_OK = false;
 function cvAvisoTroca() {
-  const r = S.rasc; const ed = r.det.base !== undefined && r.dados.conteudo !== r.det.base; const rv = r.det.revisado || 0; const dg = cvImpValMudou(r) ? 1 : 0;
-  modal('Trocar o arquivo?', `<p class="mp">Você já mexeu nesta importação de <b>${esc(r.det.arquivo.nome)}</b>:</p><ul class="cv-lista">${ed ? '<li>editou o texto do campo 5</li>' : ''}${rv ? `<li>revisou ${rv} variável(is) (nome trocado ou confirmado)</li>` : ''}${dg ? '<li>preencheu ou mudou valores na revisão</li>' : ''}</ul>
+  const r = S.rasc; const rv = r.det.revisado || 0; const dg = cvImpValMudou(r) ? 1 : 0;
+  modal('Trocar o arquivo?', `<p class="mp">Você já mexeu nesta importação de <b>${esc(r.det.arquivo.nome)}</b>:</p><ul class="cv-lista">${rv ? `<li>revisou ${rv} variável(is) (nome trocado ou confirmado)</li>` : ''}${dg ? '<li>preencheu ou mudou valores na revisão</li>' : ''}</ul>
     <p class="mp">Se escolher outro arquivo, <b>essas alterações serão substituídas</b> pelo conteúdo do novo arquivo. Módulo, título e resumo ficam como estão.</p>`,
     [{ n: '📁 Escolher outro arquivo', cls: 'verm', fn: () => { fecharModal(); CV_TROCA_OK = true; const i = document.getElementById('cv-imp-arq'); if (i) i.click(); CV_TROCA_OK = false; return false; } }], 'Manter o que fiz');
 }
 function cvLimparImportacao() {
   const r = S.rasc; if (!r || !r.v3) return;
-  if (r.det) r.dados.conteudo = r.det.antes || '';
+  if (r.det) r.dados.conteudo = r.modo === 'editar' ? dadosAtuais(ctrPorCod(r.cod)).conteudo || '' : '';
   r.det = null; delete r.erros.imp; salvarTela(); render();
-  toast('Importação limpa: texto importado, arquivo e sugestões removidos. Os campos 1 a 4 ficaram como estavam.');
+  toast(r.modo === 'editar' ? 'Troca desfeita: o contrato continua com o arquivo atual.' : 'Importação limpa: arquivo e sugestões removidos. Os campos 1 a 4 ficaram como estavam.');
 }
-// renomear uma sugestão: troca todas as ocorrências no campo 5; nome que já existe liga os dois marcadores
+// renomear uma sugestão: troca todas as ocorrências no texto; nome que já existe liga os dois marcadores
 // confirmar uma sugestão "a conferir" sem trocar o nome
 function cvConfirmarSug(n) {
   const r = S.rasc; const v = r && r.det && r.det.detectadas[n]; if (!v) return;
@@ -542,12 +543,17 @@ function cvValidar() {
   if (!d.modulo) e.modulo = 'Escolha o módulo.';
   if (!d.titulo.trim()) e.titulo = 'Digite o nome do contrato.';
   if (!d.resumo.trim()) e.resumo = 'Digite o resumo do assunto.';
-  if (!d.conteudo.trim()) e.conteudo = 'Digite o conteúdo do contrato.';
+  if (S.rasc.modo !== 'editar' && !(S.rasc.det && d.conteudo.trim())) e.conteudo = 'Envie o arquivo do contrato (PDF, Word ou TXT).';
   S.rasc.erros = e; return !Object.keys(e).length;
 }
-// dados que serão gravados: na edição parte da versão atual (preserva o que já existia); no novo, do cadastro vazio
+// dados que serão gravados: na edição, a versão atual com os campos 1, 2 e 4 da tela (e o arquivo novo, se houve troca); no novo, o cadastro vazio com o que foi importado
 function cvDadosParaGravar() {
-  const r = S.rasc; const base = r.modo === 'editar' ? copia(dadosAtuais(ctrPorCod(r.cod))) : { ...dadosVazios(), varsExtras: [] };
+  if (S.rasc.modo === 'editar') {
+    const { modulo, titulo, resumo } = S.rasc.dados;
+    const atual = copia(dadosAtuais(ctrPorCod(S.rasc.cod)));
+    return { ...(S.rasc.det ? cvDadosTrocados(atual, S.rasc) : atual), modulo, titulo: titulo.trim(), resumo: resumo.trim() };
+  }
+  const r = S.rasc; const base = { ...dadosVazios(), varsExtras: [] };
   const imp = r.det ? { detectadas: r.det.detectadas, ignoradas: r.det.ignoradas, original: r.det.original, anexo: r.det.arquivo } : {};
   return { ...base, ...imp, modulo: r.dados.modulo, titulo: r.dados.titulo.trim(), resumo: r.dados.resumo.trim(), conteudo: r.dados.conteudo };
 }
@@ -555,44 +561,48 @@ function cvDadosParaGravar() {
 // para Todos os contratos. As variáveis de cada cliente (e-mails incluídos) podem ficar em branco: não interrompem o salvamento;
 // a falta de e-mail só bloqueia o envio para assinatura, que continua sendo uma ação separada.
 function cvSalvar(semCamposOk) {
-  if (!cvValidar()) { render(); setTimeout(() => { const el = document.querySelector('.tem-erro .inp'); if (el) el.focus(); }, 0); return; }
+  if (!cvValidar()) { render(); setTimeout(() => { const el = document.querySelector('.tem-erro .inp, .tem-erro input[type=file]'); if (el) el.focus(); }, 0); return; }
+  if (S.rasc.modo === 'editar' && S.rasc.det && cvEnviadoAssinatura(S.rasc.cod)) { cvTrocaBloqueada(S.rasc.cod); return; }
   if (!semCamposOk && cvImpSemCampos(S.rasc)) { cvConfirmarSemCampos(); return; }
   const dados = cvDadosParaGravar();
   const r = S.rasc; const ed = r.modo === 'editar';
-  const c = gravarContrato({ cod: ed ? r.cod : '', dados, motivo: ed ? 'Edição' : r.det ? `Importado de ${r.det.arquivo.nome}` : 'Criação', origem: !ed && r.det ? 'IMPORTADO' : undefined, status: 'CADASTRADO' });
+  const c = gravarContrato({ cod: ed ? r.cod : '', dados, motivo: ed ? (r.det ? `Arquivo trocado: ${r.det.arquivo.nome}` : 'Edição') : r.det ? `Importado de ${r.det.arquivo.nome}` : 'Criação', origem: !ed && r.det ? 'IMPORTADO' : undefined, status: 'CADASTRADO' });
   if (r.det && r.det.valores) Object.keys(r.det.detectadas).forEach((n) => { if (dados.conteudo.includes('[' + n + ']') && (r.det.valores[n] !== undefined || (r.det.valoresDoc || {})[n] !== undefined || cvValores(c.cod)[n] !== undefined)) cvGuardarValor(c.cod, n, r.det.valores[n] || ''); });
   fecharModal(); S.rasc = null; S.destaque = c.cod; S.view = { t: 's-todos' }; salvarTela(); render(); window.scrollTo(0, 0);
-  toast(`Contrato salvo · Nº ${c.cod}${ed ? ' · versão ' + versaoAtual(c).versao : ''} · status ${c.status === 'CADASTRADO' ? 'Cadastrado' : c.status}.${cvConferir(dados).length ? ` ${cvConferir(dados).length} variável(is) a conferir em VARIÁVEIS.` : ''}${cvFaltaEmail(dados) ? ' Complete os e-mails das partes em VARIÁVEIS.' : ''}`);
+  toast(`Contrato salvo · Nº ${c.cod}${ed ? ' · versão ' + versaoAtual(c).versao : ''} · status ${c.status === 'CADASTRADO' ? 'Cadastrado' : c.status}.${cvConferir(dados).length ? ` ${cvConferir(dados).length} variável(is) a conferir em Editar variáveis.` : ''}${cvFaltaEmail(dados) ? ' Complete os e-mails das partes em Editar variáveis.' : ''}`);
 }
 const cvCaixa = (t, cor, corpo, bts) => `<div class="cv-caixa ${cor}" role="dialog" aria-modal="true" aria-label="${esc(t)}"><div class="cv-caixa-top">${esc(t)}<button class="cv-caixa-x" data-act="pop-fechar" aria-label="Fechar">✕</button></div><div class="cv-caixa-corpo">${corpo}</div><div class="cv-caixa-pe">${bts}</div></div>`;
 function cvFicha(cod, d, c, vals) {
   const cheios = vals ? cvCheios(vals) : {}; const temVal = Object.keys(cheios).length > 0;
   return `<div class="cv-ficha"><div class="cv-ficha-top"><b>CONTRATO Nº ${esc(cod)}</b><span>${esc(d.modulo || '—')}</span>${c ? `<span>versão ${versaoAtual(c).versao}</span>` : '<span>ainda não salvo</span>'}</div>
     <h4>${esc(d.titulo || 'sem título')}</h4>
-    <p class="cv-ficha-res"><small>Resumo</small>${d.resumo ? esc(d.resumo) : '<i>— cadastrado antes do campo Resumo (tarefa anterior)</i>'}</p>
+    <p class="cv-ficha-res"><small>Resumo</small>${d.resumo ? esc(d.resumo) : '<i>sem resumo</i>'}</p>
     ${d.planilha ? `<p class="cv-origem">📊 Planilha de contratos · linha ${esc(d.planilha.linha)} · ${esc(d.planilha.tipo)} / ${esc(d.planilha.moduloPlanilha)} · 📄 ${esc(d.anexo ? d.anexo.nome : '')}${cvLinkSeguro(d.planilha.link) ? ` · <a href="${esc(cvLinkSeguro(d.planilha.link))}" target="_blank" rel="noopener noreferrer">abrir o documento original</a>` : ''}</p>${d.planilha.aviso ? `<p class="cv-origem cv-falta-txt">⚠ ${esc(d.planilha.aviso)}</p>` : ''}${d.planilha.nota ? `<p class="cv-origem">✔ ${esc(d.planilha.nota)}</p>` : ''}` : ''}
     ${temVal ? `<p class="cv-mini">✔ ${Object.keys(cheios).length} valor(es) ${c ? 'salvo(s) em VARIÁVEIS' : 'digitado(s) na revisão'} aparecem no texto; campos vazios mostram o marcador.</p>` : ''}<div class="cv-texto">${(temVal ? cvPreenchido(d.conteudo, cheios, true) : cvRealce(d.conteudo)) || '<i>sem conteúdo</i>'}</div>
     ${d.original ? `<details class="cv-orig"><summary>Texto original do documento (marcadores como vieram, antes de ganharem nome)</summary><div class="cv-texto">${cvRealce(d.original)}</div></details>`
-      : (d.planilha && d.planilha.semOriginal ? `<details class="cv-orig" open><summary>Texto original do documento</summary><p class="cv-mini">A cópia integral do PDF não fica na prévia. O original continua no Drive${cvLinkSeguro(d.planilha.link) ? `: <a href="${esc(cvLinkSeguro(d.planilha.link))}" target="_blank" rel="noopener noreferrer">abrir o documento original no Drive</a>` : '.'}</p></details>` : '')}</div>`;
+      : (d.planilha && d.planilha.semOriginal ? `<details class="cv-orig" open><summary>Texto original do documento</summary><p class="cv-mini">O documento original está no Drive${cvLinkSeguro(d.planilha.link) ? `: <a href="${esc(cvLinkSeguro(d.planilha.link))}" target="_blank" rel="noopener noreferrer">abrir o documento original no Drive</a>` : '.'}</p></details>` : '')}</div>`;
 }
 function cvPrevia() {
-  const r = S.rasc; const d = r.dados; S.pop = { t: 'cv-previa' };
+  const r = S.rasc; const ed = r.modo === 'editar'; const d = ed ? cvDadosParaGravar() : r.dados; S.pop = { t: 'cv-previa' };
+  const dp = ed ? d : { ...d, anexo: r.det && r.det.arquivo, detectadas: r.det && r.det.detectadas };
+  if (cvPdfDe(dp)) { popup(cvCaixa('👁️ PRÉ-VISUALIZAR CONTRATO', 'azul', cvPdfQuadro(cvPdfDe(dp)), '<button class="btn navy" data-act="pop-fechar">FECHAR</button>'), 'cv-pop cv-pop-pdf'); cvMostrarPdf(cvPdfDados(dp, r.det ? (r.det.valores || {}) : cvValores(r.cod))); return; }
   popup(cvCaixa('👁️ PRÉ-VISUALIZAR CONTRATO', 'azul', cvFicha(r.modo === 'editar' ? r.cod : proximoCodigo(), d, null, { ...(r.modo === 'editar' ? cvValores(r.cod) : {}), ...((r.det && r.det.valores) || {}) }) + '<p class="cv-mini">As variáveis aparecem marcadas. No envio, cada uma é trocada pelo dado do cadastro de origem.</p>',
     '<button class="btn navy" data-act="pop-fechar">FECHAR</button>'), 'cv-pop');
 }
 
-// ----- 2 · TODOS OS CONTRATOS e 3 · POR MÓDULO: grid padrão MÓDULO · TÍTULO · Nº CONTRATO · ABRIR · EDITAR · SAIR -----
+// ----- 2 · TODOS OS CONTRATOS e 3 · POR MÓDULO: grid padrão MÓDULO · TÍTULO · Nº CONTRATO · ABRIR · EDITAR CONTEÚDO · EDITAR VARIÁVEIS · SAIR -----
 function cvGrid(cods, vazio) {
   const linhas = cods.map((cod) => {
     const c = ctrPorCod(cod); const d = dadosAtuais(c);
     return `<tr class="${S.destaque === cod ? 'nova' : ''} ${c.retirado ? 'cv-ret' : ''}">
       <td data-r="Módulo">${esc(d.modulo || '—')}</td>
-      <td data-r="Título"><span class="g-nome">${esc(d.titulo || 'sem título')}</span>${cvFaltaEmail(d) ? '<span class="cv-tag-falta" title="' + esc(CV_ALERTA_EMAIL) + '">⚠ sem e-mail das partes</span>' : ''}<span class="cv-tag-rasc${c.status === 'CADASTRADO' ? ' cv-tag-cad' : ''}" title="${esc((STATUS[c.status] || ['', ''])[1])}">${c.status === 'CADASTRADO' ? 'Cadastrado' : esc(c.status)}${d.detectadas ? ` · ${varsDoTexto(d.conteudo).length} variáveis${cvConferir(d).length ? ` · ${cvConferir(d).length} a conferir` : ''}` : ''}</span>${c.retirado ? `<span class="cv-tag-ret">fora do grid desde ${esc(c.retirado.em)}</span>` : ''}</td>
+      <td data-r="Título"><span class="g-nome">${esc(d.titulo || 'sem título')}</span>${cvFaltaEmail(d) ? '<span class="cv-tag-falta" title="' + esc(CV_ALERTA_EMAIL) + '">⚠ sem e-mail das partes</span>' : ''}<span class="cv-tag-rasc${c.status === 'CADASTRADO' ? ' cv-tag-cad' : ''}" title="${esc((STATUS[c.status] || ['', ''])[1])}">${c.status === 'CADASTRADO' ? 'Cadastrado' : esc(c.status)}${d.detectadas ? ` · ${varsDoTexto(d.conteudo).length} ${varsDoTexto(d.conteudo).length === 1 ? 'variável' : 'variáveis'}${cvConferir(d).length ? ` · ${cvConferir(d).length} a conferir` : ''}` : ''}</span>${c.retirado ? `<span class="cv-tag-ret">fora do grid desde ${esc(c.retirado.em)}</span>` : ''}</td>
       <td data-r="Nº contrato"><b class="g-cod">${cod}</b></td>
-      <td><div class="g-acoes">${c.retirado ? `<button class="g-bt" data-act="cv-devolver" data-cod="${cod}"><span aria-hidden="true">↩</span>Devolver</button>` : `
-        <button class="g-bt abrir" data-act="cv-abrir" data-cod="${cod}"><span aria-hidden="true">📂</span>Abrir</button>
-        <button class="g-bt" data-act="cv-editar" data-cod="${cod}"><span aria-hidden="true">✏️</span>Editar</button>
-        <button class="g-bt" data-act="cv-sair" data-cod="${cod}" title="Tira o contrato do grid. Nada é apagado: versões e histórico ficam guardados."><span aria-hidden="true">✖</span>Sair</button>`}</div></td></tr>`;
+      <td><div class="g-acoes">${c.retirado ? `<button class="gb" data-act="cv-devolver" data-cod="${cod}"><span aria-hidden="true">↩</span>Devolver</button>` : `
+        <button class="gb prim" data-act="cv-abrir" data-cod="${cod}"><span aria-hidden="true">📂</span>Abrir</button>
+        <button class="gb" data-act="cv-editar" data-cod="${cod}"><span aria-hidden="true">✏️</span>Editar conteúdo</button>
+        <button class="gb" data-act="cv-ir" data-v="s-vars" data-cod="${cod}"><span aria-hidden="true">🔤</span>Editar variáveis</button>
+        <button class="gb" data-act="cv-sair" data-cod="${cod}"><span aria-hidden="true">✖</span>Sair</button>`}</div></td></tr>`;
   }).join('');
   return `<div class="tabwrap"><table class="g-tab cv-tab"><thead><tr><th>MÓDULO</th><th>TÍTULO</th><th>Nº CONTRATO</th><th class="g-th-acoes">AÇÕES</th></tr></thead>
     <tbody>${linhas || `<tr><td colspan="4" class="vazio-t">${vazio}</td></tr>`}</tbody></table></div>`;
@@ -602,21 +612,18 @@ function cvTodosHTML() {
   const ret = cvCods(true).length - cvCods().length;
   // 22/12/2026 · do maior número para o menor (0025 → 0024 → 0023): o contrato recém-criado fica na primeira linha
   return cvPagina('s-todos', '📚', 'TODOS OS CONTRATOS', 'Mais recentes primeiro',
-    `${cvGrid(cvCodsRecentes(S.cvRet), 'Nenhum contrato cadastrado.')}
+    `<div class="cv-linha cv-topo-todos"><span class="cv-sub"><b>${cvCods().length}</b> contrato(s) no grid</span><button class="btn azul cv-criar" data-act="cv-ir" data-v="s-cad"><span aria-hidden="true">＋</span> CRIAR CONTRATO</button></div>
+    ${cvGrid(cvCodsRecentes(S.cvRet), 'Nenhum contrato cadastrado.')}
     <div class="cv-linha">${cvRetiradosBt(ret)}</div>
-    ${cvPlanilhaHTML()}
-    <div class="cv-bts"><button class="btn navy" data-act="cv-ir" data-v="s-cad"><span aria-hidden="true">📄</span> CADASTRAR CONTRATO</button></div>`);
+    ${cvPlanilhaHTML()}`);
 }
 // link da planilha do Armando, o que entrou e o que ficou pendente (com o motivo)
 function cvPlanilhaHTML() {
   const pl = DB.cv && DB.cv.planilha; const url = typeof CV_PLANILHA_URL !== 'undefined' ? CV_PLANILHA_URL : '';
   if (!url) return '';
-  const entrou = pl ? pl.cods.filter((k) => DB.ctrs[k]) : []; const pend = pl ? pl.pendentes : [];
-  return `<div class="cv-planilha"><div class="cv-planilha-top"><a class="btn contorno cv-pl-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📊</span> Planilha de contratos</a>
-    <span class="cv-mini">Carga da planilha do Armando: <b>${entrou.length}</b> modelo(s) cadastrado(s) como RASCUNHO (Nº ${entrou[0] || '—'} a ${entrou[entrou.length - 1] || '—'})${pend.length ? ` · <b>${pend.length}</b> pendente(s)` : ''} · vínculo das variáveis com as tabelas do Diego pendente</span></div>
-    ${pend.length ? `<details class="cv-pend"><summary>Ver os ${pend.length} modelo(s) pendente(s) e o motivo</summary><div class="tabwrap"><table class="g-tab cv-tab"><thead><tr><th>LINHA</th><th>MODELO</th><th>MÓDULO</th><th>MOTIVO</th></tr></thead><tbody>
-      ${pend.map((p) => `<tr><td data-r="Linha">${esc(p.linha)}</td><td data-r="Modelo">${esc(p.titulo)}</td><td data-r="Módulo">${esc(p.modulo)}</td><td data-r="Motivo">${esc(p.motivo)}${cvLinkSeguro(p.link) ? ` · <a href="${esc(cvLinkSeguro(p.link))}" target="_blank" rel="noopener noreferrer">link</a>` : ''}</td></tr>`).join('')}
-    </tbody></table></div></details>` : ''}</div>`;
+  const entrou = pl ? pl.cods.filter((k) => DB.ctrs[k]) : [];
+  return `<div class="cv-planilha"><div class="cv-planilha-top"><a class="btn contorno cv-pl-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📊</span> PLANILHA DE CONTRATOS</a>
+    <span class="cv-mini"><b>${entrou.length}</b> contratos vieram desta planilha</span></div></div>`;
 }
 function cvModHTML() {
   const mod = S.view.modulo || '';
@@ -629,16 +636,83 @@ function cvModHTML() {
     ${mod ? `<div class="cv-linha">${cvRetiradosBt(cvCods(true).filter((k) => DB.ctrs[k].retirado && dadosAtuais(DB.ctrs[k]).modulo === mod).length)}</div>` : ''}
     <div class="cv-bts">${cvVoltar()}</div>`);
 }
+// PDF do contrato: o da planilha ou o enviado em CRIAR CONTRATO. Contrato sem PDF (Word, TXT, exemplos) continua abrindo em texto.
+const cvPdfDe = (d) => (d.planilha && typeof CV_PLANILHA_PDFS !== 'undefined' && CV_PLANILHA_PDFS[d.planilha.linha]) || (d.anexo && d.anexo.pdf ? { enviado: d.anexo.pdf, arquivo: d.anexo.nome } : null);
+// PDF enviado em CRIAR CONTRATO: guardado neste navegador (IndexedDB; o localStorage não comporta arquivo), para a prévia e o ABRIR
+// mostrarem o próprio arquivo. No sistema real ficará no armazenamento do servidor.
+const cvBancoPdf = () => new Promise((ok, erro) => { const q = indexedDB.open('lovesale-contratos-pdf', 1); q.onupgradeneeded = () => q.result.createObjectStore('pdfs'); q.onsuccess = () => ok(q.result); q.onerror = () => erro(q.error); });
+async function cvPdfBanco(modo, fn) {
+  const bd = await cvBancoPdf();
+  try { return await new Promise((ok, erro) => { const tx = bd.transaction('pdfs', modo); const q = fn(tx.objectStore('pdfs')); tx.oncomplete = () => ok(q.result); tx.onerror = tx.onabort = () => erro(tx.error); }); } finally { bd.close(); }
+}
+async function cvGuardarPdf(f) {
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; const bytes = await f.arrayBuffer();
+  await cvPdfBanco('readwrite', (st) => st.put(new Blob([bytes], { type: 'application/pdf' }), id)); return id;
+}
+// 22/12/2026 · o contrato aparece sempre no próprio PDF, com os valores escritos no lugar dos marcadores (js/14-pdf-valores.js).
+// Sem valor preenchido, é o arquivo original, sem mudança. O quadro é o mesmo em ABRIR, PRÉ-VISUALIZAR e VARIÁVEIS.
+const CV_PDF_BYTES = {}; let CV_PDF_VEZ = 0, CV_PDF_ULT = '', CV_PDF_ESPERA = 0;
+async function cvPdfBytes(pdf) {
+  const k = pdf.enviado || pdf.arquivo; if (CV_PDF_BYTES[k]) return CV_PDF_BYTES[k];
+  let b; if (pdf.enviado) { const x = await cvPdfBanco('readonly', (st) => st.get(pdf.enviado)); b = x && await x.arrayBuffer(); } else { const x = await fetch(cvPdfCaminho(pdf)); b = x.ok && await x.arrayBuffer(); }
+  if (b) CV_PDF_BYTES[k] = b; return b || null;
+}
+// celular e navegador sem leitor de PDF: páginas em imagem (o quadro de PDF não abre neles)
+const cvPdfNoNavegador = () => navigator.pdfViewerEnabled !== false && !matchMedia('(pointer: coarse), (max-width: 760px)').matches;
+const cvPdfCaminho = (pdf) => 'arquivos/planilha/' + encodeURIComponent(pdf.arquivo);
+// valores prontos para escrever: os digitados e os "por extenso" calculados
+function cvValoresPdf(conteudo, vals) {
+  const v = cvCheios(vals || {}); const nomes = varsDoTexto(conteudo);
+  nomes.forEach((n) => { const b = cvBaseCalculada(n, nomes); if (b && v[b]) v[n] = cvExtensoReais(v[b]) || ''; });
+  return cvCheios(v);
+}
+const cvPdfQuadro = (pdf) => `<div class="cv-pdf-info"><span class="cv-mini">📄 ${esc(pdf.arquivo.replace(/^\d+-/, ''))}<span class="cv-pdf-obs"></span></span><a class="btn contorno cv-pdf-abrir" target="_blank" rel="noopener" hidden>Abrir em nova aba</a></div>
+    <div class="cv-pdf-q" aria-live="polite"><p class="cv-vazio">Carregando o PDF…</p></div>`;
+// x: { pdf, conteudo, detectadas, vals, titulo, foco }  foco = variável recém-digitada: o PDF abre na página dela
+async function cvMostrarPdf(x) {
+  const vez = ++CV_PDF_VEZ; const q = document.querySelector('#modal .cv-pdf-q') || document.querySelector('.cv-pdf-q'); if (!q) return; // a janela aberta vale mais que a tela de trás
+  const erro = (m) => { q.innerHTML = `<p class="cv-vazio" role="alert">${m}</p>`; };
+  let b = null; try { b = await cvPdfBytes(x.pdf); } catch (e) { /* aviso abaixo */ }
+  if (vez !== CV_PDF_VEZ || !q.isConnected) return;
+  if (!b) { erro(x.pdf.enviado ? 'Este PDF não está guardado neste navegador. Envie o arquivo de novo em Criar contrato.' : 'Não foi possível carregar o PDF. Recarregue a página.'); return; }
+  const vals = cvValoresPdf(x.conteudo, x.vals); const tem = Object.keys(vals).length; let res = null, falhou = false;
+  if (tem) try { res = await cvPdfValores(b, x.conteudo, vals, x.detectadas); } catch (e) { falhou = true; console.warn('Contratos: valores no PDF', e); }
+  if (vez !== CV_PDF_VEZ || !q.isConnected) return;
+  const url = URL.createObjectURL(new Blob([res ? res.bytes : b], { type: 'application/pdf' })); if (CV_PDF_ULT) { const velho = CV_PDF_ULT; setTimeout(() => URL.revokeObjectURL(velho), 60000); } CV_PDF_ULT = url;
+  const caixa = q.parentElement; const a = caixa.querySelector('.cv-pdf-abrir'); if (a) { a.href = url; a.hidden = false; }
+  const obs = caixa.querySelector('.cv-pdf-obs'); if (obs) obs.innerHTML = falhou ? ' · <b class="cv-falta-txt">Não foi possível escrever os valores neste PDF: este é o arquivo original.</b>' : res && res.faltaram.length ? ` · <b class="cv-falta-txt">Sem lugar achado no PDF: ${esc(res.faltaram.map((n) => cvRotuloClaro(n)).join(', '))}</b>` : '';
+  if (cvPdfNoNavegador()) { // quadro novo a cada versão: trocar o endereço do mesmo quadro encheria o Voltar do navegador
+    const f = document.createElement('iframe'); f.className = 'cv-pdf'; f.title = `PDF do contrato · ${x.titulo || ''}`; const pg = x.foco && res && res.pagDe[x.foco]; f.src = `${url}#navpanes=0${pg ? '&page=' + pg : ''}&view=FitH`; q.replaceChildren(f); return; }
+  if (x.pdf.enviado) { q.innerHTML = '<p class="cv-vazio">Toque em “Abrir em nova aba” para ver o PDF neste aparelho.</p>'; return; }
+  await cvPdfImagens(q, x, res);
+}
+// celular: não abre PDF dentro da página. Usa a imagem de cada página e escreve por cima os mesmos trechos do PDF preenchido
+async function cvPdfImagens(q, x, res) {
+  const lin = x.pdf.arquivo.slice(0, 2); const caixa = document.createElement('div'); caixa.className = 'cv-pdf-pags'; caixa.tabIndex = 0; caixa.setAttribute('aria-label', 'Páginas do contrato');
+  for (let i = 0; i < x.pdf.paginas; i++) {
+    const im = new Image(); im.width = 1240; im.height = 1754; im.alt = `Página ${i + 1} de ${x.pdf.paginas} · ${x.titulo || ''}`; im.src = `arquivos/planilha/paginas/${lin}-${i + 1}.webp`; caixa.append(im);
+    const pg = res && res.paginas[i]; if (!pg || !pg.escrever.length) continue;
+    im.decode().then(() => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.setAttribute('role', 'img'); c.setAttribute('aria-label', im.alt); const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const k = c.width / pg.larg; const Y = (y) => (pg.alt - y) * k;
+      pg.apagar.forEach((r) => { const px = g.getImageData(Math.max(0, Math.round(r.x0 * k) - 3), Math.round(Y((r.y0 + r.y1) / 2)), 1, 1).data; g.fillStyle = `rgb(${px[0]},${px[1]},${px[2]})`; g.fillRect(r.x0 * k, Y(r.y1), (r.x1 - r.x0) * k, (r.y1 - r.y0) * k); });
+      pg.escrever.forEach((w) => { const n = w.cor.split(' ').map(Number); g.fillStyle = / rg$/.test(w.cor) ? `rgb(${n.slice(0, 3).map((v) => Math.round(v * 255)).join(',')})` : / g$/.test(w.cor) ? `rgb(${[0, 0, 0].map(() => Math.round(n[0] * 255)).join(',')})` : 'black'; g.font = `${w.neg ? 700 : 400} ${w.tam * k}px Arial, Helvetica, sans-serif`; g.fillText(w.txt, w.x * k, Y(w.y), w.w * k + 1); });
+      im.replaceWith(c); }).catch(() => {});
+  }
+  q.replaceChildren(caixa);
+}
+// enquanto a pessoa digita, espera ela parar para refazer o PDF
+function cvPdfDepois(x) { clearTimeout(CV_PDF_ESPERA); CV_PDF_ESPERA = setTimeout(() => cvMostrarPdf(x), 700); }
+const cvPdfDados = (d, vals, foco) => ({ pdf: cvPdfDe(d), conteudo: d.conteudo, detectadas: d.detectadas, vals, titulo: d.titulo, foco });
 function cvAbrir(cod) {
-  const c = ctrPorCod(cod); if (!c) return; const d = dadosAtuais(c); const v = versaoAtual(c);
+  const c = ctrPorCod(cod); if (!c) return; const d = dadosAtuais(c); const v = versaoAtual(c); const pdf = cvPdfDe(d);
   S.pop = { t: 'cv-abrir' };
   const vs = cvVarsDe(d);
-  popup(cvCaixa(`📂 CONTRATO Nº ${cod}`, 'azul', `${cvFicha(cod, d, c, cvValores(cod))}
+  popup(cvCaixa(`📂 CONTRATO Nº ${cod}${pdf ? ' · ' + d.titulo : ''}`, 'azul', pdf ? `${cvPdfQuadro(pdf)}${d.planilha && d.planilha.aviso ? `<p class="cv-mini cv-falta-txt">⚠ ${esc(d.planilha.aviso)}</p>` : ''}` : `${cvFicha(cod, d, c, cvValores(cod))}
     <p class="cv-mini">Versão ${v.versao} · ${esc(v.motivo)} por ${esc(v.por)} em ${esc(v.em)} · cadastrado em ${esc(c.data_cadastro)}</p>
     <div class="cv-mini"><b>${vs.length} variável(is):</b> ${vs.map((n) => `<mark class="cv-v ${cvEhEmail(n) ? 'email' : ''} ${cvDet(d, n) && cvDet(d, n).conferir ? 'conf' : ''}">[${esc(n)}]</mark>`).join(' ') || '—'}</div>
-    ${cvConferir(d).length ? `<p class="cv-mini cv-falta-txt">⚠ ${cvConferir(d).length} variável(is) a conferir (nome sugerido pelo contexto) · veja em VARIÁVEIS.</p>` : ''}
+    ${cvConferir(d).length ? `<p class="cv-mini cv-falta-txt">⚠ ${cvConferir(d).length} variável(is) a conferir (nome sugerido pelo contexto) · veja em EDITAR VARIÁVEIS.</p>` : ''}
     ${cvFaltaEmail(d) ? `<div class="cv-aviso-verm"><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL)}</div>` : ''}`,
-    `<button class="btn contorno" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 Variáveis</button><button class="btn contorno" data-act="cv-ir" data-v="s-ass" data-cod="${cod}">✍️ Assinatura</button><button class="btn contorno" data-act="cv-ir" data-v="s-ver" data-cod="${cod}">🕓 Histórico</button><button class="btn navy" data-act="pop-fechar">FECHAR</button>`), 'cv-pop');
+    `<button class="btn contorno" data-act="cv-ir" data-v="s-ver" data-cod="${cod}">🕓 Histórico</button><button class="btn navy" data-act="pop-fechar">FECHAR</button>`), pdf ? 'cv-pop cv-pop-pdf' : 'cv-pop');
+  if (pdf) cvMostrarPdf(cvPdfDados(d, cvValores(cod)));
 }
 function cvPedirEdicao(cod) {
   S.pop = { t: 'cv-editar' };
@@ -660,27 +734,40 @@ const cvValido = (k) => !!(k && DB.ctrs[k] && !DB.ctrs[k].retirado);
 const cvCodDaTela = () => [S.view.cod, S.destaque].find(cvValido) || cvCodPadrao();
 
 // ----- 4 · VARIÁVEIS -----
+// PENDENTE · as variáveis ainda não estão ligadas às tabelas do Diego (módulo não entregue): o valor vem do arquivo ou é digitado.
+// Os avisos "vínculo pendente" e "IMPORTANTE · VARIÁVEIS VÊM DO MÓDULO DE TABELAS DO DIEGO" saíram da tela em 23/12/2026, a pedido; a ligação entra no projeto oficial, com o banco de dados.
+// "▢" marca, no trecho guardado, o lugar do próprio campo: na tela aparece o nome da variável.
+const cvTrecho = (n, contexto) => String(contexto || '').replaceAll('▢', '[' + n + ']');
+// 23/12/2026 · preenchidas primeiro; em cada grupo, as "a conferir" na frente e o resto na ordem do contrato.
+// A ordem é a de quando a tela abre: o cartão não muda de lugar enquanto a pessoa digita.
+function cvOrdemVars(vs, d, vals) {
+  const peso = (n) => {
+    const cheia = String(vals[n] || '').trim() ? 0 : 2;
+    return cheia + ((cvDet(d, n) || {}).conferir ? 0 : 1);
+  };
+  return vs.slice().sort((a, b) => peso(a) - peso(b));
+}
 function cvVarsHTML() {
   const cod = cvCodDaTela(); if (!cod) return cvPagina('s-vars', '🔤', 'VARIÁVEIS DO CONTRATO', '', '<p class="cv-vazio">Nenhum contrato no grid.</p>');
-  S.view.cod = cod; const d = dadosAtuais(ctrPorCod(cod)); const vs = cvVarsDe(d); const partes = cvPartes(d); const faltas = partes.filter((p) => !p.email);
-  const vals = cvValores(cod);
-  const cards = vs.slice().sort((a, b) => ((cvDet(d, b) || {}).conferir ? 1 : 0) - ((cvDet(d, a) || {}).conferir ? 1 : 0)).map((n) => { const dt = cvDet(d, n);
-    return `<div class="cv-var ${cvEhEmail(n) ? 'email' : ''} ${dt && dt.conferir ? 'conf' : ''}"><b>[${esc(n)}]</b><small>${esc(cvDescVar(n, d.modulo))}</small>${dt ? `<small class="cv-var-de">no documento: ${dt.originais.map((x) => esc(cvOrigTxt(dt, x))).join(' ')}${dt.vezes > 1 ? ` · ${dt.vezes}×` : ''}</small>${dt.contexto ? `<small class="cv-var-de cv-var-ctx">trecho: …${esc(dt.contexto)}</small>` : ''}` : ''}
+  S.view.cod = cod; const d = dadosAtuais(ctrPorCod(cod)); const vs = cvVarsDe(d); const partes = cvPartes(d);
+  const faltas = partes.length ? partes.filter((p) => !p.email) : [{ parte: 'cliente', sugestao: (cvTabela(d.modulo).find((x) => cvEhEmail(x[0])) || ['E-MAIL DO CLIENTE'])[0] }];
+  const vals = cvValores(cod); if (cvPdfDe(d)) setTimeout(() => { if (S.view.t === 's-vars' && S.view.cod === cod) cvMostrarPdf(cvPdfDados(d, vals)); }, 0);
+  const cards = cvOrdemVars(vs, d, vals).map((n) => { const dt = cvDet(d, n);
+    return `<div class="cv-var ${cvEhEmail(n) ? 'email' : ''} ${dt && dt.conferir ? 'conf' : ''}"><b>[${esc(n)}]</b><small>${esc(cvDescVar(n, d.modulo))}</small>${dt ? `<small class="cv-var-de">no documento: ${dt.originais.map((x) => esc(cvOrigTxt(dt, x))).join(' ')}${dt.vezes > 1 ? ` · ${dt.vezes}×` : ''}</small>${dt.contexto ? `<small class="cv-var-de cv-var-ctx">trecho: …${esc(cvTrecho(n, dt.contexto))}</small>` : ''}` : ''}
       <label class="cv-var-val"><span>Valor</span><input class="inp" data-cvval="${esc(n)}" data-cod="${cod}" value="${esc(vals[n] || '')}" maxlength="200" placeholder="vazio · a prévia mostra o marcador"></label>${dt ? `
-      <span class="cv-var-st">${dt.conferir ? `<span class="cv-st conf">⚠ conferir · ${esc(dt.conferir)}</span><button type="button" class="g-bt" data-act="cv-var-conf" data-cod="${cod}" data-n="${esc(n)}">✔ Confirmar</button>` : ''}<span class="cv-st pend">⏳ vínculo pendente · tabelas do Diego</span></span>` : ''}</div>`; }).join('')
+      ${dt.conferir ? `<span class="cv-var-st"><span class="cv-st conf">⚠ conferir · ${esc(dt.conferir)}</span><button type="button" class="g-bt" data-act="cv-var-conf" data-cod="${cod}" data-n="${esc(n)}">✔ Confirmar</button></span>` : ''}` : ''}</div>`; }).join('')
     + cvCalculadas(d).map(([n, b]) => `<div class="cv-var calc"><b>[${esc(n)}]</b><small>calculada automaticamente a partir de [${esc(b)}] · não precisa preencher</small></div>`).join('')
     + faltas.map((p) => `<div class="cv-var falta"><b>[${esc(p.sugestao)}]</b><small>falta · e-mail de ${esc(p.parte)} · obrigatório para o D4Sign</small><button class="g-bt" data-act="cv-var-add" data-cod="${cod}" data-nome="${esc(p.sugestao)}">+ Incluir</button></div>`).join('');
   return cvPagina('s-vars', '🔤', 'VARIÁVEIS DO CONTRATO', 'Escolha módulo, título e número · aparecem todas as variáveis necessárias',
     `${cvSeletor(cod)}
     <p class="cv-sub"><b>${vs.length} variáveis deste contrato</b>${partes.length ? ` · partes: ${partes.map((p) => esc(p.parte)).join(', ')}` : ''}</p>
     ${cvDetResumoHTML(d, vs)}
-    ${!partes.length ? `<div class="cv-aviso-verm"><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL)} Nenhuma parte foi reconhecida nas variáveis: inclua o e-mail de cada parte, por exemplo [${esc((cvTabela(d.modulo).find((x) => cvEhEmail(x[0])) || ['E-MAIL DO CLIENTE'])[0])}].</div>` : faltas.length ? `<div class="cv-aviso-verm"><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL)}</div>` : ''}
+    ${!partes.length ? `<div class="cv-aviso-verm"><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL)} Nenhuma parte foi reconhecida nas variáveis: inclua o campo [${esc(faltas[0].sugestao)}] pelo botão + Incluir, abaixo.</div>` : faltas.length ? `<div class="cv-aviso-verm"><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL)}</div>` : ''}
     ${vs.length ? `<button type="button" class="link cv-so-estreito cv-val-ir" data-act="cv-val-prev">👁️ Ver a prévia com os valores (abaixo das variáveis)</button>` : ''}
     <div class="cv-vals"><div class="cv-vars">${cards || '<p class="cv-vazio">Este contrato ainda não tem variáveis.</p>'}</div>
       ${vs.length ? `<div class="cv-vals-prev" id="cv-val-prev"><div class="cv-vals-top"><b>👁️ PRÉVIA COM OS VALORES</b><span class="cv-mini" id="cv-val-salvo">${cvSalvoTxt(cod)}</span></div>
-        <div class="cv-texto cv-vals-txt" id="cv-val-txt" aria-live="polite">${cvPreenchido(d.conteudo, cvCheios(vals), true)}</div></div>` : ''}</div>
-    <div class="cv-nota"><b>⚠️ IMPORTANTE · VARIÁVEIS VÊM DO MÓDULO DE TABELAS DO DIEGO</b><p>Nesta prévia, as variáveis usam <b>dados de demonstração</b>. Os dados reais virão do módulo de tabelas.</p></div>
-    <div class="cv-bts">${cvVoltar()}<button class="btn contorno" data-act="cv-teste" data-cod="${cod}" ${vs.length ? '' : 'disabled'}><span aria-hidden="true">🧪</span> TESTAR PREENCHIMENTO</button><button class="btn navy" data-act="cv-var-nova" data-cod="${cod}"><span aria-hidden="true">＋</span> NOVA VARIÁVEL</button></div>`);
+        ${cvPdfDe(d) ? cvPdfQuadro(cvPdfDe(d)) : `<div class="cv-texto cv-vals-txt" id="cv-val-txt" aria-live="polite">${cvPreenchido(d.conteudo, cvCheios(vals), true)}</div>`}</div>` : ''}</div>
+    <div class="cv-bts">${cvVoltar()}</div>`);
 }
 // valores digitados em VARIÁVEIS: ficam no rascunho do contrato (DB.cv.valores[cod]); vazio = a prévia volta ao marcador
 const cvValores = (cod) => { DB.cv.valores = DB.cv.valores || {}; return DB.cv.valores[cod] || {}; };
@@ -693,102 +780,31 @@ function cvGuardarValor(cod, nome, valor) {
   DB.cv.valoresEm[cod] = agoraTxt(); gravarDB();
   const campo = document.querySelector(`[data-cvval="${CSS.escape(nome)}"]`);
   if (campo && cvEhEmail(nome)) { const ruim = !!String(valor).trim() && !CV_RX_EMAIL.test(String(valor).trim()); campo.setAttribute('aria-invalid', ruim ? 'true' : 'false'); campo.title = ruim ? 'E-mail inválido: o envio para assinatura fica bloqueado' : ''; }
+  const dv = dadosAtuais(ctrPorCod(cod)); if (S.view.t === 's-vars' && cvPdfDe(dv)) cvPdfDepois(cvPdfDados(dv, vals, nome));
   const t = document.getElementById('cv-val-txt'); if (t) t.innerHTML = cvPreenchido(dadosAtuais(ctrPorCod(cod)).conteudo, cvCheios(vals), true);
   const s = document.getElementById('cv-val-salvo'); if (s) s.innerHTML = cvSalvoTxt(cod);
 }
 // resumo da importação: o que foi detectado, ignorado e o que falta para sair do rascunho
+// só o que pede uma ação de quem usa; os dados técnicos da leitura (caixas ignoradas, e-mail fixo, linha da planilha) não vão para a tela
 function cvDetResumoHTML(d, vs) {
   if (!d.detectadas) return '';
-  const conf = cvConferir(d); const ig = d.ignoradas || { caixas: 0, emailsFixos: [] };
-  const poucas = vs.length < 3;
-  return `<div class="cv-det"><b>🔎 Variáveis detectadas na importação${d.planilha ? ` · planilha, linha ${esc(d.planilha.linha)}` : ''}</b>
-    <ul><li>${vs.length} variável(is) com nome pelo contexto (ex.: [E-mail] do locador e do locatário viram variáveis diferentes).</li>
-      ${ig.caixas ? `<li>${ig.caixas} caixa(s) de marcar [ ] ignorada(s): ficam no texto como estão.</li>` : ''}
-      ${ig.emailsFixos.length ? `<li>E-mail fixo preservado (não é variável): ${esc(ig.emailsFixos.join(', '))}.</li>` : ''}
-      <li>${conf.length ? `<b class="cv-falta-txt">${conf.length} a conferir</b>: o contexto não bastou para dar um nome seguro (marcadas em vermelho).` : 'Nenhuma variável ambígua.'}</li>
-      <li><b>Vínculo com as tabelas do Diego: pendente em todas</b> (módulo de tabelas ainda não entregue). Os modelos da planilha ficam como <b>RASCUNHO</b>; o contrato salvo pela ADM fica como <b>CADASTRADO</b>.</li>
-      ${d.planilha && d.planilha.aviso ? `<li><b class="cv-falta-txt">⚠ ${esc(d.planilha.aviso)}</b></li>` : ''}
-      ${poucas ? '<li><b class="cv-falta-txt">Quase sem marcadores [ ]:</b> o documento parece preenchido com dados de exemplo. Precisa do modelo em branco ou de marcar as variáveis.</li>' : ''}</ul></div>`;
-}
-// ----- teste de preenchimento com dados FICTÍCIOS (nada é salvo nem enviado; D4Sign segue simulado) -----
-// emReais: o marcador vem logo depois de "R$" no texto (então é valor em reais, nunca percentual: evita "R$ 6%").
-// Partes numeradas (CORRETOR 1, 2, 3; TESTEMUNHA 1, 2) ganham nome, CRECI e e-mail diferentes, para conferir cada campo.
-const CV_EX_VALORES = [[/TAXA/, '750,00'], [/VENDA ANUNCIAD/, '250.000,00'], [/PROPOST/, '195.000,00'], [/SINAL/, '5.000,00'], [/SALDO/, '190.000,00'],
-  [/AVALIACAO/, '240.000,00'], [/LUCRO/, '6.750,00'], [/FINANCIAMENTO/, '184.000,00'], [/COMISSAO/, '12.000,00'], [/ARMARIO/, '2.000,00'],
-  [/ALUGUEL/, '2.500,00'], [/CONDOMINIO/, '650,00']];
-function cvExemplo(n, emReais) {
-  const t = cvNorm(n); const pm = t.match(/\b(LOCADOR|LOCATARIO|VENDEDOR|COMPRADOR|FIADOR|CORRETOR|TESTEMUNHA|LIDER|CORRESPONDENTE|PAGADOR|RECEBEDOR|NOTIFICANTE|NOTIFICADO|PARCEIRO)\b(?: (\d))?/) || [];
-  const parte = pm[1] || ''; const num = Number(pm[2] || 0);
-  const nomes = { LOCADOR: 'Roberto Fictício Lima', LOCATARIO: 'Ana Exemplo Souza', VENDEDOR: 'Carlos Teste Moura', COMPRADOR: 'Beatriz Modelo Reis', FIADOR: 'Jorge Exemplo Prado',
-    CORRETOR: 'Paula Fictícia Nunes', TESTEMUNHA: 'Lucas Teste Alves', LIDER: 'Renata Exemplo Dias', CORRESPONDENTE: 'Marcos Fictício Rocha', PAGADOR: 'Ana Exemplo Souza',
-    RECEBEDOR: 'Roberto Fictício Lima', NOTIFICANTE: 'Love Sale (exemplo)', NOTIFICADO: 'Ana Exemplo Souza', PARCEIRO: 'Paula Fictícia Nunes' };
-  const numerados = { CORRETOR: ['Paula Fictícia Nunes', 'Rafael Exemplo Costa', 'Marina Teste Lopes'], TESTEMUNHA: ['Lucas Teste Alves', 'Clara Exemplo Pinto'] };
-  const nomeDaParte = (numerados[parte] && num && numerados[parte][num - 1]) || nomes[parte];
-  if (/E ?MAIL/.test(t)) return (parte || 'parte').toLowerCase() + (num || '') + '.ficticio@exemplo.com';
-  if (/CPF ?CNPJ|\bCPF\b/.test(t)) return '123.456.789-09';
-  if (/CNPJ/.test(t)) return '12.345.678/0001-90';
-  if (/\bRG\b/.test(t)) return '12.345.678-9';
-  if (/CRECI/.test(t)) return num ? '00000' + num + '-F' : '000000-F';
-  if (emReais && !/EXTENSO/.test(t)) return (CV_EX_VALORES.find(([rx]) => rx.test(t)) || [, '2.000,00'])[1];
-  if (/TELEFONE/.test(t)) return '(13) 99999-0000';
-  if (/NACIONALIDADE/.test(t)) return 'brasileira';
-  if (/ESTADO CIVIL/.test(t)) return 'casado(a)';
-  if (/PROFISSAO/.test(t)) return 'engenheiro(a)';
-  if (/SOBRENOME/.test(t)) return 'Exemplo';
-  if (/NOME|TITULAR|QUALIFICACAO/.test(t)) return nomeDaParte || 'Nome Fictício';
-  if (/ENDERECO|DESCRICAO/.test(t)) return 'Rua Fictícia, 100 · Centro · São Vicente/SP';
-  if (/MATRICULA/.test(t)) return '12.345';
-  if (/IPTU/.test(t)) return '000.000.000.000';
-  if (/COMARCA|CARTORIO|FORO|CIDADE/.test(t)) return 'São Vicente/SP';
-  if (/AGENCIA/.test(t)) return '0001';
-  if (/CONTA/.test(t)) return '12345-6';
-  if (/PIX/.test(t)) return 'pix.ficticio@exemplo.com';
-  if (/BANCO/.test(t)) return 'Banco Exemplo';
-  if (/EXTENSO/.test(t)) return 'dois mil reais';
-  if (/\(%\)|PERCENT|COMISSAO/.test(t)) return '6%';
-  if (/^DIA\b/.test(t)) return '10';
-  if (/^MES\b/.test(t)) return 'janeiro';
-  if (/^ANO\b/.test(t)) return '2027';
-  if (/DATA|VENCIMENTO|INICIO|TERMINO/.test(t)) return '10/01/2027';
-  if (/PRAZO/.test(t)) return '30 (trinta) meses';
-  if (/FORMA DE PAGAMENTO/.test(t)) return 'PIX';
-  if (/INDICE/.test(t)) return 'IPCA';
-  if (/VALOR|TAXA|SALDO|PRECO|SINAL|ALUGUEL|TOTAL|MULTA|IPTU|CONDOMINIO|LUCRO|RECURSOS/.test(t)) return '2.000,00';
-  if (/^N |NUMERO|QUANTIDADE|PARCELA|LEITURA/.test(t)) return '1';
-  return 'exemplo';
+  const conferir = cvConferir(d).length;
+  const itens = [];
+  if (conferir) itens.push(`<b>${conferir === 1 ? '1 variável para conferir' : conferir + ' variáveis para conferir'}:</b> veja os cartões marcados com “conferir” e clique em Confirmar.`);
+  if (d.planilha && d.planilha.aviso) itens.push(esc(d.planilha.aviso));
+  else if (vs.length < 3) itens.push('O arquivo tem poucos campos entre [colchetes]. Confira se ele é o modelo em branco.');
+  if (!itens.length) return '';
+  return `<div class="cv-det">${itens.map((x) => `<p>⚠ ${x}</p>`).join('')}</div>`;
 }
 function cvPreenchido(texto, valores, marcarVazios) {
   return esc(texto || '').replace(/\[([^\[\]\n]{1,40})\]/g, (m, n) => { const k = n.trim();
     const b = cvBaseCalculada(k, Object.keys(valores)); if (b) { const e = cvExtensoReais(valores[b]); return `<mark class="cv-v cheio cv-calc" title="[${esc(k)}] · calculado de [${esc(b)}]">${esc(e || 'informe o valor em números')}</mark>`; }
     return k in valores ? `<mark class="cv-v cheio" title="[${esc(k)}]">${esc(valores[k] || '—')}</mark>` : marcarVazios ? `<mark class="cv-v">${m}</mark>` : m; });
 }
-function cvTeste(cod) {
-  const d = dadosAtuais(ctrPorCod(cod)); const vs = cvVarsDe(d); const valores = {}; const txt = d.conteudo || '';
-  vs.forEach((n) => { valores[n] = cvExemplo(n, txt.includes('R$ [' + n + ']')); });
-  S.pop = { t: 'cv-teste', cod, valores };
-  // no celular (uma coluna, js/14: max-width 760px) o contrato fica abaixo dos campos: a instrução diz onde olhar
-  popup(cvCaixa(`🧪 TESTAR PREENCHIMENTO · CONTRATO Nº ${cod}`, 'azul', `<p class="cv-mini">Dados <b>fictícios</b>, só para conferir o texto preenchido. Mude qualquer campo e o contrato <span class="cv-so-largo">ao lado</span><span class="cv-so-estreito">abaixo dos campos</span> se atualiza.<b>Nada é salvo nem enviado</b>; o D4Sign continua simulado.</p>
-    <div class="cv-teste"><div class="cv-teste-campos">${vs.map((n) => `<label class="f-campo"><span class="f-rot">[${esc(n)}]${cvDet(d, n) && cvDet(d, n).conferir ? ' <span class="cv-falta-txt">· conferir</span>' : ''}</span><input class="inp" data-tp="${esc(n)}" value="${esc(valores[n])}" maxlength="120"></label>`).join('')}</div>
-    <div class="cv-texto cv-teste-txt" id="cv-teste-txt" aria-live="polite">${cvPreenchido(d.conteudo, valores)}</div></div>`,
-    '<button class="btn navy" data-act="pop-fechar">FECHAR</button>'), 'cv-pop cv-pop-larga');
-}
-function cvNovaVar(cod) {
-  const d = dadosAtuais(ctrPorCod(cod)); const ja = cvVarsDe(d).map(cvNorm);
-  const op = cvTabela(d.modulo).filter((x) => !ja.includes(cvNorm(x[0])));
-  S.pop = { t: 'cv-nova-var', cod };
-  popup(cvCaixa('＋ NOVA VARIÁVEL', 'azul', `<p class="cv-mini">Contrato Nº ${esc(cod)} · ${esc(d.titulo)} · módulo ${esc(d.modulo || '—')}</p>
-    <label class="f-campo"><span class="f-rot">Da tabela do módulo (demonstração)</span><select class="inp" id="cv-nv-tab"><option value="">${op.length ? 'Escolha a variável' : 'Todas as variáveis da tabela já estão no contrato'}</option>${op.map((x) => `<option value="${esc(x[0])}">[${esc(x[0])}] · ${esc(cvEhEmail(x[0]) ? 'e-mail · obrigatório D4Sign' : x[1])}</option>`).join('')}</select></label>
-    <label class="f-campo"><span class="f-rot">ou digite outra variável</span><input class="inp" id="cv-nv-txt" maxlength="40" placeholder="Ex.: E-MAIL DO FIADOR"></label>
-    <p class="cv-mini">Variável fora da tabela fica pendente de ligação com o módulo de tabelas do Diego.</p><div id="cv-nv-erro"></div>`,
-    `<button class="btn contorno" data-act="pop-fechar">CANCELAR</button><button class="btn navy" data-act="cv-var-ok" data-cod="${cod}">INCLUIR VARIÁVEL</button>`), 'cv-pop');
-}
 function cvVarIncluir(cod, nome) {
   nome = String(nome || '').trim().replace(/^\[|\]$/g, '').trim();
-  const erro = (t) => { const el = document.getElementById('cv-nv-erro'); if (el) el.innerHTML = `<div class="erro">${esc(t)}</div>`; else toast(t); };
-  if (!nome) return erro('Escolha uma variável da tabela ou digite o nome.');
-  if (/[\[\]\n]/.test(nome) || nome.length > 40) return erro('Use até 40 caracteres, sem colchetes.');
   const c = ctrPorCod(cod); const d = copia(dadosAtuais(c));
-  if (cvVarsDe(d).some((n) => cvNorm(n) === cvNorm(nome))) return erro('Esta variável já está no contrato.');
+  if (cvVarsDe(d).some((n) => cvNorm(n) === cvNorm(nome))) { toast('Esta variável já está no contrato.'); return; }
   d.varsExtras = [...(d.varsExtras || []), nome];
   gravarContrato({ cod, dados: d, motivo: `Variável incluída: [${nome}]` });
   fecharModal(); render(); toast(`[${nome}] incluída no contrato ${cod} (versão ${versaoAtual(c).versao}).`);
@@ -855,18 +871,24 @@ function cvVerHTML() {
 
 // ----- render das telas novas (chamado por render() em js/5-telas.js) -----
 function cvRender(t) {
-  if (t === 's-cad') { if (!S.rasc || !S.rasc.v3) S.rasc = cvNovoRasc('nova', '', {}); return cvCadHTML(); }
+  if (t === 's-cad') { if (!S.rasc || !S.rasc.v3) S.rasc = cvNovoRasc('nova', '', {});
+    if (S.rasc.modo === 'editar' && S.rasc.det && !S.rasc.det.diferentes) S.rasc.det = null; // rascunho de edição aberto antes de 22/12, com importação na tela
+    return cvCadHTML(); }
   if (t === 's-todos') return cvTodosHTML();
   if (t === 's-mod') return cvModHTML();
   if (t === 's-vars') return cvVarsHTML();
   if (t === 's-ass') return cvAssHTML();
   if (t === 's-ver') return cvVerHTML();
+  if (t === 's-fmt') return cvFmtHTML();
   return null;
 }
 function cvIr(v, cod) {
   if (v === 's-cad') { ir(null, () => cvNova()); return; }
   ir(cod ? { t: v, cod } : { t: v });
 }
+
+// migração dos dados deste navegador: depois de todas as constantes acima (a leitura de importação usa várias delas)
+cvMigrarTudo(DB); gravarDB();
 
 // ----- eventos -----
 document.addEventListener('click', (ev) => {
@@ -876,13 +898,12 @@ document.addEventListener('click', (ev) => {
   const a = el.dataset.act; const cod = el.dataset.cod;
   switch (a) {
     case 'cv-ir': cvIr(el.dataset.v, cod); break;
-    case 'cv-voltar': { const ant = S.cvAnt; if (ant && ant.t !== S.view.t) { if (ant.t === 's-cad') cvIr('s-cad'); else ir(ant); } else cvIr(S.view.t === 's-todos' ? 's-cad' : 's-todos'); break; }
+    case 'cv-voltar': { const ant = S.cvAnt; if (ant && ant.t !== S.view.t) { if (ant.t === 's-cad' && cvValido(ant.cod)) cvIniciarEdicao(ant.cod); else if (ant.t === 's-cad') cvIr('s-cad'); else ir(ant); } else cvIr('s-todos'); break; }
     case 'cv-previa': cvPrevia(); break;
-    case 'cv-imp-texto': cvImportarTexto(); break;
     case 'cv-imp-outro': { const i = document.getElementById('cv-imp-arq'); if (i) i.click(); break; }
     case 'cv-imp-limpar': cvLimparImportacao(); break;
+    case 'cv-troca-bloq': cvTrocaBloqueada(cod); break;
     case 'cv-rev-ok': cvConfirmarSug(el.dataset.n); break;
-    case 'cv-rev-brancos': cvAlternarBrancos(el); break;
     case 'cv-var-conf': cvConfirmarSalva(cod, el.dataset.n); break;
     case 'cv-val-prev': { const p = document.getElementById('cv-val-prev'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
     case 'cv-salvar': cvSalvar(); break;
@@ -893,10 +914,7 @@ document.addEventListener('click', (ev) => {
       [{ n: 'Sim, tirar do grid', cls: 'verm', fn: () => { const c = ctrPorCod(cod); const em = agoraTxt(); c.retirado = { em, por: ADM_NOME }; c.eventos.push({ em, por: ADM_NOME, txt: 'Contrato tirado do grid (SAIR). Nada foi apagado.' }); gravarDB(); setTimeout(() => toast(`Contrato ${cod} fora do grid. Nada foi apagado.`), 0); } }], 'Cancelar'); break;
     case 'cv-devolver': { const c = ctrPorCod(cod); c.eventos.push({ em: agoraTxt(), por: ADM_NOME, txt: 'Contrato devolvido ao grid.' }); delete c.retirado; gravarDB(); render(); toast(`Contrato ${cod} de volta ao grid.`); break; }
     case 'cv-ret-ver': S.cvRet = !S.cvRet; render(); break;
-    case 'cv-var-nova': cvNovaVar(cod); break;
-    case 'cv-teste': cvTeste(cod); break;
     case 'cv-var-add': cvVarIncluir(cod, el.dataset.nome); break;
-    case 'cv-var-ok': cvVarIncluir(cod, mval('cv-nv-txt') || mval('cv-nv-tab')); break;
     case 'cv-ass-enviar': cvAssEnviar(cod); break;
     case 'cv-ass-ok': cvAssConfirmar(cod); break;
     case 'cv-ass-assinar': { const r = DB.cv.assin[cod]; const p = r && r.partes[el.dataset.p]; if (!p) break; p.status = 'ASSINADO'; p.em = agoraTxt();
@@ -907,14 +925,11 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('input', (ev) => {
   if (ev.target.dataset && ev.target.dataset.cvimpval) { cvImpValor(ev.target.dataset.cvimpval, ev.target.value, ev.target); return; }
-  const tp = ev.target.dataset && ev.target.dataset.tp;
-  if (tp && S.pop && S.pop.t === 'cv-teste') { S.pop.valores[tp] = ev.target.value; const el = document.getElementById('cv-teste-txt'); if (el) el.innerHTML = cvPreenchido(dadosAtuais(ctrPorCod(S.pop.cod)).conteudo, S.pop.valores); return; }
   const vn = ev.target.dataset && ev.target.dataset.cvval;
   if (vn !== undefined) { cvGuardarValor(ev.target.dataset.cod, vn, ev.target.value); return; }
   const id = ev.target.id; if (!S.rasc || !S.rasc.v3) return;
-  const campo = { 'cv-tit': 'titulo', 'cv-res': 'resumo', 'cv-cont': 'conteudo', 'cv-mod': 'modulo' }[id]; if (!campo) return;
+  const campo = { 'cv-tit': 'titulo', 'cv-res': 'resumo', 'cv-mod': 'modulo' }[id]; if (!campo) return;
   S.rasc.dados[campo] = ev.target.value; if (S.rasc.erros[campo]) { delete S.rasc.erros[campo]; const f = ev.target.closest('.f-campo'); if (f) { f.classList.remove('tem-erro'); const e = f.querySelector('.erro'); if (e) e.remove(); } }
-  if (campo === 'conteudo') { const el = document.getElementById('cv-vtxt'); if (el) el.innerHTML = cvVarsTextoHTML(S.rasc.dados); cvAtualizarAvisoZero(); }
   salvarTela();
 });
 document.addEventListener('change', (ev) => {

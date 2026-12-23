@@ -1,0 +1,126 @@
+Você vai formatar um contrato no padrão visual da Love Sale e me entregar um arquivo PDF.
+
+O QUE EU ESTOU ENVIANDO
+1. Este texto, com as regras e um modelo pronto em HTML.
+2. O logo, no arquivo logo-love-sale.png.
+3. O contrato que você deve formatar (arquivo ou texto colado).
+Se faltar o logo ou o contrato, peça antes de começar.
+
+REGRAS DO CONTEÚDO
+- Não mude o texto jurídico: não resuma, não corrija cláusulas, não invente e não apague nada. Só organize no padrão.
+- Todo dado que muda de cliente para cliente vira um campo entre [COLCHETES]: nome, CPF, RG, endereço, e-mail, valores, prazos, datas, matrícula e outros.
+- Dado de pessoa real que estiver no contrato também vira campo. Nunca deixe nome, CPF, telefone ou e-mail de pessoas no modelo.
+- Tire os espaços em branco com sublinhado (____) e ponha um campo no lugar. A única exceção é a linha de Rubricas do rodapé.
+
+COMO ESCREVER OS CAMPOS
+- MAIÚSCULAS, até 40 letras, sem colchete dentro de colchete.
+- O nome diz qual é o dado e de quem é: [CPF DO PROPRIETÁRIO 1], nunca só [CPF] ou [NÚMERO].
+- Cada pessoa tem os seus: [NOME COMPLETO DO PROPRIETÁRIO 1] e [NOME COMPLETO DO PROPRIETÁRIO 2].
+- O mesmo dado usa exatamente o mesmo nome em todo o contrato, inclusive nas assinaturas.
+- Todo mundo que assina, menos as testemunhas, precisa de um campo de e-mail, por exemplo [E-MAIL DO PROPRIETÁRIO 1].
+- Valor em reais: R$ [VALOR DE VENDA] ([VALOR DE VENDA POR EXTENSO]).
+- Data da assinatura: [DIA DA ASSINATURA] de [MÊS DA ASSINATURA] de [ANO DA ASSINATURA].
+
+ORDEM DO DOCUMENTO
+1. Cabeçalho: logo à esquerda; ao lado, o título em azul e o subtítulo em vermelho; embaixo, uma linha azul.
+2. Faixa azul "QUADRO INICIAL DE INFORMAÇÕES".
+3. Tabela do quadro, separada por grupos (exemplo: PARTES E IMÓVEL). Cada linha tem número, nome do item e texto.
+4. Cláusulas numeradas em azul (1. DO OBJETO), com o texto justificado.
+5. Cidade, data e assinaturas em duas colunas.
+6. Rodapé em todas as páginas: número do termo, rubricas e "Página 1 de 2".
+
+MEDIDAS (já estão no modelo; não mude)
+- Folha A4, letra Arial ou Helvetica.
+- Azul #0056B3 no título, na faixa e nas cláusulas. Vermelho #D90429 no subtítulo.
+- Título 14 pt, subtítulo 9 pt, tabela 9 pt, cláusulas 10 pt, texto 9,5 pt, assinaturas e rodapé 8,5 pt.
+
+COMO FAZER
+1. Copie o modelo HTML do fim deste texto e troque só o conteúdo. Não mude o bloco <style>.
+2. Repita ou retire linhas da tabela, cláusulas e assinaturas conforme o contrato.
+3. Troque também a sigla e o número do termo no rodapé, dentro do <style>.
+4. Gere o PDF com o Chromium ou o WeasyPrint, em A4, sem cabeçalho e rodapé do navegador e com os fundos coloridos ligados. O texto do PDF precisa ser selecionável: nunca transforme a página em imagem.
+5. Abra o PDF e confira cada página: nada cortado, nenhum título sozinho no fim da página, nenhuma assinatura dividida e rodapé em todas.
+6. Me entregue o PDF. Depois, liste todos os campos que você criou e aponte qualquer trecho que ficou em dúvida.
+Se não conseguir gerar o PDF, me entregue o arquivo HTML com o logo dentro dele. Eu abro no Chrome e salvo como PDF.
+
+MODELO HTML
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Autorização de Venda de Imóvel - Love Sale</title>
+<style>
+@page {
+  size: A4;
+  margin: 53px 60px 78px;
+  @bottom-left { content: "Termo nº LS-AV-[Nº DO TERMO]/[ANO DO TERMO]\A0\A0\A0\A0\A0\A0\A0\A0Rubricas: ____________________"; width: 82%; text-align: left;
+    font: 8.5pt Arial, Helvetica, sans-serif; color: #64748b; border-top: 1px solid #e2e8f0; margin-top: 12px; padding-top: 14px; vertical-align: top; }
+  @bottom-right { content: "Página " counter(page) " de " counter(pages); width: 18%; text-align: right;
+    font: 8.5pt Arial, Helvetica, sans-serif; color: #64748b; border-top: 1px solid #e2e8f0; margin-top: 12px; padding-top: 14px; vertical-align: top; }
+}
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; line-height: 1.45; color: #334155; }
+.topo { display: flex; align-items: center; border-bottom: 2px solid #0056b3; padding-bottom: 8px; margin-bottom: 12px; }
+.topo img { width: 73px; height: auto; }
+.topo div { flex: 1; text-align: center; }
+h1 { margin: 0; font-size: 14pt; line-height: 1.2; letter-spacing: .5px; color: #0056b3; }
+.sub { margin: 3px 0 0; font-size: 9pt; font-weight: bold; color: #d90429; }
+.faixa { background: #0056b3; color: #fff; font-size: 9pt; font-weight: bold; letter-spacing: .5px; padding: 3px 8px; margin-bottom: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 9pt; line-height: 14px; color: #0f172a; margin-bottom: 18px; }
+td { border: 1px solid #cbd5e1; padding: 5px 8px; vertical-align: top; text-align: left; }
+tr { break-inside: avoid; }
+.grupo td { background: #f1f5f9; color: #475569; font-size: 8.5pt; font-weight: bold; }
+.num { width: 28px; background: #f8fafc; color: #334155; font-weight: bold; text-align: center; }
+.item { width: 160px; background: #f8fafc; color: #1e293b; font-weight: bold; }
+h2 { margin: 16px 0 5px; padding-bottom: 3px; border-bottom: 1px solid #e2e8f0; font-size: 10pt; line-height: 1.2; color: #0056b3; break-after: avoid; }
+p { margin: 0 0 5px; text-align: justify; orphans: 2; widows: 2; }
+ul { margin: 0 0 5px; padding-left: 18px; color: #1e293b; }
+li { margin-bottom: 4px; }
+.data { margin: 22px 0 32px; color: #1e293b; }
+.assinaturas { display: grid; grid-template-columns: 1fr 1fr; gap: 38px 32px; font-size: 8.5pt; line-height: 16px; }
+.assinaturas div { border-top: 1px solid #94a3b8; padding-top: 6px; break-inside: avoid; }
+.assinaturas b { color: #0f172a; }
+</style>
+</head>
+<body>
+<header class="topo">
+  <img src="logo-love-sale.png" alt="Love Sale">
+  <div><h1>AUTORIZAÇÃO DE VENDA</h1><p class="sub" style="text-align:center">CONTRATO DE CAPTAÇÃO DE IMÓVEL</p></div>
+</header>
+<div class="faixa">QUADRO INICIAL DE INFORMAÇÕES</div>
+<table>
+  <tr class="grupo"><td colspan="3">PARTES E IMÓVEL</td></tr>
+  <tr><td class="num">1</td><td class="item">Proprietário(s) / Vendedor(es)</td><td>[NOME COMPLETO DO PROPRIETÁRIO 1], [NACIONALIDADE DO PROPRIETÁRIO 1], [ESTADO CIVIL DO PROPRIETÁRIO 1], [PROFISSÃO DO PROPRIETÁRIO 1], portador(a) do RG nº [RG DO PROPRIETÁRIO 1] e inscrito(a) no CPF/MF sob o nº [CPF DO PROPRIETÁRIO 1], residente e domiciliado(a) na [ENDEREÇO DO PROPRIETÁRIO 1], e-mail: [E-MAIL DO PROPRIETÁRIO 1].</td></tr>
+  <tr><td class="num">2</td><td class="item">Imobiliária / Intermediadora</td><td>[RAZÃO SOCIAL DA IMOBILIÁRIA], pessoa jurídica de direito privado, inscrita no CNPJ sob o nº [CNPJ DA IMOBILIÁRIA], CRECI J-[CRECI DA IMOBILIÁRIA], com sede na [ENDEREÇO DA IMOBILIÁRIA].</td></tr>
+  <tr><td class="num">3</td><td class="item">Corretor(es) Responsável(eis)</td><td>[NOME COMPLETO DO CORRETOR], inscrito no CRECI sob o nº [CRECI DO CORRETOR], e-mail: [E-MAIL DO CORRETOR].</td></tr>
+  <tr><td class="num">4</td><td class="item">Imóvel Objeto da Captação</td><td>[DESCRIÇÃO DO IMÓVEL], Matrícula nº [MATRÍCULA DO IMÓVEL] do Registro de Imóveis de [COMARCA DO CARTÓRIO (CRI)]. Inscrito na prefeitura sob o IPTU nº [INSCRIÇÃO IPTU DO IMÓVEL].</td></tr>
+  <tr class="grupo"><td colspan="3">CONDIÇÕES DA CAPTAÇÃO</td></tr>
+  <tr><td class="num">5</td><td class="item">Valor de Venda Autorizado</td><td>R$ [VALOR DE VENDA AUTORIZADO] ([VALOR DE VENDA AUTORIZADO POR EXTENSO]).</td></tr>
+  <tr><td class="num">6</td><td class="item">Comissão de Intermediação</td><td>[COMISSÃO DE INTERMEDIAÇÃO (%)] sobre o valor total da venda do imóvel.</td></tr>
+  <tr><td class="num">7</td><td class="item">Regime de Comercialização</td><td>[REGIME DE COMERCIALIZAÇÃO]</td></tr>
+  <tr><td class="num">8</td><td class="item">Prazo de Vigência</td><td>[PRAZO DE VIGÊNCIA] dias, a contar da data de assinatura deste instrumento.</td></tr>
+</table>
+<h2>1. DA AUTORIZAÇÃO E DO OBJETO</h2>
+<p>Pelo presente instrumento, o(s) <b>PROPRIETÁRIO(S)</b> autoriza(m) expressamente a <b>IMOBILIÁRIA</b> e seus corretores credenciados a promover, intermediar e praticar todos os atos necessários para a venda do imóvel especificado no <b>item 4</b> do Quadro Inicial, pelo valor e condições fixados no <b>item 5</b>.</p>
+<h2>2. DO PRAZO E DA EXCLUSIVIDADE</h2>
+<p>A presente autorização é concedida pelo prazo estipulado no <b>item 8</b> do Quadro Inicial, contado a partir da data de assinatura deste instrumento.</p>
+<p><b>Parágrafo Único:</b> Transcorrido o prazo sem renovação por escrito, o presente contrato poderá ser prorrogado mediante termo aditivo entre as partes.</p>
+<h2>3. DA COMISSÃO DE INTERMEDIAÇÃO IMOBILIÁRIA</h2>
+<p>A comissão pelos serviços prestados corresponde ao percentual indicado no <b>item 6</b> sobre o valor efetivo de venda do imóvel.</p>
+<ul>
+  <li>O pagamento da comissão será efetuado no ato da assinatura do Contrato de Compra e Venda.</li>
+  <li>A comissão também será devida caso a venda se concretize após a vigência deste contrato com comprador apresentado durante o período de captação.</li>
+</ul>
+<h2>4. DAS OBRIGAÇÕES DAS PARTES</h2>
+<p>A IMOBILIÁRIA compromete-se a atuar com diligência na busca de compradores e a manter o PROPRIETÁRIO informado sobre as propostas recebidas. O(s) PROPRIETÁRIO(S) se responsabiliza(m) pela veracidade dos documentos e das informações prestadas sobre o imóvel.</p>
+<h2>5. DO FORO E DAS ASSINATURAS</h2>
+<p>As partes declaram-se de acordo com todos os termos deste instrumento e elegem o Foro da Comarca da situação do imóvel para dirimir eventuais dúvidas decorrentes deste contrato.</p>
+<p class="data">[CIDADE DA ASSINATURA], [DIA DA ASSINATURA] de [MÊS DA ASSINATURA] de [ANO DA ASSINATURA].</p>
+<section class="assinaturas">
+  <div><b>PROPRIETÁRIO 1</b><br>Nome: [NOME COMPLETO DO PROPRIETÁRIO 1]<br>CPF: [CPF DO PROPRIETÁRIO 1]<br>E-mail: [E-MAIL DO PROPRIETÁRIO 1]</div>
+  <div><b>CORRETOR CAPTADOR</b><br>Nome: [NOME COMPLETO DO CORRETOR]<br>CRECI: [CRECI DO CORRETOR]<br>E-mail: [E-MAIL DO CORRETOR]</div>
+  <div><b>TESTEMUNHA 1</b><br>Nome: [NOME DA TESTEMUNHA 1]<br>CPF: [CPF DA TESTEMUNHA 1]</div>
+  <div><b>TESTEMUNHA 2</b><br>Nome: [NOME DA TESTEMUNHA 2]<br>CPF: [CPF DA TESTEMUNHA 2]</div>
+</section>
+</body>
+</html>

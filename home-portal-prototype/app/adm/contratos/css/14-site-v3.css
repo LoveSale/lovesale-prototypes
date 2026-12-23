@@ -21,16 +21,14 @@
 .cv-num{height:50px;display:flex;align-items:center;gap:6px;padding:0 12px;border:2px dashed #A9C1F0;border-radius:10px;background:#F6F9FF;font-weight:800;color:var(--navy);font-size:14px}
 .f-rot small{font-weight:500;color:#5B6478}
 .cv-resumo{min-height:84px;line-height:1.5}
-.cv-conteudo{min-height:260px;line-height:1.6;font-size:14.5px}
 .f-campo textarea.inp{height:auto;padding:10px 12px}
-.cv-vtxt{font-size:12.5px;color:#5B6478;line-height:1.9}
 mark.cv-v{background:#FEF3C7;color:var(--navy);font-weight:700;border-radius:4px;padding:0 3px}
 mark.cv-v.email{background:#FFE08A;outline:1px solid #E0A800}
-.cv-bts{display:flex;flex-wrap:wrap;gap:12px}.cv-bts .btn{flex:1 1 200px;height:46px;font-weight:800;letter-spacing:.02em}
+.cv-bts{display:flex;flex-wrap:wrap;gap:12px}.cv-bts .btn{flex:1 1 200px;height:46px;font-weight:800;letter-spacing:.02em}.cv-bts .btn:only-child{flex:0 0 auto}
 .cv-bt-previa{border-color:var(--amarelo)!important}
 .btn.cv-bloq{opacity:.55}
 .cv-alerta-ed{background:#EEF3FD;border:2px solid var(--azul);border-radius:12px;padding:10px 14px;font-size:13.5px;color:var(--texto)}
-.cv-alerta-ed b:first-child{display:block;color:var(--azul);font-size:12px;letter-spacing:.06em;margin-bottom:4px}.cv-alerta-ed p{margin:4px 0}
+.cv-alerta-ed > b:first-child{display:block;color:var(--azul);font-size:12px;letter-spacing:.06em;margin-bottom:4px}.cv-alerta-ed p{margin:4px 0}
 /* grid */
 .cv-tab td{vertical-align:middle}.cv-tab tr.cv-ret td{background:#F3F4F6;color:#6B7280}
 .cv-tag-falta{display:block;width:fit-content;margin:4px 0 0;background:#FEE2E2;color:#991B1B;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700}
@@ -48,9 +46,6 @@ mark.cv-v.email{background:#FFE08A;outline:1px solid #E0A800}
 .cv-var b{flex:1 1 100%;font-size:13px;color:var(--navy);overflow-wrap:anywhere}.cv-var small{flex:1 1 auto;font-size:12px;color:#5B6478}
 .cv-var.email{background:#FFFBEA;border:2px solid var(--amarelo)}
 .cv-var.falta{background:#FEF2F2;border:2px dashed #DC2626}.cv-var.falta small{color:#991B1B;font-weight:600}
-.cv-nota{border:2px solid #DC2626;border-radius:12px;overflow:hidden}
-.cv-nota > b{display:block;background:var(--azul);color:#fff;font-size:12.5px;letter-spacing:.04em;padding:8px 14px;text-align:center}
-.cv-nota p{margin:0;background:#FDECEC;padding:10px 14px;font-size:13px;color:var(--texto)}
 .cv-aviso-verm{background:#FEE2E2;border:1px solid #F5A3A3;border-radius:10px;padding:10px 14px;font-size:13px;color:#7F1D1D}
 .cv-falta-txt{color:#B91C1C}
 .selo.cv-selo-falta{background:#FEE2E2;color:#991B1B}
@@ -96,16 +91,14 @@ mark.cv-v.email{background:#FFE08A;outline:1px solid #E0A800}
 .cv-tag-cad{background:#DBEAFE;color:#1E40AF} /* status CADASTRADO: mesmo azul do selo s-azul */
 .cv-planilha{border:1px solid #D5DCE8;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:#F8FAFC}
 .cv-planilha-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
-.cv-pl-link{text-decoration:none;white-space:nowrap}
-.cv-pend summary{cursor:pointer;color:var(--navy);font-weight:600;font-size:13px}
-.cv-pend .tabwrap{margin-top:8px}
 .cv-origem{margin:0;padding:6px 12px;font-size:12.5px;color:#334155;background:#F1F5F9;border-top:1px dashed #D5DCE8}
-.cv-origem a,.cv-pend a{color:var(--navy);font-weight:600}
+.cv-origem a{color:var(--navy);font-weight:600}
 .cv-orig{border-top:1px dashed #D5DCE8;padding:6px 12px}
 .cv-orig summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#5B6478}
 .cv-orig .cv-texto{border-top:0;padding:8px 0 0;max-height:34vh;color:#475569}
 .cv-det{border:1px solid #C7D2FE;background:#EEF2FF;border-radius:10px;padding:10px 14px;font-size:13px;color:#1E293B}
-.cv-det ul{margin:6px 0 0;padding-left:18px;line-height:1.6}
+.cv-det p{margin:0}
+.cv-det p + p{margin-top:6px}
 .cv-var.conf{border:2px solid #DC2626;background:#FEF2F2}
 .cv-var-de{flex:1 1 100%!important;color:#475569!important;overflow-wrap:anywhere}
 .cv-var-st{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px}
@@ -118,12 +111,7 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-var.calc{border:1px dashed #94A3B8;background:#F8FAFC}mark.cv-v.cheio.cv-calc{background:#E0F2FE;outline:1px dashed #7DD3FC}
 .cv-imp-l{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 #modal.cv-pop-larga .cv-caixa{width:min(1080px,calc(100vw - 24px))}
-.cv-teste{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:12px;align-items:start}
-.cv-teste-campos{display:flex;flex-direction:column;gap:6px;max-height:56vh;overflow:auto;padding-right:4px}
-.cv-teste-campos .f-campo{margin:0}.cv-teste-campos .f-rot{font-size:11.5px;overflow-wrap:anywhere}
-.cv-teste-campos .inp{height:34px;font-size:13px}
-.cv-teste-txt{max-height:56vh;border:1px solid #D5DCE8;border-radius:10px}
-@media (max-width:760px){.cv-teste{grid-template-columns:1fr}.cv-teste-campos,.cv-teste-txt{max-height:34vh}}
+
 /* instrução do Testar preenchimento: "ao lado" com duas colunas, "abaixo dos campos" com uma (mesmo corte de 760px) */
 .cv-so-estreito{display:none}
 @media (max-width:760px){.cv-so-largo{display:none}.cv-so-estreito{display:inline}}
@@ -226,9 +214,9 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-rev-l{max-height:none;overflow:visible}
 .cv-rev-gr.br{color:#334155}
 .cv-rev-vazio{margin:2px 0 6px}
-.cv-rev-brancos{margin-top:10px;border-top:1px dashed #C7D2FE;padding-top:6px}
+
 .cv-rev-exp{min-height:40px;font-size:13px;font-weight:800;margin:4px 0 8px}
-#cv-rev-brancos-l[hidden]{display:none}
+
 @media (max-width:620px){.cv-rev-exp{width:100%;justify-content:center}}
 /* 22/12/2026 · importação sem nenhum campo: aviso amarelo (não bloqueia) e nome do arquivo em destaque */
 .cv-imp-res-arq{display:block;font-size:13.5px;color:#334155;margin-top:4px;overflow-wrap:anywhere}
@@ -242,3 +230,77 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 @media (max-width:620px){.cv-aviso-zero{padding:12px;gap:8px}.cv-aviso-zero .btn{width:100%;justify-content:center}}
 #modal.cv-m-zero .mcaixa{border-top-color:#F5C242}
 #modal.cv-m-zero .mpe .btn[data-act="mfechar"]{background:var(--navy);border-color:var(--navy);color:#fff}
+/* 22/12/2026 · mais largura útil, CRIAR CONTRATO no topo, botões do GRID do kit e PDF original em ABRIR */
+.adm-pag.cv-pag{max-width:1840px;padding-left:20px;padding-right:20px}
+.cv-grade{grid-template-columns:208px minmax(0,1fr);gap:16px}
+.g-tab.cv-tab{border:1px solid var(--ls-azul);border-radius:var(--ls-raio)} /* tabela do GRID do kit (.gadv) */
+.g-tab.cv-tab th{font-size:12px;color:var(--ls-azul-escuro)}
+.g-tab.cv-tab{min-width:0} /* 4 colunas cabem no painel: sem isso, a tabela passava da caixa e o SAIR ia para o "Mais..." */
+.cv-tab .g-acoes{gap:6px}
+.cv-tab th.g-th-acoes{width:330px}
+.cv-tab tr.nova td{background:var(--ls-amarelo-claro)}.cv-tab tr.nova td:first-child{box-shadow:inset 5px 0 0 var(--amarelo)}
+#modal.cv-pop-pdf .cv-caixa{width:min(1180px,calc(100vw - 24px))}
+.cv-pdf-info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}.cv-pdf-info .cv-mini{flex:1 1 320px;overflow-wrap:anywhere}
+.cv-pdf-abrir{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.cv-pdf-abrir[hidden]{display:none}
+.cv-pdf{display:block;width:100%;height:calc(100vh - 300px);min-height:360px;border:1px solid var(--ls-borda);border-radius:8px;background:var(--ls-texto-suave)}
+.cv-pdf-pags{display:flex;flex-direction:column;gap:10px;background:var(--ls-borda);border-radius:8px;padding:8px}
+.cv-pdf-pags img{display:block;width:100%;height:auto;background:var(--ls-branco);box-shadow:var(--ls-sombra-p)}
+@media (max-width:980px){.cv-grade{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.adm-pag.cv-pag{padding-left:10px;padding-right:10px}}
+@media (max-width:640px){.cv-criar{width:100%;justify-content:center}.cv-tab tr.nova{background:var(--ls-amarelo-claro);border-color:var(--ls-amarelo-escuro);box-shadow:inset 5px 0 0 var(--amarelo)}.cv-tab tr.nova td:first-child{box-shadow:none}}
+/* menu da ADM + menu do módulo em janela média: o do módulo vira faixa acima do painel, como no tablet */
+@media (min-width:1101px) and (max-width:1300px){
+  body.com-moldura .cv-grade{grid-template-columns:minmax(0,1fr)}
+  body.com-moldura .cv-lado{position:static;flex-direction:row;overflow-x:auto;padding:10px;gap:8px}
+  body.com-moldura .cv-lado-t{display:none}
+  body.com-moldura .cv-bt{flex:1 0 170px}body.com-moldura .cv-bt-env{flex:0 0 130px;margin:0}
+}
+.cv-vals-prev .cv-pdf{height:72vh}
+.cv-vals-prev .cv-pdf-pags{max-height:72vh;overflow:auto}
+.cv-pdf-pags canvas{display:block;width:100%;height:auto;background:var(--ls-branco);box-shadow:var(--ls-sombra-p)}
+/* 23/12/2026 · padrão de formatação: passos, texto para o Claude e exemplo */
+.cv-fmt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.cv-fmt section{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cv-fmt h3,.cv-fmt-passos h3{margin:0;font-size:var(--ls-fonte-corpo);font-weight:800;color:var(--ls-azul)}
+.cv-fmt-passos{background:var(--ls-azul-claro);border-radius:var(--ls-raio-nav);padding:14px 18px}
+.cv-fmt-passos ol{margin:8px 0 0;padding-left:20px;line-height:1.7}
+.cv-fmt-bts{display:flex;flex-wrap:wrap;gap:12px}
+.cv-fmt-bts .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;flex:1 1 180px}
+.cv-fmt textarea.inp,.cv-fmt .cv-pdf-pags{height:60vh;overflow:auto;line-height:1.55;resize:vertical}
+.cv-fmt .cv-pdf-pags{resize:none}
+.cv-fmt .cv-pdf-pags img{flex:0 0 auto}
+@media (max-width:900px){.cv-fmt{grid-template-columns:minmax(0,1fr)}}
+/* 23/12/2026 · EDITAR CONTEÚDO: o que muda com o arquivo novo */
+.cv-troca {
+  margin-top: 10px;
+  padding: 14px 16px;
+  border: 2px solid var(--ls-borda);
+  border-radius: var(--ls-raio);
+  background: var(--ls-branco);
+  font-size: 13.5px;
+}
+.cv-troca h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--navy);
+}
+.cv-troca p {
+  margin: 8px 0 0;
+}
+.cv-troca-g {
+  padding: 6px 0;
+}
+.cv-troca-g summary {
+  cursor: pointer;
+}
+/* 23/12/2026 · PLANILHA DE CONTRATOS é um link: precisa centralizar o texto como os botões */
+.cv-pl-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  text-decoration: none;
+  font-weight: 700;
+  letter-spacing: .02em;
+}

@@ -114,9 +114,11 @@ async function cvpFonte(objs, ref, cache) {
   const fm = cvpValor(d, 'FontMatrix').match(/-?[\d.]+/); if (fm && /Type3/.test(d)) f.escala = Math.abs(Number(fm[0])) || 0.001;
   const w = cvpDict(objs, cvpValor(d, 'Widths')); const fc = Number(cvpValor(d, 'FirstChar')) || 0;
   (String(w).match(/-?[\d.]+/g) || []).forEach((x, i) => { f.larg[fc + i] = Number(x); });
+  // Helvetica/Arial padrão sem tabela de larguras no arquivo: usa as larguras conhecidas (js/14-pdf-valores.js)
+  if (!Object.keys(f.larg).length && f.bytes === 1 && typeof cvfLarg === 'function' && /\/(Helvetica|Arial)/.test(cvpValor(d, 'BaseFont'))) { const neg = /Bold/i.test(cvpValor(d, 'BaseFont')); for (let c = 32; c < 256; c++) f.larg[c] = cvfLarg(CVP_WIN[c] || String.fromCharCode(c), neg); }
   cache[ref] = f; return f;
 }
-// tokens do conteúdo da página: números, nomes, strings (literal/hex), arrays e operadores
+// tokens do conteúdo da página: números, nomes, strings (literal/hex), arrays e operadores (a = posição onde o token começa)
 function* cvpTokens(s) {
   const n = s.length; let i = 0;
   while (i < n) {
@@ -128,23 +130,25 @@ function* cvpTokens(s) {
           if (/[0-7]/.test(y)) { const o = s.slice(j + 1, j + 4).match(/^[0-7]{1,3}/)[0]; out += String.fromCharCode(parseInt(o, 8)); j += 1 + o.length; continue; }
           if (y === '\r' || y === '\n') { j += 2; continue; } out += esc[y] !== undefined ? esc[y] : y; j += 2; continue; }
         if (x === '(') prof++; else if (x === ')') { prof--; if (!prof) break; } out += x; j++; }
-      yield { t: 's', v: out }; i = j + 1; continue; }
-    if (c === '<' && s[i + 1] === '<') { yield { t: 'op', v: '<<' }; i += 2; continue; }
-    if (c === '>' && s[i + 1] === '>') { yield { t: 'op', v: '>>' }; i += 2; continue; }
-    if (c === '<') { const j = s.indexOf('>', i); const h = s.slice(i + 1, j).replace(/\s+/g, ''); let out = ''; for (let k = 0; k < h.length; k += 2) out += String.fromCharCode(parseInt((h.slice(k, k + 2) + '0').slice(0, 2), 16)); yield { t: 's', v: out }; i = j + 1; continue; }
-    if (c === '[' || c === ']') { yield { t: c }; i++; continue; }
-    if (c === '/') { let j = i + 1; while (j < n && !/[\s/\[\]<>(){}%]/.test(s[j])) j++; yield { t: 'n', v: s.slice(i + 1, j) }; i = j; continue; }
+      yield { t: 's', v: out, a: i }; i = j + 1; continue; }
+    if (c === '<' && s[i + 1] === '<') { yield { t: 'op', v: '<<', a: i }; i += 2; continue; }
+    if (c === '>' && s[i + 1] === '>') { yield { t: 'op', v: '>>', a: i }; i += 2; continue; }
+    if (c === '<') { const j = s.indexOf('>', i); const h = s.slice(i + 1, j).replace(/\s+/g, ''); let out = ''; for (let k = 0; k < h.length; k += 2) out += String.fromCharCode(parseInt((h.slice(k, k + 2) + '0').slice(0, 2), 16)); yield { t: 's', v: out, a: i }; i = j + 1; continue; }
+    if (c === '[' || c === ']') { yield { t: c, a: i }; i++; continue; }
+    if (c === '/') { let j = i + 1; while (j < n && !/[\s/\[\]<>(){}%]/.test(s[j])) j++; yield { t: 'n', v: s.slice(i + 1, j), a: i }; i = j; continue; }
     let j = i; while (j < n && !/[\s/\[\]<>(){}%]/.test(s[j])) j++; if (j === i) { i++; continue; }
     const w = s.slice(i, j); i = j;
-    if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(w)) yield { t: 'num', v: Number(w) };
+    if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(w)) yield { t: 'num', v: Number(w), a: i - w.length };
     else if (w === 'BI') { const k = s.indexOf('EI', i); i = k < 0 ? n : k + 2; } // imagem embutida: pula
-    else yield { t: 'op', v: w };
+    else yield { t: 'op', v: w, a: i - w.length };
   }
 }
 const cvpMul = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
-// percorre uma página: glifos { x, y, x2, tam, ch } e retângulos preenchidos { x0, y0, x1, y1 } (coordenadas da página)
+// percorre uma página: glifos { x, y, x2, tam, ch } e retângulos preenchidos { x0, y0, x1, y1 } (coordenadas da página).
+// Para escrever valores no PDF (js/14-pdf-valores.js) cada glifo leva também a fonte, o código, a matriz, a cor e o comando de origem;
+// ops = comandos de texto com a posição no conteúdo; tracos = linhas e áreas desenhadas (bordas de tabela); aberto = "q" sem "Q".
 async function cvpPagina(objs, conteudo, fontes, cache) {
-  const glifos = [], rets = []; let pilha = [], ctm = [1, 0, 0, 1, 0, 0]; const gs = [];
+  const glifos = [], rets = [], ops = [], tracos = []; let cor = '0 g', nomeF = '', op = null, cam = [], pt = null; let pilha = [], ctm = [1, 0, 0, 1, 0, 0]; const gs = [];
   let tm = [1, 0, 0, 1, 0, 0], tlm = [1, 0, 0, 1, 0, 0], fonte = null, tam = 0, tc = 0, tw = 0, th = 1, tl = 0, trise = 0; let arr = null, retPend = [];
   const mostrar = (str) => {
     if (!fonte) return; const nb = fonte.bytes;
@@ -157,39 +161,50 @@ async function cvpPagina(objs, conteudo, fontes, cache) {
       const adv = (w0 * tam + tc + (ch === ' ' ? tw : 0)) * th;
       const fim = cvpMul([1, 0, 0, 1, adv, 0], cvpMul(tm, ctm));
       const tamReal = Math.hypot(trm[2], trm[3]) || tam;
-      if (ch && ch !== '\u0000') glifos.push({ x: trm[4], y: trm[5], x2: fim[4], tam: tamReal, ch });
+      const parte = { cod: str.slice(k, k + nb), adv: -adv * 1000 / (tam * th || 1), g: -1 };
+      if (ch && ch !== '\u0000') { parte.g = glifos.length; glifos.push({ x: trm[4], y: trm[5], x2: fim[4], tam: tamReal, ch, f: nomeF, ref: fonte.ref, cod: parte.cod, w: w0, m: trm, cor, op: ops.length }); }
+      if (op) op.partes.push(parte);
       tm = cvpMul([1, 0, 0, 1, adv, 0], tm);
     }
   };
+  const ponto = (x, y) => { const q = cvpMul([1, 0, 0, 1, x, y], ctm); return [q[4], q[5]]; };
+  const pintar = (area) => { cam.forEach((c) => { const cx = (ps) => ({ x0: Math.min(...ps.map((v) => v[0])), y0: Math.min(...ps.map((v) => v[1])), x1: Math.max(...ps.map((v) => v[0])), y1: Math.max(...ps.map((v) => v[1])) });
+    if (area) tracos.push(cx(c)); else for (let i = 1; i < c.length; i++) tracos.push(cx([c[i - 1], c[i]])); }); };
+  const texto = (tk, ini, fn) => { op = { a: ini, e: tk.a + tk.v.length, tipo: tk.v, partes: [] }; fn(); ops.push(op); op = null; };
+  let ini = -1;
   for (const tk of cvpTokens(conteudo)) {
+    if (ini < 0) ini = tk.a;
     if (tk.t === '[') { arr = []; continue; }
     if (tk.t === ']') { pilha.push({ t: 'arr', v: arr }); arr = null; continue; }
     if (arr) { arr.push(tk); continue; }
     if (tk.t !== 'op') { pilha.push(tk); continue; }
-    const p = pilha.map((x) => x.v); pilha = [];
+    const p = pilha.map((x) => x.v); pilha = []; const de = ini; ini = -1;
     switch (tk.v) {
-      case 'q': gs.push(ctm.slice()); break;
-      case 'Q': ctm = gs.pop() || [1, 0, 0, 1, 0, 0]; break;
+      case 'q': gs.push([ctm.slice(), cor]); break;
+      case 'Q': [ctm, cor] = gs.pop() || [[1, 0, 0, 1, 0, 0], '0 g']; break;
+      case 'g': case 'rg': case 'k': cor = p.join(' ') + ' ' + tk.v; break;
+      case 'sc': case 'scn': { const v = p.filter((x) => typeof x === 'number'); const o = { 1: 'g', 3: 'rg', 4: 'k' }[v.length]; if (o && v.length === p.length) cor = v.join(' ') + ' ' + o; break; }
+      case 'm': pt = ponto(p[0], p[1]); cam.push([pt]); break; case 'l': if (cam.length) cam[cam.length - 1].push(ponto(p[0], p[1])); break; case 'c': if (cam.length) cam[cam.length - 1].push(ponto(p[4], p[5])); break;
       case 'cm': if (p.length >= 6) ctm = cvpMul(p.slice(-6), ctm); break;
-      case 're': { const [x, y, w, h] = p.slice(-4); const a = cvpMul([1, 0, 0, 1, x, y], ctm), b = cvpMul([1, 0, 0, 1, x + w, y + h], ctm);
+      case 're': { const [x, y, w, h] = p.slice(-4); cam.push([ponto(x, y), ponto(x + w, y), ponto(x + w, y + h), ponto(x, y + h), ponto(x, y)]); const a = cvpMul([1, 0, 0, 1, x, y], ctm), b = cvpMul([1, 0, 0, 1, x + w, y + h], ctm);
         retPend.push({ x0: Math.min(a[4], b[4]), y0: Math.min(a[5], b[5]), x1: Math.max(a[4], b[4]), y1: Math.max(a[5], b[5]) }); break; }
-      case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*': rets.push(...retPend); retPend = []; break;
-      case 'n': case 'S': case 's': case 'W': case 'W*': if (tk.v !== 'W' && tk.v !== 'W*') retPend = []; break;
+      case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*': rets.push(...retPend); retPend = []; pintar(true); cam = []; break;
+      case 'n': case 'S': case 's': case 'W': case 'W*': if (tk.v === 'S' || tk.v === 's') pintar(false); if (tk.v !== 'W' && tk.v !== 'W*') { retPend = []; cam = []; } break;
       case 'BT': tm = [1, 0, 0, 1, 0, 0]; tlm = [1, 0, 0, 1, 0, 0]; break;
-      case 'Tf': { const nome = p[p.length - 2]; tam = p[p.length - 1]; const ref = fontes[nome]; fonte = ref ? await cvpFonte(objs, ref, cache) : null; break; }
+      case 'Tf': { const nome = p[p.length - 2]; tam = p[p.length - 1]; const ref = fontes[nome]; fonte = ref ? await cvpFonte(objs, ref, cache) : null; if (fonte) fonte.ref = ref; nomeF = nome; break; }
       case 'Tc': tc = p[0]; break; case 'Tw': tw = p[0]; break; case 'Tz': th = p[0] / 100; break; case 'TL': tl = p[0]; break; case 'Ts': trise = p[0]; break;
       case 'Td': tlm = cvpMul([1, 0, 0, 1, p[0], p[1]], tlm); tm = tlm.slice(); break;
       case 'TD': tl = -p[1]; tlm = cvpMul([1, 0, 0, 1, p[0], p[1]], tlm); tm = tlm.slice(); break;
       case 'Tm': tlm = p.slice(-6); tm = tlm.slice(); break;
       case 'T*': tlm = cvpMul([1, 0, 0, 1, 0, -tl], tlm); tm = tlm.slice(); break;
-      case 'Tj': mostrar(p[p.length - 1] || ''); break;
-      case "'": tlm = cvpMul([1, 0, 0, 1, 0, -tl], tlm); tm = tlm.slice(); mostrar(p[p.length - 1] || ''); break;
-      case '"': tw = p[0]; tc = p[1]; tlm = cvpMul([1, 0, 0, 1, 0, -tl], tlm); tm = tlm.slice(); mostrar(p[2] || ''); break;
-      case 'TJ': (p[p.length - 1] || []).forEach((x) => { if (x.t === 's') mostrar(x.v); else if (x.t === 'num') tm = cvpMul([1, 0, 0, 1, (-x.v / 1000) * tam * th, 0], tm); }); break;
+      case 'Tj': texto(tk, de, () => mostrar(p[p.length - 1] || '')); break;
+      case "'": tlm = cvpMul([1, 0, 0, 1, 0, -tl], tlm); tm = tlm.slice(); texto(tk, de, () => mostrar(p[p.length - 1] || '')); break;
+      case '"': tw = p[0]; tc = p[1]; tlm = cvpMul([1, 0, 0, 1, 0, -tl], tlm); tm = tlm.slice(); texto(tk, de, () => mostrar(p[2] || '')); ops[ops.length - 1].tw = tw; ops[ops.length - 1].tc = tc; break;
+      case 'TJ': texto(tk, de, () => (p[p.length - 1] || []).forEach((x) => { if (x.t === 's') mostrar(x.v); else if (x.t === 'num') { op.partes.push({ num: x.v }); tm = cvpMul([1, 0, 0, 1, (-x.v / 1000) * tam * th, 0], tm); } })); break;
       default: break;
     }
   }
-  return { glifos, rets };
+  return { glifos, rets, ops, tracos, aberto: gs.length };
 }
 // glifos → linhas (mesma altura) → trechos separados por espaço grande
 function cvpLinhas(gl) {
@@ -302,7 +317,7 @@ async function cvpObjStm(objs, avisos) {
     }
   }
 }
-async function cvLerPdf(buf) {
+async function cvpAbrir(buf) {
   const bin = new Uint8Array(buf); const lat = CVP_LAT(bin);
   if (!lat.startsWith('%PDF')) throw new Error('não é um PDF válido');
   if (/\/Encrypt\s/.test(lat)) throw new Error('o PDF está protegido por senha: exporte uma cópia sem senha');
@@ -315,18 +330,22 @@ async function cvLerPdf(buf) {
   const cat = Object.keys(objs).find((k) => /\/Type\s*\/Catalog\b/.test(objs[k].dict));
   if (cat) visitar(cvpRef(cvpValor(objs[cat].dict, 'Pages')), 0);
   if (!paginas.length) Object.keys(objs).filter((k) => /\/Type\s*\/Page\b/.test(objs[k].dict)).forEach((k) => paginas.push(k));
-  const temImagem = /\/Subtype\s*\/Image\b/.test(lat); const cache = {}; const textos = [];
   if (!paginas.length) throw new Error('não foi possível achar as páginas deste PDF: exporte o original como .docx ou .txt');
-  for (const pg of paginas) {
+  return { bin, lat, objs, avisos, paginas, cache: {} };
+}
+// conteúdo e recursos de uma página, já percorridos
+async function cvpLerPagina({ objs, avisos, cache }, pg) {
     const d = objs[pg].dict; let res = cvpDict(objs, cvpValor(d, 'Resources'));
     if (!res) { const pai = cvpRef(cvpValor(d, 'Parent')); res = pai && objs[pai] ? cvpDict(objs, cvpValor(objs[pai].dict, 'Resources')) : ''; }
     const fontes = {}; const fd = cvpDict(objs, cvpValor(res, 'Font'));
     for (const m of String(fd).matchAll(/\/([^\s/<>\[\]]+)\s+(\d+)\s+\d+\s+R/g)) fontes[m[1]] = m[2];
     const cont = cvpValor(d, 'Contents'); const refs = (cont.match(/\d+\s+\d+\s+R/g) || []).map(cvpRef);
     let s = ''; for (const r of refs) s += (await cvpStream(objs[r], avisos)) + '\n';
-    const { glifos, rets } = await cvpPagina(objs, s, fontes, cache);
-    textos.push(cvpTextoPagina(glifos, rets));
-  }
+    return { ...(await cvpPagina(objs, s, fontes, cache)), conteudo: s, recursos: res };
+}
+async function cvLerPdf(buf) {
+  const pdf = await cvpAbrir(buf); const { lat, avisos } = pdf; const temImagem = /\/Subtype\s*\/Image\b/.test(lat); const textos = [];
+  for (const pg of pdf.paginas) { const { glifos, rets } = await cvpLerPagina(pdf, pg); textos.push(cvpTextoPagina(glifos, rets)); }
   const texto = textos.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   if (texto.replace(/\s/g, '').length < 20) {
     // 22/12/2026 · mensagens distintas: formato de leitura incompatível (compressão que o importador não lê) × PDF sem texto extraível
@@ -585,4 +604,4 @@ function cvValoresDoc(texto) {
   return { texto: saida, slots, total: vals.length };
 }
 
-if (typeof module !== 'undefined') module.exports = { cvLerPdf, cvDocxBlocos, cvDocxTexto, cvLacunas, cvValoresDoc, cvZipArquivo, cvlParte };
+if (typeof module !== 'undefined') module.exports = { cvLerPdf, cvpAbrir, cvpLerPagina, cvDocxBlocos, cvDocxTexto, cvLacunas, cvValoresDoc, cvZipArquivo, cvlParte };
