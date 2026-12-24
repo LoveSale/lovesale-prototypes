@@ -86,6 +86,12 @@
 .db-setor span {
   white-space: nowrap;
 }
+/* Menu do módulo aberto, acima dos setores. */
+.db-modulo {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ls-azul-borda);
+}
 /* Categorias do menu: <details> nativo, com seta que gira ao abrir. */
 .db-cat > summary {
   display: flex;
@@ -635,40 +641,6 @@
   font-size: var(--ls-fonte-micro);
   font-weight: var(--ls-peso-titulo);
 }
-/* Cabeçalho da grade única (LS.adm.grade): título, descrição, filtros, busca e botões. */
-.g-topo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-}
-.g-titulo {
-  margin: 0;
-  font-size: var(--ls-titulo-g);
-  color: var(--ls-azul);
-}
-.g-desc {
-  font-size: var(--ls-fonte-compacta);
-  color: var(--ls-texto-suave);
-}
-.g-ferramentas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-.g-convidar {
-  height: 42px;
-}
-/* Busca em linha própria, entre o título e as abas (ADM.grade com buscaAbaixo). */
-.g-busca-linha {
-  display: flex;
-  margin: 0;
-}
-.g-busca-linha .g-busca {
-  width: min(100%, 520px);
-}
 /* Página interna da ADM (grade, ficha e mensagens): ocupa a largura toda sobre o fundo padrão. */
 .adm-pagina {
   flex: 1 1 100%;
@@ -704,6 +676,10 @@
   max-width: none;
   padding: 12px 22px 26px;
   margin-left: 0;
+}
+/* Telas com Reiniciar e Preencher: a coluna dos botões flutuantes fica livre e eles não cobrem Mais... nem Salvar. */
+.db-miolo.com-utilitarios .hub {
+  padding-right: 84px;
 }
 .db-miolo > div {
   background: transparent !important;

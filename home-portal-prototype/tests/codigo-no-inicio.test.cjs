@@ -1,5 +1,5 @@
 /* Código definitivo desde a criação da conta, em todas as roles (22/12/2026).
-   1. criar a conta já dá o código, o status PREENCHENDO CADASTRO e a caixa Todas as mensagens;
+   1. criar a conta já dá o código, o status PREENCHENDO CADASTRO e a caixa Minhas Mensagens;
    2. quem preenche não entra em cadastros: sem vitrine, sem clientes e fora da fila de análise;
    3. lembretes com 1, 3 e 7 dias, ARQUIVADO com 30 dias e volta sem perder o código nem o rascunho;
    4. no envio o código é o mesmo e a pessoa sai de Preenchendo.
@@ -123,7 +123,7 @@ for (const papel of PAPEIS) {
     }
   });
 
-  test(papel + ': quem preenche tem menu da conta e Todas as mensagens, e continua de onde parou', async () => {
+  test(papel + ': quem preenche tem menu da conta e Minhas Mensagens, e continua de onde parou', async () => {
     const base = pagina('dashboard-adm/index.html');
     const e = await criar(base, papel);
     const rel = 'app/dashboard/' + papel + '/index.html';
@@ -131,7 +131,7 @@ for (const papel of PAPEIS) {
     loja(base, papel).gravar('sessao', { email: e.email, ...reg });
     const w = pagina(rel, base, '#/todas-mensagens');
     await espera(30);
-    assert.ok(w.document.querySelector('.tm-layout[data-tm-usuario="' + papel + '|' + e.id + '"]'), 'Todas as mensagens abre');
+    assert.ok(w.document.querySelector('.tm-layout[data-tm-usuario="' + papel + '|' + e.id + '"]'), 'Minhas Mensagens abre');
     assert.match(w.document.querySelector('.um-nome').textContent, new RegExp(e.id));
     assert.match(w.document.querySelector('.um-menu').textContent, /Continuar meu cadastro/);
     w.document.querySelector('.chat-voltar').click();

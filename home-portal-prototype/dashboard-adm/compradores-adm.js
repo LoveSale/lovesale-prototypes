@@ -1,8 +1,7 @@
 /* ===== Dashboard ADM · COMPRADORES (job Compradores v11, 20/12/2026) =====
    Pessoas & contratação › Cadastros › Compradores: primeiro quadro dos cadastros (20/12/2026),
    rota própria #/compradores dentro da moldura da ADM. O endereço antigo #/novos-compradores leva para cá.
-   Fase 1 do módulo: só na ADM. É o mesmo grid do líder e do corretor (components/dashboard/compradores/grade.js),
-   com os botões NOVOS COMPRADORES, LÍDER (envio ao líder da cidade) e FILTRAR à esquerda.
+   GRID padrão dos cadastros (24/12/2026), montado em components/dashboard/compradores/grade.js com as mesmas linhas do líder e do corretor: busca, abas por etapa, Filtrar e Enviar ao líder.
    Regras em lib/api/compradores.js. Carregado depois de app-adm.js e mensagens-todos.js. */
 (() => {
   'use strict';
@@ -36,81 +35,33 @@
     const trilha = [raiz];
     if (grupoCadastros) trilha.push({ txt: grupoCadastros.nome, act: 'adm-setor', v: grupoCadastros.chave });
     trilha.push(cadastros, { txt: 'Compradores' });
-    const pagina = LS.raiz + API.PAGINA;
-    const atalhos =
-      '<p class="previa-nota" role="note">Fase 1 (só na ADM): o cadastro do comprador abre em <a href="' + esc(pagina) + '">login rápido do comprador</a>. ' +
-      'O grid do líder e o do corretor ficam em <a href="' + esc(pagina + '#/lider') + '">visão do líder</a> e <a href="' + esc(pagina + '#/meus') +
-      '">visão do corretor</a>. A área de serviço de quem indica compradores entra depois do OK do gestor.</p>';
-    const voltar = { href: LS.raiz + 'dashboard-adm/index.html#/setor/cadastros', sub: cadastros.txt };
-    const miolo = '<div class="hub tm-hub">' + atalhos + G.tela({ perfil: { papel: 'adm', nome: 'ADM interna' }, voltar }) + '</div>';
+    const miolo = G.tela({ perfil: { papel: 'adm', nome: 'ADM interna' } });
     return [ROTA, 'Compradores', ADM.shell({ trilha, voltar: cadastros, miolo })];
   }
 
   // ---------- botão SPC: a ADM consulta e registra, ou encaminha a um correspondente (22/12/2026) ----------
-  const { opcao, escolhido, resultado } = G;
-  // O LS.modal fecha depois do clique: o próximo pop-up abre no ciclo seguinte.
-  const depois = fn => () => {
-    setTimeout(fn, 0);
-  };
-  const info = (rot, val) => '<p class="mp"><b>' + esc(rot) + ':</b> ' + esc(val) + '</p>';
-  const codigoResultado = txt => Object.keys(API.RESULTADO_SPC).find(k => API.RESULTADO_SPC[k] === txt) || '';
-  const consultarSpc = r =>
-    ADM.consultar({
-      titulo: 'Consultar SPC · ' + r.id,
-      topo: '<b>' + esc(API.nome(r)) + '</b><br>CPF ' + esc(r.d.cpf) + ' · consulta autorizada pelo comprador',
-      rotulo: 'Resultado do SPC',
-      opcoes: Object.values(API.RESULTADO_SPC),
-      detalhe: { rotulo: 'Pendências encontradas', quando: v => v === API.RESULTADO_SPC.COM_RESTRICOES },
-      aoRegistrar: v => {
-        const ret = API.acoes.registrarSpc(r.id, codigoResultado(v.resultado), v.texto);
-        if (ret.ok) resultado(ret, 'SPC registrado pela ADM.');
-        return ret;
-      }
-    });
-  const encaminharSpc = r => {
-    const lista = [{ id: 'SUPERADMIN', nome: 'Superadmin (Armando · ADM)', cidade: '' }, ...window.ApiCorrespondentes.vitrine()];
-    LS.modal({
-      titulo: 'Encaminhar SPC · ' + r.id,
-      corpo: '<p class="mp">Escolha quem vai consultar o SPC de <b>' + esc(API.nome(r)) + '</b>. O pedido entra na fila com prazo de 24 horas e o correspondente é avisado.</p>' +
-        '<div class="lider-lista">' + lista.map(c => opcao(c.nome, c.id, [c.id, c.cidade].filter(Boolean).join(' · '), false)).join('') + '</div>',
-      botoes: [
-        { txt: 'Cancelar', cls: 'contorno' },
-        {
-          txt: 'ENCAMINHAR',
-          cls: 'azul',
-          fn: caixa => {
-            const cor = escolhido(caixa);
-            if (!cor) return LS.toast('Escolha o correspondente.'), false;
-            const ret = API.acoes.encaminharSpc(r.id, cor);
-            if (!resultado(ret, 'SPC encaminhado.')) return false;
-            ADM.destinoDependencia('correspondentes/consultas', 'A consulta de SPC deste comprador aguarda a resposta do correspondente.', ret.r.spc.pedido);
-          }
-        }
-      ]
-    });
-  };
   LS.acao('cmp-spc', el => {
     const r = API.obter(el.dataset.id);
     if (!r) return;
     const motivo = API.bloqueio(r, 'cmp-spc');
     if (motivo) return LS.toast(motivo);
-    const s = r.spc;
-    const aguardando = s?.status === 'aguardando';
-    const situacao = !s
-      ? '<p class="mp">Consulte você mesmo e registre o resultado, ou encaminhe para um correspondente bancário.</p>'
-      : aguardando
-        ? '<p class="aviso">Aguardando a resposta de <b>' + esc(s.por) + '</b> (pedido ' + esc(s.pedido) + '). Se você consultar aqui, esse pedido é fechado.</p>'
-        : info('Resultado', API.RESULTADO_SPC[s.resultado]) + (s.pendencias ? info('Pendências', s.pendencias) : '') +
-          info('Quem consultou', s.por) + info('Quando', API.quando(s.em));
-    LS.modal({
-      titulo: 'SPC · ' + API.nome(r),
-      corpo: situacao,
-      botoes: [
-        { txt: s && !aguardando ? 'Consultar de novo' : 'Consultar (ADM)', cls: 'azul', fn: depois(() => consultarSpc(r)) },
-        ...(aguardando ? [] : [{ txt: 'Encaminhar ao correspondente', cls: 'contorno', fn: depois(() => encaminharSpc(r)) }]),
-        { txt: 'Fechar', cls: 'contorno' }
-      ]
+    ADM.consultaSpc({
+      id: r.id, nome: API.nome(r), cpf: r.d.cpf, spc: r.spc, de: 'comprador', resultados: API.RESULTADO_SPC, quando: API.quando,
+      registrar: (codigo, texto) => {
+        const ret = API.acoes.registrarSpc(r.id, codigo, texto);
+        if (ret.ok) G.resultado(ret, 'SPC registrado pela ADM.');
+        return ret;
+      },
+      encaminhar: cor => {
+        const ret = API.acoes.encaminharSpc(r.id, cor);
+        G.resultado(ret, 'SPC encaminhado.');
+        return { ...ret, pedido: ret.r?.spc?.pedido };
+      }
     });
+  });
+
+  ADM.ligarBusca(texto => {
+    if (LS.rota().split('/')[0] === ROTA) G.buscar(texto);
   });
 
   const renderAnterior = LS.app.render.bind(LS.app);

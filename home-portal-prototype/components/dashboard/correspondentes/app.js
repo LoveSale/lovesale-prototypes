@@ -1,7 +1,7 @@
 /* Correspondentes Bancários · telas e fluxo do protótipo, montados só com peças do kit (LS.ui, LS.adm, LS.campos).
    Fluxo do usuário: convite → criar conta → 7 cadastros (mensagem M1 antes do 7) → resumo com aceites → ENVIAR CADASTRO
      → mensagem M2 e área → a ADM aprova (M3), pede correção (M4) ou recusa (M5) → área com corretores, sistemas e financiamentos.
-   Cadastro antigo aprovado sem a assinatura do termo ainda passa pela tela do contrato.
+   Cadastro antigo aprovado sem o aceite do termo ainda passa pela tela do contrato.
    Menu da conta: acompanhamento e notificações desde o envio.
    A visão de administrador NÃO fica aqui: está em dashboard-adm/ (provisória). As regras ficam em lib/api/correspondentes.js. */
 (() => {
@@ -22,12 +22,13 @@
   LS.iniciarEntrada(st);
   const sessao = () => st.ler('sessao', {});
   const gravarSessao = s => st.gravar('sessao', s);
-  const VERSAO_R = 13;
+  const VERSAO_R = 14;
   const novoRascunho = (d = {}) => ({ d, etapa: 0, erros: {}, voltaResumo: false, versao: VERSAO_R });
   // Rascunho das 4 etapas antigas: as respostas passam para os 7 cadastros e a pessoa continua a partir do 2.
   const atualizarRascunho = r => {
     if (r.versao === VERSAO_R) return r;
     API.normalizar(r.d);
+    if (r.versao === 13) return { ...r, versao: VERSAO_R };
     return { ...r, versao: VERSAO_R, erros: {}, etapa: r.etapa ? 1 : 0 };
   };
   const rascunho = () => atualizarRascunho(st.ler('rascunho', novoRascunho()));
@@ -72,12 +73,12 @@
       docs,
       etapas,
       extra: (Object.keys(V.aceites(r.d)).length ? aceitesHTML() : '') + (assinarDeNovo(r) ? C.secao({ titulo: 'TERMO DE PRESTAÇÃO DE SERVIÇOS', campos: [ASSINATURA] }, R.d, {}) : ''),
-      extraPendencia: Object.keys(V.aceites(R.d)).length ? 'Marque as autorizações para o envio.' : assinarDeNovo(r) && !CC.valida(R.d) ? 'Leia e assine o termo com os dados corrigidos.' : ''
+      extraPendencia: Object.keys(V.aceites(R.d)).length ? 'Marque as autorizações para o envio.' : assinarDeNovo(r) && !CC.valida(R.d) ? 'Aceite o termo com os dados corrigidos.' : ''
     };
   };
   const docUsado = doc => API.docUsado(doc, meu()?.id);
 
-  // Nome, CPF ou CNPJ corrigido: a assinatura do termo precisa ser refeita com os dados novos.
+  // Nome, CPF ou CNPJ corrigido: o aceite do termo precisa ser refeito com os dados novos.
   const ASSINATURA = V.campos(D.ETAPA.conta).find(f => f.id === 'assina_termo_servicos');
   const assinarDeNovo = r => !!r.d.assina_termo_servicos && (r.d.nome_completo !== R.d.nome_completo || D.documento(r.d) !== D.documento(R.d));
 
@@ -119,7 +120,7 @@
 
   // ---------- cabeçalho do usuário ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'Correspondente' && r && m.reg === r.id);
-  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'correspondentes', nome: r => r.d.nome_completo, mensagens: msgsUsuario });
   const analiseCadastro = 'O gestor está analisando seu cadastro e seu certificado. O prazo é de ' + D.PRAZO_ANALISE_H + ' horas no máximo.';
   const topoUsuario = (titulo, trilha, opts = {}) => {
@@ -273,6 +274,7 @@
       if (rota === 'resumo') return ['resumo', 'Resumo do cadastro', tela(UI.correcaoResumo({ codigo: r.id, blocos: blocosResumo(false) }))];
       return ['correcao', 'Corrigir cadastro', tela(UI.correcaoFocada(cfg))];
     }
+    if (rota === 'conta-bancaria' && API.podeCompletarConta(r)) return ['conta-bancaria', 'Conta bancária', telaConta(r)];
     if (r.status === 'concluido') {
       if (!rota || rota === 'area') return ['area', 'Área de trabalho', telaArea()];
       return rota === 'acompanhamento'
@@ -304,7 +306,7 @@
     const nErros = Object.keys(R.erros).length;
     const ultimo = i === N - 1;
     const avancar = r ? 'Salvar e voltar à correção' : R.voltaResumo ? 'Salvar e voltar ao resumo' : ultimo ? 'Salvar e ver resumo →' : 'Salvar e continuar →';
-    if (i === D.ETAPA.conta && !r && !R.d.cadastrar_conta && LS.rota() !== 'area') return mensagemConta();
+    if (i === D.ETAPA.conta && !r && !R.d.cadastrar_conta && !R.viuMensagemConta && LS.rota() !== 'area') return mensagemConta();
     return pagina(
       topoUsuario('Cadastro de Correspondente Bancário', 'Início · Cadastro · Etapa ' + (i + 1) + ' de ' + N),
       colMain(
@@ -325,16 +327,15 @@
       )
     );
   }
-  // Mensagem M1: pergunta uma vez, antes do cadastro 7. A resposta pode ser trocada no próprio cadastro.
+  // Mensagem M1: aparece uma vez, antes do cadastro 7. A escolha (Sim ou Não) fica no próprio cadastro.
   const mensagemConta = () =>
     UI.paginaMensagemCadastro({
       ...LS.mensagensPadrao.usar('correspondentes:Cód. 13', { nome_completo: LS.primeiroNome(R.d.nome_completo) }),
       botao: false,
-      acoesHTML: ['Não', 'Sim'].map(v => '<button type="button" class="lsm-carta-btn" data-act="conta-agora" data-v="' + v + '">' + v.toUpperCase() + '</button>').join('')
+      acoesHTML: '<button type="button" class="lsm-carta-btn" data-act="conta-agora">CONTINUAR</button>'
     });
-  LS.acao('conta-agora', el => {
-    R.d.cadastrar_conta = el.dataset.v;
-    sincronizar(R.d);
+  LS.acao('conta-agora', () => {
+    R.viuMensagemConta = true;
     salvarR();
     LS.render();
     window.scrollTo(0, 0);
@@ -504,6 +505,7 @@
   // Meus cadastros (7 linhas), só consulta. A correção pedida abre a Tela de Correção Focada.
   const statusEtapa = (r, i) => {
     if (i === D.ETAPA.conta && r.fin === 'sem_conta') return ['SEM CONTA', 'cinza'];
+    if (i === D.ETAPA.conta && r.fin === 'incompleta') return ['INCOMPLETA', 'amarelo'];
     if (i === D.ETAPA.conta) return r.fin === 'conferido' ? ['CONFERIDO', 'verde'] : r.fin === 'divergente' ? ['DIVERGENTE', 'vermelho'] : ['EM CONFERÊNCIA', 'amarelo'];
     return r.status === 'concluido' ? ['EM CONFERÊNCIA', 'amarelo'] : ['PREENCHIDO', 'verde'];
   };
@@ -516,9 +518,14 @@
       (d.certificado ? 'Certificado enviado' : 'Sem certificado') + ' · ' + (d.assessores?.length ? d.assessores.length + ' assessor(es)' : 'sozinho(a)'),
       d.cidades_atuacao || '',
       (d.bancos_correspondencia || []).join(', ') + ' · ' + (d.modalidades || []).join(', '),
-      D.comConta(d) ? (d.banco || '').split(' · ')[1] + ' · conta ' + LS.mascarar('conta', d.numero_conta) : 'Sem conta bancária'
+      !D.comConta(d) ? 'Sem conta bancária' : D.contaCompleta(d) ? d.banco.split(' · ')[1] + ' · conta ' + LS.mascarar('conta', d.numero_conta) : 'Conta bancária para completar'
     ][i];
   };
+  const textoConta = r => (r.fin === 'incompleta' ? 'Completar conta' : 'Cadastrar conta');
+  const avisoConta = r =>
+    r.fin === 'incompleta' && API.podeCompletarConta(r)
+      ? '<div class="card form"><h3>Falta completar sua conta bancária</h3><p class="mp">O que você já preencheu está salvo. Complete quando tiver os outros dados.</p><div class="linha"><button type="button" class="btn azul" data-act="ir" data-v="conta-bancaria">Completar conta bancária</button></div></div>'
+      : '';
   const gridMeus = r =>
     '<div class="gpad"><div class="gpad-t">GRID PADRÃO LOVE SALE · MEUS CADASTROS</div><table class="gadv"><thead><tr><th>Cadastro</th><th>Resumo</th><th>Última atualização</th><th>Status</th><th class="acoes">Ações</th></tr></thead><tbody>' +
     D.etapas
@@ -540,18 +547,47 @@
           '</td><td class="acoes">' +
           UI.gb({ ico: '📂', txt: 'Ver', act: 'meu-ver', id: String(i), prim: true }) +
           UI.gb({ ico: '🕘', txt: 'Histórico', act: 'meu-hist', id: String(i) }) +
-          UI.gb({
+          (i === D.ETAPA.conta && API.podeCompletarConta(r) ? UI.gb({ ico: '✏️', txt: textoConta(r), act: 'ir', valor: 'conta-bancaria' }) : UI.gb({
             ico: '✏️',
             txt: 'Editar',
             motivo: ['verificado', 'ativo'].includes(r.status)
               ? 'Depois da aprovação, Meus dados é só consulta. Para alterar, fale com o suporte.'
               : 'O cadastro está em conferência. Você corrige só o que a equipe pedir.'
-          }) +
+          })) +
           '</td></tr>'
         );
       })
       .join('') +
     '</tbody></table></div>';
+  // Conta bancária depois do envio (24/12/2026): quem deixou para depois completa aqui, sem abrir correção.
+  const CAMPOS_DA_CONTA = D.etapas[D.ETAPA.conta].secoes[0].campos.filter(f => !['cadastrar_conta', 'aviso_conta_depois'].includes(f.id));
+  function telaConta(r) {
+    if (R.contaDe !== r.id) {
+      R = { ...novoRascunho({ ...JSON.parse(JSON.stringify(r.d)), cadastrar_conta: 'Sim' }), etapa: D.ETAPA.conta, contaDe: r.id };
+      sincronizar(R.d);
+      salvarR();
+    }
+    return pagina(
+      topoUsuario('Conta bancária', 'Início · Área de trabalho · Conta bancária', { ativo: 'area' }),
+      colMain(
+        '<div class="card form"><div class="form-top"><div><h2>Conta bancária</h2><p>Preencha o que tiver agora. O que faltar você completa depois.</p></div><span class="pill">' + esc(r.id) + '</span></div>' +
+          C.secao({ titulo: 'DADOS DA CONTA', campos: CAMPOS_DA_CONTA }, R.d, R.erros) +
+          '<div class="rodape"><button type="button" class="btn contorno" data-act="ir" data-v="area">Voltar</button><button type="button" class="btn azul" data-act="conta-salvar">Salvar conta bancária</button></div></div>'
+      )
+    );
+  }
+  LS.acao('conta-salvar', () => {
+    const r = meu();
+    sincronizar(R.d);
+    R.erros = C.validar(CAMPOS_DA_CONTA, R.d);
+    if (Object.keys(R.erros).length) return LS.render();
+    const resultado = API.acoes.completarConta(r.id, R.d);
+    if (!resultado.ok) return LS.toast(resultado.erro);
+    R = novoRascunho();
+    salvarR();
+    LS.toast(resultado.cadastro.fin === 'conferir' ? 'Conta bancária enviada para conferência.' : 'Dados salvos. Complete a conta quando quiser.');
+    LS.ir('area');
+  });
   LS.acao('meu-ver', el => {
     const r = meu(),
       i = +el.dataset.id,
@@ -657,14 +693,14 @@
         antes: TM.cartoes(r),
         mensagens: false,
         aviso: UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro }),
-        conteudo: UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor)
+        conteudo: UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) + avisoConta(r)
       }));
     }
     const card =
       r.status === 'ativo'
         ? '<div class="card hero"><div><div class="kicker">ÁREA DE TRABALHO</div><h2>Olá, ' +
           esc(LS.primeiroNome(r.d.nome_completo)) +
-          '!</h2><p>Seu cadastro está aprovado e o termo foi assinado em ' +
+          '!</h2><p>Seu cadastro está aprovado e o termo foi aceito em ' +
           esc(r.contrato.em) +
           '. Seu perfil aparece para os corretores da rede com nome, bancos, modalidades, cidades e serviços.</p></div><ol class="passos"><li>Veja os corretores que trabalham com você.</li><li>Atenda o comprador e conduza o financiamento.</li><li>Registre cada caso em Meus financiamentos.</li></ol></div>'
         : '<div class="card hero"><div><div class="kicker">ÁREA DE TRABALHO</div><h2>Cadastro aprovado!</h2><p>Falta aceitar o contrato de prestação de serviços. Só depois do aceite seu perfil aparece para os corretores.</p></div><div><button class="btn verde grande" data-act="ir" data-v="contrato">Ler e aceitar o contrato</button></div></div>';
@@ -680,7 +716,7 @@
         ...TM.cartoes(r)
       ],
       mensagens: false,
-      conteudo: (r.status === 'ativo' ? secaoIndicacoes() + secaoSistemas(r) : '') + card + '<div class="card"><h3>Meus cadastros</h3>' + gridMeus(r) + '</div>'
+      conteudo: (r.status === 'ativo' ? secaoIndicacoes() + secaoSistemas(r) : '') + card + avisoConta(r) + '<div class="card"><h3>Meus cadastros</h3>' + gridMeus(r) + '</div>'
     }));
   }
   // ---------- mensagens da análise (M2 a M5): tela inteira, com o botão da mensagem ----------
@@ -811,7 +847,7 @@
 
   // ---------- consultas de SPC que a ADM enviou para este correspondente (22/12/2026) ----------
   const Q = API.consultas;
-  const ORIGEM = { corretores: 'Corretor', locatarios: 'Locatário', compradores: 'Comprador' };
+  const ORIGEM = { corretores: 'Corretor', locatarios: 'Locatário', compradores: 'Comprador', escreventes: 'Escrevente' };
   const pendentesSPC = r => (r.status === 'ativo' ? Q.minhas(r.id).filter(x => x.status === 'aguardando').length : 0);
   const prazoConsulta = x => {
     if (x.status !== 'aguardando') return x.respostaEm ? 'Respondida em ' + x.respostaEm : 'Respondida';
@@ -993,7 +1029,7 @@
     numero_conta: '00012345-6',
     tipo_conta: 'Corrente',
     modalidades: ['SBPE', 'MCMV'],
-    faixa_valor: 'Até R$ 350 mil'
+    faixa_valor: D.FAIXAS.slice(0, 2)
   };
   function preencher() {
     const rota = LS.rota();
@@ -1032,7 +1068,7 @@
     let n = 0;
     for (let volta = 0; volta < 3; volta++)
       for (const f of campos) {
-        if (!C.visivel(f, d) || f.travado || f.tipo === 'info' || !C.precisaPreencher(f, d) || (f.req === false && !['certificado'].includes(f.id))) continue;
+        if (!C.visivel(f, d) || f.travado || f.tipo === 'info' || !C.precisaPreencher(f, d) || (f.req === false && !['certificado', ...D.CAMPOS_CONTA].includes(f.id))) continue;
         const cnpjLivre = () => {
           let k = 0;
           while (API.docUsado(LS.dig(API.cnpjTeste(52730000 + k)), meu()?.id)) k++;
@@ -1049,7 +1085,7 @@
         if (f.id === 'favorecido_nome') v = d.nome_completo;
         if (f.tipo === 'assessores') v = CC.completarAssessores(d);
         if (f.tipo === 'assinatura') {
-          CC.assinar(d);
+          CC.aceitar(d);
           n++;
           continue;
         }
@@ -1103,6 +1139,7 @@
         m = meu();
       return (
         r === 'criar-conta' ||
+        LS.app.tela().id === 'conta-bancaria' ||
         LS.app.tela().id === 'correcao' ||
         ((!m || (m.status === 'corrigir' && r !== 'resumo')) && (/^cadastro\//.test(r) || r === 'resumo' || (!m && !!sessao().email && !r)))
       );

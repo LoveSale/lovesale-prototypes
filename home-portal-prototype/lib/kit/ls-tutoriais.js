@@ -1,0 +1,268 @@
+/* Love Sale · Kit · tutorial por tela (24/12/2026).
+   O coração do topo explica a tela aberta: Área de trabalho, cada item dela, Minhas Mensagens e Suporte.
+   Nas telas do cadastro (convite, etapas, resumo) continua o tutorial do módulo (D.TUTORIAL).
+   Tela sem texto aqui abre o tutorial em branco: nunca o texto de outra tela.
+   Tela nova da área de trabalho: acrescente em TELAS, com o id que LS.app.tela() devolve.
+   Carregue depois de lib/kit/ls-cadastro.js. Página sem este arquivo mantém o tutorial do módulo em todas as telas. */
+(() => {
+  'use strict';
+
+  const LS = window.LS;
+
+  // Telas do próprio cadastro: ficam com o tutorial geral do módulo.
+  const CADASTRO = /^(|inicio|convite|convidado|criar-conta|entrar|login|cadastro.*|perfil|perfil-.+|resumo.*|correcao|corrigir|aviso-.+|hub|contrato|recusado|encerrado|bloqueado|nao-encontrado)$/;
+  // Ids diferentes para a mesma tela.
+  const IGUAIS = {
+    acompanhar: 'acompanhamento',
+    enviado: 'acompanhamento',
+    'perfil-enviado': 'acompanhamento',
+    'cadastro-favoritos': 'favoritos',
+    'cadastro-corretor': 'meu-corretor',
+    mensagens: 'todas-mensagens'
+  };
+
+  // ---------- Área de trabalho: explica só os cartões e blocos que estão na tela da pessoa ----------
+  const CARTOES = {
+    'minhas captacoes': 'mostra os imóveis que você captou.',
+    'minhas mensagens': 'conversas com pessoas da rede e avisos da Love Sale. O sino mostra quantas você ainda não leu.',
+    'ver cadastro': 'mostra os dados que você enviou, só para consulta.',
+    'meus dados': 'mostra o seu cadastro completo, só para consulta.',
+    'meu cadastro': 'abre o seu cadastro.',
+    'continuar cadastro': 'volta para a etapa em que você parou.',
+    'continuar meu cadastro': 'volta para a etapa em que você parou.',
+    'visitas do dia': 'abre o módulo de visitas.',
+    'convidar comprador': 'envia pelo WhatsApp o link do cadastro de comprador, já com o seu código.',
+    'quero lembrar': 'guarda o nome do comprador e a data em que você quer começar com ele.',
+    'meus compradores': 'mostra os compradores que o líder enviou para você.',
+    'compradores da equipe': 'mostra os compradores que a ADM enviou para você distribuir na equipe.',
+    'meus favoritos': 'mostra os imóveis que o seu corretor enviou.',
+    'falar com meu corretor': 'mostra quem é o seu corretor.',
+    'meus corretores': 'mostra os corretores que trabalham com você.',
+    'meus financiamentos': 'guarda os financiamentos que você está conduzindo.',
+    'consultas de spc': 'mostra os pedidos da ADM que esperam a sua resposta.',
+    'simular caixa': 'abre o simulador da Caixa em outra aba.',
+    'ver meu perfil no diretorio': 'mostra a sua administradora como os corretores veem.'
+  };
+  const BLOCOS = [
+    [/^meus investidores/, 'Meus investidores: os investidores que estão com você.'],
+    [/^novos corretores para aceitar/, 'Novos corretores para aceitar: responda em até 48 horas.'],
+    [/^minha equipe/, 'Minha equipe: os corretores ligados a você e as vagas reservadas.'],
+    [/^meus links de convite/, 'Meus links de convite: quem se cadastra por eles chega com o seu código.'],
+    [/^mural da rede/, 'Mural da rede: os corretores que acabaram de entrar.'],
+    [/^correspondentes bancarios/, 'Correspondentes bancários da rede: quem pode ajudar no financiamento do seu cliente.'],
+    [/^acompanhe seu atendimento/, 'Acompanhe seu atendimento: em que ponto está o seu pedido.'],
+    [/^preferencias/, 'Preferências: o que você escolheu receber da rede.'],
+    [/^sistemas dos bancos/, 'Sistemas dos bancos: guarde o link do sistema de cada banco e abra por aqui. Nunca coloque usuário ou senha.'],
+    [/^meus cadastros|^meu cadastro/, 'Meu cadastro: o resumo e a situação do seu cadastro.']
+  ];
+  const chaveDe = texto => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const textos = seletor => [...document.querySelectorAll('#app ' + seletor)].map(el => el.textContent.trim());
+  const EM_BREVE = 'area-em-breve';
+
+  function area() {
+    const cartoes = textos('.area-card strong')
+      .filter(t => CARTOES[chaveDe(t)])
+      .map(t => (t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t) + ': ' + CARTOES[chaveDe(t)]);
+    const titulos = textos(':is(.area-secao-titulo, .area-conteudo h3, .gpad-t)').map(chaveDe);
+    const blocos = BLOCOS.filter(([padrao]) => titulos.some(t => padrao.test(t))).map(([, texto]) => texto);
+    const breve = [...new Set([...document.querySelectorAll('#app [data-act="' + EM_BREVE + '"]')].map(el => el.dataset.item))];
+    const lado = document.querySelector('#app .area-com-lado .tm-lado');
+    return [
+      { titulo: 'Para que serve', itens: ['É a sua página inicial na Rede Love Sale. Daqui você abre tudo o que usa no dia a dia.'] },
+      { titulo: 'O que cada botão faz', itens: cartoes },
+      ...(lado ? [{ titulo: 'Botões da esquerda', itens: [
+        'Os botões numerados abrem cada parte do cadastro que você enviou.',
+        'Dados do cartório também envia os seus dados por WhatsApp ou e-mail.',
+        'Lista de documentos do imóvel e Documentos pessoais mostram o que pedir ao cliente.'
+      ] }] : []),
+      ...(blocos.length ? [{ titulo: 'Mais abaixo na página', itens: blocos }] : []),
+      { titulo: 'Bom saber', itens: [
+        'O número no sino é o que ainda não foi lido.',
+        ...(breve.length ? ['Ainda em preparação: ' + breve.join(', ') + '.'] : []),
+        'Para sair da conta, clique no seu nome, no alto da página.'
+      ] }
+    ];
+  }
+
+  // ---------- telas abertas pela Área de trabalho ----------
+  const ENVIO = { titulo: 'Dados para enviar', itens: [
+    'Informe o WhatsApp ou o e-mail de quem vai receber os dados do cartório.',
+    'Copiar os dados deixa o texto pronto para colar onde você quiser.'
+  ] };
+  const verCadastro = () => [
+    { titulo: 'Para que serve', itens: ['Mostra os dados que você enviou, do jeito que a ADM recebeu.'] },
+    ...(document.getElementById('esc-envio') ? [ENVIO] : []),
+    { titulo: 'Como mudar um dado', itens: ['Esta tela é só para consulta. Para corrigir alguma informação, fale com o suporte.'] }
+  ];
+  const grade = quem => [
+    { titulo: 'Para que serve', itens: [quem === 'lider'
+      ? 'Mostra os compradores que a ADM enviou para você e com qual corretor cada um está.'
+      : 'Mostra só os compradores que estão com você.'] },
+    { titulo: 'Como usar', itens: [
+      'Busque pelo nome, pelo código ou pelo WhatsApp.',
+      'Abrir mostra o cadastro do comprador.',
+      ...(quem === 'lider' ? ['Enviar ao liderado, no alto da tela, passa o comprador para um corretor da sua equipe.'] : []),
+      'Zap abre a conversa no WhatsApp com uma mensagem pronta.',
+      'Depois de falar com o comprador, marque Já fiz contato e escreva o Resumo do contato.',
+      'SPC mostra o retorno da ADM: se o comprador possui restrições, não possui ou ainda está em consulta.',
+      'Imóveis compatíveis envia os imóveis da rede que combinam com o pedido.',
+      'O que não couber na linha fica em Mais...'
+    ] },
+    { titulo: 'Bom saber', itens: ['Quando o comprador favorita um imóvel ou pede visita, aparece um botão novo na linha dele.', 'As abas separam por etapa do cadastro. Filtrar separa por cidade e origem.'] }
+  ];
+  const financiamentos = [
+    { titulo: 'Para que serve', itens: ['Guarda cada financiamento com o corretor, o imóvel e as suas observações.'] },
+    { titulo: 'Como registrar', itens: [
+      'Clique em + Novo financiamento.',
+      'Escolha o corretor e o imóvel.',
+      'Escreva as observações e clique em Salvar.'
+    ] },
+    { titulo: 'Bom saber', itens: ['A escolha da análise de crédito do comprador ainda está em construção.'] }
+  ];
+
+  const TELAS = {
+    area,
+    'todas-mensagens': [
+      { titulo: 'Para que serve', itens: ['Reúne em um só lugar as suas conversas e os avisos da Rede Love Sale.'] },
+      { titulo: 'Os dois botões do alto', itens: [
+        'Mensagens abre as conversas com pessoas da rede. Aqui você pode responder.',
+        'Avisos da rede abre o que a Love Sale enviou. Eles só chegam, não têm resposta.'
+      ] },
+      { titulo: 'Como ler e responder', itens: [
+        'Escolha um contato à esquerda. A conversa abre à direita.',
+        'Para responder a uma pessoa, escreva embaixo e clique em Enviar.',
+        'Abrir uma mensagem já marca como lida. Nos avisos curtos, use Já li.',
+        'Quando a mensagem tem um termo, clique em Abrir para ler e aceitar.'
+      ] },
+      { titulo: 'Como encontrar uma mensagem', itens: [
+        'Busque por código ou palavra.',
+        'Use Não lidas, Com termo, o período e o filtro de cargo ou setor.',
+        'Limpar filtros mostra tudo de novo.'
+      ] },
+      { titulo: 'Precisa de ajuda?', itens: ['Falar com o suporte abre um pedido para a equipe Love Sale.'] }
+    ],
+    suporte: [
+      { titulo: 'Para que serve', itens: ['Envia um pedido para a equipe Love Sale e guarda a resposta.'] },
+      { titulo: 'Para quem enviar', itens: [
+        'Líder de vendas: dúvidas do seu trabalho. Sem líder, o pedido vai para a ADM.',
+        'Suporte técnico do app: quando algo não funciona. Resposta em até 48 horas.',
+        'Sugestões de melhorias: ideias para a rede.',
+        'Ouvidoria: denúncia ou reclamação. Só o principal gestor vê quem enviou.'
+      ] },
+      { titulo: 'Como enviar', itens: [
+        'Escolha à esquerda quem vai receber.',
+        'Marque a opção, escreva o assunto e conte o que aconteceu.',
+        'Clique em Enviar mensagem e guarde o protocolo.'
+      ] },
+      { titulo: 'Depois de enviar', itens: ['A resposta aparece em Meus pedidos.', 'Se resolveu, clique em SIM. Se não, clique em NÃO e o pedido volta para a equipe.'] }
+    ],
+    'ver-cadastro': verCadastro,
+    'meus-dados': verCadastro,
+    acompanhamento: [
+      { titulo: 'Para que serve', itens: ['Mostra em que ponto está a análise do seu cadastro.'] },
+      { titulo: 'O que acontece agora', itens: [
+        'A equipe Love Sale confere os seus dados.',
+        'A resposta chega em Minhas Mensagens.',
+        'Se faltar alguma informação, o portal mostra o que corrigir.'
+      ] }
+    ],
+    // Compradores: telas abertas pela área de trabalho de todos os cargos.
+    link: [
+      { titulo: 'Para que serve', itens: ['Convida um comprador para se cadastrar. Ele chega ligado ao seu código.'] },
+      { titulo: 'Como enviar', itens: [
+        'Digite o WhatsApp do comprador e clique em Enviar pelo zap.',
+        'Se preferir, baixe a imagem ou copie o link e envie por onde quiser.'
+      ] },
+      { titulo: 'Bom saber', itens: ['Abrir como comprador mostra o que ele vai ver.'] }
+    ],
+    lembrar: [
+      { titulo: 'Para que serve', itens: ['Guarda o comprador que pediu para começar em outro dia.'] },
+      { titulo: 'Como usar', itens: ['Escreva o nome, a data para iniciar e uma observação.', 'Clique em SALVAR. O lembrete aparece na lista Meus lembretes.'] }
+    ],
+    meus: grade('corretor'),
+    lider: grade('lider'),
+    favoritos: [
+      { titulo: 'Para que serve', itens: ['Mostra os imóveis que o seu corretor enviou pelo WhatsApp.'] },
+      { titulo: 'O que você pode fazer', itens: [
+        'Abrir mostra os dados do imóvel.',
+        'Favoritar coloca o imóvel no começo da lista.',
+        'Quero visita pede uma visita ao imóvel.',
+        'Quero simulação primeiro pede a análise de crédito antes da visita.'
+      ] },
+      { titulo: 'Bom saber', itens: ['O seu corretor é avisado de cada escolha.'] }
+    ],
+    'meu-corretor': [
+      { titulo: 'Para que serve', itens: ['Mostra quem é o seu corretor e por onde ele fala com você.'] },
+      { titulo: 'Bom saber', itens: ['Se ainda não aparece um nome, a rede está escolhendo o seu corretor.', 'Para qualquer dúvida, use o botão Suporte Love Sale.'] }
+    ],
+    // Correspondentes bancários.
+    'meus-corretores': [
+      { titulo: 'Para que serve', itens: ['Mostra os corretores da rede que trabalham com você.'] },
+      { titulo: 'Como usar', itens: ['Clique no número para abrir a conversa no WhatsApp.'] }
+    ],
+    'meus-financiamentos': financiamentos,
+    'novo-financiamento': financiamentos,
+    consultas: [
+      { titulo: 'Para que serve', itens: ['Mostra as consultas de SPC que a ADM pediu para você fazer.'] },
+      { titulo: 'Como responder', itens: [
+        'Clique em Responder para ver o CPF completo.',
+        'Faça a consulta e marque o resultado.',
+        'Se houver restrição, escreva as pendências. Depois clique em Enviar resposta.'
+      ] },
+      { titulo: 'Regras', itens: ['O prazo é de 24 horas.', 'Cada CPF aberto fica registrado no seu nome.', 'Depois de enviada, a resposta não muda.'] }
+    ],
+    'conta-bancaria': [
+      { titulo: 'Para que serve', itens: ['Guarda a conta em que você vai receber.'] },
+      { titulo: 'Como usar', itens: [
+        'Preencha o que tiver agora e clique em Salvar conta bancária.',
+        'O que faltar você completa depois.',
+        'Com todos os dados, a conta vai para conferência da ADM.'
+      ] }
+    ],
+    // Líderes de vendas.
+    reavaliacao: [
+      { titulo: 'Para que serve', itens: ['Atualiza a sua experiência e as suas competências a cada 6 meses.'] },
+      { titulo: 'Como usar', itens: ['Confira as respostas, mude o que for preciso e clique em Salvar reavaliação.', 'As notas anteriores ficam guardadas.'] }
+    ],
+    // Administradoras de imóveis.
+    diretorio: [
+      { titulo: 'Para que serve', itens: ['Mostra as administradoras ativas da rede.'] },
+      { titulo: 'Como usar', itens: [
+        'Filtre por cidade, serviço, tipo de operação e repasse.',
+        'Ver perfil abre os detalhes. Zap abre a conversa no WhatsApp.',
+        'Reportar envia um problema. Só a ADM lê.'
+      ] }
+    ],
+    'diretorio-perfil': [
+      { titulo: 'Para que serve', itens: ['Mostra a administradora como os corretores da rede veem.'] }
+    ],
+    indicar: [
+      { titulo: 'Para que serve', itens: ['Indica uma administradora de imóveis para a rede.'] },
+      { titulo: 'Como usar', itens: ['Preencha os dados e clique em Enviar indicação. A ADM envia o convite.'] },
+      { titulo: 'Bom saber', itens: ['A indicação fica no seu código, com data e hora.', 'Só a ADM vê os dados que você enviou.'] }
+    ]
+  };
+
+  // Endereço "area" de quem ainda está no cadastro mostra a etapa: a Área de trabalho é reconhecida pela tela desenhada.
+  function telaAberta() {
+    if (document.querySelector('#app .area-trabalho-pessoal')) return 'area';
+    const id = String(LS.app?.tela?.()?.id || '').split('/')[0];
+    return id === 'area' ? '' : IGUAIS[id] || id;
+  }
+
+  // Devolve o tutorial da tela aberta, ou null nas telas do cadastro (vale o do módulo).
+  LS.ui.tutorialDaTela = () => {
+    const id = telaAberta();
+    const texto = TELAS[id];
+    if (!texto && CADASTRO.test(id)) return null;
+    const modulo = LS.app?.modulo?.codigo || '';
+    const titulo = document.querySelector('#app .topo h1')?.textContent || LS.app?.tela?.()?.nome || '';
+    return {
+      titulo: 'TUTORIAL',
+      subtitulo: id === 'area' ? 'Área de trabalho' : titulo.split(' · ')[0],
+      // Texto editado na tela fica guardado só para ela.
+      chave: 'ls-tutorial-v1:tela:' + (typeof texto === 'object' ? id : modulo + ':' + id),
+      secoes: typeof texto === 'function' ? texto() : texto || []
+    };
+  };
+})();

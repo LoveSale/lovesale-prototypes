@@ -234,7 +234,7 @@
     r.hist = r.hist || [];
     r.hist.push([quando(agora()), txt]);
   };
-  // Mensagens do cadastro: o comprador, o líder e o corretor recebem em TODAS AS MENSAGENS (lib/api/todas-mensagens.js entrega).
+  // Mensagens do cadastro: o comprador, o líder e o corretor recebem em MINHAS MENSAGENS (lib/api/todas-mensagens.js entrega).
   const mensagens = () => st.ler('mensagens', []) || [];
   function avisar(ret, cod, modelo, { destinos = null, total = '', pedido = '' } = {}) {
     if (!ret.ok) return ret;
@@ -317,12 +317,18 @@
     if (perfil.papel === 'corretor') return r.corretor?.id === perfil.id;
     return false;
   }
+  // Busca do grid: nome, código ou WhatsApp. Texto com letra (ex.: CMP-0001) não procura no telefone.
+  function acha(r, texto) {
+    const numero = /\p{L}/u.test(texto) ? '' : LS.dig(texto);
+    return norm(nome(r)).includes(norm(texto)) || norm(r.id).includes(norm(texto)) || (numero.length > 3 && LS.dig(r.whatsapp).includes(numero));
+  }
   function grade(perfil, filtro = {}) {
     return lista()
       .filter(r => visivel(r, perfil))
       .filter(r => !filtro.cidade || norm(cidade(r)) === norm(filtro.cidade))
       .filter(r => !filtro.origem || origem(r) === filtro.origem)
       .filter(r => !filtro.etapa || etapa(r) === filtro.etapa)
+      .filter(r => !filtro.busca || acha(r, filtro.busca))
       .sort((a, b) => b.criadoEm - a.criadoEm);
   }
   const opcoesFiltro = perfil => {
@@ -340,22 +346,45 @@
   const filaSpc = () => window.ApiCorrespondentes?.consultas || null;
 
   // ---------- botões do grid: motivo do bloqueio e ação já feita (regras, não telas) ----------
-  // SPC: só a ADM consulta ou encaminha (22/12/2026). Líder e corretor não veem o resultado (LGPD).
+  // SPC: só a ADM consulta ou encaminha (22/12/2026). Líder e corretor abrem o botão e veem o retorno da ADM (24/12/2026).
   function bloqueio(r, act, papel = 'adm') {
-    if (act === 'cmp-spc') return bloqueioSpc(r, papel);
+    if (act === 'cmp-spc') return papel === 'adm' ? bloqueioSpc(r) : '';
     if (act === 'cmp-imoveis' && !r.salvas?.imovel) return 'Libera depois do cadastro do imóvel desejado.';
     if (act === 'cmp-analise' && !r.salvas?.basico) return 'Libera depois do cadastro básico.';
     return '';
   }
-  function bloqueioSpc(r, papel = 'adm') {
-    if (papel !== 'adm') return 'A consulta do SPC é feita pela ADM.';
+  function bloqueioSpc(r) {
     if (!LS.dig(r.d?.cpf)) return 'Falta o CPF do comprador no cadastro básico.';
     if (!r.d.autoriza_consulta_spc) return 'O comprador ainda não autorizou a consulta do SPC (termo do resumo do cadastro).';
     return '';
   }
+  // Retorno do SPC para o líder e o corretor: só a situação. Pendências, quem consultou e número do pedido ficam com a ADM (LGPD).
+  const RETORNO_SPC = Object.freeze({
+    SEM_RESTRICOES: { selo: 'Não possui restrições', cor: 'verde', texto: 'A ADM confirmou que este comprador não possui restrições no SPC.' },
+    COM_RESTRICOES: {
+      selo: 'Possui restrições', cor: 'vermelho',
+      texto: 'A ADM confirmou que este comprador possui restrições no SPC. Os detalhes ficam com a ADM: fale com ela para saber como seguir.'
+    },
+    EM_CONSULTA: { selo: 'Consulta em andamento', cor: 'amarelo', texto: 'A ADM já pediu a consulta. O retorno aparece aqui assim que chegar.' },
+    NAO_CONSULTADO: { selo: 'Ainda não consultado', cor: 'cinza', texto: 'O cadastro está pronto para a consulta. A ADM ainda não registrou o resultado.' },
+    SEM_CPF: { selo: 'Falta o CPF', cor: 'cinza', texto: 'A ADM só consulta depois que o comprador preencher o CPF no cadastro básico.' },
+    SEM_AUTORIZACAO: {
+      selo: 'Falta a autorização', cor: 'cinza',
+      texto: 'A ADM só consulta depois que o comprador autorizar a consulta do SPC, no resumo do cadastro.'
+    }
+  });
+  function retornoSpc(r) {
+    const semResultado = () => {
+      if (r.spc?.status === 'aguardando') return 'EM_CONSULTA';
+      if (!LS.dig(r.d?.cpf)) return 'SEM_CPF';
+      return r.d.autoriza_consulta_spc ? 'NAO_CONSULTADO' : 'SEM_AUTORIZACAO';
+    };
+    const situacao = r.spc?.status === 'respondida' ? r.spc.resultado : semResultado();
+    return { situacao, ...RETORNO_SPC[situacao], em: r.spc?.status === 'respondida' ? r.spc.em : 0 };
+  }
   const TIPO_ENVIO = { 'cmp-zap': 'zap', 'cmp-analise': 'analise', 'cmp-imoveis': 'imoveis' };
-  function feito(r, act, papel = 'adm') {
-    if (act === 'cmp-spc') return papel === 'adm' && r.spc?.status === 'respondida';
+  function feito(r, act) {
+    if (act === 'cmp-spc') return r.spc?.status === 'respondida';
     if (act === 'cmp-contato') return (r.contatos || []).length > 0;
     if (act === 'cmp-resumo-contato') return (r.resumosContato || []).length > 0;
     const tipo = TIPO_ENVIO[act];
@@ -372,7 +401,8 @@
     locatarios: 'locatário',
     lideres: 'líder de vendas',
     corretores: 'corretor',
-    administradoras: 'administradora'
+    administradoras: 'administradora',
+    escreventes: 'escrevente de cartório'
   };
   function convidante(por) {
     const [modulo, reg] = String(por || '').includes(':') ? String(por).split(':') : ['corretores', String(por || '')];
@@ -768,8 +798,9 @@
           movimentos: [{ tipo: 'resumo', em: t - 9 * HORA }]
         }),
         // Básico + imóvel, precisa vender o imóvel dele; contato já feito, com resumo.
-        novo(26, '9503', { ...basico('Otávio Pires Lacerda', { origem: LS.cadastroBasico.INDICADO_CORRETOR, corretor_indicacao: indicadoPor(c) }), ...imovel }, {
+        novo(26, '9503', { ...basico('Otávio Pires Lacerda', { origem: LS.cadastroBasico.INDICADO_CORRETOR, corretor_indicacao: indicadoPor(c), cpf: LS.cpfTeste(731210) }), ...imovel, autoriza_consulta_spc: true }, {
           salvas: salvas('basico', 'imovel'), caminho: 'completo', escolhaFinanceiro: 'perfil',
+          spc: { status: 'respondida', resultado: 'COM_RESTRICOES', pendencias: 'Pendência fictícia em loja.', por: 'ADM Love Sale', em: t - 20 * HORA },
           movimentos: [{ tipo: 'vender', em: t - 24 * HORA }],
           contatos: [{ em: t - 22 * HORA, por: c.nome }],
           resumosContato: [{ em: t - 22 * HORA, por: c.nome, texto: 'Quer vender o apartamento atual antes. Vou indicar um captador.' }]
@@ -790,7 +821,7 @@
           envios: ['zap', 'analise', 'imoveis'].map((tipo, i) => ({ tipo, em: t - (48 - i * 6) * HORA, por: c.nome, ...(tipo === 'imoveis' ? { imoveis: ids } : {}) }))
         }),
         // Com o líder e ainda sem corretor: para o botão LIDERADOS.
-        novo(8, '9505', { ...basico('Gustavo Rangel Freire', { origem: 'Google' }), ...imovel }, { salvas: salvas('basico', 'imovel'), caminho: 'completo', corretor: null })
+        novo(8, '9505', { ...basico('Gustavo Rangel Freire', { origem: 'Google', cpf: LS.cpfTeste(731211) }), ...imovel, autoriza_consulta_spc: true }, { salvas: salvas('basico', 'imovel'), caminho: 'completo', corretor: null })
       ];
       for (const r of cenarios) l.push(r);
       if (!gravar(l)) return erro('Não foi possível salvar neste navegador (espaço cheio).');
@@ -813,6 +844,7 @@
 
   window.ApiCompradores = Object.freeze({
     NS,
+    retornoSpc,
     RESULTADO_SPC,
     PAGINA,
     st,

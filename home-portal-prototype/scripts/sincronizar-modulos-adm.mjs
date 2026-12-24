@@ -5,6 +5,8 @@ import modulos from '../lib/modulos.js';
 
 const raiz = new URL('../', import.meta.url);
 const paginaAdm = new URL('dashboard-adm/index.html', raiz);
+// Cadastros públicos e módulos internos da ADM (internos não têm página própria).
+const todos = [...modulos.lista, ...modulos.internos];
 const linha = caminho => '    <script src="' + caminho + '" defer></script>';
 
 function ordemDosDados() {
@@ -24,7 +26,7 @@ function ordemDosDados() {
     resultado.push(modulo);
   }
 
-  modulos.lista.forEach(({ codigo }) => visitar(codigo));
+  todos.forEach(({ codigo }) => visitar(codigo));
   return resultado;
 }
 
@@ -43,9 +45,9 @@ function atualizarBloco(html, nome, arquivos) {
 export function sincronizarModulosAdm({ gravar = false } = {}) {
   const codigos = new Set();
   const siglas = new Set();
-  for (const { codigo, sigla, caminho } of modulos.lista) {
+  for (const { codigo, sigla, caminho } of todos) {
     if (codigos.has(codigo) || siglas.has(sigla)) throw new Error('Cadastro duplicado: ' + codigo);
-    if (!fs.existsSync(new URL(caminho, raiz))) throw new Error('Página de cadastro ausente: ' + caminho);
+    if (!fs.existsSync(new URL(caminho.split('#')[0], raiz))) throw new Error('Página de cadastro ausente: ' + caminho);
     codigos.add(codigo);
     siglas.add(sigla);
   }
@@ -54,7 +56,7 @@ export function sincronizarModulosAdm({ gravar = false } = {}) {
     '../lib/validation/' + codigo + '.js',
     '../lib/api/' + codigo + '.js'
   ]);
-  const visoes = modulos.lista.map(({ codigo }) => 'modulos/' + codigo + '.js');
+  const visoes = todos.map(({ codigo }) => 'modulos/' + codigo + '.js');
   const atual = fs.readFileSync(paginaAdm, 'utf8').replace(/\r\n/g, '\n');
   const atualizado = atualizarBloco(atualizarBloco(atual, 'dos dados de cadastro', dados), 'das visões de cadastro', visoes);
   if (gravar) fs.writeFileSync(paginaAdm, atualizado);

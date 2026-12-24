@@ -1,5 +1,5 @@
 /* Love Sale · Design Kit · Mensagens em chat (ls-mensagens-chat.js)
-   Miolo da tela Todas as Mensagens (aprovado em 22/12/2026, no lugar do grid): contatos à esquerda (setores da rede e
+   Miolo da tela Minhas Mensagens (aprovado em 22/12/2026, no lugar do grid): contatos à esquerda (setores da rede e
    pessoas de outras roles) e a conversa em balões à direita. Filtros, busca, "Já li" e a janela de leitura ficam em
    ls-todas-mensagens.js, que chama UI.mensagensChat.corpo. Regras das conversas em lib/api/mensagens-chat.js.
    Para ligar numa role use UI.mensagensDaRole. Guias no Design Kit: ?secao=mensagens-chat (desenho e regras)
@@ -22,6 +22,8 @@
   const inicio = () => ({ escolhida: '', limites: {}, desenhada: '', rolar: false, rascunhos: {} });
   let eu = { papel: '', reg: '', nome: '', somenteLeitura: false, suporteRota: 'suporte' };
   let { escolhida, limites, desenhada, rolar, rascunhos } = inicio();
+  // Ids que continuam em Não lidas depois de lidos: o mesmo Set do filtro da tela (ls-todas-mensagens.js).
+  let manter = new Set();
   function reiniciar() {
     ({ escolhida, limites, desenhada, rolar, rascunhos } = inicio());
   }
@@ -72,12 +74,17 @@
     return '<div class="tm-anexo"><span>' + nome + '</span><span class="tm-anexo-acoes">' + situacao +
       '<button type="button" class="btn azul" data-act="tm-abrir" data-id="' + esc(m.id) + '" aria-haspopup="dialog" aria-label="Abrir: ' + esc(m.titulo) + '">👁 Abrir</button></span></div>';
   }
+  // Mensagem lida: dois certos embaixo do coração, com a dica "Foi lido".
+  function coracao(m) {
+    const ico = '<div class="tl-ico" aria-hidden="true">' + LS.icones.coracao + '</div>';
+    return m.lida ? '<div class="chat-visto" role="img" aria-label="Foi lido" data-dica="Foi lido">' + ico + '<span aria-hidden="true">✓✓</span></div>' : ico;
+  }
   function balao(m) {
-    // Termo e contrato: "Já li" fica na janela Abrir, junto do aceite. Mensagem simples: aqui mesmo.
+    // Termo, contrato e mensagem com botão ficam lidos ao clicar em Abrir. Mensagem simples: Já li aqui mesmo.
     const jaLi = !eu.somenteLeitura && !m.lida && !C().precisaAbrir(m)
       ? '<button type="button" class="btn contorno chat-jali" data-act="tm-lido" data-id="' + esc(m.id) + '" aria-label="Já li: ' + esc(m.titulo) + '">☑ Já li</button>'
       : '';
-    return '<article class="tl-item chat-item' + (C().pedeAtencao(m) ? ' chat-atencao' : '') + '" data-id="' + esc(m.id) + '"><div class="tl-ico" aria-hidden="true">' + LS.icones.coracao + '</div>' +
+    return '<article class="tl-item chat-item' + (C().pedeAtencao(m) ? ' chat-atencao' : '') + '" data-id="' + esc(m.id) + '">' + coracao(m) +
       '<div class="tl-card' + (m.lida ? '' : ' nova') + '"><div class="tl-tag"><span class="chat-' + corDe(m.setor) + '">' + esc(m.ref) + '</span><b>' + esc(m.cod + (m.correcao ? ' · correção' : '')) + '</b></div>' +
       '<h5>' + esc(m.titulo) + '</h5><p>' + UI.formatar(texto(m)) + '</p>' + anexo(m) +
       '<div class="tl-pe"><span>' + esc(dia(m) + ' ' + hora(m)) + '</span><span class="chat-pe-dir">' + jaLi + (m.lida ? '<span class="ld">✓✓ LIDA</span>' : '<span class="nl">● NÃO LIDA</span>') + '</span></div></div></article>';
@@ -99,6 +106,8 @@
     const numero = novas ? ' <span class="chat-num" aria-label="' + novas + (novas === 1 ? ' resposta nova' : ' respostas novas') + '">' + novas + '</span>' : '';
     return '<button type="button" class="btn contorno" data-act="tm-suporte" data-v="' + esc(eu.suporteRota) + '">🛟 Falar com o suporte' + numero + '</button>';
   }
+  const peRede = () =>
+    '<footer class="chat-pe"><span>' + (eu.somenteLeitura ? 'Somente leitura: a ADM não responde nem marca como lida.' : 'Esta conversa só recebe mensagens da rede.') + '</span>' + botaoSuporte() + '</footer>';
   function conversaHTML(c, parte) {
     const linhas = [];
     let ultimoDia = '';
@@ -122,47 +131,74 @@
       '<button type="button" class="btn contorno chat-volta" data-act="chat-contatos" aria-label="Voltar para os contatos">←</button>' + avatarDe(c) +
       '<div><h3>' + esc(c.nome) + '</h3><small>' + esc(c.pessoa ? papelDe(c.pessoa.papel) + ' · ' + c.pessoa.reg : resumo) + '</small></div></header>' +
       '<div class="chat-rolagem" data-manter-rolagem tabindex="0" role="log" aria-label="Mensagens de ' + esc(c.nome) + '">' + anteriores + linhas.join('') + '</div>' +
-      (c.pessoa ? escrever(c) : '<footer class="chat-pe"><span>' + (eu.somenteLeitura ? 'Somente leitura: a ADM não responde nem marca como lida.' : 'Esta conversa só recebe mensagens da rede.') + '</span>' + botaoSuporte() + '</footer>') + '</section>';
+      (c.pessoa ? escrever(c) : peRede()) + '</section>';
   }
 
-  // Consultas em cima dos contatos, com desenho de campo para não parecer um contato. Setor: nenhum marcado = todos.
+  function miolo(ico, nome, valor) {
+    return '<span aria-hidden="true">' + ico + '</span><span class="chat-consulta-txt"><b>' + esc(nome) + '</b>' + (valor ? '<small>' + esc(valor) + '</small>' : '') + '</span>';
+  }
+  // Lista de marcar com desenho de campo, para não parecer um contato. Nada marcado = todos.
   // Os ids e a classe tm-setores ligam as caixas ao filtro do kit (UI.tmAoMudarSetores em ls-todas-mensagens.js).
-  function lista(id, { ico, nome, todos, total, marcados, campo, opcoes }) {
+  function lista(id, { ico, nome, todos, total, marcados, opcoes }) {
     const opcao = o =>
       '<label class="chat-setor">' + o.icone + '<b>' + esc(o.v) + '</b><span class="cnt">' + o.n + '</span><input type="checkbox" value="' + esc(o.v) + '"' + (marcados.includes(o.v) ? ' checked' : '') + '></label>';
     return '<details class="tm-setores chat-setores" id="' + id + '"><summary class="chat-consulta' + (marcados.length ? ' on' : '') + '">' + miolo(ico, nome, marcados.join(', ')) +
       '<span class="tm-setores-seta" aria-hidden="true">▾</span></summary>' +
       '<div class="chat-setores-lista" role="group" aria-label="' + esc(nome) + '">' +
-      '<button type="button" class="chat-setor" data-act="tm-escolher" data-f="' + campo + '" data-v="" aria-pressed="' + !marcados.length + '">' +
+      '<button type="button" class="chat-setor" data-act="tm-escolher" aria-pressed="' + !marcados.length + '">' +
       '<span class="chat-avatar chat-azul" aria-hidden="true">💬</span><b>' + esc(todos) + '</b><span class="cnt">' + total + '</span></button>' +
       opcoes.map(opcao).join('') + '</div></details>';
   }
   const quantas = conversas => conversas.reduce((n, c) => n + c.mensagens.length, 0);
-  // Setores da rede e, no fim, Pessoas (todas as conversas com outras roles).
-  function filtroSetores(todas, marcados, gente) {
-    const setores = T().SETORES.map(({ nome }) => ({ v: nome, n: todas.filter(m => m.setor === nome).length, icone: avatar(nome) }));
-    const pessoas = { v: C().PESSOAS, n: quantas(gente), icone: '<span class="chat-avatar chat-azul" aria-hidden="true">👥</span>' };
-    return lista('tm-setores', { ico: '🏢', nome: 'Por setor que enviou', todos: 'Todos os setores', total: todas.length + pessoas.n, marcados, campo: 'setor', opcoes: eu.somenteLeitura ? setores : [...setores, pessoas] });
+  // Só em Avisos da Rede (e na ADM).
+  function filtroSetores(todas, marcados) {
+    const opcoes = T().SETORES.map(({ nome }) => ({ v: nome, n: todas.filter(m => m.setor === nome).length, icone: avatar(nome) }));
+    return lista('tm-setores', { ico: '🏢', nome: 'Por setor que enviou', todos: 'Todos os setores', total: todas.length, marcados, opcoes });
   }
-  // Cargos com quem a pessoa conversa.
-  function filtroCargos(marcados, gente) {
+  // Só em Mensagens: os cargos com quem a pessoa conversa.
+  function filtroCargos(gente, marcados) {
     const papeis = [...new Set(gente.map(c => c.pessoa.papel))].sort((a, b) => papelDe(a).localeCompare(papelDe(b), 'pt-BR'));
     const opcoes = papeis.map(p => ({
       v: papelDe(p),
       n: quantas(gente.filter(c => c.pessoa.papel === p)),
       icone: '<span class="chat-avatar chat-iniciais chat-' + CORES[p] + '" aria-hidden="true">' + esc(LS.iniciais(papelDe(p))) + '</span>'
     }));
-    return lista('tm-cargos', { ico: '👤', nome: 'Por cargo que enviou', todos: 'Todos os cargos', total: quantas(gente), marcados, campo: 'cargo', opcoes });
+    return lista('tm-cargos', { ico: '👤', nome: 'Por cargo que enviou', todos: 'Todos os cargos', total: quantas(gente), marcados, opcoes });
   }
-
-  function miolo(ico, nome, valor) {
-    return '<span aria-hidden="true">' + ico + '</span><span class="chat-consulta-txt"><b>' + esc(nome) + '</b>' + (valor ? '<small>' + esc(valor) + '</small>' : '') + '</span>';
+  // Seletor em cima dos contatos: Mensagens (pessoas) ou Avisos da Rede, cada um com o seu número de não lidas.
+  const ICONES_GRUPO = { pessoas: '💬', rede: '📢' };
+  function seletor(grupo, naoLidas) {
+    const opcao = ([id, nome]) => {
+      const n = naoLidas[id];
+      const numero = n ? '<span class="chat-num" aria-label="' + n + (n === 1 ? ' não lida' : ' não lidas') + '">' + n + '</span>' : '';
+      return '<button type="button" data-act="tm-grupo" data-v="' + id + '" data-balao="tm-grupo-' + id + '" aria-pressed="' + (id === grupo) + '"><span aria-hidden="true">' + ICONES_GRUPO[id] + '</span>' + esc(nome) + numero + '</button>';
+    };
+    return '<div class="chat-grupos" role="group" aria-label="O que mostrar">' + Object.entries(C().GRUPOS).map(opcao).join('') + '</div>';
   }
-  function consultas(todas, filtro, gente) {
+  // A ADM só vê os avisos (LGPD), por isso não tem o seletor. todas: avisos da pessoa; gente: conversas dela.
+  function consultas(filtro, naoLidas, { todas = [], gente = [] } = {}) {
     const data = iso => iso.split('-').reverse().join('/');
     const periodo = filtro.de || filtro.ate ? (filtro.de ? data(filtro.de) : 'início') + ' a ' + (filtro.ate ? data(filtro.ate) : 'hoje') : '';
-    return '<div class="chat-consultas" role="group" aria-label="Consultas">' + filtroSetores(todas, filtro.setor || [], gente) + (eu.somenteLeitura ? '' : filtroCargos(filtro.cargo || [], gente)) +
+    return '<div class="chat-consultas" role="group" aria-label="Consultas">' + (eu.somenteLeitura ? '' : seletor(filtro.grupo, naoLidas)) +
+      (filtro.grupo === 'rede' ? filtroSetores(todas, filtro.setor || []) : filtroCargos(gente, filtro.cargo || [])) +
       '<button type="button" class="chat-consulta' + (periodo ? ' on' : '') + '" data-act="tm-periodo" aria-haspopup="dialog">' + miolo('📅', 'Consultar por período', periodo) + '</button></div>';
+  }
+  // Sem mensagens (24/12/2026): a tela continua a mesma, com a lista de contatos e a conversa vazias.
+  // Com busca ou filtro em uso, se o outro botão tem resultado, a lista oferece o atalho.
+  function listaVazia(filtrando, outro, n) {
+    if (!filtrando) return '<div class="chat-vazio"><b>Nenhuma conversa ainda</b></div>';
+    const atalho = n ? '<button type="button" class="btn contorno" data-act="tm-grupo" data-v="' + outro + '" data-balao="tm-grupo-' + outro + '">Ver em ' + esc(C().GRUPOS[outro]) + ' (' + n + ')</button>' : '';
+    return '<div class="chat-vazio"><b>Nenhuma mensagem encontrada</b><span>Troque o filtro ou limpe a busca.</span>' + atalho + '</div>';
+  }
+  function conversaVazia(filtrando, grupo) {
+    const nome = C().GRUPOS[grupo];
+    const dica = grupo === 'rede' ? 'Os avisos da rede aparecem aqui.' : 'Quando alguém da rede falar com você, a conversa aparece aqui.';
+    const pe = grupo === 'rede'
+      ? peRede()
+      : '<footer class="chat-pe chat-escrever"><textarea class="inp" rows="1" placeholder="Escreva uma mensagem" aria-label="Mensagem" disabled></textarea><button type="button" class="btn azul" disabled>Enviar</button></footer>';
+    return '<section class="chat-conversa" aria-label="' + esc(nome) + '"><header class="chat-topo"><span class="chat-avatar chat-azul" aria-hidden="true">' + ICONES_GRUPO[grupo] + '</span>' +
+      '<div><h3>' + esc(nome) + '</h3><small>Nenhuma mensagem</small></div></header>' +
+      '<div class="chat-rolagem chat-rolagem-vazia"><p>' + (filtrando ? 'Nenhuma mensagem para este filtro.' : dica) + '</p></div>' + pe + '</section>';
   }
   // ---------- tela ----------
   // Recebe a lista já filtrada por UI.todasMensagens. Devolve { html, visiveis, naoLidas }: visiveis é a ordem da janela de leitura
@@ -170,13 +206,18 @@
   function corpo(lista, filtro, dono) {
     if (dono.papel !== eu.papel || dono.reg !== eu.reg) reiniciar();
     eu = dono;
+    ({ manter } = filtro);
     const gente = minhasPessoas();
     const naoLidas = gente.reduce((n, c) => n + c.naoLidas, 0);
-    const contatos = C().ordenar([...C().conversas(C().daRede(lista.itens, filtro)), ...C().filtrar(gente, { ...filtro, nomeCargo: papelDe }, escolhida)]);
-    const topo = consultas(lista.todas, filtro, gente);
+    const achados = { pessoas: C().filtrar(gente, { ...filtro, nomeCargo: papelDe }), rede: C().conversas(lista.itens) };
+    const contatos = C().ordenar(achados[filtro.grupo]);
+    const topo = consultas(filtro, { pessoas: naoLidas, rede: lista.naoLidas }, { todas: lista.todas, gente });
     if (!contatos.length) {
       desenhada = '';
-      return { visiveis: [], naoLidas, html: '<div class="chat chat-sem-itens"><nav class="chat-contatos" aria-label="Contatos">' + topo + '<div class="tc-vazio chat-vazio"><b>Nenhuma mensagem encontrada.</b><span>Troque o filtro ou limpe a busca.</span></div></nav></div>' };
+      const outro = filtro.grupo === 'rede' ? 'pessoas' : 'rede';
+      const filtrando = filtro.aba !== 'todas' || !!(filtro.busca || filtro.de || filtro.ate || filtro.setor?.length || filtro.cargo?.length);
+      return { visiveis: [], naoLidas, html: '<div class="chat"><nav class="chat-contatos" aria-label="Contatos">' + topo +
+        listaVazia(filtrando, outro, quantas(achados[outro])) + '</nav>' + conversaVazia(filtrando, filtro.grupo) + '</div>' };
     }
     const daPessoa = contatos.find(c => c.id === escolhida);
     const c = daPessoa || contatos[0];
@@ -202,9 +243,13 @@
   });
 
   // ---------- ações ----------
+  function lerConversa(id) {
+    manter.add(id);
+    C().marcarLidas(eu, id);
+  }
   LS.acao('chat-abrir', el => {
     escolhida = el.dataset.v;
-    C().marcarLidas(eu, escolhida);
+    lerConversa(escolhida);
     LS.render();
     // No celular a lista dá lugar à conversa: o foco vai para o botão de voltar.
     const volta = document.querySelector('.chat-volta');
@@ -219,7 +264,7 @@
       document.getElementById('chat-texto')?.focus();
       return;
     }
-    C().marcarLidas(eu, id);
+    lerConversa(id);
     delete rascunhos[id];
     escolhida = id;
     LS.render();
@@ -287,7 +332,7 @@
   C()?.st.aoAlterarEmOutraAba(['conversas'], () => {
     // Conversa aberta na frente da pessoa: a mensagem que chega já fica lida e a tela desce até ela.
     if (naTela() && escolhida && !document.hidden && minhasPessoas().find(c => c.id === escolhida)?.naoLidas) {
-      C().marcarLidas(eu, escolhida);
+      lerConversa(escolhida);
       desenhada = '';
     }
     redesenhar();

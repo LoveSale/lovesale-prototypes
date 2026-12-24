@@ -47,26 +47,6 @@
   background: var(--ls-branco);
 }
 
-/* Grid dos compradores (ADM, líder e corretor): ações numa linha só; o que não couber vai para o "+ Mais..." do kit.
-   Mesmo encaixe de dashboard-adm/estilo-adm.css, aqui também para as páginas do líder e do corretor. */
-.cmp-grade .g-acoes {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: 4px;
-  max-width: var(--ls-acoes-max);
-  min-width: 0;
-  padding-bottom: 3px;
-  overflow: clip;
-  overflow-clip-margin: 6px;
-}
-.cmp-grade .g-acoes .gb {
-  margin: 0;
-}
-.cmp-grade .tm-grade td {
-  vertical-align: middle;
-}
-
 /* WhatsApp do comprador na linha do grid: o número não quebra no meio. */
 .cmp-num {
   white-space: nowrap;

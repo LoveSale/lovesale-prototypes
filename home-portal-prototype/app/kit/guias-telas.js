@@ -76,6 +76,9 @@ ADM.registrar({
           TELA_USUARIO],
         ['Ligue os botões', 'O botão leva <b>data-act</b> e a ação é registrada uma vez com <b>LS.acao</b>. Nunca use onclick. Para trocar de tela, use <b>LS.ir</b>; para redesenhar, <b>LS.render</b>.',
           "LS.acao('enviar-cadastro', () => {\n  const res = API.acoes.enviarCadastro(R.d);\n  if (!res.ok) {\n    LS.toast(res.erro);\n    return;\n  }\n  LS.ir('area');\n});"],
+        ['Escreva o tutorial da tela', 'O coração do topo explica a tela aberta. Acrescente a tela nova em <b>TELAS</b>, em <b>lib/kit/ls-tutoriais.js</b>, com o id que <b>LS.app.tela()</b> devolve. ' +
+          'Nas etapas do cadastro vale o <b>D.TUTORIAL</b> do módulo. Tela sem texto abre o tutorial em branco.',
+          "'minha-tela': [\n  { titulo: 'Para que serve', itens: ['Uma frase curta.'] },\n  { titulo: 'Como usar', itens: ['O primeiro passo.', 'O segundo passo.'] }\n]"],
         ['Mostre só o que é da role', 'A pessoa vê só o próprio cadastro e as próprias mensagens. O número do cadastro na sessão diz quem ela é. Botão que ela ainda não pode usar explica o motivo no clique.', ''],
         ['Crie a conta demo e confira', 'Deixe um cadastro completo na semente e acrescente a role em <b>PAPEIS</b>, em <b>prototipo/contas-demo.js</b>. Entre por <b>Quem sou eu</b> e passe por todas as telas no computador (1280, 1440 e 1920). Celular só quando o Armando pedir.', '']
       ]) + botoes([['../../starter-modulo/index.html', 'Abrir o módulo modelo'], ['index.html?secao=cadastro-basico', 'Cadastro básico'], ['index.html?secao=montar-tela-adm', 'Montar a tela da ADM']])
@@ -89,6 +92,7 @@ ADM.registrar({
       desc: 'A ADM tem uma página só, dividida por todos os módulos. O seu arquivo é <b>dashboard-adm/modulos/&lt;codigo&gt;.js</b>: ele desenha e chama as regras, mas não guarda regra nenhuma.',
       html: () => tabela(['Parte da tela', 'Peça do kit', 'O que você informa'], [
         ['Moldura, trilha e Voltar', c('ADM.shell') + ' + ' + c('ADM.trilha'), 'O módulo e o nome da página'],
+        ['Menu do módulo na lateral', c('ADM.shell({ menu })'), 'Só para módulo com várias telas na ADM: título, telas e a que está aberta'],
         ['Quadro em Cadastros', c('ADM.registrar') + ' + ' + c('ADM.resumoCadastro'), 'Ícone, lembrete e rotas'],
         ['GRID com busca e abas', c('ADM.grade'), 'Colunas, abas e linhas'],
         ['Quem ainda preenche', c('ADM.preenchendo'), 'O código do módulo'],
@@ -109,6 +113,9 @@ ADM.registrar({
           "  fn: () => {\n    const res = API.acoes.aprovar(el.dataset.id);\n    LS.toast(res.ok ? 'Cadastro aprovado.' : res.erro);\n    if (res.ok) LS.render();\n    return res.ok;\n  }\n}));"],
         ['Avise a ADM do que está parado', 'O lembrete lista os cadastros que esperam a ADM e some quando não há nenhum.',
           "const lembrete = () => API.lembrarAdm('ADM', API.lista().filter(API.aguardaAdm).map(r => r.id + ' · conferir o documento'));"],
+        ['Módulo que só existe na ADM', 'Sem cadastro público (ex.: Colaboradores da Rede), ele entra em <b>internos</b>, no <b>lib/modulos.js</b>, e não em <b>lista</b>. Assim fica fora do Cadastre-se, do login e dos convites. ' +
+          'Preencher e Reiniciar se ligam no registro, com <b>utilitarios</b>. O modelo completo é <b>dashboard-adm/modulos/colaboradores.js</b>.',
+          "ADM.registrar({\n  ...MOD,\n  // icone, lembrete, existe, linha e rotas\n  utilitarios: {\n    podePreencher: () => estaNoFormulario(),\n    preencher,\n    reiniciar,\n    textoReiniciar: () => 'Voltar os dados de exemplo?'\n  }\n});"],
         ['Gere os scripts da ADM e confira', 'Não edite à mão o bloco de scripts em <b>dashboard-adm/index.html</b>. Confira as abas, a ficha, o Mais... da última linha e as larguras 1280, 1440 e 1920.',
           'npm run modulos:adm']
       ]) + botoes([['index.html?secao=menu-adm', 'MENU ADM'], ['index.html?secao=grade', 'Botões do GRID'], ['index.html?secao=grid-adm', 'Ver as peças da ADM']])
@@ -156,7 +163,7 @@ ADM.registrar({
         ['<b>Editar balões</b>', 'Abra Testes → Editar balões, clique em um botão da tela, escreva o texto e salve. Para os botões de dentro do "Mais...", clique nele e depois na ação. Termine em "Sair da edição"', 'No menu Testes, enquanto os balões não estão travados']
       ]) + tabela(['Botão', 'O que o módulo precisa ter'], [
         ['<b>Preencher</b>', c('LS.app.podePreencher') + ' e ' + c('LS.app.preencher') + ', no app.js'],
-        ['<b>Reiniciar</b>', c('LS.app.podeReiniciar') + ' e ' + c('LS.app.reiniciar') + ', no app.js'],
+        ['<b>Reiniciar</b>', c('LS.app.podeReiniciar') + ' e ' + c('LS.app.reiniciar') + ', no app.js. Em módulo que só existe na ADM, ' + c('utilitarios') + ' no ' + c('ADM.registrar')],
         ['<b>Quem sou eu</b>', 'A role em ' + c('PAPEIS') + ' (' + c('prototipo/contas-demo.js') + '). O botão vem junto com o Testes, sem outro script'],
         ['<b>Testes</b>', c('data-testes') + ' no body e os scripts de testes'],
         ['<b>Editar balões</b>', 'A área em ' + c('lib/baloes-textos.js') + ', com ' + c('travado: false')]

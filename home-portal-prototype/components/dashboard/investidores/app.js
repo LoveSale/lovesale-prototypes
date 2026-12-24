@@ -98,7 +98,7 @@
     }
   );
   const mensagens = r => API.mensagens().filter(m => m.para === 'Investidor' && m.reg === r.id);
-  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'investidores', nome: r => r.d.nome_completo, mensagens: mensagens });
   const areaLiberada = r => r && API.grupoCadastro(r) === 'cadastrados';
   const topo = (titulo, rota) => {

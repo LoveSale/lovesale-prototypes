@@ -86,7 +86,7 @@
       }).sort((a, b) => b.ultimoAvanco - a.ultimoAvanco);
     },
     obter: (papel, email) => (email ? LS.preenchimento.lista(papel).find(e => mesmoEmail(e.email, email)) : undefined),
-    // Quem está com a conta aberta neste navegador e ainda não enviou: usado no menu da conta e em Todas as Mensagens.
+    // Quem está com a conta aberta neste navegador e ainda não enviou: usado no menu da conta e em Minhas Mensagens.
     // Vem no formato de cadastro ({ id, d, status }) para as telas do kit.
     atual(papel) {
       const e = LS.preenchimento.obter(papel, LS.store(nsDoPapel(papel)).ler('sessao', {})?.email);

@@ -74,7 +74,7 @@ async function admResponde(w, hash, campo, resposta, botao, id) {
   await espera(30);
 }
 
-test('SUPORTE em Todas as Mensagens abre a página dentro da área de trabalho, sem ir para app/suporte', async () => {
+test('SUPORTE em Minhas Mensagens abre a página dentro da área de trabalho, sem ir para app/suporte', async () => {
   const w = pagina('app/dashboard/advogados/index.html');
   const r = w.ApiAdvogados.obter('ADV-0105');
   w.ApiAdvogados.st.gravar('sessao', { email: r.d.email, reg: 'ADV-0105' });
@@ -92,7 +92,7 @@ test('SUPORTE em Todas as Mensagens abre a página dentro da área de trabalho, 
   assert.equal(w.document.querySelectorAll('[data-act="sa-tipo"]').length, 4, 'os 4 atendimentos');
   clicar(w, '[data-act="sa-voltar"]');
   await espera(20);
-  assert.equal(w.LS.rota(), 'todas-mensagens', 'Voltar retorna a Todas as mensagens');
+  assert.equal(w.LS.rota(), 'todas-mensagens', 'Voltar retorna a Minhas Mensagens');
 });
 
 test('Tela de envio: faixa com Novo pedido / Meus pedidos, opções em cima e assunto + descrição embaixo', async () => {

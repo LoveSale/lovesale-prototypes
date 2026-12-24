@@ -48,7 +48,7 @@
   const ACOES = {
     pendentes: [['📜', 'Certificado', 'certificado', 'certificado'], ['🔎', 'SPC / Serasa', 'spc', 'spc'], ['✅', 'Aprovar', 'aprovar', 'aprovar'],
       ['✏️', 'Pedir correção', 'falta', 'falta'], ['⛔', 'Recusar', 'recusar', 'recusar'], ZAP],
-    cadastrados: [['📜', 'Termo assinado', 'termo', 'termo'], ['👥', 'Corretores', 'corretores'], ['🏠', FINANCIAMENTOS, 'financiamentos'],
+    cadastrados: [['📜', 'Termo aceito', 'termo', 'termo'], ['👥', 'Corretores', 'corretores'], ['🏠', FINANCIAMENTOS, 'financiamentos'],
       ['🏦', 'Dados bancários', 'f-abrir', 'conta'], ZAP, ['⏸️', 'Inativar', 'desativar', 'inativar']],
     recusados: [['🔁', 'Reabrir cadastro', 'reabrir'], ZAP],
     inativos: [['▶️', 'Reativar', 'reativar'], ZAP]
@@ -59,7 +59,7 @@
     acoesDe(r) +
     // Conferir docs só na ficha (16/12/2026), levando à seção de documentos.
     bt(r, '📑', 'Conferir docs', 'conferir') +
-    (r.contrato && API.visao(r) !== 'cadastrados' ? bt(r, '📜', 'Termo assinado', 'termo', 'termo') : '') +
+    (r.contrato && API.visao(r) !== 'cadastrados' ? bt(r, '📜', 'Termo aceito', 'termo', 'termo') : '') +
     // Comprovante bancário: só em cadastro antigo que enviou o arquivo.
     (r.d.comprovante_bancario ? bt(r, '📤', 'Comprov.', 'enviar-comprov', 'enviar') : '') +
     bt(r, '🕘', 'Histórico', 'hist') +
@@ -208,7 +208,7 @@
     cadastrados: {
       colunas: ['Código / Nome', 'Cidade', 'Bancos', 'Modalidades', 'Corretores', FINANCIAMENTOS, 'Conta bancária', 'Aprovado em'],
       linha: r => base(r) + bancosEModalidades(r) + texto(String(API.corretoresDe(r).length)) + texto(String((r.financiamentos || []).length)) +
-        texto(r.fin === 'sem_conta' ? 'Não' : 'Sim') + texto(r.aprovadoEm || r.contrato?.em)
+        texto({ sem_conta: 'Não', incompleta: 'Incompleta' }[r.fin] || 'Sim') + texto(r.aprovadoEm || r.contrato?.em)
     },
     recusados: { colunas: ['Código / Nome', 'Cidade', 'Recusado em', 'Motivo', 'Por'], linha: r => base(r) + parecerCels(r.recusa) },
     inativos: { colunas: ['Código / Nome', 'Cidade', 'Inativado em', 'Motivo', 'Por'], linha: r => base(r) + parecerCels(r.desativacao) }
@@ -395,7 +395,7 @@
   // ---------- Fila de consultas (ApiCorrespondentes.consultas) ----------
   // Grade única para os pedidos dos outros módulos. CPF mascarado na linha; completo só ao abrir para consultar (fica no histórico).
   const Q = API.consultas;
-  const NOME_MOD = { corretores: 'Corretores', locatarios: 'Locatários', investidores: 'Investidores', compradores: 'Compradores' };
+  const NOME_MOD = { corretores: 'Corretores', locatarios: 'Locatários', investidores: 'Investidores', compradores: 'Compradores', escreventes: 'Escreventes' };
   const ABERTA = ['aguardando', 'analise'],
     FINAL = ['respondida', 'aprovado', 'negado', 'cancelada'];
   const ABAS_Q = [
@@ -517,7 +517,7 @@
           'Este card foi movido para cá para não misturar com o fluxo de cadastro de Correspondentes, ' +
           'ficando apenas como referência temporária até a integração com o Setor Financeiro.',
         pendencias: () => API.lista().filter(r => r.fin === 'conferir' && r.status !== 'inativo').length,
-        linha: () => API.lista().filter(r => r.fin !== 'conferido').length + ' a conferir ou divergentes'
+        linha: () => API.lista().filter(r => ['conferir', 'divergente'].includes(r.fin)).length + ' a conferir ou divergentes'
       },
       {
         rota: 'consultas',
@@ -624,7 +624,7 @@
         '<div class="fc-chips">' +
         modalidadesDe(r.d).map(i => '<span>' + esc(i) + '</span>').join('') +
         '</div>' +
-        (r.d.faixa_valor ? '<p class="mp sep-topo">Faixa de valor: <b>' + esc(r.d.faixa_valor) + '</b></p>' : '')
+        (r.d.faixa_valor?.length ? '<p class="mp sep-topo">Faixas de valor: <b>' + esc(r.d.faixa_valor.join(' · ')) + '</b></p>' : '')
     });
   });
   const DOCS = [
@@ -893,7 +893,7 @@
       titulo: 'Aprovar cadastro',
       texto:
         'Aprovar o cadastro de <b>' + esc(r.d.nome_completo) + '</b>? ' +
-        (r.contrato ? 'O termo já está assinado: a área de serviço é liberada agora.' : 'O correspondente ainda precisa assinar o termo de prestação de serviços.'),
+        (r.contrato ? 'O termo já foi aceito: a área de serviço é liberada agora.' : 'O correspondente ainda precisa aceitar o termo de prestação de serviços.'),
       sim: 'Aprovar',
       cls: 'verde',
       fn: () => concluir(A.aprovar(r.id), 'Cadastro aprovado.')

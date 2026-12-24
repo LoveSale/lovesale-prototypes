@@ -25,7 +25,7 @@
   }
 
   // Conta demo 100% finalizada (21/12/2026): já passou pelas boas-vindas do coração e pela escolha,
-  // então a área de trabalho abre direto. As mensagens continuam em Todas as Mensagens.
+  // então a área de trabalho abre direto. As mensagens continuam em Minhas Mensagens.
   function boasVindasVistas(api, r) {
     api.atualizar?.(r.id, x => {
       x.coracaoVisto = true;
@@ -83,6 +83,14 @@
       demo: 'PR-0001',
       sub: 'Proprietário do imóvel · confirma visitas',
       sessao: () => ({ email: 'roberto.nogueira@example.invalid', reg: 'PR-0001' })
+    },
+    {
+      codigo: 'escreventes',
+      nome: 'Escrevente de cartório',
+      ico: '📜',
+      demo: 'ESC-0007',
+      sub: 'Aprovado na rede',
+      preparar: r => window.ApiEscreventes.demoMensagens(r.id)
     }
   ].map(p => {
     const modulo = LS.modulos?.obter?.(p.codigo);

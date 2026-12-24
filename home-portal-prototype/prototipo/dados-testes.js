@@ -27,7 +27,8 @@
 
   function grupo({ area, pagina }) {
     const rota = area === 'adm' && pagina?.split('#/')[1]?.split(/[/?]/)[0];
-    return LS.modulos.obter(rota)?.codigo || area;
+    // Módulo interno da ADM não tem página própria: os testes dele ficam no Dashboard ADM.
+    return telas[LS.modulos.obter(rota)?.codigo] ? rota : area;
   }
 
   function telaDoGrupo(codigo, origem) {

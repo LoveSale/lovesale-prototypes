@@ -2,7 +2,7 @@
    Botões de consulta à esquerda, faixa azul com o contador, filtros, grid (.gadv) e janela de leitura (LS.modal).
    Usuário e ADM (somente leitura) usam a mesma tela. Desktop. Cores e fontes só por tokens (tokens.css). */
 /* Love Sale · Design Kit · Todas as Mensagens (job v3, 17/12/2026).
-   Filtros e janela de leitura (LS.modal) de Todas as Mensagens; o miolo em chat fica em mensagens-chat.css. Coluna de botões,
+   Filtros e janela de leitura (LS.modal) de Minhas Mensagens; o miolo em chat fica em mensagens-chat.css. Coluna de botões,
    faixa azul e grid (.gadv) seguem no Suporte, em Mensagens de todos (ADM) e em Compradores.
    Usuário e ADM (somente leitura) usam a mesma tela. Desktop. Cores e fontes só por tokens (tokens.css). */
 .tm-container {

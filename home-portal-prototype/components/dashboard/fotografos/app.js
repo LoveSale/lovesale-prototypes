@@ -113,7 +113,7 @@
 
   // ---------- cabeçalho do usuário ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'fotografo' && r && m.reg === r.id);
-  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'fotografos', nome: r => r.d.nome_completo || r.d.email, mensagens: msgsUsuario });
   const ativo = r => r && [ST.ATIVO, ST.INATIVO].includes(r.status);
   const analiseCadastro = 'A ADM está verificando seu cadastro. Após a aprovação, você poderá receber indicações de serviços da Rede Love Sale.';

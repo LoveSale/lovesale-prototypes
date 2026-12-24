@@ -525,7 +525,18 @@
     if (LS.rota() !== rota) LS.ir(rota);
   });
 
-  function adm({ conta, caminho, conteudo, grupo, setor }) {
+  // Menu do módulo (ex.: Colaboradores): as telas dele no alto da barra lateral, com o mesmo desenho dos setores.
+  const menuDoModulo = ({ titulo, itens }) => `<nav class="db-modulo" aria-label="Menu de ${esc(titulo)}">
+      <div class="db-grupo">${esc(titulo)}</div>
+      ${itens.map(item => `<button type="button" class="db-setor${item.on ? ' on' : ''}" data-act="${esc(item.act || 'ir')}"
+        data-v="${esc(item.v || '')}"${item.on ? ' aria-current="page"' : ''}>
+        ${item.icone}
+        <span>${esc(item.nome)}</span>
+      </button>`).join('')}
+    </nav>`;
+
+  // menu (opcional): { titulo, itens: [{ nome, v (rota), icone (SVG), on, act }] }, desenhado acima dos setores.
+  function adm({ conta, caminho, conteudo, grupo, setor, menu: doModulo = null }) {
     const menu = catalogo.map(cat => categoria(cat, grupo?.chave, setor?.chave)).join('');
     const agora = new Date();
     return `<div class="db-app">
@@ -537,6 +548,7 @@
           <a class="db-site" href="../index.html" aria-label="Voltar ao site" title="Voltar ao site">Voltar ao site</a>
           <a href="../app/kit/index.html">PROGRAMADORES AQUI</a>
         </div>
+        ${doModulo ? menuDoModulo(doModulo) : ''}
         <nav aria-label="Setores da ADM">${menu}</nav>
       </aside>
       <main class="db-principal">
@@ -555,7 +567,7 @@
             </div>
           </div>
         </header>
-        <div class="db-miolo">${conteudo}</div>
+        <div class="db-miolo${LS.app?.podeReiniciar?.() ? ' com-utilitarios' : ''}">${conteudo}</div>
       </main>
     </div>`;
   }

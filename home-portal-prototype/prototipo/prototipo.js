@@ -13,7 +13,7 @@
   function html(app) {
     if (!app?.podeReiniciar?.()) return '';
     return '<div class="pt-pilha">' +
-      '<button type="button" class="pt-fab cad-util reiniciar" data-act="pt-reiniciar" title="Reiniciar cadastro e voltar ao convite">' +
+      '<button type="button" class="pt-fab cad-util reiniciar" data-act="pt-reiniciar" title="Reiniciar com os dados fictícios">' +
         ICO.reiniciar + '<small>Reiniciar</small></button>' +
         (app.podePreencher?.()
           ? '<button type="button" class="pt-fab cad-util preencher" data-act="pt-preencher" title="Preencher a parte atual com dados fictícios">' +
@@ -37,7 +37,7 @@
   LS.acao('pt-preencher', () => LS.app.preencher?.());
   LS.acao('pt-reiniciar', () => LS.confirmar({
     titulo: 'Reiniciar cadastro',
-    texto: 'Voltar ao convite e começar um cadastro novo? Os cadastros já enviados e os testes continuam guardados.',
+    texto: LS.app.textoReiniciar?.() || 'Voltar ao convite e começar um cadastro novo? Os cadastros já enviados e os testes continuam guardados.',
     sim: 'Reiniciar',
     fn: () => LS.app.reiniciar()
   }));

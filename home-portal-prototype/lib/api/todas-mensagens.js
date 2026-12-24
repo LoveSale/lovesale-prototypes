@@ -1,4 +1,4 @@
-/* Love Sale · Todas as Mensagens (v3) · base e regras do protótipo (lib/api/todas-mensagens.js).
+/* Love Sale · Minhas Mensagens (v3) · base e regras do protótipo (lib/api/todas-mensagens.js).
    Job de 17/12/2026 (analista Armando Ferrari Neto): cada usuário consulta num grid as mensagens,
    os termos de aceitação e os contratos que recebeu. A ADM consulta as de todos pelo botão MENSAGENS DE TODOS.
    Liberado para todas as roles com cadastro (22/12/2026). A fase 1 era só Advogados. PAPEIS[x].liberado controla cada role.
@@ -16,7 +16,7 @@
   const LS = window.LS;
   const NS = 'ls-todas-mensagens-v1';
   const st = LS.store(NS);
-  const VERSAO_SEMENTE = 4;
+  const VERSAO_SEMENTE = 5;
 
   // Sessão do PIN da prévia: a mesma senha master dos módulos da ADM (Mensagens ADM Interno, Termos e Contratos).
   const CHAVE_PIN = 'lovesale_previa_adm_entrada_v1';
@@ -34,7 +34,7 @@
     { nome: 'Tecnologia', cor: 'roxo' },
     { nome: 'Suporte', cor: 'cinza' }
   ];
-  // Roles do sistema (código do módulo). liberado: a role usa TODAS AS MENSAGENS e aparece em MENSAGENS DE TODOS na ADM.
+  // Roles do sistema (código do módulo). liberado: a role usa MINHAS MENSAGENS e aparece em MENSAGENS DE TODOS na ADM.
   // semConta: situações em que a pessoa ainda não entrou na rede (só convite ou indicação) e não tem mensagens.
   // Cadastro novo não entra aqui à mão: ele se liga sozinho por `mensagens` na entrada de lib/modulos.js.
   const PAPEIS = {
@@ -50,11 +50,11 @@
   };
   const NOVOS = (LS.modulos?.lista || []).filter(m => m.mensagens && !Object.hasOwn(PAPEIS, m.codigo));
   for (const m of NOVOS) {
-    const { nome, plural, todos } = m.mensagens;
-    PAPEIS[m.codigo] = { nome, plural, todos, liberado: true };
+    const { nome, plural, todos, semConta = [] } = m.mensagens;
+    PAPEIS[m.codigo] = { nome, plural, todos, liberado: true, semConta };
   }
   const POR_PAGINA = 50;
-  // Esconde o botão TODAS AS MENSAGENS das áreas e MENSAGENS DE TODOS do menu da ADM, sem apagar nada.
+  // Esconde o botão MINHAS MENSAGENS das áreas e MENSAGENS DE TODOS do menu da ADM, sem apagar nada.
   const OCULTO = false;
 
   // ---------- datas ----------
@@ -144,6 +144,14 @@
       avisos: [
         ['Financeiro', 'Financiamento', 'Documentos para a análise de crédito', 'Separe os comprovantes de renda dos últimos 3 meses. Eles ajudam o seu corretor a pedir a análise de crédito.'],
         ['ADM Rede', 'Visitas', 'Visitas no fim de ano', 'As visitas aos imóveis param em 25/12 e 01/01. Combine outro dia com o seu corretor.']
+      ]
+    },
+    escreventes: {
+      lgpd: 'lgpd',
+      so: { regs: ['ESC-0007', 'ESC-0005'], origem: 'rede', titulo: 'Termos da Rede Love Sale', arquivo: 'Termos da Rede Love Sale' },
+      avisos: [
+        ['Financeiro', 'Pagamentos', 'Confira os seus dados bancários', 'Os pagamentos combinados com os clientes da rede saem para a conta do seu cadastro. Se ela mudou, fale com o suporte.'],
+        ['ADM Rede', 'Escrituras', 'Atendimento dos cartórios no fim de ano', 'Os cartórios não abrem em 25/12 e 01/01. Avise os clientes que têm escritura marcada.']
       ]
     }
   };
@@ -360,7 +368,8 @@
     return [...topo, ...padrao.filter(m => !topo.includes(m))];
   }
 
-  // Lista do grid com os filtros. f: { aba: todas|naolidas|termos, busca, de, ate, setor, ref, ultimas10, limite }
+  // Lista com os filtros. f: { aba: todas|naolidas|termos, busca, de, ate, setor, ref, ultimas10, limite, manter }
+  // manter: Set de ids que continuam em Não lidas mesmo depois de lidos (até a pessoa trocar de filtro ou sair da tela).
   const listar = (papel, reg, f = {}) => listarNa(entregar(), papel, reg, f);
   // b: base já lida (a ADM lista todos os usuários com uma leitura só do navegador).
   function listarNa(b, papel, reg, f = {}) {
@@ -372,7 +381,7 @@
     const de = diaTs(f.de, false);
     const ate = diaTs(f.ate, true);
     const filtradas = todas.filter(m => {
-      if (f.aba === 'naolidas' && m.lida) return false;
+      if (f.aba === 'naolidas' && m.lida && !f.manter?.has(m.id)) return false;
       if (f.aba === 'termos' && !m.termo) return false;
       if (setores.length && !setores.includes(m.setor)) return false;
       if (refs.length && !refs.includes(m.ref)) return false;
@@ -520,7 +529,7 @@
         const ts = +x.ts || Date.now();
         const destaque = x.destaque && !String(x.texto || '').includes(x.destaque) ? '\n\n' + x.destaque : '';
         m = { id: novoId() + '-' + novas, origem, cod, ts, quando: x.quando || dataHora(ts), setor: 'ADM Rede', ref: 'Cadastro',
-          titulo: x.titulo || 'Mensagem do cadastro', texto: (x.texto || '') + destaque, para: { papel, reg } };
+          titulo: x.titulo || 'Mensagem do cadastro', texto: (x.texto || '') + destaque, para: { papel, reg }, ...(x.acao ? { acao: x.acao } : {}) };
         b.mensagens.push(m);
         ja.set(origem, m);
         novas++;
@@ -661,8 +670,8 @@
       titulo: tpl?.titulo || 'LEMBRETE · TERMO AGUARDANDO SEU ACEITE',
       texto: textoBase,
       origemControle: 'lovesale_previa_msgadm_dados_v1',
-      acao: { rotulo: 'ABRIR TODAS AS MENSAGENS', rota: 'todas-mensagens' },
-      rodape: { esquerda: 'M — TODAS AS MENSAGENS', direita: 'P1 · COD ' + codControle }
+      acao: { rotulo: 'ABRIR MINHAS MENSAGENS', rota: 'todas-mensagens' },
+      rodape: { esquerda: 'M — MINHAS MENSAGENS', direita: 'P1 · COD ' + codControle }
     });
   }
   // Usuários de todas as roles liberadas, lidos dos cadastros carregados na página (Api<Role>.lista).

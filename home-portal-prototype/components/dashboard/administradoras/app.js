@@ -160,7 +160,7 @@
 
   // ---------- cabeçalho e moldura ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'usuario' && r && m.reg === r.id);
-  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'administradoras', nome: r => r.d.nome_completo || API.nome(r), mensagens: msgsUsuario });
   const topo = (titulo, trilha, rotaAtiva = '') => {
     const r = meu();

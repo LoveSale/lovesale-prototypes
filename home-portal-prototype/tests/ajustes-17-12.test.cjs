@@ -1,6 +1,6 @@
 /* Ajustes pedidos em 17/12/2026: botões sem piscar, uma conta por navegador, Cadastre-se no menu da Home,
    "Ver cadastro" com a ficha, Voltar como o do navegador e logo para a Home, Especialidades, VER TERMO e
-   TODAS AS MENSAGENS como primeiro cartão do advogado. Dados fictícios. Não substitui a conferência no navegador. */
+   MINHAS MENSAGENS como primeiro cartão do advogado. Dados fictícios. Não substitui a conferência no navegador. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -75,7 +75,7 @@ test('Home: Cadastre-se no menu lateral, logo abaixo de Alugar; escolher um cada
   assert.equal(w.localStorage.getItem(CHAVE), null, 'gestor deslogado ao escolher o cadastro');
 });
 
-test('Área de trabalho: "Ver cadastro" abre a ficha em todos os cadastros; TODAS AS MENSAGENS é o primeiro do advogado', async () => {
+test('Área de trabalho: "Ver cadastro" abre a ficha em todos os cadastros; MINHAS MENSAGENS é o primeiro do advogado', async () => {
   const kit = ler('lib/kit/ls-cadastro.js');
   assert.match(kit, /verFicha \? 'ver-cadastro' : cadastro, verFicha \? 'Ver cadastro' : rotulo/);
   for (const m of ['administradoras', 'advogados', 'correspondentes', 'corretores', 'fotografos', 'investidores', 'lideres', 'locatarios']) {
@@ -104,7 +104,7 @@ test('Área de trabalho: "Ver cadastro" abre a ficha em todos os cadastros; TODA
   await espera(10);
   const cartoes = [...w.document.querySelectorAll('.area-card')].map(c => c.dataset.v);
   const ocultas = w.ApiTodasMensagens.oculto;
-  if (!ocultas) assert.equal(cartoes[0], 'todas-mensagens', 'TODAS AS MENSAGENS primeiro');
+  if (!ocultas) assert.equal(cartoes[0], 'todas-mensagens', 'MINHAS MENSAGENS primeiro');
   assert.equal(cartoes.includes('todas-mensagens'), !ocultas, 'oculto por enquanto (17/12/2026)');
   assert.equal(cartoes[ocultas ? 0 : 1], 'ver-cadastro');
   assert.equal(w.document.querySelector('.area-card[data-v="ver-cadastro"] strong').textContent, 'Ver cadastro');

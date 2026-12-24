@@ -115,12 +115,12 @@
 
   // ---------- cabeçalho do usuário ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'advogado' && r && m.reg === r.id);
-  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'advogados', nome: r => r.d.nome || r.d.email, mensagens: msgsUsuario });
   const topoUsuario = (titulo, trilha, ativo = '') => {
     const r = meu(),
       lib = aprovado(r) && r.status !== ST.NAOREN;
-    // Não lidas de Todas as Mensagens (inclui as do cadastro) + respostas novas do Suporte: sino do menu e do item Mensagens.
+    // Não lidas de Minhas Mensagens (inclui as do cadastro) + respostas novas do Suporte: sino do menu e do item Mensagens.
     const nl = TM.naoLidas(r);
     const completo = r && [ST.COMPLETO, ST.CONTRATO, ST.ATIVO, ST.RENOV].includes(r.status) && !corrigirDocs(r);
     const conta = lib
@@ -212,7 +212,7 @@
         )
       ];
     }
-    // O antigo "Minhas mensagens" foi apagado: links antigos para #/mensagens abrem Todas as Mensagens.
+    // Links antigos para #/mensagens abrem Minhas Mensagens (#/todas-mensagens).
     const tm = TM.tela(rota, r);
     if (tm) return [tm.id, tm.titulo, pagina(topoUsuario(tm.titulo, tm.trilha, 'area'), tm.html)];
     if (r && rota === 'ver-cadastro') return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];

@@ -41,6 +41,8 @@ test('Home: conta de advogado logada troca Entrar e Cadastre-se pelo menu da con
   assert.match(menu.textContent, /Advogado · ADV-9001/);
   assert.ok(menu.querySelector('[data-act="abrir-area-trabalho"]'));
   assert.ok(menu.querySelector('[data-act="abrir-meu-cadastro"]'));
+  assert.match(menu.querySelector('[data-act="abrir-mensagens"]').textContent, /^Mensagens \/ Notificações\d+$/);
+  assert.equal(w.LS.contaCadastro.atual().mensagens, 'app/dashboard/advogados/index.html#/todas-mensagens');
 
   menu.querySelector('[data-act="sair"]').click();
   assert.equal(doc.getElementById('entrar').hidden, false);
@@ -62,6 +64,7 @@ test('Home: comprador (fora do catálogo) aparece logado, com nome e código, e 
   const conta = w.LS.contaCadastro.atual();
   assert.equal(conta.area, 'app/dashboard/compradores/index.html#/c/CMP-9001/area');
   assert.equal(conta.cadastro, 'app/dashboard/compradores/index.html#/c/CMP-9001/conferir');
+  assert.equal(conta.mensagens, 'app/dashboard/compradores/index.html#/c/CMP-9001/todas-mensagens');
   menu.querySelector('[data-act="sair"]').click();
   assert.equal(menu.hidden, true);
   assert.equal(doc.getElementById('entrar').hidden, false);
@@ -78,6 +81,12 @@ test('Home: vale para qualquer cadastro, inclusive conta criada sem cadastro env
   assert.equal(menu.hidden, false);
   assert.match(menu.textContent, /beto\.exemplo@example\.invalid/);
   assert.match(menu.textContent, /Fotógrafo/);
+  assert.ok(menu.querySelector('[data-act="abrir-mensagens"]'), 'mensagens também para quem ainda não enviou o cadastro');
+});
+
+test('Captar imóvel: o menu da conta tem Mensagens / Notificações', () => {
+  const { w } = pagina('app/captar-imovel/index.html', advogada);
+  assert.match(w.document.querySelector('.topo .um [data-act="abrir-mensagens"]').textContent, /Mensagens \/ Notificações/);
 });
 
 test('Home: sessão com registro de outro e-mail ou sem conta não entra', () => {

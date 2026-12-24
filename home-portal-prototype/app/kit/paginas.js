@@ -27,6 +27,7 @@ window.PaginasKit = (() => {
       secoes: [['cabecalho', 'Cabeçalho e faixa'], ['home', 'Home'], ['media-kit', 'Logos e imagens']],
       regras: [
         'Toda tela usa `LS.ui.topo`, com o link ← Voltar para home e o coração do tutorial.',
+        'O tutorial explica a tela aberta. Tela nova da área de trabalho ganha o texto dela em `lib/kit/ls-tutoriais.js`; sem texto, abre em branco.',
         'Imagem fica em `public/assets/` e entra por `LS.asset`. Nunca em base64.'
       ]
     },
@@ -102,7 +103,7 @@ window.PaginasKit = (() => {
         ['chat-cores', 'Chat: cores'], ['suporte-tela', 'Suporte']],
       guias: ['mensagens-chat', 'todas-mensagens', 'suporte-area'],
       regras: [
-        'A área de trabalho é igual em todas as roles (`LS.ui.areaTrabalho`), com o botão TODAS AS MENSAGENS.',
+        'A área de trabalho é igual em todas as roles (`LS.ui.areaTrabalho`), com o botão MINHAS MENSAGENS.',
         'As mensagens usam o chat de `UI.mensagensDaRole`. A ADM só lê e não vê conversa entre duas pessoas.'
       ]
     },
@@ -111,9 +112,10 @@ window.PaginasKit = (() => {
       ico: '🗂️',
       nome: 'ADM e GRID',
       desc: 'Quadros, GRID com Mais..., ficha e as outras peças da ADM.',
-      secoes: [['grade-unica', 'GRID único'], ['mais-acoes', 'Botão Mais...'], ['adm', 'Quadros da ADM'], ['links-adm', 'Links embaixo da logo'], ['pecas-adm', 'Ficha e outras peças']],
+      secoes: [['grade-unica', 'GRID único'], ['mais-acoes', 'Botão Mais...'], ['adm', 'Quadros da ADM'], ['links-adm', 'Links embaixo da logo'], ['menu-modulo', 'Menu do módulo'], ['pecas-adm', 'Ficha e outras peças']],
       guias: ['grade', 'menu-adm', 'regras-botoes'],
       regras: [
+        'GRID na área do usuário (ex.: Compradores do líder e do corretor) usa `LS.ui.grade`: mesmos campos e mesmo desenho do `ADM.grade`.',
         'GRID da ADM usa `ADM.grade` e `ADM.gbGrade`, sem pulso e sem cinza. O que não cabe na linha vai sozinho para Mais...',
         'O azul suave mostra o botão que o gestor já clicou. Abrir e Mais... têm cor fixa e nunca mudam.',
         'Regra de negócio fica em `lib/api/<módulo>.js`. A tela só desenha.'

@@ -36,7 +36,7 @@
   });
   window.LocatariosCampos.ligar(() => R.d, salvar);
   const mensagens = r => API.mensagens().filter(m => m.para === 'Locatário' && m.reg === r.id);
-  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'locatarios', nome: r => r.d.nome_completo, mensagens: mensagens });
   const status = r => UI.statusbox(r.status, D.cor(r.status), r.status === S.FALTA ? r.motivo : '');
   const liberado = r => !!r && [S.APROV, S.COMPLETO, S.LOC, S.VENC].includes(r.status);

@@ -17,7 +17,8 @@
     locatarios: 'Locatário',
     lideres: 'Líder de vendas',
     corretores: 'Corretor',
-    administradoras: 'Administradora'
+    administradoras: 'Administradora',
+    escreventes: 'Escrevente de cartório'
   });
 
   // Comprador fica fora de lib/modulos.js até o OK do gestor: a sessão dele é { id } e a rota leva o código.
@@ -64,7 +65,8 @@
       rotulo: registro ? papel + ' · ' + registro.id : papel,
       caminho: modulo.caminho,
       cadastro: modulo.caminho,
-      area: modulo.caminho + '#/area'
+      area: modulo.caminho + '#/area',
+      mensagens: modulo.caminho + '#/todas-mensagens'
     });
   }
 
@@ -87,7 +89,8 @@
       rotulo: 'Comprador · ' + id,
       caminho: COMPRADORES.caminho,
       cadastro: rota + 'conferir',
-      area: rota + 'area'
+      area: rota + 'area',
+      mensagens: rota + 'todas-mensagens'
     });
   }
 
@@ -113,6 +116,19 @@
     });
   }
 
+  // Item "Mensagens / Notificações" do menu da conta, igual em toda página pública (24/12/2026). O número é o mesmo do cadastro
+  // e aparece quando a página carrega as regras de mensagens (lib/api/todas-mensagens.js, mensagens-chat.js e suporte-area.js).
+  function naoLidas(conta) {
+    const id = conta.reg || LS.preenchimento?.atual?.(conta.modulo)?.id;
+    if (!id) return 0;
+    return [window.ApiTodasMensagens, window.ApiMensagensChat, window.ApiSuporteArea].reduce((n, api) => n + (api?.naoLidas(conta.modulo, id) || 0), 0);
+  }
+  function menuMensagens(conta) {
+    if (!conta.mensagens) return { avisos: 0, item: null };
+    const num = naoLidas(conta);
+    return { avisos: num, item: { ...LS.ui.itemNotificacoes(num, ''), act: 'abrir-mensagens', extra: '' } };
+  }
+
   // Conta com registro enviado vem antes de conta só criada; depois vale a ordem do catálogo.
   function atual() {
     const contas = LS.modulos.lista.map(contaDoModulo).filter(Boolean);
@@ -135,5 +151,5 @@
     });
   }
 
-  LS.contaCadastro = Object.freeze({ atual, sair, observar, papeis });
+  LS.contaCadastro = Object.freeze({ atual, sair, observar, papeis, menuMensagens });
 })();

@@ -103,7 +103,7 @@
   };
   const analisePerfil = 'A ADM está conferindo seus documentos. Após a aprovação, serão liberadas as funcionalidades de corretor ativo.';
   const mensagens = r => API.mensagens().filter(m => m.para === 'Corretor' && m.reg === r.id);
-  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'corretores', nome: r => API.nome(r), mensagens: mensagens, semArea: r => r.status === 'convidado' });
   const cargo = r => (API.roles(r).includes('LIDER') ? 'Corretor de imóveis + Líder de vendas' : 'Corretor de imóveis');
   const topo = (titulo, rota) => {

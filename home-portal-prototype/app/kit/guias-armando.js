@@ -52,7 +52,7 @@ window.GuiasArmando = (() => {
         ['Cadastro básico', 'A primeira etapa igual em todas as roles: dados, como conheceu, observações e termos.', guia('cadastro-basico')],
         ['Código no início', 'A pessoa recebe o código ao criar a conta e aparece em Preenchendo na ADM até enviar.', guia('codigo-inicio')],
         ['Cidades e bairros', 'Lista com busca para escolher uma ou várias cidades e bairros.', guia('cidades-bairros')],
-        ['Todas as Mensagens', 'Como ligar o botão TODAS AS MENSAGENS e a tela de mensagens na sua role.', guia('todas-mensagens')],
+        ['Minhas Mensagens', 'Como ligar o botão MINHAS MENSAGENS e a tela de mensagens na sua role.', guia('todas-mensagens')],
         ['Mensagens em chat', 'Regras do chat: contatos, consultas, balões e o que a ADM vê.', guia('mensagens-chat')],
         ['Mensagens com código', 'Como dar o código oficial às mensagens e deixar o texto editável pela ADM.', guia('mensagens-padrao')],
         ['MENU ADM', 'Como registrar o módulo e montar o quadro e os botões da ADM.', guia('menu-adm')],

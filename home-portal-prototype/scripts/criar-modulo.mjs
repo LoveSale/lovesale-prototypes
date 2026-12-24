@@ -5,7 +5,7 @@
      node scripts/criar-modulo.mjs ... --sem-registro   (copia os arquivos, mas não mexe em lib/modulos.js nem na ADM)
    O que faz:
      1. Copia os 6 arquivos do starter para app/, components/, lib/ e dashboard-adm/ com o código, o nome e a sigla.
-     2. Acrescenta o módulo ao fim do catálogo lib/modulos.js, já ligado na sincronização e em Todas as Mensagens.
+     2. Acrescenta o módulo ao fim do catálogo lib/modulos.js, já ligado na sincronização e em Minhas Mensagens.
      3. Executa npm run modulos:adm para gerar os scripts em dashboard-adm/index.html.
    Nunca sobrescreve arquivo existente. */
 import { execFileSync } from 'node:child_process';
@@ -42,7 +42,7 @@ function validar({ codigo, nome, sigla }) {
   if (codigo === AMOSTRA) erros.push('--codigo: "exemplo" é reservado para o starter.');
   if (sigla === 'EXE') erros.push('--sigla: "EXE" é reservada para o starter.');
   if (modulos.obter(codigo)) erros.push('--codigo: "' + codigo + '" já está no catálogo lib/modulos.js.');
-  if (modulos.lista.some(m => m.sigla === sigla)) erros.push('--sigla: "' + sigla + '" já é usada por outro módulo.');
+  if ([...modulos.lista, ...modulos.internos].some(m => m.sigla === sigla)) erros.push('--sigla: "' + sigla + '" já é usada por outro módulo.');
   return erros;
 }
 
@@ -114,7 +114,7 @@ function entradaCatalogo({ codigo, nome, sigla }) {
 function registrarNoCatalogo(cfg) {
   const arquivo = path.join(ROOT, 'lib', 'modulos.js');
   const texto = fs.readFileSync(arquivo, 'utf8').replace(/\r\n/g, '\n');
-  const marcador = '\n  ].map(item => Object.freeze({';
+  const marcador = '\n  ];\n  const internos = [';
   const pos = texto.indexOf(marcador);
   if (pos < 0) throw new Error('Não encontrei o fim da lista em lib/modulos.js. Registre o módulo manualmente.');
   const antes = texto.slice(0, pos).replace(/\s+$/, '');

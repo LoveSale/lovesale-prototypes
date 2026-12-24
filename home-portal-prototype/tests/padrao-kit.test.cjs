@@ -109,8 +109,8 @@ test('Design Kit: cada guia de cadastro abre na página própria e tem cartão e
 
 test('Design Kit: não mostra nem ensina peça retirada', () => {
   const paginas = ['app/kit/index.html', 'app/kit/guias-cadastro.js', 'app/kit/guias-telas.js', 'app/kit/guias-armando.js', 'app/kit/paginas.js', 'app/kit/guia-plugar-modulo.html', 'app/kit/guia-design-kit.html', 'app/kit/guia-dashboard-adm.html'];
-  // Linha do tempo de mensagens, Minhas mensagens, balão guia, lista livre de bairros e classes apagadas.
-  const retiradas = /UI\.mensagens\(|LS\.ui\.mensagens\(|telaMensagens|linha do tempo|Minhas mensagens|guiaResumo|guiaScroll|guia scroll|clica em \+ ADICIONAR|class="contadores|class="tagm|versão anterior/i;
+  // Linha do tempo de mensagens, balão guia, lista livre de bairros e classes apagadas.
+  const retiradas = /UI\.mensagens\(|LS\.ui\.mensagens\(|telaMensagens|linha do tempo|guiaResumo|guiaScroll|guia scroll|clica em \+ ADICIONAR|class="contadores|class="tagm|versão anterior/i;
   for (const rel of paginas) assert.doesNotMatch(ler(rel), retiradas, rel);
   assert.doesNotMatch(ler('starter-modulo/dashboard-adm/modulos/exemplo.js'), /telaMensagens/, 'starter');
   // Toda classe listada por módulo existe no CSS da ADM e é usada em alguma tela.

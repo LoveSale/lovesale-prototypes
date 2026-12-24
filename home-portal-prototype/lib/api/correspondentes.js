@@ -71,7 +71,7 @@ window.ApiCorrespondentes = (() => {
       favorecido_cpf_cnpj: cpf,
       chave_pix: email,
       modalidades: ['SBPE', 'MCMV'],
-      faixa_valor: 'Até R$ 350 mil',
+      faixa_valor: ['Até R$ 350 mil'],
       produtos: ['Consórcio'],
       aceite_consulta: true,
       declaracao_veracidade: true,
@@ -79,7 +79,7 @@ window.ApiCorrespondentes = (() => {
     };
   };
   const parecer = (motivo, em = dataCert) => ({ motivo, por: POR_ADM, em });
-  // horas: há quanto tempo o cadastro foi enviado (prazo de 48 h). antigo: enviado antes da assinatura do termo no cadastro 7.
+  // horas: há quanto tempo o cadastro foi enviado (prazo de 48 h). antigo: enviado antes do aceite do termo no cadastro 7.
   const semente = (n, nome, cidade, status, { cert = '', fin = 'conferir', d, correcao, desativacao, recusa, horas = 0, antigo = false, ...resto } = {}) => {
     const dados = base(n, nome, cidade, d);
     if (dados.certificado) dados.anexos = { certificado: 'exemplo' };
@@ -178,7 +178,7 @@ window.ApiCorrespondentes = (() => {
   const B = LS.criarApi({ ns: 'ls-correspondentes-v2', prefixo: LS.modulos.obter('correspondentes').sigla, semente: SEMENTE ,
     inicio: { dono: 'Correspondente', etapas: () => D().etapas } });
   const { gravarLista, atualizar, criarConta, entrar, mensagens, marcarLidas } = B;
-  const versaoSemente = 4;
+  const versaoSemente = 5;
   const chaveSemente = 'semente-linha-producao';
   const ultimoCodigo = registros => Math.max(B.st.ler('seq', 0), ...registros.map(r => +r.id.split('-')[1] || 0), 15);
 
@@ -226,15 +226,24 @@ window.ApiCorrespondentes = (() => {
   // Respostas antigas passam para as opções novas. Vale para cadastros enviados e para rascunhos; pode rodar mais de uma vez.
   const TROCAS = {
     forma_atuacao: { 'Empresa correspondente': 0, 'Autônomo com CNPJ': 1, 'Autônomo com CPF': 1 },
-    equipe: { 'Sozinho(a)': 0, 'Com assistentes': 1 },
-    faixa_valor: { 'R$ 350 mil a R$ 1,5 mi': 1, 'Acima de R$ 1,5 mi': 2, 'Qualquer valor': -1 }
+    equipe: { 'Sozinho(a)': 0, 'Com assistentes': 1 }
+  };
+  // 24/12/2026: a faixa de valor virou lista, porque a pessoa pode atender mais de uma.
+  const FAIXAS_ANTIGAS = { 'R$ 350 mil a R$ 1,5 mi': 1, 'Acima de R$ 1,5 mi': 2 };
+  const faixasDe = valor => {
+    if (Array.isArray(valor) || !valor) return valor || [];
+    if (valor === 'Qualquer valor') return D().FAIXAS.slice();
+    return [D().FAIXAS[FAIXAS_ANTIGAS[valor]] || valor];
   };
   const normalizar = d => {
     if (d.forma_atuacao === 'Autônomo com CNPJ' && d.cnpj_empresa && !d.cnpj) Object.assign(d, { tipo_pessoa: 'Pessoa jurídica (CNPJ)', cnpj: d.cnpj_empresa });
-    const opcoes = { forma_atuacao: D().FORMAS, equipe: D().EQUIPES, faixa_valor: D().FAIXAS };
+    const opcoes = { forma_atuacao: D().FORMAS, equipe: D().EQUIPES };
     for (const [campo, de] of Object.entries(TROCAS)) {
       if (Object.hasOwn(de, d[campo])) d[campo] = opcoes[campo][de[d[campo]]] || '';
     }
+    if (d.faixa_valor !== undefined) d.faixa_valor = faixasDe(d.faixa_valor);
+    // 24/12/2026: Home equity saiu das opções de produtos.
+    if (Array.isArray(d.produtos)) d.produtos = d.produtos.filter(p => p !== 'Home equity');
     if (!d.cadastrar_conta && d.banco) d.cadastrar_conta = 'Sim';
     return d;
   };
@@ -269,6 +278,11 @@ window.ApiCorrespondentes = (() => {
     const registros = B.lista();
     const versao = B.st.ler(chaveSemente, 0);
     if (versao >= versaoSemente) return registros;
+    if (versao === 4) {
+      registros.forEach(r => normalizar(r.d));
+      if (gravarLista(registros)) B.st.gravar(chaveSemente, versaoSemente);
+      return registros;
+    }
     if (!versao) migrarSementesAntigas(registros);
     migrarParaV13(registros);
 
@@ -389,7 +403,12 @@ window.ApiCorrespondentes = (() => {
     if (d.equipe !== D().EQUIPES[1]) delete d.assessores;
     return d;
   };
-  const finInicial = d => (d.cadastrar_conta === 'Não' ? 'sem_conta' : 'conferir');
+  const finInicial = d => {
+    if (d.cadastrar_conta === 'Não') return 'sem_conta';
+    return D().contaCompleta(d) ? 'conferir' : 'incompleta';
+  };
+  // Conta deixada para depois: a pessoa completa sem abrir correção, enquanto o financeiro ainda não tem o que conferir.
+  const podeCompletarConta = r => ['concluido', 'verificado', 'ativo'].includes(r.status) && ['sem_conta', 'incompleta'].includes(r.fin);
   const contratoDe = d => ({ em: d.assina_termo_servicos.em, versao: d.assina_termo_servicos.versao });
   const comMotivo = (motivo, erro, fazer) => {
     const texto = String(motivo || '').trim();
@@ -405,7 +424,7 @@ window.ApiCorrespondentes = (() => {
       const contato = B.erroContato(d);
       if (contato) return erroCadastro(contato);
       if (Object.keys(window.ValidacaoCorrespondentes?.aceites(d) || {}).length) return erroCadastro('Marque os termos obrigatórios do resumo.');
-      if (!d.assina_termo_servicos?.em) return erroCadastro('Leia e assine o termo de prestação de serviços no cadastro 7.');
+      if (!d.assina_termo_servicos?.em) return erroCadastro('Aceite os termos de prestação de serviços no cadastro 7.');
       d = limpar(LS.aceitesResumo.gravar(window.CorrespondentesDados.aceitesEnvio, d));
       lista();
       const id = B.codigoDoCadastro(d.email),
@@ -419,12 +438,24 @@ window.ApiCorrespondentes = (() => {
         criado: LS.hoje(),
         enviadoEm: Date.now(),
         contrato: contratoDe(d),
-        hist: [[LS.agora(), enviado], [d.assina_termo_servicos.em, 'Termo de prestação de serviços assinado (' + d.assina_termo_servicos.versao + ')']]
+        hist: [[LS.agora(), enviado], [d.assina_termo_servicos.em, 'Termo de prestação de serviços aceito (' + d.assina_termo_servicos.versao + ')']]
       });
       gravarLista(l);
       enviarMensagem('Cód. 5', obter(id));
       enviarMensagem('Cód. 6', obter(id), 'ADM interna');
       return id;
+    },
+    completarConta(id, d) {
+      return mudar(
+        id,
+        r => {
+          if (!podeCompletarConta(r)) return 'A conta bancária já foi enviada para conferência.';
+          r.d.cadastrar_conta = 'Sim';
+          for (const campo of [...D().CAMPOS_CONTA, 'favorecido_cpf_cnpj']) r.d[campo] = d[campo] || '';
+          r.fin = finInicial(r.d);
+        },
+        'Dados bancários atualizados pelo correspondente'
+      );
     },
     reenviarCorrecao(id, d) {
       const contato = B.erroContato(d, id);
@@ -460,12 +491,12 @@ window.ApiCorrespondentes = (() => {
       return mudar(
         id,
         (r, em) => {
-          if (r.status !== 'verificado') return 'O cadastro precisa ser aprovado para assinar o termo.';
+          if (r.status !== 'verificado') return 'O cadastro precisa ser aprovado para aceitar o termo.';
           r.status = 'ativo';
           r.contrato = { em, versao };
           relacionarCorretores(r);
         },
-        'Termo de prestação de serviços assinado (' + versao + ')'
+        'Termo de prestação de serviços aceito (' + versao + ')'
       );
     },
     // Link do sistema de cada banco (Caixa 1, Caixa 2, Itaú, Bradesco, Santander). Vazio apaga o link.
@@ -604,7 +635,7 @@ window.ApiCorrespondentes = (() => {
         'Cadastro aprovado · ' + LS.quemAdm()
       );
       if (!resultado.ok) return resultado;
-      // Cadastro antigo, enviado sem assinar o termo: recebe o termo e fica ativo depois da assinatura.
+      // Cadastro antigo, enviado sem aceitar o termo: recebe o termo e fica ativo depois do aceite.
       enviarMensagem(resultado.cadastro.status === 'ativo' ? 'Cód. 7' : 'Cód. 8', resultado.cadastro);
       return resultado;
     },
@@ -698,7 +729,7 @@ window.ApiCorrespondentes = (() => {
         cidades: r.d.cidades_atuacao,
         bancos: (r.d.bancos_correspondencia || []).join(', '),
         modalidades: (r.d.modalidades || []).join(', '),
-        faixa: r.d.faixa_valor,
+        faixa: faixasDe(r.d.faixa_valor).join(' · '),
         servicos: [
           r.d.emite_itbi === 'Sim' ? 'ITBI' : '',
           r.d.escritura_presencial === 'Sim' ? 'Escritura presencial' : '',
@@ -708,7 +739,7 @@ window.ApiCorrespondentes = (() => {
 
   // ================= FILA COMPARTILHADA DE CONSULTAS (ROLES-E-INTEGRACOES §1, §5.1 a §5.3) =================
   // Um só lugar para os pedidos que chegam ao Correspondente Bancário:
-  //   SPC-0000 · consulta SPC/Serasa de CPF  → Corretores (Passo 3A), Locatários e Compradores (aceite SPC do resumo)
+  //   SPC-0000 · consulta SPC/Serasa de CPF  → Corretores (Passo 3A), Locatários, Compradores e Escreventes (aceite SPC do cadastro)
   //   CRD-0000 · pré-análise de crédito      → Investidores (credito_aprovado = Não + consentimento de consulta)
   // Sem consentimento do titular nenhum pedido entra na fila (LGPD). A grade mostra o CPF mascarado;
   // o CPF completo só aparece ao abrir o pedido para consultar, e esse acesso fica no histórico.
@@ -719,7 +750,7 @@ window.ApiCorrespondentes = (() => {
     SLA_H = 24,
     LEMBRETE_H = 2;
   const TIPOS = Object.freeze({
-    SPC: { prefixo: 'SPC', nome: 'Consulta SPC/Serasa', modulos: ['corretores', 'locatarios', 'compradores'] },
+    SPC: { prefixo: 'SPC', nome: 'Consulta SPC/Serasa', modulos: ['corretores', 'locatarios', 'compradores', 'escreventes'] },
     CREDITO: { prefixo: 'CRD', nome: 'Pré-análise de crédito', modulos: ['investidores'] }
   });
   // status: aguardando (SPC e crédito) › analise (só crédito: EM ANÁLISE NO BANCO) › respondida | aprovado | negado | cancelada
@@ -1020,8 +1051,8 @@ window.ApiCorrespondentes = (() => {
     inativar: r => (aprovado(r) ? '' : 'Só cadastros aprovados podem ser inativados.'),
     certificado: r => (r.d.certificado ? '' : 'O correspondente ainda não enviou o certificado.'),
     spc: r => (r.d.aceite_consulta ? '' : 'O correspondente não autorizou a consulta SPC/Serasa.'),
-    termo: r => (r.contrato ? '' : 'O termo ainda não foi assinado.'),
-    conta: r => (r.fin === 'sem_conta' ? 'O correspondente não cadastrou conta bancária.' : ''),
+    termo: r => (r.contrato ? '' : 'O termo ainda não foi aceito.'),
+    conta: r => ({ sem_conta: 'O correspondente não cadastrou conta bancária.', incompleta: 'O correspondente ainda não completou a conta bancária.' })[r.fin] || '',
     // Financeiro
     comprovante: r => (r.d.comprovante_bancario ? '' : 'O correspondente não enviou comprovante bancário (é opcional).'),
     conferirBancarios: r => bloqueio.conta(r) || (r.fin === 'conferido' ? 'Dados já conferidos.' : ''),
@@ -1052,6 +1083,7 @@ window.ApiCorrespondentes = (() => {
     corretoresDe,
     financiamentosDe,
     normalizar,
+    podeCompletarConta,
     docsOk,
     docsAConferir,
     docsComErro,

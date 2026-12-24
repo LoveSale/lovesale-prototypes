@@ -61,7 +61,7 @@
   });
 
   // Mensagens padrão. Escreva só um id único no módulo: o número é automático (Design Kit → Mensagens com código).
-  // Não troque o id depois de publicado. para: 'usuario' chega em Todas as Mensagens da pessoa; 'ADM' fica na aba do módulo.
+  // Não troque o id depois de publicado. para: 'usuario' chega em Minhas Mensagens da pessoa; 'ADM' fica na aba do módulo.
   // No starter as mensagens não ocupam números do catálogo oficial. O gerador troca a primeira linha pela segunda.
   const catalogar = lista => lista.map(m => ({ ...m, codigo: m.id })); // STARTER
   // NO-MODULO: const catalogar = lista => LS.mensagensPadrao.catalogar('exemplo', lista);

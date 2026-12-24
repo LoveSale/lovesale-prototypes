@@ -481,6 +481,75 @@
   flex: 1;
   background: transparent;
 }
+/* Cabeçalho da grade única (LS.ui.grade e ADM.grade): título, descrição, filtros, busca e botões. */
+.g-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.g-titulo {
+  margin: 0;
+  font-size: var(--ls-titulo-g);
+  color: var(--ls-azul);
+}
+.g-desc {
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-texto-suave);
+}
+.g-ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.g-convidar {
+  height: 42px;
+}
+/* Busca em linha própria, entre o título e as abas (buscaAbaixo: true). */
+.g-busca-linha {
+  display: flex;
+  margin: 0;
+}
+.g-busca-linha .g-busca {
+  width: min(100%, 520px);
+}
+/* GRID padrão na área do usuário (LS.ui.grade): mesmo encaixe da ADM, dentro do cartão da página. */
+.g-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.g-cartao .gpad {
+  overflow-x: auto;
+}
+.g-cartao .gadv td {
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--ls-cinza-bloqueado);
+}
+.g-cartao .gadv th {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.g-cartao td.acoes {
+  white-space: normal;
+}
+.g-cartao .g-acoes {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: var(--ls-acoes-max);
+  min-width: 0;
+  padding-bottom: 3px;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+.g-cartao .g-acoes .gb {
+  margin: 0;
+}
 .gadv .sv-alerta {
   margin-top: 2px;
 }

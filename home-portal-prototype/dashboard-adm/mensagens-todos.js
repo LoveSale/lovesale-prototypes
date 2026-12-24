@@ -334,7 +334,7 @@
       ? '<ul class="tm-log">' + acessos.map(a => '<li>' + esc(a.em) + ' · ' + esc(a.adm) + ' abriu as mensagens de ' + esc(usuario(a.papel, a.reg)?.nome || a.reg) + ' (' + esc(a.reg) + ')</li>').join('') + '</ul>'
       : '<p class="mp">Nenhum acesso da ADM registrado ainda.</p>';
     LS.modal({
-      titulo: 'Relatório · Todas as Mensagens',
+      titulo: 'Relatório · Mensagens de todos',
       corpo: '<p class="mp">Quem leu, quem aceitou e quem ainda não abriu cada mensagem (as 40 mais recentes).</p>' + tabela +
         '<h4>Registro de acessos da ADM (LGPD)</h4>' + log,
       classe: 'modal-formulario'

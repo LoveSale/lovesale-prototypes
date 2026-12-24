@@ -92,7 +92,7 @@
     [...API.mensagens().filter(m => m.para === 'Líder' && m.reg === r.id), ...daEquipe(r)].sort((a, b) =>
       quandoChave(b.quando).localeCompare(quandoChave(a.quando))
     );
-  // Todas as Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
+  // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'lideres', nome: r => r.d.nome_completo, mensagens: mensagens });
   const topo = (titulo, rota) => {
     const r = meu();

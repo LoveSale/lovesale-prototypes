@@ -134,7 +134,7 @@ test('API: filtros, últimas 10 no topo, 50 por vez e correção como nova mensa
   assert.equal(typeof T.apagar, 'undefined');
 });
 
-test('Advogados: botão TODAS AS MENSAGENS (N) na área e tela isolada para 2 advogados', async () => {
+test('Advogados: botão MINHAS MENSAGENS (N) na área e tela isolada para 2 advogados', async () => {
   for (const [reg, nome, ve, naoVe] of [['ADV-0105', 'Helena', 'MSG-000230', 'MSG-000229'], ['ADV-0104', 'Eduardo', 'MSG-000229', 'MSG-000230']]) {
     const w = pagina('app/dashboard/advogados/index.html');
     const API = w.ApiAdvogados;
@@ -150,7 +150,7 @@ test('Advogados: botão TODAS AS MENSAGENS (N) na área e tela isolada para 2 ad
       w.LS.ir('todas-mensagens');
     } else {
       assert.ok(cartao, 'cartão na área de trabalho de ' + nome);
-      assert.equal(cartao.querySelector('strong').textContent, 'TODAS AS MENSAGENS');
+      assert.equal(cartao.querySelector('strong').textContent, 'MINHAS MENSAGENS');
       assert.ok(cartao.querySelector('.area-card-sino'), 'pílula de sino no canto do card');
       assert.match(cartao.querySelector('.area-card-sino').textContent, new RegExp(String(n)));
       cartao.click();
@@ -170,7 +170,7 @@ test('Advogados: botão TODAS AS MENSAGENS (N) na área e tela isolada para 2 ad
   }
 });
 
-test('Advogados: janela de leitura com Anterior, Já li e Próxima; aceite só na tela Ver termo', async () => {
+test('Advogados: janela de leitura com Anterior, Já lida e Próxima; aceite só na tela Ver termo', async () => {
   const w = pagina('app/dashboard/advogados/index.html');
   const API = w.ApiAdvogados;
   API.st.gravar('sessao', { email: API.obter('ADV-0105').d.email, reg: 'ADV-0105' });
@@ -179,14 +179,11 @@ test('Advogados: janela de leitura com Anterior, Já li e Próxima; aceite só n
   const termo = w.ApiTodasMensagens.listar('advogados', 'ADV-0105').todas.find(m => m.cod === 'MSG-000231');
   abrirMsg(w, termo);
   const botoes = () => [...w.document.querySelectorAll('#modal .mpe .btn')].map(b => b.textContent);
-  assert.deepEqual(botoes(), ['◀ Anterior', '☑ Já li', 'Próxima ▶']);
+  assert.deepEqual(botoes(), ['◀ Anterior', '✓ Já lida', 'Próxima ▶'], 'abrir já marca como lida');
   assert.match(w.document.querySelector('#modal').textContent, /Para aceitar, clique em Ver termo/);
   assert.match(w.document.querySelector('#modal').textContent, /Termo de aceite – LGPD\.pdf/);
   assert.match(w.document.querySelector('#modal').textContent, /Aguardando aceite/);
   assert.match(w.document.querySelector('#modal').textContent, /Para: todos os advogados da rede/);
-  // Já li: marca e mantém a mensagem aberta, sem aceitar.
-  [...w.document.querySelectorAll('#modal .mpe .btn')].find(b => /Já li/.test(b.textContent)).click();
-  assert.ok(botoes().includes('✓ Já lida'));
   w.document.querySelector('#modal [data-act="tm-ler-doc"]').click();
   // Aceitar termo pede confirmação e grava.
   [...w.document.querySelectorAll('#modal .mpe .btn')].find(b => /Aceitar termo/.test(b.textContent)).click();
@@ -257,28 +254,18 @@ test('ADM: MENSAGENS DE TODOS pede a senha master e lista os usuários', async (
   }
 });
 
-test('Filtra por vários setores sem pop-up nas mensagens do advogado', async () => {
+test('Advogado: Avisos da Rede mostra um contato por setor, com a lista de setores', async () => {
   const w = pagina('app/dashboard/advogados/index.html');
   const reg = 'ADV-0105';
   const A = w.ApiAdvogados;
   A.st.gravar('sessao', { email: A.obter(reg).d.email, reg });
   w.LS.ir('todas-mensagens');
   await espera(20);
-  const abrirFiltro = nome => w.document.querySelector('#tm-setores input[value="' + nome + '"]').click();
-  abrirFiltro('Jurídico');
-  assert.deepEqual(setoresNaTela(w), ['Jurídico']);
-  assert.ok(w.document.querySelector('#tm-setores').open);
-  assert.equal(w.document.activeElement.value, 'Jurídico');
-  assert.ok(contato(w, 'Jurídico').querySelector('.tm-selo-pendente'), 'aviso de aceite no contato');
-  abrirFiltro('Financeiro');
-  assert.deepEqual(setoresNaTela(w), ['Financeiro', 'Jurídico']);
-  assert.ok(w.document.querySelector('#modal').hidden);
-  abrirFiltro('Jurídico');
-  assert.deepEqual(setoresNaTela(w), ['Financeiro']);
-  abrirFiltro('Financeiro');
   assert.ok(setoresNaTela(w).length > 2);
-  // Tela antiga (grid) fora: sem coluna de botões, faixa azul, palavra chave e Últimas 10.
-  assert.equal(w.document.querySelector('.tm-grade, .tm-lado, .tm-faixa, #tm-refs, [data-act="tm-ultimas10"]'), null);
+  assert.ok(contato(w, 'Jurídico').querySelector('.tm-selo-pendente'), 'aviso de aceite no contato');
+  // Telas antigas fora: grid, coluna de botões, faixa azul, palavra chave, Últimas 10; a lista de cargos fica só em Mensagens.
+  assert.equal(w.document.querySelector('.tm-grade, .tm-lado, .tm-faixa, #tm-refs, [data-act="tm-ultimas10"], #tm-cargos'), null);
+  assert.ok(w.document.getElementById('tm-setores'));
 });
 
 test('API: referência aceita lista e texto único', () => {
@@ -321,8 +308,7 @@ test('ADM: Ver mensagens é só leitura e registra o acesso; reenviar e lembrete
   assert.match(w.document.querySelector('.chat-voltar').textContent, /Voltar para a lista de usuários/);
   lerTudo(w);
   assert.equal(w.document.querySelector('[data-act="tm-lido"], [data-act="tm-suporte"], #chat-texto'), null, 'ADM não marca, não responde');
-  assert.equal(w.document.querySelector('li .chat-contato[data-v*="|"], #tm-cargos'), null, 'ADM não vê a conversa entre duas pessoas');
-  assert.ok(!w.document.querySelector('#tm-setores input[value="Pessoas"]'));
+  assert.equal(w.document.querySelector('li .chat-contato[data-v*="|"], .chat-grupos'), null, 'ADM não vê a conversa entre duas pessoas');
   const termo = T.listar('advogados', 'ADV-0105').todas.find(m => m.termoPendente);
   abrirMsg(w, termo);
   const botoes = [...w.document.querySelectorAll('#modal .mpe .btn')].map(b => b.textContent);
@@ -358,7 +344,7 @@ test('Design Kit: sem hex, sem <dialog>, sem base64 e sem CJK nos arquivos novos
   assert.equal(ler('app/adm/mensagens/index.html').includes('todas-mensagens'), false, 'Mensagens ADM Interno intocado');
 });
 
-test('Rechecagem do Testador: ler o termo antes de aceitar e janela atualizada após "Já li" no filtro Não lidas', async () => {
+test('Rechecagem do Testador: ler o termo antes de aceitar e janela já lida no filtro Não lidas', async () => {
   const w = pagina('app/dashboard/advogados/index.html');
   const API = w.ApiAdvogados;
   API.st.gravar('sessao', { email: API.obter('ADV-0105').d.email, reg: 'ADV-0105' });
@@ -380,8 +366,6 @@ test('Rechecagem do Testador: ler o termo antes de aceitar e janela atualizada a
   [...w.document.querySelectorAll('#modal .mpe .btn')].find(b => /Voltar para a mensagem/.test(b.textContent)).click();
   await espera(10);
   assert.ok(w.document.getElementById('modal').classList.contains('tm-modal'), 'Voltar retorna direto para a mensagem');
-  [...w.document.querySelectorAll('#modal .mpe .btn')].find(b => /Já li/.test(b.textContent)).click();
-  await espera(10);
   assert.ok(botoes().includes('✓ Já lida'), 'janela mostra a mensagem já lida');
   assert.match(w.document.querySelector('#modal .tm-ler-pos').textContent, /✓ lida/);
   // Contrato ligado ao catálogo oficial retorna o texto real do Controle de Termos / catálogo-base.
@@ -435,7 +419,7 @@ test('Migração v1 → v2 não destrutiva: aceite, leitura, acessos e mensagens
   const lidas = T2.listar('advogados', 'ADV-0105').todas.filter(m => m.lida).length;
   assert.ok(lidas >= 50, 'leituras preservadas');
   const salvo = JSON.parse(w2.localStorage.getItem('ls-todas-mensagens-v1:base'));
-  assert.equal(salvo.versao, 4);
+  assert.equal(salvo.versao, 5);
   assert.ok(salvo.seq >= v1.seq, 'sequência de códigos não volta');
 });
 
@@ -468,8 +452,8 @@ test('v4 correções: lembrete canônico, contadores coerentes e Voltar no PIN b
   assert.equal(lembrete.ok, true);
   const msgLembrete = T.listar('advogados', 'ADV-0105').todas.find(m => m.id === lembrete.id);
   assert.equal(msgLembrete.titulo, 'LEMBRETE · TERMO AGUARDANDO SEU ACEITE');
-  assert.equal(msgLembrete.acao?.rotulo, 'ABRIR TODAS AS MENSAGENS');
-  assert.equal(msgLembrete.rodape?.esquerda, 'M — TODAS AS MENSAGENS');
+  assert.equal(msgLembrete.acao?.rotulo, 'ABRIR MINHAS MENSAGENS');
+  assert.equal(msgLembrete.rodape?.esquerda, 'M — MINHAS MENSAGENS');
   assert.match(msgLembrete.rodape?.direita || '', /^P1 · COD /);
   wAdv.LS.ir('todas-mensagens');
   await espera(20);
@@ -547,8 +531,8 @@ test('v4 integração: migração v2→v3, termo V2 sincroniza texto/aceite e le
   assert.match(msgLem.texto, /TEXTO REAL DO CONTROLE 0006/);
   assert.doesNotMatch(msgLem.texto, /NÃO USAR PAUSADA/);
   assert.equal(msgLem.rodape.direita, 'P1 · COD 0006');
-  assert.equal(msgLem.acao.rotulo, 'ABRIR TODAS AS MENSAGENS');
-  assert.equal(JSON.parse(w.localStorage.getItem('ls-todas-mensagens-v1:base')).versao, 4);
+  assert.equal(msgLem.acao.rotulo, 'ABRIR MINHAS MENSAGENS');
+  assert.equal(JSON.parse(w.localStorage.getItem('ls-todas-mensagens-v1:base')).versao, 5);
 });
 
 test('v4 bordas: bloqueia aceite se versão mudar durante confirmação e ignora template alheio com canônico pausado', async () => {
@@ -629,7 +613,7 @@ test('v4 bordas: bloqueia aceite se versão mudar durante confirmação e ignora
   assert.equal(msgLem.rodape.direita, 'P1 · COD ____');
 });
 
-test('Item 50 (21/12/2026): menu da conta leva a Todas as Mensagens com aviso e o antigo Minhas mensagens sumiu', async () => {
+test('Item 50 (21/12/2026): menu da conta leva a Minhas Mensagens com aviso e o antigo Minhas mensagens sumiu', async () => {
   const w = pagina('app/dashboard/advogados/index.html');
   const API = w.ApiAdvogados;
   API.st.gravar('sessao', { email: API.obter('ADV-0105').d.email, reg: 'ADV-0105' });
@@ -638,16 +622,16 @@ test('Item 50 (21/12/2026): menu da conta leva a Todas as Mensagens com aviso e 
   const doc = w.document;
   assert.equal(doc.querySelector('.area-card[data-v="mensagens"]'), null, 'sem o card antigo Minhas mensagens');
   const item = doc.querySelector('.um-menu [data-act="ir"][data-v="todas-mensagens"]');
-  assert.ok(item, 'Mensagens / Notificações leva a Todas as Mensagens');
+  assert.ok(item, 'Mensagens / Notificações leva a Minhas Mensagens');
   assert.match(item.textContent, /Mensagens \/ Notificações/);
   const n = w.ApiTodasMensagens.naoLidas('advogados', 'ADV-0105');
   assert.ok(n > 0);
   assert.equal(item.querySelector('.um-num').textContent, String(n), 'contador de não lidas no item do menu');
   assert.ok(doc.querySelector('.um-btn .um-sino'), 'sino no avatar da barra de cima');
-  // Link antigo #/mensagens abre Todas as Mensagens.
+  // Link antigo #/mensagens abre Minhas Mensagens.
   w.LS.ir('mensagens');
   await espera(20);
-  assert.ok(doc.querySelector('.tm-layout[data-tm-usuario]'), '#/mensagens abre Todas as Mensagens');
+  assert.ok(doc.querySelector('.tm-layout[data-tm-usuario]'), '#/mensagens abre Minhas Mensagens');
   assert.doesNotMatch(doc.body.textContent, /Minhas mensagens/);
   // Suporte com resposta nova: número no botão da conversa com a rede.
   contato(w, 'Jurídico').click();
@@ -738,7 +722,7 @@ for (const [papel, regs] of Object.entries(ROLES)) {
       await espera(80);
       w.LS.fecharModal();
       const cartao = doc.querySelector('.area-card[data-v="' + de + 'todas-mensagens"]');
-      assert.ok(cartao, reg + ': cartão TODAS AS MENSAGENS');
+      assert.ok(cartao, reg + ': cartão MINHAS MENSAGENS');
       assert.equal(doc.querySelector('.area-card[data-v="mensagens"]'), null, 'sem o antigo Minhas mensagens');
       assert.match(cartao.querySelector('.area-card-sino').textContent, new RegExp('\\b' + T.naoLidas(papel, reg) + '$'));
       assert.ok(doc.querySelector('.um-menu [data-v="' + de + 'todas-mensagens"] .um-num'), 'menu da conta com o número');
@@ -763,7 +747,7 @@ for (const [papel, regs] of Object.entries(ROLES)) {
       assert.equal(w.LS.rota(), de + 'todas-mensagens');
       w.LS.ir(de + 'mensagens');
       await espera(20);
-      assert.ok(doc.querySelector('.tm-layout'), '#/mensagens abre Todas as Mensagens');
+      assert.ok(doc.querySelector('.tm-layout'), '#/mensagens abre Minhas Mensagens');
       doc.querySelector('.chat-voltar').click();
       await espera(20);
       assert.equal(w.LS.rota(), de + 'area');

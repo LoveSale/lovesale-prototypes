@@ -49,6 +49,39 @@
   width: 110px;
   text-align: center;
 }
+/* Tabela editável (campos e pílulas do kit dentro da linha): o campo nunca encolhe a ponto de cortar um valor em reais. */
+.esc-tab .inp {
+  min-width: 104px;
+}
+/* Todas as linhas iguais: pílulas empilhadas com a mesma largura, campos de texto sem alça e Remover em coluna própria. */
+.esc-edita .chips {
+  display: grid;
+  grid-template-columns: max-content;
+  gap: 6px;
+}
+.esc-edita .chip {
+  width: 100%;
+  padding-inline: 10px;
+  font-size: var(--ls-fonte-pequena);
+  white-space: nowrap;
+}
+.esc-edita textarea.inp {
+  display: block;
+  resize: none;
+}
+.esc-edita .selo {
+  white-space: nowrap;
+}
+.esc-edita .esc-acao {
+  width: 1%;
+}
+.esc-edita th,
+.esc-edita td {
+  padding-inline: 6px;
+}
+.esc-edita :is(th, td):first-child {
+  padding-left: 12px;
+}
 .esc-ck {
   display: inline-flex;
   align-items: center;

@@ -67,6 +67,7 @@
     camera: svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
     locacao: svg('<circle cx="7.5" cy="15.5" r="4"/><path d="m10.5 12.5 9-9m-3.5 3.5 3 3m-5.5-.5 2 2"/>'),
     banco: svg('<path d="M3 9.5 12 4l9 5.5"/><path d="M4 10h16M6 10v8M10 10v8M14 10v8M18 10v8M3 20h18"/>'),
+    filtro: svg('<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>'),
     dinheiro: svg('<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9v.01M18 15v.01"/>'),
     leilao: svg(
       '<g transform="rotate(35 8 7)"><rect x="3" y="4" width="10" height="6" rx="1"/><path d="M5 4v6m6-6v6M8 10v9"/></g><path d="M2 21h10"/><circle cx="18" cy="17" r="5"/><path d="M19.5 14.5h-2a1.25 1.25 0 0 0 0 2.5h1a1.25 1.25 0 0 1 0 2.5h-2M18 13.5v1m0 5v1"/>'
@@ -205,6 +206,7 @@
     cep: '00000-000',
     tel: '(00) 00000-0000',
     data: 'dd/mm/aaaa',
+    hora: '00:00',
     email: 'email@exemplo.com',
     moeda: 'R$ 0,00',
     agencia: '0000',
@@ -252,6 +254,8 @@
       }
       case 'creci':
         return x.slice(0, 6).replace(/(\d)(\d{3})$/, '$1.$2'); // número do CRECI (Líderes de Vendas)
+      case 'hora':
+        return x.slice(0, 4).replace(/^(\d{2})(\d)/, '$1:$2');
       case 'num':
         return x;
       case 'ref':
@@ -272,6 +276,7 @@
     if (!x) return '';
     if (tipo === 'cpf' || (tipo === 'doc' && x.length === 11)) return '•••.' + x.slice(3, 6) + '.•••-••';
     if (tipo === 'cnpj' || (tipo === 'doc' && x.length === 14)) return '••.' + x.slice(2, 5) + '.•••/' + x.slice(8, 12) + '-••';
+    if (tipo === 'tel' && x.length < 10) return '••••-' + x.slice(-4); // telefone sem DDD
     if (tipo === 'tel') return '(' + x.slice(0, 2) + ') ' + x.slice(2, 3) + '••••-' + x.slice(-4);
     if (tipo === 'conta') return '•••' + x.slice(-3);
     return v;
@@ -766,8 +771,8 @@
     const LIMITES = { titulo: 120, texto: 3000, destaque: 300 };
     const MODULO_ADM = { investidores: 'Investidores', corretores: 'Corretores', lideres: 'Líder de vendas', correspondentes: 'Correspondente bancário', advogados: 'Advogados' };
     const DESTINOS = [[/adm|equipe|gestor/i, 'ADM interna'], [/l[ií]der/i, 'Líder de vendas'], [/corretor/i, 'Corretor de venda'], [/correspondente/i, 'Correspondente'],
-      [/advogado/i, 'Advogado'], [/investidor/i, 'Investidor'], [/locat[aá]rio/i, 'Locatário'], [/administradora|imobili[aá]ria/i, 'Administradora'], [/comprador/i, 'Comprador'], [/fot[oó]grafo/i, 'Fotógrafo']];
-    const DO_CADASTRO = { advogados: 'Advogado', locatarios: 'Locatário', fotografos: 'Fotógrafo', corretores: 'Corretor de venda', correspondentes: 'Correspondente', investidores: 'Investidor', lideres: 'Líder de vendas', administradoras: 'Administradora', compradores: 'Comprador' };
+      [/advogado/i, 'Advogado'], [/investidor/i, 'Investidor'], [/locat[aá]rio/i, 'Locatário'], [/administradora|imobili[aá]ria/i, 'Administradora'], [/comprador/i, 'Comprador'], [/fot[oó]grafo/i, 'Fotógrafo'], [/escrevente/i, 'Escrevente']];
+    const DO_CADASTRO = { advogados: 'Advogado', locatarios: 'Locatário', fotografos: 'Fotógrafo', corretores: 'Corretor de venda', correspondentes: 'Correspondente', investidores: 'Investidor', lideres: 'Líder de vendas', administradoras: 'Administradora', compradores: 'Comprador', escreventes: 'Escrevente' };
     const itens = new Map(); // 'módulo:id' → { chave, modulo, id, para, quando, original }
     const apelidos = new Map(); // 'módulo:5' → chave de Cód. 5, CR-05, AI-05, V5
     const nomeCadastro = m => (m === 'gerais' ? 'Todos os cadastros' : LS.modulos?.obter?.(m)?.nome || m.charAt(0).toUpperCase() + m.slice(1));

@@ -109,7 +109,7 @@ test('ADM: quatro grids com as colunas e as ações do PDF v13, sem botão de co
   abrirGrid(w, 'cadastrados');
   assert.deepEqual(colunas(w), ['Código / Nome', 'Cidade', 'Bancos', 'Modalidades', 'Corretores', 'Financiamentos', 'Conta bancária', 'Aprovado em', 'Ações']);
   const ativo = acoesDaLinha(w, 'COR-0001');
-  assert.deepEqual(ativo.botoes, ['Ver cadastro', 'Termo assinado', 'Corretores', 'Financiamentos', 'Dados bancários', 'Zap', 'Inativar']);
+  assert.deepEqual(ativo.botoes, ['Ver cadastro', 'Termo aceito', 'Corretores', 'Financiamentos', 'Dados bancários', 'Zap', 'Inativar']);
   assert.match(ativo.tr.textContent, /2 assessores/);
   assert.match(acoesDaLinha(w, 'COR-0015').tr.textContent, /Não/, 'sem conta bancária');
 
@@ -300,7 +300,7 @@ test('sistemas dos bancos aceitam só https e financiamentos só com corretor re
   assert.equal(api.financiamentosDe(api.obter(id))[0].imovel.cidade, 'Santos');
 });
 
-test('usuário: 7 cadastros com Preencher, mensagem da conta, termo assinado, resumo e mensagem M2', async t => {
+test('usuário: 7 cadastros com Preencher, mensagem da conta, termo aceito, conta incompleta, resumo e mensagem M2', async t => {
   const { w, api } = modulo(t, '#/criar-conta', 'app/dashboard/correspondentes');
   const $ = s => w.document.querySelector(s);
   const pausa = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
@@ -314,22 +314,29 @@ test('usuário: 7 cadastros com Preencher, mensagem da conta, termo assinado, re
   for (let volta = 0; volta < 12 && w.LS.rota() !== 'resumo'; volta++) {
     await pausa(5);
     if ($('.mensagem-cadastro, .cor-pagina, .cor-carta')) {
-      const botao = $('[data-act="conta-agora"][data-v="Não"]') || $('[data-act="lsm-fechar"], [data-act="cor-continuar"]');
-      if (botao.dataset.act === 'conta-agora') assert.match($('.mensagem-cadastro').textContent, /CADASTRO DA CONTA BANCÁRIA.*Att: Equipe Love Sale/s);
+      const botao = $('[data-act="conta-agora"]') || $('[data-act="lsm-fechar"], [data-act="cor-continuar"]');
+      if (botao.dataset.act === 'conta-agora') {
+        assert.match($('.mensagem-cadastro').textContent, /CADASTRO DA CONTA BANCÁRIA.*Att: Equipe Love Sale/s);
+        assert.equal(w.document.querySelectorAll('.lsm-carta-btn').length, 1, 'só o botão Continuar');
+      }
       botao.click();
       continue;
     }
     etapas.push(w.LS.rota().split('/')[1]);
     if (w.LS.rota() === 'cadastro/banco-e-pix') {
+      $('[data-f="cadastrar_conta"][data-v="Não"]').click();
       assert.equal($('[data-f="banco"]'), null, 'Não: sem os dados da conta');
-      $('[data-act="cor-assinar"]').click();
-      $('.mpe .btn.verde').click();
-      assert.equal($('#cor_termo_erro').hidden, false, 'só assina depois de marcar que leu');
-      $('#cor_li_termo').checked = true;
-      $('.mpe .btn.verde').click();
-      assert.match($('#app').textContent, /Assinado em/);
-    }
-    w.LS.app.preencher();
+      $('[data-f="cadastrar_conta"][data-v="Sim"]').click();
+      assert.ok($('[data-f="agencia"]'), 'Sim: abre os dados da conta');
+      $('[data-act="cor-ver-termo"]').click();
+      assert.match(w.document.body.textContent, /Termo de prestação de serviços/);
+      w.LS.fecharModal();
+      $('[data-act="avancar"]').click();
+      assert.match($('#app').textContent, /Aceite os termos de prestação de serviços\./);
+      $('[data-cor-aceite]').click();
+      assert.equal($('[data-cor-aceite]').checked, true);
+      for (const id of ['aceite_consulta', 'declaracao_veracidade']) $('[data-f="' + id + '"]').click();
+    } else w.LS.app.preencher();
     $('[data-act="avancar"]').click();
     await pausa(10);
     assert.equal(w.document.querySelectorAll('.tem-erro').length, 0, w.LS.rota());
@@ -342,12 +349,27 @@ test('usuário: 7 cadastros com Preencher, mensagem da conta, termo assinado, re
   assert.match($('.mensagem-cadastro').textContent, /PARABÉNS! 100% DO SEU CADASTRO FOI CONCLUÍDO.*48 horas no máximo.*Gestor Armando Ferrari Neto.*IR PARA A MINHA ÁREA/s);
   const r = api.obter(api.st.ler('sessao').reg);
   assert.equal(r.status, 'concluido');
-  assert.equal(r.fin, 'sem_conta');
-  assert.equal(r.d.banco, '');
-  assert.ok(r.contrato.em, 'termo assinado vale como contrato');
+  assert.equal(r.fin, 'incompleta', 'Sim sem os dados: segue e fica para completar');
+  assert.ok(r.contrato.em, 'termo aceito vale como contrato');
   $('.mensagem-cadastro .lsm-carta-btn').click();
   await pausa(10);
   assert.ok($('.area-trabalho-pessoal'));
+  $('[data-act="ir"][data-v="conta-bancaria"]').click();
+  await pausa(20);
+  const agencia = $('[data-f="agencia"]');
+  agencia.value = '0451';
+  agencia.dispatchEvent(new w.Event('input', { bubbles: true }));
+  $('[data-act="conta-salvar"]').click();
+  await pausa(20);
+  assert.equal(api.obter(r.id).d.agencia, '0451');
+  assert.equal(api.obter(r.id).fin, 'incompleta');
+  w.LS.ir('conta-bancaria');
+  await pausa(20);
+  w.LS.app.preencher();
+  $('[data-act="conta-salvar"]').click();
+  await pausa(20);
+  assert.equal(api.obter(r.id).fin, 'conferir', 'conta completa segue para o financeiro');
+  assert.equal(api.acoes.completarConta(r.id, {}).ok, false);
 });
 
 test('Preencher mantém os assessores digitados e troca só o CPF repetido ou o que falta', async t => {
@@ -390,7 +412,7 @@ test('Preencher mantém os assessores digitados e troca só o CPF repetido ou o 
   assert.doesNotMatch($('#app').textContent, /mesmo CPF|Assessor \d: informe/);
 });
 
-test('usuário: assessores em blocos, conta com o documento do cadastro e assinatura refeita se os dados mudam', t => {
+test('usuário: assessores em blocos, conta com o documento do cadastro e aceite refeito se os dados mudam', t => {
   const { w } = modulo(t, '#/cadastro/credenciamento', 'app/dashboard/correspondentes');
   const V = w.ValidacaoCorrespondentes;
   const D = w.CorrespondentesDados;
@@ -399,8 +421,8 @@ test('usuário: assessores em blocos, conta com o documento do cadastro e assina
   assert.deepEqual(Object.keys(erros(3, {})), []);
   assert.match(erros(3, { assessores: [] }).assessores, /Assessor 1: informe nome e sobrenome/);
   assert.match(erros(3, { assessores: [d.assessores[0], d.assessores[0]] }).assessores, /mesmo CPF/);
-  assert.match(erros(6, { nome_completo: 'Outro Nome Qualquer' }).assina_termo_servicos, /assine o termo de novo/);
-  assert.ok(erros(6, { chave_pix: '' }).chave_pix, 'Pix obrigatório quando cadastra a conta');
+  assert.match(erros(6, { nome_completo: 'Outro Nome Qualquer' }).assina_termo_servicos, /aceite o termo de novo/);
+  assert.deepEqual(Object.keys(erros(6, { banco: '', agencia: '', numero_conta: '', tipo_conta: '', favorecido_nome: '', chave_pix: '' })), [], 'Sim sem os dados da conta: pode seguir');
   assert.deepEqual(Object.keys(erros(6, { cadastrar_conta: 'Não', banco: '', chave_pix: '' })), []);
   const pj = { ...d, tipo_pessoa: 'Pessoa jurídica (CNPJ)', cnpj: '11.222.333/0001-81' };
   assert.equal(D.documento(pj), pj.cnpj);
@@ -466,12 +488,25 @@ test('migra o cadastro de 4 etapas para os 7 cadastros sem perder andamento nem 
   assert.equal(r.d.forma_atuacao, 'Sou autônomo em home office');
   assert.equal(w.CorrespondentesDados.documento(r.d), '11.222.333/0001-81');
   assert.equal(r.d.equipe, 'Trabalho sozinho(a)');
-  assert.equal(r.d.faixa_valor, 'R$ 350 mil a R$ 1,5 milhão');
+  assert.deepEqual(Array.from(r.d.faixa_valor), ['R$ 350 mil a R$ 1,5 milhão']);
   assert.equal(r.d.cadastrar_conta, 'Sim');
   assert.deepEqual(Array.from(r.correcao.etapas), [3], 'sem certificado: volta só ao cadastro 4');
   assert.deepEqual(Array.from(api.obter('COR-0006').correcao.etapas), [5, 6]);
   assert.ok(r.enviadoEm > 0);
   assert.deepEqual(api.lista(), lista, 'migra uma vez só');
+});
+
+test('faixas de valor em lista e sem Home equity: cadastros da versão anterior são ajustados', t => {
+  const { w, api } = modulo(t);
+  const registros = JSON.parse(JSON.stringify(api.lista()));
+  Object.assign(registros[0].d, { faixa_valor: 'Até R$ 350 mil', produtos: ['Consórcio', 'Home equity'] });
+  api.gravarLista(registros);
+  api.st.gravar('semente-linha-producao', 4);
+  const r = api.lista()[0];
+  assert.deepEqual(Array.from(r.d.faixa_valor), ['Até R$ 350 mil']);
+  assert.deepEqual(Array.from(r.d.produtos), ['Consórcio']);
+  assert.deepEqual(Array.from(api.normalizar({ faixa_valor: 'Qualquer valor' }).faixa_valor), Array.from(w.CorrespondentesDados.FAIXAS));
+  assert.ok(api.vitrine().every(c => typeof c.faixa === 'string'));
 });
 
 test('comprovante bancário é conferido na fila e enviado uma única vez ao financeiro', t => {

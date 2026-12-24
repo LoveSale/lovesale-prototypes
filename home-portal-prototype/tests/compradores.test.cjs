@@ -481,15 +481,45 @@ test('grid (Tela 4): 7 ações na ordem do job, bloqueio explicado, movimentos c
   assert.ok(linha, 'o líder vê o comprador dele');
   const acts = [...linha.querySelectorAll('.g-acoes .gb')].map(b => b.dataset.act === 'g-bloq' ? b.dataset.acao : b.dataset.act);
   assert.deepEqual(acts, ['cmp-abrir', 'cmp-zap', 'cmp-analise', 'cmp-spc', 'cmp-contato', 'cmp-resumo-contato', 'cmp-imoveis']);
-  const spc = linha.querySelector('[data-acao="cmp-spc"]');
-  assert.match(spc.dataset.motivo, /feita pela ADM/, 'SPC é só da ADM');
+  // SPC no líder: o botão abre o retorno da ADM, sem os detalhes que ficam com ela.
+  const verSpc = () => {
+    clicar(w, 'tr[data-cmp="CMP-0001"] [data-act="cmp-spc"]');
+    const texto = w.document.getElementById('modal').textContent;
+    w.LS.fecharModal();
+    return texto;
+  };
+  const spcDe = spc => {
+    API.st.gravar('cadastros', API.lista().map(r => (r.id === 'CMP-0001' ? { ...r, spc } : r)));
+    w.LS.render();
+    return verSpc();
+  };
+  assert.match(verSpc(), /Falta o CPF/);
+  const em = Date.now();
+  assert.match(spcDe({ status: 'aguardando', pedido: 'CON-9999', por: 'Correspondente Teste', em }), /Consulta em andamento/);
+  assert.doesNotMatch(w.document.getElementById('app').textContent, /CON-9999|Correspondente Teste/);
+  assert.match(spcDe({ status: 'respondida', resultado: 'SEM_RESTRICOES', por: 'ADM', em }), /não possui restrições/);
+  const com = spcDe({ status: 'respondida', resultado: 'COM_RESTRICOES', pendencias: 'Pendência fictícia', por: 'ADM', em });
+  assert.match(com, /possui restrições no SPC/);
+  assert.doesNotMatch(com, /Pendência fictícia/, 'as pendências ficam com a ADM');
+  assert.match(w.document.querySelector('tr[data-cmp="CMP-0001"]').textContent, /SPC: Possui restrições/);
   assert.match(API.bloqueio(API.obter('CMP-0001'), 'cmp-spc'), /CPF/, 'SPC sem CPF explica o motivo');
   const movs = [...linha.querySelectorAll('.cmp-movs .gb.proxima')].map(b => b.textContent);
   assert.deepEqual(movs, ['⭐Favoritou · 2', '📅Quer visita'], 'um botão por movimento, com contorno amarelo');
   assert.ok(!app.querySelector('.gb.pulsa, [class*="pulso"]'), 'sem pulso');
-  // Botões à esquerda do líder: Meus compradores · Liderados · Filtrar · Suporte · Voltar (sem LÍDER, que é da ADM).
-  const lado = [...app.querySelectorAll('.tm-lado .tm-lado-bt b')].map(b => b.textContent);
-  assert.deepEqual(lado, ['Meus compradores', 'Liderados', 'Filtrar', 'Suporte', 'Voltar']);
+  // O mesmo GRID padrão da ADM (24/12/2026): busca, Filtrar e Enviar ao liderado, sem faixa e sem botões à esquerda.
+  assert.match(app.querySelector('.gpad .gpad-t').textContent, /GRID PADRÃO LOVE SALE · COMPRADORES · TODOS$/);
+  assert.equal(app.querySelector('.tm-faixa, .tm-lado, .tm-grade, .errbox'), null);
+  assert.ok(app.querySelector('.g-busca + [data-act="cmp-filtrar"] + [data-act="cmp-liderados"]'));
+  assert.equal(app.querySelector('[data-act="cmp-lider"]'), null, 'enviar ao líder é da ADM');
+  const daEquipe = API.grade({ papel: 'lider', id: lider.id }).length;
+  assert.equal(app.querySelectorAll('tr[data-cmp]').length, daEquipe);
+  const campo = app.querySelector('[data-gbusca]');
+  campo.value = 'cmp-0001';
+  campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.deepEqual([...w.document.querySelectorAll('#app tr[data-cmp]')].map(tr => tr.dataset.cmp), ['CMP-0001'], 'busca só entre os compradores da equipe');
+  clicar(w, '[data-act="cmp-filtrar"]');
+  assert.equal(w.document.querySelector('#modal [data-k="etapa"]'), null, 'a etapa fica nas abas');
+  w.LS.fecharModal();
   // Abrir: os 3 cadastros do comprador.
   clicar(w, 'tr[data-cmp="CMP-0001"] [data-act="cmp-abrir"]');
   assert.equal(w.document.querySelectorAll('#modal .rs-bloco').length, 3);
@@ -530,9 +560,15 @@ test('ADM: Compradores é o primeiro quadro de Pessoas & contratação › Cadas
   assert.equal(w.location.hash, '#/compradores');
   const app = w.document.getElementById('app');
   assert.ok(app.querySelector('.db-lateral, .moldura, nav'), 'dentro da moldura da ADM');
-  assert.ok(app.querySelector('table.gadv[data-cmp-grade="adm"]'));
-  const lado = [...app.querySelectorAll('.tm-lado .tm-lado-bt b')].map(b => b.textContent);
-  assert.deepEqual(lado, ['Novos compradores', 'Líder', 'Filtrar', 'Suporte', 'Voltar']);
+  // GRID padrão da ADM (24/12/2026): sem a faixa azul e sem os botões à esquerda.
+  assert.match(app.querySelector('.gpad .gpad-t').textContent, /GRID PADRÃO LOVE SALE · COMPRADORES/);
+  assert.equal(app.querySelector('.tm-faixa, .tm-lado, .tm-grade, .previa-nota'), null);
+  const cmp3 = API.obter('CMP-0003');
+  const celula = app.querySelector('tr[data-cmp="CMP-0003"] td').textContent;
+  assert.ok(celula.includes(API.nome(cmp3)) && celula.includes(cmp3.whatsapp), 'nome e WhatsApp no grid');
+  assert.ok(app.querySelector('.g-busca + [data-act="cmp-filtrar"] + [data-act="cmp-lider"]'), 'busca, Filtrar e Enviar ao líder, nesta ordem');
+  assert.deepEqual([...app.querySelectorAll('.abas button')].map(b => b.firstChild.textContent.trim()),
+    ['Todos', 'Só login', 'Básico', 'Básico + imóvel', 'Cadastro completo']);
   assert.match(app.textContent, /chegaram hoje/);
   assert.equal(app.querySelectorAll('tbody tr[data-cmp]').length, API.lista().length, 'a ADM vê todos os compradores');
   // CMP-0003 (Praia Grande) está sem líder: Abrir → Enviar ao líder → líderes → ENVIAR PARA LÍDER COMPRADOR.
@@ -545,13 +581,23 @@ test('ADM: Compradores é o primeiro quadro de Pessoas & contratação › Cadas
   assert.ok(enviar);
   enviar.click();
   assert.ok(API.obter('CMP-0003').lider, 'comprador enviado ao líder');
-  // Filtro por etapa.
+  // Etapa pelas abas; cidade pelo Filtrar, sem perder a aba; busca por código.
+  const linhas = () => [...w.document.querySelectorAll('#app tbody tr[data-cmp]')];
+  clicar(w, '[data-act="cmp-aba"][data-v="Só login"]');
+  assert.ok(linhas().length && linhas().every(tr => /Só login/.test(tr.textContent)));
+  clicar(w, '[data-act="cmp-aba"][data-v="Básico"]');
   clicar(w, '[data-act="cmp-filtrar"]');
-  const chip = [...w.document.querySelectorAll('#modal [data-act="cmp-f-chip"][data-k="etapa"]')].find(c => c.dataset.v === 'Só login');
+  const chip = w.document.querySelector('#modal [data-act="cmp-f-chip"][data-k="cidade"]');
+  const cidade = chip.dataset.v;
   chip.click();
   [...w.document.querySelectorAll('#modal .mpe .btn')].find(b => b.textContent === 'Filtrar').click();
-  const linhas = [...w.document.querySelectorAll('#app tbody tr[data-cmp]')];
-  assert.ok(linhas.length && linhas.every(tr => /Só login/.test(tr.textContent)));
+  assert.equal(w.document.querySelector('.abas .on').dataset.v, 'Básico');
+  assert.ok(linhas().every(tr => tr.textContent.includes(cidade)));
+  clicar(w, '[data-act="cmp-limpar"]');
+  const campo = w.document.querySelector('[data-gbusca]');
+  campo.value = 'cmp-0003';
+  campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.deepEqual(linhas().map(tr => tr.dataset.cmp), ['CMP-0003']);
   assert.deepEqual(erros, []);
 });
 
@@ -658,9 +704,7 @@ test('correções (22/12): nome no login, sem "Continuar como", imóvel desejado
   const { r } = API.acoes.loginRapido('(13) 90000-7080', { nome: 'Olívia  Reis Prado' });
   assert.doesNotMatch(abrir('').textContent, /Continuar como/);
   assert.equal(API.nome(API.obter(r.id)), 'Olívia Reis Prado');
-  const caixa = w.document.createElement('div');
-  caixa.innerHTML = w.CompradoresGrade.tela({ perfil: { papel: 'adm' }, voltar: { href: '#', sub: '' } });
-  assert.match(caixa.querySelector('[data-cmp="' + r.id + '"]').textContent, /Olívia Reis Prado.*\(13\) 90000-7080/, 'nome e WhatsApp no grid');
+  assert.equal(API.grade({ papel: 'adm' }, { busca: '90000-7080' }).map(x => x.id).join(), r.id, 'a ADM acha pelo WhatsApp');
   API.acoes.salvar(r.id, 'basico', { ...BASICO, email: 'olivia.reis@example.invalid' });
   API.acoes.escolherCaminho(r.id, 'completo');
   const app = abrir('c/' + r.id + '/imovel');
@@ -692,7 +736,7 @@ test('correções (22/12): nome no login, sem "Continuar como", imóvel desejado
   assert.equal(definicao('ja_viu_obs').l, 'Descreva um pouco esse imóvel');
 });
 
-test('SPC do comprador: a ADM consulta e registra, com CPF e autorização; líder e corretor não veem', t => {
+test('SPC do comprador: a ADM consulta e registra, com CPF e autorização', t => {
   const { w, API, abrir, erros } = pagina(t, 'dashboard-adm/index.html', { adm: true });
   assert.match(API.bloqueio(API.obter('CMP-0002'), 'cmp-spc'), /não autorizou/);
   assert.equal(API.acoes.registrarSpc('CMP-0002', 'SEM_RESTRICOES').ok, false, 'sem autorização não consulta');
@@ -706,7 +750,8 @@ test('SPC do comprador: a ADM consulta e registra, com CPF e autorização; líd
   const r = API.obter('CMP-0001');
   assert.equal(r.spc.resultado, 'COM_RESTRICOES');
   assert.equal(API.feito(r, 'cmp-spc'), true);
-  assert.equal(API.feito(r, 'cmp-spc', 'lider'), false);
+  assert.equal(API.retornoSpc(r).situacao, 'COM_RESTRICOES');
+  assert.doesNotMatch(JSON.stringify(API.retornoSpc(r)), /Pendência fictícia/, 'o retorno não leva as pendências');
   assert.doesNotMatch(JSON.stringify(r.hist), /restrições|Pendência fictícia/i, 'o histórico, visto pelo líder, não mostra o resultado');
   assert.match(abrir('compradores').querySelector('tr[data-cmp="CMP-0001"]').textContent, /SPC: Possui restrições/);
   assert.deepEqual(erros, []);

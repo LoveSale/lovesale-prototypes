@@ -50,7 +50,7 @@
   // ---------- peças ----------
   const pagina = (topo, miolo) => '<div class="principal cheia">' + topo + '<main class="conteudo"><div class="col-main">' + miolo + '</div></main></div>';
   // Menu da conta do comprador (nome dele no topo): área de trabalho, cadastro, favoritos, corretor e sair.
-  // Todas as Mensagens e Suporte (kit). Só o próprio comprador abre: a equipe que completa o cadastro não vê as mensagens dele (LGPD).
+  // Minhas Mensagens e Suporte (kit). Só o próprio comprador abre: a equipe que completa o cadastro não vê as mensagens dele (LGPD).
   const TM = UI.mensagensDaRole({ papel: 'compradores', nome: r => API.nome(r), prefixo: r => 'c/' + r.id + '/' });
   const ehDono = r => API.sessao()?.id === r.id;
   function contaComprador(r) {
@@ -611,8 +611,12 @@
       return pagina(topo, '<div class="card"><div class="aviso azulbox" role="note">Entre na sua conta de ' + rotulo + ' para ver os seus compradores.</div>' +
         '<p class="cmp-acoes-ficha"><a class="btn azul" href="' + esc(area) + '">Ir para a área de trabalho</a></p></div>');
     }
-    return pagina(topo, G.tela({ perfil: { papel, id: p.id, nome: p.nome }, voltar: { href: area, sub: 'área de trabalho' } }));
+    return pagina(topo, G.tela({ perfil: { papel, id: p.id, nome: p.nome } }));
   }
+  LS.acao('cmp-spc', G.verSpc);
+  UI.ligarBusca(texto => {
+    if (['lider', 'meus'].includes(LS.rota().split('/')[0])) G.buscar(texto);
+  });
 
   // ---------- roteador ----------
   const atual = () => API.obter(LS.rota().split('/')[1]);

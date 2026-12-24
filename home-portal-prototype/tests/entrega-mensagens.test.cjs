@@ -1,4 +1,4 @@
-/* Todas as Mensagens · envio e recebimento em todas as roles (22/12/2026).
+/* Minhas Mensagens · envio e recebimento em todas as roles (22/12/2026).
    1. toda mensagem do catálogo de cada cadastro chega ao dono, e a ADM vê sem a pessoa abrir a área;
    2. avisos entre roles chegam a quem deve receber (corretor, líder e correspondente) e a mais ninguém;
    3. lembretes automáticos de Fotógrafos e mensagens de Compradores;

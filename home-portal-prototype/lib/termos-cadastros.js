@@ -1,4 +1,4 @@
-/* Love Sale · catálogo-base dos termos dos 8 cadastros de pessoas e do módulo Compradores (job v11).
+/* Love Sale · catálogo-base dos termos dos 9 cadastros de pessoas e do módulo Compradores (job v11).
    Fonte única dos textos oficiais catalogados no Controle de Termos (Tecnologia → Controle de Termos) e da
    prévia usada pelo VER TERMO dos cadastros antes de o gestor editar. Dados fictícios de demonstração. */
 window.TERMOS_CADASTROS = Object.freeze([
@@ -498,6 +498,50 @@ window.TERMOS_CADASTROS = Object.freeze([
     "feito_por": "Equipe Love Sale",
     "destinatarios": [
       "Comprador"
+    ],
+    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0050",
+    "origem": "cadastro:escreventes:lgpd",
+    "titulo": "Escreventes de Cartório · Política de Privacidade (LGPD)",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Escrevente"
+    ],
+    "conteudo": "POLÍTICA DE PRIVACIDADE (LGPD) · REDE LOVE SALE\n\nA Rede Love Sale trata os dados informados neste cadastro somente para analisar, aprovar e manter a sua participação na rede.\n\nOs dados não são vendidos nem repassados a terceiros fora da rede. O acesso fica restrito às pessoas que cuidam do seu cadastro.\n\nVocê pode pedir a correção ou a exclusão dos seus dados a qualquer momento pelo suporte da Rede Love Sale."
+  },
+  {
+    "codigo": "0051",
+    "origem": "cadastro:escreventes:rede",
+    "titulo": "Escreventes de Cartório · Termos da Rede Love Sale",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Escrevente"
+    ],
+    "conteudo": "TERMOS DA REDE LOVE SALE\n\nO escrevente atua na rede com ética, mantém os dados do cadastro atualizados e respeita os clientes dos corretores da rede.\n\nO cadastro não cria vínculo de trabalho com a Rede Love Sale nem muda as regras do cartório.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0052",
+    "origem": "cadastro:escreventes:spc",
+    "titulo": "Escreventes de Cartório · Autorização de consulta ao SPC e à Serasa",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Escrevente"
+    ],
+    "conteudo": "AUTORIZAÇÃO DE CONSULTA AO SPC E À SERASA\n\nAutorizo a Rede Love Sale a consultar o meu nome e o meu CPF nos órgãos de proteção ao crédito (SPC e Serasa) para verificar se existem restrições bancárias.\n\nA consulta é usada somente para analisar este cadastro e os negócios que eu fizer na rede. O resultado fica restrito às pessoas que cuidam da análise.\n\nPosso retirar esta autorização a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0053",
+    "origem": "cadastro:escreventes:oportunidades",
+    "titulo": "Escreventes de Cartório · Autorização para receber oportunidades de imóveis",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Escrevente"
     ],
     "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
   }

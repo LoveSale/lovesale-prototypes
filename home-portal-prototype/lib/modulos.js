@@ -3,8 +3,11 @@
    integraCom: módulos usados só em tempo de execução, se estiverem na página (pode haver ciclo; sempre via função,
    ex.: const L = () => window.ApiLideres || null). Toda referência a outro módulo precisa estar em um dos dois
    (tests/dependencias-modulos.test.cjs).
-   mensagens: liga o cadastro novo em Todas as Mensagens, nas conversas e em Mensagens de todos, sem editar outros arquivos:
-   { nome, plural, todos, dono (nome da pessoa no campo "para" das mensagens), cor (opcional) }. */
+   mensagens: liga o cadastro novo em Minhas Mensagens, nas conversas e em Mensagens de todos, sem editar outros arquivos:
+   { nome, plural, todos, dono (nome da pessoa no campo "para" das mensagens), cor (opcional),
+   semConta (opcional: status de quem ainda não entrou na rede, só indicado ou convidado) }.
+   internos: módulos que só existem dentro da ADM. Ficam fora de `lista` porque ela abre o Cadastre-se, o login e os convites;
+   na ADM funcionam igual (obter, ADM.registrar e npm run modulos:adm). */
 (() => {
   'use strict';
 
@@ -75,18 +78,47 @@
       sigla: 'ADMI',
       ns: 'ls-administradoras-v1',
       scripts: ['campos', 'documentos-exemplo']
+    },
+    {
+      codigo: 'escreventes',
+      nome: 'Escreventes de Cartório',
+      sigla: 'ESC',
+      ns: 'ls-escreventes-v1',
+      // Fila de consultas de SPC (Correspondentes).
+      dependeDe: ['correspondentes'],
+      mensagens: {
+        nome: 'Escrevente de cartório',
+        plural: 'Escreventes de Cartório',
+        todos: 'todos os escreventes da rede',
+        dono: 'usuario',
+        cor: 'verde',
+        semConta: ['indicado', 'link']
+      }
     }
-  ].map(item => Object.freeze({
+  ];
+  const internos = [
+    {
+      codigo: 'colaboradores',
+      nome: 'Colaboradores da Rede',
+      sigla: 'COL',
+      ns: 'ls-colaboradores-v1',
+      scripts: ['contrato']
+    }
+  ];
+  const completar = (itens, caminho) => Object.freeze(itens.map(item => Object.freeze({
     ...item,
     conviteDaRede: item.conviteDaRede === true,
     scripts: Object.freeze(item.scripts || []),
     dependeDe: Object.freeze(item.dependeDe || []),
     integraCom: Object.freeze(item.integraCom || []),
-    caminho: 'app/dashboard/' + item.codigo + '/index.html'
-  }));
-  const porCodigo = new Map(lista.map(item => [item.codigo, item]));
+    caminho: caminho(item.codigo)
+  })));
+  const publicos = completar(lista, codigo => 'app/dashboard/' + codigo + '/index.html');
+  const daAdm = completar(internos, codigo => 'dashboard-adm/index.html#/' + codigo);
+  const porCodigo = new Map([...publicos, ...daAdm].map(item => [item.codigo, item]));
   const catalogo = Object.freeze({
-    lista: Object.freeze(lista),
+    lista: publicos,
+    internos: daAdm,
     obter: codigo => porCodigo.get(codigo)
   });
 

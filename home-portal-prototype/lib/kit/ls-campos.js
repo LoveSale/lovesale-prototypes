@@ -2,7 +2,8 @@
    Um campo é descrito por um objeto e o kit desenha sempre o mesmo HTML:
      { id, l (rótulo), tipo, req (padrão: true), span (1 a 3), se: d => mostrar?, ph, mask, opcoes, max, exclusivo, travado, dica }
    Tipos: texto · email · senha · area · select · chips (1 opção) · multi (várias) · bool (Sim/Não) · aceite (1 caixa) · checks (lista de caixas) · upload · info
-   Máscaras (mask): cpf · cnpj · doc (CPF ou CNPJ conforme d.tipo_pessoa) · cep · tel · data · moeda · num
+   Máscaras (mask): cpf · cnpj · doc (CPF ou CNPJ conforme d.tipo_pessoa) · cep · tel · data · hora (09:00) · moeda · num
+   enderecoCep (no campo do CEP) preenche rua, bairro, cidade e estado: { prefixo ou sufixo, logradouro, cidade, cidadeUf, estado, numero, soDaLista }
    select com muitas opções (mais de 7: cidades, estados, bancos…) já deixa digitar para achar · busca: 'texto de ajuda' troca o texto ou
    liga a busca em lista curta · busca: false desliga · semRotulo: a pergunta é o próprio título da seção · abaixo: o campo aberto por
    Sim/Não fica na linha de baixo · seção com identidade: true mostra o nome e o CPF do cadastro básico (só leitura) · lDe: d => rótulo que muda com outra resposta
@@ -107,7 +108,7 @@
 
   // ---------- lista de escolher vários (lista: true) ----------
   const nomeItem = f => f.item || 'opção';
-  const plural = f => (nomeItem(f) === 'opção' ? 'opções' : nomeItem(f) + 's');
+  const plural = f => (nomeItem(f) === 'opção' ? 'opções' : nomeItem(f) + (/[rz]$/.test(nomeItem(f)) ? 'es' : 's'));
   const feminino = f => ['opção', 'cidade', 'comarca'].includes(nomeItem(f));
   // Itens escolhidos, venha o valor guardado como lista ou como texto com vírgula.
   C.itens = (f, d) => {
@@ -227,7 +228,9 @@
           (f.linhas || 3) +
           '" placeholder="' +
           esc(f.ph || '') +
-          '">' +
+          '"' +
+          (f.semRotulo ? ' aria-label="' + esc(f.l) + '"' : '') +
+          '>' +
           esc(v || '') +
           '</textarea>' +
           dicaHTML(f) +
@@ -433,7 +436,7 @@
             '</div>'
           );
         const tipo = f.tipo === 'senha' ? 'password' : f.tipo === 'email' ? 'email' : 'text';
-        const modo = ['cpf', 'cnpj', 'rg', 'creci', 'doc', 'cep', 'tel', 'data', 'num', 'moeda'].includes(f.mask) ? ' inputmode="numeric"' : '';
+        const modo = ['cpf', 'cnpj', 'rg', 'creci', 'doc', 'cep', 'tel', 'data', 'hora', 'num', 'moeda'].includes(f.mask) ? ' inputmode="numeric"' : '';
         return (
           '<label class="' +
           cls +
@@ -452,6 +455,7 @@
           '" placeholder="' +
           esc(C.exemplo(f, d)) +
           '" autocomplete="off"' +
+          (f.semRotulo ? ' aria-label="' + esc(f.l) + '"' : '') +
           modo +
           '>' +
           dicaHTML(f) +
@@ -631,10 +635,12 @@
     consultasCep.set(f.id, consulta);
     const atual = () =>
       consultasCep.get(f.id) === consulta && obter() === d && LS.rota() === rota && LS.dig(d[f.id]) === cep && C.visivel(f, d);
-    const { prefixo = '', logradouro = 'logradouro', estado = 'estado', numero = 'numero' } = f.enderecoCep;
-    const destinos = { logradouro, bairro: 'bairro', localidade: 'cidade', uf: estado };
+    // sufixo: ids no formato bairro_cartorio · cidade: nome do campo · cidadeUf: cidade e estado num campo só ("Santos – SP")
+    // estado: '' quando o cadastro não tem esse campo · soDaLista: cidade fora das opções do campo não é preenchida.
+    const { prefixo = '', sufixo = '', logradouro = 'logradouro', cidade = 'cidade', estado = 'estado', numero = 'numero', cidadeUf = false, soDaLista = false } = f.enderecoCep;
+    const destinos = { logradouro, bairro: 'bairro', localidade: cidade, ...(estado && !cidadeUf ? { uf: estado } : {}) };
     const campos = Object.entries(destinos).map(([origem, destino]) => {
-      const id = prefixo + destino;
+      const id = prefixo + destino + sufixo;
       return { origem, id, anterior: d[id] };
     });
 
@@ -661,12 +667,15 @@
     const preenchidos = [];
     for (const campo of campos) {
       if (d[campo.id] !== campo.anterior || !endereco[campo.origem]) continue;
-      d[campo.id] = endereco[campo.origem];
+      const daCidade = campo.origem === 'localidade';
+      const valor = daCidade && cidadeUf ? endereco.localidade + ' – ' + endereco.uf : endereco[campo.origem];
+      if (daCidade && soDaLista && !C.ops(def(campo.id) || {}, d).includes(valor)) continue;
+      d[campo.id] = valor;
       preenchidos.push(campo.id);
     }
     if (!preenchidos.length) return;
     const ativo = document.activeElement;
-    const foco = ativo === el ? prefixo + numero : ativo?.dataset.f;
+    const foco = ativo === el ? prefixo + numero + sufixo : ativo?.dataset.f;
     mudou(f.id, true, preenchidos);
     if (foco) document.querySelector('[data-f="' + foco + '"]')?.focus();
     LS.toast('Endereço preenchido pelo CEP. Confira e informe o número.');

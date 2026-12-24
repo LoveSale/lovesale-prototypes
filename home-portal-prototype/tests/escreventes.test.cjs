@@ -1,0 +1,159 @@
+/* Escreventes de Cartório (ESC-0000): seis cadastros, SPC na fila dos Correspondentes, decisão da ADM, avisos e telas.
+   Fonte das regras: documenta??o interna do m?dulo em docs/modulos/escreventes.md. Rode na raiz: node --test tests/escreventes.test.cjs */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+const { JSDOM, VirtualConsole } = require('jsdom');
+const { autenticarAdm } = require('./sessao-fixture.cjs');
+
+const RAIZ = path.resolve(__dirname, '..');
+const USUARIO = 'app/dashboard/escreventes/index.html';
+// A primeira tela aparece logo depois de a página carregar.
+const abrir = () => new Promise(ok => setTimeout(ok, 60));
+const copia = v => JSON.parse(JSON.stringify(v));
+
+function pagina(t, relativo, { rota = '', adm = false } = {}) {
+  const arquivo = path.join(RAIZ, relativo);
+  const html = fs.readFileSync(arquivo, 'utf8');
+  const erros = [];
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', e => erros.push(e.message));
+  const dom = new JSDOM(html, { url: 'http://localhost/' + relativo + rota, runScripts: 'outside-only', virtualConsole: vc });
+  if (adm) autenticarAdm(dom.window);
+  dom.window.scrollTo = () => {};
+  dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+  t.after(() => dom.window.close());
+  for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) {
+    dom.window.eval(fs.readFileSync(path.resolve(path.dirname(arquivo), src), 'utf8'));
+  }
+  dom.window.erros = erros;
+  return dom.window;
+}
+
+// Cadastro novo e completo, com dados fictícios diferentes dos exemplos.
+function dadosNovos(w) {
+  const cpf = w.LS.cpfTeste(655400321);
+  return {
+    ...copia(w.ApiEscreventes.obter('ESC-0003').d),
+    nome_completo: 'Nádia Exemplo Queiroz',
+    cpf,
+    cpf_titular: cpf,
+    titular_conta: 'Nádia Exemplo Queiroz',
+    whatsapp: '(13) 99655-4321',
+    email: 'nadia.esc@example.invalid',
+    confirmacao_email: 'nadia.esc@example.invalid'
+  };
+}
+
+test('seis cadastros na ordem do PDF e uma conta de exemplo em cada situação', t => {
+  const w = pagina(t, USUARIO);
+  assert.deepEqual(copia(w.EscreventesDados.etapas.map(e => e.slug)), ['basico', 'pessoais', 'cartorio', 'comunicacao', 'referencias', 'bancarios']);
+  assert.equal(new Set(w.ApiEscreventes.lista().map(r => r.status)).size, 7);
+  assert.equal(w.EscreventesDados.MENU.length, 9);
+  assert.match(JSON.stringify(w.EscreventesDados.MENU.at(-1)), /mensagens/i, 'Minhas mensagens é sempre o último botão');
+  assert.deepEqual(w.erros, []);
+});
+
+test('envio do cadastro: grava como pendente, avisa e recusa CPF repetido, menor de idade e conta de terceiro', t => {
+  const w = pagina(t, USUARIO);
+  const API = w.ApiEscreventes;
+  const d = dadosNovos(w);
+  assert.equal(API.acoes.enviarCadastro({ ...d, cpf: API.obter('ESC-0003').d.cpf }).ok, false);
+  assert.equal(API.acoes.enviarCadastro({ ...d, data_nascimento: '01/01/2015' }).ok, false);
+  assert.equal(API.acoes.enviarCadastro({ ...d, aceite_lgpd: false }).ok, false);
+  const res = API.acoes.enviarCadastro({ ...d, titular_conta: 'Outra Pessoa' });
+  assert.equal(res.ok, true, res.erro);
+  assert.match(res.cadastro.id, /^ESC-\d{4}$/);
+  assert.equal(res.cadastro.status, w.EscreventesDados.ST.PENDENTE);
+  assert.equal(res.cadastro.d.titular_conta, d.nome_completo, 'a conta é sempre do próprio escrevente');
+  assert.equal('confirmacao_email' in res.cadastro.d, false);
+  assert.equal(API.mensagens().filter(m => m.reg === res.cadastro.id).length, 2);
+});
+
+test('indicação: link enviado pela ADM abre o convite e o código continua o mesmo', t => {
+  const w = pagina(t, USUARIO);
+  const API = w.ApiEscreventes;
+  assert.equal(API.acoes.indicar({ nome_completo: 'Nádia', whatsapp: '(13) 99655-4321', quem_indicou: 'Corretor' }).ok, false);
+  const r = API.acoes.indicar({ nome_completo: 'Nádia Exemplo Queiroz', whatsapp: '(13) 99655-4321', quem_indicou: 'Corretor Exemplo' }).cadastro;
+  assert.equal(API.acoes.conviteAberto(r.id), null, 'sem link, o convite não abre');
+  assert.equal(API.acoes.enviarLink(r.id).ok, true);
+  assert.ok(API.textoLink(r).includes('?convite=' + r.id));
+  assert.equal(API.acoes.aceitarConvite(r.id, 'nadia.esc@example.invalid').ok, true);
+  assert.equal(API.acoes.aceitarConvite(r.id, 'outra@example.invalid').ok, false, 'convite vale uma vez');
+  const res = API.acoes.enviarCadastro(dadosNovos(w), r.id);
+  assert.equal(res.ok, true, res.erro);
+  assert.equal(res.cadastro.id, r.id);
+});
+
+test('SPC: pedido na fila dos Correspondentes, resposta volta e só então a aprovação libera', t => {
+  const w = pagina(t, USUARIO);
+  const API = w.ApiEscreventes;
+  assert.ok(API.bloqueio.aprovar(API.obter('ESC-0003')));
+  const pedido = API.acoes.encaminharSpc('ESC-0003', 'COR-0001');
+  assert.equal(pedido.ok, true, pedido.erro);
+  assert.equal(API.acoes.encaminharSpc('ESC-0003', 'COR-0001').ok, false, 'um pedido por vez');
+  assert.ok(API.bloqueio.aprovar(API.obter('ESC-0003')));
+  const antigo = { id: 'CON-9999', ref_id: 'ESC-0003', resultado: 'SEM_RESTRICOES' };
+  assert.equal(API.acoes.receberSpc(antigo).ok, false, 'resposta de outro pedido não vale');
+  assert.equal(API.acoes.receberSpc({ ...antigo, id: pedido.cadastro.spc.pedido }).ok, true);
+  assert.equal(API.bloqueio.aprovar(API.obter('ESC-0003')), '');
+  assert.equal(API.acoes.registrarSpc('ESC-0004', 'COM_RESTRICOES', '').ok, false, 'com restrição pede as pendências');
+  assert.equal(API.acoes.registrarSpc('ESC-0004', 'COM_RESTRICOES', 'Pendência fictícia.').ok, true);
+  assert.notEqual(w.ApiCorrespondentes.consultas.daOrigem('escreventes', 'ESC-0004')?.status, 'aguardando');
+});
+
+test('aprovação avisa o escrevente e a rede; recusa exige motivo; decisão não se repete', t => {
+  const w = pagina(t, 'dashboard-adm/index.html', { adm: true });
+  const API = w.ApiEscreventes;
+  const res = API.acoes.aprovar('ESC-0005');
+  assert.equal(res.ok, true, res.erro);
+  assert.ok(res.avisados > 0);
+  const msgs = API.mensagens().filter(m => m.reg === 'ESC-0005');
+  const rede = msgs.find(m => m.destinos);
+  assert.ok(rede, 'mensagem para a rede');
+  assert.equal(rede.destinos.includes('ESC-0005'), false);
+  assert.ok(rede.acao.url.endsWith('#/dados/ESC-0005'));
+  assert.equal(API.acoes.aprovar('ESC-0005').ok, false);
+  assert.equal(API.acoes.recusar('ESC-0005', 'Motivo').ok, false);
+  assert.equal(API.acoes.recusar('ESC-0004', ' ').ok, false);
+  assert.equal(API.acoes.recusar('ESC-0004', 'Dados não conferem.').ok, true);
+  assert.equal(API.obter('ESC-0004').status, w.EscreventesDados.ST.RECUSADO);
+});
+
+test('dados públicos: só escrevente aprovado e sem CPF, WhatsApp, casa ou banco', async t => {
+  const w = pagina(t, USUARIO, { rota: '#/dados/ESC-0007' });
+  await abrir();
+  const API = w.ApiEscreventes;
+  assert.equal(API.dadosPublicos('ESC-0003'), null);
+  const d = API.obter('ESC-0007').d;
+  const tela = w.document.body.textContent;
+  assert.ok(tela.includes(d.nome_cartorio));
+  for (const campo of ['cpf', 'whatsapp', 'conta', 'chave_pix', 'rg', 'cep_residencial']) {
+    assert.equal(JSON.stringify(API.dadosPublicos('ESC-0007')).includes(d[campo]), false, campo);
+    assert.equal(tela.includes(d[campo]), false, campo + ' na tela');
+  }
+  assert.deepEqual(w.erros, []);
+});
+
+test('ficha da ADM: CPF, conta do titular e telefones das referências aparecem protegidos', async t => {
+  const w = pagina(t, 'dashboard-adm/index.html', { adm: true });
+  const d = w.ApiEscreventes.obter('ESC-0003').d;
+  await abrir();
+  const valor = (id, rotulo) => w.LS.adm.valorFicha({ id, l: rotulo, tipo: 'texto' }, d);
+  for (const id of ['cpf', 'cpf_titular', 'ref1_zap', 'ref2_zap', 'whatsapp', 'telefone']) assert.equal(valor(id, id).includes(d[id]), false, id);
+  assert.equal(w.LS.mascarar('tel', '3300-4003'), '••••-4003', 'telefone sem DDD não inventa DDD');
+});
+
+test('ADM: três grids com contadores e os 7 botões sempre na mesma ordem', async t => {
+  const w = pagina(t, 'dashboard-adm/index.html', { adm: true, rota: '#/escreventes' });
+  await abrir();
+  const texto = w.document.body.textContent;
+  for (const aba of ['Pendentes', 'Cadastrados', 'Recusados']) assert.ok(texto.includes(aba), aba);
+  const linhas = [...w.document.querySelectorAll('tr')].filter(tr => /ESC-\d{4}/.test(tr.textContent));
+  assert.equal(linhas.length, 5);
+  const botoes = linhas.map(tr => [...tr.querySelectorAll('td.acoes button')].map(b => b.textContent.trim()).join('|'));
+  assert.equal(new Set(botoes).size, 1, botoes.join('\n'));
+  assert.equal(botoes[0].split('|').length, 7, botoes[0]);
+  assert.deepEqual(w.erros, []);
+});

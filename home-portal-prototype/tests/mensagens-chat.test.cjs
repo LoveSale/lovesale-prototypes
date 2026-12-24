@@ -1,4 +1,4 @@
-/* Mensagens em chat: miolo de Todas as Mensagens nas 9 roles (22/12/2026). Contatos por setor e por pessoa, conversa em
+/* Mensagens em chat: miolo de Minhas Mensagens nas 9 roles (22/12/2026). Contatos por setor e por pessoa, conversa em
    balões, filtros que somam e janela de leitura. Dados fictícios. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -95,30 +95,145 @@ test('tela: contatos, conversa, "Já li" e filtros da tela oficial', async () =>
   assert.equal($$(w, '.chat-item').length, 1);
 });
 
-test('setor em cima dos contatos: filtra, soma setores e volta para todos', async () => {
-  const w = await abrir();
-  const marcar = nome => {
-    const caixa = $$(w, '#tm-setores input').find(i => i.value === nome);
-    caixa.checked = !caixa.checked;
-    caixa.dispatchEvent(new w.Event('change', { bubbles: true }));
-  };
-  assert.ok(w.document.querySelector('.chat-consultas #tm-setores'));
-  marcar('Financeiro');
-  assert.equal(contatos(w).join(), 'Financeiro');
-  assert.equal(w.document.getElementById('tm-setores').open, true, 'continua aberto para marcar outro');
-  marcar('Suporte');
-  assert.equal(contatos(w).join(), 'Financeiro,Suporte');
-  assert.match(w.document.querySelector('#tm-setores summary').textContent, /Financeiro, Suporte/);
-  const busca = w.document.querySelector('[data-tm-busca]');
-  busca.value = 'zzzz';
-  busca.dispatchEvent(new w.Event('input', { bubbles: true }));
+const grupo = (w, v) => w.document.querySelector('.chat-grupos [data-v="' + v + '"]');
+const buscar = (w, texto) => {
+  const campo = w.document.querySelector('[data-tm-busca]');
+  campo.value = texto;
+  campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+};
+
+test('seletor: Mensagens mostra as pessoas e Avisos da Rede mostra sistema, ADM e suporte', async () => {
+  const w = await abrir({ outras: OUTRAS });
+  assert.ok(w.document.getElementById('tm-cargos') && !w.document.getElementById('tm-setores'), 'Mensagens: só a lista de cargos');
+  assert.equal(grupo(w, 'pessoas').getAttribute('aria-pressed'), 'true', 'abre em Mensagens quando há conversa não lida');
+  assert.match(grupo(w, 'pessoas').textContent, /^💬Mensagens\d+$/);
   assert.equal(contatos(w).length, 0);
-  assert.ok(w.document.getElementById('tm-setores'), 'sem resultado, o filtro continua na tela');
-  const limpa = w.document.querySelector('[data-tm-busca]');
-  limpa.value = '';
-  limpa.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.equal(pessoas(w).length, 6);
+  grupo(w, 'rede').click();
+  assert.match(grupo(w, 'rede').textContent, /^📢Avisos da Rede\d+$/);
+  assert.ok(w.document.getElementById('tm-setores') && !w.document.getElementById('tm-cargos'), 'Avisos da Rede: só a lista de setores');
+  assert.equal(contatos(w).length, 6);
+  assert.equal(pessoas(w).length, 0);
+  // Termo só existe nos avisos: Com termo leva para lá e Mensagens sai desse filtro.
+  grupo(w, 'pessoas').click();
+  w.document.querySelector('[data-act="tm-aba"][data-v="termos"]').click();
+  assert.equal(grupo(w, 'rede').getAttribute('aria-pressed'), 'true');
+  grupo(w, 'pessoas').click();
+  assert.equal(w.document.querySelector('[data-act="tm-aba"][data-v="todas"]').getAttribute('aria-pressed'), 'true');
+  // Resultado no outro botão: a tela mostra o atalho.
+  buscar(w, 'MSG-000226');
+  const atalho = w.document.querySelector('.chat-vazio [data-act="tm-grupo"]');
+  assert.equal(atalho.textContent, 'Ver em Avisos da Rede (1)');
+  atalho.click();
+  assert.equal(contatos(w).join(), 'Tecnologia');
+  buscar(w, 'zzzz');
+  assert.equal(w.document.querySelector('.chat-vazio button'), null);
+  assert.ok(w.document.querySelector('.chat > .chat-conversa .chat-topo'), 'sem resultado, a conversa vazia continua à direita');
+  assert.ok(grupo(w, 'rede'), 'sem resultado, o seletor continua na tela');
+});
+
+test('seletor: sem conversa não lida, abre em Avisos da Rede', async () => {
+  const w = await abrir();
+  assert.equal(grupo(w, 'rede').getAttribute('aria-pressed'), 'true');
+  const C = w.ApiMensagensChat;
+  const eu = { papel: 'advogados', reg: 'ADV-0105' };
+  assert.equal(C.grupoInicial(eu, 0), 'pessoas', 'tudo lido: as conversas');
+  assert.equal(C.grupoInicial({ papel: 'advogados', reg: 'ADV-0104' }, 0), 'rede', 'sem nenhuma conversa: os avisos');
+});
+
+test('sem conversa nenhuma: a mesma tela, com contatos e conversa vazios', async () => {
+  const w = await abrir();
+  w.ApiMensagensChat.st.gravar('conversas', [{ id: 'advogados|ADV-0105~lideres|LID-0001', pessoas: ['advogados|ADV-0105', 'lideres|LID-0001'], mensagens: [] }]);
+  w.LS.render();
+  grupo(w, 'pessoas').click();
+  assert.equal(pessoas(w).length, 0);
+  assert.equal(w.document.querySelector('.chat-vazio').textContent, 'Nenhuma conversa ainda');
+  assert.ok(w.document.querySelector('.chat-conversa .chat-escrever textarea').disabled);
+  assert.match(w.document.querySelector('.chat-rolagem').textContent, /a conversa aparece aqui/);
+});
+
+test('listas: cargo filtra Mensagens, setor filtra Avisos da Rede e trocar de botão limpa', async () => {
+  const w = await abrir({ outras: OUTRAS });
+  const marcar = (id, valor) => $$(w, '#' + id + ' input').find(i => i.value === valor).click();
+  assert.equal($$(w, '#tm-cargos .chat-setor').length, 7, 'Todos os cargos e os 6 com conversa');
+  marcar('tm-cargos', 'Corretor');
+  assert.equal(pessoas(w).join(), 'advogados|ADV-0105~corretores|CRT-0001');
+  assert.equal(w.document.getElementById('tm-cargos').open, true, 'continua aberta para marcar outro');
+  assert.match(w.document.querySelector('.tm-emuso').textContent, /Cargos: Corretor/);
+  grupo(w, 'rede').click();
+  assert.equal(w.document.querySelector('.tm-emuso'), null);
+  marcar('tm-setores', 'Financeiro');
+  marcar('tm-setores', 'Suporte');
+  assert.equal(contatos(w).join(), 'Financeiro,Suporte');
   w.document.querySelector('#tm-setores [data-act="tm-escolher"]').click();
   assert.equal(contatos(w).length, 6);
+  grupo(w, 'pessoas').click();
+  assert.equal(pessoas(w).length, 6);
+});
+
+test('Não lidas: abrir o termo já conta como lida e o número baixa depois de passar por Todas', async () => {
+  const w = await abrir({ outras: OUTRAS });
+  const chip = v => w.document.querySelector('[data-act="tm-aba"][data-v="' + v + '"]');
+  const numero = () => Number(chip('naolidas').textContent.match(/\d+/)[0]);
+  grupo(w, 'rede').click();
+  chip('naolidas').click();
+  const antes = numero();
+  contato(w, 'Jurídico').click();
+  const abrirTermo = w.document.querySelector('.chat-atencao [data-act="tm-abrir"]');
+  const id = abrirTermo.dataset.id;
+  abrirTermo.click();
+  w.LS.fecharModal();
+  assert.equal(numero(), antes - 1);
+  assert.ok(w.document.querySelector('.chat-item[data-id="' + id + '"]'), 'continua na tela até trocar de filtro');
+  chip('todas').click();
+  chip('naolidas').click();
+  assert.equal(numero(), antes - 1);
+  const m = w.ApiTodasMensagens.listar('advogados', 'ADV-0105').todas.find(x => x.id === id);
+  assert.ok(m.lida && m.termoPendente && !m.aceite, 'lida não vale como aceite');
+});
+
+test('Não lidas: o que acabou de ser lido fica até trocar de filtro ou sair da tela', async () => {
+  const w = await abrir({ outras: OUTRAS });
+  const aba = v => w.document.querySelector('[data-act="tm-aba"][data-v="' + v + '"]').click();
+  const espera = () => new Promise(r => setTimeout(r, 20));
+  grupo(w, 'rede').click();
+  aba('naolidas');
+  const numero = () => Number(w.document.querySelector('[data-act="tm-aba"][data-v="naolidas"]').textContent.match(/\d+/)[0]);
+  const antes = numero();
+  contato(w, 'Tecnologia').click();
+  w.document.querySelector('.chat-jali').click();
+  assert.ok(contato(w, 'Tecnologia'), 'continua na lista depois de Já li');
+  assert.ok(w.document.querySelector('.chat-item .chat-visto'), 'com a marca de lida');
+  assert.equal(numero(), antes - 1, 'o número já desce');
+  contato(w, 'Financeiro').click();
+  w.document.querySelector('.chat-jali').click();
+  assert.ok(contato(w, 'Tecnologia') && contato(w, 'Financeiro'), 'uma leitura não tira a outra');
+  aba('todas');
+  aba('naolidas');
+  assert.ok(!contato(w, 'Tecnologia') && !contato(w, 'Financeiro'), 'trocou de filtro: saem de Não lidas');
+  // Conversa com pessoa: abrir já marca como lida, e ela também fica.
+  grupo(w, 'pessoas').click();
+  const [primeira, segunda] = pessoas(w);
+  contato(w, primeira).click();
+  contato(w, segunda).click();
+  assert.equal(pessoas(w).join(), [primeira, segunda].join());
+  w.LS.ir('area');
+  await espera();
+  w.LS.ir('todas-mensagens');
+  await espera();
+  aba('naolidas');
+  assert.equal(pessoas(w).length, 0, 'saiu da tela: não volta para Não lidas');
+});
+
+test('mensagem lida: dois certos embaixo do coração com a dica "Foi lido"', async () => {
+  const w = await abrir();
+  contato(w, 'Tecnologia').click();
+  assert.equal(w.document.querySelector('.chat-visto'), null, 'não lida: só o coração');
+  w.document.querySelector('.chat-jali').click();
+  const visto = w.document.querySelector('.chat-item .chat-visto');
+  assert.equal(visto.dataset.dica, 'Foi lido');
+  assert.ok(visto.querySelector('.tl-ico'));
+  assert.equal(visto.lastElementChild.textContent, '✓✓');
 });
 
 test('contrato e termo continuam na janela Abrir, com aceite', async () => {
@@ -184,53 +299,24 @@ test('pessoas: conversa com outras roles, envio pelo chat e resposta vista pela 
   assert.ok(!w.ApiTodasMensagens.listar('advogados', 'ADV-0105').todas.some(m => /Combinado/.test(m.texto)), 'não entra na tela oficial');
 });
 
-test('pessoas: busca, setor, período, termo e não lidas também filtram', async () => {
+test('pessoas: busca, cargo, período, termo e não lidas também filtram', async () => {
   const w = await abrir({ outras: OUTRAS });
   const C = w.ApiMensagensChat;
   const eu = { papel: 'advogados', reg: 'ADV-0105' };
   const f = x => C.filtrar(C.pessoas(eu), { nomeCargo: p => w.ApiTodasMensagens.PAPEIS[p].nome.replace('(a)', ''), ...x }).map(c => c.pessoa.papel).join();
   assert.equal(f({ busca: 'averbacao' }), 'correspondentes');
   assert.equal(f({ busca: 'LID-0001' }), 'lideres');
-  assert.equal(f({ cargo: ['Corretor'] }), 'corretores');
-  assert.equal(f({ setor: ['Pessoas'] }).split(',').length, 6);
-  assert.equal(f({ setor: ['Pessoas'], cargo: ['Corretor'] }), 'corretores');
-  assert.equal(f({ setor: ['Jurídico'], cargo: ['Corretor'] }), 'corretores');
-  assert.equal(f({ setor: ['Financeiro'] }), '');
+  assert.equal(f({ busca: 'corretor' }).split(',')[0], 'corretores', 'a busca também acha pelo cargo');
   assert.equal(f({ aba: 'termos' }), '');
   assert.equal(f({ aba: 'naolidas' }), 'corretores,compradores');
   assert.equal(f({ de: '2026-12-21', ate: '2026-12-21' }), 'corretores,compradores');
-});
-
-test('tela: Pessoas dentro de setores e consulta Por cargo que enviou', async () => {
-  const w = await abrir({ outras: OUTRAS });
-  const marcar = (id, valor) => {
-    const caixa = $$(w, '#' + id + ' input').find(i => i.value === valor);
-    assert.ok(caixa, id + ': ' + valor);
-    caixa.checked = !caixa.checked;
-    caixa.dispatchEvent(new w.Event('change', { bubbles: true }));
-  };
-  assert.equal($$(w, '.chat-consulta b').map(b => b.textContent).join('|'), 'Por setor que enviou|Por cargo que enviou|Consultar por período');
-  assert.equal($$(w, '#tm-setores input').map(i => i.value).join(), 'Jurídico,Contratos,ADM Rede,Financeiro,Tecnologia,Suporte,Pessoas');
-  assert.equal($$(w, '#tm-cargos input').length, 6);
-  marcar('tm-cargos', 'Corretor');
-  assert.equal(contatos(w).length, 0, 'só cargo: sem setores da rede');
-  assert.equal(pessoas(w).join(), 'advogados|ADV-0105~corretores|CRT-0001');
-  assert.equal(w.document.getElementById('tm-cargos').open, true);
-  marcar('tm-setores', 'Jurídico');
-  assert.equal(contatos(w).join(), 'Jurídico');
-  assert.equal(pessoas(w).length, 1, 'setor e cargo somam');
-  assert.match(w.document.querySelector('.tm-emuso').textContent, /Setores: Jurídico · Cargos: Corretor/);
-  w.document.querySelector('[data-act="tm-limpar"]').click();
-  marcar('tm-setores', 'Pessoas');
-  assert.equal(contatos(w).length, 0);
-  assert.equal(pessoas(w).length, 6);
 });
 
 test('contatos: ordem pela última mensagem; clicar não muda o lugar e enviar leva para o topo', async () => {
   const w = await abrir({ outras: OUTRAS });
   const ordem = () => $$(w, 'li .chat-contato').map(b => b.dataset.v);
   const inicio = ordem();
-  assert.ok(inicio.length > 6);
+  assert.equal(inicio.length, 6);
   for (const id of [...inicio].reverse()) {
     $$(w, 'li .chat-contato').find(b => b.dataset.v === id).click();
     assert.equal(ordem().join(), inicio.join(), 'clicou em ' + id);
@@ -250,11 +336,12 @@ test('exemplo: só a conversa do advogado com o líder de vendas, vista pelos do
   const id = 'advogados|ADV-0105~lideres|LID-0001';
   const w = await abrir();
   const C = w.ApiMensagensChat;
+  grupo(w, 'pessoas').click();
   assert.equal(pessoas(w).join(), id);
   assert.match(contato(w, id).textContent, /Marcelo Tavares Lima.*Líder de vendas/);
-  assert.equal($$(w, '#tm-cargos input').map(i => i.value).join(), 'Líder de vendas');
   assert.equal(C.pessoas({ papel: 'advogados', reg: 'ADV-0104' }).length, 0, 'outra conta não ganha conversa');
   const lider = await abrir({ papel: 'lideres', reg: 'LID-0001' });
+  grupo(lider, 'pessoas').click();
   assert.equal(pessoas(lider).join(), id);
   assert.match(contato(lider, id).textContent, /Helena Castro Machado.*Advogado/);
   contato(lider, id).click();
@@ -271,12 +358,16 @@ test('sino da role soma a mensagem de pessoa; trocar de conta fecha a conversa',
   w.LS.render();
   assert.equal(C.naoLidas('advogados', 'ADV-0105'), 1);
   assert.equal(sino(), antes + 1);
-  assert.match($$(w, '.tm-filtros .chip')[1].textContent, new RegExp('\\(' + (w.ApiTodasMensagens.naoLidas('advogados', 'ADV-0105') + 1) + '\\)'));
+  assert.equal(grupo(w, 'pessoas').querySelector('.chat-num').textContent, '1');
+  assert.equal(Number(grupo(w, 'rede').querySelector('.chat-num').textContent), w.ApiTodasMensagens.naoLidas('advogados', 'ADV-0105'));
+  grupo(w, 'pessoas').click();
+  assert.match($$(w, '.tm-filtros .chip')[1].textContent, /\(1\)/, 'Não lidas conta o botão escolhido');
   contato(w, id).click();
   assert.equal(sino(), antes, 'abrir marca como lida');
   w.ApiAdvogados.st.gravar('sessao', { email: w.ApiAdvogados.obter('ADV-0104').d.email, reg: 'ADV-0104' });
   w.LS.render();
   assert.equal(pessoas(w).length, 0);
+  assert.equal(grupo(w, 'rede').getAttribute('aria-pressed'), 'true', 'outra conta recomeça os filtros');
   assert.equal(w.document.querySelector('.chat-lendo'), null);
 });
 
@@ -296,7 +387,9 @@ test('Design Kit: guia Mensagens em chat com regras e amostras da própria tela'
   w.LS.render();
   for (const id of ['mensagens-chat', 'chat-contatos', 'chat-consultas', 'chat-conversa', 'chat-cores']) assert.ok(w.document.getElementById(id), id);
   assert.equal($$(w, '#chat-contatos .chat-contato').length, 3);
-  assert.equal($$(w, '#chat-consultas .chat-consulta').length, 3);
+  assert.equal($$(w, '#chat-consultas .chat-consulta').length, 4);
+  assert.equal($$(w, '#chat-consultas .chat-grupos button').length, 4);
+  assert.equal($$(w, '#chat-conversa .chat-visto').length, 1);
   assert.equal($$(w, '#chat-conversa .chat-minha').length, 2);
   assert.equal($$(w, '#chat-cores .chat-setor').length, w.ApiTodasMensagens.SETORES.length + Object.keys(w.ApiTodasMensagens.PAPEIS).length);
   assert.ok($$(w, '.chat-amostra, .chat-amostra-pe, #chat-conversa .chat-rolagem').every(e => e.hasAttribute('inert')));

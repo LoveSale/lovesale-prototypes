@@ -11,7 +11,8 @@ const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 const { autenticarAdm, simularEntrada } = require('./sessao-fixture.cjs');
 // Total de cadastros vem do catálogo: um módulo novo plugado não quebra este teste.
-const totalCadastros = require('../lib/modulos.js').lista.length;
+const catalogo = require('../lib/modulos.js');
+const totalCadastros = catalogo.lista.length + catalogo.internos.length;
 const raiz = path.resolve(__dirname, '..');
 const errors = [];
 // Arrays e objetos do jsdom vêm de outro realm: comparar pelo JSON.
@@ -380,7 +381,7 @@ async function main() {
   assert.match(w.document.body.textContent, /100% preenchido/);
   assert.ok(w.document.querySelector('.rs-bloco').textContent.includes('Corretor · ' + nomeCrt), 'responsável no acompanhamento');
   assert.match(w.document.querySelector('.rs-bloco').textContent, /NOVO.*Imóveis ofertados \(0\)/);
-  // As mensagens do cadastro entram em Todas as Mensagens (22/12/2026).
+  // As mensagens do cadastro entram em Minhas Mensagens (22/12/2026).
   w.LS.ir('mensagens');
   await tick();
   const doCadastro = API.mensagens().filter(m => m.para === 'Investidor' && m.reg === r.id);

@@ -34,7 +34,8 @@
   ADM.badgePendencias = n =>
     n ? '<span class="badge adm-pendencias" aria-label="' + n + (n === 1 ? ' pendência' : ' pendências') + '"><span aria-hidden="true">🔔</span> ' + n + '</span>' : '';
 
-  ADM.shell = ({ trilha = [], voltar = null, miolo }) => {
+  // menu: { titulo, itens: [{ nome, v (rota), icone (SVG), on, act }] } → menu do próprio módulo no alto da barra lateral.
+  ADM.shell = ({ trilha = [], voltar = null, miolo, menu = null }) => {
     const anterior = trilha.at(-2);
     if (anterior?.v === 'dependencias') voltar = anterior;
     const { grupoCadastros: grupo, setorCadastros: setor } = LS.moldura;
@@ -46,7 +47,8 @@
       caminho: ADM.caminho(trilha, voltar),
       conteudo: miolo,
       grupo,
-      setor
+      setor,
+      menu
     });
   };
 
@@ -71,7 +73,8 @@
     pessoa: '👤',
     cadastrados: '✅',
     certo: '✔️',
-    ficha: '🪪'
+    ficha: '🪪',
+    cartorio: '📜'
   };
   // Os ícones dos quadros são emojis Unicode (texto), desenhados pela fonte de emoji do sistema operacional.
   // Não há arquivo de imagem: no Windows 11 aparecem no desenho da Microsoft; no Mac/iPhone, no da Apple.
@@ -198,16 +201,7 @@
   ADM.cel = LS.ui.cel;
   // Código e nome na mesma célula (roles de 8 colunas): libera uma coluna inteira para o respiro do grid.
   // O telefone não aparece mais abaixo do código: fica no botão Zap da linha (10/12/2026). `tel` é aceito e ignorado.
-  ADM.codNome = ({ cod, nome, detalhe = '' }) =>
-    '<td><b><span class="nm">' +
-    esc(nome) +
-    '</span></b>' +
-    '<small><span class="cod">' +
-    esc(cod) +
-    '</span>' +
-    '</small>' +
-    (detalhe ? '<small>' + detalhe + '</small>' : '') +
-    '</td>';
+  ADM.codNome = LS.ui.codNome;
 
   // ---------- quem ainda está preenchendo (22/12/2026) ----------
   // Filtro "Preenchendo" das grades: código definitivo, etapa em que parou e situação (PREENCHENDO CADASTRO ou ARQUIVADO após 30 dias).
@@ -290,74 +284,9 @@
   };
 
   // ---------- grade padrão Love Sale ----------
-  // Busca sempre no topo; botão "+ Convidar" só nos módulos por convite (decisão 9).
-  ADM.grade = ({
-    titulo,
-    desc = 'Tudo que espera uma ação da ADM. A linha mais nova fica no topo.',
-    busca = '',
-    buscaPh = 'Buscar por nome ou código',
-    convidar = '',
-    convidarAct = 'g-convidar',
-    acaoExtra = '',
-    filtro = '',
-    abas = [],
-    navegacao = '',
-    gpadT,
-    colunas,
-    linhas,
-    vazio = 'Nenhum cadastro nesta aba.',
-    rodape = '',
-    dica = 'Botão indisponível: clique para ver o motivo.',
-    // buscaAbaixo: a busca sai da direita e fica em linha própria, entre o título e as abas (Advogados, 16/12/2026).
-    buscaAbaixo = false
-  }) => {
-    const campoBusca =
-      '<label class="g-busca"><span>🔎</span><input data-gbusca="1" value="' +
-      esc(busca) +
-      '" placeholder="' +
-      esc(buscaPh) +
-      '" aria-label="' +
-      esc(buscaPh) +
-      '"></label>';
-    const texto = [desc, dica].filter(Boolean).join(' ');
-    return '<div class="adm-pagina"><div class="hub"><div class="hub-card">' +
-    '<div class="g-topo"><div><h2 class="g-titulo">' +
-    esc(titulo) +
-    '</h2>' +
-    (texto ? '<div class="g-desc">' + esc(texto) + '</div>' : '') +
-    '</div>' +
-    '<div class="g-ferramentas">' +
-    filtro +
-    (buscaAbaixo ? '' : campoBusca) +
-    acaoExtra +
-    (convidar ? '<button class="btn verm g-convidar" data-act="' + convidarAct + '">+ ' + esc(convidar) + '</button>' : '') +
-    '</div></div>' +
-    (buscaAbaixo ? '<div class="g-busca-linha">' + campoBusca + '</div>' : '') +
-    (navegacao ||
-      (abas.length
-        ? '<div class="abas">' +
-          abas
-            .map(a => '<button class="' + (a.on ? 'on' : '') + '" data-act="aba" data-v="' + a.v + '">' + esc(a.txt) + ' <span>' + a.n + '</span></button>')
-            .join('') +
-          '</div>'
-        : '')) +
-    '<div class="gpad"><div class="gpad-t">GRID PADRÃO LOVE SALE · ' +
-    esc(gpadT) +
-    '</div><table class="gadv"><thead><tr>' +
-    colunas.map((c, i) => '<th' + (i === colunas.length - 1 ? ' class="acoes"' : '') + '>' + esc(c) + '</th>').join('') +
-    '</tr></thead><tbody>' +
-    (linhas.length
-      ? linhas.map(tr => tr.replace('<td class="acoes">', '<td class="acoes"><div class="g-acoes">').replace(/<\/td><\/tr>\s*$/, '</div></td></tr>')).join('')
-      : '<tr><td colspan="' + colunas.length + '"><div class="tc-vazio"><b>' + esc(vazio) + '</b></div></td></tr>') +
-    '</tbody></table>' +
-    rodape +
-    '</div></div></div></div>';
-  };
-  // A busca redesenha só a grade, sem perder o foco do campo.
-  ADM.ligarBusca = fn =>
-    document.addEventListener('input', ev => {
-      if (ev.target.dataset && ev.target.dataset.gbusca) fn(ev.target.value);
-    });
+  // O miolo é o do kit (LS.ui.gradeMiolo); aqui entra só a moldura da página da ADM.
+  ADM.grade = opcoes => '<div class="adm-pagina"><div class="hub"><div class="hub-card">' + LS.ui.gradeMiolo(opcoes) + '</div></div></div>';
+  ADM.ligarBusca = LS.ui.ligarBusca;
 
   // ---------- cartão de contato (botão Zap da grade — decisão 8) ----------
   // O cartão mostra telefone e e-mail completos: só abre depois de registrar o acesso no cadastro (LGPD).
@@ -513,8 +442,11 @@
     rg: 'rg',
     escritorio_cnpj: 'cnpj',
     cnpj_empresa: 'cnpj',
+    cnpj: 'cnpj',
+    conta_pix_pj: 'conta',
     imobiliaria_cnpj: 'cnpj',
     fiador_cpf: 'cpf',
+    cpf_titular: 'cpf',
     cpf_conjuge: 'cpf',
     data_nascimento: 'data',
     email: 'email',
@@ -524,6 +456,8 @@
     telefone: 'tel',
     fiador_whatsapp: 'tel',
     ref_pessoal_tel: 'tel',
+    ref1_zap: 'tel',
+    ref2_zap: 'tel',
     decisor_whatsapp: 'tel'
   };
   let fichaRevelada = '';
@@ -583,7 +517,8 @@
       ['CPF', d.cpf],
       [LS.dig(d.cpf_cnpj).length > 11 ? 'CNPJ' : 'CPF', d.cpf_cnpj],
       ['CNPJ do escritório', d.escritorio_cnpj],
-      ['CNPJ da empresa', d.cnpj_empresa],
+      ['CNPJ da empresa', d.cnpj_empresa || d.cnpj],
+      ['Razão social', d.razao_social],
       ['CNPJ da imobiliária', d.imobiliaria_cnpj],
       ['RG', d.rg],
       ['Empresa', d.empresa || d.escritorio_nome || d.imobiliaria_nome],
@@ -1025,6 +960,67 @@
         { txt: 'Cancelar', cls: 'contorno' }
       ]
     });
+
+  // ---------- SPC: a ADM consulta e registra, ou encaminha a um correspondente (22/12/2026) ----------
+  // Usado por Compradores e Escreventes. spc: { status, pedido, por, resultado, pendencias, em } do cadastro ou vazio.
+  // registrar(codigoResultado, pendencias) → { ok, erro } · encaminhar(correspondenteId) → { ok, erro, pedido }. A regra fica na API do módulo.
+  ADM.consultaSpc = ({ id, nome, cpf, spc = null, de, resultados, quando = v => v, registrar, encaminhar }) => {
+    // O LS.modal fecha depois do clique: o próximo pop-up abre no ciclo seguinte.
+    const depois = fn => () => {
+      setTimeout(fn, 0);
+    };
+    const info = (rot, val) => '<p class="mp"><b>' + esc(rot) + ':</b> ' + esc(val) + '</p>';
+    const consultar = () =>
+      ADM.consultar({
+        titulo: 'Consultar SPC · ' + id,
+        topo: '<b>' + esc(nome) + '</b><br>CPF ' + esc(cpf) + ' · consulta autorizada pelo ' + esc(de),
+        rotulo: 'Resultado do SPC',
+        opcoes: Object.values(resultados),
+        detalhe: { rotulo: 'Pendências encontradas', quando: v => v === resultados.COM_RESTRICOES },
+        aoRegistrar: v => registrar(Object.keys(resultados).find(k => resultados[k] === v.resultado) || '', v.texto)
+      });
+    const opcao = c =>
+      '<label class="opt lider-op"><input type="radio" name="adm-spc-correspondente" value="' + esc(c.id) + '"><span><b>' + esc(c.nome) +
+      '</b><small>' + esc([c.id, c.cidade].filter(Boolean).join(' · ')) + '</small></span></label>';
+    const escolher = () => {
+      const lista = [{ id: 'SUPERADMIN', nome: 'Superadmin (Armando · ADM)', cidade: '' }, ...window.ApiCorrespondentes.vitrine()];
+      LS.modal({
+        titulo: 'Encaminhar SPC · ' + id,
+        corpo: '<p class="mp">Escolha quem vai consultar o SPC de <b>' + esc(nome) + '</b>. O pedido entra na fila com prazo de 24 horas e o correspondente é avisado.</p>' +
+          '<div class="lider-lista">' + lista.map(opcao).join('') + '</div>',
+        botoes: [
+          { txt: 'Cancelar', cls: 'contorno' },
+          {
+            txt: 'ENCAMINHAR',
+            cls: 'azul',
+            fn: caixa => {
+              const cor = caixa?.querySelector('input[name="adm-spc-correspondente"]:checked')?.value || '';
+              if (!cor) return LS.toast('Escolha o correspondente.'), false;
+              const ret = encaminhar(cor);
+              if (!ret.ok) return false;
+              ADM.destinoDependencia('correspondentes/consultas', 'A consulta de SPC deste ' + de + ' aguarda a resposta do correspondente.', ret.pedido);
+            }
+          }
+        ]
+      });
+    };
+    const aguardando = spc?.status === 'aguardando';
+    const situacao = !spc
+      ? '<p class="mp">Consulte você mesmo e registre o resultado, ou encaminhe para um correspondente bancário.</p>'
+      : aguardando
+        ? '<p class="aviso">Aguardando a resposta de <b>' + esc(spc.por) + '</b> (pedido ' + esc(spc.pedido) + '). Se você consultar aqui, esse pedido é fechado.</p>'
+        : info('Resultado', resultados[spc.resultado]) + (spc.pendencias ? info('Pendências', spc.pendencias) : '') +
+          info('Quem consultou', spc.por) + info('Quando', quando(spc.em));
+    LS.modal({
+      titulo: 'SPC · ' + nome,
+      corpo: situacao,
+      botoes: [
+        ...(registrar ? [{ txt: spc && !aguardando ? 'Consultar de novo' : 'Consultar (ADM)', cls: 'azul', fn: depois(consultar) }] : []),
+        ...(aguardando || !encaminhar ? [] : [{ txt: 'Encaminhar ao correspondente', cls: 'contorno', fn: depois(escolher) }]),
+        { txt: 'Fechar', cls: 'contorno' }
+      ]
+    });
+  };
 
   // ---------- Mensagens padrão do módulo (só ADM) ----------
   // Lista + prévia. O código e a edição ficam no catálogo: Tecnologia › Mensagens de todos › Catálogo de mensagens.

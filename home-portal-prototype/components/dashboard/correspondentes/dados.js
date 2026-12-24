@@ -17,6 +17,7 @@
   const FAIXAS = ['Até R$ 350 mil', 'R$ 350 mil a R$ 1,5 milhão', 'Acima de R$ 1,5 milhão'];
   const empresa = d => d.forma_atuacao === FORMAS[0];
   // Conta bancária é opcional (mensagem M1): Sim abre os dados da conta; Não vai direto para as autorizações.
+  // Com Sim, nada é obrigatório: quem não termina segue o cadastro e completa a conta depois (24/12/2026).
   const comConta = d => d.cadastrar_conta === 'Sim';
   const GESTOR = 'att... Gestor Armando Ferrari Neto';
   const BANCOS = ['Caixa Econômica Federal', 'Itaú', 'Santander', 'Banco do Brasil', 'Bradesco', 'Outros'];
@@ -28,14 +29,15 @@
     const ids = { conta: 'numero_conta', favorecido: 'favorecido_nome', documento: 'favorecido_cpf_cnpj', pix: 'chave_pix' };
     const proprios = {
       favorecido_nome: { ph: 'Como está no banco' },
-      favorecido_cpf_cnpj: { l: 'CPF ou CNPJ do favorecido', mask: d => (PJ(d) ? 'cnpj' : 'cpf'), valorPadrao: documento },
-      chave_pix: { req: true }
+      favorecido_cpf_cnpj: { l: 'CPF ou CNPJ do favorecido', mask: d => (PJ(d) ? 'cnpj' : 'cpf'), valorPadrao: documento }
     };
     return LS.bancarios
-      .campos({ ids, cpf: 'cpf_cnpj', travarDocumento: true })
+      .campos({ ids, cpf: 'cpf_cnpj', travarDocumento: true, req: false })
       .filter(c => c.id !== 'titular_tipo')
       .map(c => ({ ...c, ...proprios[c.id], se: comConta }));
   }
+  const CAMPOS_CONTA = ['banco', 'agencia', 'numero_conta', 'tipo_conta', 'favorecido_nome', 'chave_pix'];
+  const contaCompleta = d => comConta(d) && CAMPOS_CONTA.every(id => !LS.vazio(d[id]));
   // Etapas (posição) em que ficam os documentos conferidos pela ADM e os dados da conta.
   const ETAPA = Object.freeze({ certificado: 3, conta: 6 });
 
@@ -130,10 +132,12 @@
         sec('PARTE 2 · SERVIÇOS QUE VOCÊ FAZ', '', [
           bool('emite_itbi', 'Você emite guia de ITBI?'),
           f('obs_itbi', 'Observações sobre ITBI', 'texto', { span: 2, req: false, se: d => d.emite_itbi === 'Sim', ph: '' }),
-          bool('escritura_presencial', 'Faz escrituras presenciais?'),
-          bool('escritura_gov', 'Faz escrituras via gov.br?'),
-          f('obs_gov', 'Observações sobre escrituras via gov.br', 'texto', { req: false, se: d => d.escritura_gov === 'Sim', ph: '' }),
-          bool('verifica_restricoes', 'Você verifica restrições de SPC, Serasa e internas dos bancos para seus corretores?', { span: 3 })
+          bool('escritura_presencial', 'Faz escrituras presenciais?', { novaLinha: true }),
+          f('obs_escritura_presencial', 'Observações sobre escrituras presenciais', 'texto', { span: 2, req: false, se: d => d.escritura_presencial === 'Sim', ph: '' }),
+          bool('escritura_gov', 'Faz escrituras via gov.br?', { novaLinha: true }),
+          f('obs_gov', 'Observações sobre escrituras via gov.br', 'texto', { span: 2, req: false, se: d => d.escritura_gov === 'Sim', ph: '' }),
+          bool('verifica_restricoes', 'Você verifica restrições de SPC, Serasa e internas dos bancos para seus corretores?', { span: 3 }),
+          f('obs_restricoes', 'Observações sobre a verificação de restrições', 'texto', { span: 3, req: false, se: d => d.verifica_restricoes === 'Sim', ph: '' })
         ])
       ]
     },
@@ -144,14 +148,14 @@
       sub: 'Informe os bancos em que trabalha e o perfil dos financiamentos.',
       secoes: [
         sec('PARTE 1 · BANCOS', '', [
-          multi('bancos_correspondencia', 'Bancos em que faz correspondência bancária', BANCOS, { span: 3 }),
+          multi('bancos_correspondencia', 'Quais são os bancos em que você faz correspondência bancária?', BANCOS, { span: 3 }),
           f('outros_bancos', 'Quais outros bancos?', 'area', { span: 3, linhas: 2, se: d => (d.bancos_correspondencia || []).includes('Outros') })
         ]),
         sec('PARTE 2 · MODALIDADES E PERFIL DOS FINANCIAMENTOS', '', [
           multi('modalidades', 'Modalidades que atende', ['SBPE', 'MCMV', 'FGTS', 'Pró-Cotista', 'Outra'], { span: 3 }),
           f('outra_modalidade', 'Qual outra modalidade?', 'texto', { span: 3, se: d => (d.modalidades || []).includes('Outra') }),
-          chips('faixa_valor', 'Faixa de valor dos imóveis', FAIXAS, { span: 3 }),
-          multi('produtos', 'Outros produtos', ['Consórcio', 'Home equity', 'Crédito com garantia', 'Nenhum'], { span: 3, req: false, exclusivo: 'Nenhum' })
+          multi('faixa_valor', 'Faixas de valor dos imóveis', FAIXAS, { span: 3 }),
+          multi('produtos', 'Outros produtos', ['Consórcio', 'Crédito com garantia', 'Nenhum'], { span: 3, req: false, exclusivo: 'Nenhum' })
         ])
       ]
     },
@@ -159,11 +163,12 @@
       slug: 'banco-e-pix',
       nome: 'Dados bancários',
       titulo: 'Dados bancários',
-      sub: 'A conta bancária é opcional. As autorizações do final são obrigatórias.',
+      sub: 'A conta bancária é opcional e pode ser terminada depois. As autorizações do final são obrigatórias.',
       secoes: [
         sec('PARTE 1 · CONTA BANCÁRIA', '', [
           bool('cadastrar_conta', 'Deseja cadastrar sua conta bancária agora?', { span: 3 }),
           f('aviso_conta', '', 'info', { span: 3, se: comConta, texto: 'Acesso restrito: só o próprio correspondente e o financeiro da ADM veem estes dados (LGPD).' }),
+          f('aviso_conta_depois', '', 'info', { span: 3, se: comConta, texto: 'Não tem todos os dados agora? Siga em frente: o que você preencheu fica salvo e você termina depois, na sua área de trabalho.' }),
           ...contaBancaria()
         ]),
         // Só para cadastros antigos que já tinham enviado o comprovante: o PDF v13 não pede mais este arquivo.
@@ -174,7 +179,7 @@
           f('aceite_consulta', 'Autorizo a consulta SPC/Serasa para a análise do meu cadastro', 'aceite', { span: 3, termo: 'credito' }),
           f('declaracao_veracidade', 'Declaro que as informações dos cadastros são verdadeiras', 'aceite', { span: 3 }),
           f('aviso_protecao', '', 'info', { span: 3, texto: 'Informações protegidas · seus dados ficam guardados com segurança (LGPD).' }),
-          f('assina_termo_servicos', 'Termo de prestação de serviços', 'assinatura', { span: 3 })
+          f('assina_termo_servicos', 'Aceito os termos de prestação de serviços', 'assinatura', { span: 3 })
         ])
       ]
     }
@@ -214,6 +219,7 @@
     conferir: { txt: 'A CONFERIR', cor: 'amarelo' },
     conferido: { txt: 'DADOS CONFERIDOS', cor: 'verde' },
     divergente: { txt: 'DIVERGENTE', cor: 'vermelho' },
+    incompleta: { txt: 'CONTA INCOMPLETA', cor: 'amarelo' },
     sem_conta: { txt: 'SEM CONTA CADASTRADA', cor: 'cinza' }
   };
   const PRAZO_ANALISE_H = 48;
@@ -230,8 +236,8 @@
   const STATUS_ADM = {
     concluido: { txt: 'Aguardando análise', desc: 'O cadastro foi enviado. A ADM confere os dados e o certificado e responde em até ' + PRAZO_ANALISE_H + ' horas.' },
     corrigir: { txt: 'Correção pedida', desc: 'A ADM pediu um ajuste. O cadastro continua em Pendentes até o correspondente reenviar.' },
-    verificado: { txt: 'Termo pendente', desc: 'Cadastro antigo já aprovado. Falta o correspondente assinar o termo de prestação de serviços.' },
-    ativo: { txt: 'Ativo', desc: 'O cadastro foi aprovado, o termo está assinado e o correspondente aparece para os corretores.' },
+    verificado: { txt: 'Termo pendente', desc: 'Cadastro antigo já aprovado. Falta o correspondente aceitar o termo de prestação de serviços.' },
+    ativo: { txt: 'Ativo', desc: 'O cadastro foi aprovado, o termo foi aceito e o correspondente aparece para os corretores.' },
     recusado: { txt: 'Não aprovado', desc: 'A ADM não aprovou o cadastro. Ele pode ser reaberto e volta para Pendentes.' },
     inativo: { txt: 'Inativo', desc: 'A ADM inativou o cadastro. Os dados ficam guardados e o cadastro pode ser reativado.' }
   };
@@ -338,7 +344,7 @@
       para: 'Correspondente',
       tag: 'CONTRATO',
       titulo: 'Contrato disponível',
-      quando: 'Aprovação de cadastro antigo, enviado sem a assinatura do termo.',
+      quando: 'Aprovação de cadastro antigo, enviado sem o aceite do termo.',
       texto:
         'Seu cadastro foi aprovado pela rede de negócios imobiliários LOVE SALE.\n\nPedimos que leia com atenção nosso contrato de prestação de serviços para operar na rede: [link_contrato]'
     },
@@ -385,9 +391,9 @@
       para: 'Correspondente',
       tag: 'CADASTRO',
       titulo: 'CADASTRO DA CONTA BANCÁRIA',
-      quando: 'Na tela, antes do cadastro 7. Sim abre os dados da conta; Não vai direto para as autorizações.',
+      quando: 'Na tela, antes do cadastro 7. O botão Continuar abre o cadastro, onde a pessoa escolhe se cadastra a conta agora.',
       texto:
-        'Olá, [nome_completo]! ❤️ O cadastro de conta bancária será opcional e irá servir para eventuais trocas de valores entre a rede e o correspondente.\n\nDeseja cadastrar agora?',
+        'Olá, [nome_completo]! ❤️ O cadastro de conta bancária será opcional e irá servir para eventuais trocas de valores entre a rede e o correspondente.\n\nNa próxima tela, você escolhe se quer cadastrar agora.',
       destaque: 'Att: Equipe Love Sale'
     }
   ]);
@@ -408,7 +414,7 @@
       titulo: 'Para que serve',
       itens: [
         'Cadastrar, conferir e liberar correspondentes bancários parceiros da Rede Love Sale, pelo site (cadastro aberto) ou por link de convite.',
-        'Garantir que só correspondentes aprovados e com o termo assinado apareçam para os corretores.',
+        'Garantir que só correspondentes aprovados e com o termo aceito apareçam para os corretores.',
         'Ligar corretores e compradores da rede a correspondentes dos bancos e das cidades de que precisam.'
       ]
     },
@@ -426,7 +432,7 @@
       itens: [
         'Cadastro aberto pelo site ou por convite (?ref=, só com o código de quem indicou), em 7 cadastros: básico, dados pessoais, empresa, credenciamento e equipe, atuação e serviços, bancos e crédito, dados bancários.',
         'A conta bancária é opcional: a mensagem antes do cadastro 7 pergunta se a pessoa quer cadastrar agora.',
-        'O termo de prestação de serviços é assinado no cadastro 7. Se nome, CPF ou CNPJ mudarem, a pessoa assina de novo.',
+        'O termo de prestação de serviços é aceito no cadastro 7. Se nome, CPF ou CNPJ mudarem, a pessoa aceita de novo.',
         'A ADM responde em até 48 horas: aprova, pede correção ou recusa. O certificado precisa ser conferido antes da aprovação.',
         'Aprovado, o correspondente fica ativo e aparece para os corretores. O financeiro confere banco e Pix à parte.',
         'Recusados podem ser reabertos e inativos podem ser reativados: nada é apagado.',
@@ -440,6 +446,8 @@
     aceitesEnvio,
     STATUS,
     STATUS_FIN,
+    CAMPOS_CONTA,
+    contaCompleta,
     ESTACOES_ADM,
     CERTIFICADO_EXEMPLO,
     COMPROVANTE_EXEMPLO,

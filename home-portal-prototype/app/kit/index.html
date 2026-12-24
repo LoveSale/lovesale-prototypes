@@ -509,8 +509,8 @@
       'login-padrao': ['Login padrão', 'Design Kit · Guia de implementação'],
       testes: ['Botão de Testes', 'Design Kit · Como instalar o botão Testes em um módulo'],
       'contas-demo': ['Contas demo · Quem sou eu', 'Design Kit · Como criar a conta demo de um cadastro novo'],
-      'todas-mensagens': ['Todas as Mensagens', 'Design Kit · Como plugar o botão TODAS AS MENSAGENS na sua role'],
-      'mensagens-chat': ['Mensagens em chat', 'Design Kit · Desenho e regras da tela Todas as Mensagens'],
+      'todas-mensagens': ['Minhas Mensagens', 'Design Kit · Como plugar o botão MINHAS MENSAGENS na sua role'],
+      'mensagens-chat': ['Mensagens em chat', 'Design Kit · Desenho e regras da tela Minhas Mensagens'],
       'cadastro-basico': ['Cadastro básico', 'Design Kit · Como usar o cadastro básico unificado na sua role'],
       'codigo-inicio': ['Código no início', 'Design Kit · Como dar o código da role na criação da conta'],
       'cidades-bairros': ['Cidades e bairros', 'Design Kit · Como escolher vários bairros ou cidades numa lista com busca'],
@@ -540,16 +540,19 @@
       const iniciais = papel => '<span class="chat-avatar chat-iniciais chat-' + CORES[papel] + '" aria-hidden="true">' + esc(LS.iniciais(pecas.papelDe(papel))) + '</span>';
       return [
         sec('mensagens-chat', 'Mensagens em chat: o padrão',
-          'Tela oficial de Todas as Mensagens desde 22/12/2026, no lugar do grid, nas 9 roles e na ADM. Contatos à esquerda, conversa à direita, como numa rede social. ' +
+          'Tela oficial de Minhas Mensagens desde 22/12/2026, no lugar do grid, nas 9 roles e na ADM. Contatos à esquerda, conversa à direita, como numa rede social. Até 23/12/2026 o nome era outro; o endereço continua <code>#/todas-mensagens</code>. ' +
           'Não copie o HTML: <code>UI.mensagensDaRole</code> entrega a tela pronta.',
           '<ol class="mp">' +
             '<li><strong>Ordem dos contatos:</strong> só pela data da última mensagem, enviada ou recebida. Abrir, ler ou ter termo pendente não muda o lugar.</li>' +
             '<li><strong>Sem</strong> coluna de botões, faixa azul, "Últimas 10" e palavra chave separada. A busca do topo já procura por código ou palavra chave.</li>' +
+            '<li><strong>Seletor:</strong> Mensagens (outras pessoas da rede) e Avisos da Rede (sistema, ADM e suporte). A tela abre onde há algo não lido.</li>' +
             '<li><strong>Linha do topo:</strong> busca da mesma largura da coluna de contatos, Todas, Não lidas, Com termo e o botão Voltar à direita.</li>' +
-            '<li><strong>Já li:</strong> na mensagem da rede, a pessoa marca. Na conversa com outra pessoa, abrir já marca como lida.</li>' +
+            '<li><strong>Já li:</strong> na mensagem da rede, a pessoa marca; a que tem o botão Abrir fica lida ao abrir. Na conversa com outra pessoa, abrir já marca como lida.</li>' +
+            '<li><strong>Não lidas:</strong> o que a pessoa acabou de ler continua na lista até ela trocar de filtro ou sair da tela.</li>' +
             '<li><strong>Termo e contrato:</strong> o botão Abrir mostra a mensagem completa. "Aceitar termo" existe só na tela Ver termo, depois da leitura.</li>' +
             '<li><strong>Suporte:</strong> fica no pé das conversas com a rede. Quem escreve para pessoas usa o campo de mensagem.</li>' +
             '<li><strong>ADM (Mensagens de todos):</strong> mesma tela, somente leitura. Ela não vê as conversas entre duas pessoas e cada acesso fica registrado (LGPD).</li>' +
+            '<li><strong>Sem mensagens:</strong> a tela não muda. A lista de contatos e a conversa ficam no lugar, vazias.</li>' +
             '<li><strong>Celular:</strong> primeiro os contatos; a conversa abre em tela inteira, com o botão de voltar.</li>' +
           '</ol>' +
           '<div class="vt-linha"><a class="btn contorno" href="../../app/dashboard/advogados/index.html#/todas-mensagens">Abrir em Advogados</a>' +
@@ -563,12 +566,13 @@
           amostra('<ul>' + contatos.join('') + '</ul>', 'chat-contatos chat-amostra'),
           'UI.mensagensChat.pecas.contato(conversa, idAberta)   ·   .chat-contato   .chat-avatar   .chat-num   .tm-selo-pendente'),
         sec('chat-consultas', 'Consultas em cima dos contatos',
-          'Três campos, com desenho de campo para ninguém confundir com contato: "Por setor que enviou" (com a opção Pessoas), "Por cargo que enviou" e "Consultar por período". ' +
-          'Setor e cargo aceitam várias opções e somam: Jurídico + Corretor mostra os dois. Só cargo marcado esconde os setores. O filtro em uso aparece embaixo da busca, com Limpar filtros.',
-          amostra(pecas.consultas([da('Jurídico')], { setor: ['Jurídico'], cargo: [], de: '', ate: '' }, [gente]), 'chat-amostra'),
-          'UI.mensagensChat.pecas.consultas(mensagens, filtro, pessoas)   ·   .chat-consulta   .chat-setores   .chat-setor'),
+          'O seletor tem dois botões, cada um com o seu número de não lidas: Mensagens e Avisos da Rede. Embaixo fica a lista de marcar do botão escolhido, "Por cargo que enviou" em Mensagens e "Por setor que enviou" em Avisos da Rede, e "Consultar por período". ' +
+          'A busca vale para o botão escolhido; se o resultado estiver no outro, a tela mostra o atalho. "Com termo" abre Avisos da Rede. A ADM só vê os avisos, por isso não tem o seletor.',
+          amostra(pecas.consultas({ grupo: 'pessoas', de: '', ate: '' }, { pessoas: 1, rede: 5 }, { gente: [gente] }), 'chat-amostra') +
+          amostra(pecas.consultas({ grupo: 'rede', setor: ['Jurídico'], de: '', ate: '' }, { pessoas: 1, rede: 5 }, { todas: [da('Jurídico')] }), 'chat-amostra'),
+          'UI.mensagensChat.pecas.consultas({ grupo, setor, cargo, de, ate }, { pessoas: 1, rede: 5 }, { todas, gente })   ·   ApiMensagensChat.GRUPOS   ·   .chat-grupos   .chat-setores   .chat-consulta'),
         sec('chat-conversa', 'Conversa',
-          'Mensagem da rede: balão com etiqueta do setor, código, data e situação. Pessoa: a fala dela fica à esquerda e a minha, azul, à direita, com ✓ Enviada ou ✓✓ Lida. ' +
+          'Mensagem da rede: balão com etiqueta do setor, código, data e situação. Depois de lida, aparecem dois certos embaixo do coração, com a dica "Foi lido". Pessoa: a fala dela fica à esquerda e a minha, azul, à direita, com ✓ Enviada ou ✓✓ Lida. ' +
           'A data separa os dias e a linha vermelha marca onde começam as não lidas. Enter envia; Shift + Enter pula a linha. Aparecem as 50 mais novas, com o botão para ver as anteriores.',
           amostra('<div class="tl-dia">17/12/2026</div>' + pecas.balao(da('Financeiro')) + '<div class="tl-dia">18/12/2026</div>' +
             pecas.fala(msg({ texto: 'Bom dia! Os documentos já estão certos.', minha: true, vista: true }), gente) +
@@ -602,6 +606,7 @@
     const campos = [
       { id: 'nome', l: 'Nome completo', tipo: 'texto', span: 2 },
       { id: 'nasc', l: 'Data de nascimento', tipo: 'texto', mask: 'data' },
+      { id: 'hora', l: 'Atende a partir de', tipo: 'texto', mask: 'hora' },
       { id: 'tipo', l: 'Você vai se cadastrar como', tipo: 'chips', span: 2, opcoes: ['Pessoa física (CPF)', 'Pessoa jurídica (CNPJ)'] },
       { id: 'cpf', l: 'CPF ou CNPJ', tipo: 'texto', mask: 'doc' },
       { id: 'tel', l: 'WhatsApp com DDD', tipo: 'texto', mask: 'tel' },
@@ -1160,7 +1165,7 @@
             '<link rel="stylesheet" href="../../../styles/kit/kit.css">\n\n' +
             '<div id="app"></div>\n<div id="modal" hidden></div>\n<div id="toast" role="status" hidden></div>\n\n' +
             '<script src="../../../lib/modulos.js"><\/script>\n<script src="../../../lib/kit/ls-base.js"><\/script>\n' +
-            '<script src="../../../lib/kit/ls-campos.js"><\/script>\n<script src="../../../lib/kit/ls-cadastro.js"><\/script>\n' +
+            '<script src="../../../lib/kit/ls-campos.js"><\/script>\n<script src="../../../lib/kit/ls-cadastro.js"><\/script>\n<script src="../../../lib/kit/ls-tutoriais.js"><\/script>\n' +
             '<script src="../../../lib/kit/ls-api.js"><\/script>\n<script src="meu-modulo.js"><\/script>') +
           passo(2, 'Ache a peça e copie a linha da caixa cinza',
             'Procure a peça na busca da primeira página. Ex.: em "Botões" ou "Selos", a caixa cinza mostra a chamada. O nome entre aspas é o texto que você troca.',
@@ -1393,6 +1398,7 @@
           'O topo desta página é o cabeçalho padrão (LS.ui.topo): faixa, logo, título, trilha, menu da conta e coração do Tutorial do módulo. ' +
           'O link ← Voltar para home fica em uma linha própria logo abaixo do cabeçalho, alinhado à logo; o conjunto cabeçalho + Voltar é fixo no topo (`.topo-fixo`) e o Voltar não some ao rolar. A linha interna tem altura mínima de 82 px (`--ls-topo-altura`), a mesma do tutorial, para a navbar sem coração ficar do mesmo tamanho. ' +
           'Use tutorial:false nas telas públicas (Login e Sobre Nós) para esconder o coração. ' +
+          'O coração explica a tela aberta: os textos ficam em lib/kit/ls-tutoriais.js (TELAS), pelo id de LS.app.tela(). Nas telas do cadastro vale o tutorial do módulo; tela sem texto abre em branco. ' +
           'A faixa usa o token --ls-faixa; a ADM usa a moldura própria (dashboard-adm/moldura.js).',
           '<div class="vt-pecas">' +
             '<div class="vt-peca"><small>Cabeçalho padrão · LS.ui.topo() · todas as telas</small>' +
@@ -1418,6 +1424,7 @@
             '<button class="btn azul">btn azul</button>' +
             '<button class="btn verde">btn verde</button>' +
             '<button class="btn contorno">btn contorno</button>' +
+            '<button class="btn contorno btn-ico">' + LS.icones.filtro + 'btn-ico</button>' +
             '<button class="btn amarelo">btn amarelo</button>' +
             '<button class="btn verm-cont">btn verm-cont</button>' +
             '<button class="btn verm grande">grande</button>' +
@@ -1606,6 +1613,16 @@
           'dashboard-adm/moldura.js → <div class="db-links"> <a class="db-site" href="../index.html">Voltar ao site</a> ' +
           '<a href="../app/kit/index.html">PROGRAMADORES AQUI</a> </div>'),
 
+        sec('menu-modulo', 'Menu do módulo na ADM',
+          'Módulo da ADM com várias telas mostra as telas dele no alto da barra lateral, acima dos setores. A tela aberta fica azul.',
+          '<div class="vt-caixa vt-limpa vt-estreita">' +
+            '<nav class="db-modulo" aria-label="Exemplo de menu do módulo"><div class="db-grupo">Colaboradores</div>' +
+              [['Colaboradores', LS.icones.pessoa, true], ['Contratação / Contrato', LS.icones.documento], ['Valores de contratação', LS.icones.dinheiro], ['Tutorial do módulo', LS.icones.coracao]]
+                .map(([nome, icone, on]) => '<button type="button" class="db-setor' + (on ? ' on' : '') + '" tabindex="-1">' + icone + '<span>' + nome + '</span></button>').join('') +
+            '</nav>' +
+          '</div>',
+          "LS.adm.shell({ trilha, voltar, miolo, menu: { titulo: 'Colaboradores', itens: [{ nome: 'Contratos', v: 'colaboradores/contrato', icone: LS.icones.documento, on: true }] } })"),
+
         sec('sessao', 'Autenticação e sessão compartilhada (lib/auth/)',
           'Uma só sessão SuperADM no navegador para Home, Login, Dashboard ADM e o starter. Usuário e senha conferidos por hash SHA-256; ' +
           'a conta Google entra sem conferir o token (protótipo). ' +
@@ -1679,7 +1696,7 @@
 
         // Código definitivo desde a criação da conta (22/12/2026).
         sec('codigo-inicio', 'Código da role desde a criação da conta',
-          'Quem cria a conta (e-mail e senha) já recebe o código definitivo, a caixa Todas as Mensagens e o status PREENCHENDO CADASTRO. ' +
+          'Quem cria a conta (e-mail e senha) já recebe o código definitivo, a caixa Minhas Mensagens e o status PREENCHENDO CADASTRO. ' +
           'No envio, o código é o mesmo. Parado há 30 dias, o cadastro fica ARQUIVADO: nada é apagado e a pessoa continua quando quiser.',
           '<ol class="mp">' +
             '<li>Em <code>lib/api/&lt;módulo&gt;.js</code>, passe <code>inicio</code> para <code>LS.criarApi</code>: o nome do usuário no campo ' +
@@ -1773,14 +1790,16 @@
           '];'),
 
         // Todas as Mensagens (job v3, 17/12/2026): script de conexão para os programadores ("ADM + PROGRAMADORES AQUI").
-        sec('todas-mensagens', 'Todas as Mensagens: como plugar na sua role',
-          'Chat com as mensagens, os termos e os contratos de cada usuário e as conversas com outras roles, com o botão TODAS AS MENSAGENS (N) na área de serviço. ' +
+        sec('todas-mensagens', 'Minhas Mensagens: como plugar na sua role',
+          'Chat com as mensagens, os termos e os contratos de cada usuário e as conversas com outras roles, com o botão MINHAS MENSAGENS (N) na área de serviço. ' +
           'O desenho e as regras da tela estão em <a href="index.html?secao=mensagens-chat">Mensagens em chat</a>. ' +
           'Liberado nas 9 roles: os 8 cadastros e Compradores.',
           '<ol class="mp">' +
             '<li>Carregue os 6 arquivos do código abaixo depois de <code>ls-api.js</code> e antes do <code>app.js</code> do módulo. ' +
               'O estilo já vem no <code>kit.css</code>.</li>' +
             '<li>Role nova: informe <code>mensagens: { nome, plural, todos, dono, cor }</code> na entrada de <code>lib/modulos.js</code>. O gerador já faz isso e nenhum outro arquivo precisa mudar.</li>' +
+            '<li>Situação em que a pessoa ainda não tem conta (ex.: indicado): informe em <code>mensagens.semConta</code>. Ela fica fora dos destinatários.</li>' +
+            '<li>Mensagem com botão: use <code>acao: { rotulo, rota }</code> para uma tela da mesma área ou <code>acao: { rotulo, url }</code> para outra página do portal. Exemplo: Escreventes de Cartório.</li>' +
             '<li>No <code>app.js</code>, crie a ligação com <code>UI.mensagensDaRole({ papel, nome, mensagens })</code>. Ela importa as mensagens do cadastro, ' +
               'registra o último acesso e entrega o cartão, o número do sino e as telas <code>#/todas-mensagens</code> e <code>#/suporte</code>.</li>' +
             '<li>Na área de trabalho: <code>UI.areaTrabalho({ antes: TM.cartoes(r), mensagens: false })</code>. No menu da conta: ' +
@@ -1815,7 +1834,7 @@
         // Guias de montagem de tela e de peça nova (app/kit/guias-telas.js).
         ...GuiasTelas.secoes(sec),
 
-        // Mensagens em chat (22/12/2026): desenho e regras da tela Todas as Mensagens. As amostras usam as funções da própria tela.
+        // Mensagens em chat (22/12/2026): desenho e regras da tela Minhas Mensagens. As amostras usam as funções da própria tela.
         ...amostrasChat(),
 
         // Padrão oficial de balões (16/12/2026). Origem: Lojas Comerciais; aplicado também nos 8 cadastros de pessoas.
@@ -1972,6 +1991,14 @@
                 '<tr><td><b>Casas</b></td><td><small>Venda</small></td><td><label class="esc-ck"><input type="checkbox" tabindex="-1"></label></td><td><label class="esc-ck"><input type="checkbox" tabindex="-1"></label></td></tr>' +
               '</tbody></table></div>' +
             '</div>' +
+            '<div class="vt-peca"><small>Tabela editável · escolhas.css (.esc-tab .esc-edita) com campos do kit e semRotulo: true · Colaboradores da Rede</small>' +
+              '<div class="esc-wrap"><table class="esc-tab esc-edita"><thead><tr><th>Entrega</th><th>Valor por entrega (R$)</th><th>Nota fiscal</th><th>Ação</th></tr></thead><tbody>' +
+                '<tr><td><b>Entrega 1 (exemplo)</b></td><td>' + LS.exemplos.moeda + '</td><td>' + UI.selo('Recebida', 'verde') + '</td><td class="esc-acao"><small>Não muda mais</small></td></tr>' +
+                '<tr>' + [{ id: 'vt_entrega', l: 'Entrega', tipo: 'texto', ph: 'Nome da entrega' }, { id: 'vt_valor', l: 'Valor', tipo: 'texto', mask: 'moeda' },
+                  { id: 'vt_nota', l: 'Nota fiscal', tipo: 'chips', opcoes: ['Recebida', 'Aguardando nota'] }]
+                  .map(f => '<td>' + LS.campos.html({ ...f, semRotulo: true }, { vt_nota: 'Aguardando nota' }) + '</td>').join('') + '<td class="esc-acao"><button type="button" class="btn contorno mini" tabindex="-1">Remover</button></td></tr>' +
+              '</tbody></table></div>' +
+            '</div>' +
             '<div class="vt-peca"><small>Galeria do portfólio · galeria.css (.pf-box, .pf-galeria, .pf-drop) · Fotógrafos</small>' +
               '<div class="pf-box"><span class="pf-contagem">2 de 20 fotos</span><div class="pf-galeria">' +
                 ['landing-house.png', 'hero-background.png'].map(a => '<div class="pf-galeria-item"><button type="button" class="pf-thumb" tabindex="-1"><img src="' + LS.asset(a) + '" alt="Foto de exemplo"></button><small>' + a + '</small><button type="button" class="pf-remove" tabindex="-1" aria-label="Remover">×</button></div>').join('') +
@@ -2007,7 +2034,20 @@
               semMain(UI.areaTrabalho({
                 usuario: 'Pessoa de Exemplo',
                 cargo: 'Corretor',
-                antes: [['todas-mensagens', 'TODAS AS MENSAGENS', '📨', 2]],
+                antes: [['todas-mensagens', 'MINHAS MENSAGENS', '📨', 2]],
+                mensagens: false
+              })) +
+            '</div>' +
+            '<div class="vt-peca"><small>Área com botões à esquerda · LS.ui.areaTrabalho com lado · LS.ui.tmLado · LS.ui.tmBotaoLado · exemplo: Escreventes de Cartório</small>' +
+              semMain(UI.areaTrabalho({
+                usuario: 'Pessoa de Exemplo',
+                cargo: 'Escrevente de cartório',
+                lado: UI.tmLado('ESCREVENTE DE CARTÓRIO', [
+                  UI.tmBotaoLado({ ico: '👤', titulo: '1. Cadastro básico', sub: 'Quem é você', act: 'vt-exemplo' }),
+                  UI.tmBotaoLado({ ico: '🏛️', titulo: '2. Dados do cartório', sub: 'Endereço, cargo e serviços', act: 'vt-exemplo' }),
+                  UI.tmBotaoLado({ ico: '🛟', titulo: 'Suporte', sub: 'Gestores e suporte técnico', act: 'vt-exemplo' })
+                ]),
+                antes: [['todas-mensagens', 'MINHAS MENSAGENS', '📨', 2]],
                 mensagens: false
               })) +
             '</div>' +
@@ -2019,11 +2059,11 @@
               UI.linksConvite('LID-0001') +
             '</div>' +
           '</div>',
-          "LS.ui.areaTrabalho({ usuario, cargo, antes: TM.cartoes(r), mensagens: false })  ·  LS.ui.menuAcompanhamento({ nome, papel, naoLidas, rota })  ·  " +
+          "LS.ui.areaTrabalho({ usuario, cargo, antes: TM.cartoes(r), mensagens: false, lado })  ·  LS.ui.tmLado(titulo, [LS.ui.tmBotaoLado({ ico, titulo, sub, act, v })])  ·  LS.ui.menuAcompanhamento({ nome, papel, naoLidas, rota })  ·  " +
           'LS.ui.navUsuario(itens)  ·  LS.ui.linksConvite(codigo)'),
 
         sec('suporte-tela', 'Suporte dentro da área',
-          'A pessoa escolhe o atendimento, descreve e acompanha em Meus pedidos. Já vem pronto com Todas as Mensagens.',
+          'A pessoa escolhe o atendimento, descreve e acompanha em Meus pedidos. Já vem pronto com Minhas Mensagens.',
           '<div class="vt-caixa vt-limpa" inert>' + semMain(UI.suporteArea({ papel: 'corretores', reg: 'CRT-0000', usuario: 'Pessoa de Exemplo' })) + '</div>',
           'LS.ui.suporteArea({ papel, reg, usuario, voltar })'),
 
@@ -2061,7 +2101,7 @@
       const guiaGrade = '<section class="vt-sec" id="guia-botoes-grid"><h2>Como implementar o GRID no módulo</h2>' +
         '<p>O GRID é o mesmo em todos os módulos. O módulo declara as colunas, as ações e as regras; o desenho, a ordem, ' +
         'o agrupamento do <b>Mais...</b> e o clique são do kit. Não copie CSS nem crie um botão novo para uma ação do GRID. ' +
-        'No código, a função continua se chamando <b>ADM.grade</b> e o atalho <b>LS.ui.gbGrade</b> por compatibilidade.</p>' +
+        'Na área do usuário, use <b>LS.ui.grade</b>, com os mesmos campos (exemplo: Compradores do líder e do corretor). Na ADM, a função continua se chamando <b>ADM.grade</b> e o atalho <b>LS.ui.gbGrade</b> por compatibilidade.</p>' +
         '<div class="vt-pecas">' +
           passo(1, 'Regras no módulo', 'Em <b>lib/api/&lt;modulo&gt;.js</b>, crie a API com LS.criarApi e coloque as regras em API.acoes. ' +
             'Cada ação valida o registro e devolve { ok: true } ou { erro: "motivo" }.',
@@ -2090,7 +2130,7 @@
         'O quadro, o sino, as rotas e os botões são montados pelo kit; o módulo só declara os dados e as ações.</p>' +
         '<div class="vt-pecas">' +
           passo(1, 'Cadastre o módulo', 'Em <b>lib/modulos.js</b>, informe código, nome, sigla e namespace. ' +
-            'O namespace é a chave do localStorage e do Blob; scripts lista os arquivos extras do módulo e mensagens liga a role em Todas as Mensagens.',
+            'O namespace é a chave do localStorage e do Blob; scripts lista os arquivos extras do módulo e mensagens liga a role em Minhas Mensagens.',
             "{ codigo: 'meumodulo', nome: 'Meu módulo', sigla: 'MEU', ns: 'ls-meumodulo-v1', scripts: ['campos'],\n  mensagens: { nome: 'Minha role', plural: 'Minhas roles', todos: 'todas as pessoas desta role', dono: 'usuario' } }") +
           passo(2, 'Crie a visão da ADM', 'Em <b>dashboard-adm/modulos/&lt;modulo&gt;.js</b>, registre o módulo com ' +
             '<b>ADM.registrar</b>. O registro leva o ícone do quadro, o lembrete de pendências, a busca de ficha e as rotas.',

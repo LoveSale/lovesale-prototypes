@@ -1,10 +1,11 @@
 /* Compradores · Tela 4 · grid compartilhado (ADM NOVOS COMPRADORES · Líder · Corretor / Meus compradores).
-   O mesmo grid nas três visões, atualizado na hora (mesma base). Montado só com peças do kit:
-   botões à esquerda (.tm-lado-bt), grade .gadv com as ações numa linha (.g-acoes + "+ Mais..." do kit), LS.modal e lider-lista.
+   As mesmas linhas nas três visões, atualizadas na hora (mesma base). Montado só com peças do kit:
+   - GRID padrão nas três visões (24/12/2026): título, busca, Filtrar, envio (ao líder ou ao liderado) e abas por etapa.
+     ADM usa ADM.grade (moldura da ADM); líder e corretor usam LS.ui.grade (cartão da página). O miolo é o mesmo.
    - Movimentos do comprador: botões automáticos com contorno amarelo (LS.ui.gb destaque).
-   - Ações: Abrir · Zap · Análise / crédito · SPC (só a ADM: dashboard-adm/compradores-adm.js) · Já fiz contato · Resumo do contato · Imóveis compatíveis.
+   - Ações: Abrir · Zap · Análise / crédito · SPC (a ADM consulta em dashboard-adm/compradores-adm.js; líder e corretor veem o retorno) · Já fiz contato · Resumo do contato · Imóveis compatíveis.
    - Balões "como funciona": lib/baloes-textos.js (áreas compradores e adm).
-   Uso: CompradoresGrade.tela({ perfil, voltar }) na rota da página. perfil: { papel: 'adm'|'lider'|'corretor', id, nome }.
+   Uso: CompradoresGrade.tela({ perfil }) na rota da página. perfil: { papel: 'adm'|'lider'|'corretor', id, nome }.
    Regras em lib/api/compradores.js (ApiCompradores). */
 (() => {
   'use strict';
@@ -21,8 +22,6 @@
   const filtro = () => (filtros[chavePerfil(perfilAtual)] = filtros[chavePerfil(perfilAtual)] || {});
   const chavePerfil = p => p.papel + ':' + (p.id || '');
   const quem = () => (perfilAtual.papel === 'adm' ? 'ADM interna' : perfilAtual.nome || perfilAtual.id || '');
-  const titulos = { adm: 'Novos compradores', lider: 'Meus compradores · líder', corretor: 'Meus compradores' };
-  const SUB_FAIXA = { adm: 'A ADM e o líder veem os mesmos botões, atualizados na hora.', equipe: 'Cada corretor vê só os compradores dele.' };
   const CORES_ETAPA = { [D.ETAPAS.LOGIN]: 'cinza', [D.ETAPAS.BASICO]: 'amarelo', [D.ETAPAS.IMOVEL]: 'azul', [D.ETAPAS.COMPLETO]: 'verde' };
   const ico = t => '<span aria-hidden="true">' + t + '</span>';
   const resultado = (ret, ok) => {
@@ -31,25 +30,6 @@
     LS.render();
     return ret.ok;
   };
-
-  // ---------- botões à esquerda ----------
-  function lado({ voltar }) {
-    const p = perfilAtual.papel;
-    const f = filtro();
-    const nFiltro = ['cidade', 'origem', 'etapa'].filter(k => f[k]).length;
-    const bt = UI.tmBotaoLado;
-    const botoes = [
-      p === 'adm'
-        ? bt({ ico: '🆕', titulo: 'Novos compradores', sub: 'grid da ADM', act: 'cmp-todos', on: !nFiltro })
-        : bt({ ico: '👥', titulo: 'Meus compradores', sub: p === 'lider' ? 'enviados a você pela ADM' : 'só os seus (LGPD)', act: 'cmp-todos', on: !nFiltro }),
-      p === 'adm' ? bt({ ico: '🧭', titulo: 'Líder', sub: 'ADM envia ao líder da cidade', act: 'cmp-lider' }) : '',
-      p === 'lider' ? bt({ ico: '👥', titulo: 'Liderados', sub: 'líder envia ao corretor', act: 'cmp-liderados' }) : '',
-      bt({ ico: '🔎', titulo: 'Filtrar', sub: nFiltro ? nFiltro + ' filtro(s) ligado(s)' : 'cidade · origem · etapa', act: 'cmp-filtrar', on: !!nFiltro }),
-      bt({ ico: '🛟', titulo: 'Suporte', sub: '[TELA-PUB-04]', act: 'cmp-suporte', href: LS.raiz + 'app/suporte/index.html' }),
-      bt({ ico: '◀', titulo: 'Voltar', sub: voltar.sub, act: 'cmp-voltar', href: voltar.href, voltar: true })
-    ];
-    return UI.tmLado('Compradores', botoes.filter(Boolean));
-  }
 
   // ---------- linhas ----------
   function celMovimentos(r) {
@@ -69,11 +49,12 @@
   const acoesLinha = r =>
     D.ACOES.map(a =>
       UI.gbGrade({ ico: a.ico, txt: a.txt, act: a.act, id: r.id, prim: a.act === 'cmp-abrir', motivo: API.bloqueio(r, a.act, perfilAtual.papel),
-        feito: API.feito(r, a.act, perfilAtual.papel) })
+        feito: API.feito(r, a.act) })
     );
-  // Situação do SPC: só a ADM vê (LGPD).
+  // Situação do SPC. Só a ADM vê com quem está a consulta e o número do pedido; líder e corretor veem o retorno (LGPD).
   const situacaoSpc = r =>
-    r.spc.status === 'aguardando' ? 'SPC: aguardando ' + r.spc.por + ' (' + r.spc.pedido + ')' : 'SPC: ' + API.RESULTADO_SPC[r.spc.resultado];
+    perfilAtual.papel !== 'adm' ? 'SPC: ' + API.retornoSpc(r).selo
+    : r.spc.status === 'aguardando' ? 'SPC: aguardando ' + r.spc.por + ' (' + r.spc.pedido + ')' : 'SPC: ' + API.RESULTADO_SPC[r.spc.resultado];
   // Corretor escolhido no básico unificado ou, nos cadastros antigos, o nome digitado.
   const quemIndicou = r => r.d?.corretor_indicacao || r.d?.indicou_nome || '';
   function linha(r) {
@@ -86,54 +67,90 @@
         : UI.cel(esc(r.lider?.nome || 'Sem líder'), esc(r.corretor?.nome ? 'Corretor: ' + r.corretor.nome : 'Sem corretor'));
     return (
       '<tr data-cmp="' + esc(r.id) + '">' +
-      UI.cel(esc(API.nome(r)), '<span class="cmp-num">📱 ' + esc(r.whatsapp) + '</span> · ' + esc([r.id, API.cidade(r), origem + indicou].filter(Boolean).join(' · '))) +
+      UI.codNome({ cod: r.id, nome: API.nome(r), detalhe: '<span class="cmp-num">📱 ' + esc(r.whatsapp) + '</span>' + esc([API.cidade(r), origem + indicou].filter(Boolean).map(t => ' · ' + t).join('')) }) +
       '<td>' + UI.selo(etapa, CORES_ETAPA[etapa]) + '<small>' + esc(API.quando(r.criadoEm)) + '</small>' +
-      (perfilAtual.papel === 'adm' && r.spc ? '<small>' + esc(situacaoSpc(r)) + '</small>' : '') + '</td>' +
+      (r.spc ? '<small>' + esc(situacaoSpc(r)) + '</small>' : '') + '</td>' +
       celMovimentos(r) +
       resp +
-      '<td class="acoes"><div class="g-acoes">' + acoesLinha(r).join('') + '</div></td></tr>'
+      '<td class="acoes">' + acoesLinha(r).join('') + '</td></tr>'
     );
   }
 
-  // ---------- tela ----------
-  function tela({ perfil, voltar }) {
+  // ---------- tela: o GRID padrão nas três visões ----------
+  const VISOES = {
+    adm: {
+      titulo: 'Compradores',
+      desc: 'Todos os compradores no mesmo grid, os mais novos no topo.',
+      enviar: ['cmp-lider', '🧭 Enviar ao líder'],
+      gpad: ' (ADM)',
+      resp: true,
+      vazio: 'Nenhum comprador ainda.'
+    },
+    lider: {
+      titulo: 'Compradores da equipe',
+      desc: 'Os compradores que a ADM enviou para você, os mais novos no topo.',
+      enviar: ['cmp-liderados', '🧭 Enviar ao liderado'],
+      gpad: '',
+      resp: true,
+      vazio: 'Nenhum comprador com você ainda.'
+    },
+    corretor: {
+      titulo: 'Meus compradores',
+      desc: 'Só os compradores que estão com você, os mais novos no topo.',
+      gpad: '',
+      vazio: 'Nenhum comprador com você ainda.'
+    }
+  };
+  const avisoFiltro = ligados =>
+    ligados.length
+      ? '<div class="aviso azulbox" role="status">Filtro: ' + ligados.map(esc).join(' · ') + ' <button type="button" class="link" data-act="cmp-limpar">Limpar filtro</button></div>'
+      : '';
+  // Só a ADM: compradores sem líder há mais de 24 horas.
+  function alertaSemLider() {
+    const semLider = API.semLider24h();
+    if (!semLider.length) return '';
+    return '<div class="errbox" role="alert">⏰ ' + (semLider.length === 1 ? '1 comprador está' : semLider.length + ' compradores estão') + ' sem líder há mais de 24 horas: ' +
+      semLider.map(r => esc(API.nome(r)) + ' (' + esc(r.id) + ')').join(', ') + '.</div>';
+  }
+  function tela({ perfil }) {
     perfilAtual = perfil;
+    const v = VISOES[perfil.papel];
+    const adm = perfil.papel === 'adm';
     const f = filtro();
-    const linhas = API.grade(perfil, f);
-    const total = API.grade(perfil).length;
-    const colunas = ['Comprador', 'Etapa', 'Movimentos do comprador', ...(perfil.papel === 'corretor' ? [] : ['Líder · corretor']), 'Ações'];
-    const ligados = ['cidade', 'origem', 'etapa'].filter(k => f[k]).map(k => f[k]);
-    const semLider = perfil.papel === 'adm' ? API.semLider24h() : [];
-    const pills = [
-      linhas.length + (linhas.length === total ? '' : ' de ' + total) + ' comprador(es)',
-      ...(perfil.papel === 'adm' ? [API.chegaramHoje() + ' chegaram hoje'] : [])
-    ];
-    const avisos =
-      (semLider.length
-        ? '<div class="errbox" role="alert">⏰ ' + semLider.length + ' comprador(es) sem líder há mais de 24 horas: ' +
-          semLider.map(r => esc(API.nome(r)) + ' (' + esc(r.id) + ')').join(', ') + '. Use o botão LÍDER.</div>'
-        : '') +
-      (ligados.length
-        ? '<div class="aviso azulbox" role="status">Filtro: ' + ligados.map(esc).join(' · ') +
-          ' <button type="button" class="link" data-act="cmp-limpar">Limpar filtro</button></div>'
-        : '');
-    // Mesmo desenho de Todas as Mensagens: faixa azul em cima, botões à esquerda e o grid com o cabeçalho azul (.tm-grade).
-    const corpo =
-      '<div class="tabwrap"><table class="gadv tm-grade" data-cmp-grade="' + esc(perfil.papel) + '"><thead><tr>' +
-      colunas.map((c, i) => '<th' + (i === colunas.length - 1 ? ' class="acoes"' : '') + '>' + esc(c) + '</th>').join('') +
-      '</tr></thead><tbody>' +
-      (linhas.length
-        ? linhas.map(linha).join('')
-        : '<tr><td colspan="' + colunas.length + '"><div class="tc-vazio"><b>' +
-          (total ? 'Nenhum comprador com este filtro.' : perfil.papel === 'adm' ? 'Nenhum comprador ainda.' : 'Nenhum comprador com você ainda.') +
-          '</b></div></td></tr>') +
-      '</tbody></table></div>';
-    return (
-      '<div class="tm-container cmp-grade">' +
-      UI.tmFaixa({ titulo: titulos[perfil.papel], sub: SUB_FAIXA[perfil.papel === 'adm' ? 'adm' : 'equipe'], pills }) +
-      '<div class="tm-layout">' + lado({ voltar }) +
-      '<section class="tm-main">' + avisos + corpo + '</section></div></div>'
-    );
+    const base = API.grade(perfil, { ...f, etapa: '' });
+    const aba = (valor, txt, n) => '<button type="button" class="' + ((f.etapa || '') === valor ? 'on' : '') + '" data-act="cmp-aba" data-v="' + esc(valor) + '">' + esc(txt) + ' <span>' + n + '</span></button>';
+    const abas = [aba('', 'Todos', base.length), ...Object.values(D.ETAPAS).map(e => aba(e, e, base.filter(r => API.etapa(r) === e).length))];
+    const ligados = [f.cidade, f.origem].filter(Boolean);
+    const hoje = API.chegaramHoje();
+    const chegaram = adm ? (hoje === 1 ? ' 1 chegou hoje.' : ' ' + hoje + ' chegaram hoje.') : '';
+    return (adm ? LS.adm : UI).grade({
+      titulo: v.titulo,
+      desc: v.desc + chegaram,
+      busca: f.busca || '',
+      buscaPh: 'Buscar por nome, código ou WhatsApp',
+      // Depois da busca: Filtrar e o envio (ao líder, na ADM; ao liderado, no líder).
+      acaoExtra: '<button type="button" class="btn contorno btn-ico" data-act="cmp-filtrar">' + LS.icones.filtro + 'Filtrar' + (ligados.length ? ' (' + ligados.length + ')' : '') + '</button>' +
+        (v.enviar ? '<button type="button" class="btn azul" data-act="' + v.enviar[0] + '">' + v.enviar[1] + '</button>' : ''),
+      navegacao: '<div class="abas">' + abas.join('') + '</div>' + (adm ? alertaSemLider() : '') + avisoFiltro(ligados),
+      gpadT: 'COMPRADORES · ' + (f.etapa || 'Todos').toUpperCase() + v.gpad,
+      colunas: ['Código / Nome', 'Etapa', 'Movimentos', ...(v.resp ? ['Líder · Corretor'] : []), 'Ações'],
+      linhas: API.grade(perfil, f).map(linha),
+      vazio: API.grade(perfil).length ? 'Nenhum comprador com esses filtros.' : v.vazio
+    });
+  }
+  LS.acao('cmp-aba', el => {
+    filtro().etapa = el.dataset.v;
+    LS.render();
+  });
+
+  // A busca redesenha o grid sem tirar o cursor do campo.
+  function buscar(texto) {
+    const pos = document.activeElement?.selectionStart;
+    filtro().busca = texto;
+    LS.render();
+    const campo = document.querySelector('[data-gbusca]');
+    campo?.focus();
+    campo?.setSelectionRange(pos, pos);
   }
 
   // ---------- ficha (Abrir: os 3 cadastros do comprador) ----------
@@ -160,7 +177,7 @@
     const botoes = [
       perfilAtual.papel === 'adm' ? '<button type="button" class="btn azul" data-act="cmp-lider-de" data-id="' + esc(r.id) + '">🧭 Enviar ao líder</button>' : '',
       perfilAtual.papel === 'lider'
-        ? '<button type="button" class="btn azul" data-act="cmp-liderado-de" data-id="' + esc(r.id) + '">👥 Enviar ao liderado</button>'
+        ? '<button type="button" class="btn azul" data-act="cmp-liderado-de" data-id="' + esc(r.id) + '">🧭 Enviar ao liderado</button>'
         : '',
       '<a class="btn contorno" href="' + esc(completar) + '">✏️ Completar pelo telefone</a>'
     ].join('');
@@ -173,7 +190,7 @@
         linhaInfo('Origem', API.origem(r) + (quemIndicou(r) ? ' · indicou ' + quemIndicou(r) + ' ' + (r.d.indicou_whatsapp || '') : '')) +
         linhaInfo('Líder', r.lider ? r.lider.nome + ' (' + r.lider.id + ')' : 'Sem líder') +
         linhaInfo('Corretor', r.corretor ? r.corretor.nome + ' (' + r.corretor.id + ')' : 'Sem corretor') +
-        (perfilAtual.papel === 'adm' && r.spc ? linhaInfo('Consulta', situacaoSpc(r)) : '') +
+        (r.spc ? linhaInfo('Consulta', situacaoSpc(r)) : '') +
         (r.d?.lembrar_data ? linhaInfo('Iniciar trabalhos em', r.d.lembrar_data + (r.d.lembrar_obs ? ' · ' + r.d.lembrar_obs : '')) : '') +
         '<p class="cmp-acoes-ficha">' + botoes + '</p>' +
         resumo + blocos +
@@ -286,7 +303,6 @@
         '<div class="cmp-filtro">' +
         grupo('Cidade', 'cidade', op.cidades) +
         grupo('Origem', 'origem', op.origens) +
-        grupo('Etapa do cadastro', 'etapa', op.etapas) +
         '</div>',
       botoes: [
         { txt: 'Limpar', cls: 'contorno', lado: 'esquerda', fn: () => limparFiltro() },
@@ -294,7 +310,9 @@
           txt: 'Filtrar',
           cls: 'azul',
           fn: caixa => {
-            const novo = {};
+            // A etapa (abas) e a busca ficam no próprio grid.
+            const { etapa = '', busca = '' } = filtro();
+            const novo = { etapa, busca };
             caixa.querySelectorAll('.chip.on[data-k]').forEach(el => (novo[el.dataset.k] = el.dataset.v));
             filtros[chavePerfil(perfilAtual)] = novo;
             LS.render();
@@ -319,8 +337,21 @@
     const r = API.obter(el.dataset.id);
     return r && API.visivel(r, perfilAtual) ? r : null;
   };
+  // Botão SPC do líder e do corretor: o retorno da ADM (a página do comprador liga a ação; na ADM ela é a consulta).
+  function verSpc(el) {
+    const r = pegar(el);
+    if (!r) return;
+    const ret = API.retornoSpc(r);
+    LS.modal({
+      titulo: 'SPC · ' + API.nome(r),
+      corpo:
+        '<p class="mp">' + UI.selo(ret.selo, ret.cor) + '</p>' +
+        '<p class="mp">' + esc(ret.texto) + '</p>' +
+        (ret.em ? linhaInfo('Retorno da ADM em', API.quando(ret.em)) : ''),
+      botoes: [{ txt: 'Fechar', cls: 'contorno' }]
+    });
+  }
   const VISITAS = '<p class="mp">🏠 Visitas de imóveis: ' + LS.visitasBotoes() + '</p>';
-  LS.acao('cmp-todos', limparFiltro);
   LS.acao('cmp-limpar', limparFiltro);
   LS.acao('cmp-filtrar', abrirFiltro);
   LS.acao('cmp-lider', () =>
@@ -415,5 +446,5 @@
     });
   });
 
-  window.CompradoresGrade = Object.freeze({ tela, ficha, opcao, escolhido, resultado, perfil: () => perfilAtual });
+  window.CompradoresGrade = Object.freeze({ tela, buscar, verSpc, ficha, opcao, escolhido, resultado, perfil: () => perfilAtual });
 })();

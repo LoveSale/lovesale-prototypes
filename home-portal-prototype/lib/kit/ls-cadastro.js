@@ -105,6 +105,90 @@
   UI.gbGrade = ({ destaque, aviso, ...resto }) => UI.gb({ ...resto, aviso: true });
   UI.cel = (b, small = '') => '<td><b>' + b + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</td>';
 
+  // Código e nome na mesma célula do GRID (ADM, líder e corretor).
+  UI.codNome = ({ cod, nome, detalhe = '' }) =>
+    '<td><b><span class="nm">' +
+    esc(nome) +
+    '</span></b>' +
+    '<small><span class="cod">' +
+    esc(cod) +
+    '</span>' +
+    '</small>' +
+    (detalhe ? '<small>' + detalhe + '</small>' : '') +
+    '</td>';
+
+  // ---------- GRID padrão Love Sale (24/12/2026: saiu da ADM para o kit) ----------
+  // ADM: ADM.grade, dentro da moldura. Área do usuário (ex.: Compradores do líder e do corretor): LS.ui.grade, num cartão.
+  // Busca sempre no topo; botão "+ Convidar" só nos módulos por convite (decisão 9).
+  const gradeMiolo = ({
+    titulo,
+    desc = 'Tudo que espera uma ação da ADM. A linha mais nova fica no topo.',
+    busca = '',
+    buscaPh = 'Buscar por nome ou código',
+    convidar = '',
+    convidarAct = 'g-convidar',
+    acaoExtra = '',
+    filtro = '',
+    abas = [],
+    navegacao = '',
+    gpadT,
+    colunas,
+    linhas,
+    vazio = 'Nenhum cadastro nesta aba.',
+    rodape = '',
+    dica = 'Botão indisponível: clique para ver o motivo.',
+    // buscaAbaixo: a busca sai da direita e fica em linha própria, entre o título e as abas (Advogados, 16/12/2026).
+    buscaAbaixo = false
+  }) => {
+    const campoBusca =
+      '<label class="g-busca"><span>🔎</span><input data-gbusca="1" value="' +
+      esc(busca) +
+      '" placeholder="' +
+      esc(buscaPh) +
+      '" aria-label="' +
+      esc(buscaPh) +
+      '"></label>';
+    const texto = [desc, dica].filter(Boolean).join(' ');
+    return '<div class="g-topo"><div><h2 class="g-titulo">' +
+    esc(titulo) +
+    '</h2>' +
+    (texto ? '<div class="g-desc">' + esc(texto) + '</div>' : '') +
+    '</div>' +
+    '<div class="g-ferramentas">' +
+    filtro +
+    (buscaAbaixo ? '' : campoBusca) +
+    acaoExtra +
+    (convidar ? '<button class="btn verm g-convidar" data-act="' + convidarAct + '">+ ' + esc(convidar) + '</button>' : '') +
+    '</div></div>' +
+    (buscaAbaixo ? '<div class="g-busca-linha">' + campoBusca + '</div>' : '') +
+    (navegacao ||
+      (abas.length
+        ? '<div class="abas">' +
+          abas
+            .map(a => '<button class="' + (a.on ? 'on' : '') + '" data-act="aba" data-v="' + a.v + '">' + esc(a.txt) + ' <span>' + a.n + '</span></button>')
+            .join('') +
+          '</div>'
+        : '')) +
+    '<div class="gpad"><div class="gpad-t">GRID PADRÃO LOVE SALE · ' +
+    esc(gpadT) +
+    '</div><table class="gadv"><thead><tr>' +
+    colunas.map((c, i) => '<th' + (i === colunas.length - 1 ? ' class="acoes"' : '') + '>' + esc(c) + '</th>').join('') +
+    '</tr></thead><tbody>' +
+    (linhas.length
+      ? linhas.map(tr => tr.replace('<td class="acoes">', '<td class="acoes"><div class="g-acoes">').replace(/<\/td><\/tr>\s*$/, '</div></td></tr>')).join('')
+      : '<tr><td colspan="' + colunas.length + '"><div class="tc-vazio"><b>' + esc(vazio) + '</b></div></td></tr>') +
+    '</tbody></table>' +
+    rodape +
+    '</div>';
+  };
+  UI.gradeMiolo = gradeMiolo;
+  UI.grade = opcoes => '<section class="card g-cartao">' + gradeMiolo(opcoes) + '</section>';
+  // A busca redesenha só a grade, sem perder o foco do campo.
+  UI.ligarBusca = fn =>
+    document.addEventListener('input', ev => {
+      if (ev.target.dataset && ev.target.dataset.gbusca) fn(ev.target.value);
+    });
+
   // ---------- termos dos cadastros: "· VER TERMO" e catálogo no Controle de Termos (16/12/2026) ----------
   // Cada cadastro registra os seus termos (LS.termos.registrar) e monta o aceite com LS.termos.rotulo: o texto fica sem
   // link e o link vai só em "VER TERMO". Os termos registrados entram na fila CHAVE_TERMOS_FILA; o módulo Controle de
@@ -123,7 +207,8 @@
     investidores: ['Investidor'],
     lideres: ['Líder de vendas'],
     locatarios: ['Locatário'],
-    compradores: ['Comprador']
+    compradores: ['Comprador'],
+    escreventes: ['Escrevente']
   };
   const lerJsonTermos = (chave, padrao) => {
     try {
@@ -724,8 +809,8 @@
       '</div></div>'
     );
   };
-  // destino: rota da tela de mensagens da role. Com Todas as Mensagens liberada, passe 'todas-mensagens'
-  // (21/12/2026: o item leva para Todas as Mensagens, não para o antigo Minhas mensagens).
+  // destino: rota da tela de mensagens da role. Com Minhas Mensagens liberada, passe 'todas-mensagens'
+  // (21/12/2026: o item leva para #/todas-mensagens, não para o endereço antigo #/mensagens).
   UI.itemNotificacoes = (num, rota, destino = 'mensagens') => ({
     act: 'ir',
     extra: 'data-v="' + destino + '"',
@@ -1594,15 +1679,16 @@
       : '<a class="' + b.cls + '" href="' + esc(b.href) + '">' + b.txt + '</a>'
     ).join('');
   };
-  // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'TODAS AS MENSAGENS', '📨', 4]] (Todas as Mensagens, 17/12/2026).
-  // antes: os mesmos cartões, mas no começo da rotina. O 4º item (opcional) é o contador do sino no canto superior direito.
-  // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
   // Visitas de imóveis tem seção própria na área de trabalho (equivalente aos setores da ADM),
   // com um único conjunto de botões direto por cargo, sem duplicar na rotina nem abrir pop-up.
   UI.areaVisitas = () =>
     '<section class="area-secao" aria-labelledby="area-visitas"><h2 class="area-secao-titulo" id="area-visitas">Visitas de imóveis</h2>' +
     '<div class="area-grade">' + LS.visitasBotoes({ cards: true }) + '</div></section>';
-  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true }) => {
+  // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'MINHAS MENSAGENS', '📨', 4]] (Minhas Mensagens, 17/12/2026).
+  // antes: os mesmos cartões, mas no começo da rotina. O 4º item (opcional) é o contador do sino no canto superior direito.
+  // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
+  // lado: coluna de botões à esquerda (UI.tmLado com UI.tmBotaoLado), para a role que tem menu próprio (Escreventes, 23/12/2026).
+  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true, lado = '' }) => {
     const verFicha = ['acompanhar', 'acompanhamento'].includes(cadastro);
     const atalhos = [
       ...antes,
@@ -1620,7 +1706,7 @@
       ? '<section class="area-secao" aria-labelledby="area-captacao"><h2 class="area-secao-titulo" id="area-captacao">Captação de imóveis</h2><div class="area-grade">' +
         '<a class="qcard area-card" href="' + esc(LS.raiz + 'app/dashboard/lojas/index.html') + '"><span class="area-card-emoji" aria-hidden="true">🏘️</span><strong>Minhas captações</strong><small>Ver o que captei</small></a></div></section>'
       : '';
-    return '<main class="site area-conteudo area-trabalho-pessoal">' +
+    const area = '<main class="site area-conteudo area-trabalho-pessoal">' +
       '<section class="area-hero" aria-labelledby="area-titulo"><p class="kicker">' + esc(cargo) + '</p>' +
       '<h1 id="area-titulo">Área de trabalho</h1><p>Olá, ' + esc(usuario) + '.</p></section>' +
       aviso +
@@ -1630,6 +1716,7 @@
       UI.areaVisitas() +
       UI.areaCompradores() +
       conteudo + '</main>';
+    return lado ? '<div class="area-com-lado">' + lado + area + '</div>' : area;
   };
   // Compradores (job v11, 20/12/2026): "Convidar comprador" e "Quero lembrar" na área de trabalho de todas as roles;
   // o grid "Meus compradores" na do corretor e o da equipe na do líder. O convite leva o código de quem convidou (?por=modulo:REG).
@@ -1662,16 +1749,21 @@
     if (!modulo?.ns || TELAS_PROPRIAS.test(app.tela?.().id || '')) return '';
     const sessao = LS.store(modulo.ns).ler('sessao', {}) || {};
     if (!sessao.email) return '';
-    const SINGULAR = { corretores: 'Corretor', administradoras: 'Administradora de imóveis' };
+    const SINGULAR = { corretores: 'Corretor', administradoras: 'Administradora de imóveis', escreventes: 'Escrevente de cartório' };
     const papel = LS.contaCadastro?.papeis?.[modulo.codigo] || SINGULAR[modulo.codigo] || modulo.nome;
     const nome = LS.contaCadastro?.atual?.()?.nome || sessao.email;
     app._tela = { id: 'area', nome: 'Área de trabalho' };
+    const andamento = LS.preenchimento?.atual?.(modulo.codigo);
+    const naoLidas = andamento ? window.ApiTodasMensagens?.naoLidas(modulo.codigo, andamento.id) || 0 : 0;
     return (
       '<div class="principal cheia">' +
       UI.topo({
         titulo: 'Área de trabalho · ' + papel,
         trilha: 'Início · Área de trabalho',
-        conta: UI.menuConta({ nome, papel, itens: [{ act: 'ir', extra: 'data-v="cadastro"', icone: 'ficha', rotulo: 'Continuar cadastro' }] })
+        conta: UI.menuConta({ nome, papel, avisos: naoLidas, itens: [
+          { act: 'ir', extra: 'data-v="cadastro"', icone: 'ficha', rotulo: 'Continuar cadastro' },
+          ...(andamento && window.ApiTodasMensagens ? [UI.itemNotificacoes(naoLidas, rota, 'todas-mensagens')] : [])
+        ] })
       }) +
       UI.areaTrabalho({
         usuario: nome,
@@ -1774,7 +1866,7 @@
       .filter(Boolean);
 
   function desenharTutorial(modo = 'ver', rascunho = '') {
-    const { subtitulo, abas = [], ativa = 0, secoes } = tutorialAtual;
+    const { titulo, subtitulo, abas = [], ativa = 0, secoes } = tutorialAtual;
     const m = document.getElementById('modal');
     m.className = 'modal-tut';
     const corpo =
@@ -1802,9 +1894,9 @@
         ? '<button class="btn contorno grande" data-act="tut-cancelar">Cancelar</button><button class="btn azul grande" data-act="tut-salvar">Salvar</button>'
         : '<button class="tut-editar" data-act="tut-editar">Editar texto</button><button class="btn azul grande" data-act="mfechar">Entendi, fechar</button>';
     m.innerHTML =
-      '<div class="mfundo" data-act="mfechar"></div><div class="tut" role="dialog" aria-label="Tutorial do módulo"><div class="tut-top"><img src="' +
+      '<div class="mfundo" data-act="mfechar"></div><div class="tut" role="dialog" aria-label="' + esc(titulo + ' · ' + subtitulo) + '"><div class="tut-top"><img src="' +
       LS.asset('logo-h.png') +
-      '" alt="Love Sale – Rede de Negócios Imobiliários"><div class="tut-tit"><b>TUTORIAL DO MÓDULO</b><small>' +
+      '" alt="Love Sale – Rede de Negócios Imobiliários"><div class="tut-tit"><b>' + esc(titulo) + '</b><small>' +
       esc(subtitulo) +
       '</small></div>' + LS.botaoFechar({ cls: 'tut-x' }) + '</div>' +
       (abas.length
@@ -1825,8 +1917,11 @@
   }
 
   UI.tutorial = args => {
-    tutorialAtual = { ...args, chave: tutorialChave() };
-    tutorialAtual.secoes = tutorialSalvo(tutorialAtual.chave, args.secoes);
+    // chave: guarda o texto editado de um tutorial quando a página tem mais de um (módulos da ADM).
+    // Sem chave, vale o tutorial da tela aberta (lib/kit/ls-tutoriais.js); nas telas do cadastro, o do módulo.
+    const daTela = args.chave ? null : UI.tutorialDaTela?.();
+    tutorialAtual = { titulo: 'TUTORIAL DO MÓDULO', chave: tutorialChave(), ...args, ...daTela };
+    tutorialAtual.secoes = tutorialSalvo(tutorialAtual.chave, tutorialAtual.secoes);
     desenharTutorial('ver');
   };
   // Abas do tutorial (variante do Design Kit): o clique marca a aba escolhida.

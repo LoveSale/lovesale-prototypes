@@ -1,4 +1,4 @@
-/* Love Sale · Design Kit · Mensagens em chat (22/12/2026): miolo de Todas as Mensagens.
+/* Love Sale · Design Kit · Mensagens em chat (22/12/2026): miolo de Minhas Mensagens.
    Contatos à esquerda e conversa à direita. Balões, filtros e janela de leitura vêm do kit (.tl-*, .tm-*). */
 .chat {
   display: grid;
@@ -28,11 +28,31 @@
   padding: 0 14px;
   font-size: var(--ls-fonte-pequena);
 }
-.chat-sem-itens {
-  grid-template-columns: minmax(0, 1fr);
-}
+/* Sem mensagens: a mesma tela, com a lista e a conversa vazias. */
 .chat-vazio {
-  margin: auto;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 16px;
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-pequena);
+  text-align: center;
+}
+.chat-vazio b {
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-compacta);
+}
+.chat .chat-rolagem-vazia {
+  display: grid;
+  place-items: center;
+}
+.chat-rolagem-vazia p {
+  margin: 0;
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-compacta);
+  text-align: center;
 }
 /* ---------- cores dos setores (avatar e etiqueta) ---------- */
 .chat-azul {
@@ -153,7 +173,7 @@
   font-weight: var(--ls-peso-titulo);
   text-align: center;
 }
-/* ---------- consultas (setor e período), em cima dos contatos ---------- */
+/* ---------- consultas (seletor, setor ou cargo e período), em cima dos contatos ---------- */
 .chat-consultas {
   display: flex;
   flex-direction: column;
@@ -212,6 +232,42 @@
   font-size: var(--ls-fonte-legenda);
   color: var(--ls-texto-2);
 }
+/* Seletor Mensagens | Avisos da Rede: dois botões separados, com borda e sombra; o escolhido fica azul (24/12/2026). */
+.chat-grupos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.chat-grupos button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 4px 6px;
+  border: 2px solid var(--ls-azul);
+  border-radius: var(--ls-raio);
+  background: var(--ls-branco);
+  box-shadow: var(--ls-sombra-selecao);
+  color: var(--ls-azul);
+  font-family: inherit;
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-forte);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chat-grupos button:hover {
+  background: var(--ls-azul-claro);
+}
+.chat-grupos button[aria-pressed='true'] {
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+}
+.chat-grupos button:focus-visible {
+  outline: 3px solid var(--ls-azul-medio);
+  outline-offset: 1px;
+}
 .chat-setores {
   position: relative;
 }
@@ -226,6 +282,25 @@
   border-radius: var(--ls-raio);
   box-shadow: var(--ls-sombra-alto);
 }
+.chat-setores-lista .chat-setor {
+  cursor: pointer;
+}
+.chat-setores-lista .chat-setor:hover,
+.chat-setor:has(:checked),
+.chat-setor[aria-pressed='true'] {
+  background: var(--ls-azul-claro);
+}
+.chat-setor:focus-visible,
+.chat-setor:focus-within {
+  outline: 3px solid var(--ls-azul-medio);
+  outline-offset: -3px;
+}
+.chat-setor input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ls-azul);
+}
+/* Opção das listas de setor e de cargo, e linha das cores no Design Kit. */
 .chat-setor {
   display: flex;
   align-items: center;
@@ -239,7 +314,6 @@
   font-family: inherit;
   font-size: var(--ls-fonte-compacta);
   text-align: left;
-  cursor: pointer;
 }
 .chat-setor b {
   flex: 1;
@@ -248,21 +322,6 @@
   flex-basis: 34px;
   height: 34px;
   font-size: var(--ls-fonte-grande);
-}
-.chat-setor input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--ls-azul);
-}
-.chat-setor:hover,
-.chat-setor:has(:checked),
-.chat-setor[aria-pressed='true'] {
-  background: var(--ls-azul-claro);
-}
-.chat-setor:focus-visible,
-.chat-setor:focus-within {
-  outline: 3px solid var(--ls-azul-medio);
-  outline-offset: -3px;
 }
 /* ---------- pessoas de outras roles ---------- */
 .chat-iniciais {
@@ -345,6 +404,25 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* Lida: dois certos embaixo do coração. */
+.chat-visto {
+  flex: none;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.chat-visto .tl-ico {
+  width: 44px;
+}
+.chat-visto > span {
+  color: var(--ls-azul-medio);
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-titulo);
+  letter-spacing: -0.3em;
+  text-indent: -0.3em;
 }
 /* ---------- conversa ---------- */
 .chat-conversa {
@@ -463,7 +541,12 @@
 }
 .chat-cores .chat-setor {
   box-sizing: border-box;
-  cursor: default;
+}
+/* Tela mais estreita: os botões flutuantes não cobrem o pé da conversa. */
+@media (max-width: 1400px) {
+  .tm-chat .chat-pe {
+    padding-right: 66px;
+  }
 }
 /* Celular: primeiro os contatos; a conversa abre no lugar deles, com o botão de voltar. */
 @media (max-width: 760px) {
@@ -479,12 +562,6 @@
   }
   .chat-contatos {
     border-right: 0;
-  }
-  .chat-setores-lista {
-    position: static;
-    margin-top: 4px;
-    max-height: none;
-    box-shadow: none;
   }
   .chat:not(.chat-lendo) .chat-conversa,
   .chat-lendo .chat-contatos,
@@ -523,6 +600,7 @@
   }
   .chat-item .tl-ico {
     flex-basis: 34px;
+    width: 34px;
     height: 34px;
   }
   .chat-item .tl-card {

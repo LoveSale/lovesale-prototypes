@@ -108,11 +108,13 @@ window.GuiasCadastro = (() => {
       html: () => passos([
         'Sem a autorização da pessoa (<code>autoriza_consulta_spc</code>), o CPF não sai do cadastro. A API recusa o pedido.',
         'A ADM consulta: <code>ADM.consultar({ titulo, topo, opcoes, detalhe, aoRegistrar })</code>, com os resultados de <code>consultas.RESULTADO_SPC</code>.',
+        'Botão pronto do GRID: <code>ADM.consultaSpc({ id, nome, cpf, spc, de, resultados, registrar, encaminhar })</code> mostra a situação, registra o resultado ou encaminha ao correspondente. Exemplos: Compradores e Escreventes.',
         'A ADM encaminha: <code>ApiCorrespondentes.consultas.solicitar({ tipo, modulo, ref_id, nome, cpf, consentimento, correspondente_id })</code>.',
         'A resposta volta sozinha: registre <code>consultas.aoResponder(\'&lt;módulo&gt;\', fn)</code> na API do módulo. ' +
           'A função devolve <code>{ ok: true }</code> quando gravou o resultado.',
         'Se a ADM pedir correção do cadastro, feche o pedido com <code>consultas.cancelarPelaOrigem(modulo, ref_id, motivo)</code>.',
         'O prazo vem de <code>consultas.SLA_H</code>. Não escreva 24 na tela. Vencido, o sistema lembra a ADM e o correspondente.',
+        'Quem não é da ADM vê só o retorno (sem restrições, com restrições ou em consulta), nunca as pendências. Exemplo: <code>API.retornoSpc(r)</code> em <code>lib/api/compradores.js</code>.',
         'Módulo novo: acrescente o código em <code>TIPOS</code> de <code>lib/api/correspondentes.js</code> (tipo SPC ou CREDITO).',
         'Declare <code>correspondentes</code> em <code>dependeDe</code> no catálogo <code>lib/modulos.js</code>.'
       ]) + botoes(['../../dashboard-adm/index.html#/correspondentes', 'Abrir a fila na ADM'], ['../../app/dashboard/correspondentes/index.html', 'Abrir a área do correspondente']),
@@ -124,13 +126,13 @@ window.GuiasCadastro = (() => {
       id: 'suporte-area',
       nome: 'Suporte na área',
       trilha: 'Como abrir o suporte dentro da área de trabalho',
-      acesso: 'Pedido de ajuda dentro de Todas as Mensagens: escolher o atendimento, descrever e acompanhar o protocolo.',
+      acesso: 'Pedido de ajuda dentro de Minhas Mensagens: escolher o atendimento, descrever e acompanhar o protocolo.',
       titulo: 'Suporte na área de trabalho',
       desc: 'Quem está logado pede ajuda sem sair da área. O pedido ganha protocolo, e a resposta aparece no sino e em Meus pedidos.',
       html: () => passos([
         'Quem usa <code>UI.mensagensDaRole</code> já tem o suporte pronto em <code>#/suporte</code>. Não crie outra tela.',
         'Fora dela, desenhe com <code>UI.suporteArea({ papel, reg, usuario, voltar })</code>.',
-        'Carregue <code>lib/api/suporte-area.js</code> e <code>lib/kit/ls-suporte-area.js</code> depois de Todas as Mensagens.',
+        'Carregue <code>lib/api/suporte-area.js</code> e <code>lib/kit/ls-suporte-area.js</code> depois de Minhas Mensagens.',
         'As regras (atendimentos, limite de anexos, protocolo e respostas) ficam em <code>lib/api/suporte-area.js</code>.',
         'Quem não entrou na conta ou teve o cadastro encerrado usa <code>UI.botaoSuporte()</code>, que abre a página pública de suporte.'
       ]) + botoes(['../../app/dashboard/advogados/index.html#/suporte', 'Abrir exemplo em Advogados']),
@@ -235,6 +237,8 @@ window.GuiasCadastro = (() => {
         ['LS.raiz', 'Caminho até a raiz do portal, para montar links que funcionam em qualquer pasta.'],
         ['LS.agora() · LS.hoje()', 'Data e hora no formato do portal, para o histórico e as mensagens.'],
         ['LS.ui.todasMensagens · todasMensagensReiniciar', 'Tela de mensagens. No módulo use LS.ui.mensagensDaRole.'],
+        ['LS.ui.grade(opcoes) · gradeMiolo', 'GRID padrão na área do usuário, com os mesmos campos do ADM.grade: título, busca, abas, colunas e linhas.'],
+        ['LS.ui.ligarBusca(texto => ...)', 'Avisa o que foi digitado na busca do GRID. Confira a rota antes de redesenhar.'],
         ['LS.ui.tmLado · tmBotaoLado · tmFaixa', 'Coluna de botões à esquerda e faixa de título das telas de mensagens e suporte.'],
         ['LS.ui.tmSetoresDropdown · tmAoMudarSetores', 'Filtro de vários setores numa lista de marcar.']
       ]),

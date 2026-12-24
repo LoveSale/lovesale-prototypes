@@ -1,4 +1,4 @@
-/* Correspondentes Bancários · dois campos próprios registrados no kit: assessores (um bloco por pessoa) e assinatura do termo. */
+/* Correspondentes Bancários · dois campos próprios registrados no kit: assessores (um bloco por pessoa) e aceite do termo de prestação de serviços. */
 (() => {
   'use strict';
   const C = LS.campos;
@@ -54,7 +54,7 @@
         '<div class="card"><div class="rot">Assessor ' + (i + 1) + '</div><div class="campos tres">' +
         CAMPOS.map(c => C.html(c, a).replace('data-f="' + c.id + '"', 'data-cor-ass="' + c.id + '" data-i="' + i + '"')).join('') +
         '</div>' +
-        (linhas(d).length > 1 ? '<div class="linha"><button type="button" class="mini" data-act="cor-ass-del" data-i="' + i + '">Remover assessor</button></div>' : '') +
+        (linhas(d).length > 1 ? '<div class="linha sep-topo"><button type="button" class="mini" data-act="cor-ass-del" data-i="' + i + '">Remover assessor</button></div>' : '') +
         '</div>'
       );
       return '<div class="campo campo-cheio' + (erros[f.id] ? ' tem-erro' : '') + '"><div class="rot">' + esc(f.l) + ' <span class="ast">*</span></div>' +
@@ -72,32 +72,31 @@
     }
   };
 
-  // A assinatura vale para o nome e o documento do momento. Se um deles mudar, a pessoa assina de novo.
+  // O aceite vale para o nome e o documento do momento. Se um deles mudar, a pessoa aceita de novo.
   const valida = d => {
     const a = d.assina_termo_servicos;
     return !!a?.em && a.nome === d.nome_completo && a.documento === D().documento(d);
   };
-  const assinar = d => {
+  const aceitar = d => {
     d.assina_termo_servicos = { em: LS.agora(), versao: window.CorrespondentesTermos.VERSAO, nome: d.nome_completo, documento: D().documento(d) };
   };
   C.tipos.assinatura = {
     html(f, d, erros) {
       const ok = valida(d);
-      return '<div class="campo campo-cheio' + (erros[f.id] ? ' tem-erro' : '') + '"><div class="rot">' + esc(f.l) + ' <span class="ast">*</span></div><div class="linha">' +
-        '<button type="button" class="btn ' + (ok ? 'contorno' : 'azul') + '" data-act="cor-assinar">' + (ok ? 'Ver termo assinado' : 'Ler e assinar termo') + '</button>' +
-        (ok ? LS.ui.selo('Assinado em ' + d.assina_termo_servicos.em, 'verde') : '') + '</div>' +
+      return '<div class="campo campo-cheio' + (erros[f.id] ? ' tem-erro' : '') + '"><div class="checks um"><label class="ck"><input type="checkbox" data-cor-aceite data-balao="cor-aceitar-termo"' + (ok ? ' checked' : '') + '> <span>' + esc(f.l) +
+        ' · <button type="button" class="link ls-ver-termo" data-act="cor-ver-termo">VER TERMO</button>&nbsp;<span class="ast">*</span></span></label></div>' +
         (erros[f.id] ? '<div class="erro">' + esc(erros[f.id]) + '</div>' : '') + '</div>';
     },
-    valor: (f, v) => (v?.em ? '✓ Assinado em ' + esc(v.em) : '<span class="fc-vazio">Não assinado</span>'),
-    validar: (f, d) => (valida(d) ? '' : d.assina_termo_servicos ? 'Seus dados mudaram. Leia e assine o termo de novo.' : 'Leia e assine o termo de prestação de serviços.')
+    valor: (f, v) => (v?.em ? '✓ Aceito em ' + esc(v.em) : '<span class="fc-vazio">Não aceito</span>'),
+    validar: (f, d) => (valida(d) ? '' : d.assina_termo_servicos ? 'Seus dados mudaram. Leia e aceite o termo de novo.' : 'Aceite os termos de prestação de serviços.')
   };
 
-  // Termo na janela padrão: para ler e assinar ou, depois da assinatura, só para consulta.
+  // Termo na janela padrão: para ler antes ou depois do aceite.
   const verTermo = (d, cod, em) =>
     LS.modal({
       titulo: 'Termo de prestação de serviços',
       largo: true,
-      corpo: (em ? '<div class="aviso">Termo assinado por ' + esc(d.nome_completo) + ' em ' + esc(em) + '.</div>' : '') + window.CorrespondentesTermos.contrato(d, cod)
+      corpo: (em ? '<div class="aviso">Termo aceito por ' + esc(d.nome_completo) + ' em ' + esc(em) + '.</div>' : '') + window.CorrespondentesTermos.contrato(d, cod)
     });
 
   LS.acao('cor-ass-add', () => {
@@ -125,34 +124,18 @@
     ev.target.classList.toggle('vazio', !ev.target.value);
     salvar('assessores');
   });
-  LS.acao('cor-assinar', () => {
+  document.addEventListener('change', ev => {
+    if (ev.target.dataset?.corAceite === undefined) return;
     const d = obter();
     if (!d) return;
-    if (valida(d)) return verTermo(d, codigo(), d.assina_termo_servicos.em);
-    LS.modal({
-      titulo: 'Ler e assinar termo',
-      largo: true,
-      corpo: window.CorrespondentesTermos.contrato(d, codigo()) +
-        '<label class="ck sep-topo"><input type="checkbox" id="cor_li_termo"> <span>Li o termo inteiro e aceito todas as cláusulas.</span></label>' +
-        '<div class="erro" id="cor_termo_erro" role="alert" hidden>Marque que você leu e aceita o termo.</div>',
-      botoes: [
-        {
-          txt: 'Assinar termo',
-          cls: 'verde',
-          fn: () => {
-            if (!document.getElementById('cor_li_termo').checked) {
-              document.getElementById('cor_termo_erro').hidden = false;
-              return false;
-            }
-            assinar(d);
-            salvar('assina_termo_servicos');
-            LS.toast('Termo assinado.');
-            LS.render();
-          }
-        },
-        { txt: 'Cancelar', cls: 'contorno' }
-      ]
-    });
+    if (ev.target.checked) aceitar(d);
+    else delete d.assina_termo_servicos;
+    salvar('assina_termo_servicos');
+    LS.render();
+  });
+  LS.acao('cor-ver-termo', () => {
+    const d = obter();
+    if (d) verTermo(d, codigo(), valida(d) ? d.assina_termo_servicos.em : '');
   });
 
   window.CorrespondentesCampos = {
@@ -161,7 +144,7 @@
       salvar = aoSalvar;
       codigo = aoCodigo;
     },
-    assinar,
+    aceitar,
     completarAssessores,
     valida,
     verTermo

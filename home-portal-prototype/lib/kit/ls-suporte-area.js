@@ -1,5 +1,5 @@
 /* Love Sale · Design Kit · Suporte na área de trabalho (ls-suporte-area.js)
-   Página do botão SUPORTE de Todas as Mensagens. Tudo na tela, sem pop-up de opções:
+   Página do botão SUPORTE de Minhas Mensagens. Tudo na tela, sem pop-up de opções:
    1) clica no atendimento (coluna ENVIAR PARA); 2) PASSO 1 · marca as opções, em cima; 3) PASSO 2 · assunto e descrição, embaixo;
    4) ENVIAR MENSAGEM abre o pop-up padrão de mensagem enviada, com o protocolo abaixo da logo.
    MEUS PEDIDOS: um bloco por atendimento, cada um em linha própria. Clicar num pedido abre o detalhe (RESPOSTAS e HISTÓRICO).
@@ -124,7 +124,7 @@
   }
 
   // ---------- tela ----------
-  UI.suporteArea = ({ papel, reg, usuario = '', voltar = { act: 'ir', v: 'area' }, voltarSub = 'para Todas as mensagens' }) => {
+  UI.suporteArea = ({ papel, reg, usuario = '', voltar = { act: 'ir', v: 'area' }, voltarSub = 'para Minhas Mensagens' }) => {
     ctx = { papel, reg, usuario, voltar };
     naTela = true;
     const A = API();

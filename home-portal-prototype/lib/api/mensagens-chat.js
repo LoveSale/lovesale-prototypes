@@ -8,7 +8,6 @@
   const st = LS.store('ls-mensagens-chat-v2');
   const POR_CONVERSA = 50;
   const MAX_TEXTO = 1000;
-  const PESSOAS = 'Pessoas';
   // Mesmo critério do grid: não lida ou termo sem aceite pede atenção.
   const pedeAtencao = m => !m.lida || m.termoPendente;
   const maisAntiga = (a, b) => a.ts - b.ts || String(a.cod).localeCompare(String(b.cod));
@@ -88,27 +87,28 @@
   }
   // Soma no sino da role.
   const naoLidas = (papel, reg) => pessoas({ papel, reg }).reduce((n, c) => n + c.naoLidas, 0);
-  // Setor e cargo somam: Jurídico + Corretor mostra os dois. O setor Pessoas mostra todas as conversas com outras roles e o cargo
-  // escolhe quais delas. Só cargo marcado: saem os setores da rede.
-  const daRede = (itens, f) => ([].concat(f.cargo || []).length && ![].concat(f.setor || []).length ? [] : itens);
-  // Mesmos filtros da tela. f.nomeCargo(papel): nome da role no filtro de cargo. manter: conversa aberta agora, que não some
-  // da aba Não lidas só porque acabou de ser lida.
-  function filtrar(lista, f, manter = '') {
+  // Mesmos filtros da tela. f.nomeCargo(papel): nome da role, para achar pela busca e pelos cargos marcados em f.cargo. f.manter: ids que continuam em Não lidas
+  // mesmo depois de lidos, até a pessoa trocar de filtro ou sair da tela.
+  function filtrar(lista, f) {
     if (f.aba === 'termos') return [];
-    const setores = [].concat(f.setor || []);
-    const cargos = [].concat(f.cargo || []);
-    if (!cargos.length && setores.length && !setores.includes(PESSOAS)) return [];
     const busca = normal(f.busca).trim();
     const de = f.de ? new Date(f.de + 'T00:00:00').getTime() : -Infinity;
     const ate = f.ate ? new Date(f.ate + 'T23:59:59').getTime() : Infinity;
     return lista.flatMap(c => {
-      const cargo = f.nomeCargo(c.pessoa.papel);
-      if (cargos.length && !cargos.includes(cargo)) return [];
-      if (f.aba === 'naolidas' && !c.naoLidas && c.id !== manter) return [];
-      const achouPessoa = normal([c.nome, cargo, c.pessoa.reg].join(' ')).includes(busca);
+      if (f.aba === 'naolidas' && !c.naoLidas && !f.manter?.has(c.id)) return [];
+      if (f.cargo?.length && !f.cargo.includes(f.nomeCargo(c.pessoa.papel))) return [];
+      const achouPessoa = normal([c.nome, f.nomeCargo(c.pessoa.papel), c.pessoa.reg].join(' ')).includes(busca);
       const mensagens = c.mensagens.filter(m => m.ts >= de && m.ts <= ate && (achouPessoa || normal(m.texto).includes(busca)));
       return mensagens.length ? [{ ...montar(c.id, mensagens), nome: c.nome, pessoa: c.pessoa }] : [];
     });
+  }
+  // Seletor da tela (24/12/2026). pessoas: conversas com outras roles. rede: tudo que o sistema, a ADM e o suporte enviam.
+  const GRUPOS = Object.freeze({ pessoas: 'Mensagens', rede: 'Avisos da Rede' });
+  // A tela abre onde há algo para ler: primeiro Mensagens, depois Avisos da Rede. Sem conversa nenhuma, Avisos da Rede.
+  function grupoInicial(eu, avisosNaoLidos) {
+    const minhas = pessoas(eu);
+    if (minhas.some(c => c.naoLidas)) return 'pessoas';
+    return avisosNaoLidos || !minhas.length ? 'rede' : 'pessoas';
   }
   function mudar(eu, id, fn) {
     const lista = ler();
@@ -135,5 +135,5 @@
     return { ok: true };
   });
 
-  window.ApiMensagensChat = Object.freeze({ st, PESSOAS, POR_CONVERSA, MAX_TEXTO, ordenar, pessoas, naoLidas, daRede, filtrar, marcarLidas, enviar, conversas, trecho, pedeAtencao, precisaAbrir });
+  window.ApiMensagensChat = Object.freeze({ st, GRUPOS, grupoInicial, POR_CONVERSA, MAX_TEXTO, ordenar, pessoas, naoLidas, filtrar, marcarLidas, enviar, conversas, trecho, pedeAtencao, precisaAbrir });
 })();

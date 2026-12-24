@@ -12,11 +12,13 @@
   const conta = usaConta ? LS.contaCadastro.atual() : null;
   const titulo = dados.titulo || '';
 
+  const mensagens = conta ? LS.contaCadastro.menuMensagens(conta) : null;
   const menu = conta
     ? LS.ui.menuConta({
         nome: conta.nome,
         papel: conta.rotulo,
-        itens: [{ rotulo: 'Meu cadastro', icone: 'documento', act: 'abrir-meu-cadastro' }]
+        avisos: mensagens.avisos,
+        itens: [{ rotulo: 'Meu cadastro', icone: 'documento', act: 'abrir-meu-cadastro' }, ...(mensagens.item ? [mensagens.item] : [])]
       })
     : '';
 
@@ -34,6 +36,10 @@
   LS.acao('abrir-meu-cadastro', () => {
     const agora = LS.contaCadastro.atual();
     if (agora) location.href = LS.raiz + agora.cadastro;
+  });
+  LS.acao('abrir-mensagens', () => {
+    const agora = LS.contaCadastro.atual();
+    if (agora?.mensagens) location.href = LS.raiz + agora.mensagens;
   });
   LS.acao('sair', () => {
     LS.contaCadastro.sair();

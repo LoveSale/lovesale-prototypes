@@ -74,7 +74,7 @@ test('visão do usuário: valida, envia e abre a área de trabalho com o código
   assert.ok(w.document.querySelector('.area-trabalho-pessoal'), 'área de trabalho desde o envio');
   assert.match(w.document.querySelector('.aviso-cadastro').textContent, /EXE-0006/);
   const atalhos = [...w.document.querySelectorAll('.area-card strong')].map(x => x.textContent);
-  assert.ok(atalhos.includes('TODAS AS MENSAGENS'));
+  assert.ok(atalhos.includes('MINHAS MENSAGENS'));
   assert.ok(atalhos.includes('Ver cadastro'));
   assert.ok(!atalhos.includes('Minhas mensagens'));
   w.location.hash = '#/todas-mensagens';
@@ -214,7 +214,7 @@ test('gerador: cria um módulo completo numa cópia, já ligado nas mensagens e 
   w.location.hash = '#/todas-mensagens';
   w.LS.render();
   assert.equal(w.LS.app.tela().id, 'todas-mensagens');
-  assert.ok(w.ApiTodasMensagens.liberado('zzvistoria'), 'entra em Todas as Mensagens sem editar outro arquivo');
+  assert.ok(w.ApiTodasMensagens.liberado('zzvistoria'), 'entra em Minhas Mensagens sem editar outro arquivo');
   assert.match(String(w.ZzvistoriaDados.MENSAGENS[0].codigo), /^\d{4,}$/, 'a mensagem ganha número sozinha');
 });
 

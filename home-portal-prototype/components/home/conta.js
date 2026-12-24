@@ -14,12 +14,15 @@
   let cadastroAtual = null;
 
   function menuCadastro(conta) {
+    const { avisos, item } = contas.menuMensagens(conta);
     return LS.ui.menuConta({
       nome: conta.nome,
       papel: conta.rotulo,
+      avisos,
       itens: [
         { rotulo: 'Área de trabalho', icone: 'pessoa', act: 'abrir-area-trabalho' },
-        { rotulo: 'Meu cadastro', icone: 'documento', act: 'abrir-meu-cadastro' }
+        { rotulo: 'Meu cadastro', icone: 'documento', act: 'abrir-meu-cadastro' },
+        ...(item ? [item] : [])
       ]
     });
   }
@@ -54,6 +57,10 @@
   });
   LS.acao('abrir-meu-cadastro', () => {
     if (cadastroAtual) location.href = LS.raiz + cadastroAtual.cadastro;
+  });
+
+  LS.acao('abrir-mensagens', () => {
+    if (cadastroAtual?.mensagens) location.href = LS.raiz + cadastroAtual.mensagens;
   });
 
   // O menu de tipos de cadastro é peça do kit (lib/kit/ls-cadastro.js), igual ao do Login.

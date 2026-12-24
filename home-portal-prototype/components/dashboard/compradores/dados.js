@@ -332,7 +332,7 @@
   const RODAPE = tela => ({ esquerda: 'M – COMPRADORES', direita: tela + ' · CÓD ' + LS.mensagensPadrao.exibir('compradores', tela) });
   const OP_RESUMO = 'Quero somente passar um resumo do pedido de compra que estou fazendo.';
   const OP_COMPLETO = 'Quero fazer meu pedido de imóvel completo.';
-  // Avisos que chegam em TODAS AS MENSAGENS (22/12/2026). P1.3 e P1.5 usam o texto oficial de MENSAGENS.
+  // Avisos que chegam em MINHAS MENSAGENS (22/12/2026). P1.3 e P1.5 usam o texto oficial de MENSAGENS.
   // Textos aprovados em 22/12/2026. Colchetes: dados do comprador.
   const AVISOS = LS.mensagensPadrao.catalogar('compradores', {
     concluido: { para: 'Comprador', quando: 'Quando o comprador envia o cadastro.', titulo: 'Parabéns! Cadastro concluído', texto: '[nome], recebemos o seu cadastro de comprador na Rede Love Sale.\nO sistema separa os imóveis do seu perfil e o seu corretor fala com você.' },
@@ -398,7 +398,7 @@
     resumo: { ico: '📝', txt: 'Resumo do pedido', balao: 'O comprador enviou um resumo do pedido. Abra para ler.' }
   };
 
-  // ---------- ações do grid (mesmas para ADM, líder e corretor; o SPC só a ADM usa; texto do balão "como funciona") ----------
+  // ---------- ações do grid (mesmas para ADM, líder e corretor; no SPC a ADM consulta e o líder e o corretor veem o retorno; texto do balão "como funciona") ----------
   const ACOES = [
     { act: 'cmp-abrir', ico: '👁', txt: 'Abrir', balao: 'Abre os 3 cadastros do comprador.' },
     { act: 'cmp-zap', ico: '💬', txt: 'Zap', balao: 'Abre o WhatsApp do comprador com uma mensagem pronta da Love Sale.' },
@@ -408,7 +408,7 @@
       txt: 'Análise / crédito',
       balao: 'Envia ao comprador o cadastro da análise de crédito (módulo de compradores · análise de crédito financeira).'
     },
-    { act: 'cmp-spc', ico: '📄', txt: 'SPC', balao: 'A ADM consulta o SPC ou encaminha para um correspondente bancário.' },
+    { act: 'cmp-spc', ico: '📄', txt: 'SPC', balao: 'A ADM consulta o SPC ou encaminha a um correspondente. O líder e o corretor veem o retorno: sem restrições, com restrições ou em consulta.' },
     { act: 'cmp-contato', ico: '☑', txt: 'Já fiz contato', balao: 'Marca que o corretor falou com o comprador (dia e hora).' },
     { act: 'cmp-resumo-contato', ico: '📝', txt: 'Resumo do contato', balao: 'Campo para escrever o que foi conversado.' },
     { act: 'cmp-imoveis', ico: '🏠', txt: 'Imóveis compatíveis', balao: 'Manda pelo WhatsApp os imóveis da rede que combinam com o cadastro do comprador.' }

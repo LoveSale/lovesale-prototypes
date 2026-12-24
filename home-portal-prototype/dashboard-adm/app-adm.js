@@ -317,7 +317,14 @@
       this._tela = { id, nome: tituloAdm(rota, nome) };
       return html;
     },
-    tela() { return this._tela || { id: 'adm', nome: 'ADM' }; }
+    tela() { return this._tela || { id: 'adm', nome: 'ADM' }; },
+    // Botões Preencher e Reiniciar: aparecem quando o módulo aberto registra `utilitarios`
+    // { podePreencher(), preencher(), reiniciar(), textoReiniciar() }.
+    podeReiniciar() { return !!atual()?.utilitarios; },
+    podePreencher() { return !!atual()?.utilitarios?.podePreencher(); },
+    preencher() { atual().utilitarios.preencher(); },
+    reiniciar() { atual().utilitarios.reiniciar(); },
+    textoReiniciar() { return atual().utilitarios.textoReiniciar(); }
   };
   // Um envio na visão do usuário atualiza os indicadores da aba ADM.
   window.addEventListener('storage', ev => {

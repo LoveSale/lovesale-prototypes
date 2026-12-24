@@ -64,7 +64,7 @@
 
   // ---------- cabeçalho e moldura ----------
   const msgsUsuario = r => API.mensagens().filter(m => m.para === 'usuario' && r && m.reg === r.id);
-  // Todas as Mensagens e Suporte (kit): cartão da área, número do sino e as telas #/todas-mensagens e #/suporte.
+  // Minhas Mensagens e Suporte (kit): cartão da área, número do sino e as telas #/todas-mensagens e #/suporte.
   const TM = UI.mensagensDaRole({ papel: MOD.codigo, nome: r => r.d.nome_completo, mensagens: msgsUsuario });
   const topo = (titulo, trilha, ativo = '') => {
     const r = meu();
