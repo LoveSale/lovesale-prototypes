@@ -525,6 +525,9 @@ test('cadastro 3: área vira m², data com dia, ponto com forma de pagamento e a
   assert.equal(rotulo('ponto_pagamento'), 'Descreva a forma de pagamento do ponto');
   assert.equal(rotulo('estacionamento_obs'), 'Detalhes do estacionamento (clientes)');
   assert.equal(campos.find(f => /Fim do contrato/.test(f.l)).mask, 'data');
+  const html = id => campos.find(f => f.id === id).html;
+  assert.match(html('termo10'), /^Declaro que todas as informações/);
+  assert.match(html('termo11'), /^Li e aceito a Política de Privacidade \(LGPD\) · <button[^>]+data-termo="lojas:lgpd">VER TERMO<\/button>$/);
   const erros = V.etapa('especificacoes', d);
   assert.ok(erros.termo10 && erros.termo11, 'sem marcar as declarações não salva');
   assert.ok(V.etapa('especificacoes', { ...d, area_priv: '0' }).area_priv);

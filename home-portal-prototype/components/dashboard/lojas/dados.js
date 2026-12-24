@@ -154,7 +154,7 @@
         'ZAP–VivaReal–OLX e Chaves na Mão).' },
     10: { titulo: 'Informações verdadeiras', quem: 'Quem preenche o cadastro 3',
       texto: 'Declaro que todas as informações preenchidas neste cadastro são verdadeiras e me responsabilizo por elas.' },
-    11: { titulo: 'Proteção de dados (LGPD)', quem: 'Quem preenche o cadastro 3',
+    11: { titulo: 'Política de Privacidade (LGPD)', quem: 'Quem preenche o cadastro 3', versao: 'v2',
       texto: 'Estou de acordo com o uso dos dados pessoais deste cadastro pela Rede Love Sale somente para captar, anunciar e negociar este ' +
         'imóvel, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), e confirmo que o proprietário autorizou esse uso.' }
   };
@@ -182,7 +182,11 @@
   };
 
   // Termo como caixa de aceite dentro do cadastro; o aceite fica registrado ao salvar.
-  const termoNaTela = n => f('termo' + n, TERMOS[n].titulo, 'aceite', { span: 3, html: '<b>' + TERMOS[n].titulo + ' · </b>' + LS.esc(TERMOS[n].texto) });
+  const declaracao = f('termo10', TERMOS[10].titulo, 'aceite', { span: 3, html: LS.esc(TERMOS[10].texto) });
+  // Mesmo aceite do cadastro de corretores: o texto do termo abre no VER TERMO.
+  LS.termos.registrar('lojas', 'lgpd', { titulo: TERMOS[11].titulo, texto: TERMOS[11].texto });
+  const ACEITE_LGPD = 'Li e aceito a Política de Privacidade (LGPD)';
+  const aceiteLgpd = f('termo11', ACEITE_LGPD, 'aceite', { span: 3, html: LS.termos.rotulo(ACEITE_LGPD, 'lojas', 'lgpd') });
 
   const ehRua = d => d._tipo_loja === RUA;
   const ehShopping = d => d._tipo_loja === SHOPPING;
@@ -258,7 +262,7 @@
           op('mix', '45. Restrição de ramo / mix do shopping', 'area', { span: 3, linhas: 2, se: ehShopping })
         ]),
         sec('PARTE 3 · OBSERVAÇÕES', '', [op('obs', '46. Observações gerais', 'area', { span: 3, linhas: 4 })]),
-        sec('PARTE 4 · DECLARAÇÕES', '', [termoNaTela(10), termoNaTela(11)])
+        sec('PARTE 4 · DECLARAÇÕES', '', [declaracao, aceiteLgpd])
       ]
     },
     {
