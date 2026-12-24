@@ -82,6 +82,15 @@
   }
   LS.acao("visitas-voltar", voltar);
 
+  // Depois de concluir o pedido (ou um cancelamento), substitui o hash atual
+  // pelo grid sem empurrar uma entrada no histórico: assim o "← Voltar" do topo
+  // (history.back()) não reabre o formulário e leva de volta à página de origem
+  // (normalmente a Home).
+  function irGridSemHistorico() {
+    history.replaceState(null, "", "#/pedidos");
+    LS.render();
+  }
+
   LS.acao("fluxo-abrir-visita", el => LS.ir("visita/" + el.dataset.id));
   // Cancelamento (01 e 02): o botão só navega para #/cancelamento, onde a
   // página decide se a ação é possível (carta + Voltar quando não for).
@@ -132,12 +141,11 @@
       { texto: ret.aviso + "\nAtt. Equipe Love Sale." });
   });
 
-  // Maps abre a localização do imóvel e mostra a carta padrão V03.
+  // Maps abre diretamente a localização do imóvel no Google Maps, sem carta.
   LS.acao("fluxo-abrir-maps", () => {
     const url = FD.IMOVEL.maps || ("https://www.google.com/maps/search/?api=1&query=" +
       encodeURIComponent(FD.IMOVEL.endereco));
     window.open(url, "_blank", "noopener,noreferrer");
-    A.mostrarMensagem("V03", "");
   });
 
   LS.acao("fluxo-enviar-comprador", el => {
@@ -172,7 +180,7 @@
     const ret = window.RepoPedidos.criar(A.formState);
     if (ret.erro) return erroEstado(ret.erro);
     // Mensagem padrão do kit (carta .lsm-carta): só leva ao grid ao clicar em OK.
-    A.mostrarMensagem("V01", ret.id, () => LS.ir("pedidos"), { botao: "ok" });
+    A.mostrarMensagem("V01", ret.id, irGridSemHistorico, { botao: "ok" });
   });
 
   LS.acao("fluxo-enviar-cancelamento", el => {
@@ -189,7 +197,7 @@
     const pedidoCancelado = r && [1, 4].includes(r.status);
     // A carta fica na tela até a pessoa clicar em "ok"; só então volta ao grid.
     A.mostrarMensagem(pedidoCancelado ? "V07" : "V11", el.dataset.id,
-      () => LS.ir("pedidos"),
+      irGridSemHistorico,
       {
         texto: (pedidoCancelado ? "Cancelamento do pedido registrado" : "Visita cancelada") +
           " por " + quem + ".\nMotivo: " + motivo

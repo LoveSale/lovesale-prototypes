@@ -23,14 +23,15 @@
   // Imóvel de exemplo, usado na ficha e nos pedidos (dados fictícios).
   const IMOVEL = {
     codigo: "IM-0345",
-    titulo: "Apartamento em condomínio · Santos/SP",
-    endereco: "Av. Ana Costa, 482 · Gonzaga · Santos/SP",
+    titulo: "Loja térrea (de rua) · Av. Ana Costa, 210 · Gonzaga · Santos / SP",
+    endereco: "Av. Ana Costa, 210 · Gonzaga · Santos / SP",
     bairro: "Gonzaga",
     cidade: "Santos",
     quartos: 2,
     preco: 850000,
     horarios: MAPS.opcoes.horarios,
-    maps: "https://www.google.com/maps/search/?api=1&query=Av.+Ana+Costa+482+Gonzaga+Santos",
+    maps: "https://www.google.com/maps/search/?api=1&query=" +
+      encodeURIComponent("Av. Ana Costa, 210 · Gonzaga · Santos / SP"),
     corretor: "Mariana Alves Ribeiro",
     corretorCodigo: "CRT-0001",
     proprietario: "Roberto Nogueira",

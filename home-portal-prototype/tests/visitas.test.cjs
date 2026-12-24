@@ -349,8 +349,20 @@ test('todo botão de ação mostra carta padrão; Contato leva aos perfis', t =>
     assert.equal(modal.hidden, false, act + ': carta aberta');
     assert.match(modal.innerHTML, /lsm-carta/, act + ': desenho padrão');
   };
-  for (const act of ['fluxo-chaves', 'fluxo-abrir-maps', 'fluxo-confirmar', 'fluxo-credito', 'fluxo-enviar-comprador'])
+  for (const act of ['fluxo-chaves', 'fluxo-confirmar', 'fluxo-credito', 'fluxo-enviar-comprador'])
     abrirCarta(act);
+
+  // Maps abre só o Google Maps, sem carta, com o endereço da loja linkada.
+  modal.hidden = true;
+  modal.innerHTML = '';
+  let urlAberta = '';
+  const origemOpen = w.open;
+  w.open = u => { urlAberta = u; };
+  w.LS.acoes['fluxo-abrir-maps']({ dataset: { id: 'V-0003' } });
+  w.open = origemOpen;
+  assert.equal(modal.hidden, true, 'Maps não abre carta');
+  assert.match(urlAberta, /google\.com\/maps\/search/, 'abre o Google Maps');
+  assert.match(decodeURIComponent(urlAberta), /Av\. Ana Costa, 210/, 'endereço da loja LJ-0101');
 
   // Contato: botões apontam para os perfis dentro do site.
   const cfg = w.PaginasVisitas.modal('zap', 'V-0003');
