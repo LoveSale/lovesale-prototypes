@@ -126,14 +126,21 @@
   const ROTULO_PRAZO = { SEM_PRAZO: 'Sem prazo', NO_PRAZO: 'No prazo', VENCIDO: 'Vencido', COMPLETO: 'Completo', LIBERADO: 'Liberado' };
   const precisaAvisoPrazo = (loja, ms = agora()) => situacaoPrazo(loja, ms) === 'NO_PRAZO' && horasRestantes(loja, ms) <= D.HORAS_AVISO;
   function situacaoRede(loja, ms = agora()) {
+    if (loja.recusadoEm) return { tipo: 'RECUSADO', txt: 'Recusado pela ADM' };
     const ex = loja.exclusividade;
     if (!ex) return { tipo: 'EM_CADASTRO', txt: 'Em cadastro' };
-    if (ex.tipo === 'REDE') return { tipo: 'NA_REDE', txt: 'Na rede' };
+    // Só entra na rede depois que a ADM aprova. O período só com a equipe continua valendo antes disso.
+    const rede = loja.aprovadoEm ? { tipo: 'NA_REDE', txt: 'Na rede' } : loja.finalizadoEm ? { tipo: 'ANALISE', txt: 'Em análise na ADM' }
+      : { tipo: 'EM_CADASTRO', txt: 'Em cadastro' };
+    if (ex.tipo === 'REDE') return rede;
     if (loja.liberadaEm) return { tipo: 'LIBERADA', txt: 'Exclusividade liberada' };
     const termina = new Date(ex.confirmadoEm).getTime() + ex.dias * DIA;
-    if (ms >= termina) return { tipo: 'NA_REDE', txt: 'Na rede' };
+    if (ms >= termina) return rede;
     return { tipo: 'SO_EQUIPE', txt: 'Só equipe (' + ex.dias + ' dias)', dias: ex.dias, termina };
   }
+  // Aprovação da ADM: '' = pode aprovar ou recusar; senão, o motivo.
+  const motivoAprovacao = loja => (!loja.finalizadoEm ? 'O captador ainda não enviou o cadastro.' : loja.recusadoEm ? 'Este cadastro já foi recusado.'
+    : loja.aprovadoEm ? 'Este cadastro já foi aprovado.' : '');
   const finalidade = loja => loja.dados.financeiro.finalidade || '';
   const espelhoLocacaoAtivo = loja => finalidade(loja) === D.FIN.AMBOS;
   const rotuloFinalidade = fin => (fin === D.FIN.AMBOS ? 'Venda e locação' : fin === D.FIN.LOCACAO ? 'Locação' : 'Venda');
@@ -150,7 +157,7 @@
     return base.lista().find(l => {
       const d1 = l.dados.inicial;
       const outro = limpo(d1.complemento);
-      return l.id !== codigoAtual && !l.liberadaEm && LS.dig(d1.cep) === c && limpo(d1.numero) === n && (!comp || !outro || comp === outro);
+      return l.id !== codigoAtual && !l.liberadaEm && !l.recusadoEm && LS.dig(d1.cep) === c && limpo(d1.numero) === n && (!comp || !outro || comp === outro);
     }) || null;
   }
   const totalDividas = d8 => (d8.existe === 'Sim' ? dividas(d8).reduce((s, x) => s + centavos(x.valor), 0) : 0);
@@ -236,7 +243,8 @@
   function novaLoja(codigo, captador, criadoEm) {
     return {
       id: codigo, captador: captador.nome, captadorId: captador.id, criadoEm, atualizadoEm: criadoEm, dados: dadosVazios(), etapasSalvas: [], prazoInicio: null,
-      exclusividade: null, exclusividadeTravada: false, liberadaEm: null, finalizadoEm: null, linkVendedor: null,
+      exclusividade: null, exclusividadeTravada: false, liberadaEm: null, finalizadoEm: null, aprovadoEm: null, recusadoEm: null,
+      motivoRecusa: '', linkVendedor: null,
       confirmacoes: [], pedidos: [], aceites: [], notificacoes: [], historico: []
     };
   }
@@ -309,8 +317,26 @@
       return atualizar(codigo, l => {
         if (l.finalizadoEm) return;
         l.finalizadoEm = iso();
-        aviso(l, 13, 'O cadastro do imóvel ' + l.id + ' foi enviado para a Rede Love Sale.');
+        aviso(l, 13, 'O cadastro do imóvel ' + l.id + ' foi enviado e está em análise na ADM.');
         hist(l, l.captador, 'Cadastro do imóvel enviado');
+      });
+    },
+    aprovar(codigo) {
+      const loja = base.obter(codigo);
+      if (!loja || motivoAprovacao(loja)) return null;
+      return atualizar(codigo, l => {
+        l.aprovadoEm = iso();
+        hist(l, D.ADM, 'Cadastro aprovado');
+      });
+    },
+    recusar(codigo, motivo) {
+      const loja = base.obter(codigo);
+      const texto = String(motivo || '').trim();
+      if (!loja || motivoAprovacao(loja) || !texto) return null;
+      return atualizar(codigo, l => {
+        Object.assign(l, { recusadoEm: iso(), motivoRecusa: texto });
+        aviso(l, 18, 'A ADM recusou o cadastro do imóvel ' + l.id + '. Motivo: ' + texto);
+        hist(l, D.ADM, 'Cadastro recusado: ' + texto);
       });
     },
     // O link leva o nome do corretor que está logado; o do proprietário vem do que ele preencher.
@@ -412,7 +438,15 @@
     const aluguel = centavos(loja.dados.financeiro.aluguel);
     return aluguel ? moeda(aluguel) + ' / mês' : '—';
   };
+  const enviados = filtro => lista().filter(l => l.finalizadoEm && filtro(l)).map(l => ({
+    codigo: l.id, tipo: tipoCurto(l), endereco: enderecoCompleto(l.dados.inicial) || '—', captador: l.captador, status: situacaoRede(l).txt,
+    motivo: l.motivoRecusa, bloqueio: motivoAprovacao(l), aprovado: !!l.aprovadoEm, recusado: !!l.recusadoEm,
+    valor: finalidade(l) === D.FIN.LOCACAO ? valorAluguel(l) : moeda(centavos(l.dados.financeiro.valor_venda))
+  }));
   const grades = {
+    pendentes: () => enviados(l => !l.aprovadoEm && !l.recusadoEm),
+    cadastrados: () => enviados(l => l.aprovadoEm),
+    recusados: () => enviados(l => l.recusadoEm),
     captacoes: (filtro = () => true, ms = agora()) =>
       lista()
         .filter(filtro)
@@ -420,7 +454,7 @@
           codigo: l.id, tipo: tipoCurto(l), cidade: l.dados.inicial.cidade_uf || '—', bairro: l.dados.inicial.bairro || '—',
           endereco: ruaNumero(l.dados.inicial) || '—', proprietario: nomeVendedor(l) || '—', status: situacaoRede(l, ms).txt, pct: percentual(l),
           lider: nomeLider(l), captador: l.captador, captadorId: l.captadorId, travada: l.exclusividadeTravada, querComprar: querComprar(l),
-          enviado: !!l.finalizadoEm
+          enviado: !!l.finalizadoEm, aprovado: !!l.aprovadoEm, recusado: !!l.recusadoEm, bloqueio: motivoAprovacao(l)
         }))
         .sort((a, b) => b.codigo.localeCompare(a.codigo)),
     prazo: (ms = agora()) =>
@@ -529,6 +563,7 @@
     a.prazoInicio = h(190);
     a.exclusividade = { tipo: 'REDE', dias: 0, confirmadoEm: h(188) };
     a.finalizadoEm = h(150);
+    a.aprovadoEm = h(149);
     a.confirmacoes = [conf('seed-c-0101', 'João Pereira (fictício)', 195, 'MATRICULA', 194)];
     a.pedidos = [['SPC', 140], ['CONTRATO', 139], ['PORTAIS', 138]].map(([tipo, ha], i) => ({
       id: 'seed-pd-' + (i + 1), tipo, pedidoEm: h(ha), pedidoPor: D.CORRETOR, situacao: 'AGUARDANDO', resultado: ''
@@ -579,6 +614,7 @@
     d.prazoInicio = h(395);
     d.exclusividade = { tipo: 'REDE', dias: 0, confirmadoEm: h(390) };
     d.finalizadoEm = h(380);
+    d.aprovadoEm = h(379);
 
     const e = loja('LJ-0103', D.CAPTADORES['CRT-0001'], 6);
     e.dados.inicial = { tipo_loja: D.RUA, cep: '11055-000', numero: '1500', rua: 'Av. Conselheiro Nébias', bairro: 'Boqueirão', cidade_uf: 'Santos / SP' };
@@ -586,13 +622,25 @@
     e.etapasSalvas = ['inicial'];
     e.linkVendedor = { token: 'seed-link-0103', vendedorNome: 'Marta Santos (fictícia)', enviadoEm: h(5), expiraEm: h(-163), situacao: 'ENVIADO' };
 
-    for (const l of [a, b, c, d, e]) {
+    // Enviada e esperando a aprovação da ADM.
+    const g = loja('LJ-0094', D.CAPTADORES['CRT-0002'], 60);
+    g.dados = JSON.parse(JSON.stringify(d.dados));
+    Object.assign(g.dados.inicial, { tipo_loja: D.RUA, cep: '11045-000', numero: '77', rua: 'Rua Alexandre Martins', bairro: 'Aparecida' });
+    g.dados.proprietarios = donos('Celso Ramos (fictício)', 105);
+    Object.assign(g.dados.especificacoes, { shopping: '', condominio: '' });
+    g.dados.financeiro = { finalidade: D.FIN.VENDA, valor_venda: 'R$ 480.000,00' };
+    g.etapasSalvas = [...SLUGS];
+    g.prazoInicio = h(50);
+    g.exclusividade = { tipo: 'REDE', dias: 0, confirmadoEm: h(48) };
+    g.finalizadoEm = h(12);
+
+    for (const l of [a, b, c, d, e, g]) {
       SLUGS.forEach(s => {
         l.dados[s] = { ...vazioEtapa(s), ...l.dados[s] };
       });
       l.historico.push({ em: l.criadoEm, por: l.captador, texto: 'Captação criada' });
     }
-    return [e, b, a, c, d];
+    return [e, b, a, c, g, d];
   }
 
   window.ApiLojas = Object.freeze({
@@ -600,7 +648,7 @@
     agora, iso, quando, deslocamento, centavos, moeda, dadosVazios, vazioEtapa, proprietarios, dividas, exigeConjuge, viaLink,
     salva, preenchida, nomeVendedor, querComprar, ehDele, daEquipe, podeVer, podeEditar,
     pendenciasObrigatorias, obrigatoriasCompletas, podeDefinirExclusividade, completo, percentual, acessivel, horasRestantes,
-    situacaoPrazo, ROTULO_PRAZO, precisaAvisoPrazo, situacaoRede, finalidade, espelhoLocacaoAtivo, rotuloFinalidade, tipoCurto, enderecoCompleto,
+    situacaoPrazo, ROTULO_PRAZO, precisaAvisoPrazo, situacaoRede, motivoAprovacao, finalidade, espelhoLocacaoAtivo, rotuloFinalidade, tipoCurto, enderecoCompleto,
     duplicada, totalDividas, dividasPassamEntrada, pessoasCertidoes, linkExpirado, precisaReenvio, termoAceito, contato,
     valoresMensagem, espelhoLocacao, acoes, grades, indice, SLUGS
   });

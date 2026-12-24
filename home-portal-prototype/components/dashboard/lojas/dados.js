@@ -398,6 +398,7 @@
     ], ['COMPLETAR CADASTRO AGORA'], { quando: 'Antes de vencer o prazo de 72 horas com o cadastro incompleto', sugerida: true }),
     13: m('Cadastro do imóvel finalizado!', DE_ADM, AO_CORRETOR, [
       'O cadastro do imóvel [código do imóvel] foi enviado para a Rede Love Sale.',
+      'Ele está em análise na ADM. Os anúncios liberam depois da aprovação.',
       'Se algum cadastro ficou em branco, você pode completar depois.'
     ], ['CONCLUIR'], { quando: 'Ao FINALIZAR CADASTRO ou FAZER DEPOIS · FINALIZAR AGORA', sugerida: true }),
     14: m('Informações dos proprietários!', DE_ADM, AO_CORRETOR, [
@@ -418,12 +419,15 @@
       'Entretanto, comissões acima dessa porcentagem poderão ser feitas entre corretores e vendedores, de comum acordo.',
       'Não temos restrições sobre isso, sendo as tratativas de responsabilidade única dos corretores envolvidos na transação de venda ou locação.'
     ], ['CONTINUAR'], { quando: 'No botão VER SOBRE COMISSÕES ou ao entrar no campo 62 (bônus de comissão) do cadastro ' + cad('financeiro'),
-      assinatura: 'Rede Love Sale' })
+      assinatura: 'Rede Love Sale' }),
+    18: m('Cadastro recusado pela ADM', DE_ADM, AO_CORRETOR, ['A ADM recusou o cadastro do imóvel [código do imóvel].', 'Motivo: [motivo]'],
+      ['ENTENDI'], { quando: 'Quando a ADM clica em Recusar', sugerida: true })
   };
-  const ORDEM_MENSAGENS = [1, 14, 15, 2, 5, 16, 7, 17, 8, 4, 3, 6, 9, 10, 11, 12, 13];
+  const ORDEM_MENSAGENS = [1, 14, 15, 2, 5, 16, 7, 17, 8, 4, 3, 6, 9, 10, 11, 12, 13, 18];
 
   // ---------- MAIS INFORMAÇÕES (P12): todos os botões do imóvel em um só lugar ----------
-  // [ação, texto completo, texto curto do botão da grade, 'obra' = em construção | 'final' = só depois de enviar o cadastro]
+  // [ação, texto completo, texto curto do botão da grade, 'obra' = em construção | 'final' = só depois de enviar o cadastro |
+  // 'anuncio' = só depois que a ADM aprovar]
   const MAIS_INFO = [
     { titulo: 'Cadastro do imóvel', botoes: [
       ['link', '📲 Enviar link para vendedor preencher', 'Link vendedor'], ['lista', '📋 Enviar lista de documentações', 'Lista docs'],
@@ -438,9 +442,9 @@
       ['CONTRATO', '🖋 Contrato de exclusividade', 'Contrato', 'final']
     ] },
     { titulo: 'Anúncios', botoes: [
-      ['INSTAGRAM', '📸 Anúncio Instagram', 'Instagram', 'final'], ['FACEBOOK', '👍 Anúncio Facebook', 'Facebook', 'final'],
-      ['GRUPO_ZAP', '💬 Meu grupo de zap', 'Grupo zap', 'final'], ['PORTAIS', '🏠 ZAP – VivaReal – OLX', 'ZAP OLX', 'final'],
-      ['CHAVES_NA_MAO', '🔑 Chaves na Mão', 'Chaves na Mão', 'final']
+      ['INSTAGRAM', '📸 Anúncio Instagram', 'Instagram', 'anuncio'], ['FACEBOOK', '👍 Anúncio Facebook', 'Facebook', 'anuncio'],
+      ['GRUPO_ZAP', '💬 Meu grupo de zap', 'Grupo zap', 'anuncio'], ['PORTAIS', '🏠 ZAP – VivaReal – OLX', 'ZAP OLX', 'anuncio'],
+      ['CHAVES_NA_MAO', '🔑 Chaves na Mão', 'Chaves na Mão', 'anuncio']
     ] }
   ];
 
@@ -454,7 +458,8 @@
       'Depois do cadastro 3, a mensagem COD 5 pergunta se o imóvel fica só com a equipe (5 a 45 dias) ou vai para toda a rede.',
       'O proprietário pode preencher os cadastros 1 - 2 - 3 pelo link 📲 (COD 9) e confirma a venda pelo zap (COD 15).',
       'Se um proprietário responder "Não sou proprietário", a exclusividade trava até a ADM verificar.',
-      'Os botões de SPC, contrato e anúncios liberam depois de FINALIZAR CADASTRO.'
+      'Os botões de SPC e contrato liberam depois de FINALIZAR CADASTRO.',
+      'A ADM aprova ou recusa o cadastro enviado. Com a aprovação, o imóvel entra na rede e os anúncios liberam.'
     ] },
     { titulo: 'Prévia', itens: ['Dados fictícios, guardados só neste navegador. Nada é enviado por zap, e-mail ou API.'] }
   ];

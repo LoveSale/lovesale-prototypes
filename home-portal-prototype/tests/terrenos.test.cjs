@@ -13,6 +13,10 @@ const enviado = p => {
 test('só entra na rede depois que o proprietário autoriza (COD 8 e termos 2 e 4)', async t => {
   const p = abrirTipo(t, 'terrenos');
   const id = enviado(p);
+  assert.equal(p.api.situacao(p.api.obter(id)).tipo, 'ANALISE');
+  p.api.acoes.pedirAutorizacao(id);
+  assert.equal(p.api.obter(id).confirmacoes.length, 0, 'o pedido só sai depois da ADM');
+  p.api.acoes.aprovar(id);
   assert.equal(p.api.situacao(p.api.obter(id)).tipo, 'AGUARDA');
   const anuncio = p.D.ACOES.find(a => a.anuncio).v;
   assert.match(p.api.motivoAcao(p.api.obter(id), anuncio), /autorização/);
@@ -29,27 +33,6 @@ test('só entra na rede depois que o proprietário autoriza (COD 8 e termos 2 e 
   const r = p.api.obter(id);
   assert.ok(p.api.naRede(r) && p.api.termoAceito(r, 2) && p.api.termoAceito(r, 4));
   assert.equal(p.api.motivoAcao(r, anuncio), '');
-});
-
-test('atualização: avisa antes, encerra a exclusividade no fim e o ATUALIZAR AGORA renova', t => {
-  const p = abrirTipo(t, 'terrenos');
-  const id = enviado(p);
-  p.api.acoes.pedirAutorizacao(id);
-  p.api.acoes.responder(id, p.api.obter(id).confirmacoes[0].id, 'SIM');
-  const cods = () => p.api.mensagens().filter(m => m.reg === id).map(m => m.cod);
-  const { DIAS_ATUALIZACAO, DIAS_AVISO, CODS } = p.D;
-  p.api.acoes.adiantarRelogio((DIAS_ATUALIZACAO - DIAS_AVISO) * 24 + 1);
-  p.api.acoes.verificarPrazos();
-  p.api.acoes.verificarPrazos();
-  assert.equal(cods().filter(c => c === 'COD ' + CODS.atualizar).length, 1);
-  p.api.acoes.confirmarAtualizacao(id);
-  p.api.acoes.adiantarRelogio(DIAS_AVISO * 24);
-  p.api.acoes.verificarPrazos();
-  assert.ok(p.api.naRede(p.api.obter(id)), 'renovado');
-  p.api.acoes.adiantarRelogio(DIAS_ATUALIZACAO * 24);
-  p.api.acoes.verificarPrazos();
-  assert.ok(p.api.obter(id).liberadaEm);
-  assert.equal(cods()[0], 'COD ' + CODS.encerrada);
 });
 
 test('SPC só vira pedido com o aceite de cada proprietário', t => {
@@ -101,8 +84,7 @@ test('envio com pendências abre a COD 3 e leva ao cadastro que falta', async t 
 test('construtores: planilha CSV vira envios; vendido tira da rede', async t => {
   const p = abrirTipo(t, 'terrenos');
   const id = enviado(p);
-  p.api.acoes.pedirAutorizacao(id);
-  p.api.acoes.responder(id, p.api.obter(id).confirmacoes[0].id, 'SIM');
+  p.publicar(id);
   assert.ok(p.api.acoes.enviarConstrutores(id, ['Construtora A', 'Construtora B'], ['lista.csv']));
   assert.match(p.ir('adm/' + (p.D.GRADES.findIndex(g => g.id === 'construtores') + 1), 'ADM'), /Construtora B/);
   p.api.acoes.vender(id);

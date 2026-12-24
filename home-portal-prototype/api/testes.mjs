@@ -19,6 +19,9 @@ const paginas = {
   terrenos: 'app/dashboard/terrenos/index.html',
   apartamentos: 'app/dashboard/apartamentos/index.html',
   galpoes: 'app/dashboard/galpoes/index.html',
+  casas: 'app/dashboard/casas/index.html',
+  salas: 'app/dashboard/salas/index.html',
+  sitios: 'app/dashboard/sitios/index.html',
   visitas: 'app/dashboard/visitas/index.html',
   compradores: 'app/dashboard/compradores/index.html'
 };

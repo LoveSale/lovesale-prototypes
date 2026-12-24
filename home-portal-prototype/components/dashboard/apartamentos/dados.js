@@ -4,7 +4,7 @@
   'use strict';
 
   const K = window.CaptacaoComum;
-  const { f, op, sec, m, OPCOES, NAO_SEI } = K;
+  const { f, op, sec, OPCOES, NAO_SEI } = K;
   const VENDA = 'Venda';
   const TEMPORADA = 'Locação temporada';
   const PERMANENTE = 'Locação permanente';
@@ -16,13 +16,7 @@
   const parte = (v, pct) => K.moeda((K.centavos(v) * pct) / 100);
   const custoLocacao = d => (K.centavos(d.aluguel) ? K.moeda(K.centavos(d.aluguel) + K.centavos(d.iptu_mes) + K.centavos(d.condominio)) + ' por mês'
     : 'Depende do aluguel pedido');
-  const MIL = 1000;
-  const MENSAL = K.faixas([40, 100, 200, 300, 400, 500, 750, MIL, 1500, 2 * MIL, 3 * MIL]);
-  const FAIXAS = {
-    venda: K.faixas([50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000, 1250, 1500, 1750, 2000].map(n => n * MIL)),
-    aluguel: K.faixas([500, MIL, 1500, 2 * MIL, 3 * MIL, 4 * MIL, 5 * MIL, 7500, 10 * MIL, 15 * MIL, 20 * MIL, 30 * MIL, 50 * MIL, 100 * MIL], false),
-    diaria: K.faixas([50, 100, 200, 300, 400, 500, 750, MIL, 1500, 2 * MIL], false)
-  };
+  const { FAIXAS, MENSAL } = K;
   const nsArea = (id, l, ph, extra = {}) => op(id, l, 'cp-ns', { ph, ...extra });
 
   const etapas = [
@@ -158,7 +152,7 @@
           op('custo', 'Custo na locação (aluguel + IPTU + condomínio)', 'cp-calc', { span: 2, calc: custoLocacao }),
           op('garantias', '79. Garantia aceita', 'multi', { span: 3, opcoes: [...OPCOES.garantias, 'Somente locatário sem garantia'] })
         ]), se: temLocacao },
-        sec('OBSERVAÇÕES', '', [op('obs', '80. Observações gerais', 'area', { span: 3, linhas: 5 })])
+        sec('PARTE 5 · OBSERVAÇÕES', '', [op('obs', '80. Observações gerais', 'area', { span: 3, linhas: 5 })])
       ]
     },
     {
@@ -191,7 +185,7 @@
       secoes: [sec('ANÚNCIO EXTERNO', '', [op('link_anuncio', '🌐 Link do anúncio externo', 'cp-link')])]
     },
     {
-      slug: 'anexos', nome: 'Documentos', titulo: 'Anexar documentos do apartamento', sub: 'Documentos e observações gerais',
+      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do apartamento', sub: 'Documentos e observações gerais',
       secoes: [sec('OBSERVAÇÕES', '', [op('obs', '104. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
@@ -201,11 +195,9 @@
 
   const MENSAGENS = {
     ...K.mensagens72h({ um: 'apartamento', cadFotos: 8, maisPrazo: '72 horas' }),
-    8: m('Atenção! CPF/CNPJ não confere', K.EQUIPE, K.AO_CORRETOR, ['Atenção! CPF/CNPJ não confere em nosso cadastro.'], ['CORRIGIR CPF/CNPJ'],
-      { quando: 'No cadastro 2, quando o CPF/CNPJ digitado não passa na conferência (dígito verificador)' })
+    8: K.MSG_DOCUMENTO
   };
 
-  const cidade = r => r.dados.inicial.cidade_uf || '—';
   const area = r => K.m2(K.numero(r.dados.especificacoes.area_util));
   const dorm = r => (r.dados.especificacoes.dormitorios ? r.dados.especificacoes.dormitorios + ' dorm.' : '');
   const plural = (v, um, varios) => (v ? v + ' ' + (v === '1' ? um : varios) : '');
@@ -221,16 +213,17 @@
     MOD: { codigo: 'apartamentos', nome: 'Apartamentos', um: 'apartamento', plural: 'apartamentos', sigla: 'APT', ns: 'ls-apartamentos-v1' },
     etapas, MENSAGENS,
     TERMOS: K.termos72h('apartamento'),
-    ORDEM_MENSAGENS: [1, 6, 8, 2, 7, 3, 4, 5],
-    CODS: { inicio: 1, duplicado: 6, pendencias: 0, enviado: 5, exclusividade: 2, prazo: 3, vencido: 4, documento: 8, autorizacao: 0, spc: 0, atualizar: 0,
-      encerrada: 0, vendido: 0, construtor: 0 },
+    ORDEM_MENSAGENS: [1, 6, 8, 2, 7, 3, 4, 5, 9],
+    CODS: { inicio: 1, duplicado: 6, pendencias: 0, enviado: 5, exclusividade: 2, prazo: 3, vencido: 4, documento: 8, autorizacao: 0, spc: 0, recusado: 9,
+      vendido: 0, construtor: 0 },
     ANTES: { fotos: 7 },
     AO_SALVAR: {},
     ALERTA: { documentacao: K.alertaDocumentacao },
     PRAZO_HORAS: 72, HORAS_AVISO: [24, 6],
     EXCLUSIVO_COM: ['inicial', 'proprietarios'],
     PRECISA_AUTORIZACAO: false,
-    LINK_PROPRIETARIO: false, // sugestão ainda sem resposta do gestor no documento
+    FOTOGRAFAR: true, // o documento pede a câmera nos anexos
+    LINK_PROPRIETARIO: true, // igual a Lojas Comerciais; no documento a sugestão está sem resposta
     TERMO_INICIO: 2,
     COMPARA_DOCUMENTO: false,
     REAPROVEITA: { slug: 'facilidades', campos: ['lazer', 'seguranca', 'servicos', 'animais', 'temporada'] },
@@ -253,12 +246,9 @@
     },
     CERTIDOES: [['CERTIDOES', 'Certidões do imóvel', '📎'], ['QUITACAO', 'Declaração de quitação do condomínio', '📎']],
     ACOES: K.acoes72h,
-    GRADES: K.grades72h({ plural: 'apartamentos', etapas: etapas.length }),
-    GRADE_CAPTADOS: { colunas: ['Código', 'Apartamento', 'Cidade', 'Cadastro', 'Prazo 72 h'], linha: r => [resumo(r), cidade(r), { pct: true }, { prazo: true }] },
+    GRADES: K.grades72h({ nome: 'Apartamentos', plural: 'apartamentos', etapas: etapas.length }),
     GRADE_REDE: {
-      colunas: ['Código', 'Apartamento', 'Dorm. · suítes · vagas · área', 'Valor'],
-      linha: r => [[r.dados.inicial.tipo, cidade(r)].filter(Boolean).join(' · '),
-        [dorm(r), ...comodos(r.dados.especificacoes), area(r)].filter(Boolean).join(' · ') || '—', valor(r)],
+      detalhe: r => [dorm(r), ...comodos(r.dados.especificacoes), area(r)].filter(Boolean).join(' · '),
       acao: { v: 'cliente', ico: '📤', txt: 'Enviar ao cliente' }
     },
     contexto: () => ({}),
@@ -269,7 +259,7 @@
       }
     },
     pendencias: () => [],
-    resumo, valor,
+    resumo, valor, area,
     comissao: () => K.COMISSAO,
     ficha(r) {
       const { inicial: i, especificacoes: e, facilidades: x, financeiro: v } = r.dados;
@@ -278,7 +268,8 @@
         ['Segurança', (x.seguranca || []).filter(y => y !== NAO_SEI).join(', ')], ['Aceita animais', x.animais], ['Condomínio', v.condominio],
         ['IPTU mensal', v.iptu_mes], ['Valor', valor(r)]];
     },
-    valores: r => ({ codigo_imovel: r.id }),
+    valores: () => ({}),
+    VALORES_EXEMPLO: { motivo: 'O endereço não confere com a matrícula.' },
     TUTORIAL: [
       { titulo: 'Para que serve', itens: [
         'Cadastrar apartamentos (padrão, cobertura, duplex, garden, studio e flat) na Rede Love Sale.',
@@ -287,7 +278,7 @@
       { titulo: 'Como usar', itens: [
         'Leia a mensagem de atenção e faça os cadastros 1 e 2 (exclusividade).',
         'Complete os cadastros 3 a 10 em até 72 horas, incluindo as facilidades do condomínio.',
-        'Envie o cadastro e use os botões de acesso: SPC/Serasa, contrato de exclusividade e anúncios.'
+        'Envie o cadastro e use os botões de acesso: SPC/Serasa e contrato de exclusividade. Os anúncios liberam quando a ADM aprovar.'
       ] },
       { titulo: 'Regras em resumo', itens: [
         'Cadastros 1 e 2 = exclusividade na rede.', 'Após 72 horas sem 100%, outro corretor pode cadastrar o apartamento com exclusividade.',
