@@ -24,11 +24,6 @@
       id: "hora", l: "Quais os horários disponíveis nesse dia?", tipo: "multi", opcoes: FD.IMOVEL.horarios, max: 3, req: true,
       valida(v, d) { return erroHoras(d.dia, v); }
     },
-    {
-      id: "horaOutro", l: "Outro horário", tipo: "texto", ph: "digite o horário", req: false,
-      // Texto livre, sempre visível ao lado das opções; obrigatório só quando
-      // "Outro" foi marcado (checado no envio em acoes.js).
-    },
     { id: "pessoas", l: "Quantas pessoas irão na visita?", tipo: "texto", mask: "num", req: true, ph: "____" },
     { id: "acompanhantes", l: "Estarei visitando o imóvel com estas pessoas", tipo: "texto", req: false, ph: "nomes" },
     { id: "motivo", l: "O motivo da visitação", tipo: "chips", opcoes: OPCOES.motivos, req: true },
@@ -70,10 +65,7 @@
     erroHoras,
     visitaAindaNaoAconteceu,
     validar(d) {
-      return C.validar(CAMPOS_PEDIDO, d, (f, v, dados) =>
-        f.id === "horaOutro" && Array.isArray(dados.hora) && dados.hora.includes("Outro") && !v
-          ? "Informe o outro horário quando marcar Outro."
-          : "");
+      return C.validar(CAMPOS_PEDIDO, d);
     },
     // Trava: "o que mais gostou" e "o que não gostou" não podem repetir opções.
     validarRelatorio(d) {

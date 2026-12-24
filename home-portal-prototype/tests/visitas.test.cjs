@@ -307,19 +307,16 @@ test('desistência e Confirmar sempre presentes, mesmo após encerrar', t => {
   assert.ok(!idsDe('V-0002', 'corretor').includes('cancelar'), 'nenhum botão Cancelar separado');
 });
 
-test('pedido encerrado: página de recusa mostra carta e botão Voltar', t => {
+test('pedido já cancelado: página de cancelamento abre com as respostas para editar', t => {
   const { w, abrir } = modulo(t);
   w.FluxoApp.perfil = 'corretor';
   abrir('pedidos', 'corretor');
-  w.LS.acoes['fluxo-cancelar']({ dataset: { id: 'V-0002' } }); // recusado
+  w.LS.acoes['fluxo-cancelar']({ dataset: { id: 'V-0002' } }); // cancelado
   assert.equal(w.LS.rota(), 'cancelamento/V-0002', 'botão navegou para a página');
   w.LS.render();
   const html = w.document.getElementById('app').innerHTML;
-  assert.match(html, /lsm-carta/, 'carta padrão na página');
-  assert.match(html, /Ação não possível/i, 'título da carta');
-  assert.match(html, /já foi cancelado/, 'motivo');
-  assert.match(html, /data-testes|href="#\/pedidos"[^>]*>← Voltar/, 'botão Voltar no rodapé');
-  assert.doesNotMatch(html, /data-act="fluxo-enviar-cancelamento"/, 'sem formulário de recusa');
+  assert.match(html, /data-act="fluxo-enviar-cancelamento"/, 'formulário aberto para editar');
+  assert.doesNotMatch(html, /lsm-carta/, 'sem carta de bloqueio');
 });
 
 test('recusa e cancelamento levam ambos à tela de recusa', t => {
@@ -442,39 +439,14 @@ test('reset automático após 6h: sem timestamp ou vencido restaura SEED; recent
   assert.equal(recente[0].id, 'V-9999');
 });
 
-test('17:00 e Outro no multi; campo livre ao lado das opções', t => {
+test('horários são só opções fixas, sem campo livre "Outro horário"', t => {
   const { w, abrir } = modulo(t);
   const html = abrir('');
   assert.match(html, /data-v="17:00"/, 'opção 17:00');
-  assert.match(html, /data-v="Outro"/, 'opção Outro');
-  assert.match(html, /<div class="chips">[\s\S]*?data-f="horaOutro"/,
-    'campo de outro horário na mesma linha das opções');
-  assert.equal(w.document.querySelector('[data-f="horaOutro"]').getAttribute('placeholder'), 'digite o horário');
-});
-
-test('Outro horário é texto livre, obrigatório só quando Outro é marcado', t => {
-  const { w, abrir } = modulo(t);
-  abrir('');
-  assert.equal(w.ValidacaoVisitas.validar({ ...w.FluxoApp.formState, hora: ['09:00'], horaOutro: '' }).horaOutro, undefined,
-    'opcional sem Outro');
-  w.document.querySelector('[data-f="hora"][data-act="chip"][data-v="Outro"]').click();
-  w.LS.acoes['fluxo-enviar-pedido']();
-  assert.match(w.document.getElementById('modal').innerHTML, /Informe o outro horário/,
-    'obrigatório quando Outro está marcado');
-});
-
-test('enviar pedido com Outro grava o texto livre digitado', t => {
-  const { w, abrir } = modulo(t);
-  abrir('');
-  Object.assign(w.FluxoApp.formState, {
-    dia: '01/01/2030', hora: ['09:00', 'Outro'], horaOutro: '17:30 com combinacao',
-    pessoas: '2', motivo: 'Para comprar', credito: 'Estou comprando à vista'
-  });
-  w.LS.acoes['fluxo-enviar-pedido']();
-  assert.equal(w.document.getElementById('modal').hidden, false, 'carta V01 aberta');
-  const id = w.ApiVisitas.lista()[0].id;
-  assert.deepEqual([...w.ApiVisitas.achar(id).hora], ['09:00', '17:30 com combinacao'],
-    'texto livre gravado sem máscara');
+  assert.doesNotMatch(html, /data-v="Outro"/, 'sem opção Outro');
+  assert.equal(w.document.querySelector('[data-f="horaOutro"]'), null, 'sem campo livre de horário');
+  assert.equal(Array.from(w.FluxoDados.IMOVEL.horarios).join(','),
+    '09:00,10:00,11:00,14:00,15:00,16:00,17:00', 'só horários fixos');
 });
 
 
@@ -488,12 +460,6 @@ test('helper Voltar limpa rascunhos e não retém últimas respostas', t => {
   assert.equal(w.FluxoApp.formState.pessoas, '', 'rascunho do pedido limpo');
   assert.equal(w.FluxoApp.formState.observacao, '', 'observação limpa');
   assert.equal(w.FluxoApp.formRelatorio.notaImovel, '', 'rascunho da avaliação limpo');
-
-  // Novo Pedido também limpa rascunhos.
-  Object.assign(w.FluxoApp.formState, { pessoas: '8' });
-  w.LS.acoes['visitas-ir-formulario']();
-  assert.equal(w.LS.rota(), '', 'vai ao formulário');
-  assert.equal(w.FluxoApp.formState.pessoas, '', 'rascunho limpo ao abrir novo pedido');
 });
 
 
@@ -592,7 +558,7 @@ test('Proprietário no Quem sou eu: role com conta demo e confirmação da visit
   assert.equal(w.ApiVisitas.achar('V-0006').confirmadoProprietario, true);
 });
 
-test('enviar pedido: carta V01 com botão OK e navega ao grid só ao clicar', t => {
+test('enviar pedido: carta V01 com botão ok e navega ao grid só ao clicar', t => {
   const { w, abrir } = modulo(t, '', 'comprador');
   abrir('');
   Object.assign(w.FluxoApp.formState, {
@@ -602,20 +568,17 @@ test('enviar pedido: carta V01 com botão OK e navega ao grid só ao clicar', t 
   const carta = w.document.getElementById('modal');
   assert.match(carta.innerHTML, /PEDIDO DE VISITA ENVIADO/, 'título da carta');
   assert.match(carta.innerHTML, /Favor aguardar mensagem de confirmação/, 'texto padrão');
-  assert.match(carta.innerHTML, /👉 OK</, 'botão OK');
+  assert.match(carta.innerHTML, /👉 ok</, 'botão ok');
   assert.equal(w.LS.rota(), '', 'ainda não navegou');
   w.LS.acoes['lsm-fechar']();
   assert.equal(w.LS.rota(), 'pedidos', 'vai ao grid ao clicar em OK');
 });
 
-test('formulário: Outro horário fica ao lado das chips e a data abre vazia', t => {
-  const { w, abrir } = modulo(t);
+test('formulário: horários em chips e data abre vazia', t => {
+  const { abrir } = modulo(t);
   const html = abrir('');
-  const linha = html.match(/<div class="campos fluxo">([\s\S]*?data-f="horaOutro"[\s\S]*?)<\/div><\/div>/)?.[1] || '';
-  assert.match(linha, /class="chips"/, 'chips no grupo');
-  assert.match(linha, /Outro horário/, 'rótulo do campo');
-  assert.match(linha, /<input class="inp[^"]*" data-f="horaOutro"/, 'campo no grupo');
-  assert.match(linha, /max-width: 220px/, 'largura curta pelo próprio kit, sem CSS do módulo');
+  assert.match(html, /data-f="hora"/, 'campo de horários');
+  assert.doesNotMatch(html, /Outro horário/, 'sem campo livre de horário');
   assert.match(html, /<input[^>]*data-f="dia"[^>]*value=""/, 'data sem valor padrão');
 });
 
@@ -662,19 +625,6 @@ test('utilitários do kit: Preencher só completa o que falta e Reiniciar limpa 
   assert.equal(w.FluxoApp.buscaPedidos, '', 'busca limpa');
   assert.equal(w.FluxoApp.formState.pessoas, '', 'rascunho do pedido limpo');
   assert.equal(w.FluxoApp.formCancelamento.motivoRecusa, '', 'rascunho do cancelamento limpo');
-});
-
-test('atalhos da barra navegam sem mudar a conta logada', t => {
-  const { w, abrir } = modulo(t, '', 'corretor');
-  abrir('pedidos');
-  assert.equal(w.FluxoApp.perfil, 'corretor');
-
-  w.LS.acoes['visitas-ir-formulario']();
-  assert.equal(w.LS.rota(), '', 'vai ao formulário C01');
-  assert.equal(w.FluxoApp.perfil, 'corretor', 'conta não muda');
-  w.LS.acoes['visitas-ir-pedidos']();
-  assert.equal(w.LS.rota(), 'pedidos', 'vai ao grid');
-  assert.equal(w.FluxoApp.perfil, 'corretor', 'conta não muda');
 });
 
 test('Maps: destinatários mudam no modal da C02 e o envio usa essa escolha', t => {
@@ -759,4 +709,66 @@ test('corretor e proprietário confirmam: só com os dois a visita fica confirma
   assert.ok(w.ApiVisitas.mensagens().some(m => m.cod === 'V09' && m.reg === id), 'V09 enviada');
   w.ApiVisitas.atualizar(id, r => { r.dia = '01/01/2020'; r.hora = ['10:00']; });
   assert.equal(w.ApiVisitas.acoes.relatorio(id, { nota: 5 }).erro, undefined, 'avaliação enviada');
+});
+
+test('cartas do módulo usam o botão ok e a barra não tem atalhos de pedidos', t => {
+  const { w, abrir } = modulo(t, '', 'corretor');
+  const html = abrir('pedidos');
+  assert.doesNotMatch(html, /data-act="visitas-ir-pedidos"|data-act="visitas-ir-formulario"/,
+    'sem Grid de pedidos nem Novo Pedido ao lado de Visita de Imóveis');
+  assert.match(html, /Visita de Imóveis/, 'título do módulo continua');
+  assert.match(w.LS.mensagemHTML({ titulo: 'Teste', texto: 'Texto', botao: 'ok' }), /👉 ok</,
+    'cartas do módulo usam ok');
+});
+
+test('carta de bloqueio na avaliação não tem botão Voltar dentro da mensagem', t => {
+  const { abrir } = modulo(t);
+  const html = abrir('avaliar/V-0006', 'corretor');
+  assert.match(html, /lsm-carta/, 'carta de bloqueio');
+  assert.doesNotMatch(html, /lsm-carta-conteudo[\s\S]*?← Voltar/, 'sem Voltar dentro da carta');
+  assert.match(html, /data-act="visitas-voltar"/, 'Voltar continua no topo');
+});
+
+test('clicar em Avaliar visita não mostra carta "VISITA REALIZADA"', t => {
+  const { w, abrir } = modulo(t, '', 'corretor');
+  abrir('pedidos', 'corretor');
+  w.LS.acoes['fluxo-avaliar-visita']({ dataset: { id: 'V-0004' } }); // confirmada (02)
+  assert.equal(w.LS.rota(), 'avaliar/V-0004', 'abre a avaliação direto');
+  assert.equal(w.document.getElementById('modal').hidden, true, 'sem carta intermediária');
+  assert.equal(w.ApiVisitas.achar('V-0004').status, 3, 'visita marcada como realizada');
+});
+
+test('enviar cancelamento mostra carta legível e só navega ao clicar em ok', t => {
+  const { w, abrir } = modulo(t, '', 'corretor');
+  abrir('cancelamento/V-0006', 'corretor');
+  Object.assign(w.FluxoApp.formCancelamento, { motivoRecusa: 'Dia ocupado', textoRecusa: 'Compromisso imprevisto.' });
+  w.LS.acoes['fluxo-enviar-cancelamento']({ dataset: { id: 'V-0006' } });
+  assert.equal(w.LS.rota(), 'cancelamento/V-0006', 'não redirecionou antes do ok');
+  const carta = w.document.getElementById('modal');
+  assert.equal(carta.hidden, false, 'carta aberta');
+  assert.match(carta.innerHTML, /👉 ok</, 'botão ok');
+  assert.match(carta.innerHTML, /<b>Motivo:<\/b> Dia ocupado — Compromisso imprevisto/, 'texto legível da carta');
+  assert.doesNotMatch(carta.innerHTML, /ENVIAR CANCELAMENTO/, 'sem marcador de botão na carta');
+  w.LS.acoes['lsm-fechar']();
+  assert.equal(w.LS.rota(), 'pedidos', 'só volta ao grid depois de clicar em ok');
+});
+
+test('cancelamento: respostas são por pedido e pedido já cancelado pode editar motivo', t => {
+  const { w, abrir } = modulo(t, '', 'corretor');
+  abrir('cancelamento/V-0006', 'corretor');
+  Object.assign(w.FluxoApp.formCancelamento, { motivoRecusa: 'Dia ocupado', textoRecusa: 'Resposta do V-0006' });
+  w.FluxoApp.guardarCancelamento('V-0006');
+  const htmlOutro = abrir('cancelamento/V-0005', 'corretor');
+  assert.ok(!htmlOutro.includes('Resposta do V-0006'), 'respostas não vazam para outro pedido');
+  assert.equal(w.FluxoApp.formCancelamento.motivoRecusa, '', 'rascunho do outro pedido começa vazio');
+  const htmlVolta = abrir('cancelamento/V-0006', 'corretor');
+  assert.ok(htmlVolta.includes('Resposta do V-0006'), 'respostas do pedido são mantidas ao voltar');
+
+  // Pedido já cancelado (04): reenvia com motivo atualizado.
+  w.FluxoApp.usarCancelamento('V-0002');
+  Object.assign(w.FluxoApp.formCancelamento, { motivoRecusa: 'Dia ocupado', textoRecusa: 'Motivo atualizado.' });
+  w.LS.acoes['fluxo-enviar-cancelamento']({ dataset: { id: 'V-0002' } });
+  assert.equal(w.ApiVisitas.achar('V-0002').cancelamentoMotivo, 'Dia ocupado — Motivo atualizado.',
+    'motivo do cancelamento atualizado');
+  assert.equal(w.ApiVisitas.achar('V-0002').status, 4, 'continua cancelado');
 });

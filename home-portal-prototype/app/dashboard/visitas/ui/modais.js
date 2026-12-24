@@ -64,7 +64,7 @@
       return {
         titulo: "🏘️ IMÓVEIS SIMILARES",
         corpo: `<p class="mp">${FD.html(FD.MENSAGENS.V13.texto, dados)}</p>`,
-        botoes: [{ txt: "Ok, entendi", cls: "azul", fn: () => {
+        botoes: [{ txt: "ok", cls: "azul", fn: () => {
           API.acoes.similares(id);
           a.mostrarMensagem("V13", "");
           return false;

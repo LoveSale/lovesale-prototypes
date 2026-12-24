@@ -128,24 +128,24 @@
     cancelarPedido(id, motivo, quem = "Corretor captador") {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 1) return { erro: "Só é possível cancelar um pedido pendente." };
+      if (![1, 4].includes(r.status)) return { erro: "Só é possível cancelar um pedido pendente." };
       if (!motivo) return { erro: "Informe o motivo do cancelamento." };
       B.atualizar(id, x => { x.cancelamentoMotivo = motivo; x.canceladoPor = quem; });
-      mudar(id, 4, quem, "Pedido cancelado pelo " + quem + " → status 04");
+      if (r.status === 1) mudar(id, 4, quem, "Pedido cancelado pelo " + quem + " → status 04");
       registrar("V07", id, { texto: "Pedido cancelado por " + quem + ".\nMotivo: " + motivo });
-      return { ok: true, aviso: "Pedido cancelado. Motivo e responsável registrados." };
+      return { ok: true, aviso: r.status === 4 ? "Cancelamento atualizado. Motivo e responsável registrados." : "Pedido cancelado. Motivo e responsável registrados." };
     },
 
     // Cancelamento depois de confirmada (02): qualquer uma das partes cancela → 05.
     cancelar(id, motivo, quem = "Corretor captador") {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 2) return { erro: "Só é possível cancelar uma visita confirmada." };
+      if (![2, 5].includes(r.status)) return { erro: "Só é possível cancelar uma visita confirmada." };
       if (!motivo) return { erro: "Informe o motivo do cancelamento." };
       B.atualizar(id, x => { x.cancelamentoMotivo = motivo; x.canceladoPor = quem; });
-      mudar(id, 5, quem, "Visita cancelada pelo " + quem + " → status 05");
+      if (r.status === 2) mudar(id, 5, quem, "Visita cancelada pelo " + quem + " → status 05");
       registrar("V11", id, { texto: "Visita cancelada por " + quem + ".\nMotivo: " + motivo });
-      return { ok: true, aviso: "Visita cancelada. Motivo e responsável registrados." };
+      return { ok: true, aviso: r.status === 5 ? "Cancelamento atualizado. Motivo e responsável registrados." : "Visita cancelada. Motivo e responsável registrados." };
     },
 
     // Finalizar visita (botão da C02): 2 → 3, envia V09.

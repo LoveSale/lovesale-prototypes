@@ -20,13 +20,13 @@
     titulo: "AÇÃO NÃO POSSÍVEL",
     texto: "Somente o corretor captador executa esta ação. Troque o cargo em \"Ver como\" para testar.",
     codigo: "VISITA",
-    botao: "Ok, entendi"
+    botao: "ok"
   });
 
   // Avisos de ação também usam a mensagem padrão do kit (carta .lsm-carta),
   // com o mesmo desenho das mensagens padrão.
   const NOTIFICACAO = {
-    confirmar: { titulo: "CONFIRMAÇÃO REGISTRADA", texto: "Sua confirmação foi registrada. A outra parte ainda precisa confirmar; quando as duas confirmarem, a visita fica confirmada (V08 e V09 a todos).", codigo: "V08" },
+    confirmar: { titulo: "CONFIRMAÇÃO REGISTRADA", texto: "Sua confirmação foi registrada. A outra parte ainda precisa confirmar.", codigo: "V08" },
     "enviar-comprador": { titulo: "DADOS ENVIADOS AO COMPRADOR", texto: "Os dados da visita foram enviados ao comprador (V01).", codigo: "V01" }
   };
 
@@ -35,7 +35,7 @@
     titulo: "AÇÃO NÃO POSSÍVEL",
     texto: motivo,
     codigo: "VISITA",
-    botao: "Ok, entendi"
+    botao: "ok"
   });
 
   function executar(nome, id, extra) {
@@ -57,46 +57,17 @@
     if (NOTIFICACAO[nome]) {
       LS.mensagem({
         titulo: "✅ " + NOTIFICACAO[nome].titulo,
-        texto: NOTIFICACAO[nome].texto +
-          (ret.confirmada ? "\nCorretor e proprietário confirmaram: a visita está confirmada (status 02). V08 ao corretor e ao comprador, V09 a todos." : ""),
+        // Quando os dois confirmam, o sistema real envia V08 (corretor e
+        // comprador) e V09 (todos); aqui só se registra no histórico.
+        texto: ret.confirmada
+          ? "A visita está confirmada."
+          : NOTIFICACAO[nome].texto,
         codigo: NOTIFICACAO[nome].codigo,
-        botao: "Ok, entendi"
+        botao: "ok"
       });
     } else if (nome === "credito") A.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
-    else LS.mensagem({ titulo: "AÇÃO CONCLUÍDA", texto: ret.aviso, codigo: "VISITA", botao: "Ok, entendi" });
+    else LS.mensagem({ titulo: "AÇÃO CONCLUÍDA", texto: ret.aviso, codigo: "VISITA", botao: "ok" });
   }
-
-  function abrirLogin() {
-    const demo = LS.auth?.demo || {};
-    LS.modal({
-      titulo: "🔒 Entrar para pedir a visita",
-      corpo: `<p class="mp">Entre com sua conta Love Sale para pedir a visita e voltar ao imóvel.</p>
-        <div class="campos">
-          <label class="campo"><span class="rot">E-mail</span><input id="l_email" class="inp" type="email" value="${LS.esc(demo.usuario || "")}"></label>
-          <label class="campo"><span class="rot">Senha</span><input id="l_senha" class="inp" type="password" value="${LS.esc(demo.senha || "")}"></label>
-        </div>
-        <p class="erro" id="l_erro" role="alert"></p>
-        <button type="button" class="btn verm" data-act="fluxo-login">Entrar</button>`,
-      botoes: [{ txt: "Cancelar", cls: "contorno" }]
-    });
-  }
-
-  LS.acao("fluxo-login", async () => {
-    const email = document.getElementById("l_email")?.value.trim() || "";
-    const senha = document.getElementById("l_senha")?.value || "";
-    if (!email || !senha) {
-      const erro = document.getElementById("l_erro");
-      if (erro) erro.textContent = "Informe e-mail e senha.";
-      return;
-    }
-    if (!(await LS.auth.entrar(email, senha))) {
-      const erro = document.getElementById("l_erro");
-      if (erro) erro.textContent = "E-mail ou senha incorretos.";
-      return;
-    }
-    LS.fecharModal();
-    LS.ir("pedido");
-  });
 
   // Helper do "Voltar": history.back() quando há página anterior de fora do
   // próprio módulo; caso contrário (ou se voltaria para o index.html do módulo,
@@ -111,14 +82,6 @@
   }
   LS.acao("visitas-voltar", voltar);
 
-  // Atalhos da barra de controles: só navegam. O cargo vem do seletor "Ver como"
-  // e não é alterado por eles — o teste troca o cargo depois, se quiser.
-  LS.acao("visitas-ir-pedidos", () => LS.ir("pedidos"));
-  LS.acao("visitas-ir-formulario", () => {
-    A.limparRascunhos();
-    LS.ir("");
-  });
-
   LS.acao("fluxo-abrir-visita", el => LS.ir("visita/" + el.dataset.id));
   // Cancelamento (01 e 02): o botão só navega para #/cancelamento, onde a
   // página decide se a ação é possível (carta + Voltar quando não for).
@@ -132,7 +95,7 @@
     titulo: "CHAVES DO IMÓVEL · IM-0345",
     texto: "Neste protótipo o módulo de chaves é simulado. No sistema, o corretor consulta aqui o local das chaves cadastrado no imóvel e combina a retirada com o comprador.",
     codigo: "V14",
-    botao: "Ok, entendi"
+    botao: "ok"
   }));
 
   LS.acao("fluxo-confirmar", el => {
@@ -148,13 +111,6 @@
       const ret = API.acoes.realizar(el.dataset.id);
       if (ret.erro) return erroEstado(ret.erro);
       LS.render();
-      return LS.mensagem({
-        titulo: "VISITA REALIZADA",
-        texto: ret.aviso + "\nAgora você já pode avaliar a visita.",
-        codigo: "V09",
-        botao: "Avaliar visita",
-        depois: () => LS.ir("avaliar/" + el.dataset.id)
-      });
     }
     LS.ir("avaliar/" + el.dataset.id);
   });
@@ -204,16 +160,6 @@
   });
 
   LS.acao("fluxo-enviar-pedido", () => {
-    // Se "Outro" foi marcado no multi, substitui pelo horário digitado no
-    // campo livre (hh:mm) antes de validar e gravar.
-    if (Array.isArray(A.formState.hora) && A.formState.hora.includes("Outro")) {
-      if (!A.formState.horaOutro) {
-        A.erros = { horaOutro: "Informe o outro horário quando marcar Outro." };
-        LS.render();
-        return erroEstado(A.erros.horaOutro);
-      }
-      A.formState.hora = A.formState.hora.map(h => h === "Outro" ? A.formState.horaOutro.trim() : h);
-    }
     const erros = V.validar(A.formState);
     if (Object.keys(erros).length) {
       A.erros = erros;
@@ -226,7 +172,7 @@
     const ret = window.RepoPedidos.criar(A.formState);
     if (ret.erro) return erroEstado(ret.erro);
     // Mensagem padrão do kit (carta .lsm-carta): só leva ao grid ao clicar em OK.
-    A.mostrarMensagem("V01", ret.id, () => LS.ir("pedidos"), { botao: "OK" });
+    A.mostrarMensagem("V01", ret.id, () => LS.ir("pedidos"), { botao: "ok" });
   });
 
   LS.acao("fluxo-enviar-cancelamento", el => {
@@ -234,13 +180,20 @@
     const quem = A.perfil === "proprietario" ? "Proprietário"
       : A.perfil === "comprador" ? "Comprador" : "Corretor captador";
     const r = API.achar(el.dataset.id);
-    // Pedido pendente (01) → cancelado (04); visita confirmada (02) → cancelada (05).
-    const ret = r && r.status === 1
+    // Pedido pendente (01) ou já cancelado (04) → cancelarPedido;
+    // visita confirmada (02) ou já cancelada (05) → cancelar.
+    const ret = r && [1, 4].includes(r.status)
       ? API.acoes.cancelarPedido(el.dataset.id, motivo, quem)
       : API.acoes.cancelar(el.dataset.id, motivo, quem);
     if (ret.erro) return erroEstado(ret.erro);
-    LS.ir("visita/" + el.dataset.id);
-    A.mostrarMensagem(r && r.status === 1 ? "V07" : "V11", el.dataset.id);
+    const pedidoCancelado = r && [1, 4].includes(r.status);
+    // A carta fica na tela até a pessoa clicar em "ok"; só então volta ao grid.
+    A.mostrarMensagem(pedidoCancelado ? "V07" : "V11", el.dataset.id,
+      () => LS.ir("pedidos"),
+      {
+        texto: (pedidoCancelado ? "Cancelamento do pedido registrado" : "Visita cancelada") +
+          " por " + quem + ".\nMotivo: " + motivo
+      });
   });
 
   LS.acao("tutorial", () => UI.tutorial({
@@ -256,6 +209,5 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     LS.render();
-    if (A.perfil === "comprador" && !LS.contasDemo?.atual?.()) abrirLogin();
   });
 })();

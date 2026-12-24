@@ -13,9 +13,19 @@
     dia: "", hora: [], pessoas: "", acompanhantes: "", motivo: "", credito: "",
     maps: "", observacao: "", envPara: []
   };
-  // Rascunho próprio do formulário de cancelamento: nunca compartilha
-  // respostas com o pedido (C01) nem entre pedidos diferentes.
+  // Rascunho do formulário de cancelamento: um por pedido, nunca compartilhado
+  // entre pedidos diferentes nem com o pedido (C01).
+  const rascunhosCancelamento = {};
   const formCancelamento = { motivoRecusa: "", textoRecusa: "" };
+  function usarCancelamento(id) {
+    if (!id) return formCancelamento;
+    if (!rascunhosCancelamento[id]) rascunhosCancelamento[id] = { motivoRecusa: "", textoRecusa: "" };
+    Object.assign(formCancelamento, rascunhosCancelamento[id]);
+    return formCancelamento;
+  }
+  function guardarCancelamento(id) {
+    if (id) rascunhosCancelamento[id] = { motivoRecusa: formCancelamento.motivoRecusa, textoRecusa: formCancelamento.textoRecusa };
+  }
   // C07 · Avaliar visita: rascunho próprio do comprador, separado do C01
   // (que é do comprador). As respostas são gravadas no pedido ao enviar.
   const formRelatorio = {
@@ -30,10 +40,11 @@
   // últimas respostas digitadas.
   function limparRascunhos() {
     Object.assign(formState, {
-      dia: "", hora: [], horaOutro: "", pessoas: "", acompanhantes: "",
+      dia: "", hora: [], pessoas: "", acompanhantes: "",
       motivo: "", credito: "", maps: "", observacao: "", envPara: []
     });
     Object.assign(formCancelamento, { motivoRecusa: "", textoRecusa: "" });
+    for (const k of Object.keys(rascunhosCancelamento)) delete rascunhosCancelamento[k];
     Object.assign(formRelatorio, {
       notaImovel: "", gostou: [], naoGostou: [], interesse: "",
       preco: "", sugestaoPreco: "", decisor: "Sim", limpeza: "", objeto: ""
@@ -47,6 +58,8 @@
     formState,
     formCancelamento,
     formRelatorio,
+    usarCancelamento,
+    guardarCancelamento,
     limparRascunhos,
     // Campos 1 a 9 da C02: o corretor pode corrigir sem mexer no rascunho do C01.
     formStateVisita: null,
@@ -69,7 +82,7 @@
         titulo: "✅ " + m.titulo.replace(" (na tela)", ""),
         texto: extras?.texto || m.texto,
         codigo,
-        botao: extras?.botao || "Ok, entendi",
+        botao: extras?.botao || "ok",
         depois
       });
     }
@@ -88,6 +101,8 @@
   function formStateVisitaAtual() { return window.FluxoApp.formStateVisita; }
 
   C.ligar(camposAtuais, (_id, redesenhar) => {
+    if (document.querySelector?.('form[data-forma="cancelamento"]'))
+      guardarCancelamento(String(LS.rota()).split("/")[1]);
     if (redesenhar) LS.render();
   });
 

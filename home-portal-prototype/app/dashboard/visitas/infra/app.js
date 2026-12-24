@@ -11,13 +11,6 @@
   const PERFIL = window.PerfilVisitas;
   const RAIZ = LS.raiz;
 
-  // Controles que ficam logo abaixo do título "Visita de Imóveis" na barra do
-  // módulo, presente em TODA tela: atalhos de navegação (sem "Ver como").
-  const barraControles = () => `<div class="info"><div class="form-top"><div class="linha">
-    <button type="button" class="btn contorno" data-act="visitas-ir-pedidos">Grid de pedidos</button>
-    <button type="button" class="btn contorno" data-act="visitas-ir-formulario">Novo Pedido</button>
-  </div></div></div>`;
-
   const topo = (titulo, voltar) => {
     const destino = voltar === false ? "" : (voltar || "#/pedidos");
     // O kit gera o link de Voltar com href; ligamos o helper visitas-voltar
@@ -32,10 +25,9 @@
     return html;
   };
 
-  // Faixa do módulo com o título "Visita de Imóveis", os controles (logo abaixo
-  // do título) e os atalhos do portal. .info é a classe do kit, sem CSS local.
+  // Faixa do módulo com o título "Visita de Imóveis" e os atalhos do portal.
+  // .info é a classe do kit, sem CSS local.
   const barra = () => `<div class="info"><div class="form-top"><h2>Visita de Imóveis</h2>
-    ${barraControles()}
     <div class="linha">
       <a class="btn contorno" href="${esc(RAIZ)}index.html">☰ MENU SITE CLIENTES</a>
       <a class="btn contorno" href="${esc(RAIZ)}dashboard-adm/index.html">🔒 MENU ADM INTERNA</a>
@@ -122,7 +114,6 @@
         const destino = id === "pedido" ? A.formState : (A.formStateVisita || (A.formStateVisita = {}));
         falta(destino, "dia", diaFuturo);
         falta(destino, "hora", ["10:00"]);
-        falta(destino, "horaOutro", "");
         falta(destino, "pessoas", "2");
         falta(destino, "acompanhantes", "Maria Souza (esposa)");
         falta(destino, "motivo", "Para comprar");
@@ -134,6 +125,7 @@
         const f = A.formCancelamento;
         falta(f, "motivoRecusa", "Dia ocupado");
         falta(f, "textoRecusa", "Preciso remarcar por um compromisso já agendado.");
+        A.guardarCancelamento(String(LS.rota()).split("/")[1]);
         A.erros = {};
       } else if (id === "avaliar") {
         const f = A.formRelatorio;

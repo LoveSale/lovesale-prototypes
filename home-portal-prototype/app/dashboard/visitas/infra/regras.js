@@ -35,8 +35,7 @@
     return emMinutos(hhmm) <= agora.getHours() * 60 + agora.getMinutes();
   }
 
-  // Horários do pedido (multi, até 3): "Outro" é texto livre e os demais não
-  // podem ser passados hoje.
+  // Horários do pedido (multi, até 3): não podem ser passados hoje.
   function erroHoras(dia, horas) {
     if (erroData(dia) || !Array.isArray(horas) || !horas.length) return "";
     const passados = horas.filter(h => ehHora(h) && horarioPassado(dia, h));

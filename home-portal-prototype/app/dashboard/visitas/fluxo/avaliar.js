@@ -33,8 +33,7 @@
           codigo: "VISITA",
           tela: true,
           inerte: true,
-          botao: "",
-          acoesHTML: '<div class="rodape tut-bts"><a class="btn contorno" href="#/pedidos">← Voltar</a></div>'
+          botao: ""
         }) + '</main>';
     }
 
