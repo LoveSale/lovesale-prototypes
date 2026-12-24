@@ -1,4 +1,4 @@
-/* Aprovação da ADM em todos os tipos de imóvel e as regras novas: 72 horas, 12 meses, grids do líder e do proprietário. */
+/* Aprovação da ADM em todos os tipos de imóvel e as regras novas: 72 horas, 12 meses e grid do líder. */
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { abrirTipo, esperar, TIPOS } = require('./captacao-fixture.cjs');
@@ -25,9 +25,9 @@ for (const tipo of TIPOS) {
     await esperar();
     const r = p.api.obter(id);
     assert.ok(r.aprovadoEm);
-    assert.equal(p.api.naRede(r), !NOVOS.includes(tipo), 'nas regras novas, o proprietário ainda autoriza');
-    if (NOVOS.includes(tipo)) assert.match(p.ir(aba(p, 'pendentes')), new RegExp(id), 'espera o proprietário em Pendentes');
-    assert.equal(p.api.naRede(p.autorizar(id)), true);
+    assert.ok(p.api.naRede(r), 'a aprovação da ADM basta');
+    assert.equal(p.api.situacao(r).txt, 'Na rede');
+    assert.equal(r.confirmacoes.length, 0, 'nenhum pedido de autorização vai ao proprietário');
     assert.match(p.ir(aba(p, 'cadastrados')), new RegExp(id));
     assert.ok(p.$('[data-acao="cp-aprovado"][data-id="' + id + '"].feito'), 'Aprovado fica marcado');
     assert.doesNotMatch(p.ir(aba(p, 'pendentes')), new RegExp(id));
@@ -68,7 +68,7 @@ test('lojas: o mesmo caminho de aprovação e recusa', async t => {
 });
 
 for (const tipo of NOVOS) {
-  test(tipo + ': 4 fotos ou 1 vídeo em 72 horas seguram a exclusividade, que vale 12 meses depois da autorização', t => {
+  test(tipo + ': 4 fotos ou 1 vídeo em 72 horas seguram a exclusividade, que vale 12 meses depois da aprovação', t => {
     const p = abrirTipo(t, tipo);
     const { api, D } = p;
     const { id } = api.acoes.criar();
@@ -115,25 +115,15 @@ for (const tipo of NOVOS) {
     for (const rota of [...p.D.etapas.map(e => 'imovel/' + id + '/' + e.slug), 'imovel/' + id + '/final']) assert.ok(!p.ir(rota).includes(nome), rota);
   });
 
-  test(tipo + ': o proprietário vê só os imóveis dele e autoriza ou não a venda', async t => {
+  test(tipo + ': aprovado antes da mudança, sem a resposta do proprietário, conta como na rede', t => {
     const p = abrirTipo(t, tipo);
-    const alheio = p.completa(643);
-    const { id } = p.completa(644);
-    p.api.acoes.salvar(id, 'proprietarios', { ...p.api.exemplo('proprietarios', 644), p1_email: p.DONO });
-    p.api.acoes.finalizar(id);
-    p.api.acoes.aprovar(id);
-    p.entrarComoDono();
-    p.ir('');
-    assert.ok(p.$('#app').innerHTML.includes(id));
-    assert.ok(!p.$('#app').innerHTML.includes(alheio.id));
-    assert.doesNotMatch(p.ir('imovel/' + alheio.id + '/proprietarios'), /p1_nome/);
-    assert.doesNotMatch(p.ir('adm/1'), /class="gadv"/);
-    p.ir('');
-    p.clicar('[data-act="cp-nao-autorizar"][data-id^="' + id + '|"]');
-    p.clicar(botaoDoModal(p, 'Confirmar'));
-    await esperar();
-    assert.equal(p.api.situacao(p.api.obter(id)).txt, 'Não autorizado');
-    assert.ok(!p.api.naRede(p.api.obter(id)));
+    const { id } = p.completa(643);
+    p.publicar(id);
+    const chave = Object.keys(p.w.localStorage).find(k => p.w.localStorage.getItem(k).includes('"' + id + '"') && p.w.localStorage.getItem(k).includes('aprovadoEm'));
+    const antigo = p.w.localStorage.getItem(chave).replaceAll('"perdeuEm":null', '"autorizadoEm":null,"naoAutorizadoEm":null,"perdeuEm":null');
+    p.w.localStorage.setItem(chave, antigo);
+    assert.equal(p.api.situacao(p.api.obter(id)).txt, 'Na rede');
+    assert.ok(p.api.exclusivaAte(p.api.obter(id)));
   });
 }
 

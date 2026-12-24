@@ -21,11 +21,7 @@
           usuario: conta.nome,
           cargo: conta.papel,
           cadastro: '',
-          mensagens: false,
-          // Regras novas da captação: o proprietário autoriza ou não a venda do imóvel dele.
-          conteudo: '<section class="area-secao" aria-labelledby="area-imoveis"><h2 class="area-secao-titulo" id="area-imoveis">Meus imóveis</h2>' +
-            '<div class="area-grade"><a class="qcard area-card" href="' + LS.esc(LS.raiz + 'app/dashboard/casas/index.html#/') +
-            '"><span class="area-card-emoji" aria-hidden="true">🏡</span><strong>Meus imóveis à venda</strong><small>Autorizar a venda</small></a></div></section>'
+          mensagens: false
         });
       }
       return true;

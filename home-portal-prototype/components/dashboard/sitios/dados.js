@@ -271,7 +271,7 @@
         'Zona rural: o cadastro pede CCIR, ITR e CAR. Zona urbana: pede o IPTU.', 'Se não souber, marque "Não sei": o cadastro não trava.'
       ] },
       { titulo: 'Depois do envio', itens: [
-        'A ADM aprova ou recusa. Se aprovar, o proprietário autoriza ou não a venda.', 'Com o imóvel na rede, os botões de anúncio são liberados.'
+        'A ADM aprova ou recusa. Se aprovar, o imóvel entra na rede.', 'Com o imóvel na rede, os botões de anúncio são liberados.'
       ] },
       { titulo: 'Prévia', itens: ['Dados fictícios, guardados só neste navegador. Nada é enviado por zap, e-mail ou API.'] }
     ],

@@ -1,4 +1,4 @@
-/* Terrenos: regras próprias do documento (autorização do proprietário, atualização, SPC com aceite, construtores e venda). */
+/* Terrenos: regras próprias do documento (atualização, SPC com aceite, construtores e venda). */
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { abrirTipo, esperar } = require('./captacao-fixture.cjs');
@@ -10,29 +10,18 @@ const enviado = p => {
   return r.id;
 };
 
-test('só entra na rede depois que o proprietário autoriza (COD 8 e termos 2 e 4)', async t => {
+test('o proprietário responde à consulta de SPC pela mensagem de zap, com o termo marcado', t => {
   const p = abrirTipo(t, 'terrenos');
   const id = enviado(p);
-  assert.equal(p.api.situacao(p.api.obter(id)).tipo, 'ANALISE');
-  p.api.acoes.pedirAutorizacao(id);
-  assert.equal(p.api.obter(id).confirmacoes.length, 0, 'o pedido só sai depois da ADM');
-  p.api.acoes.aprovar(id);
-  assert.equal(p.api.situacao(p.api.obter(id)).tipo, 'AGUARDA');
-  const anuncio = p.D.ACOES.find(a => a.anuncio).v;
-  assert.match(p.api.motivoAcao(p.api.obter(id), anuncio), /autorização/);
-  assert.equal(p.api.acoes.pedir(id, anuncio), null, 'anúncio bloqueado também na regra');
-  p.api.acoes.pedirAutorizacao(id);
-  p.api.acoes.pedirAutorizacao(id);
-  const pedidos = p.api.obter(id).confirmacoes;
-  assert.equal(pedidos.length, 1, 'reenviar não duplica');
-  p.ir('confirmacao/' + pedidos[0].id, '');
+  p.api.acoes.pedirAceiteSpc(id);
+  const [pedido] = p.api.obter(id).confirmacoes;
+  p.ir('confirmacao/' + pedido.id, '');
   p.clicar('.lsm-carta-btn');
-  assert.ok(p.$('.lj-carta-falta'), 'sem os termos não aceita');
+  assert.ok(p.$('.lj-carta-falta'), 'sem o termo não aceita');
   p.w.document.querySelectorAll('.lj-termo input').forEach(c => { c.checked = true; });
   p.clicar('.lsm-carta-btn');
-  const r = p.api.obter(id);
-  assert.ok(p.api.naRede(r) && p.api.termoAceito(r, 2) && p.api.termoAceito(r, 4));
-  assert.equal(p.api.motivoAcao(r, anuncio), '');
+  assert.ok(p.api.termoAceito(p.api.obter(id), 3));
+  assert.equal(p.api.obter(id).pedidos.length, 1);
 });
 
 test('SPC só vira pedido com o aceite de cada proprietário', t => {

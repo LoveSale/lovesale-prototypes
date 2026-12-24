@@ -280,7 +280,7 @@ window.CaptacaoComum = (() => {
         origem: 'Botão 1 da tela final · QUERO SPC E SERASA DOS PROPRIETÁRIOS', destino: 'Área de trabalho do correspondente bancário' },
       { id: 'vencidos', aba: 'Prazos vencidos', titulo: 'GRID 4 · PRAZOS DE 72 HORAS VENCIDOS',
         origem: 'Prazo de 72 horas encerrado sem cadastro 100% (mensagem COD 4)', destino: 'Área de trabalho da ADM' },
-      ...gradesAprovacao(nome, false).map((g, i) => ({ ...g, titulo: 'GRID ' + (5 + i) + ' · ' + g.titulo }))
+      ...gradesAprovacao(nome).map((g, i) => ({ ...g, titulo: 'GRID ' + (5 + i) + ' · ' + g.titulo }))
     ];
   };
 
@@ -391,7 +391,6 @@ window.CaptacaoComum = (() => {
     REGRAS_NOVAS: true,
     PRAZO_HORAS: 72, HORAS_AVISO: [24, 6],
     MESES_EXCLUSIVIDADE: 12,
-    PRECISA_AUTORIZACAO: true,
     TERMO_INICIO: 0
   };
   const MIDIA = { min: 4, ouVideo: true }; // 4 fotos ou 1 vídeo
@@ -437,15 +436,10 @@ window.CaptacaoComum = (() => {
         { quando: 'Ao clicar em ENVIAR CADASTRO ' + (g.do + ' ' + um).toUpperCase() }),
       recusado: sua('Cadastro recusado pela ADM', ['A ADM recusou o cadastro ' + doUm + '.', 'Motivo: [motivo]'], 'ENTENDI',
         'Quando a ADM clica em Recusar'),
-      autorizacao: m('Autorização de venda', ADM, 'Proprietário', [
-        'Olá, [nome do proprietário]!',
-        'O corretor [nome do corretor] cadastrou seu imóvel em [endereço], por [valor de venda], na Rede Love Sale.',
-        'Leia a autorização de venda, com a comissão de [comissão]%, e confirme se estiver de acordo.'
-      ], ['LER E AUTORIZAR'], { quando: 'Quando a ADM aprova · vai ao zap do contato para venda e ao grid do proprietário', sugerida: true }),
       spc: m('Consulta SPC e Serasa', ADM, 'Proprietário', [
         'Olá, [nome do proprietário]!', 'Para dar segurança à venda, pedimos sua autorização para consultar SPC e Serasa no seu CPF.',
         'A consulta só é feita depois do seu aceite.'
-      ], ['LER E RESPONDER'], { quando: 'No botão Quero SPC · vai ao zap e ao grid de cada proprietário', sugerida: true }),
+      ], ['LER E RESPONDER'], { quando: 'No botão Quero SPC · vai ao zap de cada proprietário', sugerida: true }),
       pedidoSpc: m('Novo pedido de consulta', ADM, 'Correspondente bancário', [
         'Há um novo pedido de SPC e Serasa ' + doUm + '.', 'O aceite do proprietário já está registrado.'
       ], ['ABRIR GRID'], { quando: 'Quando o proprietário aceita a consulta', sugerida: true }),
@@ -463,20 +457,15 @@ window.CaptacaoComum = (() => {
     'Com os 3 primeiros prontos, o corretor tem 72 horas para anexar 4 fotos ou 1 vídeo e garantir a exclusividade.',
     'Sem 4 fotos ou 1 vídeo em 72 horas, o corretor fica sem a exclusividade do imóvel.',
     'Documentos e certidões não são precisos para a exclusividade.',
-    'Depois do envio, a ADM aprova ou recusa. Se aprovar, o proprietário autoriza ou não a venda.',
-    'Com a autorização do proprietário, o imóvel entra na rede com 12 meses de exclusividade e pode ser anunciado.',
+    'Depois do envio, a ADM aprova ou recusa.',
+    'Com a aprovação da ADM, o imóvel entra na rede com 12 meses de exclusividade e pode ser anunciado.',
     'Quando o imóvel é vendido, os anúncios são retirados.'
   ];
   const termosNovos = (um, fem) => {
     const g = genero(fem);
     return {
-      2: { titulo: 'Autorização de venda do proprietário', quem: 'Proprietário',
-        texto: 'Autorizo o corretor e a Rede Love Sale a oferecer e anunciar ' + g.meu + ' ' + um + ' pelo valor informado, com comissão de [comissão]% ' +
-          'sobre a venda, pelo prazo de [prazo].' },
       3: { titulo: 'Consulta SPC e Serasa', quem: 'Proprietário',
-        texto: 'Autorizo a consulta do meu CPF no SPC e na Serasa, somente para a negociação ' + g.deste + ' ' + um + '.' },
-      4: { titulo: 'Uso de dados e documentos (LGPD)', quem: 'Proprietário',
-        texto: 'Estou ciente de que meus dados e documentos serão usados para a venda ' + g.do + ' ' + um + ' e vistos apenas por quem participa da negociação.' }
+        texto: 'Autorizo a consulta do meu CPF no SPC e na Serasa, somente para a negociação ' + g.deste + ' ' + um + '.' }
     };
   };
   // curto: texto do botão no grid do captador. txt: texto da tela final.
@@ -500,9 +489,9 @@ window.CaptacaoComum = (() => {
   };
   const acoesNovas = (...codigos) => codigos.map(c => ACAO_NOVA[c]);
   // Grids da ADM iguais em todos os tipos: o que foi enviado, por situação.
-  const gradesAprovacao = (nome, comDono) => [
+  const gradesAprovacao = nome => [
     { id: 'pendentes', aba: 'Pendentes', titulo: 'CADASTRO DE ' + nome.toUpperCase() + ' · PENDENTES', origem: 'Botão ENVIAR CADASTRO',
-      destino: comDono ? 'Aprovação da ADM e autorização do proprietário' : 'Aprovação da ADM' },
+      destino: 'Aprovação da ADM' },
     { id: 'cadastrados', aba: 'Cadastrados', titulo: 'CADASTRO DE ' + nome.toUpperCase() + ' · CADASTRADOS', origem: 'Botão Quero aprovar',
       destino: 'Rede Love Sale' },
     { id: 'recusados', aba: 'Recusados', titulo: 'CADASTRO DE ' + nome.toUpperCase() + ' · RECUSADOS', origem: 'Botão Recusar', destino: 'Fim do cadastro' }
@@ -512,9 +501,9 @@ window.CaptacaoComum = (() => {
     const os = genero(fem).os;
     return [
       CAPTACOES,
-      ...gradesAprovacao(nome, true),
+      ...gradesAprovacao(nome),
       { id: 'cadastro', aba: 'Em cadastro', titulo: P + ' EM CADASTRO', origem: 'Cadastros ainda não enviados', destino: 'Área do corretor captador' },
-      { id: 'rede', aba: 'Na rede', titulo: P + ' NA REDE', origem: P[0] + plural.slice(1) + ' autorizad' + os + ' pelo proprietário',
+      { id: 'rede', aba: 'Na rede', titulo: P + ' NA REDE', origem: P[0] + plural.slice(1) + ' aprovad' + os + ' pela ADM',
         destino: 'Área de todos os corretores da rede' },
       { id: 'spc', aba: 'SPC e Serasa', titulo: 'PEDIDOS DE SPC E SERASA', origem: 'Botão Quero SPC, depois do aceite do proprietário',
         destino: 'Área do correspondente bancário' },
@@ -544,12 +533,12 @@ window.CaptacaoComum = (() => {
       MOD, etapas: etapasNovas(etapas), ...REGRAS_NOVAS,
       MENSAGENS: {
         3: T.prazo, 4: T.vencido, 5: T.enviado, 6: mensagens72h({ um, fem })[6], 8: MSG_DOCUMENTO, 10: T.captacao, 11: T.atencao, 12: T.parabens,
-        13: T.informacoes, 14: T.midia, 15: T.documentos, 16: T.comissao, 18: T.autorizacao, 19: T.spc, 20: T.pedidoSpc, 21: T.recusado,
+        13: T.informacoes, 14: T.midia, 15: T.documentos, 16: T.comissao, 19: T.spc, 20: T.pedidoSpc, 21: T.recusado,
         22: T.encerrada, 23: T.vendido
       },
       TERMOS: termosNovos(um, fem),
-      ORDEM_MENSAGENS: [10, 6, 8, 12, 13, 16, 14, 15, 3, 4, 5, 21, 18, 19, 20, 23, 22],
-      CODS: { inicio: 10, duplicado: 6, pendencias: 0, enviado: 5, exclusividade: 12, prazo: 3, vencido: 4, documento: 8, autorizacao: 18, spc: 19,
+      ORDEM_MENSAGENS: [10, 6, 8, 12, 13, 16, 14, 15, 3, 4, 5, 21, 19, 20, 23, 22],
+      CODS: { inicio: 10, duplicado: 6, pendencias: 0, enviado: 5, exclusividade: 12, prazo: 3, vencido: 4, documento: 8, spc: 19,
         pedidoSpc: 20, recusado: 21, encerrada: 22, vendido: 23, construtor: 0, comissao: 16, atencao: 0, locacao: 0 },
       ANTES: { ...Object.fromEntries(livres.map(s => [s, 13])), fotos: 14, anexos: 15 },
       AO_SALVAR: {},

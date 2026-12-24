@@ -194,7 +194,7 @@
         '2. Se você não deseja isso, favor retornar ao campo 51 e clicar na opção correta.'
       ], ['Rever cadastro de locação'], { quando: 'Ao clicar no botão Rever cadastro de locação (cadastro 9)', assinatura: 'Att. Equipe Love Sale.' })
     },
-    ORDEM_MENSAGENS: [10, 6, 8, 11, 12, 13, 16, 14, 15, 17, 3, 4, 5, 21, 18, 19, 20, 23, 22],
+    ORDEM_MENSAGENS: [10, 6, 8, 11, 12, 13, 16, 14, 15, 17, 3, 4, 5, 21, 19, 20, 23, 22],
     CODS: { ...base.CODS, atencao: 11, locacao: 17 },
     FOTOS: {
       ...K.MIDIA, max: 25,
@@ -246,7 +246,7 @@
         'Preencha o que souber nos outros cadastros e envie no cadastro 9.'
       ] },
       { titulo: 'Depois do envio', itens: [
-        'A ADM aprova ou recusa. Se aprovar, o proprietário autoriza ou não a venda.', 'Com o imóvel na rede, os botões de anúncio são liberados.'
+        'A ADM aprova ou recusa. Se aprovar, o imóvel entra na rede.', 'Com o imóvel na rede, os botões de anúncio são liberados.'
       ] },
       { titulo: 'Prévia', itens: ['Dados fictícios, guardados só neste navegador. Nada é enviado por zap, e-mail ou API.'] }
     ],

@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const { abrirTipo, esperar, TIPOS } = require('./captacao-fixture.cjs');
 const baloes = require('../lib/baloes-textos.js');
 
-const TOTAIS = { terrenos: [8, 21, 11], apartamentos: [10, 9, 7], galpoes: [9, 8, 7], casas: [9, 19, 9], salas: [10, 17, 9], sitios: [10, 17, 9] };
+const TOTAIS = { terrenos: [8, 20, 11], apartamentos: [10, 9, 7], galpoes: [9, 8, 7], casas: [9, 18, 9], salas: [10, 16, 9], sitios: [10, 16, 9] };
 
 for (const tipo of TIPOS) {
   test(tipo + ': todas as telas abrem sem erro, com as peças do kit, e todo botão tem balão', t => {

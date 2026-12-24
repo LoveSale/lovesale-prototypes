@@ -2,7 +2,7 @@
    Uma captação guarda os cadastros em dados[<slug>], no formato plano do kit (d[id]). O que muda de um tipo para outro vem de CaptacaoDados.
    As telas (components/dashboard/captacao/app.js) só desenham: toda regra fica aqui, em API.acoes e nas funções de leitura.
    Todo imóvel enviado passa pela aprovação da ADM. Com D.REGRAS_NOVAS (Casas, Terrenos, Salas, Sítios), os 3 primeiros cadastros são obrigatórios,
-   o prazo de 72 horas é para ter 4 fotos ou 1 vídeo e o proprietário autoriza a venda depois da ADM.
+   o prazo de 72 horas é para ter 4 fotos ou 1 vídeo e a exclusividade vale 12 meses.
    Relógio da prévia: API.agora() = hora real + deslocamento (botões +24 h / +48 h / +72 h da ADM). */
 (() => {
   'use strict';
@@ -69,9 +69,6 @@
   const telefoneCaptador = r => cadastroDe(r.captadorId)?.d?.whatsapp || '(13) 90000-0100';
   const ehDele = (conta, r) => !!conta?.id && r.captadorId === conta.id;
   const daEquipe = (conta, r) => conta?.tipo === 'lider' && !!conta.id && !ehDele(conta, r) && liderId(r) === conta.id;
-  // Proprietário: vê os próprios imóveis (pelo e-mail do cadastro 2) depois que a ADM aprova.
-  const ehDono = (conta, r) => conta?.tipo === 'proprietario' && !!conta.email && !!r.aprovadoEm && D.PRECISA_AUTORIZACAO &&
-    proprietarios(r).some(p => p.email === conta.email);
   const podeVer = (conta, r) => !!conta?.adm || ehDele(conta, r) || daEquipe(conta, r);
   const podeEditar = (conta, r) => !!conta?.adm || (!!conta?.captar && ehDele(conta, r));
 
@@ -116,20 +113,18 @@
   }
   // A exclusividade de MESES_EXCLUSIVIDADE conta de quando o imóvel entra na rede. perdeuEm: passou das 72 horas sem fotos nem vídeo.
   function exclusivaAte(r) {
-    if (!D.MESES_EXCLUSIVIDADE || !r.autorizadoEm || r.perdeuEm) return null;
-    const ate = new Date(r.autorizadoEm);
+    if (!D.MESES_EXCLUSIVIDADE || !r.aprovadoEm || r.perdeuEm) return null;
+    const ate = new Date(r.aprovadoEm);
     return ate.setMonth(ate.getMonth() + D.MESES_EXCLUSIVIDADE);
   }
-  const barrada = r => !!(r.recusadoEm || r.naoAutorizadoEm); // recusada pela ADM ou pelo proprietário: o imóvel fica livre
+  const barrada = r => !!r.recusadoEm; // recusada pela ADM: o imóvel fica livre
   const exclusiva = r => !!r.exclusivoDesde && !r.liberadaEm && !r.vendidoEm && !r.perdeuEm && !barrada(r) && situacaoPrazo(r) !== 'VENCIDO';
-  const naRede = r => !!r.finalizadoEm && !r.vendidoEm && !r.liberadaEm && !barrada(r) && !!r.aprovadoEm && (!D.PRECISA_AUTORIZACAO || !!r.autorizadoEm);
+  const naRede = r => !!r.finalizadoEm && !r.vendidoEm && !r.liberadaEm && !barrada(r) && !!r.aprovadoEm;
   function situacao(r) {
     if (r.vendidoEm) return { tipo: 'VENDIDO', txt: 'Vendido' };
     if (r.liberadaEm) return { tipo: 'LIBERADA', txt: 'Exclusividade encerrada' };
     if (naRede(r)) return { tipo: 'NA_REDE', txt: 'Na rede' };
     if (r.recusadoEm) return { tipo: 'RECUSADO', txt: 'Recusado pela ADM' };
-    if (r.naoAutorizadoEm) return { tipo: 'NAO_AUTORIZADO', txt: 'Não autorizado' };
-    if (r.aprovadoEm) return { tipo: 'AGUARDA', txt: 'Aguardando o proprietário' };
     if (r.finalizadoEm) return { tipo: 'ANALISE', txt: 'Em análise na ADM' };
     return { tipo: 'EM_CADASTRO', txt: 'Em cadastro' };
   }
@@ -202,7 +197,7 @@
   const nova = (codigo, captador, em) => ({
     id: codigo, captador: captador.nome, captadorId: captador.id, criadoEm: em, atualizadoEm: em, dados: Object.fromEntries(SLUGS.map(s => [s, vazioEtapa(s)])),
     etapasSalvas: [], exclusivoDesde: null, liberadaEm: null, finalizadoEm: null, aprovadoEm: null, recusadoEm: null, motivoRecusa: '',
-    autorizadoEm: null, naoAutorizadoEm: null, perdeuEm: null, vendidoEm: null, link: null,
+    perdeuEm: null, vendidoEm: null, link: null,
     avisos: [], confirmacoes: [], pedidos: [], envios: [], aceites: [], historico: []
   });
   const ACAO = Object.fromEntries(D.ACOES.map(a => [a.v, a]));
@@ -212,10 +207,9 @@
     if (r.vendidoEm) return G.este + ' ' + MOD.um + ' já foi ' + G.vendido + '.';
     if (r.liberadaEm) return 'A exclusividade ' + G.deste + ' ' + MOD.um + ' foi encerrada.';
     if (r.recusadoEm) return 'A ADM recusou ' + G.este.toLowerCase() + ' ' + MOD.um + '.';
-    if (r.naoAutorizadoEm) return 'O proprietário não autorizou a venda.';
     if (!ACAO[v]?.anuncio) return '';
     if (!r.aprovadoEm) return 'Libera quando a ADM aprovar ' + G.o + ' ' + MOD.um + '.';
-    return naRede(r) ? '' : 'Libera quando o proprietário aceitar a autorização de venda (COD ' + CODS.autorizacao + ').';
+    return '';
   }
   // Aprovação da ADM: motivo do bloqueio de "Quero aprovar" e "Recusar" ('' = pode).
   const motivoAprovacao = r => (!r.finalizadoEm ? 'O captador ainda não enviou o cadastro.' : r.recusadoEm ? 'Este cadastro já foi recusado.'
@@ -226,15 +220,6 @@
       'O captador já anexou as fotos ou o vídeo.');
   const novoPedido = (tipo, por, extra = {}) => ({ id: id(), tipo, pedidoEm: iso(), pedidoPor: por, situacao: 'AGUARDANDO', resultado: '', ...extra });
   const pedidoSpc = (r, p, aceite) => novoPedido('SPC', r.captador, { proprietario: p.nome, doc: LS.mascarar('doc', p.doc), aceite });
-  // Autorização de venda ao contato para venda: enquanto ele não responde, a mesma mensagem é reenviada.
-  function pedirAoDono(r, por) {
-    const p = contato(r);
-    if (!p) return;
-    const aberta = r.confirmacoes.find(c => c.tipo === 'AUTORIZACAO' && !c.resposta);
-    if (aberta) aberta.enviadaEm = iso();
-    else r.confirmacoes.push(novaConfirmacao('AUTORIZACAO', p, CODS.autorizacao));
-    hist(r, por, 'COD ' + CODS.autorizacao + ' enviada a ' + p.nome);
-  }
   const novaConfirmacao = (tipo, p, cod) => ({ id: id(), tipo, cod, donoId: p.uid, nome: p.nome, enviadaEm: iso(), resposta: null, respondidaEm: null });
 
   const acoes = {
@@ -279,14 +264,13 @@
         aviso(r, CODS.enviado);
       });
     },
-    // A ADM aprova: entra na rede ou, nos tipos com autorização de venda, abre o pedido no grid do proprietário.
+    // A ADM aprova: o imóvel entra na rede.
     aprovar(codigo) {
       const atual = obter(codigo);
       if (!atual || motivoAprovacao(atual)) return null;
       return atualizar(codigo, r => {
         r.aprovadoEm = iso();
         hist(r, K.ADM, 'Cadastro aprovado');
-        if (D.PRECISA_AUTORIZACAO) pedirAoDono(r, K.ADM);
       });
     },
     recusar(codigo, motivo) {
@@ -308,11 +292,6 @@
         hist(r, quem, 'Aviso de prazo enviado ao captador');
       });
     },
-    pedirAutorizacao(codigo) {
-      return atualizar(codigo, r => {
-        if (situacao(r).tipo === 'AGUARDA') pedirAoDono(r, r.captador);
-      });
-    },
     // Regras novas: a consulta de SPC e Serasa só vira pedido depois do aceite de cada proprietário.
     pedirAceiteSpc(codigo) {
       return atualizar(codigo, r => {
@@ -326,17 +305,8 @@
         const c = r.confirmacoes.find(x => x.id === confirmacaoId);
         if (!c || c.resposta) return;
         Object.assign(c, { resposta, respondidaEm: iso() });
-        const autoriza = c.tipo === 'AUTORIZACAO';
-        hist(r, c.nome, (autoriza ? 'Autorização de venda: ' : 'Consulta SPC e Serasa: ') + (resposta === 'SIM' ? 'aceita' : 'não aceita'));
-        if (resposta !== 'SIM') {
-          if (autoriza) r.naoAutorizadoEm = iso();
-          return;
-        }
-        if (autoriza) {
-          [2, 4].forEach(n => aceitar(r, n, c.nome));
-          r.autorizadoEm = iso();
-          return;
-        }
+        hist(r, c.nome, 'Consulta SPC e Serasa: ' + (resposta === 'SIM' ? 'aceita' : 'não aceita'));
+        if (resposta !== 'SIM') return;
         r.aceites.push({ termo: 3, versao: 'v1', aceitoEm: iso(), aceitoPor: c.nome });
         const p = proprietarios(r).find(x => x.uid === c.donoId);
         if (!p) return;
@@ -476,9 +446,9 @@
     captacoes: () => lista().map(r => ({ r })).sort((a, b) => b.r.id.localeCompare(a.r.id)),
     // Líder: a linha abre quando os cadastros obrigatórios ficam prontos.
     equipe: () => lista().filter(r => !obrigatoriasPendentes(r).length).map(r => ({ r })),
-    // ADM: tudo o que foi enviado. Pendentes guarda também quem espera o proprietário.
-    pendentes: () => enviados(r => !r.recusadoEm && !r.naoAutorizadoEm && !naRede(r) && !r.vendidoEm && !r.liberadaEm),
-    cadastrados: () => enviados(r => !r.recusadoEm && (naRede(r) || r.vendidoEm || r.liberadaEm || r.naoAutorizadoEm)),
+    // ADM: tudo o que foi enviado. Pendentes: quem espera a aprovação.
+    pendentes: () => enviados(r => !r.recusadoEm && !naRede(r) && !r.vendidoEm && !r.liberadaEm),
+    cadastrados: () => enviados(r => !r.recusadoEm && (naRede(r) || r.vendidoEm || r.liberadaEm)),
     recusados: () => enviados(r => r.recusadoEm),
     rede: () => lista().filter(naRede).map(r => ({ r })),
     spc: () => pedidos('SPC'),
@@ -508,10 +478,7 @@
     if (slug === 'anexos') return { ...d, anexos: { MATRICULA: [{ nome: 'matricula-exemplo.pdf', tamanho: 120000, em: iso() }] } };
     return { ...vazioEtapa(slug), ...d };
   }
-  // Conta demo do proprietário ("Quem sou eu"): é dona dos exemplos com autorização de venda.
-  const DONO_DEMO = { p1_nome: 'Roberto Nogueira (fictício)', p1_email: 'roberto.nogueira@example.invalid' };
-  // Uma captação em cada situação: na rede, em cadastro, em análise, na rede (outra equipe) e recusada. Mais uma com o prazo vencido
-  // ou, com autorização de venda, uma aguardando o proprietário.
+  // Uma captação em cada situação: na rede, em cadastro, em análise, na rede (outra equipe), recusada e com o prazo vencido.
   function semente(ms) {
     const h = n => iso(ms - n * HORA);
     const LUGARES = D.LUGARES || [['11060-001', 'Av. Ana Costa', 'Gonzaga'], ['11055-000', 'Av. Conselheiro Nébias', 'Boqueirão'],
@@ -520,7 +487,6 @@
       const r = nova(MOD.sigla + '-' + String(n).padStart(4, '0'), K.CAPTADORES[captador], h(ha));
       etapas.forEach(s => { r.dados[s] = { ...vazioEtapa(s), ...exemplo(s, 100 + n) }; });
       const [cep, rua, bairro, cidade = 'Santos / SP'] = LUGARES[lugar];
-      if (D.PRECISA_AUTORIZACAO) Object.assign(r.dados.proprietarios, DONO_DEMO);
       Object.assign(r.dados.inicial, { cep, rua, bairro, cidade_uf: cidade });
       r.etapasSalvas = [...etapas];
       r.exclusivoDesde = h(ha - 1);
@@ -529,28 +495,18 @@
       return r;
     };
     const enviar = (n, captador, lugar, ha) => Object.assign(criar(n, captador, lugar, ha + 50, SLUGS), { finalizadoEm: h(ha) });
-    const aprovar = (r, ha, autorizado = true) => {
-      r.aprovadoEm = h(ha);
-      if (!D.PRECISA_AUTORIZACAO) return r;
-      const pedido = { ...novaConfirmacao('AUTORIZACAO', contato(r), CODS.autorizacao), enviadaEm: h(ha) };
-      r.confirmacoes.push(pedido);
-      if (!autorizado) return r;
-      r.autorizadoEm = h(ha - 2);
-      Object.assign(pedido, { resposta: 'SIM', respondidaEm: r.autorizadoEm });
-      r.aceites.push(...[2, 4].map(termo => ({ termo, versao: 'v1', aceitoEm: r.autorizadoEm, aceitoPor: DONO_DEMO.p1_nome })));
-      return r;
-    };
+    const aprovar = (r, ha) => Object.assign(r, { aprovadoEm: h(ha) });
     const metade = SLUGS.slice(0, 4);
     return [
       aprovar(enviar(4, 'LID-0002', 3, 70), 60), criar(3, 'CRT-0001', 1, 30, metade), aprovar(enviar(2, 'CRT-0001', 0, 150), 140),
       enviar(5, 'CRT-0001', 3, 20), Object.assign(enviar(6, 'CRT-0002', 1, 40), { recusadoEm: h(30), motivoRecusa: 'O endereço não confere com a matrícula.' }),
-      D.PRECISA_AUTORIZACAO ? aprovar(enviar(1, 'CRT-0002', 2, 60), 50, false) : criar(1, 'CRT-0002', 2, 90, metade)
+      criar(1, 'CRT-0002', 2, 90, metade)
     ];
   }
 
   window.ApiCaptacao = Object.freeze({
     st, lista, obter, mensagens: base.mensagens, marcarLidas: base.marcarLidas, agora, iso, quando, deslocamento, SLUGS, indice, vazioEtapa, exemplo,
-    proprietarios, pessoas, contato, totalDividas, enderecoCompleto, ruaNumero, ehDele, daEquipe, ehDono, podeVer, podeEditar, salva,
+    proprietarios, pessoas, contato, totalDividas, enderecoCompleto, ruaNumero, ehDele, daEquipe, podeVer, podeEditar, salva,
     comContexto, pendenciasDe, completa,
     pendencias, percentual, doImovel, documentosFaltando, acessivel, prazoFim, horasRestantes, situacaoPrazo, exclusivaAte, exclusiva, naRede, situacao,
     termoAceito, duplicada, mesmoPredio, valoresMensagem, motivoAcao, motivoAprovacao, motivoAviso, obrigatoriasPendentes, telefoneCaptador,

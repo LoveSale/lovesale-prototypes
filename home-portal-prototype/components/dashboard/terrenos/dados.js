@@ -161,13 +161,8 @@
   ];
 
   const TERMOS = {
-    2: { titulo: 'Autorização de venda do proprietário', quem: 'Proprietário',
-      texto: 'Autorizo o corretor e a Rede Love Sale a oferecer e anunciar meu terreno pelo valor informado, com comissão de [comissão]% sobre a ' +
-        'venda, pelo prazo de [prazo].' },
     3: { titulo: 'Consulta SPC e Serasa', quem: 'Proprietário',
       texto: 'Autorizo a consulta do meu CPF no SPC e na Serasa, somente para a negociação deste terreno.' },
-    4: { titulo: 'Uso de dados e documentos (LGPD)', quem: 'Proprietário',
-      texto: 'Estou ciente de que meus dados e documentos serão usados para a venda do terreno e vistos apenas por quem participa da negociação.' },
     5: { titulo: 'Envio a construtores', quem: K.AO_CORRETOR,
       texto: 'Declaro que os contatos das planilhas são meus e podem receber ofertas de terrenos.' }
   };
@@ -203,11 +198,6 @@
     7: m('Cadastro enviado', K.ADM, CORRETOR, [
       'Parabéns, [nome do corretor]!', 'Cadastro enviado com sucesso.', 'O terreno [código do terreno] está em análise na ADM.'
     ], ['ENTENDI'], { quando: 'Ao ENVIAR CADASTRO DO TERRENO' }),
-    8: m('Autorização de venda', K.ADM, DONO, [
-      'Olá, [nome do proprietário]!',
-      'O corretor [nome do corretor] cadastrou seu terreno em [endereço], por [valor de venda], na Rede Love Sale.',
-      'Leia a autorização de venda, com a comissão de [comissão]%, e confirme se estiver de acordo.'
-    ], ['LER E AUTORIZAR'], { quando: 'Quando a ADM aprova · vai ao zap do contato para venda e ao grid do proprietário' }),
     9: m('Consulta SPC e Serasa', K.ADM, DONO, [
       'Olá, [nome do proprietário]!', 'Para dar segurança à venda, pedimos sua autorização para consultar SPC e Serasa no seu CPF.',
       'A consulta só é feita depois do seu aceite.'
@@ -244,9 +234,9 @@
   window.CaptacaoDados = Object.freeze({
     MOD: { codigo: 'terrenos', nome: 'Terrenos', um: 'terreno', plural: 'terrenos', sigla: 'T', ns: 'ls-terrenos-v2' },
     etapas: K.etapasNovas(etapas), ...K.REGRAS_NOVAS, TERMOS, MENSAGENS,
-    ORDEM_MENSAGENS: [1, 2, 4, 5, 16, 17, 20, 6, 18, 19, 21, 22, 3, 7, 23, 8, 9, 10, 11, 14, 13],
+    ORDEM_MENSAGENS: [1, 2, 4, 5, 16, 17, 20, 6, 18, 19, 21, 22, 3, 7, 23, 9, 10, 11, 14, 13],
     // Mensagem de cada momento. 0 = o documento não tem mensagem para esse momento.
-    CODS: { inicio: 1, duplicado: 2, pendencias: 3, enviado: 7, exclusividade: 16, prazo: 21, vencido: 22, documento: 0, autorizacao: 8, spc: 9,
+    CODS: { inicio: 1, duplicado: 2, pendencias: 3, enviado: 7, exclusividade: 16, prazo: 21, vencido: 22, documento: 0, spc: 9,
       pedidoSpc: 10, recusado: 23, encerrada: 13, vendido: 14, construtor: 11, comissao: 20 },
     ANTES: { potencial: 17, financeiro: 17, dividas: 17, fotos: 18, anexos: 19 },
     AO_SALVAR: {
@@ -325,7 +315,7 @@
       { titulo: 'Onde achar a matrícula e a inscrição do IPTU', itens: ['Matrícula: no Cartório de Registro de Imóveis (CRI). IPTU: no carnê da prefeitura.'] },
       { titulo: 'Como descobrir o zoneamento', itens: ['Na prefeitura da cidade. Se não souber, marque "Não sei": o cadastro não trava.'] },
       { titulo: 'Como enviar aos construtores e anunciar', itens: [
-        'Envie o cadastro. Depois que a ADM aprovar e o proprietário autorizar, os botões de construtores e anúncios são liberados.'
+        'Envie o cadastro. Depois que a ADM aprovar, os botões de construtores e anúncios são liberados.'
       ] },
       { titulo: 'Prévia', itens: ['Dados fictícios, guardados só neste navegador. Nada é enviado por zap, e-mail ou API.'] }
     ],
