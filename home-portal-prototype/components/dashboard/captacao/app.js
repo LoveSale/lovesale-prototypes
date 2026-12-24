@@ -1,6 +1,7 @@
-/* Captação de imóveis · telas de Terrenos, Apartamentos e Galpões, no mesmo desenho de Lojas Comerciais e só com peças do Design Kit
+/* Captação de imóveis · telas de todos os tipos de imóvel menos Lojas, no mesmo desenho de Lojas Comerciais e só com peças do Design Kit
    (LS.ui, LS.campos, cartas de mensagem, grade padrão). O conteúdo de cada tipo vem de window.CaptacaoDados; as regras, de window.ApiCaptacao.
-   Rotas: #/ (Minhas captações) · #/nova · #/imovel/<código>/<cadastro|final> · #/ver/<código> (ficha da rede) · #/confirmacao/<id>
+   Rotas: #/ (Minhas captações; para o proprietário, Meus imóveis à venda) ·
+   #/nova · #/imovel/<código>/<cadastro|final> · #/ver/<código> (ficha da rede) · #/confirmacao/<id>
           #/proprietario/<token> · #/mensagens · #/adm/<n> · #/adm/mensagens */
 (() => {
   'use strict';
@@ -17,14 +18,20 @@
   const { st } = API;
   const { MOD, CODS } = D;
   const UM = MOD.um.toUpperCase();
+  const Um = MOD.um[0].toUpperCase() + MOD.um.slice(1);
+  const G = K.genero(MOD.fem);
+  const DO_UM = (G.do + ' ' + MOD.um).toUpperCase();
   const N = D.etapas.length;
   const ULTIMA = D.etapas[N - 1].slug;
   const ETAPA = Object.fromEntries(D.etapas.map((e, i) => [e.slug, { ...e, i }]));
-  const FINANCEIRO = ETAPA.financeiro.i + 1;
+  // Regras novas: o líder consulta o imóvel da equipe sem os dados do proprietário.
+  const COM_DONO = ['proprietarios', 'anexos', 'certidoes'];
+  const semDono = r => D.REGRAS_NOVAS && API.daEquipe(EU, r);
   const rota = (codigo, tela) => 'imovel/' + codigo + '/' + tela;
 
   // ---------- estado da tela ----------
-  const mem = { editando: '', cep: '', cepBuscado: '', msgCat: 'TODAS', carta: [], pagina: [], fotoProblemas: [], avisado: '', queroIsso: false, enviado: '' };
+  const mem = { editando: '', cep: '', cepBuscado: '', msgCat: 'TODAS', carta: [], pagina: [],
+    fotoProblemas: [], avisado: '', queroIsso: false, enviado: '' };
   let F = null; // cadastro aberto: { chave, codigo, slug, d, erros, ctx, continua }
   const rascunhos = () => st.ler('rascunhos', {});
   const temRascunho = chave => Object.hasOwn(rascunhos(), chave);
@@ -244,6 +251,16 @@
     F.d.permuta = F.d.permuta === 'Sim' ? '' : 'Sim';
     mudouForm();
   });
+  // Mensagens que abrem por um botão dentro do cadastro.
+  const cartaDe = (cod, fn) => carta(cod, API.obter(F.codigo), [[D.MENSAGENS[cod].botoes[0], fn]]);
+  LS.acao('cp-comissao', () => F && cartaDe(CODS.comissao));
+  LS.acao('cp-atencao', () => F && cartaDe(CODS.atencao, () =>
+    document.querySelector('[data-f="quintal"]')?.closest('.secao')?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+  LS.acao('cp-rever-locacao', () => {
+    if (!F) return;
+    const { codigo } = F;
+    cartaDe(CODS.locacao, () => LS.ir(rota(codigo, 'financeiro')));
+  });
   LS.acao('cp-obra', () => LS.toast('🚧 Em construção.'));
   LS.acao('cp-anuncio-ver', () => {
     const url = V.urlAnuncio(F?.d.link_anuncio);
@@ -333,10 +350,11 @@
   const voltaLista = () => {
     if (pelaHome()) return { voltar: LS.captacao.HOME };
     const r = listaDeVolta();
-    return { voltar: '#/' + r, rotuloVoltar: r ? 'ADM · ' + D.GRADES[r.split('/')[1] - 1].aba : 'Minhas captações' };
+    return { voltar: '#/' + r, rotuloVoltar: r ? 'ADM · ' + D.GRADES[r.split('/')[1] - 1].aba : EU?.tipo === 'proprietario' ? 'Meus imóveis à venda'
+      : 'Minhas captações' };
   };
   // Telas do proprietário: só quem veio de uma lista (simulação) vê o Voltar; quem abre pelo link do zap, não.
-  const voltaSimulacao = () => (origem === null || !(EU?.adm || LS.captacao.ehCaptador(EU)) ? { voltar: '' } : voltaLista());
+  const voltaSimulacao = () => (origem === null || !(EU?.adm || EU?.tipo === 'proprietario' || LS.captacao.ehCaptador(EU)) ? { voltar: '' } : voltaLista());
   LS.acao('cp-voltar', sair);
   function menuConta(ativa) {
     if (!EU) return '';
@@ -357,21 +375,22 @@
     (v !== '' ? ' data-v="' + esc(v) + '"' : '') + (id ? ' data-id="' + esc(id) + '"' : '') + '>' + txt + '</button>';
   const selo = (txt, cor) => UI.selo(esc(txt), cor);
 
-  // Relógio das 72 horas (ou da atualização, em Terrenos), visível em todos os cadastros.
+  // Relógio das 72 horas e, com o imóvel na rede, o fim da exclusividade.
   function textoPrazo(r) {
     const s = API.situacaoPrazo(r);
     if (r.vendidoEm) return ['Vendido em ' + API.quando(r.vendidoEm), false];
     if (s === 'LIBERADO') return ['Exclusividade encerrada', true];
-    const ate = API.atualizarAte(r);
-    if (ate) return ['Atualizar até ' + API.quando(ate), ate - API.agora() <= D.DIAS_AVISO * 86400000];
-    if (!D.PRAZO_HORAS) return ['', false];
-    if (s === 'CONCLUIDO') return ['concluído', false];
-    if (s === 'SEM_PRAZO') return ['72 h começam ao concluir os cadastros 1 e 2', false];
+    const ate = API.exclusivaAte(r);
+    if (ate) return ['Exclusividade até ' + dia(ate), false];
+    if (r.perdeuEm) return ['Sem exclusividade: 72 horas sem 4 fotos ou 1 vídeo', true];
+    if (s === 'CONCLUIDO') return [D.REGRAS_NOVAS ? '4 fotos ou 1 vídeo ✓' : 'concluído', false];
+    if (s === 'SEM_PRAZO') return ['72 h começam ao concluir os cadastros ' + (D.REGRAS_NOVAS ? '1, 2 e 3' : '1 e 2'), false];
     if (s === 'VENCIDO') return ['⏰ Prazo de 72 h vencido', true];
     const horas = API.horasRestantes(r);
     return ['⏱ faltam ' + horas + ' h', horas <= Math.max(...D.HORAS_AVISO)];
   }
-  const COR = { EM_CADASTRO: 'azul', AGUARDA: 'amarelo', NA_REDE: 'verde', LIBERADA: 'cinza', VENDIDO: 'cinza' };
+  const COR = { EM_CADASTRO: 'azul', ANALISE: 'amarelo', AGUARDA: 'amarelo', NA_REDE: 'verde',
+    RECUSADO: 'vermelho', NAO_AUTORIZADO: 'vermelho', LIBERADA: 'cinza', VENDIDO: 'cinza' };
   const seloSituacao = r => selo(API.situacao(r).txt, COR[API.situacao(r).tipo]);
   const prazoHTML = r => {
     const [txt, alerta] = textoPrazo(r);
@@ -387,24 +406,24 @@
   // ---------- grades ----------
   const cel = UI.cel;
   const gb = UI.gbGrade;
-  function grade({ id, titulo, origem: de, destino, colunas, linhas, vazio = 'Nada por aqui ainda.' }) {
-    return '<div class="db-miolo" data-cp-grade="' + id + '">' + LS.adm.grade({
-      titulo,
-      desc: 'Origem: ' + de + ' · Destino: ' + destino,
-      dica: '',
-      buscaAbaixo: true,
-      buscaPh: 'Buscar por código, nome ou situação',
-      gpadT: titulo,
-      colunas: [...colunas, 'Ações'],
-      linhas,
-      vazio
-    }) + '</div>';
+  function grade({ id, titulo, origem: de = '', destino = '', colunas, linhas, vazio = 'Nada por aqui ainda.' }) {
+    // Mesmo desenho da grade de Lojas Comerciais: cartão com título, origem e destino, busca na largura toda e a tabela do kit.
+    return '<section class="card" data-cp-grade="' + id + '"><h3>' + esc(titulo) + '</h3>' +
+      (de ? '<p class="mp">Origem: ' + esc(de) + ' · Destino: ' + esc(destino) + '</p>' : '') +
+      '<label class="g-busca"><span>🔎</span><input data-cp-busca="' + id + '" placeholder="Buscar por código, nome ou situação" ' +
+      'aria-label="Buscar em ' + esc(titulo) + '"></label>' +
+      '<div class="gpad">' + (de ? '<div class="gpad-t">GRID PADRÃO LOVE SALE · ' + esc(titulo) + '</div>' : '') +
+      '<div class="tabwrap"><table class="gadv"><thead><tr>' +
+      [...colunas, 'Ações'].map((c, i) => '<th' + (i === colunas.length ? ' class="acoes"' : '') + '>' + esc(c) + '</th>').join('') +
+      '</tr></thead><tbody>' + (linhas.length ? linhas.join('')
+        : '<tr><td colspan="' + (colunas.length + 1) + '"><div class="tc-vazio"><b>' + esc(vazio) + '</b></div></td></tr>') +
+      '</tbody></table></div></div></section>';
   }
   const linha = (cels, acoes, urgente = false) => '<tr' + (urgente ? ' class="lj-urgente"' : '') + '>' + cels.map(c => (c.startsWith('<td') ? c : cel(c))).join('') +
-    '<td class="acoes">' + acoes.join('') + '</td></tr>';
+    '<td class="acoes"><div class="g-acoes">' + acoes.join('') + '</div></td></tr>';
   // Uma página tem várias grades: cada busca filtra só as linhas da própria grade.
   document.addEventListener('input', ev => {
-    const caixa = ev.target.dataset?.gbusca && ev.target.closest('[data-cp-grade]');
+    const caixa = ev.target.dataset?.cpBusca && ev.target.closest('[data-cp-grade]');
     if (!caixa) return;
     const q = ev.target.value.trim().toLowerCase();
     caixa.querySelectorAll('.gadv tbody tr').forEach(tr => {
@@ -412,61 +431,104 @@
     });
   });
   const abrirBt = r => gb({ ico: '📂', txt: 'Abrir', act: 'cp-abrir', id: r.id, prim: true });
+  const seloPedido = p => '<td>' + selo(p.situacao === 'CONCLUIDO' ? p.resultado : 'Aguardando', p.situacao === 'CONCLUIDO' ? 'verde' : 'amarelo') + '</td>';
+  const dia = v => esc(API.quando(v).split(',')[0]);
+  // A grade da ADM só pinta o botão depois do clique (LS.gradeCliques). Aqui a cor mostra a resposta gravada: aprovado, recusado ou autorizado.
+  const gbFeito = ({ feito, ...b }) => (feito ? gb(b).replace('class="gb', 'class="gb feito') : gb(b));
+  const falarBt = r => gb({ ico: '💬', txt: 'Quero falar', act: 'cp-falar', id: r.id });
+  const acaoBt = (r, a) => gb({ ico: a.ico, txt: a.curto || a.txt, act: 'cp-acao', id: r.id, valor: a.v, motivo: API.motivoAcao(r, a.v),
+    feito: r.pedidos.some(p => p.tipo === a.v) });
+  // Grade das captações, igual à de Lojas Comerciais: as mesmas colunas para o corretor, o líder, o proprietário e a ADM.
+  const COLUNAS = ['Cód.', 'Tipo', 'Cidade', 'Bairro', 'Endereço', 'Proprietário', 'Status', 'Cadastro', 'Líder', 'Corretor'];
+  const donosVisiveis = r => (semDono(r) ? 'Reservado' : API.proprietarios(r).map(p => p.nome).join(', ') || '—');
+  const statusCel = r => '<td>' + seloSituacao(r) + (API.exclusiva(r) ? selo('EXCLUSIVO', 'verde') : '') + '<small>' +
+    (r.recusadoEm ? esc('Motivo: ' + r.motivoRecusa) : prazoHTML(r)) + '</small></td>';
+  const linhaCaptacao = (r, acoes) => {
+    const i = r.dados.inicial;
+    return linha([esc(r.id), '<span class="lj-tipo">' + esc(i.tipo || Um) + '</span>', esc(i.cidade_uf || '—'), esc(i.bairro || '—'),
+      esc(API.ruaNumero(i) || '—'), esc(donosVisiveis(r)), statusCel(r), API.percentual(r) + '%', esc(API.nomeLider(r)), esc(r.captador)], acoes,
+    API.situacaoPrazo(r) === 'VENCIDO');
+  };
+  // Só a ADM vê: aprova na própria linha. Recusar, com o motivo, fica na aba Pendentes.
+  const aprovarBt = r => gbFeito({ ico: r.aprovadoEm ? '✔' : '👍', txt: r.aprovadoEm ? 'Aprovado' : 'Aprovar', act: 'cp-aprovar', id: r.id,
+    motivo: API.motivoAprovacao(r), feito: !!r.aprovadoEm });
   // Quem só consulta (líder na captação da equipe, corretor ainda não ativo) vê apenas o Abrir.
   const acoesImovel = r => (!API.podeEditar(EU, r) ? [abrirBt(r)] : [
     abrirBt(r),
+    ...(EU?.adm ? [aprovarBt(r)] : []),
     gb({ ico: '✏️', txt: 'Editar', act: 'cp-editar', id: r.id }),
-    gb({ ico: '🎯', txt: 'Ações', act: 'cp-mais', id: r.id })
+    ...D.ACOES.map(a => acaoBt(r, a)),
+    gb({ ico: '➕', txt: 'Ações', act: 'cp-mais', id: r.id, resto: true })
   ]);
-  const celula = (x, r) => (typeof x === 'string' ? esc(x) : x.pct ? API.percentual(r) + '%' + (r.finalizadoEm ? ' · ENVIADO' : '') : x.prazo ? prazoHTML(r)
-    : '<td>' + seloSituacao(r) + (textoPrazo(r)[0] ? '<small>' + prazoHTML(r) + '</small>' : '') + '</td>');
-  const seloPedido = p => '<td>' + selo(p.situacao === 'CONCLUIDO' ? p.resultado : 'Aguardando', p.situacao === 'CONCLUIDO' ? 'verde' : 'amarelo') + '</td>';
-  const dia = v => esc(API.quando(v).split(',')[0]);
+  const linhaCaptador = r => linhaCaptacao(r, acoesImovel(r));
+  const linhaLider = r => linhaCaptacao(r, [abrirBt(r), falarBt(r),
+    gb({ ico: '⏰', txt: 'Avisar o prazo', act: 'cp-avisar', id: r.id, motivo: API.motivoAviso(r) })]);
+  function linhaDono(r) {
+    const aberta = tipo => r.confirmacoes.find(c => c.tipo === tipo && !c.resposta && (tipo !== 'SPC' || donoLogado(r)?.uid === c.donoId));
+    const venda = aberta('AUTORIZACAO');
+    const spc = aberta('SPC');
+    const respondido = r.naoAutorizadoEm ? 'Você não autorizou a venda.' : 'Você já autorizou a venda.';
+    return linhaCaptacao(r, [abrirBt(r),
+      gbFeito({ ico: '✔', txt: 'Autorizar venda', act: 'cp-autorizar', id: venda?.id, motivo: venda ? '' : respondido, feito: !!r.autorizadoEm }),
+      gbFeito({ ico: '✖', txt: 'Não autorizar', act: 'cp-nao-autorizar', id: venda && r.id + '|' + venda.id, motivo: venda ? '' : respondido,
+        feito: !!r.naoAutorizadoEm }),
+      gb({ ico: '🔎', txt: 'Autorizar SPC', act: 'cp-autorizar-spc', id: spc?.id, motivo: spc ? '' : 'Não há pedido de consulta esperando a sua resposta.' }),
+      falarBt(r)]);
+  }
+  const donoLogado = r => API.proprietarios(r).find(p => p.email === EU?.email);
+  const codTipo = (r, mais = '') => cel(esc(r.id), esc([r.dados.inicial.tipo || Um, mais].filter(Boolean).join(' · ')));
+  // ADM: as três abas da aprovação têm as mesmas colunas e os mesmos botões.
+  const APROVACAO = {
+    colunas: ['Cód. · tipo', 'Endereço', 'Valor', 'Captador', 'Situação'],
+    linha: ({ r }) => linha([codTipo(r), esc(API.enderecoCompleto(r.dados.inicial) || '—'), esc(D.valor(r)), esc(r.captador), statusCel(r)], [
+      abrirBt(r), { ...API.ACAO.SPC, curto: 'Pedir SPC' }, falarBt(r),
+      gbFeito({ ico: '👍', txt: 'Quero aprovar', act: 'cp-aprovar', id: r.id, motivo: API.motivoAprovacao(r), feito: !!r.aprovadoEm }),
+      gbFeito({ ico: '✖', txt: 'Recusar', act: 'cp-recusar', id: r.id, motivo: API.motivoAprovacao(r), feito: !!r.recusadoEm }),
+      gbFeito({ ico: '✔', txt: 'Aprovado', act: 'cp-aprovado', id: r.id, feito: !!r.aprovadoEm, motivo: r.aprovadoEm ? 'Aprovado em ' + API.quando(r.aprovadoEm) + '.'
+        : r.recusadoEm ? 'Este cadastro foi recusado.' : 'Fica marcado depois de Quero aprovar.' })
+    ].map(b => (typeof b === 'string' ? b : acaoBt(r, b))))
+  };
   const DESENHO = {
-    cadastro: {
-      colunas: ['Código', 'Endereço', 'Passo', 'Preenchido', 'Pendências'],
-      linha: ({ r }) => linha([esc(r.id), esc(API.ruaNumero(r.dados.inicial) || '—'), (ETAPA[proximo(r)].i + 1) + ' de ' + N, API.percentual(r) + '%',
-        esc(resumoPendencias(r))], !API.podeEditar(EU, r) ? [abrirBt(r)] : [gb({ ico: '▶️', txt: 'Continuar', act: 'cp-abrir', id: r.id, prim: true }),
-        gb({ ico: '🗑️', txt: 'Excluir', act: 'cp-excluir', id: r.id })])
-    },
-    captados: {
-      colunas: D.GRADE_CAPTADOS.colunas,
-      linha: ({ r }) => linha([(API.exclusiva(r) ? '<td><b>' + esc(r.id) + '</b><small>EXCLUSIVO</small></td>' : esc(r.id)),
-        ...D.GRADE_CAPTADOS.linha(r).map(x => celula(x, r))], acoesImovel(r), API.situacaoPrazo(r) === 'VENCIDO')
-    },
+    pendentes: APROVACAO,
+    cadastrados: APROVACAO,
+    recusados: APROVACAO,
+    captacoes: { colunas: COLUNAS, linha: ({ r }) => linhaCaptador(r) },
+    cadastro: { colunas: COLUNAS, linha: ({ r }) => linhaCaptador(r) },
     rede: {
-      colunas: [...D.GRADE_REDE.colunas, 'Captador'],
-      linha: ({ r }) => linha([esc(r.id), ...D.GRADE_REDE.linha(r).map(x => celula(x, r)), esc(r.captador)],
-        [gb({ ico: '📂', txt: 'Ver', act: 'cp-ver-ficha', id: r.id, prim: true }), gb({ ico: D.GRADE_REDE.acao.ico, txt: D.GRADE_REDE.acao.txt,
+      colunas: ['Cód. · tipo', 'Bairro', 'Valor', 'Status', 'Captador'],
+      linha: ({ r }) => linha([codTipo(r, D.GRADE_REDE.detalhe(r)), cel(esc(r.dados.inicial.bairro || '—'), esc(r.dados.inicial.cidade_uf || '')),
+        esc(D.valor(r)), '<td>' + seloSituacao(r) + '</td>', esc(r.captador)],
+        [gb({ ico: '📂', txt: 'Abrir', act: 'cp-ver-ficha', id: r.id, prim: true }), gb({ ico: D.GRADE_REDE.acao.ico, txt: D.GRADE_REDE.acao.txt,
           act: 'cp-' + D.GRADE_REDE.acao.v, id: r.id, motivo: D.GRADE_REDE.acao.v === 'proposta' && API.ehDele(EU, r)
             ? 'A captação é sua: a proposta vem de outro corretor.' : '' })])
     },
     spc: {
-      colunas: D.PRECISA_AUTORIZACAO ? [MOD.um[0].toUpperCase() + MOD.um.slice(1), 'Proprietário', 'CPF / CNPJ', 'Pedido em', 'Aceite', 'Status']
-        : [MOD.um[0].toUpperCase() + MOD.um.slice(1), 'Proprietário', 'CPF / CNPJ', 'Pedido em', 'Situação'],
+      colunas: D.PRECISA_AUTORIZACAO ? [Um, 'Proprietário', 'CPF / CNPJ', 'Pedido em', 'Aceite', 'Status']
+        : [Um, 'Proprietário', 'CPF / CNPJ', 'Pedido em', 'Situação'],
       linha: ({ r, p }) => linha([esc(r.id), esc(p.proprietario), esc(p.doc), dia(p.pedidoEm), ...(D.PRECISA_AUTORIZACAO ? [esc(p.aceite)] : []),
         seloPedido(p)], [abrirBt(r),
         gb({ ico: '📎', txt: D.PRECISA_AUTORIZACAO ? 'Responder' : 'Anexar resultado', act: 'cp-resultado', id: r.id + '|' + p.id,
           motivo: p.situacao === 'CONCLUIDO' ? 'Resultado já registrado.' : '' })])
     },
     contratos: {
-      colunas: ['Terreno', 'Assinantes', 'Assinado', 'Vence em'],
+      colunas: [Um, 'Assinantes', 'Assinado', 'Vence em'],
       linha: ({ r, p }) => linha([esc(r.id), String(p.assinantes), p.assinados + ' de ' + p.assinantes, 'A definir'], [abrirBt(r),
         gb({ ico: '🖋', txt: 'Assinatura', act: 'cp-assinatura', id: r.id + '|' + p.id, motivo: p.situacao === 'CONCLUIDO' ? 'Todos já assinaram.' : '' }),
         gb({ ico: '↻', txt: 'Reenviar', act: 'cp-reenviar', id: r.id, motivo: p.situacao === 'CONCLUIDO' ? 'Todos já assinaram.' : '' })])
     },
     vencidos: {
-      colunas: ['Código', MOD.um[0].toUpperCase() + MOD.um.slice(1), 'Captador', 'Venceu em', 'Cadastro'],
+      colunas: ['Código', Um, 'Captador', 'Venceu em', 'Cadastro'],
       linha: ({ r }) => linha([esc(r.id), esc(D.resumo(r)), esc(r.captador), esc(API.quando(API.prazoFim(r))), API.percentual(r) + '%'],
-        [abrirBt(r), gb({ ico: '🔓', txt: 'Liberar para a rede', act: 'cp-liberar', id: r.id })])
+        [abrirBt(r), gb({ ico: '🔓', txt: 'Liberar para a rede', act: 'cp-liberar', id: r.id,
+          motivo: r.perdeuEm ? 'A exclusividade já terminou: outro corretor pode captar ' + G.este.toLowerCase() + ' ' + MOD.um + '.' : '' })])
     },
     construtores: {
-      colunas: ['Terreno', 'Construtor', 'Enviado em', 'Abriu', 'Interesse'],
+      colunas: [Um, 'Construtor', 'Enviado em', 'Abriu', 'Interesse'],
       linha: ({ r, e }) => linha([esc(r.id), esc(e.construtor), dia(e.em), e.abriu ? 'Sim' : 'Não', esc(e.interesse || '—')],
         [gb({ ico: '💬', txt: 'Responder', act: 'cp-construtor', id: r.id + '|' + e.id, motivo: e.interesse ? 'O construtor já respondeu.' : '' })])
     },
     repetidas: {
-      colunas: ['Data', 'Corretor', 'Terreno', 'Captador atual', 'Igual por'],
+      colunas: ['Data', 'Corretor', Um, 'Captador atual', 'Igual por'],
       linha: ({ t }) => linha([dia(t.em), esc(t.corretor), esc(t.codigo), esc(t.captador), esc(t.por)], [gb({ ico: '🔎', txt: 'Analisar', act: 'cp-abrir',
         id: t.codigo, prim: true })])
     }
@@ -482,39 +544,52 @@
 
   // ---------- início do módulo (corretor e líder) ----------
   const GRADE = Object.fromEntries(D.GRADES.map(g => [g.id, g]));
+  const AVISO_INATIVO = () => (EU.captar ? '' : '<div class="aviso azulbox" role="status">Seu cadastro de ' + esc(EU.papel.toLowerCase()) +
+    ' ainda não está ativo na rede: você pode consultar, mas não captar nem alterar.</div>');
+  const gradeCaptacoes = (id, titulo, linhas, vazio) => grade({ id, titulo, colunas: COLUNAS, linhas, vazio });
+  function telaDono() {
+    const meus = API.lista().filter(r => API.ehDono(EU, r));
+    return pagina(topoCorretor('Meus imóveis à venda · ' + MOD.nome, 'Área de trabalho · Proprietário', 'inicio', VOLTAR_AREA), colLarga(
+      gradeCaptacoes('dono', 'Meus imóveis à venda', meus.map(linhaDono))));
+  }
   function telaInicio() {
+    if (EU.tipo === 'proprietario') return telaDono();
     const minhas = x => API.ehDele(EU, x.r);
-    const equipe = x => API.daEquipe(EU, x.r);
-    const listas = ['cadastro', 'captados', 'construtores'].filter(id => GRADE[id]);
-    return pagina(topoCorretor('Minhas captações · ' + MOD.nome, 'Área de trabalho · Captação de imóveis', 'inicio', VOLTAR_AREA), colLarga(
-      (EU.captar ? ''
-        : '<div class="aviso azulbox" role="status">Seu cadastro de ' + esc(EU.papel.toLowerCase()) +
-          ' ainda não está ativo na rede: você pode consultar, mas não captar nem ' +
-          'alterar.</div>') +
-      listas.map(id => gradeHTML(GRADE[id], minhas)).join('') +
-      (EU.tipo === 'lider' ? listas.filter(id => id !== 'construtores').map(id =>
-        gradeHTML({ ...GRADE[id], id }, equipe, GRADE[id].titulo.replace(/^GRID \d+ · (MEUS )?/, '') + ' · MINHA EQUIPE (SÓ CONSULTA)')).join('') : '') +
-      gradeHTML(GRADE.rede)));
+    // Líder: nas regras novas, a linha da equipe aparece quando os cadastros obrigatórios ficam prontos.
+    const equipe = EU.tipo === 'lider' && API.grades[D.REGRAS_NOVAS ? 'equipe' : 'captacoes']().filter(x => API.daEquipe(EU, x.r));
+    return pagina(topoCorretor('Minhas captações', 'Área de trabalho · Captação de imóveis', 'inicio', VOLTAR_AREA), colLarga(AVISO_INATIVO() +
+      gradeCaptacoes('minhas', 'Minhas captações', API.grades.captacoes().filter(minhas).map(x => linhaCaptador(x.r)), 'Você ainda não captou nenhum imóvel.') +
+      (equipe ? gradeCaptacoes('equipe', 'Captações da minha equipe · só consulta', equipe.map(x => linhaLider(x.r)),
+        'Sua equipe ainda não captou nenhum imóvel.') : '') +
+      (GRADE.construtores ? gradeHTML(GRADE.construtores, minhas) : '') + gradeHTML(GRADE.rede)));
   }
   function iniciarCaptacao() {
     const r = EU?.captar && API.acoes.criar({ id: EU.id, nome: EU.nome });
     if (!r) return LS.toast('Não foi possível criar a captação neste navegador.');
     LS.ir(rota(r.id, 'inicial'));
   }
-  // Entrada pela Home › Captar Imóvel: a COD 1 abre na página e a captação só é criada no botão.
+  // Botão "Ver regras" das mensagens. voltar: reabre a mensagem de onde a pessoa veio.
+  const verRegras = voltar => setTimeout(() => LS.modal({
+    titulo: 'Regras da captação', corpo: K.REGRAS_CAPTACAO.map((x, i) => '<p class="mp">' + (i + 1) + '. ' + esc(x) + '</p>').join(''),
+    botoes: [{ txt: 'Entendi', cls: 'verm', fn: () => voltar && setTimeout(voltar) }]
+  }));
+  // Entrada pela Home › Captar Imóvel: a mensagem de início abre na página e a captação só é criada no botão.
   function telaNova() {
-    const botoes = [[D.MENSAGENS[CODS.inicio].botoes[0], iniciarCaptacao, false, !!D.TERMO_INICIO],
+    const regras = D.MENSAGENS[CODS.inicio].botoes[1];
+    const botoes = [[D.MENSAGENS[CODS.inicio].botoes[0], iniciarCaptacao, false, !!D.TERMO_INICIO], ...(regras ? [[regras, () => verRegras(), true]] : []),
       ['Agora não', () => { location.href = LS.captacao.escolha(); }, true]];
     mem.pagina = botoes.map(b => b[1]);
     return pagina(topoCorretor('Nova captação', 'Captar Imóvel · ' + MOD.nome, '', { voltar: LS.captacao.escolha(), rotuloVoltar: 'Captar Imóvel' }),
       colMain('<div class="lj-carta-pagina">' + cartaHTML(CODS.inicio, { ...API.valoresMensagem(null), 'nome do corretor': EU.nome },
         { botoes, act: 'cp-carta-pagina', extra: D.TERMO_INICIO ? termoCaixa(D.TERMO_INICIO) : '' }) + '</div>'));
   }
-  // Primeiro cadastro ainda incompleto; com tudo pronto, o 1.
-  const proximo = r => D.etapas.find(e => !API.completa(r, e.slug))?.slug || 'inicial';
+  // Regras novas: primeiro o que segura o envio (cadastros 1 a 3 e fotos ou vídeo). Depois, o primeiro incompleto; com tudo pronto, o 1.
+  const proximo = r => (D.REGRAS_NOVAS && API.pendencias(r)[0]?.slug) || D.etapas.find(e => !API.completa(r, e.slug))?.slug || 'inicial';
   LS.acao('cp-abrir', el => {
     const r = API.obter(el.dataset.id);
-    if (r) LS.ir(rota(r.id, r.finalizadoEm ? 'final' : proximo(r)));
+    if (!r) return;
+    if (EU?.tipo === 'proprietario') return LS.ir('ver/' + r.id);
+    LS.ir(rota(r.id, r.finalizadoEm || !API.podeEditar(EU, r) ? 'final' : proximo(r)));
   });
   LS.acao('cp-editar', el => LS.ir(rota(el.dataset.id, 'inicial')));
   LS.acao('cp-ir', el => LS.ir(rota(el.dataset.id, el.dataset.v)));
@@ -531,7 +606,7 @@
     msg: 'Termine os cadastros obrigatórios (*) anteriores para abrir este.'
   }));
   const rotuloContinuar = (r, slug) => (slug !== ULTIMA ? 'CONTINUAR PARA O CADASTRO ' + (ETAPA[slug].i + 2)
-    : r.finalizadoEm ? 'VER TELA FINAL' : 'ENVIAR CADASTRO DO ' + UM);
+    : r.finalizadoEm ? 'VER TELA FINAL' : 'ENVIAR CADASTRO ' + DO_UM);
   const secoesHTML = lista => C.secoesVisiveis(lista, F.d).map(s => C.secao(s, F.d, F.erros)).join('');
   function corpoEtapa(r, slug) {
     const secoes = V.secoes(slug, F.d);
@@ -550,7 +625,7 @@
     const dup = API.duplicada(r, comTela(r));
     const end = API.enderecoCompleto(d);
     return secoesHTML(secoes.map(s => ({ ...s, campos: s.campos.map(f => (f.id === 'cep' && msgCep ? { ...f, dica: msgCep } : f)) }))) +
-      (dup ? '<div class="errbox" id="cp-repetido" role="alert">' + MOD.um[0].toUpperCase() + MOD.um.slice(1) + ' já em nossa rede: <b>' + esc(dup.r.id) +
+      (dup ? '<div class="errbox" id="cp-repetido" role="alert">' + Um + ' já em nossa rede: <b>' + esc(dup.r.id) +
         '</b> (captador ' +
         esc(dup.r.captador) + '). Não é possível continuar com este endereço. Fale com a Rede Love ADM se achar que é um engano.</div>' : '') +
       // Mesma linha do pino de Lojas Comerciais.
@@ -559,7 +634,7 @@
   }
   function reaproveitar(r, slug) {
     const outro = !F.ctx.leitura && D.REAPROVEITA?.slug === slug && API.mesmoPredio(r);
-    return outro ? '<div class="aviso azulbox">Outro ' + MOD.um + ' deste condomínio já está na rede (' + esc(outro.id) + '). ' +
+    return outro ? '<div class="aviso azulbox">' + G.outro + ' ' + MOD.um + ' deste condomínio já está na rede (' + esc(outro.id) + '). ' +
       botao('♻️ Usar as mesmas facilidades', 'cp-reaproveitar', { cls: 'azul mini', id: outro.id }) + '</div>' : '';
   }
   LS.acao('cp-reaproveitar', el => {
@@ -670,7 +745,7 @@
     const fotos = F.d.fotos || [];
     const imagens = fotos.filter(ehImagem).length;
     const comAlerta = fotos.filter(f => f.alertas?.length).length;
-    const { min, max } = D.FOTOS;
+    const { min, max, ouVideo } = D.FOTOS;
     let n = 0;
     const item = (f, i) => {
       if (ehImagem(f)) n++;
@@ -687,7 +762,7 @@
     };
     const faltam = D.FOTOS.categorias.filter(c => c.obrig && !fotos.some(f => f.cat === c.v)).map(c => c.txt.toLowerCase());
     return '<section class="secao"><div class="sec-t">PARTE 1 · BOTÕES</div><div class="sec-sub" role="status">' + imagens + ' de ' + max + ' fotos · mínimo ' +
-      min +
+      min + (ouVideo ? ' fotos ou 1 vídeo' : '') +
       '</div><div class="lj-linha-bt">' + D.FOTOS.categorias.map(c => botao(c.ico + ' ' + esc(c.txt.toUpperCase()) + (c.obrig ? ' *' : '') + ' · ' +
         fotos.filter(f => f.cat === c.v).length, 'cp-foto-cat', { v: c.v }) + '<input type="file" hidden multiple data-cp-foto="' + c.v + '" accept="' +
         (c.planilha ? '.xlsx,.xls,.csv,.pdf' : '.jpg,.jpeg,.png,.webp') + '">').join('') + '</div>' +
@@ -881,27 +956,29 @@
       }).join('') + '</div><div class="fot-doc-acoes"><span class="fot-doc-status' + (arquivos.length ? '' : ' pendente') + '">' +
         (arquivos.length ? '✓ Anexado' : 'Pendente') +
         '</span>' + botao(arquivos.length ? '📎 Outro arquivo' : '📎 Anexar', 'cp-anexar', { cls: 'azul mini', id }) +
-        botao('📷 Fotografar', 'cp-fotografar', { cls: 'contorno mini', id }) + '</div></div>';
+        (D.FOTOGRAFAR ? botao('📷 Fotografar', 'cp-fotografar', { cls: 'contorno mini', id }) : '') + '</div></div>';
     }).join('') + '</div>';
   }
   function parteDocs(titulo, grupos) {
     const mapa = F.d.anexos || {};
     const todos = grupos.flatMap(g => g.itens.map(([k]) => (g.prefixo || '') + k));
-    const feitos = todos.filter(k => mapa[k]?.length).length;
-    return !todos.length ? '' : '<section class="secao"><div class="sec-t">' + titulo + '</div><div class="sec-sub" role="status">' + feitos + ' de ' +
-      todos.length +
-      ' anexados</div>' + grupos.map(g => (g.nome ? '<h4 class="kicker">' + esc(g.nome) + '</h4>' : '') + listaDocs(g.itens, g.prefixo)).join('') + '</section>';
+    const faltam = grupos.flatMap(g => g.itens.filter(([k]) => !mapa[(g.prefixo || '') + k]?.length));
+    // Um grupo só: diz quais faltam. Com um grupo por pessoa, só a contagem (igual a Lojas).
+    const quais = grupos.length === 1 ? ': ' + faltam.map(x => x[1]).join(', ') : '';
+    return !todos.length ? '' : '<section class="secao"><div class="sec-t">' + titulo + '</div><div class="sec-sub" role="status">' +
+      (faltam.length ? 'Faltam ' + faltam.length + ' de ' + todos.length + quais + '.' : 'Tudo anexado ✓') + '</div>' + grupos.map(g => (g.nome ? '<h4 class="kicker">' + esc(g.nome) + '</h4>' : '') + listaDocs(g.itens, g.prefixo)).join('') + '</section>';
   }
   function corpoAnexos(r, secoes) {
-    const { donos, pessoais, imovel } = D.DOCS;
+    const { donos, pessoais } = D.DOCS;
     return '<div class="aviso azulbox">Favor anexar o máximo de documentações em sua posse; isso irá facilitar seu trabalho na proposta e no fechamento.</div>' +
       parteDocs('PARTE 1 · DOCUMENTOS DOS PROPRIETÁRIOS', donos.length ? API.proprietarios(r).map((p, i) => ({
         nome: 'Proprietário ' + (i + 1) + ': ' + p.nome, prefixo: p.uid + ':', itens: donos.filter(x => !x[3]?.casado || p.casado)
-      })) : [{ itens: pessoais }]) + parteDocs('PARTE 2 · DOCUMENTOS DO IMÓVEL', [{ itens: imovel }]) + secoesHTML(secoes);
+      })) : [{ itens: pessoais }]) + parteDocs('PARTE 2 · DOCUMENTOS DO IMÓVEL', [{ itens: API.doImovel(r, D.DOCS.imovel) }]) + secoesHTML(secoes);
   }
-  const corpoCertidoes = r => parteDocs('PARTE 1 · CERTIDÕES PESSOAIS DOS PROPRIETÁRIOS', API.pessoas(r).map(p => ({
-    nome: p.papel + ': ' + p.nome, prefixo: p.id + ':', itens: [['PESSOAIS', 'Certidões pessoais', '📎']]
-  }))) + parteDocs('PARTE 2 · CERTIDÕES DO IMÓVEL', [{ itens: D.CERTIDOES }]);
+  const corpoCertidoes = (r, secoes) => (D.AVISO_CERTIDOES ? '<div class="aviso azulbox">' + esc(D.AVISO_CERTIDOES) + '</div>' : '') +
+    parteDocs('PARTE 1 · CERTIDÕES PESSOAIS DOS PROPRIETÁRIOS', API.pessoas(r).map(p => ({
+      nome: p.papel + ': ' + p.nome, prefixo: p.id + ':', itens: D.CERTIDOES_PESSOAIS || [['PESSOAIS', 'Certidões pessoais', '📎']]
+    }))) + parteDocs('PARTE 2 · CERTIDÕES DO IMÓVEL', [{ itens: API.doImovel(r, D.CERTIDOES) }]) + secoesHTML(secoes);
   const anexar = camera => el => {
     const [chave, txt] = el.dataset.id.split('|');
     const alvo = F;
@@ -942,6 +1019,11 @@
       F = null;
       return casca(r, e.titulo, trilha, progresso + '<div class="card"><div class="aviso">Termine os cadastros obrigatórios anteriores para abrir este.</div>' +
         '<div class="lj-linha-bt">' + botao('Voltar ao cadastro 1', 'cp-ir', { cls: 'azul', v: 'inicial', id: r.id }) + '</div></div>');
+    }
+    if (semDono(r) && COM_DONO.includes(slug)) {
+      F = null;
+      return casca(r, e.titulo, trilha, progresso + '<div class="card"><div class="aviso azulbox" role="status">Os dados do proprietário ficam só com o ' +
+        'captador e a ADM.</div><div class="lj-linha-bt">' + botao('Ver o próximo cadastro', 'cp-proximo', { cls: 'azul', v: slug, id: r.id }) + '</div></div>');
     }
     const leitura = !API.podeEditar(EU, r);
     abrirForm(r, slug, leitura ? { leitura } : {});
@@ -995,6 +1077,7 @@
     if (doc) documentoErrado(doc);
     return true;
   }
+  LS.acao('cp-proximo', el => LS.ir(rota(el.dataset.id, D.etapas[ETAPA[el.dataset.v].i + 1]?.slug || 'final')));
   LS.acao('cp-seguir', () => {
     const r = imovelAtual();
     if (r && F) seguinte(r, F.slug);
@@ -1017,11 +1100,17 @@
     F = null;
     LS.render(); // se a mensagem for fechada no ✕, a tela atrás já mostra o cadastro salvo
     if (F) F.abriu = false;
-    const cod = ganhou && CODS.exclusividade ? CODS.exclusividade : D.AO_SALVAR[slug]?.(d, total);
-    if (!cod) return seguinte(salvo, slug);
-    const [b1, b2] = D.MENSAGENS[cod].botoes;
-    const seguir = () => seguinte(salvo, slug);
-    carta(cod, salvo, b2 ? [[b1, () => document.querySelector('[data-f="frente"]')?.focus(), true], [b2, seguir]] : [[b1, seguir]]);
+    // Pode haver duas mensagens: a do cadastro (AO_SALVAR) e a da exclusividade, que começa com os cadastros obrigatórios prontos.
+    const cods = [(!ganhou || D.REGRAS_NOVAS) && D.AO_SALVAR[slug]?.(d, total), ganhou && CODS.exclusividade].filter(Boolean);
+    const abrir = i => {
+      const cod = cods[i];
+      if (!cod) return seguinte(salvo, slug);
+      const [b1, b2] = D.MENSAGENS[cod].botoes;
+      const seguir = () => setTimeout(() => abrir(i + 1));
+      if (cod === CODS.exclusividade) return carta(cod, salvo, [[b1, seguir], ...(b2 ? [[b2, () => verRegras(() => abrir(i)), true]] : [])]);
+      carta(cod, salvo, b2 ? [[b1, () => document.querySelector('[data-f="frente"]')?.focus(), true], [b2, seguir]] : [[b1, seguir]]);
+    };
+    abrir(0);
   });
   function seguinte(r, slug) {
     const prox = D.etapas[ETAPA[slug].i + 1]?.slug;
@@ -1036,18 +1125,19 @@
   function enviar(codigo) {
     const r = API.obter(codigo);
     const pend = API.pendencias(r);
-    if (r.liberadaEm) return LS.toast('A exclusividade deste ' + MOD.um + ' foi encerrada. Fale com a Rede Love ADM.');
+    if (r.liberadaEm) return LS.toast('A exclusividade ' + G.deste + ' ' + MOD.um + ' foi encerrada. Fale com a Rede Love ADM.');
     if (pend.length) {
       const completar = () => LS.ir(rota(codigo, pend[0].slug));
       if (CODS.pendencias) return carta(CODS.pendencias, r, [[D.MENSAGENS[CODS.pendencias].botoes[0], completar]]);
-      return LS.modal({ titulo: 'Cadastro com pendências', corpo: '<p class="mp">Complete o que falta para enviar o cadastro do ' + MOD.um + ' ' + esc(codigo) +
+      return LS.modal({ titulo: 'Cadastro com pendências', corpo: '<p class="mp">Complete o que falta para enviar o cadastro ' + G.do + ' ' +
+        MOD.um + ' ' + esc(codigo) +
         '.</p>' +
         pendenciasHTML(pend), botoes: [{ txt: 'Fechar', cls: 'contorno' }, { txt: 'Completar agora', cls: 'verm', fn: completar }] });
     }
     const enviado = API.acoes.finalizar(codigo);
     if (!enviado) return LS.toast(SEM_ESPACO);
     LS.ir(rota(codigo, 'final'), () => carta(CODS.enviado, enviado, [[D.MENSAGENS[CODS.enviado].botoes[0], () => {
-      if (D.PRECISA_AUTORIZACAO) return pedirAutorizacao(codigo);
+      if (D.REGRAS_NOVAS) return;
       mem.queroIsso = true;
       LS.render();
       document.getElementById('cp-acessos')?.scrollIntoView({ block: 'center' });
@@ -1056,7 +1146,7 @@
   LS.acao('cp-enviar', el => enviar(el.dataset.id));
 
   // ---------- tela final e ações do imóvel ----------
-  const acoesHTML = r => '<div class="lj-acessos" id="cp-acessos">' + D.ACOES.map(a => {
+  const acoesHTML = (r, lista = D.ACOES) => '<div class="lj-acessos" id="cp-acessos">' + lista.map(a => {
     const motivo = API.motivoAcao(r, a.v);
     // Bloqueada: mesma aparência; o clique explica o motivo (g-bloq do kit).
     const acao = motivo ? 'g-bloq" data-acao="cp-acao" data-motivo="' + esc(motivo) : 'cp-acao';
@@ -1065,28 +1155,37 @@
   }).join('') + '</div>';
   const item = (rot, val) => '<div class="rs-l"><small>' + esc(rot) + '</small><b>' + esc(val) + '</b></div>';
   const fichaHTML = r => '<div class="rs-grade">' + D.ficha(r).filter(([, v]) => v).map(([rot, v]) => item(rot, v)).join('') + '</div>';
-  // Autorização (Terrenos): pedido ao proprietário, atualização do anúncio e venda.
-  function autorizacaoHTML(r) {
-    if (!D.PRECISA_AUTORIZACAO || !r.finalizadoEm || r.vendidoEm || r.liberadaEm) return '';
-    const aberta = r.confirmacoes.find(c => c.tipo === 'AUTORIZACAO' && !c.resposta);
-    const recusou = !aberta && r.confirmacoes.some(c => c.tipo === 'AUTORIZACAO' && c.resposta === 'NAO');
-    const pendentesSpc = r.confirmacoes.filter(c => c.tipo === 'SPC' && !c.resposta);
+  // Depois do envio: aprovação da ADM, autorização do proprietário e venda.
+  const FRASE = {
+    ANALISE: r => '<div class="aviso">Em análise na ADM desde ' + esc(API.quando(r.finalizadoEm)) + '.</div>',
+    RECUSADO: r => '<div class="errbox">Recusado pela ADM em ' + esc(API.quando(r.recusadoEm)) + '. Motivo: ' + esc(r.motivoRecusa) + '</div>',
+    NAO_AUTORIZADO: r => '<div class="errbox">O proprietário não autorizou a venda em ' + esc(API.quando(r.naoAutorizadoEm)) + '. ' + G.O + ' ' + MOD.um +
+      ' não pode ser anunciad' + G.o + '.</div>',
+    NA_REDE: r => '<div class="okbox">' + (r.autorizadoEm ? 'Venda autorizada pelo proprietário em ' + esc(API.quando(r.autorizadoEm))
+      : 'Aprovad' + G.o + ' pela ADM em ' + esc(API.quando(r.aprovadoEm))) + ' ✓</div>'
+  };
+  function andamentoHTML(r) {
+    const { tipo } = API.situacao(r);
+    const edita = API.podeEditar(EU, r);
+    const venda = r.confirmacoes.find(c => c.tipo === 'AUTORIZACAO' && !c.resposta);
+    const spc = r.confirmacoes.filter(c => c.tipo === 'SPC' && !c.resposta);
     const simular = c => botao('📱 Responder como ' + esc(c.nome) + ' (simulação)', 'cp-responder', { cls: 'contorno mini', id: c.id });
-    const bts = r.autorizadoEm ? [botao('🔄 ATUALIZAR AGORA', 'cp-atualizar', { cls: 'azul', id: r.id }), botao('🏁 MARCAR COMO VENDIDO', 'cp-vendido',
-      { id: r.id })]
-      : [botao(aberta ? '↻ REENVIAR PEDIDO' : 'PEDIR AUTORIZAÇÃO', 'cp-autorizacao', { cls: 'azul', id: r.id })];
-    const frase = r.autorizadoEm ? '<div class="okbox">Venda autorizada pelo proprietário em ' + esc(API.quando(r.autorizadoEm)) + ' ✓</div>'
-      : '<div class="aviso">' + (aberta ? 'Aguardando ' + esc(aberta.nome) + ' ler e autorizar a venda (COD ' + CODS.autorizacao + ').'
-        : recusou ? 'O proprietário não autorizou a venda. Fale com ele e envie o pedido de novo.' : 'Falta a autorização de venda do proprietário.') + '</div>';
-    return '<section class="card">' + frase + '<div class="lj-linha-bt">' + (API.podeEditar(EU, r) ? bts.join('') : '') +
-      [...(aberta ? [aberta] : []), ...pendentesSpc].map(simular).join('') + '</div></section>';
+    const frase = tipo === 'AGUARDA' ? '<div class="aviso">Aprovad' + G.o + ' pela ADM. Aguardando ' + (semDono(r) || !venda ? 'o proprietário' : esc(venda.nome)) +
+      ' ler e autorizar a venda (COD ' + CODS.autorizacao + ').</div>' : FRASE[tipo]?.(r);
+    if (!frase) return '';
+    const bts = !edita ? [] : [
+      ...(tipo === 'ANALISE' && EU.adm ? [botao('✖ RECUSAR', 'cp-recusar', { id: r.id }), botao('👍 QUERO APROVAR', 'cp-aprovar', { cls: 'verm', id: r.id })] : []),
+      ...(tipo === 'AGUARDA' ? [botao('↻ REENVIAR PEDIDO', 'cp-autorizacao', { cls: 'azul', id: r.id })] : []),
+      ...(tipo === 'NA_REDE' && CODS.vendido ? [botao('🏁 MARCAR COMO ' + G.vendido.toUpperCase(), 'cp-vendido', { id: r.id })] : []),
+      ...(venda ? [simular(venda)] : []), ...spc.map(simular)];
+    return '<section class="card">' + frase + (bts.length ? '<div class="lj-linha-bt">' + bts.join('') + '</div>' : '') + '</section>';
   }
   function telaFinal(r) {
     const pend = API.pendencias(r);
-    const docs = API.documentosFaltando(r);
+    const docs = semDono(r) ? [] : API.documentosFaltando(r); // a lista traz o nome dos proprietários
     const edita = API.podeEditar(EU, r);
     const abertos = !D.QUERO_ISSO || mem.queroIsso;
-    const acessos = !r.finalizadoEm || !edita ? '' : '<section class="card"><h3>BOTÕES DE ACESSO DO ' + UM + '</h3>' +
+    const acessos = !r.finalizadoEm || !edita ? '' : '<section class="card"><h3>BOTÕES DE ACESSO ' + DO_UM + '</h3>' +
       (D.QUERO_ISSO ? '<div class="lj-linha-bt"><button type="button" class="btn verm grande" data-act="cp-quero" aria-expanded="' + abertos +
         '">QUERO ISSO!</button></div>' : '') +
       (abertos ? acoesHTML(r) : '') + '</section>';
@@ -1095,17 +1194,18 @@
       (p.proprietario ? ' · ' + esc(p.proprietario) : '') + ' · ' + esc(API.quando(p.pedidoEm)) + ' · ' +
         esc(p.situacao === 'CONCLUIDO' ? p.resultado : 'Aguardando') +
       '</li>').join('') + '</ul>' : '';
-    return casca(r, MOD.um[0].toUpperCase() + MOD.um.slice(1) + ' ' + r.id, 'Tela final',
-      situacao(r) + '<div class="card form"><div class="form-top"><div><h2>' + UM + ' ' + esc(r.id) + '</h2><p>' + esc(API.enderecoCompleto(r.dados.inicial) || 'Em cadastro') +
+    return casca(r, Um + ' ' + r.id, 'Tela final',
+      situacao(r) + '<div class="card form"><div class="form-top"><div><h2>' + UM + ' ' + esc(r.id) + '</h2><p>' +
+      esc(API.enderecoCompleto(r.dados.inicial) || 'Em cadastro') +
       '</p></div><span class="pill">Tela final</span></div>' + fichaHTML(r) + (pend.length ? pendenciasHTML(pend) : '') +
       (docs.length ? '<div class="aviso">Documentos ainda não anexados: ' + esc(docs.join(', ')) + '.</div>' : '') +
       '<div class="rodape"><span></span><div class="linha">' + botao('← Voltar', 'cp-voltar') +
       botao(!edita ? 'VER CADASTRO' : pend.length ? 'CONTINUAR CADASTRO' : 'REVER CADASTRO', 'cp-ir', { v: proximo(r), id: r.id,
         cls: r.finalizadoEm || pend.length ? 'verm' : 'contorno' }) +
-      (edita && !r.finalizadoEm && !pend.length ? botao('ENVIAR CADASTRO DO ' + UM, 'cp-enviar', { cls: 'verm', id: r.id }) : '') + '</div></div></div>' +
-      autorizacaoHTML(r) + acessos + '<section class="card">' + pedidos + '<h4 class="kicker">HISTÓRICO</h4><ul class="hist">' +
+      (edita && !r.finalizadoEm && !pend.length ? botao('ENVIAR CADASTRO ' + DO_UM, 'cp-enviar', { cls: 'verm', id: r.id }) : '') + '</div></div></div>' +
+      andamentoHTML(r) + acessos + (semDono(r) ? '' : '<section class="card">' + pedidos + '<h4 class="kicker">HISTÓRICO</h4><ul class="hist">' +
         r.historico.slice(-8).reverse().map(h =>
-        '<li><b>' + esc(API.quando(h.em)) + '</b> · ' + esc(h.por) + ': ' + esc(h.texto) + '</li>').join('') + '</ul></section>');
+        '<li><b>' + esc(API.quando(h.em)) + '</b> · ' + esc(h.por) + ': ' + esc(h.texto) + '</li>').join('') + '</ul></section>'));
   }
   LS.acao('cp-quero', () => {
     mem.queroIsso = !mem.queroIsso;
@@ -1113,8 +1213,13 @@
   });
   LS.acao('cp-mais', el => {
     const r = API.obter(el.dataset.id);
-    if (r) LS.modal({ titulo: 'BOTÕES DE ACESSO DO ' + UM + ' · ' + r.id, corpo: acoesHTML(r), classe: 'lj-modal-acoes', botoes: [{ txt: '✖ Fechar',
-      cls: 'contorno' }] });
+    if (!r) return;
+    // Igual a Lojas: a janela traz só o que não coube na linha.
+    const naLinha = [...(el.closest('.g-acoes')?.querySelectorAll('.gb[data-v]') || [])].map(b => b.dataset.v);
+    const faltam = D.ACOES.filter(a => !naLinha.includes(a.v));
+    LS.modal({ titulo: 'BOTÕES DE ACESSO ' + DO_UM + ' · ' + r.id, classe: 'lj-modal-acoes', botoes: [{ txt: '✖ Fechar', cls: 'contorno' }],
+      corpo: (faltam.length ? acoesHTML(r, faltam) : '<p class="mp">Todas as ações já estão na linha.</p>') +
+        (r.finalizadoEm ? '' : '<div class="lj-linha-bt">' + botao('🗑️ Excluir captação', 'cp-excluir', { cls: 'contorno mini', id: r.id }) + '</div>') });
   });
   LS.acao('cp-acao', el => {
     const { v, id: codigo } = el.dataset;
@@ -1133,7 +1238,7 @@
     modalPedido(r, API.ACAO[v]);
   });
   // Texto do anúncio: só dados públicos do imóvel, sem proprietário nem número do endereço.
-  const textoAnuncio = r => [MOD.um[0].toUpperCase() + MOD.um.slice(1) + ' ' + r.id +
+  const textoAnuncio = r => [Um + ' ' + r.id +
     ' · Rede Love Sale', ...D.ficha(r).filter(([, v]) => v && v !== '—').map(([rot, v]) => rot + ': ' + v),
     ...(V.urlAnuncio(r.dados.fotos.link_anuncio) ? ['Anúncio: ' + r.dados.fotos.link_anuncio] : [])].join('\n');
   const caixaAnuncio = r => '<label class="campo"><div class="rot">Texto pronto para revisar</div><textarea class="inp ok" rows="10" data-cp-anuncio>' +
@@ -1198,16 +1303,54 @@
     LS.render();
   }
   LS.acao('cp-autorizacao', el => pedirAutorizacao(el.dataset.id));
-  LS.acao('cp-atualizar', el => confirmar('Atualizar terreno', 'O preço e a disponibilidade de ' + el.dataset.id +
-    ' continuam os mesmos? Para mudar o preço, edite o cadastro ' +
-    FINANCEIRO + ' antes.', () => API.acoes.confirmarAtualizacao(el.dataset.id)));
-  LS.acao('cp-vendido', el => confirmar('Marcar como vendido', 'Marcar ' + el.dataset.id +
-    ' como vendido? Ele sai da rede e todos os anúncios devem ser retirados.', () => {
+  // Aprovação da ADM (todos os tipos de imóvel).
+  LS.acao('cp-aprovar', el => confirmar('Aprovar o cadastro', 'Aprovar ' + el.dataset.id + '? ' + (D.PRECISA_AUTORIZACAO
+    ? 'O pedido de autorização de venda vai para o proprietário.' : 'O imóvel entra na rede e os anúncios são liberados.'),
+  () => API.acoes.aprovar(el.dataset.id)));
+  LS.acao('cp-recusar', el => LS.modal({
+    titulo: 'Recusar o cadastro · ' + el.dataset.id,
+    corpo: '<p class="mp">O cadastro vai para Recusados e o captador recebe o motivo. Não dá para desfazer.</p>' +
+      '<label class="campo"><div class="rot">Motivo <span class="ast">*</span></div>' +
+      '<textarea class="inp" rows="3" maxlength="400" data-cp-motivo></textarea></label>',
+    botoes: [{ txt: 'Cancelar', cls: 'contorno' }, {
+      txt: 'Recusar', cls: 'verm',
+      fn: caixa => {
+        const motivo = caixa.querySelector('[data-cp-motivo]').value.trim();
+        if (!motivo) return LS.toast('Escreva o motivo da recusa.'), false;
+        avisar(API.acoes.recusar(el.dataset.id, motivo), 'Cadastro recusado. O captador foi avisado (simulação).');
+        LS.render();
+      }
+    }]
+  }));
+  LS.acao('cp-avisar', el => {
+    avisar(API.acoes.avisarPrazo(el.dataset.id, EU.nome), 'Aviso enviado ao captador (simulação).');
+    LS.render();
+  });
+  LS.acao('cp-nao-autorizar', el => {
+    const [codigo, id] = el.dataset.id.split('|');
+    confirmar('Não autorizar a venda', G.O + ' ' + MOD.um + ' ' + codigo + ' não poderá ser anunciad' + G.o + '. Não dá para desfazer.',
+      () => API.acoes.responder(codigo, id, 'NAO'));
+  });
+  LS.acao('cp-falar', el => {
+    const r = API.obter(el.dataset.id);
+    if (!r) return;
+    const tel = API.telefoneCaptador(r);
+    const txt = 'Olá, ' + LS.primeiroNome(r.captador) + '! Quero falar sobre ' + G.o + ' ' + MOD.um + ' ' + r.id + '.';
+    LS.modal({
+      titulo: 'Quero falar · ' + r.captador, botoes: [{ txt: 'Fechar', cls: 'contorno' }],
+      corpo: '<div class="zap-card"><div class="zap-top"><span class="fc-av">' + esc(LS.iniciais(r.captador)) + '</span><div><b>' + esc(r.captador) +
+        '</b><small>Corretor captador · ' + esc(r.id) + '</small></div></div><div class="zap-linhas"><div><span>📱 WhatsApp</span><b>' + esc(tel) +
+        '</b></div></div><a class="btn zap-bt" href="https://wa.me/55' + LS.dig(tel) + '?text=' + encodeURIComponent(txt) +
+        '" target="_blank" rel="noopener">💬 Conversar no WhatsApp</a></div>'
+    });
+  });
+  LS.acao('cp-vendido', el => confirmar('Marcar como ' + G.vendido, 'Marcar ' + el.dataset.id +
+    ' como ' + G.vendido + '? O imóvel sai da rede e todos os anúncios devem ser retirados.', () => {
     const r = API.acoes.vender(el.dataset.id);
     if (r) setTimeout(() => carta(CODS.vendido, r, [[D.MENSAGENS[CODS.vendido].botoes[0]]]));
     return r;
   }));
-  LS.acao('cp-responder', el => LS.ir('confirmacao/' + el.dataset.id));
+  ['cp-responder', 'cp-autorizar', 'cp-autorizar-spc'].forEach(act => LS.acao(act, el => LS.ir('confirmacao/' + el.dataset.id)));
 
   // ---------- mensagem que o proprietário recebe no zap (autorização e SPC) ----------
   function telaConfirmacao(id) {
@@ -1237,15 +1380,16 @@
     const { acao } = D.GRADE_REDE;
     const fotos = r.dados.fotos.fotos.filter(ehImagem);
     const videos = r.dados.fotos.videos || [];
-    return pagina(topoCorretor(MOD.um[0].toUpperCase() + MOD.um.slice(1) + ' ' + r.id, MOD.nome + ' · Rede Love Sale'), colMain(
+    return pagina(topoCorretor(Um + ' ' + r.id, MOD.nome + ' · Rede Love Sale'), colMain(
       '<div class="card form"><div class="form-top"><div><h2>' + UM + ' ' + esc(r.id) + '</h2><p>Captador: ' + esc(r.captador) +
-        '</p></div><span class="pill">Na rede</span></div>' +
+        '</p></div><span class="pill">' + esc(API.situacao(r).txt) + '</span></div>' +
       fichaHTML(r) + (fotos.length ? '<div class="pf-box"><div class="pf-galeria">' +
         fotos.map((f, i) => '<div class="pf-galeria-item lj-foto"><div class="pf-thumb"><img src="' + esc(f.url) +
-        '" alt="Foto ' + (i + 1) + ' do ' + MOD.um + '"><span class="lj-foto-num">' + (i + 1) +
+        '" alt="Foto ' + (i + 1) + ' ' + G.do + ' ' + MOD.um + '"><span class="lj-foto-num">' + (i + 1) +
           '</span><span class="lj-foto-ls" aria-hidden="true">♡LS</span></div></div>').join('') + '</div></div>' : '') +
       (videos.length ? VIDEOS.galeria(videos, false) : '') +
-      '<div class="rodape"><span></span><div class="linha">' + botao('← Voltar', 'cp-voltar') + (acao.v === 'proposta' && API.ehDele(EU, r) ? ''
+      '<div class="rodape"><span></span><div class="linha">' + botao('← Voltar', 'cp-voltar') +
+      (EU.tipo === 'proprietario' || acao.v === 'proposta' && API.ehDele(EU, r) ? ''
         : botao(acao.ico + ' ' + esc(acao.txt.toUpperCase()), 'cp-' + acao.v, { cls: 'verm', id: r.id })) + '</div></div></div>'));
   }
   LS.acao('cp-ver-ficha', el => LS.ir('ver/' + el.dataset.id));
@@ -1294,7 +1438,7 @@
   LS.acao('voltar', () => LS.ir(''));
 
   // ---------- ADM interna: grades, mensagens padrão e relógio da prévia ----------
-  const topoAdm = (trilha, volta = TOPO_ADM) => UI.topo({ titulo: 'ADM interna · ' + MOD.nome, trilha, conta: menuConta(''), ...volta });
+  const topoAdm = (trilha, volta = TOPO_ADM) => UI.topo({ titulo: 'ADM interna · Captação de imóveis', trilha, conta: menuConta(''), ...volta });
   function telaAdm(n) {
     const horas = Math.round(API.deslocamento() / 3600000);
     return pagina(topoAdm('Rede Love ADM · Clientes e negócios · Captação de imóveis'), colLarga('<div class="lj-ferramentas">' +
@@ -1306,16 +1450,16 @@
       '</div>' + gradeHTML(D.GRADES[n - 1]) + '<section class="card"><h3>Ferramentas da prévia</h3><p class="mp">Relógio da prévia: <b>' +
         esc(API.quando(API.iso())) + '</b>' +
       (horas > 0 ? ' (adiantado ' + horas + ' h)' : '') + '. Avance o relógio para testar os prazos e os avisos sem esperar.</p><div class="lj-ferramentas">' +
-      (D.PRAZO_HORAS ? [24, 48, 72] : [24, 72, 25 * 24]).map(h => botao('⏩ +' + (h > 72 ? h / 24 + ' dias' : h + ' h'), 'cp-relogio', { v: h })).join('') +
+      [24, 48, 72, ...(D.MESES_EXCLUSIVIDADE ? [366 * 24] : [])].map(h => botao('⏩ +' + (h > 72 ? '12 meses' : h + ' h'), 'cp-relogio', { v: h })).join('') +
       botao('↺ Recomeçar prévia', 'cp-recomecar', { cls: 'verm' }) + '</div></section>'));
   }
   // Na prévia, os campos que o cadastro de exemplo não tem recebem um valor de exemplo.
   const valoresExemplo = r => ({
     ...API.valoresMensagem(r), 'nome do construtor': 'Construtora X', 'lista de pendências': 'Foto: frente do terreno, Nº da matrícula',
-    'total das dívidas': 'R$ 12.500,00', 'data limite': API.quando(API.iso(API.agora() + 86400000 * D.DIAS_AVISO || API.agora())), ...D.VALORES_EXEMPLO
+    'total das dívidas': 'R$ 12.500,00', ...D.VALORES_EXEMPLO
   });
   function telaAdmMensagens() {
-    const modelo = API.grades.captados().find(x => x.r.finalizadoEm)?.r;
+    const modelo = API.grades.rede()[0]?.r || API.grades.captacoes().find(x => x.r.finalizadoEm)?.r;
     return pagina(topoAdm('Rede Love ADM · ' + MOD.nome + ' · Mensagens padrão', voltaLista()),
       '<main class="conteudo"><div class="col-main"><div class="aviso azulbox">Prévia das ' +
       D.ORDEM_MENSAGENS.length +
@@ -1380,6 +1524,13 @@
   // Devolve a tela de bloqueio ou null. O proprietário entra pelo link do zap, sem conta.
   function bloqueio(p) {
     if (['proprietario', 'confirmacao'].includes(p[0]) || (EU?.adm && p[0] !== 'nova')) return null;
+    // Proprietário: só os imóveis dele, nos tipos em que ele autoriza a venda.
+    if (EU?.tipo === 'proprietario' && D.PRECISA_AUTORIZACAO) {
+      const dele = p[0] === 'ver' && API.obter(p[1]);
+      if (!p[0] || (dele && API.ehDono(EU, dele))) return null;
+      return semAcesso('Acesso do proprietário', LS.captacao.cartao({ titulo: 'Tela só para quem capta o imóvel', acao: ['Meus imóveis à venda', '#/'],
+        texto: 'Você está como Proprietário. Os seus imóveis ficam em Meus imóveis à venda.' }));
+    }
     if (!LS.captacao.ehCaptador(EU) || (p[0] === 'nova' && !EU.captar)) return semAcesso('Acesso à captação', LS.captacao.bloqueio(EU));
     const minhas = ['Minhas captações', '#/'];
     if (p[0] === 'adm') {
@@ -1431,8 +1582,8 @@
     }
     marcarOrigem('');
     if (p[0] === 'nova') return ['nova', 'Nova captação', telaNova()];
-    LS.captacao.marcarEntrada(MOD.codigo);
-    return ['inicio', 'Minhas captações', telaInicio()];
+    if (EU.tipo !== 'proprietario') LS.captacao.marcarEntrada(MOD.codigo);
+    return ['inicio', EU.tipo === 'proprietario' ? 'Meus imóveis à venda' : 'Minhas captações', telaInicio()];
   }
 
   // Botão "Preencher essa parte" do protótipo: dados fictícios do tipo.

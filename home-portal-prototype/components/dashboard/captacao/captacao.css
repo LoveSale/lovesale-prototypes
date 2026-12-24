@@ -61,3 +61,14 @@
   margin: 6px 0 0;
   padding-left: 20px;
 }
+
+/* Grade: o espaço entre os botões vem do gap, que o kit conta ao decidir quais ações vão para o "Mais..." */
+.lj-captacoes [data-cp-grade] .g-acoes {
+  gap: 4px;
+}
+.lj-captacoes [data-cp-grade] .g-acoes .gb {
+  margin: 0;
+}
+[data-cp-grade] > .abas {
+  margin: 10px 0;
+}

@@ -2,7 +2,7 @@
    Quem usa: o corretor captador (capta lojas em 11 cadastros), o vendedor (link dos cadastros 1-2-3), o proprietário
    (confirmação COD 15 pelo zap) e a ADM interna (11 grades). As regras ficam em lib/api/lojas.js.
    Rotas: #/ (Minhas captações) · #/nova · #/imovel/<LJ-0000>/<cadastro|final|locacao> · #/vendedor/<token> · #/confirmacao/<id> · #/mensagens
-          #/adm/<1 a 11> · #/adm/mensagens */
+          #/adm/<1 a 14> · #/adm/mensagens */
 (() => {
   'use strict';
 
@@ -357,7 +357,7 @@
     if (s === 'VENCIDO') return ['⏰ Prazo de 72 h vencido: outro corretor pode pegar a exclusividade', true];
     return ['⏱ Faltam ' + API.horasRestantes(loja) + ' h para completar 100% do cadastro', API.precisaAvisoPrazo(loja)];
   }
-  const corRede = { EM_CADASTRO: 'azul', SO_EQUIPE: 'amarelo', NA_REDE: 'verde', LIBERADA: 'cinza' };
+  const corRede = { ANALISE: 'amarelo', RECUSADO: 'vermelho', EM_CADASTRO: 'azul', SO_EQUIPE: 'amarelo', NA_REDE: 'verde', LIBERADA: 'cinza' };
   function situacao(loja) {
     const rede = API.situacaoRede(loja);
     const [prazo, alerta] = textoPrazo(loja);
@@ -367,6 +367,7 @@
       '<span>' + API.percentual(loja) + '% do cadastro</span><span class="lj-prazo' + (alerta ? ' alerta' : '') + '"' +
       (alerta ? ' role="alert"' : '') + '>' + esc(prazo) + '</span>' +
       (faltam.length ? '<span>Faltam (obrigatórios *): ' + faltam.map(s => 'cadastro ' + (ETAPA[s].i + 1)).join(', ') + '</span>' : '') +
+      (loja.recusadoEm ? '<div class="errbox" role="alert">Motivo da recusa: ' + esc(loja.motivoRecusa) + '</div>' : '') +
       (loja.exclusividadeTravada ? UI.selo('EXCLUSIVIDADE TRAVADA', 'vermelho') : '') +
       (API.podeDefinirExclusividade(loja) && API.podeEditar(EU, loja) ? '<button type="button" class="link" data-act="lj-cod5">Definir exclusividade (COD ' +
         '5)</button>' : '') +
@@ -416,6 +417,9 @@
     });
   });
   const SO_DEPOIS_DE_ENVIAR = 'Libera depois de FINALIZAR CADASTRO.';
+  // '' = a ação pode ser usada; senão, o motivo do bloqueio.
+  const motivoFinal = (tipo, { enviado, aprovado, recusado }) => (!['final', 'anuncio'].includes(tipo) ? '' : !enviado ? SO_DEPOIS_DE_ENVIAR
+    : recusado ? 'A ADM recusou este cadastro.' : tipo === 'anuncio' && !aprovado ? 'Libera quando a ADM aprovar o cadastro.' : '');
   const abrirBt = codigo => gb({ ico: '📂', txt: 'Abrir', act: 'lj-abrir', id: codigo, prim: true });
   const selo = (txt, cor) => UI.selo(txt, cor);
 
@@ -434,8 +438,10 @@
   // Quem só consulta (líder na captação da equipe, corretor ainda não ativo) vê apenas o Abrir.
   const acoesImovel = l => !API.podeEditar(EU, l) ? [abrirBt(l.codigo)] : [
     abrirBt(l.codigo),
+    // Só a ADM vê: aprova na própria linha. Recusar, com o motivo, fica na aba Pendentes.
+    ...(EU?.adm ? [gb({ ico: l.aprovado ? '✔' : '👍', txt: l.aprovado ? 'Aprovado' : 'Aprovar', act: 'lj-aprovar', id: l.codigo, motivo: l.bloqueio })] : []),
     gb({ ico: '✏️', txt: 'Editar', act: 'lj-editar', id: l.codigo }),
-    ...ACOES_IMOVEL.map(({ tipo, ...b }) => gb({ ...b, act: actImovel(b.valor), id: l.codigo, motivo: tipo === 'final' && !l.enviado ? SO_DEPOIS_DE_ENVIAR : '' })),
+    ...ACOES_IMOVEL.map(({ tipo, ...b }) => gb({ ...b, act: actImovel(b.valor), id: l.codigo, motivo: motivoFinal(tipo, l) })),
     gb({ ico: '➕', txt: 'Ações', act: 'lj-mais', id: l.codigo, resto: true })
   ];
   // Mesma grade para o corretor (só as dele), o líder (as dele e as da equipe) e a ADM (todas).
@@ -443,7 +449,8 @@
     const linhas = API.grades.captacoes(filtro).map(l => linha([
       cel(esc(l.codigo)), cel('<span class="lj-tipo">' + esc(l.tipo) + '</span>'), cel(esc(l.cidade)),
       cel(esc(l.bairro)), cel(esc(l.endereco)), cel(esc(l.proprietario)),
-      '<td>' + (l.travada ? selo('TRAVADA', 'vermelho') : selo(l.status, l.status === 'Na rede' ? 'verde' : l.status === 'Em cadastro' ? 'azul' :
+      '<td>' + (l.travada ? selo('TRAVADA', 'vermelho') : selo(l.status, l.status === 'Na rede' ? 'verde' : l.recusado ? 'vermelho' :
+        l.status === 'Em cadastro' ? 'azul' :
         'amarelo')) + (l.querComprar ? '<span class="lj-oportunidade">🏠 Quer comprar outro imóvel</span>' : '') + '</td>',
       cel(l.pct + '%'), cel(esc(l.lider)), cel(esc(l.captador))
     ], acoesImovel(l), l.travada));
@@ -1015,14 +1022,14 @@
   function abrirMaisInfo(codigo, naLinha = []) {
     const loja = API.obter(codigo);
     if (!loja) return;
-    const liberado = !!loja.finalizadoEm;
+    const estado = { enviado: !!loja.finalizadoEm, aprovado: !!loja.aprovadoEm, recusado: !!loja.recusadoEm };
     const grupos = D.MAIS_INFO.map(g => ({ ...g, botoes: g.botoes.filter(([v]) => !naLinha.includes(v)) })).filter(g => g.botoes.length);
     const corpo = (grupos.length ? '' : '<p class="mp">Todas as ações já estão na linha.</p>') +
       grupos.map(g => '<section class="lj-grupo"><h4>' + esc(g.titulo) + '</h4><div class="lj-acessos">' +
       g.botoes.map(([v, txt, , tipo]) => {
-        const trava = tipo === 'final' && !liberado;
+        const trava = motivoFinal(tipo, estado);
         // Bloqueada: mesma aparência; o clique explica o motivo (g-bloq do kit).
-        const acao = trava ? 'g-bloq" data-acao="' + actImovel(v) + '" data-motivo="' + SO_DEPOIS_DE_ENVIAR : actImovel(v);
+        const acao = trava ? 'g-bloq" data-acao="' + actImovel(v) + '" data-motivo="' + trava : actImovel(v);
         return '<button type="button" class="btn contorno' + (tipo === 'obra' ? ' obra' : '') + '" data-act="' + acao + '" data-v="' + v + '" data-id="' +
           esc(codigo) + '"><span>' + esc(txt.toUpperCase()) + '</span>' +
           (tipo === 'obra' ? '<small>em construção</small>' : '') + '</button>';
@@ -1324,10 +1331,45 @@
   });
   LS.acao('voltar', () => LS.ir(''));
 
-  // ---------- ADM interna: 11 grades, mensagens padrão e relógio da prévia ----------
+  // ---------- ADM interna: 14 grades, mensagens padrão e relógio da prévia ----------
   const ABAS = ['Captações', 'Prazo 72 h', 'Só equipe', 'Lojas na rede', 'Locação', 'SPC e Serasa', 'Contratos', 'Documentos', 'Links vendedor',
-    'Anúncios', 'Confirmações COD 15'];
+    'Anúncios', 'Confirmações COD 15', 'Pendentes', 'Cadastrados', 'Recusados'];
   const corPrazo = { NO_PRAZO: 'azul', VENCIDO: 'vermelho', COMPLETO: 'verde', LIBERADO: 'cinza', SEM_PRAZO: 'cinza' };
+  // Aprovação da ADM: o que foi enviado, por situação. As três abas têm as mesmas colunas e os mesmos botões.
+  function gradeAprovacao(n) {
+    const [lista, origem, destino] = [['pendentes', 'Botão FINALIZAR CADASTRO', 'Aprovação da ADM'], ['cadastrados', 'Botão Quero aprovar', 'Rede Love Sale'],
+      ['recusados', 'Botão Recusar', 'Fim do cadastro']][n - 12];
+    return grade({ id: 'g' + n, titulo: 'GRID ' + n + ' · CADASTRO DE LOJAS · ' + ABAS[n - 1].toUpperCase(), origem, destino,
+      colunas: ['Cód. · tipo', 'Endereço', 'Valor', 'Captador', 'Situação', 'Ações'],
+      linhas: API.grades[lista]().map(l => linha([cel(esc(l.codigo), esc(l.tipo)), cel(esc(l.endereco)), cel(esc(l.valor)), cel(esc(l.captador)),
+        '<td>' + selo(l.status, l.recusado ? 'vermelho' : l.aprovado ? 'verde' : 'amarelo') + (l.motivo ? '<small>Motivo: ' + esc(l.motivo) + '</small>' : '') +
+        '</td>'], [
+        abrirBt(l.codigo),
+        gb({ ico: '🔎', txt: 'Pedir SPC', act: 'lj-mi', valor: 'SPC', id: l.codigo, motivo: motivoFinal('final', { ...l, enviado: true }) }),
+        gb({ ico: '💬', txt: 'Quero falar', act: 'lj-captador', id: l.captador }),
+        gb({ ico: '👍', txt: 'Quero aprovar', act: 'lj-aprovar', id: l.codigo, motivo: l.bloqueio, feito: l.aprovado }),
+        gb({ ico: '✖', txt: 'Recusar', act: 'lj-recusar', id: l.codigo, motivo: l.bloqueio, feito: l.recusado }),
+        gb({ ico: '✔', txt: 'Aprovado', act: 'lj-aprovado', id: l.codigo, feito: l.aprovado,
+          motivo: l.aprovado ? 'Este cadastro já foi aprovado.' : l.recusado ? 'Este cadastro foi recusado.' : 'Fica marcado depois de Quero aprovar.' })
+      ])) });
+  }
+  LS.acao('lj-aprovar', el => confirmar('Aprovar o cadastro', 'Aprovar ' + el.dataset.id + '? O imóvel entra na rede e os anúncios são liberados.',
+    () => API.acoes.aprovar(el.dataset.id)));
+  LS.acao('lj-recusar', el => LS.modal({
+    titulo: 'Recusar o cadastro · ' + el.dataset.id,
+    corpo: '<p class="mp">O cadastro vai para Recusados e o captador recebe o motivo. Não dá para desfazer.</p>' +
+      '<label class="campo"><div class="rot">Motivo <span class="ast">*</span></div>' +
+      '<textarea class="inp" rows="3" maxlength="400" data-lj-motivo></textarea></label>',
+    botoes: [{ txt: 'Cancelar', cls: 'contorno' }, {
+      txt: 'Recusar', cls: 'verm',
+      fn: caixa => {
+        const motivo = caixa.querySelector('[data-lj-motivo]').value.trim();
+        if (!motivo) return LS.toast('Escreva o motivo da recusa.'), false;
+        avisar(API.acoes.recusar(el.dataset.id, motivo), 'Cadastro recusado. O captador foi avisado (simulação).');
+        LS.render();
+      }
+    }]
+  }));
   function gradeAdm(n) {
     const G = API.grades;
     const t = (codigo, x) => codigo + '|' + x;
@@ -1412,12 +1454,16 @@
             gb({ ico: '↻', txt: 'Reenviar', act: 'lj-reenviar', id: t(l.codigo, l.id), motivo: l.respondida ? 'O proprietário já respondeu.' : '' }),
             ...(l.urgente && l.travada ? [gb({ ico: '🔓', txt: 'Destravar', act: 'lj-destravar', id: l.codigo })] : [])
           ], l.urgente)) });
+      case 12:
+      case 13:
+      case 14:
+        return gradeAprovacao(n);
     }
   }
   function contagem(n) {
     const G = API.grades;
     return [G.captacoes(), G.prazo(), G.soEquipe(), G.naRede(), G.locacao(), G.spc(), G.contratos(), G.documentos(), G.links(), G.anuncios(),
-      G.confirmacoes()][n - 1].length;
+      G.confirmacoes(), G.pendentes(), G.cadastrados(), G.recusados()][n - 1].length;
   }
   function topoAdm(trilha, volta = TOPO_ADM) {
     return UI.topo({
@@ -1437,7 +1483,7 @@
       (compradores.length ? '<div class="aviso azulbox" role="status">🏠 <b>Nova oportunidade de negócio:</b> o proprietário quer comprar outro imóvel com ' +
         'o dinheiro da venda. ' + compradores.map(l => esc(l.codigo) + ' (' + esc(l.proprietario) + ', corretor ' + esc(l.captador) + ')').join(' · ') +
         '.</div>' : '') +
-      '<div class="lj-ferramentas">' + botao('✉️ Mensagens padrão (COD 1 a 17)', 'ir', { v: 'adm/mensagens' }) + '</div>' +
+      '<div class="lj-ferramentas">' + botao('✉️ Mensagens padrão (COD 1 a 18)', 'ir', { v: 'adm/mensagens' }) + '</div>' +
       '<div class="abas" role="tablist" aria-label="Grades do módulo">' + ABAS.map((txt, i) => '<button type="button" role="tab" aria-selected="' +
         (n === i + 1) + '" class="' + (n === i + 1 ? 'on' : '') + '" data-act="ir" data-v="adm/' + (i + 1) + '">' + (i + 1) + ' · ' + esc(txt) +
         ' <span>' + contagem(i + 1) + '</span></button>').join('') + '</div>' +
@@ -1450,9 +1496,9 @@
   function telaAdmMensagens() {
     const valores = { 'nome do corretor': D.CORRETOR, 'código do imóvel': 'LJ-0101', 'endereço completo do imóvel':
       'Av. Ana Costa, 210 · Gonzaga · Santos / SP',
-      horas: '72', 'venda / locação': 'venda', 'nome do proprietário': 'Marta Santos (fictícia)' };
+      horas: '72', 'venda / locação': 'venda', 'nome do proprietário': 'Marta Santos (fictícia)', motivo: 'O endereço não confere com a matrícula.' };
     return pagina(topoAdm('Rede Love ADM · Lojas comerciais · Mensagens padrão', voltaLista()), '<main class="conteudo"><div class="col-main">' +
-      '<div class="aviso azulbox">Prévia das 17 mensagens padrão do módulo, na ordem em que aparecem. Os campos entre colchetes são preenchidos pelo app. ' +
+      '<div class="aviso azulbox">Prévia das 18 mensagens padrão do módulo, na ordem em que aparecem. Os campos entre colchetes são preenchidos pelo app. ' +
       'As marcadas como sugeridas foram propostas pela equipe e aguardam o gestor.</div><div class="lj-ferramentas">' +
       botao('← Voltar às grades', 'lj-voltar') + '</div><div class="lj-previas">' +
       D.ORDEM_MENSAGENS.map(cod => {
@@ -1563,7 +1609,7 @@
     if (p[0] === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens()];
     if (p[0] === 'adm' && p[1] === 'mensagens') return ['adm-mensagens', 'Mensagens padrão', telaAdmMensagens()];
     if (p[0] === 'adm') {
-      const n = Math.min(11, Math.max(1, +p[1] || 1));
+      const n = Math.min(ABAS.length, Math.max(1, +p[1] || 1));
       marcarOrigem('adm/' + n);
       return ['adm-' + n, 'ADM · Grid ' + n, telaAdm(n)];
     }

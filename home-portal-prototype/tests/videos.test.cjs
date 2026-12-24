@@ -1,4 +1,4 @@
-/* Seção VÍDEOS da etapa de fotos, igual nos quatro tipos de imóvel com cadastro. */
+/* Seção VÍDEOS da etapa de fotos, igual em todos os tipos de imóvel. */
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { abrirTipo, esperar } = require('./captacao-fixture.cjs');
@@ -7,7 +7,10 @@ const TIPOS = {
   lojas: { api: 'ApiLojas', salvar: 'lj-salvar', editar: 'lj-editar-etapa' },
   terrenos: { api: 'ApiCaptacao', salvar: 'cp-salvar', editar: 'cp-editar-etapa' },
   apartamentos: { api: 'ApiCaptacao', salvar: 'cp-salvar', editar: 'cp-editar-etapa' },
-  galpoes: { api: 'ApiCaptacao', salvar: 'cp-salvar', editar: 'cp-editar-etapa' }
+  galpoes: { api: 'ApiCaptacao', salvar: 'cp-salvar', editar: 'cp-editar-etapa' },
+  casas: { api: 'ApiCaptacao', salvar: 'cp-salvar', editar: 'cp-editar-etapa' },
+  salas: { api: 'ApiCaptacao', salvar: 'cp-salvar', editar: 'cp-editar-etapa' },
+  sitios: { api: 'ApiCaptacao', salvar: 'cp-salvar', editar: 'cp-editar-etapa' }
 };
 
 // jsdom não toca vídeo: a leitura falha na hora (como um formato que o navegador não abre) e o vídeo entra sem capa.
@@ -43,7 +46,7 @@ for (const [tipo, x] of Object.entries(TIPOS)) {
     };
     const itens = () => p.w.document.querySelectorAll('.cv-item').length;
     abrir();
-    assert.match(p.$('#app').textContent, /PARTE 2 · VÍDEOS.*opcional/);
+    assert.match(p.$('#app').textContent, /PARTE 2 · VÍDEOS.*até 3 minutos cada/);
     const fotos = api.obter(id).dados.fotos.fotos.length;
     await anexar(p, ['visita.mp4'], ['<b>tour.MOV'], ['foto.jpg'], ['grande.mp4', 101 * 1024 * 1024]);
     assert.equal(itens(), 2);
@@ -55,11 +58,19 @@ for (const [tipo, x] of Object.entries(TIPOS)) {
     assert.equal(dados.fotos.fotos.length, fotos, 'as fotos não mudam');
     abrir();
     assert.equal(itens(), 2, 'continua salvo ao reabrir');
-    await anexar(p, ...['a', 'b', 'c', 'd'].map(n => [n + '.webm']));
-    assert.equal(itens(), 5);
-    assert.match(p.$('#app .errbox').textContent, /No máximo 5 vídeos/);
+    await anexar(p, ['a.webm']);
+    assert.equal(itens(), 2);
+    assert.match(p.$('#app .errbox').textContent, /No máximo 2 vídeos/);
+    const nome = p.$('input[data-video-nome]');
+    nome.value = 'Fachada <b>';
+    nome.dispatchEvent(new p.w.Event('change', { bubbles: true }));
+    p.clicar('[data-act="' + x.salvar + '"]');
+    await esperar();
+    assert.equal(api.obter(id).dados.fotos.videos[0].titulo, 'Fachada <b>', 'o nome dado pela pessoa fica salvo');
+    abrir();
+    assert.equal(p.$('#app input[data-video-nome]').value, 'Fachada <b>');
     p.clicar('[data-act="video-remover"]');
-    assert.equal(itens(), 4);
+    assert.equal(itens(), 1);
     assert.deepEqual(p.erros, []);
   });
 }

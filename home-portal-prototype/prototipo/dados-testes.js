@@ -20,6 +20,9 @@
     terrenos: { nome: 'Terrenos', caminho: 'app/dashboard/terrenos/index.html', rotas: true },
     apartamentos: { nome: 'Apartamentos', caminho: 'app/dashboard/apartamentos/index.html', rotas: true },
     galpoes: { nome: 'Galpões', caminho: 'app/dashboard/galpoes/index.html', rotas: true },
+    casas: { nome: 'Casas', caminho: 'app/dashboard/casas/index.html', rotas: true },
+    salas: { nome: 'Salas Comerciais', caminho: 'app/dashboard/salas/index.html', rotas: true },
+    sitios: { nome: 'Sítios e Chácaras', caminho: 'app/dashboard/sitios/index.html', rotas: true },
     visitas: { nome: 'Visitas', caminho: 'app/dashboard/visitas/index.html', rotas: true },
     compradores: { nome: 'Compradores', caminho: 'app/dashboard/compradores/index.html', rotas: true }
   };

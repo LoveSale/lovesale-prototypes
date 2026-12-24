@@ -1,4 +1,4 @@
-/* Captação de imóveis · seção VÍDEOS da etapa de fotos, igual em Lojas, Terrenos, Apartamentos e Galpões.
+/* Captação de imóveis · seção VÍDEOS da etapa de fotos, igual em todos os tipos de imóvel.
    Prévia: o cadastro guarda nome, tamanho, duração e uma imagem de capa em d.videos. O arquivo não cabe no armazenamento do navegador:
    ele toca só até a página ser recarregada. No sistema real, o arquivo vai para o servidor.
    Cada módulo chama ligar() uma vez e secao() dentro da etapa de fotos. */
@@ -7,7 +7,8 @@ window.CaptacaoVideos = (() => {
 
   const LS = window.LS;
   const { esc } = LS;
-  const MAX = 5;
+  const MAX = 2;
+  const MAX_MINUTOS = 3;
   const MAX_MB = 100;
   const TIPOS = /\.(mp4|mov|webm)$/i;
   const LADO_CAPA = 320;
@@ -23,13 +24,15 @@ window.CaptacaoVideos = (() => {
 
   function quadro(v, n) {
     const url = urls.get(v.id);
-    const nome = 'Vídeo ' + n + ': ' + esc(v.nome);
+    const nome = 'Vídeo ' + n + ': ' + esc(v.titulo || v.nome);
     if (url) return '<video controls playsinline preload="metadata" src="' + esc(url) + '"' + (v.capa ? ' poster="' + esc(v.capa) + '"' : '') +
       ' aria-label="' + nome + '"></video>';
     return v.capa ? '<img src="' + esc(v.capa) + '" alt="' + nome + '">' : '<span class="cv-sem-capa" aria-hidden="true">🎬</span>';
   }
   const galeria = (videos, remover) => '<div class="cv-galeria">' + videos.map((v, i) => '<div class="cv-item"><div class="cv-quadro">' + quadro(v, i + 1) +
-    '</div><div class="lj-foto-info"><b>Vídeo ' + (i + 1) + '</b><span>' + esc(v.nome) + '</span><span>' + esc(detalhe(v)) + '</span>' +
+    '</div><div class="lj-foto-info"><b>Vídeo ' + (i + 1) + '</b><span>' + esc((!remover && v.titulo) || v.nome) + '</span><span>' + esc(detalhe(v)) + '</span>' +
+    (remover ? '<input class="inp" type="text" maxlength="80" placeholder="Nome do vídeo" aria-label="Nome do vídeo ' + (i + 1) + '" data-video-nome="' +
+      esc(v.id) + '" value="' + esc(v.titulo || '') + '">' : '') +
     (remover ? '<div class="lj-foto-acoes"><button type="button" data-act="video-remover" data-id="' + esc(v.id) + '">Remover</button></div>' : '') +
     '</div></div>').join('') + '</div>';
 
@@ -41,7 +44,7 @@ window.CaptacaoVideos = (() => {
     }
     const videos = d.videos || [];
     return '<section class="secao"><div class="sec-t">PARTE 2 · VÍDEOS</div><div class="sec-sub" role="status">' + videos.length + ' de ' + MAX +
-      ' vídeos · opcional · MP4, MOV ou WEBM de até ' + MAX_MB + ' MB</div>' +
+      ' vídeos · até ' + MAX_MINUTOS + ' minutos cada · MP4, MOV ou WEBM de até ' + MAX_MB + ' MB</div>' +
       '<div class="lj-linha-bt"><button type="button" class="btn contorno" data-act="video-anexar"' +
       (lendo ? ' disabled' : '') + '>🎥 ' + (lendo ? 'LENDO O VÍDEO…' : 'ANEXAR VÍDEOS') + '</button>' +
       '<input type="file" hidden multiple data-video-arquivo accept=".mp4,.mov,.webm"></div>' +
@@ -98,18 +101,24 @@ window.CaptacaoVideos = (() => {
     LS.render();
     for (const file of arquivos) {
       const nome = String(file.name).replace(/[^\p{L}\p{N}.\- ]/gu, '_').slice(0, 120);
-      if ((d.videos || []).length + novos.length >= MAX) {
-        erros.push('No máximo ' + MAX + ' vídeos. Remova um para trocar.');
-        break;
-      }
       if (!TIPOS.test(nome) || file.size > MAX_MB * 1024 * 1024) {
         erros.push(nome + ': use MP4, MOV ou WEBM de até ' + MAX_MB + ' MB.');
         continue;
       }
+      if ((d.videos || []).length + novos.length >= MAX) {
+        erros.push('No máximo ' + MAX + ' vídeos. Remova um para trocar.');
+        break;
+      }
       const id = 'v' + Date.now() + Math.random().toString(36).slice(2, 6);
       const url = URL.createObjectURL(file);
+      const lido = await lerVideo(url);
+      if (lido.duracao > MAX_MINUTOS * 60 + 1) {
+        URL.revokeObjectURL(url);
+        erros.push(nome + ': o vídeo passa de ' + MAX_MINUTOS + ' minutos.');
+        continue;
+      }
       urls.set(id, url);
-      novos.push({ id, nome, tamanho: file.size, ...(await lerVideo(url)) });
+      novos.push({ id, nome, tamanho: file.size, ...lido });
     }
     if (tela.dados() !== d) { // saiu do cadastro durante a leitura: nada é anexado
       novos.forEach(v => {
@@ -134,7 +143,14 @@ window.CaptacaoVideos = (() => {
       problemas = [];
       tela.mudou();
     });
+    // O nome é gravado ao sair do campo.
     document.addEventListener('change', ev => {
+      const video = ev.target.dataset?.videoNome && tela.dados()?.videos?.find(v => v.id === ev.target.dataset.videoNome);
+      if (video) {
+        video.titulo = ev.target.value.trim();
+        tela.mudou();
+        return;
+      }
       if (!ev.target.matches?.('input[data-video-arquivo]')) return;
       const arquivos = [...ev.target.files];
       ev.target.value = '';

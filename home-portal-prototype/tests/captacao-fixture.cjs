@@ -1,4 +1,4 @@
-/* Abre a página de um tipo de imóvel (Terrenos, Apartamentos ou Galpões) em jsdom, já com a conta certa, para os testes de captação. */
+/* Abre a página de um tipo de imóvel (todos menos Lojas) em jsdom, já com a conta certa, para os testes de captação. */
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -51,10 +51,26 @@ function abrirTipo(t, codigo, { conta = 'CRT-0001', rota = '' } = {}) {
       const { id } = p.api.acoes.criar();
       p.api.SLUGS.forEach(s => p.api.acoes.salvar(id, s, p.api.exemplo(s, n)));
       return p.api.obter(id);
+    },
+    // Envia, a ADM aprova e, quando o tipo pede, o proprietário autoriza a venda.
+    publicar(id) {
+      p.api.acoes.finalizar(id);
+      p.api.acoes.aprovar(id);
+      return p.autorizar(id);
+    },
+    autorizar(id) {
+      const pedido = p.api.obter(id).confirmacoes.find(c => c.tipo === 'AUTORIZACAO');
+      if (pedido) p.api.acoes.responder(id, pedido.id, 'SIM');
+      return p.api.obter(id);
+    },
+    DONO: 'roberto.nogueira@example.invalid',
+    entrarComoDono() {
+      entrarNaCaptacao(w, '');
+      w.localStorage.setItem('ls-proprietarios-v1:sessao', JSON.stringify({ email: p.DONO, reg: 'PR-0001' }));
     }
   };
   return p;
 }
 const esperar = (ms = 60) => new Promise(r => setTimeout(r, ms));
 
-module.exports = { abrirTipo, esperar, RAIZ, TIPOS: ['terrenos', 'apartamentos', 'galpoes'] };
+module.exports = { abrirTipo, esperar, RAIZ, TIPOS: ['terrenos', 'apartamentos', 'galpoes', 'casas', 'salas', 'sitios'] };

@@ -1,10 +1,10 @@
-/* O que Terrenos, Apartamentos e Galpões têm em comum: telas, balões, exclusividade, permissões, rascunho e botões. */
+/* O que os tipos de imóvel com telas em captacao/ têm em comum: telas, balões, exclusividade, permissões, rascunho e botões. */
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { abrirTipo, esperar, TIPOS } = require('./captacao-fixture.cjs');
 const baloes = require('../lib/baloes-textos.js');
 
-const TOTAIS = { terrenos: [8, 15, 7], apartamentos: [10, 8, 4], galpoes: [9, 7, 4] };
+const TOTAIS = { terrenos: [8, 21, 11], apartamentos: [10, 9, 7], galpoes: [9, 8, 7], casas: [9, 19, 9], salas: [10, 17, 9], sitios: [10, 17, 9] };
 
 for (const tipo of TIPOS) {
   test(tipo + ': todas as telas abrem sem erro, com as peças do kit, e todo botão tem balão', t => {
@@ -82,11 +82,12 @@ for (const tipo of TIPOS) {
       p.clicar('[data-act="cp-salvar"]');
       assert.equal(p.$('.tem-erro'), null, e.slug + ': ' + p.$('.tem-erro')?.textContent);
       await esperar(20);
-      if (p.api.salva(p.api.obter(id), e.slug) && p.carta() && p.rota().endsWith(e.slug)) {
-        const bts = p.w.document.querySelectorAll('#modal .lsm-carta-btn');
-        p.clicar(bts[bts.length - 1]);
+      // Pode vir mais de uma mensagem seguida (a do cadastro e a da exclusividade).
+      for (let n = 0; n < 3 && p.carta() && p.rota().endsWith(e.slug); n++) {
+        const bts = [...p.w.document.querySelectorAll('#modal .lsm-carta-btn')];
+        p.clicar(p.carta() === p.D.CODS.exclusividade && p.D.REGRAS_NOVAS ? bts[0] : bts[bts.length - 1]);
+        await esperar(20);
       }
-      await esperar(20);
     }
     const r = p.api.obter(id);
     assert.deepEqual([...p.api.pendencias(r)].map(x => x.txt), []);
@@ -145,9 +146,9 @@ test('as listas de cada tipo têm atalho para os outros tipos, para corretor e A
   const p = abrirTipo(t, 'galpoes');
   p.ir('');
   const links = () => [...p.w.document.querySelectorAll('nav[aria-label="Captações por tipo de imóvel"] a')].map(a => a.getAttribute('href').replace(/^.*app\//, 'app/'));
-  assert.deepEqual(links(), ['lojas', 'apartamentos', 'galpoes', 'terrenos'].map(x => 'app/dashboard/' + x + '/index.html#/'));
+  assert.deepEqual(links(), ['casas', 'apartamentos', 'lojas', 'galpoes', 'salas', 'terrenos', 'sitios'].map(x => 'app/dashboard/' + x + '/index.html#/'));
   p.ir('adm/2', 'ADM');
-  assert.ok(links().every(x => x.endsWith('#/adm/1')) && links().length === 4);
+  assert.ok(links().every(x => x.endsWith('#/adm/1')) && links().length === 7);
 });
 
 for (const tipo of TIPOS) {
@@ -196,10 +197,10 @@ for (const tipo of TIPOS) {
     const p = abrirTipo(t, tipo);
     p.ir('');
     const grades = [...p.w.document.querySelectorAll('[data-cp-grade]')];
-    assert.ok(grades.length > 1 && grades.every(g => g.querySelector('.hub-card .gadv tbody tr')));
+    assert.ok(grades.length > 1 && grades.every(g => g.querySelector('.gpad .gadv tbody tr')));
     const visiveis = g => [...g.querySelectorAll('.gadv tbody tr')].filter(tr => !tr.hidden).length;
     const outras = grades.slice(1).map(visiveis);
-    const campo = grades[0].querySelector('[data-gbusca]');
+    const campo = grades[0].querySelector('[data-cp-busca]');
     campo.value = 'zzz nada';
     campo.dispatchEvent(new p.w.Event('input', { bubbles: true }));
     assert.equal(visiveis(grades[0]), 0);
@@ -208,18 +209,23 @@ for (const tipo of TIPOS) {
     p.api.acoes.finalizar(id);
     p.api.atualizar?.(id, r => { r.vendidoEm = p.api.iso(); });
     p.ir('');
+    // Na tela larga todas as ações estão na linha; na janela "Ações" fica só o que não coube.
+    const naLinha = p.w.document.querySelectorAll('[data-id="' + id + '"][data-v]');
     p.clicar('[data-act="cp-mais"][data-id="' + id + '"]');
-    const bloqueada = p.$('#modal .lj-acessos [data-act="g-bloq"]');
-    if (tipo === 'terrenos') assert.ok(bloqueada, 'anúncio espera a autorização do proprietário');
-    assert.equal(p.$('#modal .lj-acessos button:disabled'), null);
-    if (!bloqueada) return;
+    assert.match(p.$('#modal').textContent, /já estão na linha/);
+    p.w.LS.fecharModal();
+    naLinha.forEach(b => b.remove());
+    p.clicar('[data-act="cp-mais"][data-id="' + id + '"]');
+    const bloqueada = p.$('.lj-acessos [data-act="g-bloq"]');
+    assert.ok(bloqueada, 'anúncio espera a aprovação da ADM');
+    assert.equal(p.$('.lj-acessos button:disabled'), null);
     p.clicar(bloqueada);
     assert.match(p.$('#modal').textContent, /Ação bloqueada/);
     assert.ok(p.$('#modal .mcorpo').textContent.length > 20);
   });
 }
 
-test('Terrenos, Apartamentos e Galpões: "Nova captação" no alto da lista e Voltar para a Home de quem entrou por ela', t => {
+test('todos os tipos: "Nova captação" no alto da lista e Voltar para a Home de quem entrou por ela', t => {
   for (const tipo of TIPOS) {
     const p = abrirTipo(t, tipo);
     p.ir('');
@@ -233,7 +239,7 @@ test('Terrenos, Apartamentos e Galpões: "Nova captação" no alto da lista e Vo
   }
 });
 
-test('Terrenos, Apartamentos e Galpões: o cartão de situação não aparece nos formulários, só na tela final', t => {
+test('todos os tipos: o cartão de situação não aparece nos formulários, só na tela final', t => {
   for (const tipo of TIPOS) {
     const p = abrirTipo(t, tipo);
     const { id } = p.completa();
@@ -247,7 +253,7 @@ test('Terrenos, Apartamentos e Galpões: o cartão de situação não aparece no
   }
 });
 
-test('Terrenos, Apartamentos e Galpões: o pino da localização é a mesma linha de Lojas Comerciais', t => {
+test('todos os tipos: o pino da localização é a mesma linha de Lojas Comerciais', t => {
   for (const tipo of TIPOS) {
     const p = abrirTipo(t, tipo);
     const { id } = p.api.acoes.criar();

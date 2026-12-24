@@ -1,4 +1,4 @@
-/* Terrenos · especificação do módulo (documento "Cadastro de Terrenos"): 8 cadastros, opções, mensagens COD 1 a 15, termos, ações e grades.
+/* Terrenos · especificação do módulo (documento "Cadastro de Terrenos" v2, 24/12/2026): 8 cadastros, 89 campos, mensagens, termos, ações e grades.
    Os números dos campos, os textos e a ordem seguem o documento. Peças comuns: components/dashboard/captacao/comum.js. */
 (() => {
   'use strict';
@@ -19,8 +19,10 @@
   const contaConstruivel = d => (construivel(d) ? construivel(d) + ' (' + K.decimal(d._metragem) + ' m² × ' + K.decimal(numero(d.coeficiente)) + ')'
     : 'Depende da metragem e do coeficiente');
 
-  const TERMO_1 = 'Declaro que os dados do terreno foram informados pelo proprietário e conferidos por mim, e que aceito as regras de captação e ' +
-    'atualização da Rede Love Sale.';
+  // Aviso fixo na tela do cadastro 4: no documento novo, substitui a mensagem que abria antes dele.
+  const AVISO_POTENCIAL = 'Atenção, corretor! As informações deste cadastro não serão interpretadas como oficiais. Elas serão usadas somente para uma ' +
+    'ideia inicial do potencial do terreno. As informações finais e definitivas serão fornecidas por documentos e órgãos competentes. ' +
+    'Att. Equipe Love Sale.';
 
   const etapas = [
     {
@@ -35,66 +37,68 @@
           op('complemento', '7. Lote / quadra / complemento', 'texto', { span: 3, ph: 'Ex.: Lote 12 · Quadra B', se: d => d.numero !== SEM_NUMERO })
         ]),
         sec('PARTE 2 · TAMANHO', 'O app calcula o m² sozinho.', [
-          f('irregular', '8. Terreno é irregular?', 'chips', { span: 3, opcoes: OPCOES.naoSim }),
-          ...K.camposMedidas({ frente: '9 / 12', profundidade: 10, total: 11, fundos: 13, lat_dir: 14, lat_esq: 15, aprox: 16 }, 'Profundidade'),
-          f('topografia', '17. Topografia', 'chips', { span: 3, opcoes: ['Plano', 'Aclive', 'Declive'] }),
-          f('posicao', '18. Terreno', 'chips', { span: 3, opcoes: ['Esquina', 'Meio de quadra'] }),
-          op('obs', '19. Observações gerais', 'area', { span: 3, linhas: 5 })
+          f('regular', '8. Terreno é regular?', 'chips', { span: 3, opcoes: OPCOES.simNao }),
+          f('irregular', '9. Terreno é irregular?', 'chips', { span: 3, opcoes: OPCOES.simNao }),
+          ...K.camposMedidas({ frente: '10 / 13', profundidade: 11, total: 12, fundos: 14, lat_dir: 15, lat_esq: 16, aprox: 17 }, 'Profundidade'),
+          f('topografia', '18. Topografia', 'chips', { span: 3, opcoes: ['Plano', 'Aclive', 'Declive'] }),
+          f('posicao', '19. Terreno', 'chips', { span: 3, opcoes: ['Esquina', 'Meio de quadra'] }),
+          op('obs', '20. Observações gerais', 'area', { span: 3, linhas: 5 })
         ])
       ]
     },
     {
       slug: 'proprietarios', nome: 'Proprietários', titulo: 'Proprietários', sub: 'Quem é dono do terreno', obrigatoria: true,
-      secoes: K.secoesProprietarios({ qtd: 20, contato: 30, destino: 31, outros: 32, obs: 33 }, K.blocoProprietario({
-        doc: 21, nome: 22, cel: 23, email: 24, rep_nome: 25, rep_cpf: 26, civil: 27, conj_nome: 28, conj_cpf: 29
+      secoes: K.secoesProprietarios({ qtd: 21, contato: 31, destino: 32, outros: 33, obs: 34 }, K.blocoProprietario({
+        doc: 22, nome: 23, cel: 24, email: 25, rep_nome: 26, rep_cpf: 27, civil: 28, conj_nome: 29, conj_cpf: 30
       }, true))
     },
     {
-      slug: 'documentacao', nome: 'Documentação', titulo: 'Documentação', sub: 'Situação legal do terreno',
+      slug: 'documentacao', nome: 'Documentação', titulo: 'Documentação', sub: 'Situação legal do terreno', obrigatoria: true,
       secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no final dos cadastros.', [
-        f('tipo', '34. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
-        f('inventariante', '35. Nome do inventariante', 'texto', { span: 2, ph: 'Nome completo', se: d => d.tipo === INVENTARIO }),
-        f('inventariante_cel', '36. Contato do inventariante', 'texto', { mask: 'tel', se: d => d.tipo === INVENTARIO }),
-        op('detalhes', '37. Detalhes', 'area', { span: 3, linhas: 2 }),
-        f('matricula', '38. Nº da matrícula', 'texto', { ph: 'Ex.: 6.959', se: d => d.tipo !== SO_POSSE }),
-        f('cartorio', '39. Cartório de Registro (CRI)', 'texto', { ph: 'Ex.: 2º CRI de Santos', se: d => d.tipo !== SO_POSSE }),
-        op('matricula', '38. Nº da matrícula', 'texto', { ph: 'Ex.: 6.959', se: d => d.tipo === SO_POSSE }),
-        op('cartorio', '39. Cartório de Registro (CRI)', 'texto', { ph: 'Ex.: 2º CRI de Santos', se: d => d.tipo === SO_POSSE }),
-        f('iptu', '40. Inscrição do IPTU', 'texto', { ph: 'Nº do carnê' }),
-        op('loteamento', '41. O lote é de loteamento registrado?', 'chips', { span: 3, opcoes: OPCOES.naoSimNaoSei }),
-        op('loteamento_registro', '42. Se sim: nº do registro do loteamento', 'texto', { ph: 'Nº do registro', se: sim('loteamento') }),
-        op('clausula', '43. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
-        op('obs_doc', '44. Observações da documentação', 'area', { span: 3, linhas: 5 }),
-        op('obs', '45. Observações gerais', 'area', { span: 3, linhas: 5 })
+        f('tipo', '35. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
+        f('inventariante', '36. Nome do inventariante', 'texto', { span: 2, ph: 'Nome completo', se: d => d.tipo === INVENTARIO }),
+        f('inventariante_cel', '37. Contato do inventariante', 'texto', { mask: 'tel', se: d => d.tipo === INVENTARIO }),
+        op('detalhes', '38. Detalhes', 'area', { span: 3, linhas: 2, se: d => d.tipo === INVENTARIO }),
+        f('matricula', '39. Nº da matrícula', 'texto', { ph: 'Ex.: 6.959', se: d => d.tipo !== SO_POSSE }),
+        f('cartorio', '40. Cartório de Registro (CRI)', 'texto', { ph: 'Ex.: 2º CRI de Santos', se: d => d.tipo !== SO_POSSE }),
+        op('matricula', '39. Nº da matrícula', 'texto', { ph: 'Ex.: 6.959', se: d => d.tipo === SO_POSSE }),
+        op('cartorio', '40. Cartório de Registro (CRI)', 'texto', { ph: 'Ex.: 2º CRI de Santos', se: d => d.tipo === SO_POSSE }),
+        f('iptu', '41. Inscrição do IPTU', 'texto', { ph: 'Nº do carnê' }),
+        op('loteamento', '42. O lote é de loteamento registrado?', 'chips', { span: 3, opcoes: OPCOES.naoSimNaoSei }),
+        op('loteamento_registro', '43. Se sim: nº do registro do loteamento', 'texto', { ph: 'Nº do registro', se: sim('loteamento') }),
+        op('clausula', '44. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
+        op('obs_doc', '45. Observações da documentação', 'area', { span: 3, linhas: 5 }),
+        op('obs', '46. Observações gerais', 'area', { span: 3, linhas: 5 })
       ])]
     },
     {
       slug: 'potencial', nome: 'Potencial', titulo: 'Potencial de construção', sub: 'O que pode ser construído no terreno',
       secoes: [
-        sec('PARTE 1 · ZONEAMENTO E ÁREA', 'Valores para uma ideia inicial: não substituem a consulta à prefeitura.', [
-          op('zoneamento', '46. Qual o tipo de zoneamento atual?', 'cp-ns', { ph: 'Ex.: ZM-2' }),
-          f('uso', '47. Uso permitido', 'multi', { span: 2, opcoes: ['Residencial', 'Comercial', 'Misto', NAO_SEI], exclusivo: NAO_SEI }),
-          op('coeficiente', '48. Coeficiente de aproveitamento', 'cp-ns', { ph: 'Ex.: 2,0', valida: K.medida }),
-          op('ocupacao', '49. Taxa de ocupação (%)', 'cp-ns', { ph: 'Ex.: 70', un: '%', valida: K.porcento }),
-          op('andares', '50. Altura / nº de andares máximo', 'cp-ns', { ph: 'Ex.: 4 andares' }),
-          op('recuo', '51. Recuo frontal (m)', 'cp-ns', { ph: 'Ex.: 4,00', un: 'metros', valida: K.medida }),
-          f('construivel', '52. Área construível estimada', 'cp-calc', {
+        sec('PARTE 1 · ZONEAMENTO E ÁREA', '', [
+          f('aviso', '', 'cp-aviso', { span: 3, txt: AVISO_POTENCIAL }),
+          op('zoneamento', '47. Qual o tipo de zoneamento atual?', 'cp-ns', { ph: 'Ex.: ZM-2' }),
+          f('uso', '48. Uso permitido', 'multi', { span: 2, opcoes: ['Residencial', 'Comercial', 'Misto', NAO_SEI], exclusivo: NAO_SEI }),
+          op('coeficiente', '49. Coeficiente de aproveitamento', 'cp-ns', { ph: 'Ex.: 2,0', valida: K.medida }),
+          op('ocupacao', '50. Taxa de ocupação (%)', 'cp-ns', { ph: 'Ex.: 70', un: '%', valida: K.porcento }),
+          op('andares', '51. Altura / nº de andares máximo', 'cp-ns', { ph: 'Ex.: 4 andares' }),
+          op('recuo', '52. Recuo frontal (m)', 'cp-ns', { ph: 'Ex.: 4,00', un: 'metros', valida: K.medida }),
+          f('construivel', '53. Área construível estimada', 'cp-calc', {
             span: 2, calc: contaConstruivel, nota: 'Valor estimado: não substitui a consulta à prefeitura.'
           }),
-          f('projeto', '53. Tem projeto aprovado na prefeitura?', 'chips', { span: 3, opcoes: ['Não', 'Sim', 'Em aprovação'] })
+          f('projeto', '54. Tem projeto aprovado na prefeitura?', 'chips', { span: 3, opcoes: ['Não', 'Sim', 'Em aprovação'] })
         ]),
         sec('PARTE 2 · INFRAESTRUTURA E RESTRIÇÕES', '', [
-          op('infra', '54. Infraestrutura na rua', 'multi', { span: 3, opcoes: ['Água', 'Esgoto', 'Energia', 'Asfalto', 'Gás'] }),
-          op('preservacao', '55. Existe área de preservação no terreno?', 'chips', { span: 3, opcoes: OPCOES.naoSimNaoSei }),
-          op('preservacao_pct', '56. Se sim: qual a porcentagem de área para preservação nesse local?', 'texto', {
+          op('infra', '55. Infraestrutura na rua', 'multi', { span: 3, opcoes: ['Água', 'Esgoto', 'Energia', 'Asfalto', 'Gás'] }),
+          op('preservacao', '56. Existe área de preservação no terreno?', 'chips', { span: 3, opcoes: OPCOES.naoSimNaoSei }),
+          op('preservacao_pct', '57. Se sim: qual a porcentagem de área para preservação nesse local?', 'texto', {
             span: 3, ph: 'Ex.: 20%', un: '%', valida: K.porcento, se: sim('preservacao')
           }),
-          op('faixa', '57. Existe faixa onde não se pode construir (rio, rodovia, linha de energia)?', 'chips', { span: 3, opcoes: OPCOES.naoSimNaoSei }),
-          op('arvores', '58. Existem árvores no lote?', 'chips', { span: 3, opcoes: OPCOES.naoSim }),
-          op('sondagem', '59. Já possui sondagem do solo feita por empresa idônea?', 'chips', {
+          op('faixa', '58. Existe faixa onde não se pode construir (rio, rodovia, linha de energia)?', 'chips', { span: 3, opcoes: OPCOES.naoSimNaoSei }),
+          op('arvores', '59. Existem árvores no lote?', 'chips', { span: 3, opcoes: OPCOES.naoSim }),
+          op('sondagem', '60. Já possui sondagem do solo feita por empresa idônea?', 'chips', {
             span: 3, opcoes: OPCOES.naoSimNaoSei, dica: 'Se sim: anexar o laudo no cadastro 8.'
           }),
-          op('obs', '60. Observações gerais', 'area', { span: 3, linhas: 5 })
+          op('obs', '61. Observações gerais', 'area', { span: 3, linhas: 5 })
         ])
       ]
     },
@@ -102,63 +106,61 @@
       slug: 'financeiro', nome: 'Financeiro', titulo: 'Financeiro do terreno', sub: 'Condições de pagamento aceitas pelo proprietário',
       secoes: [
         sec('PARTE 1 · VALORES', '', [
-          f('valor_venda', '61. Valor de venda pedido', 'texto', { mask: 'moeda' }),
-          op('valor_entrada', '62. Valor de entrada', 'texto', { mask: 'moeda' }),
+          f('valor_venda', '62. Valor de venda pedido', 'texto', { mask: 'moeda' }),
+          op('valor_entrada', '63. Valor de entrada', 'texto', { mask: 'moeda' }),
           op('preco_m2', '', 'cp-botao', { act: 'cp-obra', txt: '🚧 PREÇO POR M² DA REGIÃO', nota: 'em construção' }),
-          f('quitado', '63. O terreno está quitado?', 'chips', { span: 3, opcoes: OPCOES.simNao }),
-          op('saldo', '64. Valor do saldo devedor aproximado', 'texto', { mask: 'moeda', se: d => d.quitado === 'Não' }),
-          op('banco', '65. Banco que detém o financiamento', 'chips', {
+          f('quitado', '64. O terreno está quitado?', 'chips', { span: 3, opcoes: OPCOES.simNao }),
+          op('saldo', '65. Valor do saldo devedor aproximado', 'texto', { mask: 'moeda', se: d => d.quitado === 'Não' }),
+          op('banco', '66. Banco que detém o financiamento', 'chips', {
             span: 2, opcoes: ['Caixa', 'Bradesco', 'Itaú', 'Santander', 'Outro'], se: d => d.quitado === 'Não'
           }),
-          op('prestacao', '66. Valor da prestação mensal do financiamento', 'texto', { mask: 'moeda', se: d => d.quitado === 'Não' })
+          op('prestacao', '67. Valor da prestação mensal do financiamento', 'texto', { mask: 'moeda', se: d => d.quitado === 'Não' })
         ]),
         sec('PARTE 2 · PERMUTAS', '', [
-          f('aceita_veiculo', '67. Estuda carro ou moto como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSim }),
-          op('valor_veiculo', '68. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: sim('aceita_veiculo') }),
-          f('aceita_imovel', '69. Estuda imóvel como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSim }),
-          op('valor_imovel', '70. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: sim('aceita_imovel') }),
-          f('troca_area', '71. Estuda troca de área em imóvel construído?', 'chips', { span: 3, opcoes: OPCOES.naoSim }),
-          op('troca_pct', '72. Se sim: qual % na troca?', 'select', {
+          f('aceita_veiculo', '68. Estuda carro ou moto como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSim }),
+          op('valor_veiculo', '69. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: sim('aceita_veiculo') }),
+          f('aceita_imovel', '70. Estuda imóvel como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSim }),
+          op('valor_imovel', '71. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: sim('aceita_imovel') }),
+          f('troca_area', '72. Estuda troca de área em imóvel construído?', 'chips', { span: 3, opcoes: OPCOES.naoSim }),
+          op('troca_pct', '73. Se sim: qual % na troca?', 'select', {
             opcoes: Array.from({ length: 10 }, (_, i) => (i + 1) * 10 + '%'), busca: false, se: sim('troca_area')
           }),
-          op('troca_unidades', '73. Se sim: aceita quais unidades?', 'multi', {
+          op('troca_unidades', '74. Se sim: aceita quais unidades?', 'multi', {
             span: 2, opcoes: ['Unidades prontas', 'Unidades na planta'], se: sim('troca_area')
           })
         ]),
         sec('PARTE 3 · COMISSÃO', '', [
-          f('comissao', '74. Comissão fechada com os proprietários', 'cp-calc', { calc: () => K.COMISSAO + '% (fixo)' }),
-          op('bonus', '75. Existe bônus de comissão autorizado pelo proprietário? Qual?', 'chips', { span: 2, opcoes: ['Não', '7%', '8%', '9%', '10%'],
+          f('comissao', '75. Comissão fechada com os proprietários', 'cp-calc', { calc: () => K.COMISSAO + '% (fixo)' }),
+          op('bonus', '76. Existe bônus de comissão autorizado pelo proprietário? Qual?', 'chips', { span: 2, opcoes: ['Não', '7%', '8%', '9%', '10%'],
             dica: 'O bônus substitui os 6%.' }),
-          f('comissao_valor', '76. Comissão em reais', 'cp-calc', {
+          K.BOTAO_COMISSAO,
+          op('obs_comissao', '77. Observações sobre a comissão', 'area', { span: 3, linhas: 3 }),
+          f('comissao_valor', '78. Comissão em reais', 'cp-calc', {
             calc: d => (comissaoEmReais(d) ? comissaoEmReais(d) + ' (' + comissao(d) + '%)' : 'Depende do valor de venda')
           }),
-          op('obs', '77. Observações gerais', 'area', { span: 3, linhas: 5 })
+          op('obs', '79. Observações gerais', 'area', { span: 3, linhas: 5 })
         ])
       ]
     },
     {
       slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre o terreno',
       secoes: K.secoesDividas({
-        imovel: 'terreno', n: { existe: 78, tipos: 79, credor: 80, valor: 81, situacao: 82, processo: 83, obs: 85 },
+        imovel: 'terreno', n: { existe: 80, tipos: 81, credor: 82, valor: 83, processo: 84, obs: 86 },
         nota: '"Não sei" cria uma pendência: pedir a certidão.',
         tipos: d => OPCOES.tiposDivida.filter(t => t !== 'Condomínio atrasado' || d._condominio)
       })
     },
     {
-      slug: 'fotos', nome: 'Fotos', titulo: 'Fotos e vídeos do terreno', sub: 'Mínimo de 4 e máximo de 15 fotos',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '87. Observações gerais', 'area', { span: 3, linhas: 5 })])]
+      slug: 'fotos', nome: 'Fotos', titulo: 'Fotos e vídeos do terreno', sub: 'Mínimo de 4 fotos ou 1 vídeo · máximo de 15 fotos',
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '88. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
-      slug: 'anexos', nome: 'Documentos', titulo: 'Anexar documentos do terreno', sub: 'Documentos separados: proprietários e imóvel',
-      secoes: [sec('OBSERVAÇÕES E DECLARAÇÃO', '', [
-        op('obs', '88. Observações gerais', 'area', { span: 3, linhas: 5 }),
-        f('termo1', 'Termo 1', 'aceite', { span: 3, html: '<b>Termo 1 · </b>' + TERMO_1 })
-      ])]
+      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do terreno', sub: 'Documentos separados: proprietários e imóvel',
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '89. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     }
   ];
 
   const TERMOS = {
-    1: { titulo: 'Responsabilidade do corretor', quem: K.AO_CORRETOR, texto: TERMO_1 },
     2: { titulo: 'Autorização de venda do proprietário', quem: 'Proprietário',
       texto: 'Autorizo o corretor e a Rede Love Sale a oferecer e anunciar meu terreno pelo valor informado, com comissão de [comissão]% sobre a ' +
         'venda, pelo prazo de [prazo].' },
@@ -199,13 +201,13 @@
       'Combine com os proprietários como serão pagas e anexe os comprovantes no Cadastro 8.'
     ], ['ENTENDI'], { quando: 'Ao salvar o cadastro 6 com dívidas' }),
     7: m('Cadastro enviado', K.ADM, CORRETOR, [
-      'Parabéns, [nome do corretor]!', 'O terreno [código do terreno] foi enviado com sucesso.', 'Próximo passo: a autorização de venda do proprietário.'
-    ], ['PEDIR AUTORIZAÇÃO'], { quando: 'Ao ENVIAR CADASTRO DO TERRENO completo' }),
+      'Parabéns, [nome do corretor]!', 'Cadastro enviado com sucesso.', 'O terreno [código do terreno] está em análise na ADM.'
+    ], ['ENTENDI'], { quando: 'Ao ENVIAR CADASTRO DO TERRENO' }),
     8: m('Autorização de venda', K.ADM, DONO, [
       'Olá, [nome do proprietário]!',
       'O corretor [nome do corretor] cadastrou seu terreno em [endereço], por [valor de venda], na Rede Love Sale.',
       'Leia a autorização de venda, com a comissão de [comissão]%, e confirme se estiver de acordo.'
-    ], ['LER E AUTORIZAR'], { quando: 'No botão PEDIR AUTORIZAÇÃO · vai ao zap do contato para venda' }),
+    ], ['LER E AUTORIZAR'], { quando: 'Quando a ADM aprova · vai ao zap do contato para venda e ao grid do proprietário' }),
     9: m('Consulta SPC e Serasa', K.ADM, DONO, [
       'Olá, [nome do proprietário]!', 'Para dar segurança à venda, pedimos sua autorização para consultar SPC e Serasa no seu CPF.',
       'A consulta só é feita depois do seu aceite.'
@@ -218,63 +220,55 @@
       'Novo terreno em [bairro / cidade]: [metragem], zoneamento [zoneamento], área construível estimada [área construível].',
       'Valor: [valor de venda]. Troca por área: [sim/não e %].'
     ], ['QUERO CONHECER'], { quando: 'Na ação 3, para os contatos das planilhas' }),
-    12: m('Atualize seu terreno', K.ADM, CORRETOR, [
-      'O terreno [código do terreno] precisa ser atualizado até [data limite].', 'Confirme preço e disponibilidade para manter sua exclusividade.'
-    ], ['ATUALIZAR AGORA'], { quando: 'Antes de vencer o prazo de atualização' }),
     13: m('Exclusividade encerrada', K.ADM, CORRETOR, [
-      'O prazo de atualização do terreno [código do terreno] venceu.',
+      'O prazo de 12 meses de exclusividade do terreno [código do terreno] terminou.',
       'Pelas regras da rede, a exclusividade foi encerrada e o terreno pode ser captado por outro corretor.'
-    ], ['VER REGRAS'], { quando: 'Quando o prazo de atualização vence' }),
+    ], ['ENTENDI'], { quando: 'Quando terminam os 12 meses de exclusividade' }),
     14: m('Terreno vendido', K.ADM, 'Corretor e rede', ['O terreno [código do terreno] foi vendido.', 'Todos os anúncios devem ser retirados.'],
-      ['ENTENDI'], { quando: 'Quando o terreno é marcado como vendido' }),
-    15: m('Antes de abrir o cadastro 4', K.ADM, CORRETOR, [
-      'Atenção!', 'As informações do próximo cadastro não serão interpretadas como oficiais.',
-      'Elas serão usadas somente para uma ideia inicial do potencial do terreno.',
-      'As informações finais e definitivas serão fornecidas por documentos e órgãos competentes.'
-    ], ['ENTENDI · CONTINUAR PARA O CADASTRO 4'], { quando: 'Sempre que o cadastro 4 é aberto' })
+      ['ENTENDI'], { quando: 'Quando o terreno é marcado como vendido' })
   };
   Object.values(MENSAGENS).forEach(x => { x.assinatura = 'Att. Equipe Love Sale.'; });
+  // COD 16 a 20: documento novo. COD 21 a 23: não têm texto no documento (sugeridas).
+  const NOVAS = K.mensagensNovas({ um: 'terreno', nome: 'terreno', antes: { informacoes: '4, 5 e 6', midia: 7, documentos: 8, comissao: 5 },
+    bonus: ['O bônus de 7% a 10% só vale com a autorização do proprietário.', 'A comissão em reais é calculada sobre o valor de venda.'] });
+  Object.assign(MENSAGENS, { 16: NOVAS.parabens, 17: NOVAS.informacoes, 18: NOVAS.midia, 19: NOVAS.documentos, 20: NOVAS.comissao, 21: NOVAS.prazo,
+    22: NOVAS.vencido, 23: NOVAS.recusado });
 
   const cidadeBairro = d => [String(d.cidade_uf || '').split(' / ')[0], d.bairro].filter(Boolean).join(' / ') || '—';
   const troca = d => (d.troca_area === 'Sim' ? 'Sim' + (d.troca_pct ? ', ' + d.troca_pct : '') : 'Não');
   // zoneamento "Não sei" aparece como não informado para quem está de fora
   const zona = d => (d.zoneamento && d.zoneamento !== NAO_SEI ? d.zoneamento : 'não informado');
   const area = r => K.metragem(r.dados.inicial);
-  const valor = r => K.moeda(K.centavos(r.dados.financeiro.valor_venda)) || '—';
+  const valor = r => K.moeda(K.centavos(r.dados.financeiro.valor_venda)) || K.A_COMBINAR;
 
   window.CaptacaoDados = Object.freeze({
-    MOD: { codigo: 'terrenos', nome: 'Terrenos', um: 'terreno', plural: 'terrenos', sigla: 'T', ns: 'ls-terrenos-v1' },
-    etapas, TERMOS, MENSAGENS,
-    ORDEM_MENSAGENS: [1, 2, 4, 5, 15, 6, 3, 7, 8, 9, 10, 11, 12, 13, 14],
+    MOD: { codigo: 'terrenos', nome: 'Terrenos', um: 'terreno', plural: 'terrenos', sigla: 'T', ns: 'ls-terrenos-v2' },
+    etapas: K.etapasNovas(etapas), ...K.REGRAS_NOVAS, TERMOS, MENSAGENS,
+    ORDEM_MENSAGENS: [1, 2, 4, 5, 16, 17, 20, 6, 18, 19, 21, 22, 3, 7, 23, 8, 9, 10, 11, 14, 13],
     // Mensagem de cada momento. 0 = o documento não tem mensagem para esse momento.
-    CODS: { inicio: 1, duplicado: 2, pendencias: 3, enviado: 7, exclusividade: 0, prazo: 0, vencido: 0, documento: 0, autorizacao: 8, spc: 9, atualizar: 12,
-      encerrada: 13, vendido: 14, construtor: 11 },
-    ANTES: { potencial: 15 },
+    CODS: { inicio: 1, duplicado: 2, pendencias: 3, enviado: 7, exclusividade: 16, prazo: 21, vencido: 22, documento: 0, autorizacao: 8, spc: 9,
+      pedidoSpc: 10, recusado: 23, encerrada: 13, vendido: 14, construtor: 11, comissao: 20 },
+    ANTES: { potencial: 17, financeiro: 17, dividas: 17, fotos: 18, anexos: 19 },
     AO_SALVAR: {
       inicial: () => 4,
       documentacao: d => ([SO_POSSE, INVENTARIO].includes(d.tipo) ? 5 : 0),
       dividas: (d, total) => (total > 0 ? 6 : 0)
     },
-    PRAZO_HORAS: 0, // Terrenos não tem a regra das 72 horas: a exclusividade depende de atualizar o cadastro
-    DIAS_ATUALIZACAO: 30, // valor de teste: o gestor ainda vai definir o prazo (ponto 1 da lista do documento)
-    DIAS_AVISO: 5,
-    PRAZO_AUTORIZACAO: 'prazo a definir', // ponto 2 da lista do documento
-    EXCLUSIVO_COM: ['inicial'],
-    PRECISA_AUTORIZACAO: true,
-    LINK_PROPRIETARIO: false, // sugestão ainda sem resposta do gestor no documento
-    TERMO_INICIO: 0,
+    EXCLUSIVO_COM: ['inicial', 'proprietarios', 'documentacao'],
+    FOTOGRAFAR: true, // o documento pede a câmera nos anexos
+    LINK_PROPRIETARIO: true, // igual a Lojas Comerciais; o documento de Terrenos não fala do link
     COMPARA_DOCUMENTO: true, // terreno repetido também por matrícula e IPTU: lote muitas vezes não tem número
     FOTOS: {
-      min: 4, max: 15, camera: true,
+      ...K.MIDIA, max: 15, camera: true,
       categorias: [
-        { v: 'FRENTE', txt: 'Frente', ico: '🌳', obrig: true }, { v: 'FUNDOS', txt: 'Fundos', ico: '🌿', obrig: true },
-        { v: 'LATERAL', txt: 'Lateral', ico: '📐', obrig: true }, { v: 'RUA', txt: 'Rua', ico: '🛣️', obrig: true },
+        { v: 'FRENTE', txt: 'Frente', ico: '🌳' }, { v: 'FUNDOS', txt: 'Fundos', ico: '🌿' },
+        { v: 'LATERAL', txt: 'Lateral', ico: '📐' }, { v: 'RUA', txt: 'Rua', ico: '🛣️' },
         { v: 'OUTRAS', txt: 'Outras fotos', ico: '📷' }
       ]
     },
-    NUMERO_TOTAL: 84,
+    NUMERO_TOTAL: 85,
     DOCS: {
-      donos: [['CPF', 'CPF', '🪪'], ['CASAMENTO', 'Certidão de casamento', '💍', { casado: true }],
+      donos: [['CPF', 'CPF', '🪪'], ['CASAMENTO', 'Certidão de casamento', '💍', { validade: true }],
         ['NEGATIVAS', 'Certidões negativas', '✅', { validade: true }]],
       pessoais: [],
       imovel: [['MATRICULA', 'Matrícula', '📄'], ['ESCRITURA', 'Escritura', '📜'], ['CONTRATO', 'Contrato particular', '📝'], ['IPTU', 'IPTU', '🏛️'],
@@ -282,37 +276,15 @@
         ['DIVIDAS', 'Comprovantes das dívidas', '💳'], ['SONDAGEM', 'Laudo de sondagem', '🧪']]
     },
     CERTIDOES: null,
-    ACOES: [
-      { v: 'SPC', ico: '🔎', txt: 'Quero SPC e Serasa dos proprietários', destino: 'Vai em grid para o correspondente bancário (grid 4), depois do aceite.' },
-      { v: 'CONTRATO', ico: '🖋', txt: 'Quero fazer contrato de exclusividade com proprietários',
-        destino: 'Abre o setor de contratos (grid 5). A assinatura digital entra com o backend.' },
-      { v: 'CONSTRUTORES', ico: '🏗️', txt: 'Quero enviar para meus construtores', anuncio: true, destino: 'Anexe até 3 planilhas de construtores.' },
-      { v: 'INSTAGRAM', ico: '📸', txt: 'Quero fazer anúncio Instagram', anuncio: true, destino: 'Anúncio pronto para revisar e publicar.' },
-      { v: 'FACEBOOK', ico: '👍', txt: 'Quero fazer anúncio Facebook', anuncio: true, destino: 'Anúncio pronto para revisar e publicar.' },
-      { v: 'GRUPO_ZAP', ico: '💬', txt: 'Quero enviar para meu grupo de zap', anuncio: true, zap: true, destino: 'Texto pronto para o seu grupo.' }
-    ],
-    GRADES: [
-      { id: 'cadastro', aba: 'Em cadastro', titulo: 'GRID 1 · TERRENOS EM CADASTRO', origem: 'Cadastros 1 a 8 ainda não enviados',
-        destino: 'Área do corretor captador' },
-      { id: 'captados', aba: 'Captados', titulo: 'GRID 2 · MEUS TERRENOS CAPTADOS', origem: 'Botão ENVIAR CADASTRO DO TERRENO',
-        destino: 'Área do corretor captador e da equipe (a definir)' },
-      { id: 'rede', aba: 'Na rede', titulo: 'GRID 3 · TERRENOS NA REDE', origem: 'Terrenos autorizados pelo proprietário',
-        destino: 'Área de todos os corretores da rede' },
-      { id: 'spc', aba: 'SPC e Serasa', titulo: 'GRID 4 · PEDIDOS DE SPC E SERASA', origem: 'Botão QUERO SPC E SERASA',
-        destino: 'Área do correspondente bancário' },
-      { id: 'contratos', aba: 'Contratos', titulo: 'GRID 5 · CONTRATOS DE EXCLUSIVIDADE', origem: 'Botão QUERO FAZER CONTRATO DE EXCLUSIVIDADE',
-        destino: 'Setor de contratos da ADM' },
-      { id: 'construtores', aba: 'Construtores', titulo: 'GRID 6 · ENVIOS PARA CONSTRUTORES', origem: 'Botão QUERO ENVIAR PARA MEUS CONSTRUTORES',
+    ACOES: K.acoesNovas('SPC', 'CONTRATO', 'CONSTRUTORES', 'INSTAGRAM', 'FACEBOOK', 'GRUPO_ZAP'),
+    GRADES: K.gradesNovas({ nome: 'Terrenos', plural: 'terrenos', extras: [
+      { id: 'construtores', aba: 'Construtores', titulo: 'ENVIOS PARA CONSTRUTORES', origem: 'Botão Construtores',
         destino: 'Área do corretor · área do construtor (a definir)' },
-      { id: 'repetidas', aba: 'Captação repetida', titulo: 'GRID 7 · TENTATIVAS DE CAPTAÇÃO REPETIDA', origem: 'Verificação de endereço do cadastro 1',
+      { id: 'repetidas', aba: 'Captação repetida', titulo: 'TENTATIVAS DE CAPTAÇÃO REPETIDA', origem: 'Verificação de endereço do cadastro 1',
         destino: 'ADM interna · setor a definir' }
-    ],
-    GRADE_CAPTADOS: {
-      colunas: ['Código', 'Bairro', 'm²', 'Valor', 'Status'], linha: r => [r.dados.inicial.bairro || '—', K.m2(area(r)) || '—', valor(r), { status: true }]
-    },
+    ] }),
     GRADE_REDE: {
-      colunas: ['Código', 'Cidade / bairro', 'm²', 'Zoneamento', 'Valor'],
-      linha: r => [cidadeBairro(r.dados.inicial), K.m2(area(r)) || '—', zona(r.dados.potencial), valor(r)],
+      detalhe: r => [K.m2(area(r)), zona(r.dados.potencial)].filter(x => x && x !== '—').join(' · '),
       acao: { v: 'proposta', ico: '📝', txt: 'Proposta' }
     },
     contexto: (dados, slug) => (slug === 'potencial' ? { _metragem: K.metragem(dados.inicial) }
@@ -327,13 +299,9 @@
         if (fin.saldo) d.d1_valor = fin.saldo;
       }
     },
-    // Pendências que não são campo vazio: "Não sei" nas dívidas sai quando a certidão de ônus ou as negativas são anexadas.
-    pendencias({ dividas, anexos }) {
-      const tem = Object.entries(anexos.anexos || {}).some(([k, v]) => v.length && /(^ONUS|:NEGATIVAS)$/.test(k));
-      return dividas.existe === NAO_SEI && !tem ? [{ slug: 'anexos', txt: 'Certidão das dívidas ("Não sei" no cadastro 6)' }] : [];
-    },
+    pendencias: () => [],
     resumo: r => [r.dados.inicial.tipo, K.m2(area(r))].filter(Boolean).join(' · ') || '—',
-    valor,
+    valor, area: r => K.m2(area(r)),
     comissao: r => comissao(r.dados.financeiro),
     ficha(r) {
       const { inicial: i, potencial: p, financeiro: v } = r.dados;
@@ -346,7 +314,7 @@
       zoneamento: zona(r.dados.potencial), 'área construível': construivel(r.dados.potencial, area(r)) || 'não informada',
       'sim/não e %': troca(r.dados.financeiro)
     }),
-    VALORES_EXEMPLO: { 'tipo de documentação': 'Só posse' }, // prévia da COD 5
+    VALORES_EXEMPLO: { 'tipo de documentação': 'Só posse', motivo: 'O endereço não confere com a matrícula.' }, // prévia das COD 5 e 23
     TUTORIAL: [
       { titulo: 'O que separar antes de visitar o terreno', itens: ['Matrícula, carnê do IPTU, dados dos proprietários e o celular para as fotos.'] },
       { titulo: 'Como medir terreno regular e irregular', itens: [
@@ -357,19 +325,18 @@
       { titulo: 'Onde achar a matrícula e a inscrição do IPTU', itens: ['Matrícula: no Cartório de Registro de Imóveis (CRI). IPTU: no carnê da prefeitura.'] },
       { titulo: 'Como descobrir o zoneamento', itens: ['Na prefeitura da cidade. Se não souber, marque "Não sei": o cadastro não trava.'] },
       { titulo: 'Como enviar aos construtores e anunciar', itens: [
-        'Envie o cadastro e peça a autorização do proprietário (COD 8). As ações 3 a 6 liberam depois do aceite.'
+        'Envie o cadastro. Depois que a ADM aprovar e o proprietário autorizar, os botões de construtores e anúncios são liberados.'
       ] },
       { titulo: 'Prévia', itens: ['Dados fictícios, guardados só neste navegador. Nada é enviado por zap, e-mail ou API.'] }
     ],
     exemplo: {
-      inicial: { tipo: 'Residencial', cep: '11060-001', rua: 'Av. Ana Costa', bairro: 'Gonzaga', cidade_uf: 'Santos / SP', irregular: 'Sim',
+      inicial: { tipo: 'Residencial', cep: '11060-001', rua: 'Av. Ana Costa', bairro: 'Gonzaga', cidade_uf: 'Santos / SP', regular: 'Não', irregular: 'Sim',
         frente: '10 metros', fundos: '12 metros', lat_dir: '30 metros', lat_esq: '28 metros', topografia: 'Plano', posicao: 'Meio de quadra' },
       documentacao: { tipo: 'Escritura registrada', cartorio: '2º CRI de Santos' },
       potencial: { zoneamento: 'ZM-2', uso: ['Residencial', 'Comercial'], coeficiente: '2,0', ocupacao: '70%', projeto: 'Não', infra: ['Água', 'Energia'] },
       financeiro: { valor_venda: 'R$ 450.000,00', valor_entrada: 'R$ 90.000,00', quitado: 'Sim', aceita_veiculo: 'Não', aceita_imovel: 'Não',
         troca_area: 'Sim', troca_pct: '30%', bonus: 'Não' },
-      dividas: { existe: 'Não' },
-      anexos: { termo1: true }
+      dividas: { existe: 'Não' }
     }
   });
 })();

@@ -42,7 +42,7 @@ test('todas as telas abrem sem "undefined" e usam as peças do Design Kit', t =>
   const loja = api.obter('LJ-0101');
   const rotas = [
     '', 'nova', 'mensagens', 'adm/mensagens',
-    ...Array.from({ length: 11 }, (_, i) => 'adm/' + (i + 1)),
+    ...Array.from({ length: 14 }, (_, i) => 'adm/' + (i + 1)),
     ...D.etapas.map(e => 'imovel/LJ-0101/' + e.slug),
     'imovel/LJ-0101/final', 'imovel/LJ-0095/locacao', 'imovel/LJ-0095/final', 'imovel/LJ-9999/inicial',
     'vendedor/' + api.obter('LJ-0103').linkVendedor.token, 'vendedor/token-invalido',
@@ -56,7 +56,7 @@ test('todas as telas abrem sem "undefined" e usam as peças do Design Kit', t =>
   assert.match(abrir(''), /class="gadv"/, 'grade padrão do kit');
   assert.match(abrir('imovel/LJ-0101/inicial'), /class="card form"/, 'formulário do kit');
   assert.match(abrir('adm/mensagens'), /lsm-carta/, 'carta de mensagem do kit');
-  assert.equal((abrir('adm/mensagens').match(/class="lsmsg lsm-carta"/g) || []).length, 17, 'as 17 mensagens padrão');
+  assert.equal((abrir('adm/mensagens').match(/class="lsmsg lsm-carta"/g) || []).length, 18, 'as 18 mensagens padrão');
 });
 
 test('captação nova: cadastros obrigatórios em ordem, prazo de 72 h e exclusividade', t => {
@@ -373,9 +373,10 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
   const captar = new JSDOM(fs.readFileSync(path.join(raiz, 'app/captar-imovel/index.html'), 'utf8'), { url: 'http://localhost/app/captar-imovel/index.html' });
   const tipos = [...captar.window.document.querySelectorAll('.captar-tipo')];
   assert.deepEqual(tipos.filter(x => x.href).map(x => [x.querySelector('strong').textContent, x.href]),
-    [['Apartamentos', 'apartamentos'], ['Lojas comerciais', 'lojas'], ['Galpões', 'galpoes'], ['Terrenos', 'terrenos']].map(([nome, codigo]) =>
+    [['Casas', 'casas'], ['Apartamentos', 'apartamentos'], ['Lojas comerciais', 'lojas'], ['Galpões', 'galpoes'], ['Salas comerciais', 'salas'],
+      ['Terrenos', 'terrenos'], ['Sítios e chácaras', 'sitios']].map(([nome, codigo]) =>
       [nome, 'http://localhost/app/dashboard/' + codigo + '/index.html#/nova']));
-  assert.ok(tipos.filter(x => !x.href).every(x => x.dataset.act === 'area-em-breve' && /Em breve/.test(x.textContent)));
+  assert.ok(tipos.every(x => x.href && !/Em breve/.test(x.textContent)), 'todos os tipos têm cadastro');
 
   const html = fs.readFileSync(path.join(raiz, 'dashboard-adm/index.html'), 'utf8');
   const dom = new JSDOM(html, { url: 'http://localhost/dashboard-adm/index.html', runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
@@ -910,8 +911,8 @@ const gradeDe = (w, id) => w.document.querySelector('table[data-lj-grade="' + id
 const textoDe = w => w.document.getElementById('app').textContent;
 
 test('contas: cada um vê as próprias captações, o líder também as da equipe e a ADM, todas', t => {
-  for (const [conta, minhas, equipe] of [['CRT-0001', ['LJ-0103', 'LJ-0102', 'LJ-0101'], null], ['CRT-0002', ['LJ-0098'], null],
-    ['LID-0001', null, ['LJ-0103', 'LJ-0102', 'LJ-0101', 'LJ-0098']], ['LID-0002', ['LJ-0095'], null]]) {
+  for (const [conta, minhas, equipe] of [['CRT-0001', ['LJ-0103', 'LJ-0102', 'LJ-0101'], null], ['CRT-0002', ['LJ-0098', 'LJ-0094'], null],
+    ['LID-0001', null, ['LJ-0103', 'LJ-0102', 'LJ-0101', 'LJ-0098', 'LJ-0094']], ['LID-0002', ['LJ-0095'], null]]) {
     const { w } = modulo(t, '', conta);
     if (minhas) assert.deepEqual(codigosDe(gradeDe(w, 'minhas')), minhas, conta);
     if (equipe) assert.deepEqual(codigosDe(gradeDe(w, 'equipe')), equipe, conta);
@@ -919,7 +920,7 @@ test('contas: cada um vê as próprias captações, o líder também as da equip
     assert.match(w.document.querySelector('.um-nome').textContent, new RegExp(PESSOAS[conta][0] + '.*' + conta));
   }
   const { w } = modulo(t, '', 'ADM');
-  assert.equal(codigosDe(gradeDe(w, 'g1')).length, 5, 'a ADM cai direto na grade de todas');
+  assert.equal(codigosDe(gradeDe(w, 'g1')).length, 6, 'a ADM cai direto na grade de todas');
   const lider = [...gradeDe(w, 'g1').querySelectorAll('tbody tr')].map(tr => tr.children[8].textContent);
   assert.deepEqual([...new Set(lider)].sort(), ['Marcelo Tavares Lima', 'Renata Lopes Andrade'], 'o líder vem do cadastro do corretor');
 });

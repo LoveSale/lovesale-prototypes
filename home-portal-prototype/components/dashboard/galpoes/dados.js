@@ -106,7 +106,7 @@
           op('aluguel', '70. Aluguel pedido / mês', 'texto', { mask: 'moeda' }),
           op('garantias', '71. Garantia aceita', 'multi', { span: 2, opcoes: OPCOES.garantias })
         ]), se: temLocacao },
-        sec('OBSERVAÇÕES', '', [op('obs', '72. Observações gerais', 'area', { span: 3, linhas: 5 })])
+        sec('PARTE 5 · OBSERVAÇÕES', '', [op('obs', '72. Observações gerais', 'area', { span: 3, linhas: 5 })])
       ]
     },
     {
@@ -118,7 +118,7 @@
       secoes: [sec('ANÚNCIO EXTERNO', '', [op('link_anuncio', '🌐 Link do anúncio externo', 'cp-link')])]
     },
     {
-      slug: 'anexos', nome: 'Documentos', titulo: 'Anexar documentos do galpão', sub: 'Documentos e observações gerais',
+      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do galpão', sub: 'Documentos e observações gerais',
       secoes: [sec('OBSERVAÇÕES', '', [op('obs', '81. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
@@ -126,7 +126,6 @@
     }
   ];
 
-  const cidade = r => r.dados.inicial.cidade_uf || '—';
   const area = r => K.m2(K.numero(r.dados.especificacoes.area_construida));
   const resumo = r => [r.dados.inicial.tipo, area(r)].filter(Boolean).join(' · ') || '—';
   const docas = r => (r.dados.especificacoes.docas ? r.dados.especificacoes.docas + (r.dados.especificacoes.docas === '1' ? ' doca' : ' docas') : '');
@@ -141,9 +140,9 @@
     etapas,
     MENSAGENS: K.mensagens72h({ um: 'galpão', cadFotos: 7, maisPrazo: '3 dias' }),
     TERMOS: K.termos72h('galpão'),
-    ORDEM_MENSAGENS: [1, 6, 2, 7, 3, 4, 5],
-    CODS: { inicio: 1, duplicado: 6, pendencias: 0, enviado: 5, exclusividade: 2, prazo: 3, vencido: 4, documento: 0, autorizacao: 0, spc: 0, atualizar: 0,
-      encerrada: 0, vendido: 0, construtor: 0 },
+    ORDEM_MENSAGENS: [1, 6, 2, 7, 3, 4, 5, 9],
+    CODS: { inicio: 1, duplicado: 6, pendencias: 0, enviado: 5, exclusividade: 2, prazo: 3, vencido: 4, documento: 0, autorizacao: 0, spc: 0, recusado: 9,
+      vendido: 0, construtor: 0 },
     ANTES: { fotos: 7 },
     AO_SALVAR: {},
     ALERTA: {
@@ -154,6 +153,7 @@
     PRAZO_HORAS: 72, HORAS_AVISO: [24, 6],
     EXCLUSIVO_COM: ['inicial', 'proprietarios'],
     PRECISA_AUTORIZACAO: false,
+    FOTOGRAFAR: true, // o documento pede a câmera nos anexos
     LINK_PROPRIETARIO: true, // aprovado pelo gestor no cadastro 2
     TERMO_INICIO: 2,
     COMPARA_DOCUMENTO: false,
@@ -175,18 +175,15 @@
     },
     CERTIDOES: [['CERTIDOES', 'Certidões do imóvel', '📎']],
     ACOES: K.acoes72h,
-    GRADES: K.grades72h({ plural: 'galpões', etapas: etapas.length }),
-    GRADE_CAPTADOS: { colunas: ['Código', 'Galpão', 'Cidade', 'Cadastro', 'Prazo 72 h'], linha: r => [resumo(r), cidade(r), { pct: true }, { prazo: true }] },
+    GRADES: K.grades72h({ nome: 'Galpões', plural: 'galpões', etapas: etapas.length }),
     GRADE_REDE: {
-      colunas: ['Código', 'Galpão', 'Área · pé-direito · docas', 'Valor'],
-      linha: r => [[r.dados.inicial.tipo, cidade(r)].filter(Boolean).join(' · '),
-        [area(r), r.dados.especificacoes.pe_direito, docas(r)].filter(Boolean).join(' · ') || '—', valor(r)],
+      detalhe: r => [area(r), r.dados.especificacoes.pe_direito, docas(r)].filter(Boolean).join(' · '),
       acao: { v: 'cliente', ico: '📤', txt: 'Enviar ao cliente' }
     },
     contexto: () => ({}),
     aoAbrir: {},
     pendencias: () => [],
-    resumo, valor,
+    resumo, valor, area,
     comissao: () => K.COMISSAO,
     ficha(r) {
       const { inicial: i, especificacoes: e } = r.dados;
@@ -194,7 +191,8 @@
         ['Área construída', area(r)], ['Pé-direito livre', e.pe_direito], ['Docas', e.docas], ['Terreno', K.m2(K.metragem(e))], ['Portões', e.portoes],
         ['Acesso para carreta', e.carreta], ['Energia', e.energia], ['AVCB', e.avcb], ['Situação', e.situacao], ['Valor', valor(r)]];
     },
-    valores: r => ({ codigo_imovel: r.id }),
+    valores: () => ({}),
+    VALORES_EXEMPLO: { motivo: 'O endereço não confere com a matrícula.' },
     TUTORIAL: [
       { titulo: 'Para que serve', itens: [
         'Cadastrar galpões comerciais, mistos, em condomínio e industriais na Rede Love Sale.',
@@ -202,7 +200,7 @@
       ] },
       { titulo: 'Como usar', itens: [
         'Leia a mensagem de atenção e faça os cadastros 1 e 2 (exclusividade).', 'Complete os cadastros 3 a 9 em até 72 horas.',
-        'Envie o cadastro e use os botões de acesso: SPC/Serasa, contrato de exclusividade e anúncios.'
+        'Envie o cadastro e use os botões de acesso: SPC/Serasa e contrato de exclusividade. Os anúncios liberam quando a ADM aprovar.'
       ] },
       { titulo: 'Regras em resumo', itens: [
         'Cadastros 1 e 2 = exclusividade na rede.', 'Após 72 horas sem 100%, outro corretor pode cadastrar o galpão com exclusividade.',
