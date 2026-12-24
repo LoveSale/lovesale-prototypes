@@ -540,14 +540,15 @@ test('busca do grid filtra enquanto digita, sem perder o campo', t => {
     'limpar a busca restaura todos os pedidos');
 });
 
-test('área de trabalho: botões direto de visitas por cargo, sem pop-up', t => {
+test('área de trabalho: visitas ficam só na rotina, por cargo, sem pop-up nem seção extra', t => {
   const { w } = modulo(t);
-  assert.match(w.LS.ui.rotinaCards(), /href="[^"]*app\/dashboard\/visitas\/index\.html"[^>]*>[\s\S]*?<strong>Visitas do dia<\/strong>/,
-    'Visitas do dia abre o módulo direto');
+  assert.ok(!/Visitas do dia/.test(w.LS.ui.rotinaCards()), 'sem card duplicado na rotina');
   const botoesDe = papel => {
     entrar(w, papel);
-    const area = w.LS.ui.areaTrabalho({ usuario: 'Teste', cargo: 'Teste', mensagens: false });
-    return [...area.matchAll(/<a class="qcard area-card" href="([^"]+)"><span class="area-card-emoji"[^>]*>[^<]+<\/span><strong>([^<]+)<\/strong>/g)]
+    const area = w.LS.ui.areaTrabalho({ usuario: 'Teste', cargo: 'Teste', cadastro: '', mensagens: false });
+    const rotina = area.split('<section class="area-secao" aria-labelledby="area-rotina">')[1]
+      .split('</section>')[0];
+    return [...rotina.matchAll(/<a class="qcard area-card" href="([^"]+)"><span class="area-card-emoji"[^>]*>[^<]+<\/span><strong>([^<]+)<\/strong>/g)]
       .map(m => m[2]);
   };
   for (const papel of ['adm', 'proprietario', 'corretor', 'lider', 'comprador']) {
@@ -556,7 +557,9 @@ test('área de trabalho: botões direto de visitas por cargo, sem pop-up', t => 
     assert.ok(b.includes('Meus pedidos'), papel + ': Meus pedidos');
     assert.equal(b.includes('Grid de Pedidos'), ['adm', 'proprietario', 'corretor'].includes(papel),
       papel + ': Grid de Pedidos');
+    assert.ok(!b.includes('Visitas do dia'), papel + ': sem duplicidade');
   }
+  assert.ok(!w.LS.visitasOpcoes, 'sem tela de opções/pop-up');
 });
 
 test('botão Imóvel abre a ficha do imóvel em Lojas Comerciais', t => {

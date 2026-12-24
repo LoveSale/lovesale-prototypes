@@ -289,7 +289,7 @@ test('Design Kit: sem hex, <dialog>, base64 ou CJK nos arquivos novos', () => {
 });
 
 test('Área de trabalho para quem só fez o Básico: as 8 roles mostram Minha rotina e o atalho Continuar cadastro', async () => {
-  const ROTINA = ['Agenda pessoal', 'Contas a pagar', 'Visitas do dia', 'Indicações', 'Reunião'];
+  const ROTINA = ['Agenda pessoal', 'Contas a pagar', 'Indicações', 'Reunião'];
   for (const modulo of ['administradoras', 'advogados', 'correspondentes', 'corretores', 'fotografos', 'investidores', 'lideres', 'locatarios']) {
     const w = pagina('app/dashboard/' + modulo + '/index.html');
     const ns = w.LS.app.modulo.ns;
@@ -368,7 +368,7 @@ test('Corretores com o Básico enviado (status convidado) também abre Minha rot
   w.LS.ir('area');
   await espera(30);
   const titulos = [...w.document.querySelectorAll('.area-grade.rotina .area-card strong')].map(s => s.textContent);
-  ['Agenda pessoal', 'Contas a pagar', 'Visitas do dia', 'Indicações', 'Reunião'].forEach(t => assert.ok(titulos.includes(t), 'mostra ' + t));
+  ['Agenda pessoal', 'Contas a pagar', 'Indicações', 'Reunião'].forEach(t => assert.ok(titulos.includes(t), 'mostra ' + t));
   assert.match(w.document.querySelector('.topo').textContent, /Corretor(?!es)/);
   assert.ok(w.document.querySelector('.area-conteudo [data-act="ir"][data-v="cadastro"]'));
 });

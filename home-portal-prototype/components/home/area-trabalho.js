@@ -11,8 +11,8 @@
   function irParaAreaDaRole() {
     const conta = LS.contaCadastro?.atual?.();
     if (!conta?.area) return false;
-    // O proprietário não tem módulo próprio: mostra a Área de trabalho padrão
-    // (com "Visitas do dia" e os outros cards), igual às demais roles.
+    // O proprietário não tem módulo próprio nem ficha de cadastro: mostra a
+    // Área de trabalho padrão, sem card "Ver cadastro", igual às demais roles.
     if (conta.modulo === 'proprietario') {
       const alvo = document.querySelector('[data-area-acesso]');
       if (alvo) {
@@ -20,12 +20,8 @@
         alvo.innerHTML = LS.ui.areaTrabalho({
           usuario: conta.nome,
           cargo: conta.papel,
+          cadastro: '',
           mensagens: false
-        });
-        LS.acao('ir', el => {
-          const alvo = el.dataset.v === 'ver-cadastro' ? 'meus-pedidos' : el.dataset.v;
-          location.href = LS.raiz + 'app/dashboard/visitas/index.html' +
-            (alvo === 'area' || !alvo ? '' : '#/' + alvo);
         });
       }
       return true;

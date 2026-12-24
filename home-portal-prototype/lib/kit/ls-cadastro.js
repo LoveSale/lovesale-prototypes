@@ -1549,7 +1549,6 @@
   const ROTINA = [
     ['Agenda pessoal', '📅', ''],
     ['Contas a pagar', '💳', ''],
-    ['Visitas do dia', '🏠', 'app/dashboard/visitas/index.html'],
     ['Indicações', '🤝', ''],
     ['Reunião', '👥', '']
   ];
@@ -1561,7 +1560,7 @@
         : '<button type="button" class="qcard area-card" data-act="area-em-breve" data-item="' + esc(titulo) + '">' + miolo + '</button>';
     }).join('');
   LS.acao('area-em-breve', el => LS.toast('Em breve: ' + (el.dataset.item || 'atalho') + '.'));
-  // Entradas do módulo de visitas: botões diretos por cargo, sem pop-up.
+  // Entradas do módulo de visitas: um card por destino, por cargo, dentro de "Minha rotina", sem pop-up.
   // O cargo NÃO vai na URL: vem da conta logada ("Quem sou eu").
   LS.visitasPapel = () => {
     if (typeof location !== 'undefined' && /dashboard-adm/.test(location.pathname)) return 'adm';
@@ -1595,35 +1594,18 @@
       : '<a class="' + b.cls + '" href="' + esc(b.href) + '">' + b.txt + '</a>'
     ).join('');
   };
-  LS.visitasOpcoes = () => {
-    const base = LS.raiz + 'app/dashboard/visitas/index.html';
-    const papel = LS.visitasPapel();
-    const botoes = [
-      { txt: '＋ Novo Pedido', cls: 'azul', fn: () => { location.href = base; } },
-      { txt: '📋 Meus pedidos', cls: 'contorno', fn: () => { location.href = base + '#/meus-pedidos'; } }
-    ];
-    // Grid de Pedidos só para ADM, Proprietário e Corretor.
-    if (['adm', 'proprietario', 'corretores'].includes(papel)) {
-      botoes.push({ txt: '🗂 Grid de Pedidos', cls: 'contorno', fn: () => { location.href = base + '#/pedidos'; } });
-    }
-    return LS.modal({
-      titulo: '🏠 Visitas de imóveis',
-      corpo: '<p class="mp">Escolha o que você quer abrir. O módulo segue o seu perfil logado.</p>',
-      botoes
-    });
-  };
-  LS.acao('visitas-opcoes', () => LS.visitasOpcoes());
   // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'TODAS AS MENSAGENS', '📨', 4]] (Todas as Mensagens, 17/12/2026).
   // antes: os mesmos cartões, mas no começo da rotina. O 4º item (opcional) é o contador do sino no canto superior direito.
   // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
-  // Seção de visitas nas áreas de trabalho: os mesmos botões diretos do setor
-  // da ADM, por cargo, sem pop-up (equivalente aos setores do Dashboard ADM).
-  UI.areaVisitas = () =>
-    '<section class="area-secao" aria-labelledby="area-visitas"><h2 class="area-secao-titulo" id="area-visitas">Visitas de imóveis</h2>' +
-    '<div class="area-grade">' + LS.visitasBotoes({ cards: true }) + '</div></section>';
+  // Os cards de visitas entram no próprio "Minha rotina", junto aos demais atalhos, sem seção separada nem pop-up.
   UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true }) => {
     const verFicha = ['acompanhar', 'acompanhamento'].includes(cadastro);
-    const atalhos = [...antes, [verFicha ? 'ver-cadastro' : cadastro, verFicha ? 'Ver cadastro' : rotulo, '📋'], ...(mensagens ? [['mensagens', 'Minhas mensagens', '💬']] : []), ...extras];
+    const atalhos = [
+      ...antes,
+      ...(cadastro ? [[verFicha ? 'ver-cadastro' : cadastro, verFicha ? 'Ver cadastro' : rotulo, '📋']] : []),
+      ...(mensagens ? [['mensagens', 'Minhas mensagens', '💬']] : []),
+      ...extras
+    ];
     const cards = atalhos.map(([rota, titulo, emoji, sino]) =>
       '<button type="button" class="qcard area-card" data-act="ir" data-v="' + esc(rota) + '">' +
       (sino > 0 ? '<span class="area-card-sino" aria-label="' + sino + (sino === 1 ? ' não lida' : ' não lidas') + '"><span aria-hidden="true">🔔</span> ' + sino + '</span>' : '') +
@@ -1640,8 +1622,7 @@
       aviso +
       captacao +
       '<section class="area-secao" aria-labelledby="area-rotina"><h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>' +
-      '<div class="area-grade rotina">' + cards + UI.rotinaCards() + '</div></section>' +
-      UI.areaVisitas() +
+      '<div class="area-grade rotina">' + cards + LS.visitasBotoes({ cards: true }) + UI.rotinaCards() + '</div></section>' +
       UI.areaCompradores() +
       conteudo + '</main>';
   };

@@ -115,7 +115,7 @@ test('Área de trabalho única: sem conta mostra o cartão padrão de acesso; ca
   assert.equal(doc.documentElement.dataset.areaDestino, undefined, 'sem conta não redireciona');
   assert.equal(doc.querySelector('.area-grade.rotina'), null, 'sem conta não mostra os cartões de Minha rotina');
   assert.equal(doc.querySelectorAll('.area-card').length, 0);
-  const ROTINA = ['Agenda pessoal', 'Contas a pagar', 'Visitas do dia', 'Indicações', 'Reunião'];
+  const ROTINA = ['Agenda pessoal', 'Contas a pagar', 'Indicações', 'Reunião'];
   ROTINA.forEach(t => assert.ok(!doc.body.textContent.includes(t), 'sem conta não mostra ' + t));
   assert.ok(!doc.body.textContent.includes('Minha rotina'));
   const cartao = doc.querySelector('.area-acesso-moldura .lsmsg.lsm-carta');
@@ -152,7 +152,7 @@ test('Área de trabalho única: sem conta mostra o cartão padrão de acesso; ca
     const html = p.w.LS.ui.areaTrabalho({ usuario: 'Fulano', cargo: 'Cargo' });
     const raizHtml = p.w.document.createElement('div');
     raizHtml.innerHTML = html;
-    assert.deepEqual(titulos(raizHtml.querySelector('.rotina')).slice(-5), ROTINA, modulo + ' tem a rotina completa');
+    assert.deepEqual(titulos(raizHtml.querySelector('.rotina')).slice(-4), ROTINA, modulo + ' tem a rotina completa');
     const captacao = raizHtml.querySelector('#area-captacao') !== null;
     assert.equal(captacao, ['corretores', 'lideres'].includes(modulo), modulo + ': captação só para corretores e líderes');
   }
