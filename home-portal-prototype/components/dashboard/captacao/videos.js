@@ -45,9 +45,11 @@ window.CaptacaoVideos = (() => {
     const videos = d.videos || [];
     return '<section class="secao"><div class="sec-t">PARTE 2 · VÍDEOS</div><div class="sec-sub" role="status">' + videos.length + ' de ' + MAX +
       ' vídeos · até ' + MAX_MINUTOS + ' minutos cada · MP4, MOV ou WEBM de até ' + MAX_MB + ' MB</div>' +
-      '<div class="lj-linha-bt"><button type="button" class="btn contorno" data-act="video-anexar"' +
-      (lendo ? ' disabled' : '') + '>🎥 ' + (lendo ? 'LENDO O VÍDEO…' : 'ANEXAR VÍDEOS') + '</button>' +
-      '<input type="file" hidden multiple data-video-arquivo accept=".mp4,.mov,.webm"></div>' +
+      '<div class="fot-doc-lista"><div class="fot-doc-item"><div class="fot-doc-info"><b>🎥 Vídeos do imóvel</b><small>' + videos.length + ' de ' + MAX +
+      ' vídeos</small></div><div class="fot-doc-acoes"><span class="fot-doc-status' + (videos.length ? '' : ' pendente') + '">' +
+      (videos.length ? '✓ Anexado' : 'Pendente') + '</span><button type="button" class="btn azul mini" data-act="video-anexar"' +
+      (lendo ? ' disabled' : '') + '>' + (lendo ? '⏳ Lendo o vídeo…' : '📎 Anexar') + '</button>' +
+      '<input type="file" hidden multiple data-video-arquivo accept=".mp4,.mov,.webm"></div></div></div>' +
       (problemas.length ? '<div class="errbox" role="alert">' + problemas.map(esc).join('<br>') + '</div>' : '') +
       (videos.length ? galeria(videos, true) : '<p class="dica">Nenhum vídeo anexado ainda.</p>') +
       (videos.some(v => !urls.has(v.id))

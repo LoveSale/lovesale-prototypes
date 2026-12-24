@@ -79,3 +79,26 @@ test('vídeo é opcional: sem ele, a etapa de fotos continua completa', t => {
   const p = abrirTipo(t, 'galpoes');
   assert.ok(p.api.completa(p.completa(), 'fotos'));
 });
+
+for (const [tipo, x] of Object.entries(TIPOS)) {
+  test(tipo + ': fotos, documentos e certidões têm Anexar e Fotografar iguais aos do campo de anexo do kit', t => {
+    const p = abrirTipo(t, tipo);
+    const api = p.w[x.api];
+    const caixa = p.w.document.createElement('div');
+    caixa.innerHTML = p.w.LS.campos.html({ id: 'doc', l: 'Documento', tipo: 'upload', camera: true }, {}, {});
+    const visual = b => [b.className, b.textContent, b.type];
+    const doKit = ['up-anexar', 'up-fotografar'].map(act => visual(caixa.querySelector('[data-act="' + act + '"]')));
+    const id = tipo === 'lojas' ? 'LJ-0102' : p.completa(700).id;
+    for (const slug of ['fotos', 'anexos', 'certidoes']) {
+      if (!api.SLUGS.includes(slug)) continue;
+      p.ir('imovel/' + id + '/' + slug);
+      const itens = [...p.w.document.querySelectorAll('.fot-doc-item')];
+      assert.ok(itens.length, slug + ': sem linhas');
+      for (const item of itens) {
+        const bts = [...item.querySelectorAll('.fot-doc-acoes button')].filter(b => !/Remover/.test(b.textContent)).map(visual);
+        const semCamera = /lanilha|Vídeos/.test(item.querySelector('b').textContent) && slug === 'fotos'; // planilha e vídeo não se fotografam
+        assert.deepEqual(bts, semCamera ? doKit.slice(0, 1) : doKit, slug + ': ' + item.querySelector('b').textContent);
+      }
+    }
+  });
+}

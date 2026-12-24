@@ -657,8 +657,8 @@ test('fotos: até 3 da fachada e 20 do imóvel; foto antiga de anúncio externo 
   const foto = (id, cat) => ({ id, cat, nome: id + '.jpg', url: 'data:image/png;base64,AA==', alertas: [] });
   api.acoes.salvar('LJ-0102', 'fotos', { fotos: [foto('a', 'FACHADA'), foto('b', 'FACHADA'), foto('c', 'FACHADA'), foto('d', 'ANUNCIO')] });
   const html = abrir('imovel/LJ-0102/fotos');
-  assert.match(html, /FACHADA · 3 de 3/);
-  assert.match(html, /FOTOS DO IMÓVEL · 1 de 20/);
+  assert.match(html, /Fachada<\/b><small>3 de 3 fotos/);
+  assert.match(html, /Fotos do imóvel<\/b><small>1 de 20 fotos/);
   assert.doesNotMatch(html, /ANÚNCIO EXTERNO|Envie várias|O app coloca/i);
   doc.querySelector('[data-act="lj-editar-etapa"]').click();
   const entrada = doc.querySelector('input[data-lj-foto="FACHADA"]');
@@ -840,7 +840,7 @@ test('dívida sem situação, planilha sem contagem e sem o botão de rever a lo
   const html = abrir('imovel/LJ-0102/dividas');
   assert.doesNotMatch(html, /70\. Situação|d1_situacao/);
   assert.match(html, /grid-column: span 3"><div class="rot">68\. Detalhes/);
-  assert.match(abrir('imovel/LJ-0102/fotos'), /ANEXAR PLANILHA<\/button>/);
+  assert.match(abrir('imovel/LJ-0102/fotos'), /Anexar planilha<\/b><small>Nenhuma planilha</);
   for (const tela of ['anuncios', 'certidoes', 'final']) assert.doesNotMatch(abrir('imovel/LJ-0095/' + tela), /REVER CADASTRO DE LOCAÇÃO/, tela);
 });
 

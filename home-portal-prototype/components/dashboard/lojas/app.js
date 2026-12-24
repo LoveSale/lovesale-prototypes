@@ -594,6 +594,17 @@
   // Fotos (fachadas sempre primeiro; número embaixo e coração LS no canto)
   const categoriaFoto = v => D.CATEGORIAS_FOTO.find(c => c.v === v) || D.CATEGORIAS_FOTO.find(c => c.v === 'IMOVEL'); // ANUNCIO saiu em 16/12/2026
   const ordenarFotos = fotos => [...fotos.filter(f => f.cat === 'FACHADA'), ...fotos.filter(f => f.cat !== 'FACHADA')];
+  // Uma linha por tipo de foto, com os botões do campo de anexo do kit (Anexar e Fotografar).
+  function linhaFotos(c, qtd) {
+    const planilha = c.v === 'PLANILHA';
+    return '<div class="fot-doc-item"><div class="fot-doc-info"><b>' + c.ico + ' ' + esc(c.txt) + '</b><small>' +
+      (!planilha ? qtd + ' de ' + c.max + ' fotos'
+        : qtd ? qtd + ' planilha' + (qtd > 1 ? 's' : '') : 'Nenhuma planilha') + '</small></div><div class="fot-doc-acoes"><span class="fot-doc-status' + (qtd ? '' : ' pendente') + '">' +
+      (qtd ? '✓ Anexado' : 'Pendente') + '</span>' + botao('📎 Anexar', 'lj-foto-cat', { cls: 'azul mini', v: c.v }) +
+      '<input type="file" hidden multiple data-lj-foto="' + c.v + '" accept="' + (planilha ? '.xlsx,.xls,.csv,.pdf' : '.jpg,.jpeg,.png,.webp') + '">' +
+      (planilha ? '' : botao('📷 Fotografar', 'lj-foto-camera', { cls: 'contorno mini', v: c.v }) +
+        '<input type="file" hidden data-lj-foto="' + c.v + '" accept="image/*" capture="environment">') + '</div></div>';
+  }
   function corpoFotos() {
     const fotos = F.d.fotos || [];
     const comAlerta = fotos.filter(f => (f.alertas || []).length).length;
@@ -614,11 +625,8 @@
         '<button type="button" data-act="lj-foto-remover" data-id="' + f.id + '">Remover</button></div></div></div>';
     };
     const quantas = c => fotos.filter(f => categoriaFoto(f.cat) === c).length;
-    return '<section class="secao"><div class="sec-t">PARTE 1 · BOTÕES</div><div class="lj-linha-bt">' +
-      D.CATEGORIAS_FOTO.map(c => botao(c.ico + ' ' + esc(c.txt.toUpperCase()) + (c.v === 'PLANILHA' ? '' : ' · ' + quantas(c) + ' de ' + c.max),
-        'lj-foto-cat', { v: c.v }) +
-        '<input type="file" hidden multiple data-lj-foto="' + c.v + '" accept="' +
-        (c.v === 'PLANILHA' ? '.xlsx,.xls,.csv,.pdf' : '.jpg,.jpeg,.png,.webp') + '">').join('') + '</div>' +
+    return '<section class="secao"><div class="sec-t">PARTE 1 · BOTÕES</div><div class="fot-doc-lista">' +
+      D.CATEGORIAS_FOTO.map(c => linhaFotos(c, quantas(c))).join('') + '</div>' +
       (mem.fotoProblemas?.length ? '<div class="errbox" role="alert">' + mem.fotoProblemas.map(esc).join('<br>') + '</div>' : '') +
       (fotos.length && !fotos.some(f => f.cat === 'FACHADA') ? '<div class="aviso">Falta a foto da fachada, que sempre é a primeira dos anúncios.</div>' : '') +
       (comAlerta ? '<div class="aviso" role="status">⚠️ ' + comAlerta + ' foto(s) podem estar escuras ou tremidas. Confira antes de salvar.</div>' : '') +
@@ -632,7 +640,8 @@
       LS.render();
     }
   });
-  LS.acao('lj-foto-cat', el => document.querySelector('input[data-lj-foto="' + el.dataset.v + '"]')?.click());
+  LS.acao('lj-foto-cat', el => document.querySelector('input[data-lj-foto="' + el.dataset.v + '"]:not([capture])')?.click());
+  LS.acao('lj-foto-camera', el => document.querySelector('input[data-lj-foto="' + el.dataset.v + '"][capture]')?.click());
   LS.acao('lj-foto-remover', el => {
     F.d.fotos = (F.d.fotos || []).filter(f => f.id !== el.dataset.id);
     gravarRascunho();
@@ -786,12 +795,13 @@
     return '<div class="fot-doc-lista">' + itens.map(([k, txt, ico]) => {
       const chave = prefixo + k;
       const a = mapa[chave];
-      return '<div class="fot-doc-item"><div><b>' + ico + ' ' + esc(txt) + '</b><small>' +
+      return '<div class="fot-doc-item"><div class="fot-doc-info"><b>' + ico + ' ' + esc(txt) + '</b><small>' +
         (a ? esc(a.nome) + ' · ' + Math.max(1, Math.round(a.tamanho / 1024)) + ' KB · incluído em ' + esc(API.quando(a.em)) : 'Nenhum arquivo') +
         '</small></div><div class="fot-doc-acoes">' +
         '<span class="fot-doc-status' + (a ? '' : ' pendente') + '">' + (a ? '✓ Anexado' : 'Pendente') + '</span>' +
-        (a ? botao('Remover', 'lj-anexo-remover', { cls: 'contorno mini', id: grupo + '|' + chave })
-          : botao('📎 Anexar', 'lj-anexar', { cls: 'azul mini', id: grupo + '|' + chave + '|' + txt })) + '</div></div>';
+        (a ? botao('Remover', 'lj-anexo-remover', { cls: 'contorno mini', id: grupo + '|' + chave }) : '') +
+        botao('📎 Anexar', 'lj-anexar', { cls: 'azul mini', id: grupo + '|' + chave + '|' + txt }) +
+        botao('📷 Fotografar', 'lj-fotografar', { cls: 'contorno mini', id: grupo + '|' + chave + '|' + txt }) + '</div></div>';
     }).join('') + '</div>';
   }
   function corpoAnexos(secoes) {
@@ -825,11 +835,11 @@
       listaDocs('imovel', D.CERTIDOES_IMOVEL, d.imovel || {}) + '</section>' +
       secoesHTML(secoes);
   }
-  LS.acao('lj-anexar', el => {
+  const anexar = camera => el => {
     const [grupo, chave, txt] = el.dataset.id.split('|');
     const alvo = F;
     C.anexar({
-      nome: txt,
+      nome: txt, camera,
       fn: file => {
         if (F !== alvo) return;
         F.d[grupo] = { ...(F.d[grupo] || {}), [chave]: { nome: file.name, tamanho: file.size, em: API.iso() } };
@@ -837,7 +847,9 @@
         setTimeout(LS.render);
       }
     });
-  });
+  };
+  LS.acao('lj-anexar', anexar(false));
+  LS.acao('lj-fotografar', anexar(true));
   LS.acao('lj-anexo-remover', el => {
     const [grupo, chave] = el.dataset.id.split('|');
     const mapa = { ...(F.d[grupo] || {}) };

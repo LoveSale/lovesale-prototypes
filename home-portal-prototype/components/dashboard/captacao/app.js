@@ -719,6 +719,18 @@
   // Fotos: número embaixo, coração LS no canto, a primeira é a capa. Ordem por arrastar ou pelas setas.
   const categoria = v => D.FOTOS.categorias.find(c => c.v === v) || D.FOTOS.categorias[0];
   const ehImagem = f => f.cat !== 'PLANILHA';
+  // Uma linha por tipo de foto, com os botões do campo de anexo do kit (Anexar e Fotografar).
+  const linhaFotos = fotos => c => {
+    const qtd = fotos.filter(f => f.cat === c.v).length;
+    const nome = c.planilha ? 'planilha' : 'foto';
+    return '<div class="fot-doc-item"><div class="fot-doc-info"><b>' + c.ico + ' ' + esc(c.txt) + (c.obrig ? ' <span class="ast">*</span>' : '') +
+      '</b><small>' + (qtd ? qtd + ' ' + nome + (qtd > 1 ? 's' : '') : 'Nenhuma ' + nome) + '</small></div><div class="fot-doc-acoes">' +
+      '<span class="fot-doc-status' + (qtd ? '' : ' pendente') + '">' + (qtd ? '✓ Anexado' : 'Pendente') + '</span>' +
+      botao('📎 Anexar', 'cp-foto-cat', { cls: 'azul mini', v: c.v }) + '<input type="file" hidden multiple data-cp-foto="' + c.v + '" accept="' +
+      (c.planilha ? '.xlsx,.xls,.csv,.pdf' : '.jpg,.jpeg,.png,.webp') + '">' +
+      (c.planilha ? '' : botao('📷 Fotografar', 'cp-foto-camera', { cls: 'contorno mini', v: c.v }) +
+        '<input type="file" hidden data-cp-foto="' + c.v + '" accept="image/*" capture="environment">') + '</div></div>';
+  };
   function corpoFotos(r, secoes) {
     const fotos = F.d.fotos || [];
     const imagens = fotos.filter(ehImagem).length;
@@ -741,9 +753,7 @@
     const faltam = D.FOTOS.categorias.filter(c => c.obrig && !fotos.some(f => f.cat === c.v)).map(c => c.txt.toLowerCase());
     return '<section class="secao"><div class="sec-t">PARTE 1 · BOTÕES</div><div class="sec-sub" role="status">' + imagens + ' de ' + max + ' fotos · mínimo ' +
       min + (ouVideo ? ' fotos ou 1 vídeo' : '') +
-      '</div><div class="lj-linha-bt">' + D.FOTOS.categorias.map(c => botao(c.ico + ' ' + esc(c.txt.toUpperCase()) + (c.obrig ? ' *' : '') + ' · ' +
-        fotos.filter(f => f.cat === c.v).length, 'cp-foto-cat', { v: c.v }) + '<input type="file" hidden multiple data-cp-foto="' + c.v + '" accept="' +
-        (c.planilha ? '.xlsx,.xls,.csv,.pdf' : '.jpg,.jpeg,.png,.webp') + '">').join('') + '</div>' +
+      '</div><div class="fot-doc-lista">' + D.FOTOS.categorias.map(linhaFotos(fotos)).join('') + '</div>' +
       (mem.fotoProblemas.length ? '<div class="errbox" role="alert">' + mem.fotoProblemas.map(esc).join('<br>') + '</div>' : '') +
       (faltam.length ? '<div class="aviso">Falta a foto obrigatória: ' + esc(faltam.join(', ')) + '.</div>' : '') +
       (comAlerta ? '<div class="aviso" role="status">⚠️ ' + comAlerta + ' foto(s) podem estar escuras ou tremidas. Confira antes de salvar.</div>' : '') +
@@ -751,7 +761,8 @@
         fotos.map(item).join('') + '</div></div>' : '<p class="dica">Nenhuma foto anexada ainda.</p>') + '</section>' + VIDEOS.secao(F.d) + secoesHTML(secoes);
   }
   VIDEOS.ligar({ dados: () => (F?.slug === 'fotos' ? F.d : null), mudou: mudouForm });
-  LS.acao('cp-foto-cat', el => document.querySelector('input[data-cp-foto="' + el.dataset.v + '"]')?.click());
+  LS.acao('cp-foto-cat', el => document.querySelector('input[data-cp-foto="' + el.dataset.v + '"]:not([capture])')?.click());
+  LS.acao('cp-foto-camera', el => document.querySelector('input[data-cp-foto="' + el.dataset.v + '"][capture]')?.click());
   LS.acao('cp-foto-remover', el => {
     F.d.fotos = F.d.fotos.filter(f => f.id !== el.dataset.id);
     mudouForm();
@@ -923,7 +934,8 @@
       const chave = prefixo + k;
       const arquivos = mapa[chave] || [];
       const id = chave + '|' + txt;
-      return '<div class="fot-doc-item"><div><b>' + ico + ' ' + esc(txt) + '</b>' + (arquivos.length ? '' : '<small>Nenhum arquivo</small>') +
+      return '<div class="fot-doc-item"><div class="fot-doc-info"><b>' + ico + ' ' + esc(txt) + '</b>' +
+        (arquivos.length ? '' : '<small>Nenhum arquivo</small>') +
         arquivos.map((a, i) => {
         const alerta = extra.validade && avisoValidade(a);
         return '<div class="cp-arquivo"><small>' + esc(a.nome) + ' · ' + Math.max(1, Math.round(a.tamanho / 1024)) + ' KB · ' + esc(API.quando(a.em)) + '</small>' +
@@ -933,8 +945,8 @@
           botao('Remover', 'cp-anexo-remover', { cls: 'contorno mini', id: chave + '|' + i }) + '</div>';
       }).join('') + '</div><div class="fot-doc-acoes"><span class="fot-doc-status' + (arquivos.length ? '' : ' pendente') + '">' +
         (arquivos.length ? '✓ Anexado' : 'Pendente') +
-        '</span>' + botao(arquivos.length ? '📎 Outro arquivo' : '📎 Anexar', 'cp-anexar', { cls: 'azul mini', id }) +
-        (D.FOTOGRAFAR ? botao('📷 Fotografar', 'cp-fotografar', { cls: 'contorno mini', id }) : '') + '</div></div>';
+        '</span>' + botao('📎 Anexar', 'cp-anexar', { cls: 'azul mini', id }) +
+        botao('📷 Fotografar', 'cp-fotografar', { cls: 'contorno mini', id }) + '</div></div>';
     }).join('') + '</div>';
   }
   function parteDocs(titulo, grupos) {

@@ -245,7 +245,6 @@
       dividas: (d, total) => (total > 0 ? 6 : 0)
     },
     EXCLUSIVO_COM: ['inicial', 'proprietarios', 'documentacao'],
-    FOTOGRAFAR: true, // o documento pede a câmera nos anexos
     LINK_PROPRIETARIO: true, // igual a Lojas Comerciais; o documento de Terrenos não fala do link
     COMPARA_DOCUMENTO: true, // terreno repetido também por matrícula e IPTU: lote muitas vezes não tem número
     FOTOS: {

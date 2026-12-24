@@ -153,7 +153,6 @@
     PRAZO_HORAS: 72, HORAS_AVISO: [24, 6],
     EXCLUSIVO_COM: ['inicial', 'proprietarios'],
     PRECISA_AUTORIZACAO: false,
-    FOTOGRAFAR: true, // o documento pede a câmera nos anexos
     LINK_PROPRIETARIO: true, // aprovado pelo gestor no cadastro 2
     TERMO_INICIO: 2,
     COMPARA_DOCUMENTO: false,
