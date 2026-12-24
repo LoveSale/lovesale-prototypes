@@ -327,9 +327,18 @@ const cvDet = (d, n) => (d.detectadas && d.detectadas[n]) || null;
 const cvConferir = (d) => Object.entries(d.detectadas || {}).filter(([n, v]) => v.conferir && varsDoTexto(d.conteudo).includes(n)).map(([n]) => n);
 const cvLinkSeguro = (u) => (/^https:\/\/(docs|drive)\.google\.com\//.test(u || '') ? u : '');
 const cvRealce = (t) => esc(t || '').replace(/\[([^\[\]\n]{1,40})\]/g, (m) => `<mark class="cv-v">${m}</mark>`);
-const cvCodsRecentes = (comRetirados) => cvCods(comRetirados).sort((a, b) => (Number(b) - Number(a)) || b.localeCompare(a));
+// TODOS OS CONTRATOS: do mais recente para o mais antigo (o contrato recém-criado fica na primeira linha).
+// 24/12/2026 · arrumação única dos contratos que já estavam na lista, sem mudar número nem regra: os que mostram mais variáveis ficaram em cima.
+// Cada número é a linha da planilha; 0 = exemplos antigos da prévia.
+const CV_ARRUMACAO = [13, 15, 14, 22, 30, 9, 29, 28, 21, 11, 38, 35, 36, 37, 31, 33, 17, 20, 32, 19, 0, 18];
+const cvLinhaPl = (k) => { const v = DB.ctrs[k].versoes.find((x) => x.dados.planilha); return v ? v.dados.planilha.linha : 0; };
+function cvCodsRecentes(comRetirados) {
+  const cods = cvCods(comRetirados); const daPlanilha = cods.filter(cvLinhaPl); const primeiro = Math.min(...daPlanilha.map(Number));
+  const lugar = (k) => { const l = cvLinhaPl(k); return !l && Number(k) > primeiro ? -1 : CV_ARRUMACAO.indexOf(l); }; // -1 = criado depois: vem antes de todos
+  return cods.sort((a, b) => (lugar(a) - lugar(b)) || (Number(b) - Number(a)) || b.localeCompare(a));
+}
 const cvCods = (comRetirados) => Object.keys(DB.ctrs).sort((a, b) => a.localeCompare(b)).filter((k) => comRetirados || !DB.ctrs[k].retirado);
-const cvCodPadrao = () => { const l = cvCods(); return l.find((k) => !cvFaltaEmail(dadosAtuais(DB.ctrs[k]))) || l[0] || ''; };
+const cvCodPadrao = () => { const l = cvCodsRecentes(); return l.find((k) => !cvFaltaEmail(dadosAtuais(DB.ctrs[k]))) || l[0] || ''; };
 
 // ----- página: lateral com os 5 botões + painel -----
 const cvTrilha = (t) => `<span>Área de trabalho da ADM</span><i>›</i><button class="link" data-act="cv-ir" data-v="s-todos">Contratos Digitáveis</button><i>›</i><b>${esc(t)}</b>`;
@@ -619,7 +628,7 @@ function cvGrid(cods, vazio) {
 function cvRetiradosBt(n) { return n ? `<button class="link cv-ret-bt" data-act="cv-ret-ver">${S.cvRet ? 'Esconder' : 'Mostrar'} os ${n} contrato(s) fora do grid</button>` : ''; }
 function cvTodosHTML() {
   const ret = cvCods(true).length - cvCods().length;
-  // 22/12/2026 · do maior número para o menor (0025 → 0024 → 0023): o contrato recém-criado fica na primeira linha
+  // ordem das linhas: cvCodsRecentes
   return cvPagina('s-todos', '📚', 'TODOS OS CONTRATOS', 'Mais recentes primeiro',
     `<div class="cv-linha cv-topo-todos"><span class="cv-sub"><b>${cvCods().length}</b> contrato(s) no grid</span><button class="btn azul cv-criar" data-act="cv-ir" data-v="s-cad"><span aria-hidden="true">＋</span> CRIAR CONTRATO</button></div>
     ${cvGrid(cvCodsRecentes(S.cvRet), 'Nenhum contrato cadastrado.')}

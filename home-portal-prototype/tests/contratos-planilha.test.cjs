@@ -215,3 +215,18 @@ test('Variáveis: e-mail vazio ou inválido fica vermelho; preenchido fica norma
   assert.equal(c.f('E-MAIL DO CORRETOR', 'corretor@example.invalid'), '');
   assert.equal(c.f('NOME DO CORRETOR', ''), '');
 });
+
+test('Todos os contratos: contrato novo na primeira linha; os que já estavam seguem a arrumação de 24/12/2026', () => {
+  const src = js('11-site-v3.js'); const ini = src.indexOf('const CV_ARRUMACAO'); const fim = src.indexOf('function cvCodsRecentes(');
+  const fonte = src.slice(ini, src.indexOf('\n}', fim) + 2);
+  const linhas = [...ctx.M].map((m) => m.linha); const ctrs = {};
+  const novo = (linha) => { const k = String(Object.keys(ctrs).length + 1).padStart(4, '0'); ctrs[k] = { versoes: [{ dados: linha ? { planilha: { linha } } : {} }] }; };
+  [0, 0, 0, 0, ...linhas].forEach(novo);
+  const roda = () => new Function('DB', 'cvCods', fonte + '; return [cvCodsRecentes(), CV_ARRUMACAO];')({ ctrs }, () => Object.keys(ctrs).sort());
+  const [antes, lista] = roda();
+  assert.deepEqual([...lista].sort((a, b) => a - b), [0, ...linhas].sort((a, b) => a - b)); // nenhuma linha de fora ou repetida
+  assert.deepEqual([antes[0], antes[1], antes.at(-1)], ['0007', '0009', '0025']);
+  novo(0); novo(0);
+  ctrs['0025'].versoes.push({ dados: {} }); // editar ou trocar o arquivo não tira o contrato do lugar
+  assert.deepEqual(roda()[0], ['0027', '0026', ...antes]);
+});
