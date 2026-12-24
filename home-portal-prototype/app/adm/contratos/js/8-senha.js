@@ -34,7 +34,7 @@ function senhaRender() {
     <label class="senha-rot" for="senha-in">Senha master <span class="ast">*</span></label>
     <div class="senha-campo"><input id="senha-in" type="password" autocomplete="off" maxlength="60"${ehEditar(SENHA_ACAO) ? ` value="${SENHA_DEMO}"` : ''}><button class="senha-olho" data-act="senha-olho" aria-label="Mostrar senha">👁️</button></div>
     ${SENHA_ERRO ? `<div class="erro">${esc(SENHA_ERRO)}</div>` : ''}
-    <button class="senha-bt" data-act="senha-ok">${SENHA_ACAO.acao === 'restaurar' ? 'CONFIRMAR E VOLTAR A VERSÃO' : 'CONFIRMAR E EDITAR'}</button>`}
+    <button class="senha-bt" data-act="senha-ok">${SENHA_ACAO.acao === 'restaurar' ? 'Confirmar e voltar a versão' : 'Confirmar e editar'}</button>`}
     <p class="senha-pe">Tentativas restantes: <b>${bloq ? 0 : rest}</b> · após ${TENTATIVAS} erros o acesso fica bloqueado por ${BLOQUEIO_MIN} minutos e a ADM principal é avisada.<br>Sem uso por ${SESSAO_MIN} minutos, o módulo pede a senha de novo.</p>
     <div class="senha-demo"><b>DEMONSTRAÇÃO</b> · senha <code>${SENHA_DEMO}</code></div>
   </div>`, 'pop-senha');

@@ -172,24 +172,6 @@
 .pop-top b { color: var(--ls-azul); font-size: var(--ls-fonte-subtitulo); }
 .pop-top { gap: 12px; }
 .btn[aria-disabled="true"] { opacity: .55; }
-.senha-card { position: relative; display: flex; flex-direction: column; gap: 10px; width: min(480px, 94vw); max-height: 94vh; padding: 26px 30px 22px; overflow: auto; border-top: 4px solid var(--ls-azul); }
-#modal .senha-card { box-shadow: var(--ls-sombra-modal); }
-.senha-card.ent-card { max-height: none; box-shadow: var(--ls-sombra); }
-.senha-x { position: absolute; top: 14px; right: 14px; }
-.senha-ico { font-size: var(--ls-fonte-display); line-height: 1.2; text-align: center; }
-.senha-card h3 { margin: 0; font-size: var(--ls-fonte-titulo); text-align: center; }
-.senha-card > p { margin: 0 0 4px; color: var(--ls-texto-suave); font-size: var(--ls-fonte-corpo); line-height: 1.5; text-align: center; }
-.senha-campo { position: relative; }
-.senha-campo .inp { padding-right: 48px; letter-spacing: .2em; }
-.senha-olho { position: absolute; top: 4px; right: 6px; width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer; }
-.senha-dig { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-.senha-dig .inp { min-width: 0; padding: 0; font-size: var(--ls-fonte-subtitulo); font-weight: var(--ls-peso-titulo); text-align: center; }
-.senha-dig .inp:focus { padding: 0; }
-.senha-card > .senha-pe { margin: 4px 0 0; font-size: var(--ls-fonte-pequena); line-height: 1.6; }
-.senha-pe b { color: var(--ls-vermelho); }
-.senha-demo { text-align: center; }
-.ent-dica { color: var(--ls-texto-suave); font-size: var(--ls-fonte-pequena); }
-.ent-pag { display: flex; justify-content: center; padding: 48px 16px 60px; }
 
 /* importar mensagem */
 .imp-arq, .imp-ok, .imp-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -336,7 +318,6 @@ body:has(#modal.pop:not([hidden])) .testes-menu { z-index: 54; }
   .h-item { flex-wrap: wrap; }
   .h-txt { flex-basis: 100%; order: 3; }
   .v4-moldura { padding: 12px 6px; }
-  .senha-card { padding: 22px 18px; }
   .demo-bar { margin: 0 14px 150px; }
   .lp-inp { flex-basis: 100%; max-width: none; }
   .testes-painel { max-width: calc(100vw - 32px); }

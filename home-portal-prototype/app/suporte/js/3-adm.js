@@ -12,16 +12,19 @@ const pinValido = () => { const st = entrada(); return !!(st.ate && Date.now() <
 function pinRenovar() { const st = entrada(); if (st.ate && Date.now() < st.ate) { st.ate = Date.now() + PIN_SESSAO_MIN * 60000; entradaGravar(st); } }
 function telaPin() {
   const st = entrada(); const bloq = st.bloqueadoAte && Date.now() < st.bloqueadoAte;
-  return cartao({ titulo: 'SUPORTE · ÁREA DE TRABALHO ADM', sub: 'Acesso restrito · senha master da ADM', voltar: RAIZ_PORTAL + 'dashboard-adm/index.html#/setor/suporte', semDuo: true,
-    corpo: `<div class="sup-restrito"><span aria-hidden="true">🔐</span><h2>SENHA MASTER</h2>
-      <p class="mp">Para responder pedidos de suporte, digite a senha master da ADM.</p></div>
-      ${bloq ? `<p class="erro" role="alert">Acesso bloqueado depois de ${PIN_TENTATIVAS} erros. Tente de novo em ${Math.ceil((st.bloqueadoAte - Date.now()) / 60000)} minuto(s). A ADM principal foi avisada (simulação).</p>` : `
-      <div class="campo${PIN_ERRO ? ' tem-erro' : ''}"><label for="pin">Senha master <span class="ast">*</span></label>
-      <input class="inp" id="pin" type="password" value="${PIN_DEMO}" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="pin-dica${PIN_ERRO ? ' pin-erro' : ''}">
-      <small id="pin-dica" class="sa-nota">PIN de 6 dígitos · na prévia, o PIN de demonstração já vem preenchido: é só clicar no botão abaixo</small>
-      ${PIN_ERRO ? `<div class="erro" id="pin-erro" role="alert">${esc(PIN_ERRO)}</div>` : ''}</div>
-      <button type="button" class="btn azul grande w100" data-act="pin-ok">Entrar</button>`}
-      <p class="sa-nota">Tentativas restantes: <b>${bloq ? 0 : PIN_TENTATIVAS - (st.erros || 0)}</b>. Sem uso por ${PIN_SESSAO_MIN} minutos, pede a senha de novo. A mesma senha vale para Mensagens, Termos e Contratos.</p>` });
+  // mesma tela de Mensagens, Termos e Contratos (styles/modulos-adm/senha-master.css); o voltar é a seta do cabeçalho
+  return `<main class="pagina ent-pag">
+    <div class="card senha-card ent-card" role="region" aria-label="Senha master">
+      <div class="senha-ico" aria-hidden="true">🔐</div><h3>SENHA MASTER</h3>
+      <p>Para responder pedidos de suporte, digite a senha master da ADM.</p>
+      ${bloq ? `<div class="erro-geral" role="alert">Acesso bloqueado depois de ${PIN_TENTATIVAS} erros. Tente de novo em ${Math.ceil((st.bloqueadoAte - Date.now()) / 60000)} minuto(s). A ADM principal foi avisada (simulação).</div>` : `
+      <label class="rot senha-rot" for="pin">Senha master <span class="ast">*</span></label>
+      <div class="senha-campo"><input class="inp" id="pin" type="password" value="${PIN_DEMO}" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="pin-dica${PIN_ERRO ? ' pin-erro' : ''}"><button type="button" class="senha-olho" data-act="pin-olho" aria-label="Mostrar senha">👁️</button></div>
+      <small id="pin-dica" class="ent-dica">PIN de 6 dígitos · na prévia, o PIN de demonstração já vem preenchido: é só clicar no botão abaixo</small>
+      ${PIN_ERRO ? `<div class="erro-geral" id="pin-erro" role="alert">${esc(PIN_ERRO)}</div>` : ''}
+      <button type="button" class="btn azul grande senha-bt" data-act="pin-ok">Entrar</button>`}
+      <p class="senha-pe">Tentativas restantes: <b>${bloq ? 0 : PIN_TENTATIVAS - (st.erros || 0)}</b>. Sem uso por ${PIN_SESSAO_MIN} minutos, pede a senha de novo. A mesma senha vale para Mensagens, Termos e Contratos.</p>
+    </div></main>`;
 }
 function pinConferir() {
   const st = entrada(); if (st.bloqueadoAte && Date.now() < st.bloqueadoAte) { render(); return; }

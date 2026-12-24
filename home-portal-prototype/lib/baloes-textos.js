@@ -1248,6 +1248,7 @@ const areas = {
       "trocar-corretor": "Troca o corretor da simulação.",
       "trocar-perfil": "Troca o perfil da ADM da simulação.",
       "pin-ok": "Confere o PIN e abre a área da ADM.",
+      "pin-olho": "Mostra ou esconde a senha digitada.",
       "fechar-modal": "Fecha esta janela.",
       "msg-ok": "Fecha a mensagem e segue.",
       "abrir-grid": "Abre este grid do Suporte com os pedidos em aberto.",

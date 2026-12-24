@@ -89,6 +89,7 @@ document.addEventListener('click', (ev) => {
     case 'resolveu': { const p = pedido(el.dataset.id); if (!p || !podeResolver(p) || p.corretor_id !== S.corretor_id) return; const sim = el.dataset.sim === '1';
       resolveu(p, sim); toast(sim ? 'Obrigado! Pedido fechado.' : 'Pedido reaberto. Quem respondeu vai ver de novo.'); render(); return; }
     case 'pin-ok': return pinConferir();
+    case 'pin-olho': { const i = document.getElementById('pin'); if (i) { const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; el.setAttribute('aria-label', ver ? 'Esconder senha' : 'Mostrar senha'); i.focus(); } return; }
     case 'mais24': S.horas_extra = (S.horas_extra || 0) + 24; salvar(); render(); toast('Relógio da prévia adiantado 24 h (só nesta simulação).'); return;
     case 'zerar-relogio': S.horas_extra = 0; salvar(); render(); return;
     case 'cobrar': return cobrar(el.dataset.id);

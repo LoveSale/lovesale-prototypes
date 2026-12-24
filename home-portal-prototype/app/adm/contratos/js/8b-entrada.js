@@ -32,7 +32,7 @@ function entradaHTML() {
         <label class="senha-rot" for="ent-pin">Senha master <span class="ast">*</span></label>
         <div class="senha-campo"><input id="ent-pin" type="password" value="${PIN_DEMO}" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="ent-dica${ENTRADA_ERRO ? ' ent-erro' : ''}"><button class="senha-olho" data-act="ent-olho" aria-label="Mostrar senha">👁️</button></div>
         <small id="ent-dica" class="ent-dica">PIN de 6 dígitos · na prévia, o PIN de demonstração já vem preenchido: é só clicar no botão abaixo</small>
-        ${erro}<button class="senha-bt" data-act="ent-ok">CONTINUAR</button>`}
+        ${erro}<button class="senha-bt" data-act="ent-ok">Continuar</button>`}
         <p class="senha-pe">Tentativas restantes: <b>${bloq ? 0 : rest}</b> - após ${ENTRADA_TENTATIVAS} erros o acesso fica bloqueado por ${ENTRADA_BLOQUEIO_MIN} minutos e a ADM principal é avisada.<br>Sem uso por ${ENTRADA_SESSAO_MIN} minutos, o módulo pede a senha de novo.</p>
       </div>
     </main>`;
