@@ -30,7 +30,6 @@
   });
 
   // ---------- opções ----------
-  const COMO_CONHECEU = ['Instagram', 'Facebook', 'TikTok', 'Indicação de alguém da rede', 'Indicação de fora da rede', 'Google', 'Outro'];
   const ESTADO_CIVIL = ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Separado(a)', 'Viúvo(a)'];
   const CIDADES_CARTORIO = ['Bertioga', 'Cubatão', 'Guarujá', 'Itanhaém', 'Mongaguá', 'Peruíbe', 'Praia Grande', 'Santos', 'São Vicente',
     'Caraguatatuba', 'Ilhabela', 'São Sebastião', 'Ubatuba', 'Cananéia', 'Iguape', 'Ilha Comprida'];
@@ -49,30 +48,9 @@
   ].join('\n\n');
   const L_REDE = 'Li e aceito os Termos da Rede Love Sale';
   LS.termos.registrar(MODULO, 'rede', { titulo: 'Termos da Rede Love Sale', texto: TEXTO_REDE });
-  const termoRede = extra => f('aceite_termos_rede', L_REDE, 'aceite', { span: 3, html: LS.termos.rotulo(L_REDE, MODULO, 'rede'), ...extra });
-  // Termos do fim do resumo: os mesmos do cadastro básico, já marcados, mais oportunidades (opcional).
-  const aceitesEnvio = LS.aceitesResumo.campos({ modulo: MODULO, spc: { daEtapa: true }, extras: [termoRede()] });
-  const aceiteSpc = (({ preMarcado, noResumo, ...campo }) => campo)(aceitesEnvio.find(x => x.id === 'autoriza_consulta_spc'));
-
-  // ---------- P1 · cadastro básico: o do kit, com os campos do documento ----------
-  const basico = LS.cadastroBasico.etapa({ modulo: MODULO, ids: { origem: 'como_conheceu' } }, { nome: 'Básico', titulo: 'Cadastro básico', sub: 'Quem é você?' });
-  const [dados, origem, termos] = basico.secoes;
-  const porId = (secao, id) => secao.campos.find(campo => campo.id === id);
-  const comoConheceu = origem.campos
-    .filter(campo => campo.id !== 'corretor_indicacao')
-    .map(campo => (campo.id === 'como_conheceu' && campo.tipo === 'chips' ? { ...campo, opcoes: COMO_CONHECEU, opcoesDe: undefined } : campo));
-  basico.secoes = [
-    sec('QUEM É VOCÊ', [
-      porId(dados, 'nome_completo'),
-      porId(dados, 'cpf'),
-      f('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
-      { ...porId(dados, 'whatsapp'), span: 2 },
-      porId(dados, 'email'),
-      f('confirmacao_email', 'Confirmação de e-mail', 'email', { resumo: false, dica: 'Digite de novo o e-mail da sua conta.' })
-    ]),
-    sec('COMO CONHECEU NOSSA EMPRESA?', comoConheceu),
-    sec('ACEITE', [porId(termos, 'aceite_lgpd'), termoRede(), aceiteSpc, porId(termos, 'aceite_whatsapp')])
-  ];
+  const termoRede = f('aceite_termos_rede', L_REDE, 'aceite', { span: 3, html: LS.termos.rotulo(L_REDE, MODULO, 'rede') });
+  // Termos do fim do resumo: LGPD, SPC, Termos da Rede e oportunidades (opcional).
+  const aceitesEnvio = LS.aceitesResumo.campos({ modulo: MODULO, extras: [termoRede] });
 
   // ---------- P2 a P6 ----------
   const bairro = (id, cidade) => f(id, 'Bairro', 'select', {
@@ -97,7 +75,8 @@
   const jaTrabalhou = d => d.trabalhou_outro_cartorio === 'Sim';
 
   const etapas = [
-    basico,
+    // P1: o cadastro básico do kit, igual em todas as roles (24/12/2026).
+    LS.cadastroBasico.etapa({ modulo: MODULO, ids: { origem: 'como_conheceu' } }),
     {
       slug: 'pessoais',
       nome: 'Pessoais',
@@ -105,6 +84,7 @@
       sub: 'Quais são seus documentos e onde você mora?',
       secoes: [
         sec('IDENTIFICAÇÃO', [
+          f('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }),
           f('rg', 'RG'),
           f('rg_orgao_uf', 'Órgão emissor e UF', 'texto', { ph: 'Ex.: SSP/SP' }),
           f('estado_civil', 'Estado civil', 'select', { opcoes: ESTADO_CIVIL }),
@@ -207,16 +187,8 @@
       slug: 'referencias',
       nome: 'Referências',
       titulo: 'Referências',
-      sub: 'Quem indicou você e duas pessoas que conhecem você.',
+      sub: 'Duas pessoas que conhecem você.',
       secoes: [
-        sec('QUEM INDICOU VOCÊ', [
-          f('quem_indicou', 'Quem indicou você para a rede? (nome e WhatsApp)', 'texto', {
-            req: false,
-            span: 3,
-            travado: d => !!d.indicacao_rede,
-            dica: 'Se quem indicou já estiver no módulo de indicações, o sistema preenche este campo automaticamente.'
-          })
-        ]),
         referencia(1),
         referencia(2)
       ]
@@ -237,12 +209,6 @@
         ])
       ]
     }
-  ];
-
-  // "Dados para enviar": só ajuda a mandar os dados do cartório para outra pessoa. Não entra no cadastro.
-  const camposEnvio = [
-    f('envio_zap', 'Zap da pessoa', 'texto', { mask: 'tel', req: false }),
-    f('envio_email', 'E-mail da pessoa', 'email', { req: false, span: 2 })
   ];
 
   // ---------- Área de Serviço: botões da esquerda, na ordem do documento ----------
@@ -364,6 +330,6 @@
   ];
 
   window.EscreventesDados = Object.freeze({
-    ST, STATUS, CIDADES_CARTORIO, etapas, aceitesEnvio, camposEnvio, MENU, AVISO_PDF, DOCS_IMOVEL, DOCS_PESSOA, DOCS_ESTADO_CIVIL, DOCS_EMPRESA, MENSAGENS, TUTORIAL
+    ST, STATUS, CIDADES_CARTORIO, etapas, aceitesEnvio, MENU, AVISO_PDF, DOCS_IMOVEL, DOCS_PESSOA, DOCS_ESTADO_CIVIL, DOCS_EMPRESA, MENSAGENS, TUTORIAL
   });
 })();

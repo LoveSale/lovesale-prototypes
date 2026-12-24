@@ -147,7 +147,8 @@ for (const papel of PAPEIS) {
     assert.ok(w.document.querySelector('.tm-layout[data-tm-usuario="' + papel + '|' + e.id + '"]'), 'Minhas Mensagens abre');
     assert.match(w.document.querySelector('.um-nome').textContent, new RegExp(e.id));
     assert.match(w.document.querySelector('.um-menu').textContent, /Continuar meu cadastro/);
-    w.document.querySelector('.chat-voltar').click();
+    assert.equal(w.document.querySelector('.chat-voltar'), null, 'sem "Voltar para o meu cadastro" (24/12/2026)');
+    [...w.document.querySelectorAll('.um-menu [data-act="ir"]')].find(b => /Continuar meu cadastro/.test(b.textContent)).click();
     await espera(30);
     assert.match(w.location.hash, /^#\/cadastro\//);
   });

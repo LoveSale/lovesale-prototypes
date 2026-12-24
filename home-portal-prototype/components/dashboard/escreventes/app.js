@@ -51,14 +51,13 @@
     if (d.cpf_titular) d.cpf_titular = d.cpf;
   };
   const camposDe = e => e.secoes.flatMap(s => s.campos);
-  C.definir(D.etapas.flatMap(camposDe).concat(D.aceitesEnvio, D.camposEnvio));
+  C.definir(D.etapas.flatMap(camposDe).concat(D.aceitesEnvio));
   C.ligar(() => R.d, (id, redesenhar, preenchidos = []) => {
     if (id) delete R.erros[id];
     for (const campo of preenchidos) delete R.erros[campo];
     sincronizar(R.d);
     salvarR();
     if (redesenhar) LS.render();
-    else atualizarDadosEnvio();
   });
 
   // ---------- progresso ----------
@@ -171,7 +170,7 @@
           nErros: Object.keys(R.erros).length,
           voltar: i > 0,
           avancar,
-          corpo: (e.slug === 'cartorio' ? dadosEnvio(R.d, R.d) : '') + C.secoesVisiveis(e.secoes, R.d).map(s => C.secao(s, R.d, R.erros)).join('')
+          corpo: C.secoesVisiveis(e.secoes, R.d).map(s => C.secao(s, R.d, R.erros)).join('')
         })));
   }
   const irEtapa = i => {
@@ -291,53 +290,8 @@
     const etapa = D.etapas.find(e => e.slug === slug);
     const corpo = UI.blocosFicha(etapa ? [etapa] : D.etapas, r.d);
     return pagina(topo(etapa ? etapa.titulo : 'Meu cadastro', 'Início · Área de serviço · ' + (etapa ? etapa.titulo : 'Meu cadastro'), 'area'),
-      colMain((slug === 'cartorio' ? dadosEnvio(r.d, R.d) : '') + UI.fichaCadastro({ codigo: r.id, corpo })));
+      colMain(UI.fichaCadastro({ codigo: r.id, corpo })));
   }
-
-  // ---------- Dados para enviar: dados do cartório por zap, e-mail ou cópia ----------
-  const linhasEnvio = d => API.dadosParaEnviar(d).map(([rotulo, valor]) => '<div class="rs-l"><small>' + esc(rotulo) + '</small><b>' + esc(valor || '—') + '</b></div>').join('');
-  function dadosEnvio(d, envio) {
-    return '<div class="card"><h3>Dados para enviar</h3><div class="rs-grade" id="esc-envio">' + linhasEnvio(d) + '</div>' +
-      C.secao({ titulo: 'DESEJA ENVIAR?', campos: D.camposEnvio }, envio, {}) +
-      '<p class="linha"><button type="button" class="btn azul" data-act="esc-envio-zap">Enviar para o zap</button> ' +
-      '<button type="button" class="btn azul" data-act="esc-envio-email">Enviar por e-mail</button> ' +
-      '<button type="button" class="btn contorno" data-act="esc-envio-copiar">Copiar os dados</button></p></div>';
-  }
-  // Os dados acompanham o que a pessoa digita na etapa.
-  function atualizarDadosEnvio() {
-    const caixa = document.getElementById('esc-envio');
-    if (caixa && !meu()) caixa.innerHTML = linhasEnvio(R.d);
-  }
-  const textoEnvio = () => {
-    const linhas = API.dadosParaEnviar(meu()?.d || R.d);
-    if (linhas.some(([, valor]) => LS.vazio(valor))) {
-      LS.toast('Preencha os dados do cartório antes de enviar.');
-      return '';
-    }
-    return linhas.map(([rotulo, valor]) => rotulo + ': ' + valor).join('\n');
-  };
-  LS.acao('esc-envio-zap', () => {
-    const texto = textoEnvio();
-    if (!texto) return;
-    if (!LS.valido.tel(R.d.envio_zap)) return LS.toast('Informe o zap da pessoa, com DDD.');
-    window.open('https://wa.me/55' + LS.dig(R.d.envio_zap) + '?text=' + encodeURIComponent(texto), '_blank', 'noopener');
-  });
-  LS.acao('esc-envio-email', () => {
-    const texto = textoEnvio();
-    if (!texto) return;
-    if (!LS.valido.email(R.d.envio_email)) return LS.toast('Informe o e-mail da pessoa.');
-    location.href = 'mailto:' + encodeURIComponent(R.d.envio_email) + '?subject=' + encodeURIComponent('Dados do cartório') + '&body=' + encodeURIComponent(texto);
-  });
-  LS.acao('esc-envio-copiar', async () => {
-    const texto = textoEnvio();
-    if (!texto) return;
-    try {
-      await navigator.clipboard.writeText(texto);
-      LS.toast('Dados copiados.');
-    } catch {
-      LS.toast('Não foi possível copiar neste navegador.');
-    }
-  });
 
   // ---------- listas de documentos (só leitura) ----------
   const listaHTML = itens => '<ul class="mp">' + itens.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>';
@@ -417,7 +371,7 @@
     await API.criarConta(email, senha, { reg: convidado?.id });
     if (convidado) API.acoes.aceitarConvite(convidado.id, email);
     gravarSessao({ email, convite: convidado?.id || '' });
-    R = { ...vazio(), d: { ...(convidado ? { ...convidado.d, como_conheceu: 'Indicação de alguém da rede' } : {}), email } };
+    R = { ...vazio(), d: { ...(convidado ? { ...convidado.d, ...API.origemIndicacao(convidado.d) } : {}), email } };
     LS.convite.aplicar(R.d, MOD.codigo, 'como_conheceu');
     irEtapa(0);
   });
@@ -527,7 +481,6 @@
       if (campo.id === 'nome_completo') valor = C.completarNome(d.nome_completo, valor);
       if (campo.id === 'cpf') valor = cpfLivre();
       if (campo.id === 'whatsapp') valor = API.whatsappTeste();
-      if (campo.id === 'confirmacao_email') valor = d.email;
       if (campo.tipo === 'upload') (d.anexos ||= {})[campo.id] = 'escreventes';
       d[campo.id] = valor;
       n++;

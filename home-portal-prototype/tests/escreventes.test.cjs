@@ -41,8 +41,7 @@ function dadosNovos(w) {
     cpf_titular: cpf,
     titular_conta: 'Nádia Exemplo Queiroz',
     whatsapp: '(13) 99655-4321',
-    email: 'nadia.esc@example.invalid',
-    confirmacao_email: 'nadia.esc@example.invalid'
+    email: 'nadia.esc@example.invalid'
   };
 }
 
@@ -67,7 +66,6 @@ test('envio do cadastro: grava como pendente, avisa e recusa CPF repetido, menor
   assert.match(res.cadastro.id, /^ESC-\d{4}$/);
   assert.equal(res.cadastro.status, w.EscreventesDados.ST.PENDENTE);
   assert.equal(res.cadastro.d.titular_conta, d.nome_completo, 'a conta é sempre do próprio escrevente');
-  assert.equal('confirmacao_email' in res.cadastro.d, false);
   assert.equal(API.mensagens().filter(m => m.reg === res.cadastro.id).length, 2);
 });
 
@@ -84,6 +82,18 @@ test('indicação: link enviado pela ADM abre o convite e o código continua o m
   const res = API.acoes.enviarCadastro(dadosNovos(w), r.id);
   assert.equal(res.ok, true, res.erro);
   assert.equal(res.cadastro.id, r.id);
+});
+
+test('quem indicou: só no cadastro básico, e o convite já abre com o corretor escolhido (24/12/2026)', t => {
+  const w = pagina(t, USUARIO);
+  const API = w.ApiEscreventes;
+  const campos = w.EscreventesDados.etapas.flatMap(e => e.secoes.flatMap(s => s.campos.map(c => c.id)));
+  assert.equal(campos.includes('quem_indicou'), false);
+  assert.ok(campos.includes('corretor_indicacao'));
+  const corretor = w.LS.cadastroBasico.corretoresAtivos()[0];
+  const nome = corretor.split(' · ')[0];
+  assert.deepEqual(copia(API.origemIndicacao({ quem_indicou: nome + ' · (13) 99700-1001' })), { como_conheceu: 'Indicado pelo corretor', corretor_indicacao: corretor });
+  assert.deepEqual(copia(API.origemIndicacao({ quem_indicou: 'Pessoa Que Não É Corretor' })), { como_conheceu: 'Indicação de alguém da rede' });
 });
 
 test('SPC: pedido na fila dos Correspondentes, resposta volta e só então a aprovação libera', t => {
@@ -155,5 +165,27 @@ test('ADM: três grids com contadores e os 7 botões sempre na mesma ordem', asy
   const botoes = linhas.map(tr => [...tr.querySelectorAll('td.acoes button')].map(b => b.textContent.trim()).join('|'));
   assert.equal(new Set(botoes).size, 1, botoes.join('\n'));
   assert.equal(botoes[0].split('|').length, 7, botoes[0]);
+  assert.deepEqual(w.erros, []);
+});
+
+test('Dados do cartório: sem o bloco de enviar dados, no cadastro e na Área de serviço (24/12/2026)', async t => {
+  const w = pagina(t, USUARIO);
+  await abrir();
+  const API = w.ApiEscreventes;
+  const semBloco = lugar => {
+    assert.match(w.document.body.textContent, /Dados do cartório/, lugar);
+    assert.doesNotMatch(w.document.body.textContent, /Dados para enviar|Deseja enviar|Zap da pessoa|Copiar os dados/i, lugar);
+  };
+  API.st.gravar('sessao', { email: 'nova.esc@example.invalid' });
+  w.LS.ir('cadastro/cartorio');
+  await abrir();
+  assert.ok(w.document.querySelector('[data-f="nome_cartorio"]'), 'a etapa começa pelos campos do cartório');
+  semBloco('cadastro');
+  const r = API.obter('ESC-0007');
+  API.st.gravar('sessao', { email: r.d.email, reg: r.id });
+  w.LS.ir('ver-cadastro/cartorio');
+  await abrir();
+  assert.ok(w.document.body.textContent.includes(r.d.nome_cartorio));
+  semBloco('Área de serviço');
   assert.deepEqual(w.erros, []);
 });

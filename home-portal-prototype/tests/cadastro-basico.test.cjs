@@ -1,5 +1,5 @@
 /* Cadastro básico unificado (18/12/2026).
-   A primeira etapa é igual nas 8 roles de cadastro de pessoas: nome, CPF, WhatsApp, e-mail travado, como conheceu
+   A primeira etapa é igual nas 9 roles de cadastro de pessoas: nome, CPF, WhatsApp, e-mail travado, como conheceu
    (com a lista suspensa só dos corretores ATIVOS), observações em 2 linhas e somente os aceites LGPD e WhatsApp.
    O que está no básico não se repete nas etapas seguintes (menos nos dados bancários). */
 const assert = require('node:assert/strict');
@@ -14,6 +14,7 @@ const MODULOS = {
   advogados: 'AdvogadosDados',
   correspondentes: 'CorrespondentesDados',
   corretores: 'CorretoresDados',
+  escreventes: 'EscreventesDados',
   fotografos: 'FotografosDados',
   investidores: 'InvestidoresDados',
   lideres: 'LideresDados',

@@ -98,7 +98,7 @@
   }
 
   // ---------- tela ----------
-  // somenteLeitura: visão da ADM (não marca "Já li", não aceita e não vê conversa entre pessoas). voltarSub completa o botão "Voltar".
+  // somenteLeitura: visão da ADM (não marca "Já li", não aceita e não vê conversa entre pessoas). voltarSub completa o botão "Voltar"; voltar: null tira o botão.
   UI.todasMensagens = ({ papel, reg, usuario = '', voltar = { act: 'ir', v: 'area' }, voltarSub = 'para minha área', suporteRota = 'suporte', somenteLeitura = false }) => {
     if (ctx && (ctx.papel !== papel || ctx.reg !== reg)) filtro = filtroInicial(); // outra conta: recomeça
     ctx = { papel, reg, usuario, somenteLeitura };
@@ -110,10 +110,10 @@
     const chip = (v, txt, n) => '<button type="button" class="chip' + (filtro.aba === v ? ' on' : '') + '" data-act="tm-aba" data-v="' + v + '" aria-pressed="' + (filtro.aba === v) + '">' + esc(txt) + (n === undefined ? '' : ' (' + n + ')') + '</button>';
     const dicaBusca = 'Buscar por código ou palavra chave';
     const busca = '<label class="tm-busca"><span aria-hidden="true">🔎</span><input data-tm-busca="1" value="' + esc(filtro.busca) + '" placeholder="' + dicaBusca + '" aria-label="' + dicaBusca + '"></label>';
-    const botaoVoltar = '<button type="button" class="btn contorno chat-voltar" data-act="' + esc(voltar.act === 'ir' ? 'tm-voltar' : voltar.act) + '" data-v="' + esc(voltar.v || '') + '">◀ Voltar ' + esc(voltarSub) + '</button>';
+    const botaoVoltar = voltar && '<button type="button" class="btn contorno chat-voltar" data-act="' + esc(voltar.act === 'ir' ? 'tm-voltar' : voltar.act) + '" data-v="' + esc(voltar.v || '') + '">◀ Voltar ' + esc(voltarSub) + '</button>';
     return '<main class="conteudo tm tm-chat"><div class="tm-container"><div class="tm-layout" data-tm-usuario="' + esc(papel + '|' + reg) + '"><section class="tm-main" aria-label="Minhas Mensagens">' +
       '<div class="tm-filtros chips">' + busca + chip('todas', 'Todas') + chip('naolidas', 'Não lidas', filtro.grupo === 'rede' ? l.naoLidas : chat.naoLidas) + chip('termos', 'Com termo', l.termos) +
-      (somenteLeitura ? UI.selo('Somente leitura', 'azul') : '') + botaoVoltar + '</div>' +
+      (somenteLeitura ? UI.selo('Somente leitura', 'azul') : '') + (botaoVoltar || '') + '</div>' +
       emUso() + chat.html + '</section></div></div></main>';
   };
 
@@ -155,7 +155,8 @@
           API().registrarAcessoUsuario(papel, r.id);
           return { id: 'todas-mensagens', titulo: 'Minhas Mensagens', trilha: 'Início · Área de trabalho · Minhas Mensagens',
             html: UI.todasMensagens({ ...base, suporteRota: de + 'suporte',
-              ...(andamento ? { voltar: { act: 'ir', v: 'cadastro/' + andamento.preenchendo.slug }, voltarSub: 'para o meu cadastro' } : { voltar: { act: 'ir', v: de + 'area' } }) }) };
+              // Quem ainda preenche volta pelo menu da conta › Continuar meu cadastro (24/12/2026).
+              voltar: andamento ? null : { act: 'ir', v: de + 'area' } }) };
         }
         if (rota === 'suporte') {
           return { id: 'suporte', titulo: 'Suporte', trilha: 'Início · Área de trabalho · Suporte',

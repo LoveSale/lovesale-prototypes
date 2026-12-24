@@ -85,13 +85,8 @@
   }
 
   // ---------- telas abertas pela Área de trabalho ----------
-  const ENVIO = { titulo: 'Dados para enviar', itens: [
-    'Informe o WhatsApp ou o e-mail de quem vai receber os dados do cartório.',
-    'Copiar os dados deixa o texto pronto para colar onde você quiser.'
-  ] };
   const verCadastro = () => [
     { titulo: 'Para que serve', itens: ['Mostra os dados que você enviou, do jeito que a ADM recebeu.'] },
-    ...(document.getElementById('esc-envio') ? [ENVIO] : []),
     { titulo: 'Como mudar um dado', itens: ['Esta tela é só para consulta. Para corrigir alguma informação, fale com o suporte.'] }
   ];
   const fichaComprador = quem => [

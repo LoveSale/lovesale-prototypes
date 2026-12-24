@@ -2246,9 +2246,6 @@ const areas = {
       "esc-docs-imovel": "Mostra os documentos do imóvel que a escritura pede.",
       "esc-docs-pessoais": "Mostra os documentos que compradores e vendedores precisam enviar.",
       "ir-suporte": "Aqui você pode falar com gestores, suporte técnico e outros.",
-      "esc-envio-zap": "Abre o WhatsApp da pessoa com os dados do cartório prontos para enviar.",
-      "esc-envio-email": "Abre o seu e-mail com os dados do cartório prontos para enviar.",
-      "esc-envio-copiar": "Copia os dados do cartório para você colar onde quiser.",
       "tm-acao-msg": "Abre a tela indicada nesta mensagem."
     }
   }

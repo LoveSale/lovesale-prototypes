@@ -19,13 +19,14 @@ window.ApiEscreventes = (() => {
   const ADM_EXEMPLO = 'Armando (ADM)';
   const CORRETOR_EXEMPLO = 'Mariana Lopes · (13) 99700-1001';
   const zap = n => LS.mascara('tel', '1399' + String(7204000 + n * 1371));
-  const indicado = (n, nome) => ({ nome_completo: nome, whatsapp: zap(n), quem_indicou: CORRETOR_EXEMPLO, indicacao_rede: true });
+  const indicado = (n, nome) => ({ nome_completo: nome, whatsapp: zap(n), quem_indicou: CORRETOR_EXEMPLO });
   const completo = (n, nome, nascimento, cartorio, cidade, extras = {}) => ({
     ...indicado(n, nome),
     cpf: LS.cpfTeste(642300000 + n),
     data_nascimento: nascimento,
     email: nome.split(' ')[0].normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase() + '.esc' + n + '@example.invalid',
-    como_conheceu: 'Indicação de alguém da rede',
+    como_conheceu: LS.cadastroBasico.INDICADO_CORRETOR,
+    corretor_indicacao: 'Mariana Lopes · Santos',
     observacoes_basico: '',
     aceite_lgpd: true,
     aceite_whatsapp: true,
@@ -169,7 +170,7 @@ window.ApiEscreventes = (() => {
   const grupoCadastro = r => LS.grupoCadastro(r.status, [ST.ATIVO], [ST.RECUSADO]);
   const docUsado = (cpf, exceto) => !!cpf && base.lista().some(r => r.id !== exceto && LS.dig(r.d.cpf) === cpf);
   const linkCadastro = r => LS.raiz + MOD.caminho + '?convite=' + r.id;
-  // Endereço do cartório numa linha só (Dados para enviar).
+  // Endereço do cartório numa linha só.
   const enderecoCartorio = d => [
     [d.endereco_cartorio, d.numero_cartorio].filter(Boolean).join(', '),
     d.complemento_cartorio,
@@ -177,13 +178,6 @@ window.ApiEscreventes = (() => {
     d.cidade_cartorio ? d.cidade_cartorio + '/SP' : '',
     d.cep_cartorio ? 'CEP ' + d.cep_cartorio : ''
   ].filter(Boolean).join(' - ');
-  // Texto de "Dados para enviar": só dados do cartório e o e-mail do escrevente.
-  const dadosParaEnviar = d => [
-    ['Cartório', d.nome_cartorio],
-    ['Endereço', enderecoCartorio(d)],
-    ['Telefone', d.telefone_cartorio],
-    ['E-mail do(a) escrevente', d.email]
-  ];
   // "Ver dados do escrevente" (toda a rede): só quem foi aprovado e só dados de trabalho. CPF, endereço de casa, banco e WhatsApp ficam de fora (LGPD).
   const dadosPublicos = id => {
     const r = base.obter(id);
@@ -290,7 +284,16 @@ window.ApiEscreventes = (() => {
     r.status = ST.VERIFICADO;
     base.historico(r, 'SPC respondido: ' + RESULTADO_SPC[dados.resultado] + ' · ' + r.spc.por);
   };
+  // Indicado pela rede: o cadastro básico já abre com quem indicou. Se for corretor ativo, na opção "Indicado pelo corretor".
+  const origemIndicacao = ({ quem_indicou = '' }) => {
+    const nome = v => String(v).split(' · ')[0].trim().toLowerCase();
+    const achados = LS.cadastroBasico.corretoresAtivos().filter(c => nome(c) === nome(quem_indicou));
+    return achados.length === 1
+      ? { como_conheceu: LS.cadastroBasico.INDICADO_CORRETOR, corretor_indicacao: achados[0] }
+      : { como_conheceu: 'Indicação de alguém da rede' };
+  };
   // Dados que só servem à tela não entram no cadastro. A conta é sempre do próprio escrevente.
+  // envio_zap, envio_email e confirmacao_email: saíram do cadastro em 24/12/2026, mas ainda podem estar em rascunho antigo.
   const limpar = ({ envio_zap, envio_email, confirmacao_email, ...d }) => ({ ...d, titular_conta: d.nome_completo, cpf_titular: d.cpf });
 
   const acoes = {
@@ -306,7 +309,7 @@ window.ApiEscreventes = (() => {
         id: base.proximoCodigo(),
         status: ST.INDICADO,
         criado: agora,
-        d: { nome_completo: d.nome_completo.trim(), whatsapp: LS.mascara('tel', d.whatsapp), quem_indicou: quem, indicacao_rede: true },
+        d: { nome_completo: d.nome_completo.trim(), whatsapp: LS.mascara('tel', d.whatsapp), quem_indicou: quem },
         hist: [[agora, 'Indicado por ' + quem]]
       };
       base.gravarLista([...base.lista(), r]);
@@ -481,7 +484,7 @@ window.ApiEscreventes = (() => {
     linkCadastro,
     textoLink,
     enderecoCartorio,
-    dadosParaEnviar,
+    origemIndicacao,
     dadosPublicos,
     spcAberto,
     bloqueio,
