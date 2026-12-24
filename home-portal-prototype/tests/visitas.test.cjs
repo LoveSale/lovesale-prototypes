@@ -540,31 +540,21 @@ test('busca do grid filtra enquanto digita, sem perder o campo', t => {
     'limpar a busca restaura todos os pedidos');
 });
 
-test("'Visitas do dia' do corretor abre as opções com os três botões", t => {
-  const { w } = modulo(t, '', 'corretor');
-  assert.equal(w.LS.visitasPapel(), 'corretores', 'papel lido da sessão do corretor');
-  const rotina = w.LS.ui.rotinaCards();
-  assert.match(rotina, /data-act="visitas-opcoes"/, 'card da rotina ligado às opções');
-  w.LS.acoes['visitas-opcoes']();
-  const botoes = [...w.document.querySelectorAll('#modal button')].map(b => b.textContent.trim());
-  assert.ok(botoes.includes('＋ Novo Pedido'), 'Novo Pedido');
-  assert.ok(botoes.includes('📋 Meus pedidos'), 'Meus pedidos');
-  assert.ok(botoes.includes('🗂 Grid de Pedidos'), 'Grid de Pedidos');
-  assert.ok(!botoes.includes('Fechar'), 'sem botão Fechar');
-});
-
-test('opções de visitas: Grid só para ADM, Proprietário e Corretor; todos veem Novo Pedido e Meus pedidos', t => {
+test('área de trabalho: botões direto de visitas por cargo, sem pop-up', t => {
   const { w } = modulo(t);
+  assert.match(w.LS.ui.rotinaCards(), /href="[^"]*app\/dashboard\/visitas\/index\.html"[^>]*>[\s\S]*?<strong>Visitas do dia<\/strong>/,
+    'Visitas do dia abre o módulo direto');
   const botoesDe = papel => {
     entrar(w, papel);
-    w.LS.acoes['visitas-opcoes']();
-    return [...w.document.querySelectorAll('#modal button')].map(b => b.textContent.trim());
+    const area = w.LS.ui.areaTrabalho({ usuario: 'Teste', cargo: 'Teste', mensagens: false });
+    return [...area.matchAll(/<a class="qcard area-card" href="([^"]+)"><span class="area-card-emoji"[^>]*>[^<]+<\/span><strong>([^<]+)<\/strong>/g)]
+      .map(m => m[2]);
   };
   for (const papel of ['adm', 'proprietario', 'corretor', 'lider', 'comprador']) {
     const b = botoesDe(papel);
-    assert.ok(b.includes('＋ Novo Pedido'), papel + ': Novo Pedido');
-    assert.ok(b.includes('📋 Meus pedidos'), papel + ': Meus pedidos');
-    assert.equal(b.includes('🗂 Grid de Pedidos'), ['adm', 'proprietario', 'corretor'].includes(papel),
+    assert.ok(b.includes('Novo Pedido'), papel + ': Novo Pedido');
+    assert.ok(b.includes('Meus pedidos'), papel + ': Meus pedidos');
+    assert.equal(b.includes('Grid de Pedidos'), ['adm', 'proprietario', 'corretor'].includes(papel),
       papel + ': Grid de Pedidos');
   }
 });

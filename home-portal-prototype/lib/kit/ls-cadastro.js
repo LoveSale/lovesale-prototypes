@@ -1549,17 +1549,15 @@
   const ROTINA = [
     ['Agenda pessoal', '📅', ''],
     ['Contas a pagar', '💳', ''],
-    ['Visitas do dia', '🏠', 'visitas-opcoes'],
+    ['Visitas do dia', '🏠', 'app/dashboard/visitas/index.html'],
     ['Indicações', '🤝', ''],
     ['Reunião', '👥', '']
   ];
   UI.rotinaCards = () =>
     ROTINA.map(([titulo, emoji, destino]) => {
       const miolo = '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>Abrir</small>';
-      return destino === 'visitas-opcoes'
-        ? '<button type="button" class="qcard area-card" data-act="visitas-opcoes">' + miolo + '</button>'
-        : destino
-          ? '<a class="qcard area-card" href="' + esc(LS.raiz + destino) + '">' + miolo + '</a>'
+      return destino
+        ? '<a class="qcard area-card" href="' + esc(LS.raiz + destino) + '">' + miolo + '</a>'
         : '<button type="button" class="qcard area-card" data-act="area-em-breve" data-item="' + esc(titulo) + '">' + miolo + '</button>';
     }).join('');
   LS.acao('area-em-breve', el => LS.toast('Em breve: ' + (el.dataset.item || 'atalho') + '.'));
@@ -1618,6 +1616,11 @@
   // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'TODAS AS MENSAGENS', '📨', 4]] (Todas as Mensagens, 17/12/2026).
   // antes: os mesmos cartões, mas no começo da rotina. O 4º item (opcional) é o contador do sino no canto superior direito.
   // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
+  // Seção de visitas nas áreas de trabalho: os mesmos botões diretos do setor
+  // da ADM, por cargo, sem pop-up (equivalente aos setores do Dashboard ADM).
+  UI.areaVisitas = () =>
+    '<section class="area-secao" aria-labelledby="area-visitas"><h2 class="area-secao-titulo" id="area-visitas">Visitas de imóveis</h2>' +
+    '<div class="area-grade">' + LS.visitasBotoes({ cards: true }) + '</div></section>';
   UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true }) => {
     const verFicha = ['acompanhar', 'acompanhamento'].includes(cadastro);
     const atalhos = [...antes, [verFicha ? 'ver-cadastro' : cadastro, verFicha ? 'Ver cadastro' : rotulo, '📋'], ...(mensagens ? [['mensagens', 'Minhas mensagens', '💬']] : []), ...extras];
@@ -1638,6 +1641,7 @@
       captacao +
       '<section class="area-secao" aria-labelledby="area-rotina"><h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>' +
       '<div class="area-grade rotina">' + cards + UI.rotinaCards() + '</div></section>' +
+      UI.areaVisitas() +
       UI.areaCompradores() +
       conteudo + '</main>';
   };

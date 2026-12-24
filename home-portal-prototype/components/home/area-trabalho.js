@@ -20,13 +20,12 @@
         alvo.innerHTML = LS.ui.areaTrabalho({
           usuario: conta.nome,
           cargo: conta.papel,
-          mensagens: false,
-          cadastro: 'visitas',
-          rotulo: 'Minhas visitas'
+          mensagens: false
         });
         LS.acao('ir', el => {
+          const alvo = el.dataset.v === 'ver-cadastro' ? 'meus-pedidos' : el.dataset.v;
           location.href = LS.raiz + 'app/dashboard/visitas/index.html' +
-            (el.dataset.v === 'area' ? '' : '#/' + (el.dataset.v || ''));
+            (alvo === 'area' || !alvo ? '' : '#/' + alvo);
         });
       }
       return true;
