@@ -17,16 +17,27 @@
     catch (_) { return null; }
   };
 
+  // Nome nunca é e-mail: quando a sessão só tem o registro, busca o nome no cadastro.
+  const nomeDoRegistro = (ns, reg) => {
+    if (!ns || !reg) return "";
+    const lista = ler(ns + ":cadastros") || [];
+    const r = (Array.isArray(lista) ? lista : Object.values(lista)).find(x => x?.id === reg);
+    const d = r?.d || r || {};
+    return String(d.nome_completo || d.nome || d.nome_fantasia || d.razao_social || "").trim();
+  };
+  const nomeLimpo = (v, fallback = "Visitante Love Sale") =>
+    typeof v === "string" && v.trim() && !v.includes("@") ? v.trim() : fallback;
+
   function sessao() {
     if (ler("ls-homepage-sessao-v2")) return { papel: "adm", nome: "Armando Ferrari Neto" };
     const crt = ler("ls-corretores-v1:sessao");
-    if (crt?.reg) return { papel: "corretor", nome: crt.nome || crt.email || crt.reg };
+    if (crt?.reg) return { papel: "corretor", nome: nomeLimpo(crt.nome || nomeDoRegistro("ls-corretores-v1", crt.reg), crt.reg) };
     const lid = ler("ls-lideres-v1:sessao");
-    if (lid?.reg) return { papel: "lider", nome: lid.nome || lid.email || lid.reg };
+    if (lid?.reg) return { papel: "lider", nome: nomeLimpo(lid.nome || nomeDoRegistro("ls-lideres-v1", lid.reg), lid.reg) };
     const prop = ler("ls-proprietarios-v1:sessao");
-    if (prop?.reg) return { papel: "proprietario", nome: prop.nome || prop.email || prop.reg };
+    if (prop?.reg) return { papel: "proprietario", nome: nomeLimpo(prop.nome || nomeDoRegistro("ls-proprietarios-v1", prop.reg), prop.reg) };
     const cmp = ler("ls-compradores-v1:sessao");
-    if (cmp?.id) return { papel: "comprador", nome: cmp.nome || cmp.email || cmp.id };
+    if (cmp?.id) return { papel: "comprador", nome: nomeLimpo(cmp.nome || nomeDoRegistro("ls-compradores-v1", cmp.id), cmp.id) };
     return null;
   }
 
@@ -44,8 +55,8 @@
 
   function nome() {
     const s = sessao() || LS.contasDemo?.atual?.() || LS.auth?.atual?.();
-    return s?.nome || "Visitante Love Sale";
+    return nomeLimpo(s?.nome);
   }
 
-  window.PerfilVisitas = { TODOS, ROTULO, atual, nome };
+  window.PerfilVisitas = { TODOS, ROTULO, atual, nome, nomeLimpo };
 })();

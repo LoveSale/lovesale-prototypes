@@ -1597,7 +1597,11 @@
   // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'TODAS AS MENSAGENS', '📨', 4]] (Todas as Mensagens, 17/12/2026).
   // antes: os mesmos cartões, mas no começo da rotina. O 4º item (opcional) é o contador do sino no canto superior direito.
   // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
-  // Os cards de visitas entram no próprio "Minha rotina", junto aos demais atalhos, sem seção separada nem pop-up.
+  // Visitas de imóveis tem seção própria na área de trabalho (equivalente aos setores da ADM),
+  // com um único conjunto de botões direto por cargo, sem duplicar na rotina nem abrir pop-up.
+  UI.areaVisitas = () =>
+    '<section class="area-secao" aria-labelledby="area-visitas"><h2 class="area-secao-titulo" id="area-visitas">Visitas de imóveis</h2>' +
+    '<div class="area-grade">' + LS.visitasBotoes({ cards: true }) + '</div></section>';
   UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true }) => {
     const verFicha = ['acompanhar', 'acompanhamento'].includes(cadastro);
     const atalhos = [
@@ -1622,7 +1626,8 @@
       aviso +
       captacao +
       '<section class="area-secao" aria-labelledby="area-rotina"><h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>' +
-      '<div class="area-grade rotina">' + cards + LS.visitasBotoes({ cards: true }) + UI.rotinaCards() + '</div></section>' +
+      '<div class="area-grade rotina">' + cards + UI.rotinaCards() + '</div></section>' +
+      UI.areaVisitas() +
       UI.areaCompradores() +
       conteudo + '</main>';
   };

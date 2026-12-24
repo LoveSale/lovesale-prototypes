@@ -71,16 +71,18 @@
   function contaDoComprador() {
     const st = LS.store(COMPRADORES.ns);
     const id = st.ler('sessao', null)?.id;
+    if (!id) return null;
     const cadastros = st.ler('cadastros', []);
-    const registro = id && Array.isArray(cadastros) ? cadastros.find(r => r?.id === id) : null;
-    if (!registro) return null;
+    const registro = Array.isArray(cadastros) ? cadastros.find(r => r?.id === id) : null;
+    // A sessão do comprador é { id }: vale mesmo se o registro ainda não foi
+    // gravado neste navegador, para a Área de trabalho não pedir login de novo.
     const rota = COMPRADORES.caminho + '#/c/' + encodeURIComponent(id) + '/';
     return Object.freeze({
       modulo: COMPRADORES.codigo,
       ns: COMPRADORES.ns,
-      email: minusculo(registro.d?.email),
+      email: minusculo(registro?.d?.email),
       reg: id,
-      nome: nomeDoRegistro(registro, registro.whatsapp || id),
+      nome: registro ? nomeDoRegistro(registro, registro.whatsapp || id) : 'Comprador · ' + id,
       papel: 'Comprador',
       rotulo: 'Comprador · ' + id,
       caminho: COMPRADORES.caminho,
@@ -94,12 +96,15 @@
     const sessao = st.ler('sessao', null);
     if (!sessao?.reg) return null;
     const email = minusculo(sessao.email);
+    const cadastros = st.ler('cadastros', []);
+    const registro = Array.isArray(cadastros) ? cadastros.find(r => r?.id === sessao.reg) : null;
+    const nome = registro ? nomeDoRegistro(registro, sessao.reg) : sessao.nome || sessao.reg;
     return Object.freeze({
       modulo: PROPRIETARIOS.codigo,
       ns: PROPRIETARIOS.ns,
       email,
       reg: sessao.reg,
-      nome: email || sessao.reg,
+      nome: String(nome).includes('@') ? sessao.reg : nome,
       papel: 'Proprietário',
       rotulo: 'Proprietário · ' + sessao.reg,
       caminho: PROPRIETARIOS.caminho,

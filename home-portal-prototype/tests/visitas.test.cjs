@@ -160,16 +160,15 @@ test('#/avaliar: envio finaliza a visita e libera só após data/hora (último h
   assert.match(bloqueio, /confirmada e realizada/, 'bloqueia pedido pendente');
   assert.match(w.ApiVisitas.acoes.relatorio('V-0006', {}).erro || '', /confirmada e realizada/);
 
-  // Data de hoje: o último horário decide. 23:00 ainda não passou → bloqueia;
-  // com último horário 00:02 (já passado) → libera.
-  const hoje = (() => {
-    const d = new Date();
-    return [d.getDate(), d.getMonth() + 1, d.getFullYear()]
-      .map((n, i) => String(n).padStart(i === 2 ? 4 : 2, '0')).join('/');
-  })();
-  w.ApiVisitas.atualizar('V-0004', r => { r.dia = hoje; r.hora = ['00:01', '23:00']; r.status = 3; });
+  // Data de hoje: o último horário decide. Um horário ainda não atingido → bloqueia;
+  // com último horário 00:02 (já passado) → libera. Sem depender da hora do teste.
+  const agora = new Date();
+  const hoje = [agora.getDate(), agora.getMonth() + 1, agora.getFullYear()]
+    .map((n, i) => String(n).padStart(i === 2 ? 4 : 2, '0')).join('/');
+  const futuro = String(Math.min(agora.getHours() + 1, 23)).padStart(2, '0') + ':59';
+  w.ApiVisitas.atualizar('V-0004', r => { r.dia = hoje; r.hora = ['00:01', futuro]; r.status = 3; });
   assert.match(w.ValidacaoVisitas.visitaAindaNaoAconteceu(w.ApiVisitas.achar('V-0004')) || '', /ainda não aconteceu/,
-    'último horário (23:00) ainda não passou: bloqueado');
+    'último horário (' + futuro + ') ainda não passou: bloqueado');
   w.ApiVisitas.atualizar('V-0004', r => { r.hora = ['00:01', '00:02']; });
   assert.equal(w.ValidacaoVisitas.visitaAindaNaoAconteceu(w.ApiVisitas.achar('V-0004')), '',
     'último horário (00:02) já passou: liberado');
@@ -540,24 +539,27 @@ test('busca do grid filtra enquanto digita, sem perder o campo', t => {
     'limpar a busca restaura todos os pedidos');
 });
 
-test('área de trabalho: visitas ficam só na rotina, por cargo, sem pop-up nem seção extra', t => {
+test('área de trabalho: visitas ficam só na seção própria, por cargo, sem duplicar na rotina', t => {
   const { w } = modulo(t);
-  assert.ok(!/Visitas do dia/.test(w.LS.ui.rotinaCards()), 'sem card duplicado na rotina');
+  assert.ok(!/Visitas do dia|Novo Pedido|Meus pedidos|Grid de Pedidos/.test(w.LS.ui.rotinaCards()),
+    'rotina sem botões de visitas');
   const botoesDe = papel => {
     entrar(w, papel);
     const area = w.LS.ui.areaTrabalho({ usuario: 'Teste', cargo: 'Teste', cadastro: '', mensagens: false });
-    const rotina = area.split('<section class="area-secao" aria-labelledby="area-rotina">')[1]
-      .split('</section>')[0];
-    return [...rotina.matchAll(/<a class="qcard area-card" href="([^"]+)"><span class="area-card-emoji"[^>]*>[^<]+<\/span><strong>([^<]+)<\/strong>/g)]
+    const rotina = area.split('<section class="area-secao" aria-labelledby="area-rotina">')[1].split('</section>')[0];
+    const secao = area.split('<section class="area-secao" aria-labelledby="area-visitas">')[1].split('</section>')[0];
+    const cards = s => [...s.matchAll(/<a class="qcard area-card" href="([^"]+)"><span class="area-card-emoji"[^>]*>[^<]+<\/span><strong>([^<]+)<\/strong>/g)]
       .map(m => m[2]);
+    return { rotina: cards(rotina), secao: cards(secao), total: (area.match(/app\/dashboard\/visitas\/index\.html/g) || []).length };
   };
   for (const papel of ['adm', 'proprietario', 'corretor', 'lider', 'comprador']) {
-    const b = botoesDe(papel);
-    assert.ok(b.includes('Novo Pedido'), papel + ': Novo Pedido');
-    assert.ok(b.includes('Meus pedidos'), papel + ': Meus pedidos');
-    assert.equal(b.includes('Grid de Pedidos'), ['adm', 'proprietario', 'corretor'].includes(papel),
+    const { rotina, secao, total } = botoesDe(papel);
+    assert.ok(!rotina.some(b => /Pedido/.test(b)), papel + ': nada de visitas na rotina');
+    assert.ok(secao.includes('Novo Pedido'), papel + ': Novo Pedido');
+    assert.ok(secao.includes('Meus pedidos'), papel + ': Meus pedidos');
+    assert.equal(secao.includes('Grid de Pedidos'), ['adm', 'proprietario', 'corretor'].includes(papel),
       papel + ': Grid de Pedidos');
-    assert.ok(!b.includes('Visitas do dia'), papel + ': sem duplicidade');
+    assert.equal(total, secao.length, papel + ': nenhum botão de visitas duplicado na página');
   }
   assert.ok(!w.LS.visitasOpcoes, 'sem tela de opções/pop-up');
 });
@@ -606,13 +608,22 @@ test('enviar pedido: carta V01 com botão OK e navega ao grid só ao clicar', t 
   assert.equal(w.LS.rota(), 'pedidos', 'vai ao grid ao clicar em OK');
 });
 
-test('formulário: rótulo e campo Outro horário ficam na mesma linha das chips', t => {
+test('formulário: Outro horário fica ao lado das chips e a data abre vazia', t => {
   const { w, abrir } = modulo(t);
   const html = abrir('');
-  const linha = html.match(/<div class="linha">([\s\S]*?data-f="horaOutro"[\s\S]*?)<\/div>/)?.[1] || '';
-  assert.match(linha, /class="chips"/, 'chips na linha');
-  assert.match(linha, /Outro horário<\/span>/, 'rótulo na linha, não acima do campo');
-  assert.match(linha, /<input class="inp[^"]*" data-f="horaOutro"/, 'campo na linha');
+  const linha = html.match(/<div class="campos fluxo">([\s\S]*?data-f="horaOutro"[\s\S]*?)<\/div><\/div>/)?.[1] || '';
+  assert.match(linha, /class="chips"/, 'chips no grupo');
+  assert.match(linha, /Outro horário/, 'rótulo do campo');
+  assert.match(linha, /<input class="inp[^"]*" data-f="horaOutro"/, 'campo no grupo');
+  assert.match(linha, /max-width: 220px/, 'largura curta pelo próprio kit, sem CSS do módulo');
+  assert.match(html, /<input[^>]*data-f="dia"[^>]*value=""/, 'data sem valor padrão');
+});
+
+test('grid: nome do comprador nunca aparece como e-mail', t => {
+  const { w, abrir } = modulo(t, '', 'adm');
+  assert.equal(w.PerfilVisitas.nomeLimpo('corretor@example.invalid', 'Comprador'), 'Comprador');
+  const html = abrir('pedidos');
+  assert.ok(!/class="nm">[^<]*@example\.invalid/.test(html), 'sem e-mail na coluna de nome');
 });
 
 test('utilitários do kit: Preencher só completa o que falta e Reiniciar limpa rascunhos', t => {

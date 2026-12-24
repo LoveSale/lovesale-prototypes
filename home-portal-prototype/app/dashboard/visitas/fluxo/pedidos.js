@@ -50,7 +50,7 @@
       return UI.selo(nome, st.cor.replace(/^s-/, ""));
     };
     const linhas = pedidos.map(r =>
-      `<tr><td><b><span class="nm">${esc(r.comprador)}</span></b></td>
+      `<tr><td><b><span class="nm">${esc(window.PerfilVisitas.nomeLimpo(r.comprador, "Comprador"))}</span></b></td>
         ${UI.cel(r.dia)}${UI.cel(Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
         <td>${seloStatus(r, perfil)}</td>
         <td class="acoes">${acoesDe(r, perfil)}</td></tr>`

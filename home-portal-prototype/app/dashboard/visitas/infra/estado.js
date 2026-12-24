@@ -8,16 +8,9 @@
   const API = window.ApiVisitas;
   const FD = window.FluxoDados;
 
-  // Valor padrão do campo de data: o próximo dia (amanhã), já no padrão
-  // dd/mm/aaaa usado pela máscara do kit. Evita que o formulário abra com uma
-  // data passada e dá ao comprador um ponto de partida válido.
-  const amanha = new Date();
-  amanha.setDate(amanha.getDate() + 1);
-  const dataPadrao = [amanha.getDate(), amanha.getMonth() + 1, amanha.getFullYear()]
-    .map((n, i) => String(n).padStart(i === 2 ? 4 : 2, "0")).join("/");
-
+  // O campo de data abre vazio: quem preenche o pedido escolhe a data.
   const formState = {
-    dia: dataPadrao, hora: [], pessoas: "", acompanhantes: "", motivo: "", credito: "",
+    dia: "", hora: [], pessoas: "", acompanhantes: "", motivo: "", credito: "",
     maps: "", observacao: "", envPara: []
   };
   // Rascunho próprio do formulário de cancelamento: nunca compartilha
@@ -37,7 +30,7 @@
   // últimas respostas digitadas.
   function limparRascunhos() {
     Object.assign(formState, {
-      dia: dataPadrao, hora: [], horaOutro: "", pessoas: "", acompanhantes: "",
+      dia: "", hora: [], horaOutro: "", pessoas: "", acompanhantes: "",
       motivo: "", credito: "", maps: "", observacao: "", envPara: []
     });
     Object.assign(formCancelamento, { motivoRecusa: "", textoRecusa: "" });
