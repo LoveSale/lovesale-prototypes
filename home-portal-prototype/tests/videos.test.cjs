@@ -91,7 +91,7 @@ for (const [tipo, x] of Object.entries(TIPOS)) {
     const id = tipo === 'lojas' ? 'LJ-0102' : p.completa(700).id;
     for (const slug of ['fotos', 'anexos', 'certidoes']) {
       if (!api.SLUGS.includes(slug)) continue;
-      p.ir('imovel/' + id + '/' + slug);
+      assert.doesNotMatch(p.ir('imovel/' + id + '/' + slug), /dentro do prazo de validade/);
       const itens = [...p.w.document.querySelectorAll('.fot-doc-item')];
       assert.ok(itens.length, slug + ': sem linhas');
       for (const item of itens) {

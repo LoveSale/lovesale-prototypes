@@ -965,7 +965,7 @@
         nome: 'Proprietário ' + (i + 1) + ': ' + p.nome, prefixo: p.uid + ':', itens: donos.filter(x => !x[3]?.casado || p.casado)
       })) : [{ itens: pessoais }]) + parteDocs('PARTE 2 · DOCUMENTOS DO IMÓVEL', [{ itens: API.doImovel(r, D.DOCS.imovel) }]) + secoesHTML(secoes);
   }
-  const corpoCertidoes = (r, secoes) => (D.AVISO_CERTIDOES ? '<div class="aviso azulbox">' + esc(D.AVISO_CERTIDOES) + '</div>' : '') +
+  const corpoCertidoes = (r, secoes) =>
     parteDocs('PARTE 1 · CERTIDÕES PESSOAIS DOS PROPRIETÁRIOS', API.pessoas(r).map(p => ({
       nome: p.papel + ': ' + p.nome, prefixo: p.id + ':', itens: D.CERTIDOES_PESSOAIS || [['PESSOAIS', 'Certidões pessoais', '📎']]
     }))) + parteDocs('PARTE 2 · CERTIDÕES DO IMÓVEL', [{ itens: API.doImovel(r, D.CERTIDOES) }]) + secoesHTML(secoes);

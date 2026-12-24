@@ -518,7 +518,6 @@ window.CaptacaoComum = (() => {
   const CERTIDOES_PESSOAIS = [['CIVEL', 'Distribuidor cível (estadual)', '⚖️', VALIDADE], ['FEDERAL', 'Justiça Federal', '🏛️', VALIDADE],
     ['CNDT', 'Justiça do Trabalho (CNDT)', '👷', VALIDADE], ['PROTESTOS', 'Protestos', '📜', VALIDADE],
     ['RECEITA', 'Receita Federal / PGFN', '💼', VALIDADE], ['EXECUCOES', 'Execuções fiscais', '🗂️', VALIDADE]];
-  const AVISO_CERTIDOES = 'Anexe as certidões dentro do prazo de validade; elas são pedidas pelo comprador, pelo banco e pelo cartório na escritura.';
 
   // Casas, Salas Comerciais e Sítios e Chácaras: mesmas mensagens, com a numeração do documento de Casas (COD 10 a 17).
   function configNova({ MOD, etapas, dividas }) {
@@ -547,7 +546,7 @@ window.CaptacaoComum = (() => {
       LINK_PROPRIETARIO: true, // como em Lojas e Galpões
       COMPARA_DOCUMENTO: false,
       DIVIDAS_FIXAS: dividas.fixas, NUMERO_TOTAL: dividas.total, OUTRAS_DIVIDAS: dividas.outras,
-      CERTIDOES_PESSOAIS, AVISO_CERTIDOES,
+      CERTIDOES_PESSOAIS,
       ACOES: acoesNovas('SPC', 'CONTRATO', 'INSTAGRAM', 'FACEBOOK', 'GRUPO_ZAP', 'PORTAIS', 'CHAVES_NA_MAO'),
       GRADES: gradesNovas({ nome, plural, fem }),
       contexto: () => ({}),
