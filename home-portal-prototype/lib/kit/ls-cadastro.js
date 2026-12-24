@@ -1572,6 +1572,7 @@
     if (papel) return papel;
     // Páginas das roles não carregam contas-demo: lê a sessão direto (mesmas chaves de Quem sou eu).
     const ler = chave => { try { return JSON.parse(localStorage.getItem(chave) || 'null'); } catch (_) { return null; } };
+    if (ler('ls-homepage-sessao-v2')) return 'adm';
     if (ler('ls-corretores-v1:sessao')?.reg) return 'corretores';
     if (ler('ls-lideres-v1:sessao')?.reg) return 'lideres';
     if (ler('ls-proprietarios-v1:sessao')?.reg) return 'proprietario';
@@ -1585,8 +1586,8 @@
       { txt: '＋ Novo Pedido', emoji: '＋', href: base, cls: 'btn azul' },
       { txt: '📋 Meus pedidos', emoji: '📋', href: base + '#/meus-pedidos', cls }
     ];
-    // Grid de Pedidos só para ADM, líder e corretores.
-    if (['adm', 'corretores', 'lideres'].includes(papel)) {
+    // Grid de Pedidos só para ADM, Proprietário e Corretor.
+    if (['adm', 'proprietario', 'corretores'].includes(papel)) {
       itens.push({ txt: '🗂 Grid de Pedidos', emoji: '🗂', href: base + '#/pedidos', cls });
     }
     return itens.map(b => cards
@@ -1603,7 +1604,8 @@
       { txt: '＋ Novo Pedido', cls: 'azul', fn: () => { location.href = base; } },
       { txt: '📋 Meus pedidos', cls: 'contorno', fn: () => { location.href = base + '#/meus-pedidos'; } }
     ];
-    if (['adm', 'corretores', 'lideres'].includes(papel)) {
+    // Grid de Pedidos só para ADM, Proprietário e Corretor.
+    if (['adm', 'proprietario', 'corretores'].includes(papel)) {
       botoes.push({ txt: '🗂 Grid de Pedidos', cls: 'contorno', fn: () => { location.href = base + '#/pedidos'; } });
     }
     return LS.modal({

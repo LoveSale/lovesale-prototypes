@@ -553,6 +553,22 @@ test("'Visitas do dia' do corretor abre as opções com os três botões", t => 
   assert.ok(!botoes.includes('Fechar'), 'sem botão Fechar');
 });
 
+test('opções de visitas: Grid só para ADM, Proprietário e Corretor; todos veem Novo Pedido e Meus pedidos', t => {
+  const { w } = modulo(t);
+  const botoesDe = papel => {
+    entrar(w, papel);
+    w.LS.acoes['visitas-opcoes']();
+    return [...w.document.querySelectorAll('#modal button')].map(b => b.textContent.trim());
+  };
+  for (const papel of ['adm', 'proprietario', 'corretor', 'lider', 'comprador']) {
+    const b = botoesDe(papel);
+    assert.ok(b.includes('＋ Novo Pedido'), papel + ': Novo Pedido');
+    assert.ok(b.includes('📋 Meus pedidos'), papel + ': Meus pedidos');
+    assert.equal(b.includes('🗂 Grid de Pedidos'), ['adm', 'proprietario', 'corretor'].includes(papel),
+      papel + ': Grid de Pedidos');
+  }
+});
+
 test('botão Imóvel abre a ficha do imóvel em Lojas Comerciais', t => {
   const { w, abrir } = modulo(t, '', 'corretor');
   abrir('pedidos');
