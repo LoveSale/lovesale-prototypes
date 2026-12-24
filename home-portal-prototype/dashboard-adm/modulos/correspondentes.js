@@ -252,7 +252,7 @@
       '<button type="button" class="' + (v === visao ? 'on' : '') + '" data-act="ir" data-v="' + MOD.codigo + '/' + v + '">' + nome + ' <span>' + todos.filter(r => API.visao(r) === v).length + '</span></button>'
     ).join('') + '</div>';
     const linhas = filtrar(ADM.ordenarCadastros(daVisao.lista, { grupo: r => API.grupoCadastro(r) })).map(r =>
-      '<tr>' + g.linha(r) + '<td class="acoes">' + bt(r, '📄', 'Ver cadastro', 'abrir') + acoesDe(r, visao) + '</td></tr>'
+      '<tr>' + g.linha(r) + '<td class="acoes">' + bt(r, '📂', 'Ver cadastro', 'abrir') + acoesDe(r, visao) + '</td></tr>'
     );
     return shell(
       [{ txt: VISOES[visao] }],
@@ -1056,8 +1056,7 @@
       ADM.destino({
         nome: NOME_MOD[x.modulo],
         detalhe: 'A consulta foi respondida. Consulte o resultado na ficha do cadastro.',
-        // Compradores não tem rota de ficha: o resultado abre pelo botão SPC do grid.
-        rota: x.modulo === 'compradores' ? 'compradores' : x.modulo + '/ficha/' + x.ref_id
+        rota: x.modulo + '/ficha/' + x.ref_id
       });
     }
   };

@@ -94,13 +94,23 @@
     ...(document.getElementById('esc-envio') ? [ENVIO] : []),
     { titulo: 'Como mudar um dado', itens: ['Esta tela é só para consulta. Para corrigir alguma informação, fale com o suporte.'] }
   ];
+  const fichaComprador = quem => [
+    { titulo: 'Para que serve', itens: ['Mostra tudo sobre este comprador: quem cuida, o que já aconteceu e o cadastro que ele preencheu.'] },
+    { titulo: 'Como usar', itens: [
+      'Os botões do alto são os mesmos da lista: Zap, SPC, Já fiz contato, Resumo do contato e os outros.',
+      ...(quem === 'lider' ? ['Enviar ao liderado passa o comprador para um corretor da sua equipe.'] : []),
+      'Completar pelo telefone abre o cadastro para você preencher com o comprador na linha.',
+      'Clique em uma etapa do quadro de progresso para ir direto até ela.'
+    ] },
+    { titulo: 'Bom saber', itens: ['Etapa em amarelo ainda não foi preenchida.', 'O histórico, no fim da página, guarda cada passo com data e hora.'] }
+  ];
   const grade = quem => [
     { titulo: 'Para que serve', itens: [quem === 'lider'
       ? 'Mostra os compradores que a ADM enviou para você e com qual corretor cada um está.'
       : 'Mostra só os compradores que estão com você.'] },
     { titulo: 'Como usar', itens: [
       'Busque pelo nome, pelo código ou pelo WhatsApp.',
-      'Abrir mostra o cadastro do comprador.',
+      'Abrir leva para a ficha do comprador, com todos os botões e o cadastro dele.',
       ...(quem === 'lider' ? ['Enviar ao liderado, no alto da tela, passa o comprador para um corretor da sua equipe.'] : []),
       'Zap abre a conversa no WhatsApp com uma mensagem pronta.',
       'Depois de falar com o comprador, marque Já fiz contato e escreva o Resumo do contato.',
@@ -181,6 +191,8 @@
     ],
     meus: grade('corretor'),
     lider: grade('lider'),
+    'meus-ficha': fichaComprador('corretor'),
+    'lider-ficha': fichaComprador('lider'),
     favoritos: [
       { titulo: 'Para que serve', itens: ['Mostra os imóveis que o seu corretor enviou pelo WhatsApp.'] },
       { titulo: 'O que você pode fazer', itens: [

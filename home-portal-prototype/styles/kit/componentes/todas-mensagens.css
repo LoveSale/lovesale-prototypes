@@ -181,14 +181,6 @@
   font-weight: var(--ls-peso-titulo);
   white-space: nowrap;
 }
-.tm-pin-acoes {
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-}
-.tm-pin-acoes .btn {
-  flex: 1 1 0;
-}
 .tm-filtros {
   gap: 8px;
 }
@@ -242,20 +234,6 @@
   padding: 10px 14px;
   font-size: var(--ls-fonte-compacta);
   color: var(--ls-amarelo-texto);
-}
-/* ---------- grid ---------- */
-.tm-grade th {
-  background: var(--ls-azul);
-  color: var(--ls-amarelo);
-  white-space: nowrap;
-}
-.tm-grade td {
-  font-size: var(--ls-fonte-compacta);
-}
-.tm-grade .tm-c-cod {
-  white-space: nowrap;
-  font-weight: var(--ls-peso-forte);
-  color: var(--ls-azul);
 }
 .tm-setores-opcoes .tm-todos {
   border-bottom: 1px solid var(--ls-borda);
@@ -409,24 +387,14 @@
 .tm-hub .tm-layout {
   grid-template-columns: 230px minmax(0, 1fr);
 }
-.tm-hub .tm-layout.tm-adm {
-  grid-template-columns: 192px minmax(0, 1fr);
-}
 /* Celular: os botões da esquerda ficam em cima e o grid usa a largura toda. */
 @media (max-width: 760px) {
-  .tm-hub .tm-layout,
-  .tm-hub .tm-layout.tm-adm {
+  .tm-hub .tm-layout {
     grid-template-columns: minmax(0, 1fr);
   }
   .tm-hub .tm-layout > .tm-lado {
     position: static;
   }
-}
-.tm-adm .tm-c-acesso {
-  white-space: nowrap;
-}
-.tm-grade .tm-c-num {
-  text-align: center;
 }
 .tm-num {
   display: inline-grid;
@@ -448,53 +416,16 @@
 .tm-num.zero {
   color: var(--ls-texto-apagado);
 }
-.tm-pin {
-  max-width: 440px;
-  margin: 24px auto;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.tm-pin-ico {
-  align-self: center;
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--ls-raio-circulo);
-  background: var(--ls-azul-claro);
-  font-size: var(--ls-fonte-titulo-p);
-}
-.tm-pin h2 {
-  margin: 0;
-  color: var(--ls-azul);
-}
-.tm-pin .inp {
-  text-align: center;
-  letter-spacing: 6px;
-  font-size: var(--ls-fonte-media);
-}
-.tm-tabela-rel {
-  width: 100%;
-}
-/* As ações usam a largura dos botões. O restante da tabela fica disponível para os dados. */
-.db-miolo .tm-adm .tm-grade :is(th, td) {
-  padding-inline: clamp(12px, 0.9vw, 20px);
-}
-.tm-adm .tm-grade th {
-  white-space: normal;
-}
-.tm-adm .tm-grade :is(th, td).acoes {
-  width: 1%;
-}
-.tm-adm .g-acoes {
-  width: max-content;
-  gap: 6px;
-}
 /* Reenviar (ADM): a lista rola sozinha e a busca continua à vista. */
 .mt-reenvio-lista {
   max-height: 52vh;
   overflow-y: auto;
   padding-right: 4px;
+}
+/* Prévia do comunicado antes de enviar a todos. */
+.mt-previa {
+  max-height: 220px;
+  margin: 6px 0 0;
+  overflow-y: auto;
+  white-space: pre-line;
 }

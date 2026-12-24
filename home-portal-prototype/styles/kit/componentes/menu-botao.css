@@ -1,0 +1,70 @@
+/* Botão com menu suspenso (LS.ui.menuBotao): escolhe uma opção de uma lista comprida, no lugar de muitas abas. */
+.menu-bt {
+  position: relative;
+}
+.menu-bt-abrir {
+  gap: 8px;
+  max-width: 100%;
+  list-style: none;
+  cursor: pointer;
+}
+.menu-bt-txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-bt-abrir::-webkit-details-marker {
+  display: none;
+}
+.menu-bt-abrir.on {
+  background: var(--ls-azul-claro);
+}
+.menu-bt[open] .menu-bt-seta {
+  transform: rotate(180deg);
+}
+.menu-bt-lista {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  gap: 2px;
+  min-width: max(100%, 260px);
+  max-height: 460px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio);
+  background: var(--ls-branco);
+  box-shadow: var(--ls-sombra-alto);
+}
+.menu-bt-lista button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--ls-raio);
+  background: transparent;
+  color: var(--ls-azul-escuro);
+  font-family: inherit;
+  font-size: var(--ls-fonte-compacta);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.menu-bt-lista button:hover,
+.menu-bt-lista button[aria-pressed='true'] {
+  background: var(--ls-azul-claro);
+}
+.menu-bt-lista button[aria-pressed='true'] {
+  font-weight: var(--ls-peso-forte);
+}
+.menu-bt-abrir:focus-visible,
+.menu-bt-lista button:focus-visible {
+  outline: 3px solid var(--ls-azul-medio);
+  outline-offset: 1px;
+}

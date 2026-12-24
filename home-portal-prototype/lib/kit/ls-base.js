@@ -370,6 +370,8 @@
     }
   });
   document.addEventListener('keydown', ev => {
+    // Lista de escolha aberta dentro do pop-up: Esc fecha só a lista.
+    if (ev.target.closest?.('#modal .dd.aberto')) return;
     if (ev.key === 'Escape' && !document.getElementById('modal')?.hidden) LS.fecharModal();
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role="button"][data-act]')) {
       ev.preventDefault();
@@ -760,7 +762,7 @@
   // Toda mensagem padrão do portal entra sozinha em Tecnologia › Mensagens ADM Interno (módulo do Endio) e recebe de lá o próximo
   // número livre (0006, 0007...). Não existe faixa de número por cadastro. O módulo registra a lista em dados.js:
   // LS.mensagensPadrao.catalogar('<módulo>', [...]). O id da mensagem no código (CR-03, Cód. 5, conta-criada) só serve por dentro.
-  // Um lugar só guarda número, título, texto e versões: o banco daquele módulo. Editar lá ou em Mensagens de todos › Catálogo dá no mesmo.
+  // Um lugar só guarda número, título, texto e versões: o banco daquele módulo. A ADM edita só lá (24/12/2026).
   LS.mensagensPadrao = (() => {
     const CHAVE_ADM = 'lovesale_previa_msgadm_dados_v1'; // banco de app/adm/mensagens
     const CHAVE_NUMEROS = 'ls-mensagens-padrao-v2'; // 'módulo:id' → número: o número não muda nem se o banco for restaurado
@@ -768,7 +770,6 @@
     const PORTAL = 'Portal Love Sale';
     const RESTAURO = 'Volta ao texto original';
     const EDITAVEIS = ['titulo', 'texto', 'destaque'];
-    const LIMITES = { titulo: 120, texto: 3000, destaque: 300 };
     const MODULO_ADM = { investidores: 'Investidores', corretores: 'Corretores', lideres: 'Líder de vendas', correspondentes: 'Correspondente bancário', advogados: 'Advogados' };
     const DESTINOS = [[/adm|equipe|gestor/i, 'ADM interna'], [/l[ií]der/i, 'Líder de vendas'], [/corretor/i, 'Corretor de venda'], [/correspondente/i, 'Correspondente'],
       [/advogado/i, 'Advogado'], [/investidor/i, 'Investidor'], [/locat[aá]rio/i, 'Locatário'], [/administradora|imobili[aá]ria/i, 'Administradora'], [/comprador/i, 'Comprador'], [/fot[oó]grafo/i, 'Fotógrafo'], [/escrevente/i, 'Escrevente']];
@@ -959,45 +960,6 @@
         editada: EDITAVEIS.some(c => x.original[c] !== undefined && campos[c] !== x.original[c]), versao: v.versao, por: por(v.por), em: v.em,
         historico: m.versoes.slice(0, -1).reverse().map(h => ({ versao: h.versao, em: h.em, por: por(h.por), ...lerVersao(x, h.dados) })) };
     };
-    const erro = msg => ({ ok: false, erro: msg });
-    const gravar = (x, campos, por, motivo) => {
-      const m = registro(x.chave);
-      const v = ultima(m);
-      const titulo = campos.titulo || '';
-      const conteudo = paraAdm(campos.texto);
-      const dados = { ...v.dados, nome: umaLinha(titulo).replace(/\*/g, '') || v.dados.nome, titulo_portal: titulo, conteudo, destaque: campos.destaque || '' };
-      m.versoes.push({ versao: v.versao + 1, em: LS.agora(), por, motivo, dados });
-      // Mesma regra daquele módulo (RM-15): texto de WhatsApp que muda volta para a aprovação da Meta.
-      if (m.status === 'ATIVA' && dados.canais.includes('whatsapp') && conteudo !== v.dados.conteudo) {
-        m.status = 'EM APROVAÇÃO';
-        m.eventos.push({ em: LS.agora(), por: 'sistema', txt: 'Status: ATIVA → EM APROVAÇÃO.' });
-      }
-      return guardar(lido.db) ? { ok: true, item: obter(x.chave) } : erro('Não foi possível salvar neste navegador.');
-    };
-    const salvar = (ref, dados, por = 'ADM') => {
-      const x = obter(ref);
-      if (!x) return erro('Mensagem não encontrada no catálogo.');
-      const campos = {};
-      for (const campo of EDITAVEIS) {
-        if (x.original[campo] === undefined) continue;
-        const v = String(dados[campo] ?? x[campo]).replace(/\r\n/g, '\n').trim();
-        if (!v && x.original[campo] && campo !== 'destaque') return erro(campo === 'titulo' ? 'Escreva o título.' : 'Escreva o texto da mensagem.');
-        if (v.length > LIMITES[campo]) return erro('O campo passou de ' + LIMITES[campo] + ' letras.');
-        campos[campo] = v;
-      }
-      // Um campo automático que o portal não conhece apareceria escrito entre colchetes para a pessoa.
-      const estranhas = variaveis(Object.values(campos)).filter(v => !x.variaveis.includes(v));
-      if (estranhas.length) return erro('Esta mensagem não tem o campo automático ' + estranhas.join(', ') + '. ' + (x.variaveis.length ? 'Use só: ' + x.variaveis.join(', ') + '.' : 'Escreva sem colchetes ou chaves.'));
-      const linhas = t => String(t).split('\n').filter(Boolean).length;
-      if (x.escolha && linhas(campos.texto) !== linhas(x.original.texto)) return erro('Cada linha é um botão: mantenha ' + linhas(x.original.texto) + ' linhas.');
-      if (Object.entries(campos).every(([c, v]) => v === x[c])) return erro('Nada mudou no texto.');
-      return gravar(x, campos, por, 'Edição');
-    };
-    const restaurar = (ref, por = 'ADM') => {
-      const x = obter(ref);
-      if (!x) return erro('Mensagem não encontrada no catálogo.');
-      return x.editada ? gravar(x, x.original, por, RESTAURO) : erro('Esta mensagem já está com o texto original.');
-    };
     // Mensagem pronta para enviar ou mostrar: usar('conta-criada', { nome: 'Ana' }) ou usar('investidores:captacao', {...}).
     // Campo sem valor fica como está.
     const usar = (ref, valores = {}) => {
@@ -1007,8 +969,7 @@
       return { codigo: x.codigo, titulo: trocar(x.titulo), texto: trocar(x.texto), destaque: trocar(x.destaque) };
     };
     return Object.freeze({
-      catalogar, exibir, obter, salvar, restaurar, usar, variaveis,
-      cadastros: () => [...new Set([...itens.values()].map(x => x.modulo))].map(m => [m, nomeCadastro(m)]),
+      catalogar, exibir, obter, usar, variaveis,
       lista: () => [...itens.keys()].map(obter).sort((a, b) => a.codigo.localeCompare(b.codigo))
     });
   })();

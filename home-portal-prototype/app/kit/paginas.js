@@ -36,7 +36,7 @@ window.PaginasKit = (() => {
       ico: '🔘',
       nome: 'Botões, selos e avisos',
       desc: 'Os botões e suas cores, os selos de situação e os avisos na tela.',
-      secoes: [['botoes', 'Botões'], ['utilitarios', 'Botões utilitários'], ['selos', 'Selos'], ['status', 'Status e avisos']],
+      secoes: [['botoes', 'Botões'], ['menu-botao', 'Botão com menu'], ['utilitarios', 'Botões utilitários'], ['selos', 'Selos'], ['status', 'Status e avisos']],
       guias: ['usar-utilitarios', 'baloes', 'testes', 'contas-demo'],
       regras: [
         'Vermelho é a ação principal do usuário; azul, ação da ADM; verde, aprovar ou concluir; contorno, sair ou ação secundária.',
@@ -64,10 +64,11 @@ window.PaginasKit = (() => {
       id: 'login-entrada',
       ico: '🔑',
       nome: 'Login e entrada',
-      desc: 'Tela de login do portal, boas-vindas e criação da conta.',
-      secoes: [['login-portal', 'Login do portal'], ['entrada', 'Boas-vindas, criar conta e entrar']],
+      desc: 'Tela de login do portal, boas-vindas, criação da conta e senha master da ADM.',
+      secoes: [['login-portal', 'Login do portal'], ['entrada', 'Boas-vindas, criar conta e entrar'], ['senha-master', 'Senha master da ADM']],
       guias: ['login-padrao', 'codigo-inicio'],
-      regras: ['O login é um só: `LS.ui.loginPortal`. A entrada dos cadastros usa `LS.ui.boasVindas` e `LS.ui.criarConta`.']
+      regras: ['O login é um só: `LS.ui.loginPortal`. A entrada dos cadastros usa `LS.ui.boasVindas` e `LS.ui.criarConta`.',
+        'Área protegida da ADM pede a senha com `LS.ui.senhaMaster`. Não desenhe outro cartão de senha.']
     },
     {
       id: 'formularios',
@@ -116,6 +117,7 @@ window.PaginasKit = (() => {
       guias: ['grade', 'menu-adm', 'regras-botoes'],
       regras: [
         'GRID na área do usuário (ex.: Compradores do líder e do corretor) usa `LS.ui.grade`: mesmos campos e mesmo desenho do `ADM.grade`.',
+        'O botão da grade que mostra o cadastro é `📂 Abrir` e leva para a ficha em página própria (`ADM.ficha` ou `LS.ui.ficha`), nunca para um pop-up. A ficha repete os botões da linha.',
         'GRID da ADM usa `ADM.grade` e `ADM.gbGrade`, sem pulso e sem cinza. O que não cabe na linha vai sozinho para Mais...',
         'O azul suave mostra o botão que o gestor já clicou. Abrir e Mais... têm cor fixa e nunca mudam.',
         'Regra de negócio fica em `lib/api/<módulo>.js`. A tela só desenha.'

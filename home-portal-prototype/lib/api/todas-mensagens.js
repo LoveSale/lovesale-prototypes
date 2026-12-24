@@ -487,7 +487,7 @@
   // ---------- envio (ADM e módulos) ----------
   const proximoCodigo = b => 'MSG-' + String(++b.seq).padStart(6, '0');
   const novoId = () => 'tm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-  function enviar({ papel, reg = '', setor: s, ref, titulo, texto, termo = null, cod = '', correcao = false, corrige = '', acao = null, rodape = null, origemControle = '' }) {
+  function enviar({ papel, reg = '', setor: s, ref, titulo, texto, termo = null, cod = '', correcao = false, corrige = '', acao = null, rodape = null, origemControle = '', por = '' }) {
     if (!papelValido(papel)) return { erro: 'Tipo de usuário desconhecido.' };
     if (!SETORES.some(x => x.nome === s)) return { erro: 'Escolha o setor que envia.' };
     if (!String(titulo || '').trim() || !String(texto || '').trim()) return { erro: 'Preencha a referência e o texto da mensagem.' };
@@ -498,9 +498,47 @@
     if (acao) m.acao = acao;
     if (rodape) m.rodape = rodape;
     if (origemControle) m.origemControle = origemControle;
+    if (por) m.por = String(por);
     b.mensagens.unshift(m);
     gravar(b);
     return { ok: true, id: m.id, cod: m.cod };
+  }
+  // Mensagem que a ADM escreve em Mensagens de todos (24/12/2026): para uma pessoa só ou comunicado para todos os cargos.
+  const LIMITES = Object.freeze({ titulo: 80, texto: 1000 });
+  function conferirEscrita({ setor: s, titulo, texto }) {
+    const erros = {};
+    const t = String(titulo || '').trim();
+    const x = String(texto || '').trim();
+    if (!SETORES.some(o => o.nome === s)) erros.setor = 'Escolha o setor que envia.';
+    if (!t) erros.titulo = 'Escreva o título.';
+    else if (t.length > LIMITES.titulo) erros.titulo = 'Use no máximo ' + LIMITES.titulo + ' letras.';
+    if (!x) erros.texto = 'Escreva a mensagem.';
+    else if (x.length > LIMITES.texto) erros.texto = 'Use no máximo ' + LIMITES.texto + ' letras.';
+    return { erros, ok: !Object.keys(erros).length, dados: { setor: s, titulo: t, texto: x } };
+  }
+  function enviarParaPessoa({ papel, reg, por, ...escrita }) {
+    const { ok, erros, dados } = conferirEscrita(escrita);
+    if (!ok) return { erro: Object.values(erros)[0], erros };
+    if (!usuarios().some(u => u.papel === papel && u.reg === reg)) return { erro: 'Usuário não encontrado.' };
+    return enviar({ ...dados, papel, reg, ref: 'Mensagem da ADM', por });
+  }
+  // Comunicado: papeis = cargos escolhidos. Um código só para todos eles: no relatório é uma linha.
+  function destinosComunicado(papeis = []) {
+    const cargos = Object.keys(PAPEIS).filter(p => papelValido(p) && papeis.includes(p));
+    return { cargos, pessoas: usuarios().filter(u => cargos.includes(u.papel)).length };
+  }
+  function comunicar({ papeis, por, ...escrita }) {
+    const { ok, erros, dados } = conferirEscrita(escrita);
+    if (!ok) return { erro: Object.values(erros)[0], erros };
+    const { cargos, pessoas } = destinosComunicado(papeis);
+    if (!cargos.length) return { erro: 'Escolha pelo menos um cargo.' };
+    let cod = '';
+    for (const papel of cargos) {
+      const r = enviar({ ...dados, papel, ref: 'Comunicado', cod, por });
+      if (r.erro) return r;
+      cod = r.cod;
+    }
+    return { ok: true, cod, pessoas };
   }
   // Mensagem enviada não muda: a correção vai como nova mensagem, com o mesmo código + "correção".
   function corrigir(id, { texto, titulo } = {}) {
@@ -571,6 +609,30 @@
     if (!m.destinos && origem === 'fotografos' && m.para === 'líder') codigos = [cadastro(m.reg)?.lider_id];
     return codigos.filter(Boolean).map(reg => ({ papel: papelDoCodigo(reg), reg })).filter(x => x.papel);
   }
+  // Lembrete automático do mesmo assunto (ex.: consulta atrasada, "Lembrete 5") substitui o anterior: fica só o mais novo (24/12/2026).
+  // Sem isso, um pedido parado enchia a caixa de quem recebe. Lembrete mandado pela ADM (sem origem) não entra aqui.
+  const assuntoLembrete = m => (/\blembrete\b/i.test(m.titulo + ' ' + m.texto) ? m.titulo + '|' + String(m.texto).replace(/\blembrete \d+/gi, 'lembrete') : '');
+  const maisRecente = (a, b) => (+a.ts || 0) - (+b.ts || 0) || String(a.origem || a.id).localeCompare(String(b.origem || b.id));
+  function soUltimoLembrete(lista, chave = assuntoLembrete) {
+    const ultimos = new Map();
+    for (const m of lista) {
+      const k = chave(m);
+      if (k && (!ultimos.has(k) || maisRecente(m, ultimos.get(k)) > 0)) ultimos.set(k, m);
+    }
+    return lista.filter(m => !chave(m) || ultimos.get(chave(m)) === m);
+  }
+  // Tira da base os lembretes já substituídos, com a leitura deles. Devolve se mudou.
+  function recolherLembretes(b) {
+    const ficam = soUltimoLembrete(b.mensagens, m => {
+      const assunto = m.origem && m.para.reg ? assuntoLembrete(m) : '';
+      return assunto && chaveUsuario(m.para.papel, m.para.reg) + '|' + assunto;
+    });
+    if (ficam.length === b.mensagens.length) return false;
+    const ids = new Set(ficam.map(m => m.id));
+    for (const m of b.mensagens) if (!ids.has(m.id)) delete b.estado[chaveUsuario(m.para.papel, m.para.reg)]?.[m.id];
+    b.mensagens = ficam;
+    return true;
+  }
   function entregar() {
     const b = base();
     let mudou = false;
@@ -590,9 +652,10 @@
       }
       for (const [k, lista] of caixas) {
         const [papel, reg] = k.split('|');
-        if (acrescentar(b, papel, reg, lista).mudou) mudou = true;
+        if (acrescentar(b, papel, reg, soUltimoLembrete(lista)).mudou) mudou = true;
       }
     }
+    if (recolherLembretes(b)) mudou = true;
     if (mudou) gravar(b);
     return b;
   }
@@ -745,6 +808,7 @@
       const s = lerPin();
       return !!(s.bloqueadoAte && Date.now() < s.bloqueadoAte);
     },
+    minutosBloqueio: () => Math.max(0, Math.ceil(((lerPin().bloqueadoAte || 0) - Date.now()) / 60000)),
     restantes: () => PIN_TENTATIVAS - (lerPin().erros || 0),
     conferir(valor) {
       const s = lerPin();
@@ -758,7 +822,7 @@
           s.erros = 0;
         }
         gravarPin(s);
-        return { erro: bloqueado ? 'Acesso bloqueado por ' + PIN_BLOQUEIO_MIN + ' minutos. A ADM principal foi avisada (simulação).' : 'Senha master errada. Tentativas restantes: ' + (PIN_TENTATIVAS - s.erros) + '.', bloqueado };
+        return { erro: bloqueado ? 'Acesso bloqueado por ' + PIN_BLOQUEIO_MIN + ' minutos. A ADM principal foi avisada (simulação).' : 'Senha master errada. O módulo continua fechado.', bloqueado };
       }
       gravarPin({ ate: Date.now() + PIN_SESSAO_MIN * 60000, erros: 0 });
       return { ok: true };
@@ -790,6 +854,11 @@
     registrarLeituraTermo,
     registrarAcessoUsuario,
     enviar,
+    LIMITES,
+    conferirEscrita,
+    enviarParaPessoa,
+    destinosComunicado,
+    comunicar,
     corrigir,
     importar,
     entregar,

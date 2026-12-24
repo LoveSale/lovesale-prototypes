@@ -1433,6 +1433,18 @@
           '</div>',
           '<button class="btn verm">Enviar</button>'),
 
+        sec('menu-botao', 'Botão com menu suspenso',
+          'Use quando a pessoa escolhe uma opção de uma lista comprida (ex.: Por cargo). Até 5 opções, use as abas do GRID. O botão mostra a escolha, e a lista fecha ao escolher, ao clicar fora ou com Esc.',
+          '<div class="vt-pecas">' +
+            '<div class="vt-peca"><small>Sem escolha · mostra todos</small>' +
+              UI.menuBotao({ id: 'vt-menu-1', act: 'vt-exemplo', ico: '👤', txt: 'Por cargo', opcoes: [['todos', 'Todos os cargos', 32], ['corretores', 'Corretores', 20], ['lideres', 'Líderes', 12]] }) +
+            '</div>' +
+            '<div class="vt-peca"><small>Com uma opção escolhida · atual</small>' +
+              UI.menuBotao({ id: 'vt-menu-2', act: 'vt-exemplo', ico: '👤', txt: 'Por cargo', atual: 'corretores', opcoes: [['todos', 'Todos os cargos', 32], ['corretores', 'Corretores', 20], ['lideres', 'Líderes', 12]] }) +
+            '</div>' +
+          '</div>',
+          "LS.ui.menuBotao({ id, act, ico, txt, opcoes: [[valor, texto, quantidade]], atual })"),
+
         // Botões flutuantes das ferramentas do portal: desenho de prototipo/testes.css e prototipo/prototipo.css.
         sec('utilitarios', 'Botões utilitários · Preencher, Reiniciar, Quem sou eu, Testes e Editar balões',
           'Ficam no canto direito da tela e ajudam a testar o portal. São obrigatórios e iguais em todos os módulos e na ADM. O módulo carrega os arquivos e cada botão aparece sozinho na tela certa.',
@@ -1724,7 +1736,8 @@
         // Catálogo de mensagens (22/12/2026): toda mensagem tem um código só dela.
         sec('mensagens-padrao', 'Mensagens com código: catálogo único',
           'Toda mensagem que a pessoa recebe ou vê na tela entra sozinha em Tecnologia › Mensagens ADM Interno e ganha de lá o próximo número livre. ' +
-          'Não existe faixa de número por cadastro. A ADM edita o texto lá ou em Mensagens de todos › Catálogo de mensagens: é o mesmo registro.',
+          'Não existe faixa de número por cadastro. A ADM edita o texto só lá. Não confunda com Mensagens de todos, que mostra o que cada usuário recebeu.' +
+          ' Mensagem padrão é o aviso pronto do portal; Minhas Mensagens é a caixa de entrada da pessoa.',
           '<ol class="mp">' +
             '<li>Não escolha número. Dê a cada mensagem um <code>id</code> que não se repete no seu módulo, como <code>cadastro-enviado</code>. O número aparece sozinho em <code>codigo</code>.</li>' +
             '<li>Envolva a lista do módulo com <code>LS.mensagensPadrao.catalogar</code>. Na próxima vez que a página abrir, a mensagem nova já está cadastrada. Id repetido dá erro na hora.</li>' +
@@ -1878,6 +1891,19 @@
           '</div>',
           "LS.ui.boasVindas({ tag, titulo, texto, botao, act, entrar })   ·   LS.ui.criarConta({ tag, texto, erros, email })   ·   LS.ui.entrar({ texto, erro, voltar })"),
 
+        sec('senha-master', 'Senha master da ADM',
+          'Cartão único para abrir uma área protegida da ADM. É o mesmo da entrada de Mensagens ADM Interno. O campo só aceita números, e 3 erros bloqueiam por 15 minutos.',
+          '<div class="vt-pecas">' +
+            '<div class="vt-peca"><small>Pedindo a senha · LS.ui.senhaMaster</small>' +
+              UI.senhaMaster({ id: 'vt-senha-1', act: 'vt-exemplo', texto: 'Para entrar no módulo de exemplo, digite a senha master da ADM.', valor: '121212' }) +
+            '</div>' +
+            '<div class="vt-peca"><small>Senha errada e bloqueio · erro, restantes e bloqueadoPor</small>' +
+              UI.senhaMaster({ id: 'vt-senha-2', act: 'vt-exemplo', texto: 'Para entrar no módulo de exemplo, digite a senha master da ADM.', erro: 'Senha master errada. O módulo continua fechado.', restantes: 2 }) +
+              UI.senhaMaster({ id: 'vt-senha-3', act: 'vt-exemplo', texto: 'Para entrar no módulo de exemplo, digite a senha master da ADM.', bloqueadoPor: 15 }) +
+            '</div>' +
+          '</div>',
+          "LS.ui.senhaMaster({ id, act, texto, botao, valor, erro, restantes, bloqueadoPor })   ·   LS.ui.senhaMasterTremer()"),
+
         sec('login-portal', 'Login do portal',
           'Veja as prévias de Entrar e Recuperar senha e confira como usar o componente no portal.',
           '<a class="btn contorno" href="index.html?secao=login-padrao">Ver guia Login padrão</a>'),
@@ -1942,7 +1968,7 @@
               '<p class="mp">' + ADM.resumoCadastro({ lista: () => [{ st: 'p' }, { st: 'p' }, { st: 'c' }, { st: 'r' }], grupoCadastro: r => ({ p: 'pendentes', c: 'cadastrados' })[r.st] || 'recusados' }) + '</p>' +
               '<div class="vt-caixa vt-limpa db-miolo">' + ADM.quadrosCadastro({ codigo: 'exemplo' }, { lista: () => [{ st: 'p' }, { st: 'p' }, { st: 'c' }, { st: 'r' }], grupoCadastro: r => ({ p: 'pendentes', c: 'cadastrados' })[r.st] || 'recusados' }) + '</div>' +
             '</div>' +
-            '<div class="vt-peca"><small>Ficha do cadastro · LS.adm.ficha (cabeçalho, ações, progresso, etapas e histórico)</small>' +
+            '<div class="vt-peca"><small>Ficha do cadastro · LS.adm.ficha e, na área do usuário, LS.ui.ficha (cabeçalho, ações, progresso, etapas e histórico)</small>' +
               '<div class="vt-caixa vt-ficha">' + ADM.ficha({
                 nome: 'Pessoa de Exemplo',
                 linha: 'EXE-0001 · Santos/SP',
@@ -2101,7 +2127,7 @@
       const guiaGrade = '<section class="vt-sec" id="guia-botoes-grid"><h2>Como implementar o GRID no módulo</h2>' +
         '<p>O GRID é o mesmo em todos os módulos. O módulo declara as colunas, as ações e as regras; o desenho, a ordem, ' +
         'o agrupamento do <b>Mais...</b> e o clique são do kit. Não copie CSS nem crie um botão novo para uma ação do GRID. ' +
-        'Na área do usuário, use <b>LS.ui.grade</b>, com os mesmos campos (exemplo: Compradores do líder e do corretor). Na ADM, a função continua se chamando <b>ADM.grade</b> e o atalho <b>LS.ui.gbGrade</b> por compatibilidade.</p>' +
+        'Na área do usuário, use <b>LS.ui.grade</b>, com os mesmos campos (exemplo: Compradores do líder e do corretor). O primeiro botão da linha é sempre <b>📂 Abrir</b> e leva para a ficha em página própria (<b>ADM.ficha</b> ou <b>LS.ui.ficha</b>), nunca para um pop-up; a ficha repete os botões da linha. Na ADM, a função continua se chamando <b>ADM.grade</b> e o atalho <b>LS.ui.gbGrade</b> por compatibilidade.</p>' +
         '<div class="vt-pecas">' +
           passo(1, 'Regras no módulo', 'Em <b>lib/api/&lt;modulo&gt;.js</b>, crie a API com LS.criarApi e coloque as regras em API.acoes. ' +
             'Cada ação valida o registro e devolve { ok: true } ou { erro: "motivo" }.',

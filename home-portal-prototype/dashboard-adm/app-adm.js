@@ -118,12 +118,21 @@
         const estacao = new URLSearchParams(hashAnterior.split('?')[1]).get('estacao');
         if (estacao) ADM.estado(mod.codigo).aba[pagina] = estacao;
       }
-      const r = mod.rotas(pagina);
+      const emPreenchimento = /^preenchendo-ficha\/(.+)$/.exec(pagina);
+      const r = emPreenchimento ? telaPreenchendo(mod, emPreenchimento[1]) : mod.rotas(pagina);
       if (r) return r;
       return telaNaoEncontrada(mod, pagina);
     }
     if (rota === rotaCadastros) return telaCadastros();
     return telaSetor(rota);
+  }
+
+  // Ficha de quem ainda está preenchendo (24/12/2026), igual em todos os cadastros: #/<módulo>/preenchendo-ficha/<código>.
+  function telaPreenchendo(mod, id) {
+    const miolo = ADM.fichaPreenchendo(mod.codigo, id);
+    if (!miolo) return null;
+    const voltar = { txt: mod.nome, act: 'ir', v: mod.codigo };
+    return ['adm-preenchendo-ficha', 'ADM · Cadastro em preenchimento ' + id, ADM.shell({ trilha: [inicio, voltar, { txt: 'Ficha ' + id }], voltar, miolo })];
   }
 
   // Ficha ou página que não existe: avisa e mostra o caminho de volta, em vez de abrir o início em silêncio (22/12/2026).
@@ -136,8 +145,7 @@
     return ['adm-nao-encontrado', 'ADM · ' + titulo, ADM.shell({
       trilha: [inicio, { txt: mod.nome, act: 'ir', v: mod.codigo }, { txt: titulo }],
       voltar: { act: 'ir', v: mod.codigo },
-      miolo: '<section class="card db-setor-vazio" role="status"><h2>' + titulo + '</h2><p class="mp">' + texto + '</p>' +
-        '<p><button type="button" class="btn azul" data-act="ir" data-v="' + LS.esc(mod.codigo) + '">Ver todos em ' + LS.esc(mod.nome) + '</button></p></section>'
+      miolo: ADM.naoEncontrado({ titulo, texto, rota: mod.codigo, nome: mod.nome })
     })];
   }
 

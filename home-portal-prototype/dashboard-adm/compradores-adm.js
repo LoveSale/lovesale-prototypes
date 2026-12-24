@@ -1,6 +1,7 @@
 /* ===== Dashboard ADM · COMPRADORES (job Compradores v11, 20/12/2026) =====
    Pessoas & contratação › Cadastros › Compradores: primeiro quadro dos cadastros (20/12/2026),
    rota própria #/compradores dentro da moldura da ADM. O endereço antigo #/novos-compradores leva para cá.
+   Ficha do comprador em página própria (📂 Abrir): #/compradores/ficha/CMP-0000.
    GRID padrão dos cadastros (24/12/2026), montado em components/dashboard/compradores/grade.js com as mesmas linhas do líder e do corretor: busca, abas por etapa, Filtrar e Enviar ao líder.
    Regras em lib/api/compradores.js. Carregado depois de app-adm.js e mensagens-todos.js. */
 (() => {
@@ -31,12 +32,21 @@
     };
   });
 
-  function tela() {
+  const perfil = { papel: 'adm', nome: 'ADM interna' };
+  const grid = { txt: 'Compradores', act: 'ir', v: ROTA };
+  function tela(ficha) {
     const trilha = [raiz];
     if (grupoCadastros) trilha.push({ txt: grupoCadastros.nome, act: 'adm-setor', v: grupoCadastros.chave });
-    trilha.push(cadastros, { txt: 'Compradores' });
-    const miolo = G.tela({ perfil: { papel: 'adm', nome: 'ADM interna' } });
-    return [ROTA, 'Compradores', ADM.shell({ trilha, voltar: cadastros, miolo })];
+    trilha.push(cadastros);
+    if (!ficha) return [ROTA, 'Compradores', ADM.shell({ trilha: [...trilha, { txt: 'Compradores' }], voltar: cadastros, miolo: G.tela({ perfil }) })];
+    // #/compradores/ficha/CMP-0000 (24/12/2026)
+    const miolo = G.telaFicha({ perfil, id: ficha });
+    const titulo = miolo ? 'Ficha ' + ficha : 'Cadastro não encontrado';
+    return [ROTA + '-ficha', 'Compradores · ' + titulo, ADM.shell({
+      trilha: [...trilha, grid, { txt: titulo }],
+      voltar: grid,
+      miolo: miolo || ADM.naoEncontrado({ titulo, texto: 'Não existe cadastro com o código <b>' + esc(ficha) + '</b> em Compradores.', rota: ROTA, nome: 'Compradores' })
+    })];
   }
 
   // ---------- botão SPC: a ADM consulta e registra, ou encaminha a um correspondente (22/12/2026) ----------
@@ -70,7 +80,8 @@
     if (LS.auth.atual()?.role !== 'SUPERADM' || ![ROTA, ROTA_ANTIGA].includes(parte)) return renderAnterior(rota);
     // Endereço antigo (Clientes e negócios › Novos compradores): troca pelo novo sem deixar o antigo no histórico.
     if (parte === ROTA_ANTIGA) history.replaceState(null, '', location.pathname + location.search + '#/' + ROTA);
-    const r = tela();
+    const [, pagina, id] = String(rota).split('/');
+    const r = tela(pagina === 'ficha' ? id || '?' : '');
     this._tela = { id: r[0], nome: r[1] };
     return r[2];
   };

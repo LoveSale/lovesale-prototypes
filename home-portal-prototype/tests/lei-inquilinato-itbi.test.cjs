@@ -41,7 +41,10 @@ test('Home: ITBI abre a mensagem padrão, com o texto do catálogo e o número d
   assert.equal(w.document.getElementById('modal').hidden, true);
   // Texto editado pela ADM aparece na próxima abertura.
   const m = w.LS.mensagensPadrao.obter('itbi');
-  assert.equal(w.LS.mensagensPadrao.salvar('itbi', { texto: m.texto.replace('2% e 3%', '2% e 4%') }).ok, true);
+  const banco = JSON.parse(w.localStorage.getItem('lovesale_previa_msgadm_dados_v1'));
+  const { versoes } = banco.msgs[m.codigo];
+  versoes.push({ versao: 2, em: '', por: 'ADM', motivo: 'Edição', dados: { ...versoes[0].dados, conteudo: versoes[0].dados.conteudo.replace('2% e 3%', '2% e 4%') } });
+  w.localStorage.setItem('lovesale_previa_msgadm_dados_v1', JSON.stringify(banco));
   w.document.querySelector('[data-ferramenta="itbi"]').click();
   assert.match(w.document.getElementById('modal').textContent, /2% e 4%/);
 });

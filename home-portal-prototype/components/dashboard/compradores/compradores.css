@@ -16,6 +16,11 @@
   margin: 10px 0;
 }
 
+/* Ficha: "Imóveis compatíveis" e "Completar pelo telefone" cabem no botão. */
+.fc-acoes .gb:is([data-act="cmp-imoveis"], [data-acao="cmp-imoveis"], [data-act="cmp-completar"]) {
+  --ls-gb-largura: 94px;
+}
+
 /* Filtro do grid: um grupo de escolhas embaixo do outro. */
 .cmp-filtro {
   display: grid;

@@ -187,7 +187,7 @@ window.GuiasCadastro = (() => {
       html: () => passos([
         'Separe os blocos com uma linha em branco e comece cada um com o título numerado: <code>*1. Título*</code>.',
         'A linha que começa com <code>Exemplo:</code> ganha fundo azul.',
-        'Abra com <code>LS.mensagem({ titulo, texto, botao })</code>. O texto fica no catálogo de mensagens, para a ADM editar.',
+        'Abra com <code>LS.mensagem({ titulo, texto, botao })</code>. A ADM edita o texto em Tecnologia › Mensagens ADM Interno.',
         'Texto de lei, com índice e muitos artigos, tem página própria. Modelo: <code>app/lei-inquilinato/</code>.'
       ]) + '<div class="vt-centro vt-fundo-modal sep-topo">' + LS.mensagemHTML({ titulo: 'Exemplo com tópicos', texto: TOPICOS, botao: 'Entendi', codigo: '0000', inerte: true }) + '</div>' +
         botoes(['../../app/lei-inquilinato/index.html', 'Abrir Lei do Inquilinato']),
@@ -237,10 +237,14 @@ window.GuiasCadastro = (() => {
         ['LS.raiz', 'Caminho até a raiz do portal, para montar links que funcionam em qualquer pasta.'],
         ['LS.agora() · LS.hoje()', 'Data e hora no formato do portal, para o histórico e as mensagens.'],
         ['LS.ui.todasMensagens · todasMensagensReiniciar', 'Tela de mensagens. No módulo use LS.ui.mensagensDaRole.'],
-        ['LS.ui.grade(opcoes) · gradeMiolo', 'GRID padrão na área do usuário, com os mesmos campos do ADM.grade: título, busca, abas, colunas e linhas.'],
+        ['LS.ui.menuBotao({ id, act, ico, txt, opcoes, atual })', 'Botão com menu suspenso para escolher uma opção de uma lista comprida, no lugar de muitas abas. Ex.: Por cargo.'],
+        ['LS.ui.senhaMaster(opcoes) · senhaMasterTremer', 'Cartão da senha master da ADM: pede o PIN, mostra o erro e o bloqueio.'],
+        ['LS.ui.grade(opcoes) · gradeMiolo', 'GRID padrão na área do usuário, com os mesmos campos do ADM.grade: título, busca, abas, colunas e linhas. Relatório sem botões: semAcoes: true. Botão no canto direito das ferramentas: acaoDireita.'],
+        ['LS.ui.ficha(opcoes) · fichaMiolo', 'Ficha do cadastro na área do usuário, com os mesmos campos do ADM.ficha: ações, progresso, etapas e histórico. O 📂 Abrir da grade leva para ela em página própria, nunca em pop-up.'],
+        ['LS.ui.tag(txt, tipo)', 'Etiqueta pequena da ficha: Completa ✓, Não preenchida.'],
         ['LS.ui.ligarBusca(texto => ...)', 'Avisa o que foi digitado na busca do GRID. Confira a rota antes de redesenhar.'],
         ['LS.ui.tmLado · tmBotaoLado · tmFaixa', 'Coluna de botões à esquerda e faixa de título das telas de mensagens e suporte.'],
-        ['LS.ui.tmSetoresDropdown · tmAoMudarSetores', 'Filtro de vários setores numa lista de marcar.']
+        ['LS.ui.tmAoMudarSetores', 'Liga uma lista de marcar (setores ou cargos) ao filtro da tela.']
       ]),
       uso: "LS.esc(nome)   ·   LS.mascarar('cpf', d.cpf)   ·   LS.campos.secoesVisiveis(e.secoes, d)"
     }

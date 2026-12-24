@@ -1007,15 +1007,15 @@ window.ApiCorrespondentes = (() => {
         const h = (agora - x.solicitadoEm) / HORA;
         if (h < SLA_H) return;
         const devidos = 1 + Math.floor((h - SLA_H) / LEMBRETE_H);
-        while ((qObter(x.id).lembretes || 0) < devidos) {
-          const y = qMudar(x.id, z => {
-            z.lembretes = (z.lembretes || 0) + 1;
-            qHist(z, 'Lembrete ' + z.lembretes + ' · prazo de ' + SLA_H + ' h vencido');
-          });
-          if (!y) break;
-          avisarFila('atrasada', x, 'ADM interna', '', { lembrete: y.lembretes });
-          if (x.correspondente_id && x.correspondente_id !== SUPERADMIN.id) avisarFila('atrasada', x, 'Correspondente', x.correspondente_id, { lembrete: y.lembretes });
-        }
+        if ((x.lembretes || 0) >= devidos) return;
+        // Portal fechado por dias: sai só o lembrete mais recente, não um para cada 2 h que passaram (24/12/2026).
+        const y = qMudar(x.id, z => {
+          z.lembretes = devidos;
+          qHist(z, 'Lembrete ' + devidos + ' · prazo de ' + SLA_H + ' h vencido');
+        });
+        if (!y) return;
+        avisarFila('atrasada', x, 'ADM interna', '', { lembrete: devidos });
+        if (x.correspondente_id && x.correspondente_id !== SUPERADMIN.id) avisarFila('atrasada', x, 'Correspondente', x.correspondente_id, { lembrete: devidos });
       });
     },
     reiniciar() {

@@ -51,28 +51,8 @@
   };
   UI.tmLado = (titulo, botoes) =>
     '<aside class="tm-lado" aria-label="' + esc(titulo || 'Consultas') + '">' + botoes.join('') + '</aside>';
-  // Dropdown de múltipla escolha da coluna lateral (setor, palavra chave): primeira opção marca/desmarca todos.
+  // Valor da caixa "marcar/desmarcar todos" das listas de setores (LS.ui.tmAoMudarSetores).
   const TODOS = '__todos__';
-  UI.tmDropdown = ({ id, rotulo, ico, opcoes, selecionados }) => {
-    const titulo = '<span class="tm-lado-ico" aria-hidden="true">' + ico + '</span><span><b>' + esc(rotulo) + '</b></span>';
-    const todosMarcados = opcoes.length > 0 && opcoes.every(o => selecionados.includes(o.v));
-    const caixaTodos =
-      '<label class="tm-todos"><input type="checkbox" value="' + TODOS + '"' + (todosMarcados ? ' checked' : '') + '> <b>Marcar/desmarcar todos</b></label>';
-    const itens = opcoes
-      .map(o => '<label><input type="checkbox" value="' + esc(o.v) + '"' + (selecionados.includes(o.v) ? ' checked' : '') + '> ' + (o.rotulo || esc(o.v)) + '</label>')
-      .join('');
-    return '<details class="tm-setores" id="' + id + '">' +
-      '<summary class="tm-lado-bt' + (selecionados.length ? ' on' : '') + '">' + titulo + '<span class="tm-setores-seta" aria-hidden="true">▾</span></summary>' +
-      '<div class="tm-setores-opcoes" role="group" aria-label="' + esc(rotulo) + '">' + caixaTodos + itens + '</div></details>';
-  };
-  UI.tmSetoresDropdown = (id, selecionados) =>
-    UI.tmDropdown({
-      id,
-      rotulo: 'Por setor que enviou',
-      ico: '🏢',
-      opcoes: API().SETORES.map(({ nome }) => ({ v: nome })),
-      selecionados
-    });
   // O filtro redesenha a tela. Reabra o seletor e mantenha o foco na opção alterada.
   UI.tmAoMudarSetores = (id, atualizar) => {
     document.addEventListener('change', ev => {

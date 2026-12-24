@@ -80,7 +80,7 @@
         const dias = Math.floor((Date.now() - e.ultimoAvanco) / DIA_MS);
         const arquivado = dias >= ARQUIVO_DIAS;
         const etapa = etapas[e.etapa] || etapas[0];
-        return { ...e, dias, arquivado, total: etapas.length, slug: etapa.slug, nomeEtapa: etapa.nome || etapa.titulo,
+        return { ...e, dias, arquivado, total: etapas.length, slug: etapa.slug, nomeEtapa: etapa.nome || etapa.titulo, etapas: etapas.map(x => x.nome || x.titulo),
           status: arquivado ? 'ARQUIVADO' : 'PREENCHENDO CADASTRO', cor: arquivado ? 'cinza' : 'amarelo',
           criado: dataHora(e.criadoEm), avanco: dataHora(e.ultimoAvanco) };
       }).sort((a, b) => b.ultimoAvanco - a.ultimoAvanco);

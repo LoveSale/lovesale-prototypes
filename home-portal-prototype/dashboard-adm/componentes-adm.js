@@ -224,24 +224,46 @@
     });
     return { n: todos.length, linhas };
   };
-  LS.acao('adm-preenchendo', el => {
-    const e = LS.preenchimento.lista(el.dataset.v).find(x => x.id === el.dataset.id);
-    if (!e) return;
-    const item = (rotulo, valor) => '<p class="mp"><b>' + esc(rotulo) + ':</b> ' + esc(valor) + '</p>';
-    LS.modal({
-      titulo: 'Cadastro em preenchimento · ' + e.id,
-      corpo: '<p class="mp">' + LS.ui.selo(e.status, e.cor) + '</p><p class="mp">' + (e.arquivado
-        ? 'Parado há mais de ' + LS.preenchimento.ARQUIVO_DIAS + ' dias. Nada foi apagado: ao entrar e continuar, a pessoa volta para PREENCHENDO CADASTRO.'
-        : 'A pessoa criou a conta e ainda não enviou o cadastro. O código continua o mesmo depois do envio.') + '</p>' +
-        item('Nome', e.nome || 'Ainda não informado') +
-        item('E-mail', LS.mascarar('email', e.email)) +
-        item('WhatsApp', LS.mascarar('tel', e.whatsapp) || 'Ainda não informado') +
-        item('Etapa em que parou', (e.etapa + 1) + ' de ' + e.total + ' · ' + e.nomeEtapa) +
-        item('Conta criada em', e.criado) +
-        item('Último avanço', e.avanco),
-      botoes: [{ txt: 'Fechar', cls: 'contorno' }]
+  LS.acao('adm-preenchendo', el => LS.ir(el.dataset.v + '/preenchendo-ficha/' + el.dataset.id));
+  // Página de quem ainda está preenchendo (24/12/2026; antes era um pop-up). A rota fica em app-adm.js. null: já enviou ou não existe.
+  ADM.fichaPreenchendo = (papel, id) => {
+    const e = LS.preenchimento.lista(papel).find(x => x.id === id);
+    if (!e) return null;
+    const campo = (l, v, largo) => ({ l, v: esc(v), largo });
+    const nome = e.nome || LS.mascarar('email', e.email);
+    return ADM.ficha({
+      nome,
+      linha: e.id + (e.nome ? ' · ' + LS.mascarar('email', e.email) : ''),
+      selo: LS.ui.selo(e.status, e.cor),
+      prog: {
+        pct: Math.round((e.etapa / e.total) * 100),
+        passos: e.etapas.map((t, i) => ({ nome: t, estado: i < e.etapa ? 'ok' : 'falta' }))
+      },
+      etapas: [{
+        avulsa: 'AINDA NÃO ENVIADO',
+        titulo: 'Cadastro em preenchimento',
+        secoes: [{
+          t: 'CONTA E ANDAMENTO',
+          campos: [
+            campo('Situação', e.arquivado
+              ? 'Parado há mais de ' + LS.preenchimento.ARQUIVO_DIAS + ' dias. Nada foi apagado: ao entrar e continuar, a pessoa volta para PREENCHENDO CADASTRO.'
+              : 'A pessoa criou a conta e ainda não enviou o cadastro. O código continua o mesmo depois do envio.', true),
+            campo('Nome', e.nome || 'Ainda não informado'),
+            campo('E-mail', LS.mascarar('email', e.email)),
+            campo('WhatsApp', LS.mascarar('tel', e.whatsapp) || 'Ainda não informado'),
+            campo('Etapa em que parou', (e.etapa + 1) + ' de ' + e.total + ' · ' + e.nomeEtapa),
+            campo('Conta criada em', e.criado),
+            campo('Último avanço', e.avanco)
+          ]
+        }]
+      }],
+      historico: [[e.avanco, 'Parou na etapa ' + (e.etapa + 1) + ' · ' + e.nomeEtapa], [e.criado, 'Conta criada · código ' + e.id]]
     });
-  });
+  };
+  // Cartão de ficha ou página que não existe, com o caminho de volta para a grade. texto: HTML.
+  ADM.naoEncontrado = ({ titulo, texto, rota, nome }) =>
+    '<section class="card db-setor-vazio" role="status"><h2>' + esc(titulo) + '</h2><p class="mp">' + texto + '</p>' +
+    '<p><button type="button" class="btn azul" data-act="ir" data-v="' + esc(rota) + '">Ver todos em ' + esc(nome) + '</button></p></section>';
 
   // A sequência é numerada. Os filtros ficam à direita da divisória, sem número de estação; `ico` (opcional) ocupa esse lugar.
   ADM.linhaProducao = (estacoes, { filtros = [], act = 'aba' } = {}) => {
@@ -611,124 +633,14 @@
   };
 
   // Ações em barra no topo (decisão 15); "ETAPA x DE n" (decisão 13); sem "Voltar" repetido dentro do cartão (decisão 17).
-  // Termos do resumo do cadastro (22/12/2026) na ficha: aceites: { campos, d }. Quem se cadastrou antes deles aparece como "Não informado".
-  const blocoAceites = ({ campos, d }) => ({
-    avulsa: 'RESUMO DO CADASTRO',
-    titulo: 'Termos e autorizações',
-    secoes: [{
-      t: 'O QUE A PESSOA AUTORIZOU',
-      campos: campos.filter(f => LS.campos.visivel(f, d)).map(f => ({
-        l: f.l,
-        largo: true,
-        v: LS.campos.travado(f, d) || d[f.id] ? 'Sim ✓' : Object.hasOwn(d, f.id) ? 'Não' : '<span class="fc-opcional">Não informado</span>'
-      }))
-    }]
-  });
-  ADM.ficha = ({ nome, linha, selo, acoes = '', consulta, conferir = null, prog, etapas: etapasCadastro, aceites = null, historico = [] }) => {
-    const etapas = aceites ? [...etapasCadastro, blocoAceites(aceites)] : etapasCadastro;
+  // O desenho é do kit (LS.ui.fichaMiolo, 24/12/2026). Aqui entram a moldura da ADM, Mostrar dados, Ver docs e o registro da abertura.
+  ADM.ficha = ({ acoes = '', consulta, ...ficha }) => {
     if (consulta) registrarAbertura(consulta);
-    // Bloco `avulsa` (ex.: roteamento) não é etapa do cadastro: fica sem número e fora da barra de progresso.
-    const total = etapas.filter(e => !e.avulsa).length;
-    let numero = 0;
-    const cabecalho = e => {
-      if (e.avulsa) return '<section class="fc-etapa"><div class="fc-et-top"><div><small>' + esc(e.avulsa) + '</small><h3>' + esc(e.titulo) + '</h3></div>';
-      numero += 1;
-      return (
-        '<section class="fc-etapa" id="fc-et-' +
-        (numero - 1) +
-        '"><div class="fc-et-top"><div><small>ETAPA ' +
-        numero +
-        ' DE ' +
-        total +
-        '</small><h3>' +
-        numero +
-        ' · ' +
-        esc(e.titulo) +
-        '</h3></div>'
-      );
-    };
-    return (
-      '<div class="adm-pagina"><div class="hub ct-hub"><div class="hub-card">' +
-      '<div class="fc-resumo"><span class="av fc-av">' +
-      esc(LS.iniciais(nome)) +
-      '</span><div class="fc-res-txt"><h2>' +
-      esc(nome) +
-      '</h2><div>' +
-      esc(linha) +
-      '</div></div><div class="fc-res-st">' +
-      selo +
-      '</div></div>' +
-      (acoes || consulta ? '<div class="fc-acoes"><span>Ações:</span>' + acoes + (consulta ? acoesConsultaFicha(consulta) : '') + '</div>' : '') +
-      (conferir
-        ? '<div class="fc-conf fc-conf-top"><span>' +
-          esc(conferir.txt) +
-          '</span><button class="btn azul" data-act="' +
-          conferir.act +
-          '" data-id="' +
-          esc(conferir.id) +
-          '">📑 ' +
-          esc(conferir.botao || 'Conferir documentos') +
-          '</button></div>'
-        : '') +
-      '<div class="fc-prog"><div class="fc-prog-t"><b>' +
-      prog.passos.length +
-      ' etapas do cadastro</b><span>' +
-      prog.pct +
-      '% do cadastro preenchido</span></div><div class="fc-barra"><i style="width:' +
-      prog.pct +
-      '%"></i></div>' +
-      '<div class="fc-passos" style="grid-template-columns:repeat(' +
-      prog.passos.length +
-      ',1fr)">' +
-      prog.passos
-        .map(
-          (p, i) =>
-            '<button class="fc-passo ' +
-            p.estado +
-            '" data-act="ficha-ir" data-v="' +
-            i +
-            '"><span>' +
-            (p.estado === 'ok' ? '✓' : p.estado === 'bloq' ? '🔒' : i + 1) +
-            '</span><small>' +
-            esc(p.nome) +
-            '</small></button>'
-        )
-        .join('') +
-      '</div>' +
-      '<div class="fc-leg"><span class="ok">✓ Completa</span><span class="falta">Falta preencher ou corrigir</span>' +
-      (prog.legendaBloq ? '<span class="bloq">' + esc(prog.legendaBloq) + '</span>' : '') +
-      '</div></div>' +
-      etapas
-        .map(
-          e =>
-            cabecalho(e) +
-            (e.tag || '') +
-            '</div>' +
-            (e.restrito
-              ? '<div class="fc-sec"><div class="aviso">' + esc(e.restrito) + '</div></div>'
-              : e.secoes
-                  .map(
-                    s =>
-                      '<div class="fc-sec"><div class="fc-sec-t">' +
-                      esc(s.t) +
-                      '</div><div class="fc-campos">' +
-                      s.campos
-                        .map(c => '<div class="fc-campo ' + (c.largo ? 'largo' : '') + '"><small>' + esc(c.l) + '</small><div>' + c.v + '</div></div>')
-                        .join('') +
-                      '</div></div>'
-                  )
-                  .join('')) +
-            (e.extra || '') +
-            '</section>'
-        )
-        .join('') +
-      '<section class="fc-etapa"><div class="fc-et-top"><div><small>REGISTRO</small><h3>Histórico do cadastro</h3></div></div><ul class="hist">' +
-      historico.map(h => '<li><b>' + esc(h[0]) + '</b> · ' + esc(h[1]) + '</li>').join('') +
-      '</ul></section></div></div></div>'
-    );
+    return '<div class="adm-pagina"><div class="hub ct-hub"><div class="hub-card">' +
+      UI.fichaMiolo({ ...ficha, acoes: acoes + (consulta ? acoesConsultaFicha(consulta) : '') }) +
+      '</div></div></div>';
   };
-  LS.acao('ficha-ir', el => document.getElementById('fc-et-' + el.dataset.v)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  ADM.tag = (txt, tipo = 'ok') => '<span class="fc-tag ' + tipo + '">' + esc(txt) + '</span>';
+  ADM.tag = UI.tag;
 
   // ---------- conferir documentos ----------
   // docs: [{ chave, nome, arquivo, estado: '' | 'ok' | 'erro', motivo, previa, exemplo, disponivel, fotos, dados, log }]
@@ -1023,7 +935,7 @@
   };
 
   // ---------- Mensagens padrão do módulo (só ADM) ----------
-  // Lista + prévia. O código e a edição ficam no catálogo: Tecnologia › Mensagens de todos › Catálogo de mensagens.
+  // Lista + prévia. O código e a edição ficam em Tecnologia › Mensagens ADM Interno.
   ADM.mensagensPadrao = ({ itens, sel, previa, formatar = false }) => {
     const atual = itens.find(m => m.id === sel) || itens[0];
     return (
@@ -1054,7 +966,7 @@
       esc(atual.codigo || atual.id) +
       '</b></div><div class="ct-prev">' +
       previa(atual) +
-      '</div><p class="ct-mini">A prévia usa dados de exemplo. Para mudar um texto, abra Tecnologia › Mensagens de todos › Catálogo de mensagens.</p><button type="button" class="btn azul" data-act="ir" data-v="mensagens-de-todos/catalogo">Abrir o catálogo</button></aside></div></div></div></div>'
+      '</div><p class="ct-mini">A prévia usa dados de exemplo. Para mudar um texto, abra Tecnologia › Mensagens ADM Interno.</p><button type="button" class="btn azul" data-act="ir" data-v="mensagens-de-todos/catalogo">Abrir o catálogo</button></aside></div></div></div></div>'
     );
   };
   // Mini-prévia no formato da mensagem padrão Love Sale (mesma carta do LS.mensagem).

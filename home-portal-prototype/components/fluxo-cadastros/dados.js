@@ -668,7 +668,7 @@ window.FluxoCadastros = (() => {
         'aceite do líder 48 h, locatário 90 dias, reavaliação do líder 6 meses.',
       fazer: 'Abra a ADM para os prazos serem conferidos. As mensagens ficam registradas no sistema, sem envio real.',
       fase2: 'Backend: rotinas automáticas e integração com WhatsApp e e-mail.',
-      links: [adm('mensagens-de-todos/catalogo', 'Catálogo de mensagens'), adm('corretores/mensagens', 'Mensagens de Corretores')]
+      links: [adm('setor/tecnologia', 'Tecnologia › Mensagens ADM Interno'), adm('corretores/mensagens', 'Mensagens de Corretores')]
     }
   ];
 

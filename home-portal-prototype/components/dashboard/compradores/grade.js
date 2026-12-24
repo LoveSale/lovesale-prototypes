@@ -5,6 +5,7 @@
    - Movimentos do comprador: botões automáticos com contorno amarelo (LS.ui.gb destaque).
    - Ações: Abrir · Zap · Análise / crédito · SPC (a ADM consulta em dashboard-adm/compradores-adm.js; líder e corretor veem o retorno) · Já fiz contato · Resumo do contato · Imóveis compatíveis.
    - Balões "como funciona": lib/baloes-textos.js (áreas compradores e adm).
+   - Ficha (📂 Abrir) em página própria: CompradoresGrade.telaFicha({ perfil, id }), com os mesmos botões da linha.
    Uso: CompradoresGrade.tela({ perfil }) na rota da página. perfil: { papel: 'adm'|'lider'|'corretor', id, nome }.
    Regras em lib/api/compradores.js (ApiCompradores). */
 (() => {
@@ -32,22 +33,23 @@
   };
 
   // ---------- linhas ----------
-  function celMovimentos(r) {
+  function movimentosHtml(r) {
     const movs = API.movimentos(r);
-    if (!movs.length) return '<td><small>—</small></td>';
+    if (!movs.length) return '';
     return (
-      '<td><div class="cmp-movs">' +
+      '<div class="cmp-movs">' +
       movs
         .map(m => {
           const info = D.MOVIMENTOS[m.tipo];
           return UI.gb({ ico: info.ico, txt: info.txt + (m.n > 1 ? ' · ' + m.n : ''), act: 'cmp-mov', id: r.id, valor: m.tipo, destaque: info.balao });
         })
         .join('') +
-      '</div></td>'
+      '</div>'
     );
   }
-  const acoesLinha = r =>
-    D.ACOES.map(a =>
+  const celMovimentos = r => '<td>' + (movimentosHtml(r) || '<small>—</small>') + '</td>';
+  const acoesLinha = (r, acoes = D.ACOES) =>
+    acoes.map(a =>
       UI.gbGrade({ ico: a.ico, txt: a.txt, act: a.act, id: r.id, prim: a.act === 'cmp-abrir', motivo: API.bloqueio(r, a.act, perfilAtual.papel),
         feito: API.feito(r, a.act) })
     );
@@ -153,54 +155,75 @@
     campo?.setSelectionRange(pos, pos);
   }
 
-  // ---------- ficha (Abrir: os 3 cadastros do comprador) ----------
   const linhaInfo = (rot, val) => '<p class="mp"><b>' + esc(rot) + ':</b> ' + esc(val) + '</p>';
-  function ficha(r) {
+
+  // ---------- ficha (📂 Abrir): página própria nas três visões (24/12/2026) ----------
+  // ADM: #/compradores/ficha/CMP-0000 · líder: #/lider/ficha/CMP-0000 · corretor: #/meus/ficha/CMP-0000.
+  // Traz os mesmos botões da linha, o atendimento, os cadastros, os termos e o histórico.
+  const ROTAS = { adm: 'compradores', lider: 'lider', corretor: 'meus' };
+  function acoesFicha(r) {
+    const enviar = { adm: ['cmp-lider-de', 'Enviar ao líder'], lider: ['cmp-liderado-de', 'Enviar ao liderado'] }[perfilAtual.papel];
+    return (enviar ? UI.gb({ ico: '🧭', txt: enviar[1], act: enviar[0], id: r.id, prim: true }) : '') +
+      acoesLinha(r, D.ACOES.filter(a => a.act !== 'cmp-abrir')).join('') +
+      UI.gb({ ico: '✏️', txt: 'Completar pelo telefone', act: 'cmp-completar', id: r.id });
+  }
+  function blocoAtendimento(r) {
+    const adm = perfilAtual.papel === 'adm';
+    const zapIndicou = r.d?.indicou_whatsapp ? ' ' + (adm ? LS.adm.identificacaoFicha('whatsapp', r.d.indicou_whatsapp) : r.d.indicou_whatsapp) : '';
+    const movs = movimentosHtml(r);
+    const campos = [
+      ['Origem', esc((API.origem(r) || 'Não informada') + (quemIndicou(r) ? ' · indicou ' + quemIndicou(r) + zapIndicou : ''))],
+      ['Líder', esc(r.lider ? r.lider.nome + ' (' + r.lider.id + ')' : 'Sem líder')],
+      ['Corretor', esc(r.corretor ? r.corretor.nome + ' (' + r.corretor.id + ')' : 'Sem corretor')],
+      ['Chegou em', esc(API.quando(r.criadoEm))],
+      ['Consulta', esc(r.spc ? situacaoSpc(r) : 'SPC: ainda não consultado')],
+      ...(r.d?.lembrar_data ? [['Iniciar trabalhos em', esc(r.d.lembrar_data + (r.d.lembrar_obs ? ' · ' + r.d.lembrar_obs : ''))]] : []),
+      ...(movs ? [['Movimentos do comprador', movs, true]] : []),
+      ...(r.resumo ? [['Resumo do pedido · ' + API.quando(r.resumo.em), esc(r.resumo.texto), true]] : []),
+      ...(r.resumosContato || []).map(c => ['Resumo do contato · ' + c.por + ' · ' + API.quando(c.em), esc(c.texto), true])
+    ];
+    return { avulsa: 'ATENDIMENTO', titulo: 'Quem cuida e o que já aconteceu', secoes: [{ t: 'ACOMPANHAMENTO', campos: campos.map(([l, v, largo]) => ({ l, v, largo })) }] };
+  }
+  function blocoCadastro(r, slug) {
+    const { nome, secoes } = D.FORMULARIOS[slug];
+    const mostrar = new Set(LS.cadastroBasico.semAceiteRetroativo(D.camposDe(slug), r.d).filter(f => !f.auxiliar && f.resumo !== false && LS.campos.visivel(f, r.d)));
+    // Na ADM, CPF e contatos ficam escondidos até Mostrar dados.
+    const valor = f => (perfilAtual.papel === 'adm' ? LS.adm.valorFicha(f, r.d) : UI.valor(f, r.d[f.id], r.d));
+    // Etapa sem nenhuma resposta: um aviso no lugar da lista de campos vazios.
+    const vazia = !r.salvas?.[slug] && ![...mostrar].some(f => !LS.vazio(r.d[f.id]));
+    return {
+      titulo: nome,
+      restrito: vazia ? 'O comprador ainda não preencheu esta etapa.' : '',
+      tag: r.salvas?.[slug] ? UI.tag('Completa ✓') : UI.tag(API.pulada(r, slug) ? 'Pulada pelo comprador' : 'Não preenchida', 'falta'),
+      secoes: LS.campos.secoesVisiveis(secoes, r.d, f => mostrar.has(f)).map(s => ({
+        t: s.titulo || nome.toUpperCase(),
+        campos: s.campos.filter(f => mostrar.has(f)).map(f => ({ l: LS.campos.rotulo(f, r.d), v: valor(f), largo: (f.span || 1) >= 3 || f.tipo === 'aceite' }))
+      }))
+    };
+  }
+  // Devolve o HTML da ficha, ou null quando o comprador não existe ou não é desta visão (LGPD).
+  function telaFicha({ perfil, id }) {
+    perfilAtual = perfil;
+    const r = API.obter(id);
+    if (!r || !API.visivel(r, perfil)) return null;
+    const adm = perfil.papel === 'adm';
     // A permuta (etapa opcional) aparece quando o comprador preencheu.
-    const cadastros = [...D.CADASTROS, ...(r.salvas?.permuta ? [D.FORMULARIOS.permuta] : [])];
-    const blocos = cadastros.map((c, i) =>
-      UI.resumoBloco({
-        i,
-        total: cadastros.length,
-        titulo: c.nome + (API.pulada(r, c.slug) ? ' (pulado pelo comprador)' : ''),
-        campos: LS.cadastroBasico.semAceiteRetroativo(D.camposDe(c.slug), r.d).filter(f => !f.auxiliar && LS.campos.visivel(f, r.d)),
-        d: r.d,
-        ok: !!r.salvas?.[c.slug],
-        editar: false,
-        rotuloEtapa: 'CADASTRO'
-      })
-    ).join('');
-    const resumo = r.resumo ? '<div class="aviso azulbox"><b>📝 Resumo do pedido</b> (' + esc(API.quando(r.resumo.em)) + '): ' + esc(r.resumo.texto) + '</div>' : '';
-    const contatos = (r.resumosContato || []).map(c => linhaInfo('Resumo do contato · ' + c.por + ' · ' + API.quando(c.em), c.texto)).join('');
-    const hist = (r.hist || []).slice(-8).reverse().map(([em, txt]) => '<li>' + esc(em) + ' · ' + esc(txt) + '</li>').join('');
-    const completar = LS.raiz + API.PAGINA + '#/c/' + encodeURIComponent(r.id) + '/basico';
-    const botoes = [
-      perfilAtual.papel === 'adm' ? '<button type="button" class="btn azul" data-act="cmp-lider-de" data-id="' + esc(r.id) + '">🧭 Enviar ao líder</button>' : '',
-      perfilAtual.papel === 'lider'
-        ? '<button type="button" class="btn azul" data-act="cmp-liderado-de" data-id="' + esc(r.id) + '">🧭 Enviar ao liderado</button>'
-        : '',
-      '<a class="btn contorno" href="' + esc(completar) + '">✏️ Completar pelo telefone</a>'
-    ].join('');
-    LS.modal({
-      titulo: API.nome(r) + ' · ' + r.id,
-      largo: true,
-      corpo:
-        linhaInfo('WhatsApp', r.whatsapp) +
-        linhaInfo('Etapa', API.etapa(r)) +
-        linhaInfo('Origem', API.origem(r) + (quemIndicou(r) ? ' · indicou ' + quemIndicou(r) + ' ' + (r.d.indicou_whatsapp || '') : '')) +
-        linhaInfo('Líder', r.lider ? r.lider.nome + ' (' + r.lider.id + ')' : 'Sem líder') +
-        linhaInfo('Corretor', r.corretor ? r.corretor.nome + ' (' + r.corretor.id + ')' : 'Sem corretor') +
-        (r.spc ? linhaInfo('Consulta', situacaoSpc(r)) : '') +
-        (r.d?.lembrar_data ? linhaInfo('Iniciar trabalhos em', r.d.lembrar_data + (r.d.lembrar_obs ? ' · ' + r.d.lembrar_obs : '')) : '') +
-        '<p class="cmp-acoes-ficha">' + botoes + '</p>' +
-        resumo + blocos +
-        (API.concluido(r)
-          ? '<section class="secao"><div class="sec-t">TERMOS E AUTORIZAÇÕES</div>' +
-            D.camposDe('conferir').map(f => linhaInfo(f.l, r.d[f.id] ? 'Sim' : Object.hasOwn(r.d, f.id) ? 'Não' : 'Não informado')).join('') + '</section>'
-          : '') +
-        contatos +
-        (hist ? '<section class="secao"><div class="sec-t">HISTÓRICO</div><ul class="mp">' + hist + '</ul></section>' : ''),
-      botoes: [{ txt: 'Fechar', cls: 'contorno' }]
+    const slugs = [...D.CADASTROS.map(c => c.slug), ...(r.salvas?.permuta ? ['permuta'] : [])];
+    const etapa = API.etapa(r);
+    return (adm ? LS.adm : UI).ficha({
+      nome: API.nome(r),
+      linha: [r.id, r.whatsapp, API.cidade(r)].filter(Boolean).join(' · '),
+      selo: UI.selo(etapa, CORES_ETAPA[etapa]),
+      acoes: acoesFicha(r),
+      // Compradores não enviam documentos: não há Ver docs.
+      ...(adm ? { consulta: { api: API, id: r.id, documentos: false } } : {}),
+      prog: {
+        pct: Math.round((slugs.filter(s => r.salvas?.[s]).length / slugs.length) * 100),
+        passos: slugs.map(s => ({ nome: D.FORMULARIOS[s].nome, estado: r.salvas?.[s] ? 'ok' : 'falta' }))
+      },
+      etapas: [blocoAtendimento(r), ...slugs.map(s => blocoCadastro(r, s))],
+      aceites: API.concluido(r) ? { campos: D.camposDe('conferir'), d: r.d } : null,
+      historico: API.historicoVisivel(r, perfil).reverse()
     });
   }
 
@@ -380,7 +403,12 @@
   });
   LS.acao('cmp-abrir', el => {
     const r = pegar(el);
-    if (r) ficha(r);
+    if (r) LS.ir(ROTAS[perfilAtual.papel] + '/ficha/' + r.id);
+  });
+  // O corretor (ou a ADM) preenche o cadastro com o comprador na linha.
+  LS.acao('cmp-completar', el => {
+    const r = pegar(el);
+    if (r) location.href = LS.raiz + API.PAGINA + '#/c/' + encodeURIComponent(r.id) + '/basico';
   });
   LS.acao('cmp-zap', el => {
     const r = pegar(el);
@@ -446,5 +474,5 @@
     });
   });
 
-  window.CompradoresGrade = Object.freeze({ tela, buscar, verSpc, ficha, opcao, escolhido, resultado, perfil: () => perfilAtual });
+  window.CompradoresGrade = Object.freeze({ tela, telaFicha, buscar, verSpc, opcao, escolhido, resultado, perfil: () => perfilAtual });
 })();

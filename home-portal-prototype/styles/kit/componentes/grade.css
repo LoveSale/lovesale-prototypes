@@ -507,6 +507,35 @@
 .g-convidar {
   height: 42px;
 }
+/* acaoDireita: as ferramentas ocupam a linha toda e o botão fica no canto direito. */
+.g-ferramentas-toda {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+/* No computador tudo cabe em uma linha: a busca encolhe e a escolha comprida do menu termina em "...". */
+@media (min-width: 1200px) {
+  .g-ferramentas-toda {
+    flex-wrap: nowrap;
+  }
+  .g-ferramentas-toda .g-busca {
+    flex: 0 1000 380px;
+    min-width: 200px;
+  }
+  .g-ferramentas-toda .g-busca input {
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+  .g-ferramentas-toda .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .g-ferramentas-toda .menu-bt {
+    min-width: 0;
+  }
+}
+.g-direita {
+  margin-left: auto;
+}
 /* Busca em linha própria, entre o título e as abas (buscaAbaixo: true). */
 .g-busca-linha {
   display: flex;

@@ -1379,7 +1379,12 @@ window.ApiCorretores = (() => {
         }
         if (r.spc && r.spc.status === 'aguardando' && r.spc.pedido && fila()) {
           const q = fila().obter(r.spc.pedido);
-          for (let n = 1; q && n <= (q.lembretes || 0); n++) mensagem('CR-04', r, { lembrete: String(n), correspondente_id: q.correspondente_id }, 'l' + n);
+          const n = q?.lembretes || 0;
+          // O último avisado fica no cadastro: a lista de mensagens guarda só as 300 mais novas e não serve para saber o que já saiu.
+          if (n > (r.spc.lembreteAvisado || 0)) {
+            B.atualizar(r.id, x => (x.spc.lembreteAvisado = n));
+            mensagem('CR-04', r, { lembrete: String(n), correspondente_id: q.correspondente_id }, q.id + ' l' + n);
+          }
         }
         if (r.status === 'aguardando_lider' && prazoLider(r, agora).atrasado)
           avisoAdm(r, 'aceiteAtrasado', { lider: r.lider_id }, 'lider' + r.encaminhadoEm);

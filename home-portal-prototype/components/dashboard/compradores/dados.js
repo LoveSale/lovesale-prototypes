@@ -400,7 +400,7 @@
 
   // ---------- ações do grid (mesmas para ADM, líder e corretor; no SPC a ADM consulta e o líder e o corretor veem o retorno; texto do balão "como funciona") ----------
   const ACOES = [
-    { act: 'cmp-abrir', ico: '👁', txt: 'Abrir', balao: 'Abre os 3 cadastros do comprador.' },
+    { act: 'cmp-abrir', ico: '📂', txt: 'Abrir', balao: 'Abre a ficha do comprador em uma página: atendimento, cadastros e histórico.' },
     { act: 'cmp-zap', ico: '💬', txt: 'Zap', balao: 'Abre o WhatsApp do comprador com uma mensagem pronta da Love Sale.' },
     {
       act: 'cmp-analise',

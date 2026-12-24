@@ -413,7 +413,7 @@ window.LideresDados = (() => {
   // ---------- mensagens do módulo (Cód. 1 a 14 do documento; 13 e 14 são sugestões da IA, sem disparo) ----------
   // Variáveis entre colchetes. Os links do documento viram o caminho dentro do app.
   // texto: uma linha por item do documento (juntadas com quebra de linha)
-  const M = (n, para, titulo, texto, tag = 'CADASTRO', quando = '') => ({ id: 'Cód. ' + n, para, titulo, texto: [].concat(texto).join(['', '']), tag, quando });
+  const M = (n, para, titulo, texto, tag = 'CADASTRO', quando = '') => ({ id: 'Cód. ' + n, para, titulo, texto: [].concat(texto).join('\n'), tag, quando });
   const MENSAGENS = LS.mensagensPadrao.catalogar('lideres', [
     M(
       1,

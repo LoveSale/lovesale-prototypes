@@ -520,10 +520,19 @@ test('grid (Tela 4): 7 ações na ordem do job, bloqueio explicado, movimentos c
   clicar(w, '[data-act="cmp-filtrar"]');
   assert.equal(w.document.querySelector('#modal [data-k="etapa"]'), null, 'a etapa fica nas abas');
   w.LS.fecharModal();
-  // Abrir: os 3 cadastros do comprador.
+  // Abrir: a ficha do comprador em página própria, com os botões da linha (24/12/2026).
+  assert.match(w.document.querySelector('tr[data-cmp="CMP-0001"] [data-act="cmp-abrir"]').textContent, /📂/);
   clicar(w, 'tr[data-cmp="CMP-0001"] [data-act="cmp-abrir"]');
-  assert.equal(w.document.querySelectorAll('#modal .rs-bloco').length, 3);
-  w.LS.fecharModal();
+  assert.equal(w.location.hash, '#/lider/ficha/CMP-0001');
+  abrir('lider/ficha/CMP-0001');
+  assert.ok(w.document.getElementById('modal').hidden, 'sem pop-up');
+  assert.equal(w.document.querySelectorAll('.fc-passo').length, 3, 'os 3 cadastros');
+  assert.deepEqual([...w.document.querySelectorAll('.fc-acoes .gb')].map(b => b.dataset.acao || b.dataset.act),
+    ['cmp-liderado-de', 'cmp-zap', 'cmp-analise', 'cmp-spc', 'cmp-contato', 'cmp-resumo-contato', 'cmp-imoveis', 'cmp-completar']);
+  assert.doesNotMatch(w.document.querySelector('.hist').textContent, /SPC |abriu a ficha/, 'registro interno da ADM não aparece para o líder');
+  abrir('lider/ficha/CMP-9999');
+  assert.match(w.document.getElementById('app').textContent, /Não existe comprador com o código CMP-9999/);
+  abrir('lider');
   // Já fiz contato marca dia e hora; imóveis compatíveis entram nos recebidos.
   API.acoes.jaFizContato('CMP-0002', 'Teste');
   assert.equal(API.feito(API.obter('CMP-0002'), 'cmp-contato'), true);
@@ -573,7 +582,12 @@ test('ADM: Compradores é o primeiro quadro de Pessoas & contratação › Cadas
   assert.equal(app.querySelectorAll('tbody tr[data-cmp]').length, API.lista().length, 'a ADM vê todos os compradores');
   // CMP-0003 (Praia Grande) está sem líder: Abrir → Enviar ao líder → líderes → ENVIAR PARA LÍDER COMPRADOR.
   clicar(w, 'tr[data-cmp="CMP-0003"] [data-act="cmp-abrir"]');
-  clicar(w, '#modal [data-act="cmp-lider-de"][data-id="CMP-0003"]');
+  await espera(20);
+  assert.equal(w.location.hash, '#/compradores/ficha/CMP-0003');
+  assert.ok(w.document.querySelector('.fc-resumo'), 'ficha em página');
+  assert.match(API.obter('CMP-0003').hist.at(-1)[1], /abriu a ficha do cadastro/);
+  assert.ok(w.document.querySelector('.fc-acoes [data-act="ficha-dados"]'), 'Mostrar dados');
+  clicar(w, '.fc-acoes [data-act="cmp-lider-de"][data-id="CMP-0003"]');
   await espera(5);
   const modal = w.document.getElementById('modal');
   assert.ok(modal.querySelectorAll('.lider-op').length >= 1);
@@ -581,6 +595,8 @@ test('ADM: Compradores é o primeiro quadro de Pessoas & contratação › Cadas
   assert.ok(enviar);
   enviar.click();
   assert.ok(API.obter('CMP-0003').lider, 'comprador enviado ao líder');
+  w.location.hash = '#/compradores';
+  await espera(20);
   // Etapa pelas abas; cidade pelo Filtrar, sem perder a aba; busca por código.
   const linhas = () => [...w.document.querySelectorAll('#app tbody tr[data-cmp]')];
   clicar(w, '[data-act="cmp-aba"][data-v="Só login"]');
@@ -642,6 +658,9 @@ test('LGPD na tela: o corretor não abre a ficha de comprador que não é dele',
   w.document.body.insertAdjacentHTML('beforeend', '<button id="t-alheio" data-act="cmp-abrir" data-id="CMP-0001"></button>');
   w.document.getElementById('t-alheio').click();
   assert.ok(w.document.getElementById('modal').hidden, 'ficha alheia não abre');
+  assert.doesNotMatch(w.location.hash, /ficha/);
+  abrir('meus/ficha/CMP-0001');
+  assert.equal(w.document.querySelector('.fc-resumo'), null, 'nem pelo endereço');
 });
 
 test('Escolha seu cadastro: "Quero comprar imóvel" (primeiro botão) abre o login rápido do comprador', t => {

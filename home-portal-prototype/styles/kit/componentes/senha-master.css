@@ -1,0 +1,71 @@
+/* Senha master da ADM (LS.ui.senhaMaster): mesmo cartão da entrada de Mensagens ADM Interno. */
+.senha-master {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(480px, 100%);
+  margin: 48px auto 60px;
+  padding: 26px 30px 22px;
+  border-top: 4px solid var(--ls-azul);
+  border-radius: var(--ls-raio-g);
+  background: var(--ls-branco);
+  box-shadow: var(--ls-sombra);
+}
+/* Na moldura da ADM, fica a 48px do topo azul, como na entrada de Mensagens ADM Interno (a moldura já dá 12px). */
+.db-miolo .hub > .senha-master {
+  margin-top: 36px;
+}
+.senha-master-ico {
+  font-size: var(--ls-fonte-display);
+  line-height: 1.2;
+  text-align: center;
+}
+.senha-master h2 {
+  margin: 0;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-titulo);
+  font-weight: var(--ls-peso-titulo);
+  text-align: center;
+}
+.senha-master p {
+  margin: 0 0 4px;
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.5;
+  text-align: center;
+}
+.senha-master-rot {
+  font-size: var(--ls-fonte-compacta);
+  letter-spacing: -0.015em;
+  font-weight: var(--ls-peso-medio);
+}
+.senha-master-campo {
+  position: relative;
+}
+.senha-master-campo .inp {
+  width: 100%;
+  padding-right: 48px;
+  letter-spacing: 0.2em;
+}
+.senha-master-campo button {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.senha-master small {
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-pequena);
+}
+.senha-master .senha-master-pe {
+  margin: 4px 0 0;
+  font-size: var(--ls-fonte-pequena);
+  line-height: 1.6;
+}
+.senha-master-pe b {
+  color: var(--ls-vermelho);
+}

@@ -87,7 +87,7 @@
           return '<tr' + (nova ? ' class="sa-nova"' : '') + '><td class="sa-c-data">' + esc(tecnico ? p.protocolo : p.quando || A.dataHora(p.criado_ts)) + '</td>' +
             '<td class="sa-c-assunto">' + esc(p.campos.assunto) + '</td>' +
             '<td class="sa-c-status"><div class="sa-status">' + seloStatus(p.status, p) + (nova ? '<span class="selo s-vermelho sa-selo-nova">🔔 Resposta nova</span>' : '') + '</div></td>' +
-            '<td class="acoes sa-c-acao"><div class="sa-acao">' + UI.gbGrade({ ico: p.respostas.length ? '✉' : '👁', txt: p.respostas.length ? 'Ver resposta' : 'Abrir', act: 'sa-abrir', id: p.id, prim: true }) + resolver + '</div></td></tr>';
+            '<td class="acoes sa-c-acao"><div class="sa-acao">' + UI.gbGrade({ ico: p.respostas.length ? '✉' : '📂', txt: p.respostas.length ? 'Ver resposta' : 'Abrir', act: 'sa-abrir', id: p.id, prim: true }) + resolver + '</div></td></tr>';
         }).join('')
       : '<tr><td colspan="4"><div class="tc-vazio"><b>Nenhum pedido enviado ainda.</b></div></td></tr>';
     return '<section class="sa-bloco"><h3>' + a.ico + ' ' + esc(a.nome.toUpperCase()) + '</h3><div class="tabwrap"><table class="gadv sa-grade"><thead><tr><th class="sa-c-data">' + (tecnico ? 'Protocolo' : 'Data') +

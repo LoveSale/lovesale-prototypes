@@ -128,6 +128,8 @@
     convidar = '',
     convidarAct = 'g-convidar',
     acaoExtra = '',
+    // acaoDireita: botão no canto direito da linha das ferramentas (ex.: Enviar Comunicado a todos).
+    acaoDireita = '',
     filtro = '',
     abas = [],
     navegacao = '',
@@ -138,7 +140,9 @@
     rodape = '',
     dica = 'Botão indisponível: clique para ver o motivo.',
     // buscaAbaixo: a busca sai da direita e fica em linha própria, entre o título e as abas (Advogados, 16/12/2026).
-    buscaAbaixo = false
+    buscaAbaixo = false,
+    // semAcoes: tabela só de leitura (ex.: relatório), sem a coluna de botões no fim.
+    semAcoes = false
   }) => {
     const campoBusca =
       '<label class="g-busca"><span>🔎</span><input data-gbusca="1" value="' +
@@ -154,11 +158,12 @@
     '</h2>' +
     (texto ? '<div class="g-desc">' + esc(texto) + '</div>' : '') +
     '</div>' +
-    '<div class="g-ferramentas">' +
+    '<div class="g-ferramentas' + (acaoDireita ? ' g-ferramentas-toda' : '') + '">' +
     filtro +
     (buscaAbaixo ? '' : campoBusca) +
     acaoExtra +
     (convidar ? '<button class="btn verm g-convidar" data-act="' + convidarAct + '">+ ' + esc(convidar) + '</button>' : '') +
+    (acaoDireita ? '<div class="g-direita">' + acaoDireita + '</div>' : '') +
     '</div></div>' +
     (buscaAbaixo ? '<div class="g-busca-linha">' + campoBusca + '</div>' : '') +
     (navegacao ||
@@ -172,7 +177,7 @@
     '<div class="gpad"><div class="gpad-t">GRID PADRÃO LOVE SALE · ' +
     esc(gpadT) +
     '</div><table class="gadv"><thead><tr>' +
-    colunas.map((c, i) => '<th' + (i === colunas.length - 1 ? ' class="acoes"' : '') + '>' + esc(c) + '</th>').join('') +
+    colunas.map((c, i) => '<th' + (!semAcoes && i === colunas.length - 1 ? ' class="acoes"' : '') + '>' + esc(c) + '</th>').join('') +
     '</tr></thead><tbody>' +
     (linhas.length
       ? linhas.map(tr => tr.replace('<td class="acoes">', '<td class="acoes"><div class="g-acoes">').replace(/<\/td><\/tr>\s*$/, '</div></td></tr>')).join('')
@@ -188,6 +193,194 @@
     document.addEventListener('input', ev => {
       if (ev.target.dataset && ev.target.dataset.gbusca) fn(ev.target.value);
     });
+
+  // ---------- FICHA do cadastro (24/12/2026: saiu da ADM para o kit) ----------
+  // ADM: ADM.ficha, dentro da moldura, com Mostrar dados e Ver docs. Área do usuário (ex.: Compradores do líder e do corretor): LS.ui.ficha, num cartão.
+  // O botão 📂 Abrir da grade leva sempre para esta página, nunca para um pop-up. As ações da linha aparecem também aqui.
+  // Ficha só com blocos `avulsa` (ex.: quem ainda está preenchendo): os passos do progresso não são clicáveis.
+  UI.tag = (txt, tipo = 'ok') => '<span class="fc-tag ' + tipo + '">' + esc(txt) + '</span>';
+  // Termos do resumo do cadastro (22/12/2026) na ficha: aceites: { campos, d }. Quem se cadastrou antes deles aparece como "Não informado".
+  const blocoAceites = ({ campos, d }) => ({
+    avulsa: 'RESUMO DO CADASTRO',
+    titulo: 'Termos e autorizações',
+    secoes: [{
+      t: 'O QUE A PESSOA AUTORIZOU',
+      campos: campos.filter(f => LS.campos.visivel(f, d)).map(f => ({
+        l: f.l,
+        largo: true,
+        v: LS.campos.travado(f, d) || d[f.id] ? 'Sim ✓' : Object.hasOwn(d, f.id) ? 'Não' : '<span class="fc-opcional">Não informado</span>'
+      }))
+    }]
+  });
+  UI.fichaMiolo = ({ nome, linha, selo, acoes = '', conferir = null, prog, etapas: etapasCadastro, aceites = null, historico = [] }) => {
+    const etapas = aceites ? [...etapasCadastro, blocoAceites(aceites)] : etapasCadastro;
+    // Bloco `avulsa` (ex.: roteamento) não é etapa do cadastro: fica sem número e fora da barra de progresso.
+    const total = etapas.filter(e => !e.avulsa).length;
+    let numero = 0;
+    const cabecalho = e => {
+      if (e.avulsa) return '<section class="fc-etapa"><div class="fc-et-top"><div><small>' + esc(e.avulsa) + '</small><h3>' + esc(e.titulo) + '</h3></div>';
+      numero += 1;
+      return (
+        '<section class="fc-etapa" id="fc-et-' +
+        (numero - 1) +
+        '"><div class="fc-et-top"><div><small>ETAPA ' +
+        numero +
+        ' DE ' +
+        total +
+        '</small><h3>' +
+        numero +
+        ' · ' +
+        esc(e.titulo) +
+        '</h3></div>'
+      );
+    };
+    return (
+      '<div class="fc-resumo"><span class="av fc-av">' +
+      esc(LS.iniciais(nome)) +
+      '</span><div class="fc-res-txt"><h2>' +
+      esc(nome) +
+      '</h2><div>' +
+      esc(linha) +
+      '</div></div><div class="fc-res-st">' +
+      selo +
+      '</div></div>' +
+      (acoes ? '<div class="fc-acoes"><span>Ações:</span>' + acoes + '</div>' : '') +
+      (conferir
+        ? '<div class="fc-conf fc-conf-top"><span>' +
+          esc(conferir.txt) +
+          '</span><button class="btn azul" data-act="' +
+          conferir.act +
+          '" data-id="' +
+          esc(conferir.id) +
+          '">📑 ' +
+          esc(conferir.botao || 'Conferir documentos') +
+          '</button></div>'
+        : '') +
+      '<div class="fc-prog"><div class="fc-prog-t"><b>' +
+      prog.passos.length +
+      ' etapas do cadastro</b><span>' +
+      prog.pct +
+      '% do cadastro preenchido</span></div><div class="fc-barra"><i style="width:' +
+      prog.pct +
+      '%"></i></div>' +
+      '<div class="fc-passos" style="grid-template-columns:repeat(' +
+      prog.passos.length +
+      ',1fr)">' +
+      prog.passos
+        .map(
+          (p, i) =>
+            (total ? '<button class="fc-passo ' + p.estado + '" data-act="ficha-ir" data-v="' + i + '">' : '<div class="fc-passo ' + p.estado + '">') +
+            '<span>' +
+            (p.estado === 'ok' ? '✓' : p.estado === 'bloq' ? '🔒' : i + 1) +
+            '</span><small>' +
+            esc(p.nome) +
+            '</small>' + (total ? '</button>' : '</div>')
+        )
+        .join('') +
+      '</div>' +
+      '<div class="fc-leg"><span class="ok">✓ Completa</span><span class="falta">Falta preencher ou corrigir</span>' +
+      (prog.legendaBloq ? '<span class="bloq">' + esc(prog.legendaBloq) + '</span>' : '') +
+      '</div></div>' +
+      etapas
+        .map(
+          e =>
+            cabecalho(e) +
+            (e.tag || '') +
+            '</div>' +
+            (e.restrito
+              ? '<div class="fc-sec"><div class="aviso">' + esc(e.restrito) + '</div></div>'
+              : e.secoes
+                  .map(
+                    s =>
+                      '<div class="fc-sec"><div class="fc-sec-t">' +
+                      esc(s.t) +
+                      '</div><div class="fc-campos">' +
+                      s.campos
+                        .map(c => '<div class="fc-campo ' + (c.largo ? 'largo' : '') + '"><small>' + esc(c.l) + '</small><div>' + c.v + '</div></div>')
+                        .join('') +
+                      '</div></div>'
+                  )
+                  .join('')) +
+            (e.extra || '') +
+            '</section>'
+        )
+        .join('') +
+      '<section class="fc-etapa"><div class="fc-et-top"><div><small>REGISTRO</small><h3>Histórico do cadastro</h3></div></div><ul class="hist">' +
+      historico.map(h => '<li><b>' + esc(h[0]) + '</b> · ' + esc(h[1]) + '</li>').join('') +
+      '</ul></section>'
+    );
+  };
+  UI.ficha = opcoes => '<section class="card fc-cartao">' + UI.fichaMiolo(opcoes) + '</section>';
+  LS.acao('ficha-ir', el => document.getElementById('fc-et-' + el.dataset.v)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+
+  // ---------- botão com menu suspenso (24/12/2026) ----------
+  // Para escolher UMA opção de uma lista comprida, no lugar de muitas abas. opcoes: [[valor, texto, quantidade]]; a primeira é "todos".
+  // Cada opção chama a ação `act` com data-v. Escolher, clicar fora ou apertar Esc fecha a lista.
+  UI.menuBotao = ({ id, act, ico = '', txt, opcoes, atual = opcoes[0][0] }) => {
+    const escolhida = opcoes.find(([v]) => v === atual) || opcoes[0];
+    const filtrando = escolhida !== opcoes[0];
+    return '<details class="menu-bt" id="' + esc(id) + '"><summary class="btn contorno menu-bt-abrir' + (filtrando ? ' on' : '') + '" data-balao="' + esc(id) + '" aria-label="' + esc(txt + ': ' + escolhida[1]) + '">' +
+      (ico ? '<span aria-hidden="true">' + ico + '</span>' : '') + '<span class="menu-bt-txt">' + esc(filtrando ? escolhida[1] : txt) + '</span><span class="menu-bt-seta" aria-hidden="true">▾</span></summary>' +
+      '<div class="menu-bt-lista" role="group" aria-label="' + esc(txt) + '">' +
+      opcoes.map(([v, nome, n]) =>
+        '<button type="button" data-act="' + esc(act) + '" data-v="' + esc(v) + '" aria-pressed="' + (v === escolhida[0]) + '"><span>' + esc(nome) + '</span>' +
+        (n === undefined ? '' : '<span class="cnt">' + n + '</span>') + '</button>').join('') +
+      '</div></details>';
+  };
+  const fecharMenusBotao = fica => document.querySelectorAll('.menu-bt[open]').forEach(m => {
+    if (m !== fica) m.open = false;
+  });
+  document.addEventListener('click', ev => {
+    const menu = ev.target.closest?.('.menu-bt');
+    const opcao = ev.target.closest?.('.menu-bt-lista button');
+    fecharMenusBotao(opcao ? null : menu);
+    // Depois da escolha a tela pode redesenhar: o cursor do teclado volta para o botão.
+    if (opcao) document.getElementById(menu.id)?.querySelector('summary').focus();
+  });
+  document.addEventListener('keydown', ev => {
+    const aberto = ev.key === 'Escape' && document.querySelector('.menu-bt[open]');
+    if (!aberto) return;
+    aberto.open = false;
+    aberto.querySelector('summary').focus();
+  });
+
+  // ---------- senha master da ADM (24/12/2026) ----------
+  // Mesmo cartão da entrada de Mensagens ADM Interno. A tela confere a senha na ação `act`; Enter no campo faz o mesmo.
+  // bloqueadoPor: minutos que faltam no bloqueio (0 = liberado). valor: só na prévia, com o PIN de demonstração.
+  UI.senhaMaster = ({ id = 'senha-master', act, texto, botao = 'Entrar no módulo', valor = '', erro = '', restantes = 3, bloqueadoPor = 0 }) => {
+    const campo =
+      '<label class="senha-master-rot" for="' + esc(id) + '">Senha master <span class="ast">*</span></label>' +
+      '<div class="senha-master-campo"><input class="inp" id="' + esc(id) + '" data-senha-master="1" type="password" inputmode="numeric" autocomplete="off" maxlength="6" value="' + esc(valor) + '">' +
+      '<button type="button" data-act="senha-master-ver" data-id="' + esc(id) + '" aria-label="Mostrar senha">👁️</button></div>' +
+      '<small>PIN de 6 dígitos' + (valor ? ' · na prévia, o PIN de demonstração já vem preenchido: é só clicar no botão abaixo' : '') + '</small>' +
+      (erro ? '<div class="erro-geral" role="alert">' + esc(erro) + '</div>' : '') +
+      '<button type="button" class="btn azul grande" data-act="' + esc(act) + '">' + esc(botao) + '</button>';
+    const bloqueio = '<div class="erro-geral" role="alert">Acesso bloqueado depois de 3 erros. Tente de novo em ' + bloqueadoPor +
+      ' minuto(s). A ADM principal foi avisada (simulação).</div>';
+    return (
+      '<section class="senha-master" aria-label="Senha master"><div class="senha-master-ico" aria-hidden="true">🔐</div><h2>SENHA MASTER</h2>' +
+      '<p>' + esc(texto) + '</p>' +
+      (bloqueadoPor ? bloqueio : campo) +
+      '<p class="senha-master-pe">Tentativas restantes: <b>' + (bloqueadoPor ? 0 : restantes) + '</b> - após 3 erros o acesso fica bloqueado por 15 minutos e a ADM principal é avisada.<br>' +
+      'Sem uso por 15 minutos, o módulo pede a senha de novo.</p></section>'
+    );
+  };
+  // Senha errada: o cartão treme.
+  UI.senhaMasterTremer = () => {
+    const cartao = document.querySelector('.senha-master');
+    cartao?.classList.add('treme');
+    setTimeout(() => cartao?.classList.remove('treme'), 500);
+  };
+  LS.acao('senha-master-ver', el => {
+    const campo = document.getElementById(el.dataset.id);
+    const ver = campo.type === 'password';
+    campo.type = ver ? 'text' : 'password';
+    el.setAttribute('aria-label', ver ? 'Esconder senha' : 'Mostrar senha');
+    campo.focus();
+  });
+  document.addEventListener('input', ev => {
+    if (ev.target.dataset?.senhaMaster) ev.target.value = LS.dig(ev.target.value).slice(0, 6);
+  });
 
   // ---------- termos dos cadastros: "· VER TERMO" e catálogo no Controle de Termos (16/12/2026) ----------
   // Cada cadastro registra os seus termos (LS.termos.registrar) e monta o aceite com LS.termos.rotulo: o texto fica sem

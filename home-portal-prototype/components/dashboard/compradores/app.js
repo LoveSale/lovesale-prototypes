@@ -539,7 +539,7 @@
       '<tr>' + UI.cel(esc(i.titulo), esc(i.id + ' · ' + i.cidade)) + UI.cel(esc(i.valor)) +
       '<td>' + (fav.has(i.id) ? UI.selo('Favorito', 'amarelo') : '') + '</td>' +
       '<td class="acoes"><div class="g-acoes">' +
-      UI.gb({ ico: '👁', txt: 'Abrir', act: 'cmp-im-abrir', id: i.id, prim: true }) +
+      UI.gb({ ico: '📂', txt: 'Abrir', act: 'cmp-im-abrir', id: i.id, prim: true }) +
       UI.gb({ ico: '⭐', txt: fav.has(i.id) ? 'Tirar favorito' : 'Favoritar', act: 'cmp-im-favoritar', id: i.id }) +
       UI.gb({ ico: '📅', txt: 'Quero visita', act: 'cmp-im-visita', id: i.id }) +
       UI.gb({ ico: '🧮', txt: 'Quero simulação primeiro', act: 'cmp-im-simulacao', id: i.id }) +
@@ -596,22 +596,27 @@
 
   // ---------- grids do corretor e do líder (Tela 4) ----------
   // Abre na área de trabalho do corretor (Meus compradores) e do líder (Compradores da equipe), com a conta logada no cadastro.
-  function telaGrade(papel) {
+  // ficha: código do comprador aberto pelo 📂 Abrir (#/lider/ficha/CMP-0000 e #/meus/ficha/CMP-0000).
+  function telaGrade(papel, ficha = '') {
     const p = papel === 'lider' ? API.liderLogado() : API.corretorLogado();
     const modulo = LS.modulos.obter(papel === 'lider' ? 'lideres' : 'corretores');
     const area = LS.raiz + modulo.caminho + '#/area';
     const rotulo = papel === 'lider' ? 'líder de vendas' : 'corretor de vendas';
+    const titulo = papel === 'lider' ? 'Compradores da equipe' : 'Meus compradores';
     const topo = UI.topo({
-      titulo: papel === 'lider' ? 'Compradores da equipe' : 'Meus compradores',
-      trilha: 'Início › Área de trabalho › ' + (p ? p.nome + ' · ' + rotulo : rotulo),
-      voltar: area,
-      rotuloVoltar: 'Área de trabalho'
+      titulo: ficha ? 'Ficha do comprador' : titulo,
+      trilha: 'Início › Área de trabalho › ' + (ficha ? titulo + ' › ' + ficha : p ? p.nome + ' · ' + rotulo : rotulo),
+      voltar: ficha ? '#/' + (papel === 'lider' ? 'lider' : 'meus') : area,
+      rotuloVoltar: ficha ? titulo : 'Área de trabalho'
     });
     if (!p) {
       return pagina(topo, '<div class="card"><div class="aviso azulbox" role="note">Entre na sua conta de ' + rotulo + ' para ver os seus compradores.</div>' +
         '<p class="cmp-acoes-ficha"><a class="btn azul" href="' + esc(area) + '">Ir para a área de trabalho</a></p></div>');
     }
-    return pagina(topo, G.tela({ perfil: { papel, id: p.id, nome: p.nome } }));
+    const perfil = { papel, id: p.id, nome: p.nome };
+    if (!ficha) return pagina(topo, G.tela({ perfil }));
+    return pagina(topo, G.telaFicha({ perfil, id: ficha }) ||
+      '<div class="card"><div class="errbox" role="alert">Não existe comprador com o código ' + esc(ficha) + ' entre os seus.</div></div>');
   }
   LS.acao('cmp-spc', G.verSpc);
   UI.ligarBusca(texto => {
@@ -652,8 +657,11 @@
   function rotear(rota) {
     const p = rota.split('/');
     if (p[0] !== 'c' && !['', 'link', 'lembrar'].includes(p[0])) F = null;
-    if (p[0] === 'meus') return ['meus', 'Meus compradores', telaGrade('corretor')];
-    if (p[0] === 'lider') return ['lider', 'Compradores da equipe', telaGrade('lider')];
+    if (['meus', 'lider'].includes(p[0])) {
+      const papel = p[0] === 'lider' ? 'lider' : 'corretor';
+      if (p[1] === 'ficha') return [p[0] + '-ficha', 'Ficha do comprador · ' + (p[2] || ''), telaGrade(papel, p[2] || '?')];
+      return [p[0], papel === 'lider' ? 'Compradores da equipe' : 'Meus compradores', telaGrade(papel)];
+    }
     if (p[0] === 'link') return ['link', 'Convidar comprador', telaLink()];
     if (p[0] === 'lembrar') return ['lembrar', 'Quero lembrar', telaLembrar()];
     if (p[0] === 'c') {

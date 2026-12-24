@@ -197,22 +197,32 @@ test('Advogados: janela de leitura com Anterior, Já lida e Próxima; aceite só
   assert.deepEqual(botoes(), ['◀ Voltar para a mensagem'], 'sem botão de aceite depois do aceite');
 });
 
+// Filtrar › setores que enviaram.
+function filtrarSetores(w, nomes) {
+  w.document.querySelector('[data-act="mt-filtrar"]').click();
+  for (const nome of nomes) w.document.querySelector('#modal [data-act="mt-f-setor"][data-v="' + nome + '"]').click();
+  [...w.document.querySelectorAll('#modal .mpe .btn')].find(b => b.textContent === 'Filtrar').click();
+}
+
 test('ADM: MENSAGENS DE TODOS pede a senha master e lista os usuários', async () => {
   const w = pagina('dashboard-adm/index.html');
   w.LS.ir('mensagens-de-todos');
   await espera(30);
   assert.equal(w.document.querySelector('#mt-pin').value, '121212', 'senha de demonstração preenchida');
-  assert.ok(!w.document.querySelector('.tm-grade'), 'sem grid antes da senha');
+  assert.ok(!w.document.querySelector('.gadv'), 'sem grid antes da senha');
   w.document.querySelector('#mt-pin').value = '000000';
   w.document.querySelector('[data-act="mt-pin"]').click();
   assert.match(w.document.querySelector('#app').textContent, /Senha master errada/);
+  assert.equal(w.document.querySelector('.senha-master-pe b').textContent, '2', 'tentativas restantes');
+  w.document.querySelector('[data-act="senha-master-ver"]').click();
+  assert.equal(w.document.querySelector('#mt-pin').type, 'text', 'o olho mostra a senha');
   w.document.querySelector('#mt-pin').value = '121212';
   w.document.querySelector('[data-act="mt-pin"]').click();
   await espera(20);
-  const grade = w.document.querySelector('.tm-grade');
+  const grade = w.document.querySelector('.hub-card .gadv');
   assert.ok(grade, 'lista de usuários');
   const cab = [...grade.querySelectorAll('th')].map(th => th.textContent);
-  assert.deepEqual([...cab], ['Usuário', 'Tipo', 'Mensagens', 'Não lidas', 'Termos pendentes', 'Último acesso', 'Ação']);
+  assert.deepEqual([...cab], ['Código / Nome', 'Tipo', 'Mensagens', 'Não lidas', 'Termos pendentes', 'Último acesso', 'Ações']);
   assert.match(grade.textContent, /Helena Castro Machado/);
   // Menu Tecnologia ganha o item, sem tocar em Mensagens ADM Interno.
   const pm = w.PREVIA_MODULOS_ADM;
@@ -220,8 +230,8 @@ test('ADM: MENSAGENS DE TODOS pede a senha master e lista os usuários', async (
   const noMenu = w.LS.moldura.catalogo.some(g => g.setores.some(x => x.chave === 'mensagens-de-todos'));
   assert.equal(noMenu, !w.ApiTodasMensagens.oculto, 'item do menu some enquanto estiver oculto');
   assert.ok(pm.porChave['mensagens-adm'].href.endsWith('app/adm/mensagens/index.html'), 'link direto para a página, também aberta pelo disco (file://)');
-  assert.ok(w.document.querySelector('.tm-filtros').firstElementChild.querySelector('[data-mt-busca]'));
-  assert.ok(!w.document.querySelector('.tm-somente-leitura, [data-act="mt-buscar"]'));
+  assert.ok(w.document.querySelector('.g-ferramentas [data-gbusca]'), 'busca do GRID padrão');
+  assert.equal(w.document.querySelector('.tm-lado, .tm-faixa, .tm-filtros, .tm-grade'), null, 'sem a coluna da esquerda e sem a tabela antiga (24/12/2026)');
   const T = w.ApiTodasMensagens;
   const reg = 'ADV-0105';
   for (const m of T.listar('advogados', reg).todas.filter(x => x.termoPendente)) {
@@ -229,25 +239,25 @@ test('ADM: MENSAGENS DE TODOS pede a senha master e lista os usuários', async (
   }
   w.LS.render();
   const naLista = () => !!w.document.querySelector('[data-act="mt-ver"][data-id="advogados|' + reg + '"]');
-  const pendentes = () => w.document.querySelector('[data-act="mt-termos-pendentes"]');
   assert.ok(naLista());
-  pendentes().click();
-  assert.equal(pendentes().getAttribute('aria-pressed'), 'true');
+  filtrarSetores(w, ['pendente']);
+  assert.match(w.document.querySelector('.aviso.azulbox').textContent, /Com termo pendente/);
   assert.ok(!naLista(), 'usuária sem termo pendente saiu da lista');
-  const linhas = [...w.document.querySelectorAll('.tm-grade tbody tr')];
+  const linhas = [...w.document.querySelectorAll('.gadv tbody tr')];
   assert.ok(linhas.length && linhas.every(tr => tr.querySelector('.tm-num.tp:not(.zero)')));
-  pendentes().click();
-  assert.ok(naLista(), 'acionar novamente limpa o filtro de pendência');
-  const contratos = () => w.document.querySelector('#mt-setores input[value="Contratos"]');
-  contratos().click();
-  assert.ok(w.document.querySelector('#mt-setores').open);
+  w.document.querySelector('[data-act="mt-limpar"]').click();
+  assert.ok(naLista());
+  filtrarSetores(w, ['Contratos']);
+  assert.match(w.document.querySelector('.aviso.azulbox').textContent, /Contratos/);
   const previstos = T.resumoUsuarios(T.usuarios()).filter(u => u.setores.includes('Contratos')).map(u => u.papel + '|' + u.reg).sort();
   const exibidos = [...w.document.querySelectorAll('[data-act="mt-ver"]')].map(b => b.dataset.id).sort();
   assert.deepEqual(exibidos, [...previstos]);
-  // Uma aba por role: cada uma mostra só os usuários dela.
-  contratos().click();
+  // Botão Por cargo no lugar das abas (24/12/2026): cada opção mostra só os usuários do cargo.
+  assert.equal(w.document.querySelector('.abas'), null);
+  w.document.querySelector('[data-act="mt-limpar"]').click();
   for (const papel of Object.keys(T.PAPEIS)) {
-    w.document.querySelector('.chip[data-act="mt-aba"][data-v="' + papel + '"]').click();
+    w.document.querySelector('#mt-cargos [data-act="mt-cargo"][data-v="' + papel + '"]').click();
+    assert.ok(w.document.querySelector('#mt-cargos summary').textContent.includes(T.PAPEIS[papel].plural));
     const ids = [...w.document.querySelectorAll('[data-act="mt-ver"]')].map(b => b.dataset.id);
     assert.equal(ids.length, T.usuarios().filter(u => u.papel === papel).length, papel);
     assert.ok(ids.length > 1 && ids.every(id => id.startsWith(papel + '|')), papel);
@@ -276,19 +286,142 @@ test('API: referência aceita lista e texto único', () => {
   assert.ok(T.listar('advogados', reg, { ref: 'Plantão' }).itens.every(m => m.ref === 'Plantão'));
 });
 
-test('ADM: marcar todos no dropdown de setores da lista de usuários', async () => {
+test('ADM: Filtrar por setor e relatório em página própria, no GRID padrão', async () => {
   const w = pagina('dashboard-adm/index.html', abrirPin);
+  const T = w.ApiTodasMensagens;
   w.LS.ir('mensagens-de-todos');
   await espera(20);
-  const todos = () => w.document.querySelectorAll('[data-act="mt-ver"]').length;
-  const total = w.ApiTodasMensagens.usuarios().length;
-  w.document.querySelector('#mt-setores input[value="Contratos"]').click();
+  const total = w.document.querySelectorAll('[data-act="mt-ver"]').length;
+  assert.equal(total, T.usuarios().length);
+  filtrarSetores(w, ['Contratos']);
+  assert.ok(w.document.querySelectorAll('[data-act="mt-ver"]').length < total, 'um setor filtra a lista');
+  T.registrarAcessoAdm('Gestor (ADM)', 'advogados', 'ADV-0105');
+  w.document.querySelector('[data-act="mt-relatorio"]').click();
+  await espera(30);
+  assert.equal(w.location.hash, '#/mensagens-de-todos/relatorio');
+  assert.ok(w.document.getElementById('modal').hidden, 'sem pop-up');
+  const linhas = () => [...w.document.querySelectorAll('.gadv tbody tr')];
+  assert.ok(linhas().length && linhas().every(tr => tr.children[1].textContent === 'Contratos'), 'o filtro de setor vale no relatório');
+  w.document.querySelector('[data-act="mt-limpar"]').click();
+  assert.ok(linhas().some(tr => tr.children[1].textContent !== 'Contratos'));
+  const busca = w.document.querySelector('[data-gbusca]');
+  busca.value = 'nada com este texto';
+  busca.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.match(linhas()[0].textContent, /Nenhuma mensagem com este filtro/);
+  w.document.querySelector('[data-act="mt-rel-aba"][data-v="acessos"]').click();
+  assert.match(linhas()[0].textContent, /Gestor \(ADM\).*ADV-0105/);
+});
+
+test('ADM: Enviar msg chega só para a pessoa escolhida', async () => {
+  const w = pagina('dashboard-adm/index.html', abrirPin);
+  const T = w.ApiTodasMensagens;
+  const d = w.document;
+  w.LS.ir('mensagens-de-todos');
   await espera(20);
-  assert.ok(todos() < total, 'um setor filtra a lista');
-  w.document.querySelector('#mt-setores input[value="__todos__"]').click();
+  d.querySelector('[data-act="mt-escrever"][data-id="advogados|ADV-0105"]').click();
+  const enviar = () => [...d.querySelectorAll('#modal .mpe .btn')].at(-1).click();
+  assert.match(d.querySelector('#modal').textContent, /Helena Castro Machado/);
+  enviar();
+  assert.equal(d.getElementById('modal').hidden, false, 'vazio não envia');
+  assert.equal(d.querySelector('[data-mt-erro="titulo"]').textContent, 'Escreva o título.');
+  d.getElementById('mt-e-setor').value = 'Financeiro';
+  d.getElementById('mt-e-titulo').value = 'Aviso só para você';
+  d.getElementById('mt-e-texto').value = 'Olá, [nome].';
+  enviar();
+  assert.equal(d.getElementById('modal').hidden, true);
+  const com = T.usuarios().filter(u => T.listar(u.papel, u.reg).todas.some(m => m.titulo === 'Aviso só para você'));
+  assert.deepEqual([...com.map(u => u.reg)], ['ADV-0105']);
+  const m = T.listar('advogados', 'ADV-0105').todas.find(x => x.titulo === 'Aviso só para você');
+  assert.deepEqual([m.setor, m.lida], ['Financeiro', false]);
+  assert.match(m.por, /\(ADM\)$/);
+  assert.equal(T.enviarParaPessoa({ papel: 'advogados', reg: 'ADV-9999', setor: 'Financeiro', titulo: 'a', texto: 'b' }).erro, 'Usuário não encontrado.');
+});
+
+test('ADM: Enviar Comunicado abre com todos os cargos, confirma antes e é uma linha no relatório', async () => {
+  const w = pagina('dashboard-adm/index.html', abrirPin);
+  const T = w.ApiTodasMensagens;
+  const d = w.document;
+  w.LS.ir('mensagens-de-todos');
   await espera(20);
-  assert.equal(todos(), total, 'marcar todos volta a mostrar todos os usuários');
-  assert.equal(w.document.querySelector('#mt-setores input[value="__todos__"]').checked, true);
+  const total = T.usuarios().length;
+  const botao = txt => [...d.querySelectorAll('#modal .mpe .btn')].find(b => b.textContent.includes(txt)).click();
+  d.querySelector('.g-direita [data-act="mt-comunicado"]').click();
+  d.getElementById('mt-e-titulo').value = 'Recesso da rede';
+  d.getElementById('mt-e-texto').value = 'A rede para em 01/01.';
+  botao('Continuar');
+  assert.ok(d.querySelector('#modal').textContent.includes(total + ' pessoas'));
+  const recebidas = () => T.usuarios().filter(u => T.listar(u.papel, u.reg).todas.some(m => m.titulo === 'Recesso da rede')).length;
+  assert.equal(recebidas(), 0, 'nada sai antes da confirmação');
+  botao('Voltar');
+  assert.equal(d.getElementById('mt-e-titulo').value, 'Recesso da rede', 'o texto escrito não se perde');
+  botao('Continuar');
+  botao('Enviar comunicado');
+  assert.equal(recebidas(), total);
+  const linhas = T.relatorio(T.usuarios()).filter(l => l.titulo === 'Recesso da rede');
+  assert.equal(linhas.length, 1);
+  assert.equal(linhas[0].destinatarios, total);
+});
+
+test('ADM: comunicado só para os cargos escolhidos na lista padrão do kit', async () => {
+  const w = pagina('dashboard-adm/index.html', abrirPin);
+  const T = w.ApiTodasMensagens;
+  const d = w.document;
+  w.LS.ir('mensagens-de-todos');
+  await espera(20);
+  const botao = txt => [...d.querySelectorAll('#modal .mpe .btn')].find(b => b.textContent.includes(txt)).click();
+  const marcar = nome => d.querySelector('#modal .dd-varias[data-v="' + nome + '"]').click();
+  d.querySelector('[data-act="mt-comunicado"]').click();
+  d.getElementById('mt-e-titulo').value = 'Plantão do feriado';
+  d.getElementById('mt-e-texto').value = 'Confira a escala.';
+  d.querySelector('#modal .dd-btn').click();
+  marcar('Todos os cargos');
+  d.querySelector('#modal .dd-pe .btn').click();
+  botao('Continuar');
+  assert.match(d.querySelector('#modal .campo-lista').textContent, /Escolha pelo menos um cargo/);
+  d.querySelector('#modal .dd-btn').click();
+  marcar('Corretores');
+  marcar('Líderes');
+  assert.equal(d.getElementById('mt-e-titulo').value, 'Plantão do feriado', 'escolher cargo não apaga o texto');
+  botao('Continuar');
+  const previstos = T.usuarios().filter(u => ['corretores', 'lideres'].includes(u.papel));
+  assert.ok(d.querySelector('#modal').textContent.includes(previstos.length + ' pessoas'));
+  assert.match(d.querySelector('#modal').textContent, /Corretores, Líderes/);
+  botao('Voltar');
+  assert.equal(d.querySelectorAll('#modal .dd-escolhidos .chip').length, 2, 'a escolha não se perde');
+  botao('Continuar');
+  botao('Enviar comunicado');
+  const recebeu = T.usuarios().filter(u => T.listar(u.papel, u.reg).todas.some(m => m.titulo === 'Plantão do feriado'));
+  assert.deepEqual([...recebeu.map(u => u.reg)], [...previstos.map(u => u.reg)]);
+  assert.equal(T.comunicar({ papeis: [], setor: 'Suporte', titulo: 'a', texto: 'b' }).erro, 'Escolha pelo menos um cargo.');
+});
+
+test('Lembrete automático da consulta atrasada: fica só o mais novo e não se multiplica', () => {
+  const w = pagina('dashboard-adm/index.html');
+  const T = w.ApiTodasMensagens;
+  const Q = w.ApiCorrespondentes.consultas;
+  const reg = 'COR-0001';
+  const pedido = i => ({ tipo: 'SPC', modulo: 'corretores', ref_id: 'CRT-' + (9000 + i), nome: 'Pessoa ' + i, cpf: '529.982.247-25', consentimento: true, correspondente_id: reg });
+  for (let i = 0; i < 3; i++) assert.equal(Q.solicitar(pedido(i)).ok, true);
+  const atrasadas = () => T.listar('correspondentes', reg).todas.filter(m => /Consulta atrasada/.test(m.titulo));
+  // Um cadastro de corretor ligado ao pedido também avisa (CR-04).
+  const C = w.ApiCorretores;
+  const spc = Q.lista(x => x.modulo === 'corretores')[0];
+  C.atualizar?.(C.lista()[0].id, r => (r.spc = { pedido: spc.id, status: 'aguardando', correspondente_id: reg }));
+  const tamanhos = [];
+  for (const dias of [3, 30, 30, 30, 60, 60]) {
+    C.acoes.verificarPrazos(Date.now() + dias * 86400000);
+    tamanhos.push(T.listar('correspondentes', reg).todas.length);
+  }
+  const abertos = Q.lista(x => x.status === 'aguardando' && x.correspondente_id === reg).length;
+  assert.equal(atrasadas().length, abertos, 'um lembrete por pedido');
+  assert.ok(tamanhos.every(n => n === tamanhos[0]), 'a caixa não cresce com o tempo nem com novas aberturas: ' + tamanhos);
+  // Caixa que já estava cheia: os lembretes antigos são recolhidos; o mandado pela ADM fica.
+  const b = T.entregar();
+  const modelo = b.mensagens.find(m => /Consulta atrasada/.test(m.titulo));
+  for (let n = 1; n <= 400; n++) b.mensagens.push({ ...modelo, id: 'velha-' + n, origem: 'velha-' + n, ts: modelo.ts - n * 1000, texto: modelo.texto.replace(/Lembrete \d+/, 'Lembrete ' + n) });
+  T.st.gravar('base', b);
+  assert.equal(atrasadas().length, abertos);
+  assert.ok(atrasadas().some(m => m.id === modelo.id), 'fica o mais novo');
 });
 
 test('ADM: Ver mensagens é só leitura e registra o acesso; reenviar e lembrete', async () => {
@@ -435,12 +568,13 @@ test('v4: cores dos setores, botão visível em Advogados e na ADM, Voltar na se
   const wAdm = pagina('dashboard-adm/index.html');
   wAdm.LS.ir('mensagens-de-todos');
   await espera(20);
-  assert.ok(wAdm.document.querySelector('.tm-pin-acoes [data-act="adm-setor"]'), 'botão Voltar na senha master');
+  assert.ok(wAdm.document.querySelector('.db-voltar'), 'botão Voltar na senha master');
   wAdm.document.querySelector('#mt-pin').value = '121212';
   wAdm.document.querySelector('[data-act="mt-pin"]').click();
   await espera(20);
-  assert.doesNotMatch(wAdm.document.querySelector('.tm-faixa').textContent, /acesso com senha master|Somente leitura/i);
-  assert.match(wAdm.document.querySelector('.tm-grade').textContent, /Ver msgs/);
+  assert.equal(wAdm.document.querySelector('.tm-faixa'), null, 'sem a faixa azul (24/12/2026)');
+  assert.doesNotMatch(wAdm.document.querySelector('.hub-card').textContent, /acesso com senha master|Somente leitura/i);
+  assert.match(wAdm.document.querySelector('.gadv').textContent, /Ver msgs/);
 });
 
 test('v4 correções: lembrete canônico, contadores coerentes e Voltar no PIN bloqueado', async () => {
@@ -472,7 +606,7 @@ test('v4 correções: lembrete canônico, contadores coerentes e Voltar no PIN b
   wAdm.LS.ir('mensagens-de-todos');
   await espera(20);
   assert.ok(wAdm.document.querySelector('.erro-geral'));
-  assert.ok(wAdm.document.querySelector('.tm-pin-acoes [data-act="adm-setor"]'), 'Voltar visível no bloqueio');
+  assert.ok(wAdm.document.querySelector('.db-voltar'), 'Voltar visível no bloqueio');
 });
 
 test('v4 integração: migração v2→v3, termo V2 sincroniza texto/aceite e lembrete ignora template PAUSADA', async () => {

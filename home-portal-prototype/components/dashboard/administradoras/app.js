@@ -747,7 +747,7 @@
       const [txt, cor] = SITUACAO_BLOCO[estado(p)];
       return '<tr>' + UI.cel('<span class="nm">' + esc(p.nome) + '</span>', esc(p.sub)) +
         '<td>' + UI.selo(txt, cor) + '</td>' +
-        '<td class="acoes">' + UI.gb({ ico: '✏️', txt: 'Abrir', act: 'admi-perfil-bloco', id: p.slug, prim: i === proximo }) + '</td></tr>';
+        '<td class="acoes">' + UI.gb({ ico: '📂', txt: 'Abrir', act: 'admi-perfil-bloco', id: p.slug, prim: i === proximo }) + '</td></tr>';
     }).join('');
     const docs = errosDocs(r);
     const avisoDocs = docs.length

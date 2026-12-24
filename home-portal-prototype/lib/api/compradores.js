@@ -234,6 +234,13 @@
     r.hist = r.hist || [];
     r.hist.push([quando(agora()), txt]);
   };
+  // Ficha na ADM: abrir e Mostrar dados ficam registrados, como nos outros cadastros.
+  const CONSULTAS = { ficha: 'abriu a ficha do cadastro', dados: 'consultou dados pessoais completos (CPF), nascimento e contatos' };
+  const registrarConsultaFicha = (id, tipo) =>
+    Object.hasOwn(CONSULTAS, tipo) && atualizar(id, r => historico(r, LS.quemAdm() + ' · ' + CONSULTAS[tipo])).ok;
+  // Líder e corretor não veem os registros internos da ADM: consultas de dados e com quem está o SPC (LGPD).
+  const REGISTRO_INTERNO = /^SPC | · (abriu a ficha|consultou dados)/;
+  const historicoVisivel = (r, perfil) => (r.hist || []).filter(([, txt]) => perfil?.papel === 'adm' || !REGISTRO_INTERNO.test(txt));
   // Mensagens do cadastro: o comprador, o líder e o corretor recebem em MINHAS MENSAGENS (lib/api/todas-mensagens.js entrega).
   const mensagens = () => st.ler('mensagens', []) || [];
   function avisar(ret, cod, modelo, { destinos = null, total = '', pedido = '' } = {}) {
@@ -868,6 +875,8 @@
     imovel,
     validar,
     visivel,
+    historicoVisivel,
+    registrarConsultaFicha,
     grade,
     opcoesFiltro,
     chegaramHoje,

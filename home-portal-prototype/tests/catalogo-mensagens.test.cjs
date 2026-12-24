@@ -136,47 +136,32 @@ test('as mensagens entregues às pessoas saem com o número de Mensagens ADM Int
   for (const m of w.ApiTodasMensagens.entregar().mensagens) assert.match(m.cod, /^(\d{4}|MSG-\d{6})$/, m.cod + ' · ' + m.titulo);
 });
 
-test('ADM: busca, edita, vale para a próxima mensagem e volta ao original', () => {
+test('Mensagens de todos não edita mensagem padrão: o catálogo saiu e o endereço antigo abre a lista de usuários', () => {
   const w = adm();
-  const { LS } = w;
   w.ApiTodasMensagens.pin.conferir(w.ApiTodasMensagens.pin.valorDemonstracao);
-  w.location.hash = '#/mensagens-de-todos/catalogo';
-  LS.render();
-  clicar(w, '[data-act="mt-cat-cadastro"][data-v="compradores"]');
-  assert.equal(w.document.querySelectorAll('[data-act="mt-cat-editar"]').length, LS.mensagensPadrao.lista().filter(m => m.modulo === 'compradores').length);
-  const cod = w.CompradoresDados.AVISOS.analise.codigo;
-  clicar(w, '[data-act="mt-cat-editar"][data-id="' + cod + '"]');
-  const texto = w.document.getElementById('mt-cat-texto');
-  assert.equal(texto.value, '[nome], o seu corretor vai falar com você sobre a análise de crédito.');
-  texto.value = '[nome], ligue para [fulano].';
-  botao(w, 'Salvar texto').click();
-  assert.match(w.document.getElementById('mt-cat-erro').textContent, /\[fulano\]/, 'campo automático desconhecido é recusado');
-  texto.value = '[nome], texto novo da ADM.';
-  botao(w, 'Salvar texto').click();
-  assert.equal(LS.mensagensPadrao.obter(cod).versao, 2);
-  assert.equal(w.CompradoresDados.AVISOS.analise.texto, '[nome], texto novo da ADM.');
-  // Outra página, mesmo navegador: já usa o texto novo.
-  const outra = pagina('app/dashboard/compradores/index.html', w);
-  assert.equal(outra.CompradoresDados.AVISOS.analise.texto, '[nome], texto novo da ADM.');
-  clicar(w, '[data-act="mt-cat-hist"][data-id="' + cod + '"]');
-  assert.match(w.document.getElementById('modal').textContent, /Texto original/);
-  LS.fecharModal();
-  clicar(w, '[data-act="mt-cat-editar"][data-id="' + cod + '"]');
-  botao(w, 'Voltar ao original').click();
-  assert.match(w.CompradoresDados.AVISOS.analise.texto, /o seu corretor vai falar/);
+  for (const rota of ['mensagens-de-todos/catalogo', 'catalogo-mensagens']) {
+    w.location.hash = '#/' + rota;
+    w.LS.render();
+    assert.ok(w.document.querySelector('.hub-card .gadv [data-act="mt-ver"]'), 'lista de usuários');
+    assert.equal(w.document.querySelector('.tm-faixa'), null, 'sem a faixa azul (24/12/2026)');
+    assert.doesNotMatch(w.document.getElementById('app').textContent, /Catálogo de mensagens/i);
+  }
+  assert.equal(w.LS.mensagensPadrao.salvar, undefined, 'a edição é só em Mensagens ADM Interno');
 });
 
-test('o catálogo fica atrás da senha master', () => {
-  const w = adm();
-  w.location.hash = '#/mensagens-de-todos/catalogo';
-  w.LS.render();
-  assert.ok(w.document.getElementById('mt-pin'));
-  assert.equal(w.document.querySelector('[data-act="mt-cat-editar"]'), null);
+test('mensagem com várias frases sai uma por linha, sem vírgula sobrando', () => {
+  const l = adm().LS.mensagensPadrao.lista();
+  assert.match(l.find(m => m.titulo === 'Convite para líder de vendas').texto, /Rede Love Sale\.\nO cadastro tem/);
+  for (const m of l) assert.doesNotMatch(m.texto, /[.!?:],\S/, m.chave);
 });
 
 test('texto editado não vira HTML', () => {
   const w = adm();
-  assert.equal(w.LS.mensagensPadrao.salvar('conta-criada', { titulo: '<img src=x>', texto: '<script>x</script>' }).ok, true);
+  const b = banco(w);
+  const { versoes } = b.msgs[w.LS.mensagensPadrao.obter('conta-criada').codigo];
+  versoes.push({ versao: 2, em: '', por: 'ADM', motivo: 'Edição', dados: { ...versoes[0].dados, nome: '<img src=x>', conteudo: '<script>x</script>' } });
+  w.localStorage.setItem(BANCO, JSON.stringify(b));
+  assert.equal(w.LS.mensagensPadrao.obter('conta-criada').texto, '<script>x</script>');
   const html = w.LS.mensagemHTML(w.LS.mensagensPadrao.usar('conta-criada'));
   assert.doesNotMatch(html, /<script>|<img src=x>/);
 });

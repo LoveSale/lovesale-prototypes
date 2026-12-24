@@ -115,6 +115,19 @@ for (const papel of PAPEIS) {
     assert.match(linha.textContent, /etapa 1 de \d+/);
     assert.match(linha.textContent, /PREENCHENDO CADASTRO/);
     assert.ok(!linha.textContent.includes(e.email), 'e-mail mascarado');
+    // 📂 Abrir leva para a página da ficha, nunca para um pop-up (24/12/2026).
+    const abrir = linha.querySelector('[data-act="adm-preenchendo"]');
+    if (abrir) {
+      abrir.click();
+      await espera(20);
+      assert.equal(w.location.hash, '#/' + papel + '/preenchendo-ficha/' + e.id);
+      assert.ok(w.document.getElementById('modal').hidden, 'sem pop-up');
+      assert.match(w.document.querySelector('.fc-res-txt').textContent, new RegExp(e.id));
+      assert.equal(w.document.querySelectorAll('.fc-passo').length, e.total);
+      assert.ok(!w.document.querySelector('.adm-pagina').textContent.includes(e.email), 'e-mail mascarado também na ficha');
+      w.LS.ir(papel);
+      await espera(20);
+    }
     const pendentes = w.document.querySelector('[data-act="aba"][data-v="pendentes"]');
     if (pendentes) {
       pendentes.click();
