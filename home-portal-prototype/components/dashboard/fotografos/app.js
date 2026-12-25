@@ -791,7 +791,7 @@
   // ao entrar: mostra a resposta da equipe que ainda não foi lida (correção, recusa ou aprovação)
   function respostaPendente() {
     const r = meu();
-    if (!r || ['mensagens', 'todas-mensagens', 'suporte'].includes(LS.rota())) return;
+    if (!r || ['mensagens', 'todas-mensagens', 'suporte', 'meus-suportes'].includes(LS.rota())) return;
     if (r.status === ST.ATIVO && !r.coracaoVisto) return boasVindas(msgsUsuario(r).find(m => m.cod === 'LS-0317' && !m.lida));
     const m = msgsUsuario(r).find(x => !x.lida && ['LS-0312', 'LS-0316'].includes(x.cod));
     if (m)

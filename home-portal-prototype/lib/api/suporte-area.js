@@ -18,7 +18,18 @@
   const VERSAO_APP = 'LoveSale app 0.9.0 (prévia)';
   const LIM = { prints: 3, provas: 3, printMB: 5, provaMB: 10 };
 
+  // Módulos da Home (24/12/2026): os itens do menu lateral e das ferramentas rápidas de index.html, na mesma ordem e com os
+  // mesmos nomes. Mudou lá, muda aqui (tests/suporte-area.test.cjs compara as duas listas).
+  const MODULOS_HOME = Object.freeze([
+    'Início', 'Área de trabalho', 'Comprar', 'Alugar', 'Cadastre-se', 'Captar Imóvel', 'Imóveis disponíveis', 'Propostas', 'Corretores',
+    'Profissionais parceiros', 'Vistoriador site', 'Análise de clientes', 'Sobre Nós', 'Documentação', 'Fale Conosco', 'Suporte',
+    'Enviar email', 'Simulador Caixa', 'Avaliação de imóveis', 'Regras de comissões', 'Lei do inquilinato', 'Redes sociais',
+    'Calculadora imobiliária', 'ITBI', 'Mapas', 'Pontuação'
+  ]);
+  const MAX_OUTRO = 60;
+
   // Atendimentos: cada um pergunta uma coisa curta (opções em cima) antes do campo da mensagem.
+  // outro: a opção que abre um campo de uma linha logo abaixo, para a pessoa escrever o nome.
   const ATENDIMENTOS = {
     lider: {
       nome: 'Líder de vendas',
@@ -26,19 +37,21 @@
       sub: 'sem líder vinculado: vai à ADM',
       longo: 'Suporte do líder de vendas',
       pergunta: 'Quero a resposta por',
-      opcoes: ['Zap', 'E-mail', 'Área de trabalho'],
+      opcoes: ['E-mail', 'Área de trabalho'],
       campo: 'resposta_por',
       textoCampo: 'pedido',
       status: 'ABERTO',
-      anexo: ''
+      anexo: 'documento'
     },
     tecnico: {
       nome: 'Suporte técnico do app',
       ico: '🛠️',
       sub: 'T.I. em até 48 horas',
       longo: 'Suporte técnico do aplicativo',
-      pergunta: 'Módulo com problema',
-      opcoes: ['Captação', 'Cadastros', 'Locação', 'Mensagens', 'Outro'],
+      pergunta: 'Nome do módulo com problemas técnicos',
+      opcoes: [...MODULOS_HOME, 'Outro'],
+      outro: { opcao: 'Outro', rotulo: 'Qual módulo?', dica: 'Escreva o nome do módulo' },
+      emColunas: true,
       campo: 'modulo',
       textoCampo: 'descricao',
       status: 'ABERTO',
@@ -51,6 +64,7 @@
       longo: 'Sugestão de melhoria',
       pergunta: 'Sobre qual parte da rede?',
       opcoes: ['App', 'Atendimento', 'Regras', 'Outra'],
+      outro: { opcao: 'Outra', rotulo: 'Qual parte da rede?', dica: 'Escreva qual parte da rede' },
       campo: 'parte',
       textoCampo: 'sugestao',
       status: 'NOVA',
@@ -83,6 +97,15 @@
     const d = new Date(ts);
     return dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + dois(d.getHours()) + ':' + dois(d.getMinutes());
   };
+  // Modelo do celular: no protótipo, o que o navegador informa. A versão do app vai em campos.versao.
+  function aparelho() {
+    const ua = navigator.userAgent;
+    const so = /Android [\d.]+/.exec(ua)?.[0] || (/iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Sistema não identificado');
+    const nav = [['Edge', /Edg\/(\d+)/], ['Chrome', /Chrome\/(\d+)/], ['Firefox', /Firefox\/(\d+)/]].find(([, rx]) => rx.test(ua));
+    return so + ' · ' + (nav ? nav[0] + ' ' + nav[1].exec(ua)[1] : /Safari/.test(ua) ? 'Safari' : 'navegador');
+  }
+  // "Outro" e "Outra" vão para o pedido junto com o que a pessoa escreveu.
+  const comOutro = (opcao, outro) => opcao + ' · ' + String(outro).trim().slice(0, MAX_OUTRO);
   const uid = (papel, reg) => papel + ':' + reg;
   const ERRO_GRAVAR = 'Não foi possível gravar o pedido neste navegador (sem espaço ou bloqueado). Nada foi enviado. O seu texto continua na tela: tente de novo.';
 
@@ -144,7 +167,7 @@
   }
   function converterAntigo(S, papel, reg, a) {
     const def = ATENDIMENTOS[a.tipo];
-    if (!def || !def.opcoes.includes(a.opcao)) return;
+    if (!def || !a.opcao) return; // opção que saiu da tela depois (ex.: Zap) continua no pedido antigo
     const id = uid(papel, reg);
     const nome = a.de || (S.usuarios[id] || {}).nome || reg;
     S.usuarios[id] = S.usuarios[id] || { id, nome, cidade: 'Rede Love Sale · ' + papel, lider: '' };
@@ -187,7 +210,62 @@
   const agora = S => Date.now() + (S.horas_extra || 0) * H;
   const dono = (p, papel, reg) => p.corretor_id === uid(papel, reg);
 
-  // ---------- anexos: só nome e tamanho (sem guardar o arquivo) ----------
+  // ---------- anexos: o pedido leva nome, tamanho e ref; o arquivo fica no guardador do Kit (ls-anexos, só neste navegador) ----------
+  const arquivoLocal = (modo, operacao) =>
+    new Promise((resolve, reject) => {
+      const abrir = indexedDB.open('ls-anexos', 1); // o mesmo de lib/kit/ls-campos.js
+      abrir.onupgradeneeded = () => abrir.result.createObjectStore('arquivos');
+      abrir.onerror = () => reject(abrir.error);
+      abrir.onsuccess = () => {
+        const db = abrir.result;
+        const tx = db.transaction('arquivos', modo);
+        const pedido = operacao(tx.objectStore('arquivos'));
+        tx.oncomplete = () => {
+          db.close();
+          resolve(pedido.result);
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error);
+        };
+      };
+    });
+  // Sem espaço ou sem suporte no navegador: devolve '' e o pedido segue só com o nome do arquivo.
+  async function guardarAnexo(file) {
+    try {
+      const ref = crypto.randomUUID();
+      await arquivoLocal('readwrite', store => store.add(file, ref));
+      return ref;
+    } catch (e) {
+      return '';
+    }
+  }
+  const apagarAnexo = ref => (ref ? arquivoLocal('readwrite', store => store.delete(ref)).catch(() => {}) : Promise.resolve());
+  // PDF, foto e texto abrem em outra aba; os demais (Word, SVG) são baixados. Devolve false se o arquivo não está neste navegador.
+  const ABRE = /^(application\/pdf|image\/(png|jpe?g|gif|webp|bmp)|text\/plain)$/;
+  async function abrirAnexo(ref, tipo = '') {
+    const aba = ABRE.test(tipo) ? window.open('', '_blank') : null; // já no clique: depois da espera o navegador bloquearia
+    let file = null;
+    try {
+      file = ref ? await arquivoLocal('readonly', store => store.get(ref)) : null;
+    } catch (e) {
+      /* tratado abaixo */
+    }
+    if (!file) {
+      aba?.close();
+      return false;
+    }
+    const url = URL.createObjectURL(file);
+    if (aba) aba.location.href = url;
+    else {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name;
+      a.click();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return true;
+  }
   function validarAnexos(tipo, arquivos, atuais = []) {
     const regra = ATENDIMENTOS[tipo]?.anexo;
     const aceitos = [];
@@ -227,10 +305,12 @@
     });
   }
   // Valida e grava. Devolve { erro, campo } quando falta algo ou a gravação falha, ou { pedido }.
-  function enviar(papel, reg, { tipo, opcao, assunto, texto, nome = '', anexos = [] }) {
+  function enviar(papel, reg, { tipo, opcao, outro = '', assunto, texto, nome = '', anexos = [] }) {
     const a = ATENDIMENTOS[tipo];
     if (!a) return { erro: 'Escolha o atendimento.', campo: 'tipo' };
     if (!a.opcoes.includes(opcao)) return { erro: 'Escolha uma opção.', campo: 'opcao' };
+    const abreCampo = a.outro?.opcao === opcao;
+    if (abreCampo && !String(outro).trim()) return { erro: a.outro.dica + '.', campo: 'outro' };
     const t = String(assunto || '').trim();
     const m = String(texto || '').trim();
     if (!t) return { erro: 'Escreva o assunto.', campo: 'assunto' };
@@ -242,8 +322,8 @@
     S.seq_id += 1;
     const ts = agora(S);
     const sigilo = !!a.sigilo;
-    const campos = { assunto: t.slice(0, MAX_ASSUNTO), [a.campo]: opcao, [a.textoCampo]: m.slice(0, MAX_TEXTO) };
-    if (tipo === 'tecnico') Object.assign(campos, { aparelho: 'Navegador · área de trabalho', versao: VERSAO_APP });
+    const campos = { assunto: t.slice(0, MAX_ASSUNTO), [a.campo]: abreCampo ? comOutro(opcao, outro) : opcao, [a.textoCampo]: m.slice(0, MAX_TEXTO) };
+    if (tipo === 'tecnico') Object.assign(campos, { aparelho: aparelho(), versao: VERSAO_APP });
     const p = {
       id: 'P-' + String(S.seq_id).padStart(4, '0'),
       tipo,
@@ -323,8 +403,13 @@
 
   window.ApiSuporteArea = Object.freeze({
     ATENDIMENTOS,
+    MODULOS_HOME,
     MAX_ASSUNTO,
     MAX_TEXTO,
+    MAX_OUTRO,
+    VERSAO_APP,
+    aparelho,
+    comOutro,
     LIM,
     enviar,
     listar,
@@ -335,6 +420,9 @@
     marcarLidos,
     resolveu,
     validarAnexos,
+    guardarAnexo,
+    apagarAnexo,
+    abrirAnexo,
     dataHora,
     atendimento: tipo => ATENDIMENTOS[tipo] || null
   });

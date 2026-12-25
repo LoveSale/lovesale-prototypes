@@ -98,10 +98,10 @@
     const chave = rota.startsWith('setor/') ? rota.slice(6) : '';
     const proprio = GRUPOS.find(g => g.chave === chave);
     if (proprio) {
-      // mesmos quadros do setor, com a descrição de cada módulo no lugar de "Abrir setor"
-      const nota = proprio.chave === 'suporte' ? aviso('Suporte (prévia simulada, dados fictícios): a visão geral e os grids da ADM. ' +
+      // mesmos quadros do setor; o Suporte usa o cartão compacto, só com ícone e título
+      const nota = proprio.chave === 'suporte' ? aviso('Suporte (prévia simulada, dados fictícios): os grids da ADM e a visão geral. ' +
         'O perfil de quem vê cada grid é escolhido em "Ver como", no topo do Suporte. A tela do corretor fica no site, em Mais informações › Suporte.') : '';
-      const conteudo = nota + ADM.quadros({ numerar: false, itens: proprio.setores.map(m => ({ tit: m.nome, emoji: m.emoji, act: 'adm-setor', v: m.chave, linha: m.linha })) });
+      const conteudo = nota + ADM.quadros({ numerar: false, compacto: proprio.chave === 'suporte', itens: proprio.setores.map(m => ({ tit: m.nome, emoji: m.emoji, act: 'adm-setor', v: m.chave, linha: m.linha })) });
       return tela('grupo-' + proprio.chave, proprio.nome, { grupo: proprio, conteudo });
     }
     const m = porChave[chave];

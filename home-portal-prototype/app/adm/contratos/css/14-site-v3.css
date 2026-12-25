@@ -26,7 +26,7 @@ mark.cv-v{background:#FEF3C7;color:var(--navy);font-weight:700;border-radius:4px
 mark.cv-v.email{background:#FFE08A;outline:1px solid #E0A800}
 .cv-bts{display:flex;flex-wrap:wrap;gap:12px}.cv-bts .btn{flex:1 1 200px;height:46px;font-weight:800;letter-spacing:.02em}.cv-bts .btn:only-child{flex:0 0 auto}
 .cv-bt-previa{border-color:var(--amarelo)!important}
-.btn.cv-bloq{opacity:.55}
+.btn.cv-bloq{opacity:.55}.btn.cv-bloq:disabled{cursor:not-allowed}
 .cv-alerta-ed{background:#EEF3FD;border:2px solid var(--azul);border-radius:12px;padding:10px 14px;font-size:13.5px;color:var(--texto)}
 .cv-alerta-ed > b:first-child{display:block;color:var(--azul);font-size:12px;letter-spacing:.06em;margin-bottom:4px}.cv-alerta-ed p{margin:4px 0}
 /* grid */
@@ -132,15 +132,8 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-var-val{flex:1 1 100%;display:flex;align-items:center;gap:8px;margin:4px 0 2px}
 .cv-var-val span{font-size:12px;font-weight:700;color:var(--navy)}
 .cv-var-val .inp{flex:1;height:34px;font-size:13px;min-width:0}
-.cv-vals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;align-items:start}
-.cv-vals .cv-vars{grid-template-columns:1fr}
-.cv-vals-prev{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px}
-.cv-vals-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:baseline;color:var(--navy);font-size:13px}
-.cv-vals-txt{max-height:72vh;overflow:auto;border:1px solid #D5DCE8;border-radius:10px}
-.cv-val-ir{margin:0 0 6px}
 @media (max-width:760px){
-  .cv-vals,.cv-rev-l{grid-template-columns:1fr}
-  .cv-vals-prev{position:static}.cv-vals-txt{max-height:60vh}
+  .cv-rev-l{grid-template-columns:1fr}
 }
 @media (max-width:620px){.cv-imp-bts .btn{flex:1 1 calc(50% - 8px);justify-content:center;text-align:center;font-size:12.5px;line-height:1.25;min-height:48px;padding:6px 8px;gap:6px}.cv-imp-bts .btn.navy{flex-basis:100%}}
 /* 22/12/2026 · um botão ENVIAR ARQUIVO com a indicação dos formatos aceitos logo abaixo */
@@ -156,8 +149,14 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-st.ok{background:#DCFCE7;color:#166534}
 /* assinatura: e-mail preenchido e bloqueio */
 .cv-mail-ok{color:#166534;overflow-wrap:anywhere}.cv-mail-var{display:block;overflow-wrap:anywhere}
+@media (min-width:761px){.g-tab.cv-ass td[data-r="E-mail"]{width:320px;min-width:270px}}
+/* e-mail só para assinatura, quando o documento não tem o campo */
+.cv-mail-f label{display:block;font-size:12.5px;font-weight:600;margin-bottom:4px}.cv-mail-l{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cv-mail-l .inp{flex:1 1 180px;min-width:0;width:auto}
+.cv-mail-f .erro:empty{display:none}.cv-mail-ok ~ .g-bt{margin-top:6px}
 .cv-bloq-lista{margin:6px 0 10px}.cv-bt-compl{height:40px;margin-right:8px}
-.cv-var-val .inp[aria-invalid="true"]{border-color:#DC2626;background:#FEF2F2}
+.cv-var-val .inp[readonly]{cursor:default;opacity:.75}
+.cv-var-val .inp[aria-invalid="true"],.cv-mail-l .inp[aria-invalid="true"]{border-color:#DC2626;background:#FEF2F2}
 .cv-selo-falta{background:#FEE2E2;color:#991B1B}
 .cv-painel{overflow:clip} /* recorta os cantos sem impedir a barra fixa (sticky) do cadastro */
 /* telas estreitas (celular e desktop a 200%) */
@@ -237,12 +236,17 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .g-tab.cv-tab th{font-size:12px;color:var(--ls-azul-escuro)}
 .g-tab.cv-tab{min-width:0} /* 4 colunas cabem no painel: sem isso, a tabela passava da caixa e o SAIR ia para o "Mais..." */
 .cv-tab .g-acoes{gap:6px}
-.cv-tab th.g-th-acoes{width:330px}
+.cv-tab th.g-th-acoes{width:410px}
 .cv-tab tr.nova td{background:var(--ls-amarelo-claro)}.cv-tab tr.nova td:first-child{box-shadow:inset 5px 0 0 var(--amarelo)}
 #modal.cv-pop-pdf .cv-caixa{width:min(1180px,calc(100vw - 24px))}
 .cv-pdf-info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}.cv-pdf-info .cv-mini{flex:1 1 320px;overflow-wrap:anywhere}
 .cv-pdf-abrir{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.cv-pdf-abrir[hidden]{display:none}
-.cv-pdf{display:block;width:100%;height:calc(100vh - 300px);min-height:360px;border:1px solid var(--ls-borda);border-radius:8px;background:var(--ls-texto-suave)}
+/* um quadro por página: a rolagem é da coluna, não de cada quadro */
+.cv-pdf{position:relative;overflow:hidden;width:100%;max-width:900px;margin:0 auto;background:var(--ls-branco);box-shadow:var(--ls-sombra-p)}
+/* passa da folha o tanto da moldura escura que o leitor do navegador desenha em volta da página */
+.cv-pdf iframe{position:absolute;left:-7px;top:-5px;width:calc(100% + 14px);height:calc(100% + 19px);border:0;pointer-events:none}
+.cv-pdf-pags>*{flex:0 0 auto}
+@media (min-width:761px){.cv-pop-pdf .cv-pdf-pags{max-height:calc(100vh - 300px);min-height:360px;overflow-y:auto}}
 .cv-pdf-pags{display:flex;flex-direction:column;gap:10px;background:var(--ls-borda);border-radius:8px;padding:8px}
 .cv-pdf-pags img{display:block;width:100%;height:auto;background:var(--ls-branco);box-shadow:var(--ls-sombra-p)}
 @media (max-width:980px){.cv-grade{grid-template-columns:minmax(0,1fr)}}
@@ -255,8 +259,6 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
   body.com-moldura .cv-lado-t{display:none}
   body.com-moldura .cv-bt{flex:1 0 170px}body.com-moldura .cv-bt-env{flex:0 0 130px;margin:0}
 }
-.cv-vals-prev .cv-pdf{height:72vh}
-.cv-vals-prev .cv-pdf-pags{max-height:72vh;overflow:auto}
 .cv-pdf-pags canvas{display:block;width:100%;height:auto;background:var(--ls-branco);box-shadow:var(--ls-sombra-p)}
 /* 23/12/2026 · padrão de formatação: passos, texto para o Claude e exemplo */
 .cv-fmt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
@@ -303,4 +305,23 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
   text-decoration: none;
   font-weight: 700;
   letter-spacing: .02em;
+}
+/* 24/12/2026 · faixa livre para os botões flutuantes (Quem sou eu e Testes): sempre visíveis, sem cobrir Sair na grade nem a leitura do PDF.
+   Mesma solução do Kit para o pop-up largo (prototipo/testes.css) e para o rodapé no celular (kit-modulos.css). */
+@media (min-width:621px){
+  body.com-quem-sou-eu .cv-pag,body.com-quem-sou-eu .adm-pag{padding-right:88px}
+  body.com-quem-sou-eu #modal:not(.modal-teste){box-sizing:border-box;padding-left:88px;padding-right:88px}
+}
+@media (min-width:981px){ /* a faixa sai das colunas curtas: os 5 botões do GRID continuam na mesma linha */
+  .adm-pag.cv-pag{padding-left:12px}
+  .cv-corpo{padding-left:12px;padding-right:12px}
+  .g-tab.cv-tab th,.g-tab.cv-tab td{padding-left:10px;padding-right:10px}
+  .g-tab.cv-tab th:first-child{width:68px}
+  .g-tab.cv-tab th:nth-child(3){width:72px}
+}
+@media (max-width:620px){
+  body.testes-proprio .qse-fab{right:12px;bottom:74px}
+  body.testes-proprio:has(#modal:not([hidden])) .qse-fab{right:72px;bottom:12px} /* pop-up aberto: ao lado do Testes, na faixa que o pop-up já deixa livre */
+  body.testes-proprio .qse-menu{right:16px;bottom:84px;max-width:calc(100vw - 32px)}
+  body.com-quem-sou-eu .cv-pag{padding-bottom:144px}
 }

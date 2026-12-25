@@ -26,7 +26,9 @@ function modal(titulo, corpo, botoes, fecharTxt, classe) {
   el.hidden = false; const p = el.querySelector('input,textarea'); if (p) p.focus();
 }
 // pop-up próprio (prévia, senha, importar): conteúdo livre, por cima da página
+let POP_ABRIU_EM = 0; // o segundo clique de um clique duplo cai no fundo: não pode fechar a janela que acabou de abrir
 function popup(html, classe) {
+  POP_ABRIU_EM = Date.now();
   const el = document.getElementById('modal'); el.className = 'pop ' + (classe || '');
   el.innerHTML = `<div class="mfundo" data-act="pop-fechar"></div>${html}`; el.hidden = false;
 }

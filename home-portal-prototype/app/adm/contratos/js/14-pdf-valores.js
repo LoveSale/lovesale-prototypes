@@ -475,4 +475,28 @@ function cvfAnexar(bin, lat, novos, livre) {
   });
   return out;
 }
-if (typeof module !== 'undefined') module.exports = { cvPdfValores };
+// cada página num PDF só dela, com o mesmo conteúdo: a lista de páginas do arquivo passa a apontar para uma por vez
+async function cvPdfPaginas(buf) {
+  const { bin, lat, objs, paginas } = await cvpAbrir(buf);
+  const cat = Object.keys(objs).find((k) => /\/Type\s*\/Catalog\b/.test(objs[k].dict));
+  const raiz = cat && cvpRef(cvpValor(objs[cat].dict, 'Pages'));
+  if (!raiz || !objs[raiz]) throw new Error('lista de páginas não encontrada');
+  const livre = Math.max(...Object.keys(objs).map(Number)) + 1;
+  const base = cvfMiolo(cvfSem(cvfSem(objs[raiz].dict.trim(), 'Kids'), 'Count'));
+  const herdado = (ref, chave) => {
+    let r = ref;
+    for (let i = 0; i < 9 && r && objs[r]; i++) {
+      const v = cvpValor(objs[r].dict, chave);
+      if (v) return v;
+      r = cvpRef(cvpValor(objs[r].dict, 'Parent'));
+    }
+    return '';
+  };
+  return paginas.map((ref) => {
+    const cx = ((herdado(ref, 'CropBox') || herdado(ref, 'MediaBox')).match(/-?[\d.]+/g) || [0, 0, 595, 842]).map(Number);
+    const lados = [cx[2] - cx[0], cx[3] - cx[1]];
+    if (Math.abs(Number(herdado(ref, 'Rotate')) || 0) % 180 === 90) lados.reverse();
+    return { bytes: cvfAnexar(bin, lat, [[Number(raiz), `<< ${base} /Kids [${ref} 0 R] /Count 1 >>`]], livre), larg: lados[0], alt: lados[1] };
+  });
+}
+if (typeof module !== 'undefined') module.exports = { cvPdfValores, cvPdfPaginas };

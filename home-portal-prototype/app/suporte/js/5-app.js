@@ -82,10 +82,12 @@ document.addEventListener('click', (ev) => {
       (S.notas[MODAL.chave] = S.notas[MODAL.chave] || []).push({ texto: t, feito: false, ts: Date.now() }); salvar(); render(); setTimeout(() => document.getElementById('nota-nova')?.focus(), 0); return; }
     case 'destino': location.hash = DESTINOS[el.dataset.d].rota; return; // o texto e o anexo já escritos continuam na tela
     case 'opcao': { rasc(el.dataset.k)[el.dataset.nome] = el.dataset.v; delete ERROS[el.dataset.nome]; salvar(); render();
-      [...document.querySelectorAll('.chip')].find((b) => b.dataset.f === el.dataset.f && b.dataset.v === el.dataset.v)?.focus({ preventScroll: true }); return; }
+      [...document.querySelectorAll('.chip')].find((b) => b.dataset.f === el.dataset.f && b.dataset.v === el.dataset.v)?.focus({ preventScroll: true });
+      document.getElementById(`f-${el.dataset.f}_outro`)?.focus({ preventScroll: true }); return; } // "Outro" e "Outra": já pode escrever
     case 'enviar-destino': return enviarDestino(el.dataset.d);
     case 'enviar-t6': case 'enviar-t7': case 'enviar-t8': case 'enviar-rg': return enviarADM(act, el.dataset.id);
-    case 'tirar-anexo': { const r = rasc(el.dataset.k); (r.anexos || []).splice(Number(el.dataset.i), 1); salvar(); render(); toast('Anexo retirado do pedido (ainda não enviado).'); return; }
+    case 'ver-anexo': ApiSuporteArea.abrirAnexo(el.dataset.ref, el.dataset.tipo).then((ok) => { if (!ok) toast('Este arquivo não está guardado neste navegador.'); }); return;
+    case 'tirar-anexo': { const r = rasc(el.dataset.k); const [fora] = (r.anexos || []).splice(Number(el.dataset.i), 1); ApiSuporteArea.apagarAnexo(fora && fora.ref); salvar(); render(); toast('Anexo retirado do pedido (ainda não enviado).'); return; }
     case 'resolveu': { const p = pedido(el.dataset.id); if (!p || !podeResolver(p) || p.corretor_id !== S.corretor_id) return; const sim = el.dataset.sim === '1';
       resolveu(p, sim); toast(sim ? 'Obrigado! Pedido fechado.' : 'Pedido reaberto. Quem respondeu vai ver de novo.'); render(); return; }
     case 'pin-ok': return pinConferir();

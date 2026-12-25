@@ -1877,6 +1877,8 @@
   UI.areaVisitas = () =>
     '<section class="area-secao" aria-labelledby="area-visitas"><h2 class="area-secao-titulo" id="area-visitas">Visitas de imóveis</h2>' +
     '<div class="area-grade">' + LS.visitasBotoes({ cards: true }) + '</div></section>';
+  // Cartão "Meus suportes" da rotina: abre os pedidos de suporte da pessoa logada (rota meus-suportes de cada role).
+  UI.cartaoMeusSuportes = (papel, id, prefixo = '') => [prefixo + 'meus-suportes', 'Meus suportes', '🛟', window.ApiSuporteArea?.naoLidas(papel, id) || 0];
   // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'MINHAS MENSAGENS', '📨', 4]] (Minhas Mensagens, 17/12/2026).
   // antes: os mesmos cartões, mas no começo da rotina. O 4º item (opcional) é o contador do sino no canto superior direito.
   // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
@@ -1964,6 +1966,7 @@
         cadastro: 'cadastro',
         rotulo: 'Continuar cadastro',
         mensagens: false,
+        extras: andamento || sessao.reg ? [UI.cartaoMeusSuportes(modulo.codigo, andamento?.id || sessao.reg)] : [],
         aviso: '<div class="card form"><button type="button" class="btn azul" data-act="ir" data-v="cadastro">Continuar meu cadastro</button></div>'
       }) +
       '</div>'

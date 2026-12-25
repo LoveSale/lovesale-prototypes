@@ -696,7 +696,7 @@
   // Mensagem do coração (uma vez): quem já preenche o perfil segue direto para o cadastro completo.
   function boasVindas() {
     const r = meu();
-    if (!r?.aprovado || r.falta || r.coracaoVisto || r.status !== ST.APROV || ['mensagens', 'todas-mensagens'].includes(LS.rota())) return;
+    if (!r?.aprovado || r.falta || r.coracaoVisto || r.status !== ST.APROV || ['mensagens', 'todas-mensagens', 'meus-suportes'].includes(LS.rota())) return;
     const m106 = msgsUsuario(r).find(m => m.cod === 'LS-0106' && !m.lida);
     API.atualizar(r.id, x => {
       x.coracaoVisto = true;

@@ -5,7 +5,7 @@
    Aqui ficam os filtros, a busca, a ligação com a role e a janela de leitura. Peças do kit: .chip, .selo, .btn, LS.modal e tokens --ls-*.
    As regras ficam em lib/api/todas-mensagens.js (window.ApiTodasMensagens), carregado antes deste arquivo.
    Para plugar numa role: UI.mensagensDaRole({ papel, nome, mensagens }) no app.js do módulo. Ele entrega o cartão da área
-   de trabalho, o número do sino e as telas #/todas-mensagens e #/suporte. */
+   de trabalho, o número do sino e as telas #/todas-mensagens, #/suporte e #/meus-suportes. */
 (() => {
   'use strict';
   const LS = window.LS;
@@ -142,10 +142,14 @@
         ] });
       },
       // Cartão da área de trabalho: UI.areaTrabalho({ antes: TM.cartoes(r), mensagens: false }).
-      cartoes: r => (API().oculto ? [] : [[prefixo(r) + 'todas-mensagens', UI.rotuloTodasMensagens(), '📨', naoLidasDe(r)]]),
+      // Meus suportes (24/12/2026): os pedidos de suporte da própria pessoa, com o número de respostas novas.
+      cartoes: r => [
+        ...(API().oculto ? [] : [[prefixo(r) + 'todas-mensagens', UI.rotuloTodasMensagens(), '📨', naoLidasDe(r)]]),
+        UI.cartaoMeusSuportes(papel, r.id, prefixo(r))
+      ],
       // Tela da rota (sem o prefixo): { id, titulo, trilha, html } ou null quando a rota não é daqui. #/mensagens é o endereço antigo.
       tela(rota, cadastro) {
-        const andamento = ['mensagens', 'todas-mensagens', 'suporte'].includes(rota) ? emAndamento(cadastro) : null;
+        const andamento = ['mensagens', 'todas-mensagens', 'suporte', 'meus-suportes'].includes(rota) ? emAndamento(cadastro) : null;
         const r = andamento || cadastro;
         if (!r) return null;
         const base = { papel, reg: r.id, usuario: andamento ? andamento.d.nome : nome(r) };
@@ -161,6 +165,10 @@
         if (rota === 'suporte') {
           return { id: 'suporte', titulo: 'Suporte', trilha: 'Início · Área de trabalho · Suporte',
             html: UI.suporteArea({ ...base, voltar: { act: 'ir', v: de + 'todas-mensagens' } }) };
+        }
+        if (rota === 'meus-suportes') {
+          return { id: 'meus-suportes', titulo: 'Meus suportes', trilha: 'Início · Área de trabalho · Meus suportes',
+            html: UI.suporteArea({ ...base, inicio: 'meus', voltar: { act: 'ir', v: de + 'area' }, voltarSub: 'para minha área' }) };
         }
         return null;
       }

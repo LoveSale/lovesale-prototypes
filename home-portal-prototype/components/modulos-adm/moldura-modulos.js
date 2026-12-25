@@ -166,7 +166,7 @@
     atrasados: { setor: 'suporte-tecnico-help-desk', nome: 'Grid 6 · Atrasados (+48 h)' }
   };
   const GRID_DO_DETALHE = { t6: 'lider', t7: 'lider', t8: 'ti' };
-  const HUB = { txt: 'Suporte · visão geral', href: '#/adm' };
+  const HUB = { txt: 'Visão geral', href: '#/adm' };
   if (soAdm) {
     window.addEventListener('hashchange', ev => {
       const de = partesHash(new URL(ev.oldURL).hash);

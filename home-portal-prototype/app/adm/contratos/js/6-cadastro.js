@@ -11,8 +11,11 @@ function iniciarEdicao(cod) {
 // ↩ VOLTAR À VERSÃO ANTERIOR (com senha master): cria uma versão nova igual à escolhida; nada é apagado
 function iniciarRestaurar(cod, versao) {
   const c = ctrPorCod(cod); const v = c && c.versoes.find((x) => String(x.versao) === String(versao)); if (!v) return;
+  // voltar a uma versão com outro arquivo é uma troca de arquivo: segue a mesma trava
+  const travada = () => cvEnviadoAssinatura(cod) && !cvMesmoArquivo(v.dados, dadosAtuais(c));
+  if (travada()) { cvTrocaBloqueada(cod); return; }
   modal(`Voltar o contrato ${cod} para a versão ${versao}?`, `<p class="mp">Será criada a <b>versão ${versaoAtual(c).versao + 1}</b>, igual à versão ${versao}. A versão atual (v${versaoAtual(c).versao}) continua no Histórico.</p>${previaContrato(v.dados, cod)}`,
-    [{ n: 'Sim, voltar à versão ' + versao, cls: 'azul', fn: () => { gravarContrato({ cod, dados: copia(v.dados), motivo: 'Voltou para a versão ' + versao }); S.view = { t: 'hist', cod }; salvarTela(); setTimeout(() => toast(`Contrato ${cod}: versão nova igual à v${versao}.`), 0); } }]);
+    [{ n: 'Sim, voltar à versão ' + versao, cls: 'azul', fn: () => { if (travada()) { setTimeout(() => cvTrocaBloqueada(cod), 0); return; } gravarContrato({ cod, dados: copia(v.dados), motivo: 'Voltou para a versão ' + versao }); S.view = { t: 'hist', cod }; salvarTela(); setTimeout(() => toast(`Contrato ${cod}: versão nova igual à v${versao}.`), 0); } }]);
 }
 const formMudou = () => !!(S.rasc && JSON.stringify(S.rasc.dados) !== S.rasc.inicial);
 const codDoRasc = () => (S.rasc.cod ? S.rasc.cod : proximoCodigo());

@@ -117,11 +117,12 @@ function histHTML(cod) {
   const c = ctrPorCod(cod); if (!c) { S.view = { t: 'grid' }; return gridHTML(); }
   const atual = versaoAtual(c).versao;
   const itens = c.versoes.slice().reverse().map((v) => {
-    const ant = c.versoes.find((x) => x.versao === v.versao - 1); const mud = oQueMudou(ant && ant.dados, v.dados);
+    const ant = c.versoes.find((x) => x.versao === v.versao - 1); const mud = [...oQueMudou(ant && ant.dados, v.dados), ...(ant ? cvValoresMudados(cod, ant, v) : [])];
     return `<div class="h-item ${v.versao === atual ? 'atual' : ''}">
       <div class="h-v">v${v.versao}${v.versao === atual ? '<small>ATUAL</small>' : ''}</div>
-      <div class="h-txt"><b>${esc(v.motivo)}</b><span>por <b>${esc(v.por)}</b> em ${esc(v.em)}</span>
+      <div class="h-txt"><b>${esc(v.motivo)}</b><span>por <b>${esc(v.por)}</b> em ${esc(v.em)}${cvSeloAssinada(cod, v.versao)}</span>
         <span class="h-mud">O que mudou: ${mud.map((x) => `<em>${esc(x)}</em>`).join(' ') || '<em>nada</em>'}</span>
+        ${cvAssinaturasTxt(cod, v.versao)}
         <details><summary>Ver contrato desta versão</summary>${previaContrato(v.dados, cod)}</details></div>
       <div class="h-bts"><button class="btn contorno" data-act="hist-previa" data-cod="${cod}" data-v="${v.versao}">👁️ Prévia</button>
         ${v.versao !== atual ? `<button class="btn navy" data-act="hist-restaurar" data-cod="${cod}" data-v="${v.versao}">↩ VOLTAR À VERSÃO ANTERIOR</button>` : ''}</div></div>`;
@@ -186,11 +187,11 @@ document.addEventListener('click', (ev) => {
     case 'nav-vars': ir({ t: 's-vars', cod }); break;
     case 'nav-importar': ir(null, () => iniciarImportar()); break;
     case 'grid-previa': abrirPreviaPop(cod); break;
-    case 'hist-previa': abrirPreviaPop(cod, el.dataset.v); break;
+    case 'hist-previa': cvAbrirVersao(cod, el.dataset.v); break;
     case 'grid-editar': cvPedirEdicao(cod); break; // PDF v3: alerta do EDITAR antes da senha master
     case 'hist-restaurar': pedirSenha({ acao: 'restaurar', cod, versao: el.dataset.v }); break;
     case 'nova': cvIr('s-cad'); break;
-    case 'pop-fechar': fecharModal(); break;
+    case 'pop-fechar': if (el.classList.contains('mfundo') && Date.now() - POP_ABRIU_EM < 600) break; fecharModal(); break;
     case 'demo-reset': modal('Restaurar dados de exemplo?', '<p class="mp">Apaga, <b>só neste navegador</b>, os contratos, versões e envios criados nos testes e volta para os exemplos (3 contratos e 8 envios fictícios). Os testes do Armando (botão Testes) não são apagados.</p>', [{ n: 'Restaurar', cls: 'verm', fn: () => { setTimeout(restaurarDemonstracao, 0); } }]); break;
     case 'sim-ativar': { const c = ctrPorCod(cod); if (faltaLigar(dadosAtuais(c))) { toast('O contrato só fica ATIVO com todas as variáveis LIGADAS.'); break; }
       if (dadosAtuais(c).canais.includes('whatsapp')) { mudarStatus(cod, 'EM APROVAÇÃO', 'Enviado para aprovação da Meta (WhatsApp oficial). Status: RASCUNHO → EM APROVAÇÃO.'); toast('WhatsApp oficial: o contrato foi para EM APROVAÇÃO (simulação).'); }

@@ -15,11 +15,12 @@ const CHAVE = 'lovesale_previa_suporte_v1';
 const abertas = [];
 test.after(() => abertas.forEach(w => w.close()));
 
-function pagina(rel) {
+function pagina(rel, gravado = {}) {
   const arquivo = path.join(raiz, rel);
   const html = fs.readFileSync(arquivo, 'utf8');
   const dom = new JSDOM(html, { url: 'http://localhost/' + rel, runScripts: 'outside-only' });
   autenticarAdm(dom.window);
+  Object.entries(gravado).forEach(([k, v]) => dom.window.localStorage.setItem(k, v));
   dom.window.scrollTo = () => {};
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
   for (const s of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) {
@@ -60,8 +61,8 @@ async function abrirAdm(estadoJson) {
   w.scrollTo = () => {};
   Object.defineProperty(w.document, 'currentScript', { get: () => ({ src: 'http://localhost/app/suporte/js/1-dados.js' }) });
   w.fetch = () => Promise.reject(new Error('sem rede'));
-  // const/let de um eval não valem no outro: os cinco arquivos rodam juntos, como no navegador (mesmo escopo global de scripts).
-  w.eval(['js/1-dados.js', 'js/2-telas.js', 'js/3-adm.js', 'js/4-testes.js', 'js/5-app.js'].map(rel => fs.readFileSync(path.join(raiz, 'app/suporte', rel), 'utf8')).join(String.fromCharCode(10) + ';' + String.fromCharCode(10)) + ';window.__adm = { estado: () => S, pedido, rasc };');
+  // const/let de um eval não valem no outro: os arquivos rodam juntos, como no navegador (mesmo escopo global de scripts).
+  w.eval(['../../lib/api/suporte-area.js', 'js/1-dados.js', 'js/2-telas.js', 'js/3-adm.js', 'js/4-testes.js', 'js/5-app.js'].map(rel => fs.readFileSync(path.join(raiz, 'app/suporte', rel), 'utf8')).join(String.fromCharCode(10) + ';' + String.fromCharCode(10)) + ';window.__adm = { estado: () => S, pedido, rasc };');
   await espera(30);
   return { w, erros };
 }
@@ -95,11 +96,12 @@ test('SUPORTE em Minhas Mensagens abre a página dentro da área de trabalho, se
   assert.equal(w.LS.rota(), 'todas-mensagens', 'Voltar retorna a Minhas Mensagens');
 });
 
-test('Tela de envio: faixa com Novo pedido / Meus pedidos, opções em cima e assunto + descrição embaixo', async () => {
+test('Tela de envio: faixa só com Meus pedidos, opções em cima e assunto + descrição embaixo', async () => {
   const w = await abrirSuporte();
   const d = w.document;
   assert.match(d.querySelector('.tm-faixa').textContent, /SUPORTE LOVE SALE/);
-  assert.ok(d.querySelector('.tm-faixa [data-act="sa-novo"]') && d.querySelector('.tm-faixa [data-act="sa-meus"]'));
+  assert.ok(d.querySelector('.tm-faixa [data-act="sa-meus"]'));
+  assert.ok(!d.querySelector('.tm-faixa [data-act="sa-novo"]'), 'no formulário não há Novo pedido');
   const passo1 = d.querySelectorAll('.sa-cartao-cab')[0];
   const passo2 = d.querySelectorAll('.sa-cartao-cab')[1];
   assert.match(passo1.textContent, /Passo 1 · Opções/);
@@ -108,8 +110,8 @@ test('Tela de envio: faixa com Novo pedido / Meus pedidos, opções em cima e as
   const assunto = d.getElementById('sa-assunto');
   assert.ok(chip.compareDocumentPosition(assunto) & w.Node.DOCUMENT_POSITION_FOLLOWING, 'opções vêm antes do assunto');
   assert.ok(d.getElementById('sa-texto') && d.querySelector('[data-act="sa-limpar"]') && d.querySelector('[data-act="sa-enviar"]'));
-  assert.ok(!d.getElementById('sa-arquivo'), 'líder de vendas não leva anexo');
-  for (const tipo of ['tecnico', 'ouvidoria']) {
+  assert.deepEqual([...d.querySelectorAll('[data-act="sa-opcao"]')].map(b => b.dataset.v), ['E-mail', 'Área de trabalho'], 'líder sem Zap');
+  for (const tipo of ['lider', 'tecnico', 'ouvidoria']) {
     clicar(w, '[data-act="sa-tipo"][data-v="' + tipo + '"]');
     await espera(10);
     assert.ok(d.getElementById('sa-arquivo'), tipo + ' tem Anexar documento');
@@ -121,8 +123,8 @@ test('Fluxo completo nos 4 atendimentos: validação, envio, pop-up com protocol
   const w = await abrirSuporte();
   const d = w.document;
   const casos = [
-    ['lider', 'Zap', /Protocolo P-\d{4}/],
-    ['tecnico', 'Locação', /Protocolo SUP-\d{4}/],
+    ['lider', 'E-mail', /Protocolo P-\d{4}/],
+    ['tecnico', 'Propostas', /Protocolo SUP-\d{4}/],
     ['sugestao', 'App', /Protocolo P-\d{4}/],
     ['ouvidoria', 'E-mail', /Protocolo P-\d{4}/]
   ];
@@ -170,7 +172,7 @@ test('Fluxo completo nos 4 atendimentos: validação, envio, pop-up com protocol
 test('Falha ao gravar: não mostra "enviada", mostra o erro e preserva o texto digitado', async () => {
   const w = await abrirSuporte();
   const d = w.document;
-  clicar(w, '[data-act="sa-opcao"][data-v="Zap"]');
+  clicar(w, '[data-act="sa-opcao"][data-v="E-mail"]');
   await espera(10);
   digitar(w, 'sa-assunto', 'Assunto importante');
   digitar(w, 'sa-texto', 'Texto que não pode se perder');
@@ -192,7 +194,7 @@ test('Falha ao gravar: não mostra "enviada", mostra o erro e preserva o texto d
   assert.equal(w.ApiSuporteArea.listar('advogados', 'ADV-0105').length, 1, 'nova tentativa funciona');
 });
 
-test('Anexos: suporte técnico só print (imagem); denúncia aceita documento; limites', () => {
+test('Anexos: suporte técnico só print (imagem); líder e denúncia aceitam documento; limites', () => {
   const A = pagina('app/dashboard/advogados/index.html').ApiSuporteArea;
   const png = { name: 'tela.png', size: 1000, type: 'image/png' };
   const pdf = { name: 'prova.pdf', size: 1000, type: 'application/pdf' };
@@ -200,7 +202,8 @@ test('Anexos: suporte técnico só print (imagem); denúncia aceita documento; l
   assert.match(A.validarAnexos('tecnico', [pdf]).recusados[0], /só imagem/);
   assert.equal(A.validarAnexos('ouvidoria', [png, pdf]).aceitos.length, 2);
   assert.match(A.validarAnexos('tecnico', [{ ...png, size: 6 * 1024 * 1024 }]).recusados[0], /maior que 5 MB/);
-  assert.match(A.validarAnexos('lider', [png]).recusados[0], /não leva anexo/);
+  assert.equal(A.validarAnexos('lider', [png, pdf]).aceitos.length, 2);
+  assert.match(A.validarAnexos('sugestao', [png]).recusados[0], /não leva anexo/);
   assert.match(A.validarAnexos('ouvidoria', [png], [png, png, png]).recusados[0], /limite/);
 });
 
@@ -208,8 +211,8 @@ test('Integração com a ADM: líder, T.I., gestor e ouvidoria recebem, responde
   const w = await abrirSuporte();
   const A = w.ApiSuporteArea;
   const enviar = (tipo, opcao) => A.enviar('advogados', 'ADV-0105', { tipo, opcao, assunto: 'Assunto ' + tipo, texto: 'Texto ' + tipo, nome: 'Helena' }).pedido;
-  const pl = enviar('lider', 'Zap');
-  const pt = enviar('tecnico', 'Cadastros');
+  const pl = enviar('lider', 'E-mail');
+  const pt = enviar('tecnico', 'Cadastre-se');
   const ps = enviar('sugestao', 'Regras');
   const po = enviar('ouvidoria', 'Zap');
   assert.match(pt.protocolo, /^SUP-\d{4}$/);
@@ -270,7 +273,7 @@ test('Integração com a ADM: líder, T.I., gestor e ouvidoria recebem, responde
 test('Isolamento: outro usuário não vê os pedidos; sem resposta não há Resolveu?', async () => {
   const w = await abrirSuporte();
   const A = w.ApiSuporteArea;
-  const p = A.enviar('advogados', 'ADV-0105', { tipo: 'lider', opcao: 'Zap', assunto: 'a', texto: 'b', nome: 'Helena' }).pedido;
+  const p = A.enviar('advogados', 'ADV-0105', { tipo: 'lider', opcao: 'E-mail', assunto: 'a', texto: 'b', nome: 'Helena' }).pedido;
   assert.equal(A.listar('advogados', 'ADV-0104').length, 0);
   assert.equal(A.obter('advogados', 'ADV-0104', p.id), null);
   assert.ok(A.resolveu('advogados', 'ADV-0105', p.id, true).erro, 'sem resposta não resolve');
@@ -313,7 +316,7 @@ test('Líder de vendas sem líder vinculado: o texto diz que vai à ADM e o pedi
   const botao = w.document.querySelector('[data-act="sa-tipo"][data-v="lider"]');
   assert.match(botao.textContent, /sem líder vinculado: vai à ADM/);
   assert.match(w.document.querySelector('.sa-cartao-corpo .inp-trav').textContent, /Sem líder cadastrado: o pedido vai à ADM/);
-  clicar(w, '[data-act="sa-opcao"][data-v="Zap"]');
+  clicar(w, '[data-act="sa-opcao"][data-v="E-mail"]');
   digitar(w, 'sa-assunto', 'Dúvida');
   digitar(w, 'sa-texto', 'Pergunta ao líder');
   clicar(w, '[data-act="sa-enviar"]');
@@ -438,4 +441,120 @@ test('A ADM abre primeiro: base já migrada com denúncia e sugestão em ABERTO 
     await espera(30);
     assert.ok(adm.document.querySelector('[data-act="enviar-rg"]'), p.tipo + ' aceita resposta pela ADM');
   }
+});
+
+// ---------- 24/12/2026 ----------
+test('Nome do módulo com problemas técnicos: as opções são os módulos do menu e das ferramentas da homepage, mais Outro', () => {
+  const A = pagina('app/dashboard/advogados/index.html').ApiSuporteArea;
+  const doc = new JSDOM(ler('index.html')).window.document;
+  const limpo = e => e.textContent.replace(/\s+/g, ' ').trim();
+  const menu = [...doc.querySelectorAll('.landing-nav .nav-link')].map(e => limpo(e.querySelector('span:last-child') || e)).filter(n => !/ADM|Mais informações/.test(n)); // atalho interno e abre-e-fecha do menu não são módulos
+  const ferramentas = [...doc.querySelectorAll('[data-ferramenta]')].map(limpo);
+  assert.deepEqual([...A.MODULOS_HOME].map(n => n.toLowerCase()).sort(), [...menu, 'Suporte', ...ferramentas].map(n => n.toLowerCase()).sort());
+  assert.equal(new Set(A.MODULOS_HOME).size, A.MODULOS_HOME.length, 'sem repetição');
+});
+
+test('Outro e Outra: o campo de uma linha só aparece com a opção escolhida, é exigido e vai no pedido', async () => {
+  const w = await abrirSuporte();
+  const d = w.document;
+  for (const [tipo, opcao, normal] of [['tecnico', 'Outro', 'Propostas'], ['sugestao', 'Outra', 'App']]) {
+    clicar(w, '[data-act="sa-tipo"][data-v="' + tipo + '"]');
+    await espera(10);
+    assert.ok(!d.getElementById('sa-outro'), tipo + ': fechado no início');
+    clicar(w, '[data-act="sa-opcao"][data-v="' + opcao + '"]');
+    await espera(10);
+    assert.equal(d.getElementById('sa-outro').tagName, 'INPUT');
+    clicar(w, '[data-act="sa-opcao"][data-v="' + normal + '"]');
+    await espera(10);
+    assert.ok(!d.getElementById('sa-outro'), tipo + ': some ao trocar de opção');
+    clicar(w, '[data-act="sa-opcao"][data-v="' + opcao + '"]');
+    await espera(10);
+    digitar(w, 'sa-assunto', 'Assunto ' + tipo);
+    digitar(w, 'sa-texto', 'Texto ' + tipo);
+    clicar(w, '[data-act="sa-enviar"]');
+    await espera(20);
+    assert.equal(d.getElementById('modal').hidden, true, tipo + ': sem o texto não envia');
+    digitar(w, 'sa-outro', 'Tela de exemplo');
+    clicar(w, '[data-act="sa-enviar"]');
+    await espera(20);
+    assert.equal(d.getElementById('modal').hidden, false);
+    d.querySelector('#modal .lsm-carta-btn').click();
+    await espera(10);
+    const p = w.ApiSuporteArea.listar('advogados', 'ADV-0105').find(x => x.tipo === tipo);
+    assert.match(JSON.stringify(p.campos), new RegExp(opcao + ' · Tela de exemplo'));
+    clicar(w, '[data-act="sa-novo"]');
+    await espera(10);
+  }
+});
+
+test('Meus suportes: botão na área de trabalho de todas as roles, e cada conta vê só os próprios pedidos', async () => {
+  for (const modulo of ['administradoras', 'advogados', 'compradores', 'correspondentes', 'corretores', 'escreventes', 'fotografos', 'investidores', 'lideres', 'locatarios']) {
+    const antes = pagina('app/dashboard/' + modulo + '/index.html');
+    antes.eval(ler('prototipo/contas-demo.js'));
+    const papel = antes.LS.contasDemo.PAPEIS.find(p => p.codigo === modulo);
+    const id = typeof papel.demo === 'function' ? 'CMP-0001' : papel.demo;
+    const api = antes['Api' + modulo[0].toUpperCase() + modulo.slice(1)];
+    api.st.gravar('sessao', { email: api.obter(id).d?.email, reg: id, id });
+    api.st.gravar('bem-vindo-' + id, true); // a carta de boas-vindas só aparece no primeiro acesso
+    const w = pagina('app/dashboard/' + modulo + '/index.html', { ...antes.localStorage }); // a tela abre já com a conta, como no site
+    antes.close();
+    w.LS.ir('');
+    w.LS.ir('todas-mensagens');
+    w.LS.ir(modulo === 'compradores' ? 'c/' + id + '/area' : 'area');
+    await espera(20);
+    assert.ok(w.document.querySelector('.area-card[data-v$="meus-suportes"]'), modulo + ': Meus suportes na área de trabalho');
+    w.document.querySelector('.area-card[data-v$="meus-suportes"]').click();
+    await espera(20);
+    assert.ok(w.document.querySelector('#app .sa-layout'), modulo + ': abre a lista dos próprios pedidos');
+    w.close();
+  }
+  const w = await abrirSuporte('ADV-0105');
+  w.ApiSuporteArea.enviar('advogados', 'ADV-0105', { tipo: 'lider', opcao: 'E-mail', assunto: 'Só da conta 0105', texto: 'b', nome: 'Helena' });
+  w.LS.ir('area');
+  await espera(20);
+  clicar(w, '.area-card[data-v="meus-suportes"]');
+  await espera(20);
+  assert.equal(w.LS.rota(), 'meus-suportes');
+  assert.match(w.document.getElementById('app').textContent, /Só da conta 0105/);
+  const outro = w.ApiAdvogados.obter('ADV-0104');
+  w.ApiAdvogados.st.gravar('sessao', { email: outro.d.email, reg: 'ADV-0104' });
+  w.LS.ir('area');
+  await espera(20);
+  w.LS.ir('meus-suportes');
+  await espera(20);
+  assert.doesNotMatch(w.document.getElementById('app').textContent, /Só da conta 0105/);
+});
+
+test('Site e área de trabalho: sem as propostas de termo 1 e 3; o técnico mostra aparelho e versão no fim', async () => {
+  const { w: site } = await abrirAdm('');
+  site.location.hash = '#/tecnico';
+  await espera(30);
+  assert.doesNotMatch(ler('app/suporte/js/2-telas.js'), /Li e aceito[\s\S]{0,200}Termo [13]\b/);
+  const w = await abrirSuporte();
+  clicar(w, '[data-act="sa-tipo"][data-v="tecnico"]');
+  await espera(10);
+  const texto = w.document.querySelector('.sa-main').textContent;
+  assert.ok(texto.indexOf('Modelo do celular') > texto.indexOf('Anexar'), 'depois do anexo');
+});
+
+test('Administração Interna, Suporte: ordem, nomes e cartão só com ícone e título', () => {
+  const fonte = ler('components/modulos-adm/modulos-adm.js');
+  const nomes = [...fonte.matchAll(/grupo: 'suporte', nome: '([^']+)'/g)].map(m => m[1]);
+  assert.equal(nomes[0], 'Falar com o líder');
+  assert.equal(nomes[1], 'Problema técnico');
+  assert.equal(nomes.at(-1), 'Visão geral');
+  assert.match(ler('dashboard-adm/modulos-adm.js'), /compacto: proprio\.chave === 'suporte'/);
+});
+
+test('anexo do pedido: com o arquivo guardado vira botão que abre; sem ele, fica só o nome', async () => {
+  const { w } = await abrirAdm('{}');
+  w.__adm.rasc('t1').anexos = [{ nome: 'novo.pdf', tam: 1, tipo: 'application/pdf', ref: 'r1' }, { nome: 'antigo.pdf', tam: 1, tipo: 'application/pdf' }];
+  w.location.hash = '#/t2';
+  await espera(30);
+  const botoes = [...w.document.querySelectorAll('[data-act="ver-anexo"]')];
+  assert.deepEqual(botoes.map(b => [b.textContent, b.dataset.ref]), [['novo.pdf', 'r1']]);
+  assert.match(w.document.body.textContent, /antigo\.pdf/);
+  assert.equal(await w.ApiSuporteArea.guardarAnexo(new w.File(['x'], 'a.pdf')), '', 'navegador sem guardador: o pedido segue só com o nome');
+  w.open = () => ({ close() {} });
+  assert.equal(await w.ApiSuporteArea.abrirAnexo('r1', 'application/pdf'), false, 'arquivo que não está neste navegador');
 });

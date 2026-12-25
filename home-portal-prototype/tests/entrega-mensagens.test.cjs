@@ -186,7 +186,7 @@ test('Suporte: as 9 roles enviam, a resposta da ADM volta só para quem pediu', 
     const w = pagina('app/dashboard/' + papel + '/index.html');
     const S = w.ApiSuporteArea;
     const [dele, outro] = w.ApiTodasMensagens.usuarios().filter(u => u.papel === papel);
-    const pedidos = [['lider', 'Zap'], ['tecnico', 'Cadastros'], ['sugestao', 'Regras'], ['ouvidoria', 'Zap']].map(([tipo, opcao]) => {
+    const pedidos = [['lider', 'E-mail'], ['tecnico', 'Cadastre-se'], ['sugestao', 'Regras'], ['ouvidoria', 'Zap']].map(([tipo, opcao]) => {
       const ret = S.enviar(papel, dele.reg, { tipo, opcao, assunto: 'Assunto', texto: 'Texto', nome: dele.nome });
       assert.ok(ret.pedido, papel + ' ' + tipo + ': ' + ret.erro);
       return ret.pedido;

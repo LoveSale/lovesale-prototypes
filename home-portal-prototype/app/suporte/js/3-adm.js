@@ -57,12 +57,12 @@ function tabela(cab, linhas, vazio) {
     <tbody>${linhas.join('') || `<tr><td colspan="${cab.length}" class="vazio-t">${vazio}</td></tr>`}</tbody></table></div>`;
 }
 
-// ---- visão geral (item "Suporte · visão geral" do grupo Suporte) ----
+// ---- visão geral (item "Visão geral" do grupo Suporte) ----
 function telaHub() {
   const ouv = pode('grid4');
   const cards = [
-    ['grid1', '#/adm/lider', 'Grid 1 · Pedidos da minha equipe', 'Líder de vendas · menu: Suporte › Pedidos aos líderes', S.pedidos.filter((p) => p.tipo === 'lider' && /ABERTO/.test(p.status) && (perfil().papel !== 'lider' || p.lider_id === perfil().lider)).length],
-    ['grid2', '#/adm/ti', 'Grid 2 · Suporte técnico (grid padrão)', 'T.I. · menu: Suporte › Protocolos técnicos (T.I.)', S.pedidos.filter(tecnicoEmAberto).length],
+    ['grid1', '#/adm/lider', 'Grid 1 · Pedidos da minha equipe', 'Líder de vendas · menu: Suporte › Falar com o líder', S.pedidos.filter((p) => p.tipo === 'lider' && /ABERTO/.test(p.status) && (perfil().papel !== 'lider' || p.lider_id === perfil().lider)).length],
+    ['grid2', '#/adm/ti', 'Grid 2 · Suporte técnico (grid padrão)', 'T.I. · menu: Suporte › Problema técnico', S.pedidos.filter(tecnicoEmAberto).length],
     ['grid3', '#/adm/sugestoes', 'Grid 3 · Sugestões de melhoria', 'Gestor (e T.I. ???) · menu: Suporte › Sugestões de melhorias', S.pedidos.filter((p) => p.tipo === 'sugestao' && /NOVA|ANÁLISE/.test(p.status)).length],
     ['grid4', '#/adm/ouvidoria', 'Grid 4 · Ouvidoria sigilosa', 'Só o principal gestor · menu: Suporte › Denúncias de condutas', ouv ? S.pedidos.filter((p) => p.tipo === 'ouvidoria' && /NOVA|ANÁLISE/.test(p.status)).length : '🔒'],
     ['grid6', '#/adm/atrasados', 'Grid 6 · Protocolos atrasados', 'ADM interna · menu: Suporte › Protocolos atrasados (+48 h)', S.pedidos.filter(atrasado).length],
@@ -97,6 +97,7 @@ function tela6(id) {
   const c = corretor(p.corretor_id); const k = 't6-' + p.id; const aberto = /ABERTO/.test(p.status);
   return cartao({ titulo: 'RESPOSTA DO LÍDER AO CORRETOR', sub: 'Suporte · tela 6 de 8 · Área de trabalho do líder · opções 1 e 2', voltar: '#/adm/lider',
     corpo: `${info()}${trava('Pedido do corretor', `${esc(c.nome)} · ${esc(c.cidade)} · ${dataHora(p.criado_ts)}<br>${esc(p.campos.pedido)}<small>resposta por: ${esc(p.campos.resposta_por)}</small>`)}
+      ${(p.anexos || []).length ? bloco('Anexos', listaAnexos(p.anexos)) : ''}
       ${p.respostas.length ? `${bloco('Respostas já enviadas', blocoRespostas(p))}` : ''}
       ${aberto ? `${campoTexto(k, 'resposta', 'Resposta ao corretor', { obrig: true })}
       <p class="sa-nota">O corretor recebe aviso de que a resposta chegou.</p>
@@ -114,7 +115,7 @@ function tela7(id) {
   const k = 't7-' + p.id;
   return cartao({ titulo: 'LÍDER ENVIA AO SUPORTE TÉCNICO', sub: 'Suporte · tela 7 de 8 · Abre quando o líder clica ENVIAR AO SUPORTE TÉCNICO', voltar: '#/adm/t6/' + p.id,
     corpo: `${info()}${trava('Pedido do corretor', `${esc(corretor(p.corretor_id).nome)} · ${esc(resumo(p.campos.pedido, 90))}`)}
-      ${campoOpcoes(k, 'modulo', 'Qual módulo?', MODULOS_APP, { obrig: true })}
+      ${campoOpcoes(k, 'modulo', 'Qual módulo?', atendimento('tecnico').opcoes, { obrig: true, outro: atendimento('tecnico').outro, emColunas: true })}
       ${campoTexto(k, 'problema', 'Qual o problema?', { obrig: true, linhas: 2, max: LIM.linhas2 })}
       ${campoTexto(k, 'obs', 'Mais observações', { linhas: 2, max: LIM.linhas2 })}
       <p class="sa-nota">Gera protocolo SUP-${String(S.seq_sup + 1).padStart(4, '0')} e vai ao grid padrão da área de tecnologia.</p>
@@ -130,7 +131,7 @@ function grid2() {
       <td>${tecnicoEmAberto(p) ? `${horasAberto(p)} h${atrasado(p) ? ' <span class="selo s-vermelho">+48 h</span>' : ''}` : '—'}</td>
       <td>${pill(p.status, p)}</td>
       <td class="acoes"><div class="g-acoes"><a class="gb" href="#/adm/t8/${p.id}?ver=1" data-balao="abrir-pedido"><span aria-hidden="true">📂</span>Abrir</a>${tecnicoEmAberto(p) ? `<a class="gb prim" href="#/adm/t8/${p.id}"><span aria-hidden="true">✉️</span>Responder</a>` : ''}</div></td></tr>`; });
-  return cartao({ titulo: 'SUPORTE TÉCNICO · GRID PADRÃO', sub: 'Suporte · grid 2 · menu: Suporte › Protocolos técnicos (T.I.)', largo: true, voltar: '#/adm',
+  return cartao({ titulo: 'SUPORTE TÉCNICO · GRID PADRÃO', sub: 'Suporte · grid 2 · menu: Suporte › Problema técnico', largo: true, voltar: '#/adm',
     corpo: `<div class="sup-barra">${origemGrid('Opção 2 (tela 3) e envio do líder (tela 7)', 'Área de trabalho de tecnologia · grid que já existe (não criar grid novo)')}${relogioBarra()}</div>
       ${tabela(['Protocolo', 'Módulo', 'Corretor', 'Aberto há', 'Status', 'Ações'], linhas, 'Nenhum protocolo.')}` });
 }
@@ -233,8 +234,8 @@ function enviarADM(acao, id) {
   if (acao === 'enviar-t7') {
     const k = 't7-' + p.id;
     if (!/ABERTO/.test(p.status)) { toast('Este pedido já foi respondido ou encaminhado.'); location.hash = '#/adm/lider'; return; }
-    if (!validar(k, [['modulo', 'Escolha o módulo.'], ['problema', 'Escreva qual é o problema.']])) { render(); focarErro(); return; }
-    ENVIANDO = true; const r = rasc(k); const t = encaminharTI(p, { modulo: r.modulo, problema: r.problema.trim(), obs: (r.obs || '').trim() }, nomeQuem()); delete S.rascunhos[k]; salvar(); ENVIANDO = false;
+    if (!validar(k, [['modulo', 'Escolha o módulo.'], ...regraOutro(rasc(k), 'modulo', atendimento('tecnico').outro), ['problema', 'Escreva qual é o problema.']])) { render(); focarErro(); return; }
+    ENVIANDO = true; const r = rasc(k); const t = encaminharTI(p, { modulo: valorOpcao(r, 'modulo', atendimento('tecnico').outro), problema: r.problema.trim(), obs: (r.obs || '').trim() }, nomeQuem()); delete S.rascunhos[k]; salvar(); ENVIANDO = false;
     toast(`Protocolo ${t.protocolo} aberto no grid padrão da T.I. (SU-05, simulação).`); location.hash = '#/adm/lider';
   }
   if (acao === 'enviar-t8') {

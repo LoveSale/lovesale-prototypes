@@ -270,7 +270,7 @@
     sub: b.sub,
     act: b.act || 'ir',
     v: b.etapa ? 'ver-cadastro/' + b.etapa : b.v,
-    alerta: b.mensagens ? TM.cartoes(r)[0]?.[3] || 0 : 0
+    alerta: b.mensagens ? TM.cartoes(r).find(c => c[0] === 'todas-mensagens')?.[3] || 0 : 0
   })));
   function telaArea(r) {
     const status = statusPessoa(r);

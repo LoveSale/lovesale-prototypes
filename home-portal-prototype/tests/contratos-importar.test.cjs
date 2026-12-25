@@ -123,7 +123,7 @@ test('nomes claros: sem "completo", siglas mantidas e número só quando há mai
 });
 
 test('e-mail misto da Love Sale vira campo único vazio, sem "a conferir"; lacuna pela ordem da tabela também não; data sem rótulo continua', () => {
-  const det = { 'E-MAIL DO CORRETOR': { originais: ['armando@lovesale.com.br / e-mail profissional', 'E-mail'], vezes: 2, conferir: 'e-mail fixo da Love Sale ou do profissional: confirmar' },
+  const det = { 'E-MAIL DO CORRETOR': { originais: ['contato@example.invalid / e-mail profissional', 'E-mail'], vezes: 2, conferir: 'e-mail fixo da Love Sale ou do profissional: confirmar' },
     'E-MAIL DO PROPRIETÁRIO 1': { originais: ['E-mail de Contato', 'E-mail'], vezes: 2, conferir: '' },
     'NACIONALIDADE DO CONTRATADO 1': { originais: ['___'], vezes: 2, conferir: 'sem rótulo: sugerido pela ordem da tabela da parte' },
     DATA: { originais: ['___'], vezes: 1, conferir: 'data sem rótulo: confirmar qual data' } };
@@ -142,7 +142,7 @@ test('valores preenchidos: um campo por dado da pessoa, pessoas separadas, confl
     'CONTRATADO 2', 'Nome completo: Ciclano Exemplo', 'CPF: 555.666.777-88',
     'Beltrano Exemplo, programador, portador do CPF de número 111.222.333-45, residente na cidade.', 'doravante denominado simplesmente CONTRATADO 1 (programador do módulo);',
     'Ciclano Exemplo, programador sênior, portador do CPF de número 555.666.777-88.', 'doravante denominado simplesmente CONTRATADO 2.',
-    'Contato do corretor: [armando@lovesale.com.br / e-mail profissional]'].join('\n');
+    'Contato do corretor: [contato@example.invalid / e-mail profissional]'].join('\n');
   const pre = E.cvValoresDoc(txt); const lac = E.cvLacunas(pre.texto);
   assert.equal(lac.marcas.length, pre.slots.length);
   const por = {}; pre.slots.forEach((v, i) => { if (v !== null) (por[lac.marcas[i]] = por[lac.marcas[i]] || []).push(v); });
@@ -154,7 +154,7 @@ test('valores preenchidos: um campo por dado da pessoa, pessoas separadas, confl
   assert.match(lac.texto, /CONTRATADO 1 \(programador do módulo\)/);                                     // texto fixo da cláusula
   assert.match(lac.texto, /\[NOME COMPLETO DO CONTRATADO 2\], programador sênior/);                       // "programador" é do 1, não do 2
   assert.match(lac.texto, /Razão social: EMPRESA EXEMPLO LTDA\nCPF: 123\.456\.789-09/);                  // seção (dados fixos)
-  assert.match(lac.texto, /\[armando@lovesale\.com\.br \/ e-mail profissional\]/);                       // marcador do modelo intacto
+  assert.match(lac.texto, /\[contato@example\.invalid \/ e-mail profissional\]/);                       // marcador do modelo intacto
 });
 
 test('valor que o modelo traz no marcador: números e extenso viram valor; rótulos como [Mês] não', () => {
@@ -166,12 +166,12 @@ test('valor que o modelo traz no marcador: números e extenso viram valor; rótu
 test('e-mail concreto num marcador com alternativa genérica vira valor inicial; dois endereços diferentes pedem revisão', () => {
   const tre = js11.slice(js11.indexOf('const CV_EXT_PAL'), js11.indexOf('// 23/12/2026 · "Precisa de confirmação" só quando'));
   const M = vm.createContext({}); vm.runInContext(tre + ';this.f = cvEmailsDoMarcador;', M);
-  const det = { 'E-MAIL DO CORRETOR': { originais: ['armando@lovesale.com.br / e-mail profissional', 'E-mail'], vezes: 2, conferir: '' },
+  const det = { 'E-MAIL DO CORRETOR': { originais: ['contato@example.invalid / e-mail profissional', 'E-mail'], vezes: 2, conferir: '' },
     'E-MAIL DO PROPRIETÁRIO 1': { originais: ['E-mail de Contato', 'E-mail'], vezes: 2, conferir: '' },
     'E-MAIL DO PARCEIRO': { originais: ['parceiro@email.com'], vezes: 1, conferir: '' },
     'E-MAIL DO GERENTE': { originais: ['gerente@lovesale.com.br / e-mail do gerente', 'outro@lovesale.com.br / e-mail pessoal'], vezes: 2, conferir: '' } };
   const v = M.f(det, {});
-  assert.equal(v['E-MAIL DO CORRETOR'], 'armando@lovesale.com.br');
+  assert.equal(v['E-MAIL DO CORRETOR'], 'contato@example.invalid');
   assert.equal(det['E-MAIL DO CORRETOR'].conferir, '');
   assert.equal(v['E-MAIL DO PROPRIETÁRIO 1'], undefined);   // sem endereço concreto: continua vazio
   assert.equal(v['E-MAIL DO PARCEIRO'], undefined);          // só o exemplo, sem alternativa: não vira valor
@@ -202,7 +202,7 @@ test('revisão em três grupos com totais da própria importação: preenchidos,
   vm.runInContext(tre + ';this.f = cvGruposRevisao;', M);
   const det = { detectadas: { 'E-MAIL DO CORRETOR': { conferir: '' }, 'CPF DO PROPRIETÁRIO 1': { conferir: '' }, 'DATA': { conferir: 'data sem rótulo' },
     'VALOR': { conferir: '' }, 'VALOR POR EXTENSO': { conferir: '' }, 'CIDADE': { conferir: '' } },
-    valores: { 'E-MAIL DO CORRETOR': 'outro@lovesale.com.br', 'VALOR': '100' }, valoresDoc: { 'E-MAIL DO CORRETOR': 'armando@lovesale.com.br', 'CIDADE': 'São Vicente/SP' } };
+    valores: { 'E-MAIL DO CORRETOR': 'outro@lovesale.com.br', 'VALOR': '100' }, valoresDoc: { 'E-MAIL DO CORRETOR': 'contato@example.invalid', 'CIDADE': 'São Vicente/SP' } };
   const nomes = (xs) => xs.map(([n]) => n).join(' | ');
   let g = M.f(det);
   assert.equal(g.total, 6);

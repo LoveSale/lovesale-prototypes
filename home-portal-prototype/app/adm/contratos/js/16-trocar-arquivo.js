@@ -1,6 +1,7 @@
 /* Contratos Digitáveis · EDITAR CONTEÚDO: trocar o arquivo do contrato (23/12/2026).
    O número, o histórico e os valores dos campos com o mesmo nome continuam. A versão anterior fica no Histórico, com o arquivo dela.
-   Contrato já enviado para assinatura não troca de arquivo: as partes estão assinando o texto atual (a confirmar com o Armando). */
+   Com assinatura pendente, o arquivo não troca: as partes estão assinando o texto atual. Depois que todos assinam, a troca é
+   liberada (24/12/2026) e cria uma versão nova, Não enviada; a assinada fica no Histórico com o PDF, os valores e a assinatura. */
 
 // nome do arquivo em uso; contrato sem arquivo (exemplos escritos no sistema) devolve vazio
 function cvArquivoAtual(d) {
@@ -9,7 +10,12 @@ function cvArquivoAtual(d) {
   return nome.replace(/^\d+-/, '');
 }
 
-const cvEnviadoAssinatura = (cod) => (DB.cv && DB.cv.assin && DB.cv.assin[cod]) || null;
+// envio com assinatura pendente: enquanto existir, o arquivo não troca
+function cvEnviadoAssinatura(cod) {
+  const reg = DB.cv && DB.cv.assin && DB.cv.assin[cod];
+  return reg && !reg.cancelado && !cvRegAssinado(reg) ? reg : null;
+}
+const cvMesmoArquivo = (a, b) => a.conteudo === b.conteudo && JSON.stringify(cvPdfDe(a)) === JSON.stringify(cvPdfDe(b));
 
 // valores já salvos entram nos campos de mesmo nome do arquivo novo; quando os dois têm valor, fica o salvo
 function cvManterValores(det, salvos) {
@@ -73,7 +79,7 @@ function cvTrocaResumoHTML(r) {
 function cvTrocaHTML(r) {
   const atual = cvArquivoAtual(dadosAtuais(ctrPorCod(r.cod)));
   const enviado = cvEnviadoAssinatura(r.cod);
-  const rotulo = '<span aria-hidden="true">📁</span> TROCAR ARQUIVO';
+  const rotulo = `<span aria-hidden="true">📁</span> TROCAR ARQUIVO${cvEnvioEncerrado(r.cod) ? ' E CRIAR NOVA VERSÃO' : ''}`;
   const botao = enviado
     ? `<button type="button" class="btn navy" data-act="cv-troca-bloq" data-cod="${esc(r.cod)}">${rotulo}</button>`
     : `<label class="btn navy ct-file">${rotulo}<input type="file" id="cv-imp-arq" data-cvimp="arquivo" accept="${CV_IMP_ACEITA}" aria-describedby="cv-imp-aceita"></label>`;
@@ -96,6 +102,6 @@ function cvTrocaBloqueada(cod) {
   const reg = cvEnviadoAssinatura(cod);
   if (!reg) return;
   modal('Este contrato já foi para assinatura', `<p class="mp">O contrato <b>${esc(cod)}</b> foi enviado para assinatura em ${esc(reg.em)}.</p>
-    <p class="mp">Trocar o arquivo agora mudaria o texto que as partes estão assinando. Por isso, o arquivo não pode ser trocado.</p>`,
+    <p class="mp">Trocar o arquivo agora mudaria o texto que as partes estão assinando. Por isso, o arquivo só pode ser trocado depois que todos assinarem ou o envio for cancelado.</p>`,
   [{ n: 'Ver assinatura', cls: 'contorno', fn: () => { setTimeout(() => cvIr('s-ass', cod), 0); } }], 'Entendi');
 }

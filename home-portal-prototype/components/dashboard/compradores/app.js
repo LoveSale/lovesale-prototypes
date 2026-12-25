@@ -784,7 +784,7 @@
     // Etapas, mensagens entre elas e resumo antes do envio (prototipo/prototipo.js esconde o Quem sou eu).
     emCadastro: () => {
       const [c, id, tela] = LS.rota().split('/');
-      const r = c === 'c' && !['area', 'favoritos', 'corretor', 'mensagens', 'todas-mensagens', 'suporte'].includes(tela) ? API.obter(id) : null;
+      const r = c === 'c' && !['area', 'favoritos', 'corretor', 'mensagens', 'todas-mensagens', 'suporte', 'meus-suportes'].includes(tela) ? API.obter(id) : null;
       return !!r && !API.concluido(r);
     },
     podeReiniciar: () => true,

@@ -40,12 +40,17 @@ function campoTexto(k, nome, rot, { obrig, linhas = 5, max = LIM.linhas5, ph = '
     <small class="sa-conta" data-conta="${id}">${v.length}/${max}</small>${erroHTML(nome, id)}</div>`;
 }
 // Resposta em botões (chips do kit). O clique é tratado em 5-app.js (ação "opcao"); as setas, em ls-enter.js.
-function campoOpcoes(k, nome, rot, opcoes, { obrig } = {}) {
+// outro: { opcao, rotulo, dica } abre um campo de uma linha abaixo das opções, só quando essa opção está marcada.
+function campoOpcoes(k, nome, rot, opcoes, { obrig, outro, emColunas } = {}) {
   const v = rasc(k)[nome] || '';
   const id = `f-${k}-${nome}`;
   return `<div class="campo${ERROS[nome] ? ' tem-erro' : ''}"><span class="rot" id="${id}">${rot}${ast(obrig)}</span>
-    <div class="chips" role="group" aria-labelledby="${id}">${opcoes.map((o) => `<button type="button" class="chip${v === o ? ' on' : ''}" data-act="opcao" data-f="${k}-${nome}" data-k="${k}" data-nome="${nome}" data-v="${esc(o)}" aria-pressed="${v === o}">${esc(o)}</button>`).join('')}</div>${erroHTML(nome, id)}</div>`;
+    <div class="chips${emColunas ? ' sa-chips-5' : ''}" role="group" aria-labelledby="${id}">${opcoes.map((o) => `<button type="button" class="chip${v === o ? ' on' : ''}" data-act="opcao" data-f="${k}-${nome}" data-k="${k}" data-nome="${nome}" data-v="${esc(o)}" aria-pressed="${v === o}">${esc(o)}</button>`).join('')}</div>${erroHTML(nome, id)}</div>
+    ${outro && v === outro.opcao ? campoLinha(k, nome + '_outro', outro.rotulo, { obrig: true, max: window.ApiSuporteArea.MAX_OUTRO, ph: outro.dica }) : ''}`;
 }
+// opção marcada, com o que a pessoa escreveu em "Outro" ou "Outra"
+const valorOpcao = (r, nome, outro) => (outro && r[nome] === outro.opcao ? window.ApiSuporteArea.comOutro(r[nome], r[nome + '_outro']) : r[nome] || '');
+const regraOutro = (r, nome, outro) => (outro && r[nome] === outro.opcao ? [[nome + '_outro', outro.dica + '.']] : []);
 function termo(k, cod) {
   const t = TERMOS[cod]; const marcado = !!rasc(k)['termo_' + cod];
   return `<div class="nota sup-termo"><span class="tag">PROPOSTA · ainda não definitiva</span>
@@ -53,7 +58,7 @@ function termo(k, cod) {
     <label class="ck"><input type="checkbox" data-r="${k}" name="termo_${cod}" ${marcado ? 'checked' : ''}> LI E ACEITO</label>
     <small>O aceite não é obrigatório nesta prévia. O jurídico deve revisar o texto.</small></div>`;
 }
-const anexoHTML = (a, tirar = '') => `<span class="selo s-azul sup-anexo">${a.mini ? `<img src="${a.mini}" alt="">` : '<span aria-hidden="true">📄</span>'}<span class="nome" title="${esc(a.nome)}">${esc(a.nome)}</span>${tirar}</span>`;
+const anexoHTML = (a, tirar = '') => `<span class="selo s-azul sup-anexo">${a.mini ? `<img src="${a.mini}" alt="">` : '<span aria-hidden="true">📄</span>'}${a.ref ? `<button type="button" class="sa-ver nome" data-act="ver-anexo" data-ref="${esc(a.ref)}" data-tipo="${esc(a.tipo)}" title="Abrir ${esc(a.nome)}">${esc(a.nome)}</button>` : `<span class="nome" title="${esc(a.nome)}">${esc(a.nome)}</span>`}${tirar}</span>`;
 const listaAnexos = (anexos) => (anexos && anexos.length ? `<div class="sa-anexos">${anexos.map((a) => anexoHTML(a)).join('')}</div>` : '<p class="mp">Sem anexos</p>');
 
 // ===================================================================================================================
@@ -65,7 +70,7 @@ const listaAnexos = (anexos) => (anexos && anexos.length ? `<div class="sa-anexo
 // ===================================================================================================================
 const DESTINOS = {
   lider: { k: 't2', rota: '#/t2', tipo: 'lider', icone: '👥', nome: 'Líder de vendas', linha: 'seu líder responde', titulo: 'ENVIAR PARA O LÍDER DE VENDAS',
-    msg: 'Você poderá enviar uma mensagem ao seu líder de vendas e aguardar o retorno pelo zap, e-mail ou área de trabalho.' },
+    msg: 'Você poderá enviar uma mensagem ao seu líder de vendas e aguardar o retorno por e-mail ou pela área de trabalho.' },
   tecnico: { k: 't3', rota: '#/t3', tipo: 'tecnico', icone: '🛠️', nome: 'Suporte técnico do app', linha: 'T.I. em até 48 horas', titulo: 'ENVIAR PARA O SUPORTE TÉCNICO DO APP',
     msg: 'Obrigado por ajudar nas melhorias da nossa rede de negócios. Att. Equipe T.I.' },
   sugestao: { k: 't4', rota: '#/t4', tipo: 'sugestao', icone: '💡', nome: 'Sugestões de melhorias', linha: 'vai ao gestor', titulo: 'ENVIAR SUGESTÃO DE MELHORIA',
@@ -100,7 +105,7 @@ function siteTela({ nome, corpo, ativo }) {
   const novas = naoLidosDoCorretor(S.corretor_id).length;
   return `<div class="principal cheia">${siteTopo()}<main class="conteudo tm" data-tela="${esc(nome)}"><div class="tm-container">
     <header class="tm-faixa"><div><h2><span aria-hidden="true">💬</span>SUPORTE LOVE SALE</h2><span>${esc(corretor(S.corretor_id).nome)}</span></div>
-      <div class="tm-pills"><a class="pill sa-pill-bt${DESTINOS[ativo] ? ' on' : ''}" href="#/t1" data-balao="novo-pedido">Novo pedido</a><a class="pill sa-pill-bt${ativo === 'meus' ? ' on' : ''}${novas ? ' sa-pill-alerta' : ''}" href="#/meus" data-balao="meus-pedidos">Meus pedidos${novas ? ` · 🔔 ${novas} ${novas === 1 ? 'resposta nova' : 'respostas novas'}` : ''}</a></div></header>
+      <div class="tm-pills">${DESTINOS[ativo] ? '' : '<a class="pill sa-pill-bt" href="#/t1" data-balao="novo-pedido">Novo pedido</a>'}<a class="pill sa-pill-bt${ativo === 'meus' ? ' on' : ''}${novas ? ' sa-pill-alerta' : ''}" href="#/meus" data-balao="meus-pedidos">Meus pedidos${novas ? ` · 🔔 ${novas} ${novas === 1 ? 'resposta nova' : 'respostas novas'}` : ''}</a></div></header>
     <div class="tm-layout sa-layout">${siteLado(ativo, novas)}<section class="tm-main sa-main">${corpo}
       <div class="sup-barra-bts">${botoesModulo()}</div></section></div></div></main></div>`;
 }
@@ -113,16 +118,16 @@ function campoLinha(k, nome, rot, { obrig, max = 120, ph = '' } = {}) {
     <input class="inp" id="${id}" data-r="${k}" name="${nome}" maxlength="${max}" placeholder="${esc(ph)}" value="${esc(v)}" autocomplete="off"${ariaErro(nome, id, obrig)}>${erroHTML(nome, id)}</div>`;
 }
 function destinoCampos(d) {
-  const c = corretor(S.corretor_id), lid = liderDe(c.id);
-  if (d === 'lider') return `${travado('Seu líder de vendas', esc(lid ? lid.nome : 'Sem líder cadastrado: o pedido vai à ADM'))}
-      ${campoOpcoes('t2', 'resposta_por', 'Quero a resposta por', ['Zap', 'E-mail', 'Área de trabalho'], { obrig: true })}`;
-  if (d === 'tecnico') return `${campoOpcoes('t3', 'modulo', 'Nome do módulo com problemas técnicos', MODULOS_APP, { obrig: true })}
-      ${travado('Modelo do celular e versão do app', esc(aparelho() + ' · ' + VERSAO_APP))}`;
-  if (d === 'sugestao') return campoOpcoes('t4', 'parte', 'Sobre qual parte da rede?', PARTES_REDE);
+  const c = corretor(S.corretor_id), lid = liderDe(c.id), a = atendimento(d);
+  if (d === 'lider') return `${travado('Seu líder de vendas', lid ? `<span class="selo s-azul">${esc(lid.nome)}</span>` : 'Sem líder cadastrado: o pedido vai à ADM')}
+      ${campoOpcoes('t2', 'resposta_por', a.pergunta, a.opcoes, { obrig: true })}`;
+  if (d === 'tecnico') return campoOpcoes('t3', 'modulo', a.pergunta, a.opcoes, { obrig: true, outro: a.outro, emColunas: true });
+  if (d === 'sugestao') return campoOpcoes('t4', 'parte', a.pergunta, a.opcoes, { outro: a.outro });
   return `${travado('Corretor (sigiloso)', esc(c.nome) + ' · só o principal gestor vê o nome')}
       ${campoOpcoes('t5', 'retorno', 'Prefiro o retorno por', ['Zap', 'E-mail'], { obrig: true })}`;
 }
-const TERMO_DO_DESTINO = { tecnico: ['t3', 'T1'], sugestao: ['t4', 'T3'], ouvidoria: ['t5', 'T2'] };
+// 24/12/2026: o suporte técnico e as sugestões vão sem termo; o da denúncia continua como proposta.
+const TERMO_DO_DESTINO = { ouvidoria: ['t5', 'T2'] };
 function tela1(d) {
   const D = DESTINOS[d]; const T = TERMO_DO_DESTINO[d];
   return siteTela({ nome: D.nome, ativo: d,
@@ -133,6 +138,7 @@ function tela1(d) {
         ${campoLinha('t1', 'assunto', 'Assunto', { obrig: true, ph: 'Ex.: Dúvida sobre comissão ou erro no aplicativo' })}
         ${campoTexto('t1', 'pedido', 'Descreva seu pedido', { obrig: true, linhas: 7, ph: 'Escreva aqui os detalhes do seu pedido...' })}
         ${anexoTela1(d)}
+        ${d === 'tecnico' ? travado('Modelo do celular e versão do app', esc(aparelho() + ' · ' + VERSAO_APP)) : ''}
         ${T ? termo(...T) : ''}
         <div class="sa-acoes"><button type="button" class="btn contorno" data-act="cancelar">✕ Cancelar</button><button type="button" class="btn azul grande" data-act="enviar-destino" data-d="${d}">📨 Enviar mensagem</button></div>
         <p class="sa-nota">Nada se perde se você sair antes de enviar: o texto fica guardado neste navegador.</p>
@@ -154,8 +160,8 @@ function anexoTela1(d) {
     ${vai.length ? `<div class="sa-anexos">${vai.map(chip).join('')}</div>` : ''}
     ${fica.length ? `<small>Não segue para este destino (${esc(motivo)}). Continua guardado no rascunho:</small><div class="sa-anexos">${fica.map(chip).join('')}</div>` : ''}</div>`;
 }
-// regras de anexo de cada destino (v5): suporte técnico só print (imagem até 5 MB, até 3); denúncia print, foto ou documento
-// (até 3, fluxo sigiloso); líder e sugestões: sem anexo até o PDF definir.
+// regras de anexo de cada destino (v5): suporte técnico só print (imagem até 5 MB, até 3); líder e denúncia
+// aceitam print, foto ou documento (até 3; na denúncia, sigiloso); sugestões: sem anexo até o PDF definir.
 function anexosDoDestino(d) {
   const lista = rasc('t1').anexos || [];
   if (d === 'tecnico') {
@@ -163,7 +169,7 @@ function anexosDoDestino(d) {
     lista.forEach((a) => (/^image\//.test(a.tipo) && a.tam <= LIM.printMB * 1024 * 1024 && vai.length < LIM.prints ? vai : fica).push(a));
     return { vai, fica, motivo: `o suporte técnico aceita só print da tela: imagem até ${LIM.printMB} MB, no máximo ${LIM.prints}` };
   }
-  if (d === 'ouvidoria') return { vai: lista.slice(0, LIM.provas), fica: lista.slice(LIM.provas), motivo: `limite de ${LIM.provas} arquivos` };
+  if (d === 'ouvidoria' || d === 'lider') return { vai: lista.slice(0, LIM.provas), fica: lista.slice(LIM.provas), motivo: `limite de ${LIM.provas} arquivos` };
   return { vai: [], fica: lista, motivo: 'aqui o pedido vai só com o texto', pendente: true };
 }
 
@@ -179,7 +185,7 @@ function enviarDestino(d) {
   if (ENVIANDO) return;
   const D = DESTINOS[d]; if (!D) return;
   const k = D.k; const r = rasc(k); const t1 = rasc('t1');
-  const regras = { t2: [['resposta_por', 'Escolha como quer receber a resposta.']], t3: [['modulo', 'Escolha o módulo com problema.']], t4: [], t5: [['retorno', 'Escolha como prefere o retorno: Zap ou E-mail.']] }[k];
+  const regras = { t2: [['resposta_por', 'Escolha como quer receber a resposta.']], t3: [['modulo', 'Escolha o módulo com problema.'], ...regraOutro(r, 'modulo', atendimento('tecnico').outro)], t4: regraOutro(r, 'parte', atendimento('sugestao').outro), t5: [['retorno', 'Escolha como prefere o retorno: Zap ou E-mail.']] }[k];
   validar(k, regras);
   if (!obrigatorio(t1.assunto)) ERROS.assunto = 'Escreva o assunto.';
   if (!obrigatorio(t1.pedido)) ERROS.pedido = 'Descreva o seu pedido.';
@@ -187,14 +193,14 @@ function enviarDestino(d) {
   ENVIANDO = true;
   const assunto = t1.assunto.trim(); const texto = t1.pedido.trim();
   let p;
-  if (k === 't2') p = criarPedido('lider', { assunto, pedido: texto, resposta_por: r.resposta_por });
-  if (k === 't3') p = criarPedido('tecnico', { assunto, modulo: r.modulo, descricao: texto, aparelho: aparelho(), versao: VERSAO_APP }, anexosDoDestino('tecnico').vai, termosAceitos(k));
-  if (k === 't4') p = criarPedido('sugestao', { assunto, parte: r.parte || '', sugestao: texto }, [], termosAceitos(k));
+  if (k === 't2') p = criarPedido('lider', { assunto, pedido: texto, resposta_por: r.resposta_por }, anexosDoDestino('lider').vai);
+  if (k === 't3') p = criarPedido('tecnico', { assunto, modulo: valorOpcao(r, 'modulo', atendimento('tecnico').outro), descricao: texto, aparelho: aparelho(), versao: VERSAO_APP }, anexosDoDestino('tecnico').vai, termosAceitos(k));
+  if (k === 't4') p = criarPedido('sugestao', { assunto, parte: valorOpcao(r, 'parte', atendimento('sugestao').outro), sugestao: texto }, [], termosAceitos(k));
   if (k === 't5') p = criarPedido('ouvidoria', { assunto, relato: texto, retorno: r.retorno }, anexosDoDestino('ouvidoria').vai, termosAceitos(k));
   delete S.rascunhos[k]; delete S.rascunhos.t1; salvar();
   if (AVISO_COTA) toast('Atenção: o navegador ficou sem espaço para guardar os anexos desta prévia.');
   const msg = k === 't3'
-    ? { tipo: 'msg', codigo: 'SU-04', texto: msgTexto('SU-04', { 'SUP-0000': p.protocolo }), botao: 'ACOMPANHAR PEDIDO', ir: '#/meus?p=' + p.id }
+    ? { tipo: 'msg', codigo: 'SU-04', texto: msgTexto('SU-04', { 'SUP-0000': p.protocolo }), botao: MSG['SU-04'].botao, ir: '#/meus?p=' + p.id }
     : k === 't5' ? { tipo: 'msg', codigo: 'SU-08', texto: msgTexto('SU-08'), botao: 'OK', ir: '#/meus?p=' + p.id } // denúncia: "Recebemos sua denúncia…" já enviada
     : { tipo: 'msg', codigo: 'SU-12', texto: msgTexto('SU-12'), botao: 'OK', ir: '#/meus?p=' + p.id };
   msg.protocolo = p.protocolo || p.id;
@@ -203,7 +209,7 @@ function enviarDestino(d) {
 }
 function focarErro() { setTimeout(() => { const e = document.querySelector('.campo.tem-erro .inp, .campo.tem-erro .chip'); if (e) e.focus(); }, 0); }
 
-// anexos: valida tipo, tamanho e quantidade; guarda só nome, tamanho e miniatura
+// anexos: valida tipo, tamanho e quantidade; o pedido leva nome, tamanho e miniatura, e o arquivo fica no guardador do Kit (ls-anexos)
 async function adicionarAnexos(k, tipo, arquivos) {
   const r = rasc(k); r.anexos = r.anexos || []; ERROS = {};
   const print = tipo === 'print';
@@ -216,7 +222,7 @@ async function adicionarAnexos(k, tipo, arquivos) {
     if (!okTipo) { recusados.push(`${f.name}: ${print ? 'só imagens (print da tela)' : 'use imagem, PDF, Word ou texto'}`); continue; }
     if (f.size > maxMB * 1024 * 1024) { recusados.push(`${f.name}: maior que ${maxMB} MB`); continue; }
     if (f.size === 0) { recusados.push(`${f.name}: arquivo vazio`); continue; }
-    r.anexos.push({ nome: f.name, tam: f.size, tipo: f.type || 'arquivo', mini: ehImagem ? await miniatura(f) : '' });
+    r.anexos.push({ nome: f.name, tam: f.size, tipo: f.type || 'arquivo', mini: ehImagem ? await miniatura(f) : '', ref: window.indexedDB ? await ApiSuporteArea.guardarAnexo(f) : '' });
   }
   if (recusados.length) ERROS.anexos = 'Não anexado: ' + recusados.join(' · ');
   salvar(); render();
@@ -306,7 +312,7 @@ function telaTutorial() {
   const passos = [
     ['1 · Onde fica o botão SUPORTE', 'No topo de todas as áreas de serviço do site e, na Home, em Mais informações › Suporte.'],
     ['2 · Qual das 4 opções escolher', 'Escolha à esquerda para quem enviar: Líder de vendas (dúvidas do dia a dia), Suporte técnico do app (problema no aplicativo), Sugestões de melhorias (ideias para a rede) ou Denúncia de condutas (sigilosa). Depois marque as opções, escreva o assunto e o pedido e envie. Trocar o destino não apaga o texto.'],
-    ['3 · Como mandar um print do erro', 'No Suporte técnico, use 📎 Anexar documento: até 3 imagens. Na denúncia, você pode anexar print, foto ou documento, em sigilo.'],
+    ['3 · Como mandar um print do erro', 'No Suporte técnico, use 📎 Anexar documento: até 3 imagens. No pedido ao líder e na denúncia, você pode anexar print, foto ou documento. Na denúncia, vai em sigilo.'],
     ['4 · Como acompanhar o protocolo', 'O suporte técnico gera um protocolo SUP e a T.I. responde em até 48 horas. Em 📋 Meus pedidos você vê o status e as respostas e diz se resolveu: SIM fecha, NÃO reabre.'],
     ['5 · Como funciona o sigilo da denúncia', 'Só o principal gestor da rede lê a denúncia e os anexos. O retorno vem pelo Zap ou e-mail que você escolher.'],
   ];

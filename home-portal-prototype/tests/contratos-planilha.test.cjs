@@ -17,15 +17,30 @@ test('cada linha de documento da planilha (9 a 39) aparece uma vez: cadastrada o
   ctx.P.forEach((p) => assert.ok(p.motivo, 'linha ' + p.linha));
 });
 
+const SEM_EMAIL = [9, 11, 14, 15, 17, 19, 22, 28, 29, 30, 37, 38]; // endereço nominal trocado por um fictício (24/12/2026)
 test('todo contrato cadastrado tem o PDF original, com o tamanho do arquivo do Drive, e todas as páginas em imagem', () => {
   assert.equal(Object.keys(ctx.F).length, ctx.M.length);
   ctx.M.forEach((m) => {
     const f = ctx.F[m.linha]; assert.ok(f, 'linha ' + m.linha);
     const b = fs.readFileSync(path.join(base, 'arquivos/planilha', f.arquivo));
     assert.equal(b.subarray(0, 5).toString(), '%PDF-');
-    if (![13, 18].includes(m.linha)) assert.equal(b.length, m.tamanho, 'linha ' + m.linha); // 13 e 18: cópia sem o corretor real
+    if (![...SEM_EMAIL, 13, 18].includes(m.linha)) assert.equal(b.length, m.tamanho, 'linha ' + m.linha); // cópias regravadas sem o dado real
     for (let i = 1; i <= f.paginas; i++) assert.ok(fs.existsSync(path.join(base, 'arquivos/planilha/paginas', `${String(m.linha).padStart(2, '0')}-${i}.webp`)), `linha ${m.linha}, página ${i}`);
   });
+});
+
+test('nenhum PDF servido nem o texto da carga traz o e-mail nominal, nem escondido em versão anterior do arquivo', () => {
+  const zlib = require('node:zlib');
+  assert.doesNotMatch(js('1b-planilha-contratos.js'), /@lovesale\.com/i);
+  for (const { arquivo } of Object.values(ctx.F)) {
+    const bin = fs.readFileSync(path.join(base, 'arquivos/planilha', arquivo));
+    let tudo = bin.toString('latin1');
+    for (const m of tudo.matchAll(/stream\r?\n/g)) {
+      try { tudo += zlib.inflateSync(bin.subarray(m.index + m[0].length)).toString('latin1'); } catch { /* não é compactado */ }
+    }
+    assert.doesNotMatch(tudo, /armando@/i, arquivo);
+  }
+  SEM_EMAIL.forEach((l) => assert.equal(fs.readFileSync(path.join(base, 'arquivos/planilha', ctx.F[l].arquivo)).toString('latin1').split('startxref').length - 1, 1));
 });
 
 test('os PDFs 13 e 18 e o texto da carga não trazem o corretor real', () => {
@@ -121,7 +136,8 @@ function telaTroca(assin = {}) {
   const c = vm.createContext({
     DB: { cv: { assin } },
     cvVarsDe: (d) => [...d.conteudo.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]),
-    cvPdfDe: (d) => d.pdf || null
+    cvPdfDe: (d) => d.pdf || null,
+    cvRegAssinado: (r) => Object.values(r.partes || {}).length > 0 && Object.values(r.partes).every((p) => p.status === 'ASSINADO')
   });
   vm.runInContext(js('16-trocar-arquivo.js') + ';this.enviado = cvEnviadoAssinatura;', c);
   return c;
@@ -149,8 +165,14 @@ test('trocar o arquivo: a versão nova usa o arquivo novo, sem o vínculo da pla
   assert.deepEqual([atual.planilha.linha, atual.conteudo], [9, '[A]']);
 });
 
-test('trocar o arquivo: contrato enviado para assinatura fica bloqueado na tela, na leitura do arquivo e ao salvar', () => {
-  assert.ok(telaTroca({ '0001': { em: 'hoje' } }).enviado('0001'));
+test('trocar o arquivo: bloqueado na tela, na leitura do arquivo e ao salvar enquanto falta assinatura; liberado quando todos assinam', () => {
+  const partes = (...st) => ({ '0001': { em: 'hoje', partes: Object.fromEntries(st.map((status, i) => ['P' + i, { status }])) } });
+  assert.ok(telaTroca(partes('ENVIADO · AGUARDANDO')).enviado('0001'));
+  assert.ok(telaTroca(partes('ASSINADO', 'ENVIADO · AGUARDANDO')).enviado('0001'));
+  assert.equal(telaTroca(partes('ASSINADO', 'ASSINADO')).enviado('0001'), null);
+  const cancelado = partes('ASSINADO', 'ENVIADO · AGUARDANDO'); cancelado['0001'].cancelado = { em: 'hoje' };
+  assert.equal(telaTroca(cancelado).enviado('0001'), null);
+  assert.match(js('6-cadastro.js'), /const travada = \(\) => cvEnviadoAssinatura\(cod\) && !cvMesmoArquivo/); // voltar versão também troca o arquivo
   assert.equal(telaTroca().enviado('0001'), null);
   const src = js('11-site-v3.js');
   const corpo = (nome) => src.slice(src.indexOf('function ' + nome), src.indexOf('\n}', src.indexOf('function ' + nome)));
@@ -229,4 +251,198 @@ test('Todos os contratos: contrato novo na primeira linha; os que já estavam se
   novo(0); novo(0);
   ctrs['0025'].versoes.push({ dados: {} }); // editar ou trocar o arquivo não tira o contrato do lugar
   assert.deepEqual(roda()[0], ['0027', '0026', ...antes]);
+});
+
+test('Variáveis: só os campos do documento atual; e-mail incluído à mão vale só enquanto a parte existe sem e-mail', () => {
+  const src = js('11-site-v3.js');
+  const c = vm.createContext({
+    varsDoTexto: (t) => [...new Set([...t.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]))],
+    CV_PARTES: [['COMPRADOR', 'Comprador'], ['VENDEDOR', 'Vendedor']]
+  });
+  const trecho = src.slice(src.indexOf('const cvNorm ='), src.indexOf('// valor em reais por extenso')) + src.slice(src.indexOf('function cvSugestaoEmail('), src.indexOf('// 22/12/2026 · envio para assinatura'));
+  vm.runInContext(trecho + ';this.f = cvVarsDe;', c);
+  const extras = ['E-MAIL DO VENDEDOR', 'ANO DO DOCUMENTO'];
+  assert.deepEqual([...c.f({ conteudo: '[NOME DO VENDEDOR]', varsExtras: extras, escolhidas: ['CPF ANTIGO'] })], ['NOME DO VENDEDOR', 'E-MAIL DO VENDEDOR']);
+  assert.deepEqual([...c.f({ conteudo: '[NOME DO COMPRADOR]', varsExtras: extras })], ['NOME DO COMPRADOR']);
+});
+
+test('Assinatura: sem campo de e-mail no documento, o endereço preenchido na tela libera o envio; com campo, vale só o das variáveis', () => {
+  const src = js('11-site-v3.js');
+  const c = vm.createContext({
+    DB: { cv: { valores: {} } },
+    varsDoTexto: (t) => [...new Set([...t.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]))],
+    CV_PARTES: [['LIDER', 'Líder'], ['VENDEDOR', 'Vendedor']],
+    cvValores: (cod) => c.DB.cv.valores[cod] || {}
+  });
+  vm.runInContext(src.slice(src.indexOf('const cvNorm ='), src.indexOf('// valor em reais por extenso')) + src.slice(src.indexOf('function cvSugestaoEmail('), src.indexOf('const cvBloqueioTxt'))
+    + ';this.b = cvBloqueiaEnvio; this.v = cvVarsDe;', c);
+  const d = { conteudo: '[NOME DO LIDER] [NOME DO VENDEDOR] [E-MAIL DO VENDEDOR]' }; const antes = JSON.stringify([d, [...c.v(d)]]);
+  const quem = () => [...c.b('0011', d)].map((x) => x.parte);
+  assert.deepEqual(quem(), ['Líder', 'Vendedor']);
+  c.DB.cv.emailsAss = { '0011': { LIDER: 'invalido', VENDEDOR: 'v@example.invalid' } };
+  assert.deepEqual(quem(), ['Líder', 'Vendedor']); // inválido não vale; quem tem campo no documento não usa o endereço de envio
+  c.DB.cv.emailsAss['0011'].LIDER = 'lider@example.invalid';
+  assert.deepEqual(quem(), ['Vendedor']);
+  c.DB.cv.valores['0011'] = { 'E-MAIL DO VENDEDOR': 'v@example.invalid' };
+  assert.deepEqual(quem(), []);
+  assert.equal(JSON.stringify([d, [...c.v(d)]]), antes);
+  assert.doesNotMatch(src.slice(src.indexOf('function cvMailSalvar('), src.indexOf('function cvAssHTML(')), /gravarContrato|varsExtras|cvGuardarValor/);
+});
+
+test('Assinatura: depois de assinar, o endereço não troca nem com o campo aberto; cada envio guarda no histórico o endereço usado', () => {
+  const src = js('11-site-v3.js');
+  const campo = { value: 'novo@example.invalid', focus() {} };
+  const c = vm.createContext({
+    DB: { cv: { assin: { '0011': { versao: 1, partes: { LIDER: { status: 'ENVIADO · AGUARDANDO', email: 'a@example.invalid' } } } }, emailsAss: { '0011': { LIDER: 'a@example.invalid' } } } },
+    CV_RX_EMAIL: /@/, lerDeOutraAba() {}, CSS: { escape: (x) => x }, document: { querySelector: () => campo }, ctrPorCod: () => ({}), dadosAtuais: () => ({}), versaoAtual: () => ({ versao: 1 }), CV_ST: {},
+    cvSignatarios: () => [{ chave: 'LIDER', parte: 'Líder', email: '' }], gravarDB: () => true, render() {}, toast() {}
+  });
+  vm.runInContext(src.slice(src.indexOf('const CV_MAIL = {}'), src.indexOf('function cvAssHTML(')) + ';this.salvar = cvMailSalvar;', c);
+  const parte = c.DB.cv.assin['0011'].partes.LIDER;
+  c.salvar('0011', 'LIDER');
+  assert.deepEqual([c.DB.cv.emailsAss['0011'].LIDER, parte.email], ['novo@example.invalid', 'a@example.invalid']); // o envio registrado não muda
+  parte.status = 'ASSINADO'; campo.value = 'outro@example.invalid';
+  c.salvar('0011', 'LIDER');
+  assert.equal(c.DB.cv.emailsAss['0011'].LIDER, 'novo@example.invalid');
+  assert.match(src, /Enviado para assinatura digital[^\n]+map\(\(p\) => p\.email\)/);
+});
+
+test('Assinatura: versão assinada por todos não é reenviada; a versão nova é, e a anterior continua assinada', () => {
+  const src = js('11-site-v3.js');
+  const ctr = { versoes: [{ versao: 1, dados: {} }], eventos: [] };
+  const avisos = [];
+  const valores = { NOME: 'Antigo' };
+  const c = vm.createContext({
+    DB: { cv: { assin: {} } }, CV_ST: { ASSINADO: 'x' }, S: {}, ADM_NOME: 'ADM', esc: String, agoraTxt: () => 'agora',
+    ctrPorCod: () => ctr, versaoAtual: (x) => x.versoes.at(-1), dadosAtuais: (x) => x.versoes.at(-1).dados,
+    cvSignatarios: () => [{ chave: 'LIDER', valor: 'a@example.invalid' }, { chave: 'VENDEDOR', valor: 'b@example.invalid' }],
+    gravarDB: () => true, render() {}, fecharModal() {}, toast: (t) => avisos.push(t),
+    copia: (x) => JSON.parse(JSON.stringify(x)), cvValores: () => valores, lerDeOutraAba() {}, cvEnviadoAssinatura: () => null
+  });
+  vm.runInContext(src.slice(src.indexOf('const CV_MAIL = {}'), src.indexOf('const cvMailCampo =')) + src.slice(src.indexOf('function cvAssConfirmar('), src.indexOf('// ----- 6 ·'))
+    + ';this.enviar = cvAssConfirmar; this.assinada = (cod) => cvRegAssinado(cvRegAtual(cod)); this.selo = cvSeloAssinada; this.reg = cvRegDaVersao;', c);
+  const reg = () => c.DB.cv.assin['0011'];
+  c.enviar('0011');
+  reg().partes.LIDER.status = 'ASSINADO';
+  assert.equal(c.assinada('0011'), false); // falta uma parte: ainda pode reenviar
+  reg().partes.VENDEDOR.status = 'ASSINADO';
+  const antes = JSON.stringify([c.DB, ctr]);
+  c.enviar('0011'); // confirmação que já estava aberta
+  assert.equal(JSON.stringify([c.DB, ctr]), antes);
+  assert.equal(avisos.at(-1), 'Esta versão já foi assinada. Para enviar novamente, crie uma nova versão do contrato.');
+  ctr.versoes.push({ versao: 2, dados: {} });
+  assert.equal(c.assinada('0011'), false);
+  c.enviar('0011');
+  assert.deepEqual([reg().versao, reg().partes.LIDER.status], [2, 'ENVIADO · AGUARDANDO']);
+  valores.NOME = 'Novo';
+  assert.equal(c.reg('0011', 1).valores.NOME, 'Antigo'); // a versão assinada guarda os valores do envio dela
+  assert.match(c.selo('0011', 1), /ASSINADO/);
+  assert.equal(c.selo('0011', 2), '');
+});
+
+test('Editar variáveis: versão enviada ou assinada fica só para leitura, também ao gravar e com a tela aberta em outra aba', () => {
+  const src = js('11-site-v3.js');
+  const ctr = { versoes: [{ versao: 1 }] }; const avisos = []; let gravado = null;
+  const c = vm.createContext({
+    DB: { cv: { assin: {}, valores: { '0011': { NOME: 'Antigo' } } } }, CV_ST: {}, S: { view: {} }, CHAVE_DB: 'x', window: { addEventListener() {} },
+    document: { querySelector: () => null, getElementById: () => null }, CSS: { escape: String }, esc: String, agoraTxt: () => 'agora', cvEhEmail: () => false,
+    ctrPorCod: () => ctr, versaoAtual: (x) => x.versoes.at(-1), render() {}, gravarDB: () => true, toast: (t) => avisos.push(t),
+    lerDeOutraAba: () => { if (gravado) c.DB = gravado; }
+  });
+  vm.runInContext(src.slice(src.indexOf('const cvRegAtual ='), src.indexOf('const cvSeloAssinada')) + src.slice(src.indexOf('const cvValores = (cod)'), src.indexOf('// resumo da importação'))
+    + ';this.editar = cvEditarValor; this.guardar = cvGuardarValor; this.vals = cvValores;', c);
+  c.editar('0011', 'NOME', 'Enviado');
+  assert.equal(c.vals('0011').NOME, 'Enviado');
+  gravado = JSON.parse(JSON.stringify(c.DB)); // outra aba envia a versão enquanto esta continua com a tela aberta
+  gravado.cv.assin['0011'] = { versao: 1, valores: { NOME: 'Enviado' }, partes: { P: { status: 'ENVIADO · AGUARDANDO' } } };
+  c.editar('0011', 'NOME', 'Trocado');
+  assert.match(avisos.at(-1), /só para leitura até existir uma nova versão/);
+  c.guardar('0011', 'NOME', 'Trocado');
+  assert.deepEqual([c.vals('0011').NOME, c.DB.cv.valores['0011'].NOME], ['Enviado', 'Enviado']);
+  gravado.cv.assin['0011'].partes.P.status = 'ASSINADO';
+  c.editar('0011', 'NOME', 'Trocado');
+  assert.equal(c.vals('0011').NOME, 'Enviado');
+  ctr.versoes.push({ versao: 2 });
+  c.editar('0011', 'NOME', 'Da versão 2');
+  assert.deepEqual([c.vals('0011').NOME, c.DB.cv.assin['0011'].valores.NOME], ['Da versão 2', 'Enviado']);
+});
+
+test('Cancelar envio: guarda destinatários, valores e assinaturas; não vale com todos assinados; a versão corrigida é nova e Não enviada', () => {
+  const src = js('11-site-v3.js');
+  const ctr = { versoes: [{ versao: 1, dados: { t: 1 } }], eventos: [] }; const avisos = []; let janela = '';
+  const c = vm.createContext({
+    DB: { cv: { assin: {}, valores: { '0008': { NOME: 'Enviado' } } } }, CV_ST: { ASSINADO: 'v', CANCELADO: 'r' }, S: {}, ADM_NOME: 'ADM', esc: String, agoraTxt: () => 'agora', CV_MAIL: {},
+    ctrPorCod: () => ctr, versaoAtual: (x) => x.versoes.at(-1), dadosAtuais: (x) => x.versoes.at(-1).dados, copia: (x) => JSON.parse(JSON.stringify(x)),
+    cvSignatarios: () => [{ chave: 'VENDEDOR', parte: 'Vendedor', valor: 'v@example.invalid' }, { chave: 'COMPRADOR', parte: 'Comprador', valor: 'c@example.invalid' }],
+    cvValores: () => c.DB.cv.valores['0008'], cvPdfDe: () => null, lerDeOutraAba() {}, gravarDB: () => true, render() {}, fecharModal() {}, cvIr() {}, cvCaixa: (t) => t, popup: (t) => { janela = t; }, toast: (t) => avisos.push(t),
+    gravarContrato: ({ dados, motivo }) => ctr.versoes.push({ versao: ctr.versoes.length + 1, dados, motivo })
+  });
+  vm.runInContext(src.slice(src.indexOf('const cvRegAtual ='), src.indexOf('const cvMailCampo =')) + src.slice(src.indexOf('function cvAssConfirmar('), src.indexOf('// ----- 6 ·')) + js('16-trocar-arquivo.js')
+    + ';this.enviar = cvAssConfirmar; this.cancelar = cvAssCancelar; this.corrigir = cvCriarCorrigida; this.selo = cvSeloAssinada; this.txt = cvAssinaturasTxt;', c);
+  const reg = () => c.DB.cv.assin['0008'];
+  c.enviar('0008'); reg().partes.VENDEDOR.status = 'ASSINADO'; reg().partes.VENDEDOR.em = 'ontem';
+  c.enviar('0008'); // reenvio com assinatura parcial
+  assert.deepEqual([reg().partes.VENDEDOR.status, reg().partes.VENDEDOR.em], ['ASSINADO', 'ontem']);
+  c.cancelar('0008'); assert.match(janela, /CANCELAR ENVIO/); assert.equal(reg().cancelado, undefined); // só pede confirmação
+  c.cancelar('0008', 1); c.cancelar('0008', 1); assert.equal(reg().cancelado.por, 'ADM');
+  assert.equal(ctr.eventos.filter((e) => /Envio cancelado/.test(e.txt)).length, 1); // clique repetido: um registro só
+  c.enviar('0008'); assert.ok(reg().cancelado); // a mesma versão não é reenviada
+  c.corrigir('0008', 1); c.corrigir('0008', 1); // o segundo clique não cria outra
+  assert.deepEqual([ctr.versoes.length, ctr.versoes.at(-1).versao], [2, 2]);
+  c.DB.cv.valores['0008'].NOME = 'Corrigido'; c.enviar('0008');
+  assert.match(c.selo('0008', 1), /CANCELADO/); assert.equal(c.DB.cv.assinAnt['0008'][0].valores.NOME, 'Enviado');
+  assert.match(c.txt('0008', 1), /Vendedor · v@example\.invalid · assinou em ontem[\s\S]*Comprador · c@example\.invalid · não assinou/);
+  assert.ok(Object.values(reg().partes).every((p) => p.status !== 'ASSINADO')); // a corrigida começa sem assinaturas
+  c.cancelar('0008', 1); assert.equal(reg().cancelado, undefined); // confirmação antiga não cancela o envio da versão 2
+  Object.values(reg().partes).forEach((p) => { p.status = 'ASSINADO'; });
+  c.cancelar('0008', 2); assert.equal(reg().cancelado, undefined); assert.match(avisos.at(-1), /Todos já assinaram/);
+});
+
+test('Registro de envio não some: Recomeçar saiu e o que uma aba antiga apagar volta da cópia', () => {
+  assert.doesNotMatch(js('11-site-v3.js'), /cv-ass-zerar|Recomeçar a simulação/);
+  const a = js('3-armazenamento.js'); const loja = {};
+  const c = vm.createContext({ DB: null, toast() {}, versaoAtual: (x) => x.versoes.at(-1), localStorage: { getItem: (k) => loja[k] ?? null, setItem: (k, v) => { loja[k] = v; } } });
+  vm.runInContext(a.slice(a.indexOf('const CHAVE_DB'), a.indexOf('let DB = carregarDB')) + a.slice(a.indexOf('let DB_GRAVOU'), a.indexOf('function restaurarDemonstracao')) + ';this.K = CHAVE_DB;', c);
+  const parte = (status) => ({ status, email: 'a@example.invalid', em: 'ontem' });
+  const base = (assin, assinAnt) => ({ enviados: [], ctrs: { '0008': { versoes: [{ versao: 1 }, { versao: 2 }] } }, cv: { assin, ...(assinAnt ? { assinAnt } : {}) } });
+  const v1 = { versao: 1, cancelado: { em: 'ontem' }, partes: { A: parte('ASSINADO'), B: parte('ENVIADO') } };
+  const v2 = { versao: 2, partes: { A: parte('ASSINADO'), B: parte('ENVIADO') } };
+  c.DB = base({ '0008': v2 }, { '0008': [v1] }); c.gravarDB();
+  loja[c.K] = JSON.stringify(base({})); c.lerDeOutraAba(); // a aba antiga apagou
+  assert.equal(c.DB.cv.assin['0008'].partes.A.status, 'ASSINADO'); assert.ok(c.DB.cv.assinAnt['0008'][0].cancelado);
+  c.DB = base({ '0008': { versao: 2, partes: { A: parte('ENVIADO'), B: parte('ASSINADO') } } }); c.gravarDB(); // aba antiga reenviou: as assinaturas se somam
+  assert.deepEqual(Object.values(c.DB.cv.assin['0008'].partes).map((p) => p.status), ['ASSINADO', 'ASSINADO']);
+});
+
+test('Enviar D4Sign: na lista de contratos, desabilitado e sem ação; Editar variáveis sem o PDF ao lado', () => {
+  const src = js('11-site-v3.js');
+  assert.match(src, /<button class="gb" type="button" disabled><span aria-hidden="true">✍️<\/span>Enviar D4Sign<\/button>/);
+  const vars = src.slice(src.indexOf('function cvVarsHTML('), src.indexOf('// valores digitados em VARIÁVEIS'));
+  assert.doesNotMatch(vars, /cvPdfQuadro|cvMostrarPdf|cv-val-prev/);
+  assert.doesNotMatch(src, /Cada campo vale para todos os trechos/);
+});
+
+test('PDF em coluna: cada página vira um arquivo de uma página só, na ordem do original', async () => {
+  const c = vm.createContext({ Uint8Array, TextDecoder, Blob, Response, DecompressionStream, CompressionStream, console });
+  vm.runInContext(js('13-importar-arquivos.js') + js('14-pdf-valores.js').replace(/if \(typeof module[^\n]*/, '') + ';this.paginas = cvPdfPaginas; this.abrir = cvpAbrir;', c);
+  for (const l of [9, 19]) {
+    const b = fs.readFileSync(path.join(base, 'arquivos/planilha', ctx.F[l].arquivo));
+    const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+    const orig = await c.abrir(buf);
+    const pgs = await c.paginas(buf);
+    assert.equal(pgs.length, ctx.F[l].paginas);
+    for (const [i, p] of pgs.entries()) {
+      const so = await c.abrir(p.bytes);
+      assert.deepEqual([...so.paginas], [orig.paginas[i]]);
+      assert.ok(p.alt > p.larg);
+    }
+  }
+});
+
+test('PDF enviado abre dentro do módulo no celular, com o leitor servido pelo próprio site', () => {
+  const tela = js('11-site-v3.js');
+  assert.match(tela, /await cvPdfTelas\(q, x, bytes/);
+  assert.doesNotMatch(tela, /para ver o PDF neste aparelho/);
+  const pasta = path.join(base, '../../../public/vendor/pdfjs');
+  ['compat.mjs', 'pdf.mjs', 'pdf.worker.mjs', 'standard_fonts/LiberationSans-Regular.ttf', 'wasm/openjpeg.wasm', 'wasm/jbig2.wasm'].forEach((f) => assert.ok(fs.existsSync(path.join(pasta, f)), f));
 });

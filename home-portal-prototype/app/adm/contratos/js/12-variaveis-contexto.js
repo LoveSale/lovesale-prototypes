@@ -5,7 +5,7 @@
 //     parte no nome ([Nome do Corretor 3]);
 //   - rótulo logo antes: "CPF/MF nº", "RG nº", "e-mail:", "Matrícula nº", "Agência", "Chave PIX:"…;
 //   - item do quadro ou cláusula, para valores e datas ("7 Valor do Aluguel Mensal" → [VALOR DO ALUGUEL MENSAL]).
-// Ignora as caixas de marcar ([ ], [X] isolado) e preserva os e-mails fixos da Love Sale ([armando@lovesale.com.br]).
+// Ignora as caixas de marcar ([ ], [X] isolado) e preserva os e-mails fixos da Love Sale ([contato@example.invalid]).
 // Sem contexto seguro, o nome é só uma sugestão e a variável fica "a conferir". O vínculo com as tabelas do Diego fica
 // pendente em todas até esse módulo existir: o contrato é salvo como RASCUNHO. Funções puras (testáveis fora do navegador).
 
@@ -128,7 +128,7 @@ function cvDetectarVariaveis(texto, opcoes) {
       // 2. e-mail fixo da Love Sale: preservado como está
       const mail = orig.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/);
       const soEmail = mail && mail[0] === orig.trim();
-      if (soEmail && /@lovesale\.com(\.br)?$/i.test(mail[0])) { achados.push({ ...base, ignorar: 'email' }); continue; }
+      if (soEmail && /@(?:lovesale\.com(?:\.br)?|example\.invalid)$/i.test(mail[0])) { achados.push({ ...base, ignorar: 'email' }); continue; }
       // parte escrita logo antes, na mesma linha ("CORRETOR (2) Nome: Janaina [Sobrenome]", assinaturas lado a lado)
       const pAntes = antes.match(/([A-ZÀ-Ú][A-ZÀ-Ú()\/ 0-9-]{3,60})\s+Nome(?:\/Raz[ãa]o Social)?:\s*(?:[A-Za-zÀ-ú]+\s*)?$/); if (pAntes) { const pa = cvxParteDe(pAntes[1]); if (pa) parteLinha = pa; }
       const rot = cvxRotulo(antes); const frase = cvxFrase(antes);

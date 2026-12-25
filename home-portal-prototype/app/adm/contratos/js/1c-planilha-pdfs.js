@@ -1,5 +1,5 @@
 // ===== PDFs ORIGINAIS DA PLANILHA DO ARMANDO (22/12/2026) =====
-// linha da planilha → arquivo em arquivos/planilha/ (cópia exata do PDF do Drive, menos 13 e 18) e número de páginas.
+// linha da planilha → arquivo em arquivos/planilha/ (cópia do PDF do Drive; 9, 11, 13 a 15, 17 a 19, 22, 28 a 30, 37 e 38 têm o dado pessoal trocado por um fictício) e número de páginas.
 // arquivos/planilha/paginas/<linha>-<página>.webp: as mesmas páginas em imagem, para o celular (que não mostra PDF dentro da página).
 // Linhas 13 e 18: cópia com um corretor de exemplo no lugar do real. O original fica só no Drive.
 const CV_PLANILHA_PDFS = {

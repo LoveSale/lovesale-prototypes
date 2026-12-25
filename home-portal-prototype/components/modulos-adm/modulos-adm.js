@@ -9,7 +9,7 @@
      (Mensagens de todos é tela do Dashboard ADM, job Todas as Mensagens v3; por ora oculta no menu)
      e "Encerrar a sessão (PIN)" no fim dele (o grupo Módulos ADM saiu do menu em 17/12/2026; os links antigos
      #/setor/modulos-adm levam a Tecnologia);
-   - Suporte: grupo próprio logo abaixo de Marketing, com a visão geral e os grids da ADM do Suporte. */
+   - Suporte: grupo próprio logo abaixo de Marketing, com os grids da ADM do Suporte e a visão geral no fim. */
 (() => {
   'use strict';
   // links pela raiz do portal (LS.raiz): kit no Dashboard ADM, moldura-shim.js nas páginas dos módulos
@@ -28,18 +28,18 @@
       linha: 'Termos de aceite e versões', icone: svg('<path d="M14 3H6v18h12V7z"></path>', '<path d="M14 3v4h4"></path>', '<path d="m9 14 2 2 4-4"></path>') },
     { grupo: 'tecnologia', nome: 'Contratos Digitáveis', chave: 'contratos-assinatura-digital', emoji: '✍️', href: raiz + 'app/adm/contratos/index.html',
       linha: 'Contratos da rede, variáveis e assinatura D4Sign', icone: svg('<path d="M4 20h16"></path>', '<path d="m14 4 6 6-9 9H5v-6z"></path>') },
-    { grupo: 'suporte', nome: 'Suporte · visão geral', chave: 'suporte-visao-geral', emoji: '🆘', href: SUP + '#/adm',
-      linha: 'Todos os grids e avisos do Suporte', icone: ICONE_SUP },
-    { grupo: 'suporte', nome: 'Pedidos aos líderes', chave: 'suporte-lider', emoji: '👥', href: SUP + '#/adm/lider?o=menu',
-      linha: 'Grid 1 · pedidos da equipe de cada líder', icone: svg('<circle cx="8" cy="9" r="3"></circle>', '<circle cx="16" cy="9" r="3"></circle>', '<path d="M2.5 20a5.5 5.5 0 0 1 11 0M10.5 20a5.5 5.5 0 0 1 11 0"></path>') },
-    { grupo: 'suporte', nome: 'Protocolos técnicos (T.I.)', chave: 'suporte-ti', emoji: '🛠️', href: SUP + '#/adm/ti?o=menu',
-      linha: 'Grid 2 · protocolos SUP e prazo de 48 h', icone: svg('<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3z"></path>', '<path d="M14.5 6.5 17 4l3 3-2.5 2.5"></path>') },
+    { grupo: 'suporte', nome: 'Falar com o líder', chave: 'suporte-lider', emoji: '👥', href: SUP + '#/adm/lider?o=menu',
+      linha: 'Pedidos da equipe de cada líder', icone: svg('<circle cx="8" cy="9" r="3"></circle>', '<circle cx="16" cy="9" r="3"></circle>', '<path d="M2.5 20a5.5 5.5 0 0 1 11 0M10.5 20a5.5 5.5 0 0 1 11 0"></path>') },
+    { grupo: 'suporte', nome: 'Problema técnico', chave: 'suporte-ti', emoji: '🛠️', href: SUP + '#/adm/ti?o=menu',
+      linha: 'Protocolos SUP e prazo de 48 h', icone: svg('<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3z"></path>', '<path d="M14.5 6.5 17 4l3 3-2.5 2.5"></path>') },
     { grupo: 'suporte', nome: 'Sugestões de melhorias', chave: 'suporte-sugestoes', emoji: '💡', href: SUP + '#/adm/sugestoes?o=menu',
-      linha: 'Grid 3 · sugestões ao gestor', icone: svg('<path d="M9 18h6M10 21h4"></path>', '<path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path>') },
+      linha: 'Sugestões ao gestor', icone: svg('<path d="M9 18h6M10 21h4"></path>', '<path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path>') },
     { grupo: 'suporte', nome: 'Denúncias de condutas', chave: 'suporte-denuncias', emoji: '🔒', href: SUP + '#/adm/ouvidoria?o=menu',
-      linha: 'Grid 4 · sigiloso · só o principal gestor', icone: svg('<rect x="4" y="10" width="16" height="11" rx="2"></rect>', '<path d="M8 10V7a4 4 0 0 1 8 0v3"></path>') },
+      linha: 'Sigiloso · só o principal gestor', icone: svg('<rect x="4" y="10" width="16" height="11" rx="2"></rect>', '<path d="M8 10V7a4 4 0 0 1 8 0v3"></path>') },
     { grupo: 'suporte', nome: 'Protocolos atrasados (+48 h)', chave: 'suporte-atrasados', emoji: '⏰', href: SUP + '#/adm/atrasados?o=menu',
-      linha: 'Grid 6 · T.I. e ADM', icone: svg('<circle cx="12" cy="13" r="8"></circle>', '<path d="M12 9v4l3 2M9 2h6"></path>') },
+      linha: 'T.I. e ADM', icone: svg('<circle cx="12" cy="13" r="8"></circle>', '<path d="M12 9v4l3 2M9 2h6"></path>') },
+    { grupo: 'suporte', nome: 'Visão geral', chave: 'suporte-visao-geral', emoji: '🆘', href: SUP + '#/adm',
+      linha: 'Todos os grids e avisos do Suporte', icone: ICONE_SUP },
     { grupo: 'tecnologia-fim', nome: 'Encerrar a sessão (PIN)', chave: 'encerrar-sessao-pin', emoji: '🔒', rota: 'sair',
       linha: 'O próximo módulo pede o PIN', icone: svg('<rect x="4" y="10" width="16" height="11" rx="2"></rect>', '<path d="M8 10V7a4 4 0 0 1 8 0v3"></path>') }
   ];

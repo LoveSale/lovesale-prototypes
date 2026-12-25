@@ -5,7 +5,8 @@
    MEUS PEDIDOS: um bloco por atendimento, cada um em linha própria. Clicar num pedido abre o detalhe (RESPOSTAS e HISTÓRICO).
    Montada só com peças do kit (.tm-*, .chip, .inp, .btn, .gadv, .selo, LS.mensagem) e tokens --ls-*.
    As regras ficam em lib/api/suporte-area.js (window.ApiSuporteArea), carregado antes deste arquivo.
-   Para plugar numa role: UI.suporteArea({ papel, reg, usuario, voltar }) na rota 'suporte' do módulo. */
+   Para plugar numa role: UI.suporteArea({ papel, reg, usuario, voltar }) na rota 'suporte' do módulo.
+   inicio: 'meus' abre direto em Meus pedidos (cartão Meus suportes da área de trabalho, 24/12/2026). */
 (() => {
   'use strict';
   const LS = window.LS;
@@ -14,7 +15,7 @@
   const API = () => window.ApiSuporteArea;
 
   // ---------- estado da tela (só na memória: ao sair e voltar, começa limpo) ----------
-  const vazio = () => ({ aba: 'novo', tipo: 'lider', opcao: '', assunto: '', texto: '', anexos: [], pedido: '', erro: '', campo: '' });
+  const vazio = () => ({ aba: 'novo', tipo: 'lider', opcao: '', outro: '', assunto: '', texto: '', anexos: [], pedido: '', erro: '', campo: '' });
   let estado = vazio();
   let ctx = null;
   let naTela = false;
@@ -37,14 +38,23 @@
     const lider = estado.tipo === 'lider'
       ? '<div class="campo trav"><label>Seu líder de vendas</label><div class="inp-trav">🔒 Sem líder cadastrado: o pedido vai à ADM</div></div>'
       : '';
-    return lider + '<div class="campo"><label>' + esc(a.pergunta) + ' <span class="ast">*</span></label><div class="chips">' + chips + '</div>' + erroDe('opcao') + '</div>';
+    const outro = a.outro && estado.opcao === a.outro.opcao
+      ? '<div class="campo"><label for="sa-outro">' + esc(a.outro.rotulo) + ' <span class="ast">*</span></label>' +
+        '<input class="inp" id="sa-outro" data-sa-campo="outro" maxlength="' + API().MAX_OUTRO + '" autocomplete="off" placeholder="' + esc(a.outro.dica) + '" value="' + esc(estado.outro) + '">' + erroDe('outro') + '</div>'
+      : '';
+    return lider + '<div class="campo"><label>' + esc(a.pergunta) + ' <span class="ast">*</span></label><div class="chips' + (a.emColunas ? ' sa-chips-5' : '') + '">' + chips + '</div>' + erroDe('opcao') + '</div>' + outro;
   }
+  // Nome do anexo: com o arquivo guardado neste navegador, é um botão que abre.
+  const nomeAnexo = x =>
+    x.ref
+      ? '<button type="button" class="sa-ver" data-act="sa-ver-anexo" data-ref="' + esc(x.ref) + '" data-tipo="' + esc(x.tipo) + '" aria-label="Abrir ' + esc(x.nome) + '">' + esc(x.nome) + '</button>'
+      : esc(x.nome);
   function anexoHTML(a) {
     if (!a.anexo) return '';
     const L = API().LIM;
     const dica = a.anexo === 'print' ? 'Opcional · só imagem (print da tela) · até ' + L.prints + ' arquivos · até ' + L.printMB + ' MB cada' : 'Opcional · imagem, PDF, Word ou texto · até ' + L.provas + ' arquivos · até ' + L.provaMB + ' MB cada';
     const lista = estado.anexos.length
-      ? '<div class="sa-anexos">' + estado.anexos.map((x, i) => '<span class="selo s-azul">📄 ' + esc(x.nome) + ' <button type="button" class="sa-tirar" data-act="sa-tirar" data-i="' + i + '" aria-label="Tirar ' + esc(x.nome) + '">✕</button></span>').join('') + '</div>'
+      ? '<div class="sa-anexos">' + estado.anexos.map((x, i) => '<span class="selo s-azul">📄 ' + nomeAnexo(x) + ' <button type="button" class="sa-tirar" data-act="sa-tirar" data-i="' + i + '" aria-label="Tirar ' + esc(x.nome) + '">✕</button></span>').join('') + '</div>'
       : '';
     return '<div class="sa-anexar"><label class="btn contorno" for="sa-arquivo">📎 Anexar documento</label>' +
       '<input class="sa-arquivo" type="file" id="sa-arquivo" data-sa-anexo="1" multiple accept="' + (a.anexo === 'print' ? 'image/*' : 'image/*,.pdf,.doc,.docx,.txt') + '">' +
@@ -62,6 +72,7 @@
       '<textarea class="inp" id="sa-texto" data-sa-campo="texto" rows="7" maxlength="' + A.MAX_TEXTO + '" placeholder="Escreva aqui os detalhes do seu pedido...">' + esc(estado.texto) + '</textarea>' +
       '<small class="sa-conta" id="sa-conta">' + estado.texto.length + '/' + A.MAX_TEXTO + '</small>' + erroDe('texto') + '</div>' +
       anexoHTML(a) +
+      (estado.tipo === 'tecnico' ? '<div class="campo trav"><label>Modelo do celular e versão do app</label><div class="inp-trav">🔒 ' + esc(A.aparelho() + ' · ' + A.VERSAO_APP) + '</div></div>' : '') +
       (estado.campo === 'gravar' ? '<div class="erro" role="alert">' + esc(estado.erro) + '</div>' : '') +
       '<div class="sa-acoes"><button type="button" class="btn contorno" data-act="sa-limpar">✕ Limpar</button>' +
       '<button type="button" class="btn azul grande" data-act="sa-enviar">📨 Enviar mensagem</button></div>' +
@@ -103,9 +114,10 @@
     const a = A.atendimento(p.tipo);
     const c = p.campos;
     const cartao = (rotulo, valor) => '<div class="sa-meta"><small>' + esc(rotulo) + '</small><b>' + esc(valor) + '</b></div>';
-    const anexos = p.anexos.length ? p.anexos.map(x => x.nome).join(', ') : 'Sem anexos';
     const metas = { lider: [['Resposta por', c.resposta_por]], tecnico: [['Módulo', c.modulo], ['Celular e versão do app', (c.aparelho || '') + ' · ' + (c.versao || '')]], sugestao: [['Parte da rede', c.parte]], ouvidoria: [['Retorno preferido', c.retorno]] }[p.tipo];
-    if (a.anexo) metas.push([p.tipo === 'ouvidoria' ? 'Anexos (sigilosos)' : 'Anexos', anexos]);
+    const anexos = a.anexo
+      ? '<div class="sa-meta"><small>' + (p.tipo === 'ouvidoria' ? 'Anexos (sigilosos)' : 'Anexos') + '</small><b>' + (p.anexos.map(nomeAnexo).join(', ') || 'Sem anexos') + '</b></div>'
+      : '';
     const rotuloTexto = { lider: 'Pedido', tecnico: 'Descrição do problema', sugestao: 'Sugestão', ouvidoria: 'Relato' }[p.tipo];
     const respostas = p.respostas.length
       ? p.respostas.map(r => '<div class="sa-resposta"><div><b>' + esc(r.papel) + ' · ' + esc(r.quem) + '</b><small>' + esc(A.dataHora(r.ts)) + '</small></div><p>' + esc(r.texto) + '</p></div>').join('')
@@ -116,7 +128,7 @@
       : '';
     const hist = p.historico.map(h => '<li><b>' + esc(A.dataHora(h.ts)) + '</b> · ' + esc(h.quem) + ' · ' + esc(h.acao) + '</li>').join('');
     return '<section class="sa-cartao"><div class="sa-det-topo"><div><h2>' + esc(c.assunto) + '</h2><p>' + esc(p.protocolo || p.id) + ' · ' + esc(a.longo) + ' · Aberto em ' + esc(A.dataHora(p.criado_ts)) + '</p></div>' + seloStatus(p.status, p) + '</div>' +
-      '<div class="sa-cartao-corpo"><div class="sa-metas">' + metas.map(([r, v]) => cartao(r, v)).join('') + '</div>' +
+      '<div class="sa-cartao-corpo"><div class="sa-metas">' + metas.map(([r, v]) => cartao(r, v)).join('') + anexos + '</div>' +
       '<div class="sa-meta sa-meta-texto"><small>' + esc(rotuloTexto) + '</small><b>' + esc(c[a.textoCampo]) + '</b></div></div></section>' +
       '<section class="sa-cartao"><header class="sa-cartao-cab"><h2>✉ Respostas</h2></header><div class="sa-cartao-corpo">' + respostas + resolver + '</div></section>' +
       '<section class="sa-cartao"><header class="sa-cartao-cab"><h2>🕘 Histórico</h2></header><div class="sa-cartao-corpo"><ul class="sa-hist">' + hist + '</ul></div></section>' +
@@ -124,8 +136,10 @@
   }
 
   // ---------- tela ----------
-  UI.suporteArea = ({ papel, reg, usuario = '', voltar = { act: 'ir', v: 'area' }, voltarSub = 'para Minhas Mensagens' }) => {
-    ctx = { papel, reg, usuario, voltar };
+  UI.suporteArea = ({ papel, reg, usuario = '', voltar = { act: 'ir', v: 'area' }, voltarSub = 'para Minhas Mensagens', inicio = 'novo' }) => {
+    // Outra entrada (Suporte ou Meus suportes) ou outra conta: a tela recomeça na aba pedida.
+    if (!naTela || ctx?.inicio !== inicio || ctx.papel !== papel || ctx.reg !== reg) estado = { ...vazio(), aba: inicio };
+    ctx = { papel, reg, usuario, voltar, inicio };
     naTela = true;
     const A = API();
     const novas = A.naoLidas(papel, reg);
@@ -138,7 +152,8 @@
       UI.tmBotaoLado({ ico: '📋', titulo: 'Meus pedidos', sub: novas ? (novas === 1 ? '1 pedido respondido' : novas + ' pedidos respondidos') : '', act: 'sa-meus', on: !noNovo, alerta: novas }),
       UI.tmBotaoLado({ ico: '◀', titulo: 'Voltar', sub: voltarSub, act: 'sa-voltar', v: voltar.v, voltar: true })
     ]);
-    const extra = '<button type="button" class="pill sa-pill-bt' + (noNovo ? ' on' : '') + '" data-act="sa-novo">Novo pedido</button>' +
+    // No formulário, o botão Novo pedido não aparece: a pessoa já está nele (24/12/2026).
+    const extra = (noNovo ? '' : '<button type="button" class="pill sa-pill-bt" data-act="sa-novo">Novo pedido</button>') +
       '<button type="button" class="pill sa-pill-bt' + (noNovo ? '' : ' on') + (novas ? ' sa-pill-alerta' : '') + '" data-act="sa-meus">Meus pedidos' + (novas ? ' · 🔔 ' + novas + (novas === 1 ? ' resposta nova' : ' respostas novas') : '') + '</button>';
     const miolo = estado.aba === 'detalhe' ? telaDetalhe() : estado.aba === 'meus' ? telaMeus() : telaNovo(A.atendimento(estado.tipo));
     return '<main class="conteudo tm"><div class="tm-container">' +
@@ -171,14 +186,19 @@
     estado.opcao = el.dataset.v;
     limparErro();
     LS.render();
+    document.getElementById('sa-outro')?.focus();
   });
   LS.acao('sa-limpar', () => {
     estado = { ...vazio(), tipo: estado.tipo };
     LS.render();
   });
   LS.acao('sa-tirar', el => {
-    estado.anexos.splice(Number(el.dataset.i), 1);
+    const [fora] = estado.anexos.splice(Number(el.dataset.i), 1);
+    API().apagarAnexo(fora?.ref);
     LS.render();
+  });
+  LS.acao('sa-ver-anexo', async el => {
+    if (!(await API().abrirAnexo(el.dataset.ref, el.dataset.tipo))) LS.toast('Este arquivo não está guardado neste navegador.');
   });
   LS.acao('sa-voltar', el => LS.ir(el.dataset.v || ''));
   LS.acao('sa-resolveu', el => {
@@ -202,24 +222,25 @@
       ev.target.closest('.campo')?.querySelector('.erro')?.remove();
     }
   });
-  document.addEventListener('change', ev => {
+  document.addEventListener('change', async ev => {
     if (!ev.target.dataset?.saAnexo) return;
     const arquivos = Array.from(ev.target.files || []);
     ev.target.value = '';
     if (!arquivos.length) return;
     const r = API().validarAnexos(estado.tipo, arquivos, estado.anexos);
+    if (window.indexedDB) for (const x of r.aceitos) x.ref = await API().guardarAnexo(arquivos.find(f => f.name === x.nome && f.size === x.tam));
     estado.anexos.push(...r.aceitos);
     if (r.recusados.length) Object.assign(estado, { campo: 'anexos', erro: 'Não anexado: ' + r.recusados.join(' · ') });
     else limparErro();
     LS.render();
   });
   LS.acao('sa-enviar', () => {
-    const r = API().enviar(ctx.papel, ctx.reg, { tipo: estado.tipo, opcao: estado.opcao, assunto: estado.assunto, texto: estado.texto, nome: ctx.usuario, anexos: estado.anexos });
+    const r = API().enviar(ctx.papel, ctx.reg, { tipo: estado.tipo, opcao: estado.opcao, outro: estado.outro, assunto: estado.assunto, texto: estado.texto, nome: ctx.usuario, anexos: estado.anexos });
     if (r.erro) {
       // Falha (campo vazio ou gravação): nada de "enviada"; o texto digitado continua na tela.
       Object.assign(estado, { erro: r.erro, campo: r.campo });
       LS.render();
-      document.getElementById(r.campo === 'texto' ? 'sa-texto' : 'sa-assunto')?.focus();
+      document.getElementById({ texto: 'sa-texto', outro: 'sa-outro' }[r.campo] || 'sa-assunto')?.focus();
       return;
     }
     const a = API().atendimento(r.pedido.tipo);

@@ -80,8 +80,9 @@
   // Não há arquivo de imagem: no Windows 11 aparecem no desenho da Microsoft; no Mac/iPhone, no da Apple.
   ADM.emojisQuadro = Object.freeze({ ...EMOJI_QUADRO });
   const emojiQuadro = q => q.emoji || EMOJI_QUADRO[q.icone] || '📌';
-  ADM.quadros = ({ itens, numerar = true }) =>
-    '<div class="dbq-area"><div class="dbq-grade">' +
+  // compacto: só ícone e título, com o cartão 40% menor (Suporte, 24/12/2026).
+  ADM.quadros = ({ itens, numerar = true, compacto = false }) =>
+    '<div class="dbq-area' + (compacto ? ' dbq-compacta' : '') + '"><div class="dbq-grade">' +
     itens
       .map((q, i) => {
         const estatico = !!q.estatico;
@@ -108,7 +109,7 @@
           '" ' +
           alvo +
           ' title="' +
-          esc(linha) +
+          esc(compacto ? q.tit : linha) +
           '">' +
           '<span class="dbq-emoji" aria-hidden="true">' +
           (q.logo ? '<img class="dbq-logo" src="' + esc(q.logo) + '" alt="">' : emojiQuadro(q)) +
@@ -120,9 +121,8 @@
           '</div>' +
           '<div class="dbq-corpo">' +
           titulo +
-          '<div class="dbq-linha">' +
-          esc(resumoQuadro(linha)) +
-          '</div></div></div>'
+          (compacto ? '' : '<div class="dbq-linha">' + esc(resumoQuadro(linha)) + '</div>') +
+          '</div></div>'
         );
       })
       .join('') +

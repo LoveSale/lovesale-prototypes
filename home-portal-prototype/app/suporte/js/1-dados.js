@@ -41,8 +41,8 @@ const ACESSO = {
   grid6: ['ti', 'gestor', 'principal'], // SU-11 vai "PARA T.I. E ADM"; setor ??? · pendência 7
 };
 
-const MODULOS_APP = ['Captação', 'Cadastros', 'Locação', 'Mensagens', 'Outro'];
-const PARTES_REDE = ['App', 'Atendimento', 'Regras', 'Outra'];
+// opções de cada atendimento: as mesmas do Suporte da área de trabalho (lib/api/suporte-area.js)
+const atendimento = (tipo) => window.ApiSuporteArea.ATENDIMENTOS[tipo];
 const TIPOS = {
   lider: { nome: 'Líder', longo: 'Suporte do líder de vendas', icone: '👥' },
   tecnico: { nome: 'Técnico', longo: 'Suporte técnico do aplicativo', icone: '🛠️' },
@@ -53,12 +53,12 @@ const TIPOS = {
 // ---- mensagens: texto de referência do módulo Mensagens ADM (seção 6 do PDF). Aqui só simuladas. ----
 const MSG = {
   'SU-01': { para: 'Corretor', titulo: 'SUPORTE DO LÍDER DE VENDAS', naTela: true, botao: 'ESCREVER MENSAGEM',
-    texto: 'Você poderá enviar uma mensagem ao seu líder de vendas e aguardar pelo seu retorno pelo zap, e-mail ou área de trabalho.\nSeu líder: [nome do líder].' },
+    texto: 'Você poderá enviar uma mensagem ao seu líder de vendas e aguardar pelo seu retorno por e-mail ou pela área de trabalho.\nSeu líder: [nome do líder].' },
   'SU-02': { para: 'Líder de vendas', titulo: 'NOVO PEDIDO DE SUPORTE', botao: 'RESPONDER',
     texto: 'O corretor [nome], de [cidade], pediu suporte:\n"[texto do pedido]"\nResponda pela sua área de trabalho.' },
   'SU-03': { para: 'Corretor', titulo: 'SUPORTE TÉCNICO', naTela: true, botao: 'CONTINUAR',
     texto: 'Obrigado por ajudar nas melhorias da nossa rede de negócios.\nAtt. Equipe T.I.' },
-  'SU-04': { para: 'Corretor', titulo: 'PEDIDO TÉCNICO ENVIADO', naTela: true, botao: 'ACOMPANHAR PEDIDO',
+  'SU-04': { para: 'Corretor', titulo: 'PEDIDO TÉCNICO ENVIADO', naTela: true, botao: 'Acompanhar (Meus pedidos)',
     texto: 'Obrigado pela sua colaboração. Daremos um retorno sobre dúvidas e melhorias em 48 horas na sua área de trabalho.\nProtocolo: [SUP-0000].\nAtt. Equipe T.I.' },
   'SU-05': { para: 'T.I. (área de tecnologia)', titulo: 'NOVO PROTOCOLO TÉCNICO', botao: 'ABRIR PROTOCOLO',
     texto: 'Protocolo [SUP-0000] · módulo [módulo].\nProblema: "[descrição]".\nCelular: [modelo] · app [versão] · [prints].' },
@@ -105,7 +105,7 @@ function exemplo() {
     v: VERSAO_DADOS, corretor_id: 'c1', perfil_adm: 'principal', seq_sup: 3, seq_id: 6, horas_extra: 0,
     pedidos: [
       { ...base, id: 'P-0001', tipo: 'lider', corretor_id: 'c1', lider_id: 'L1', criado_ts: t - 3 * H, status: 'ABERTO',
-        campos: { assunto: 'Dúvida sobre comissão', pedido: 'Dúvida na comissão: como fica a divisão quando a venda é feita junto com outra imobiliária da rede?', resposta_por: 'Zap' },
+        campos: { assunto: 'Dúvida sobre comissão', pedido: 'Dúvida na comissão: como fica a divisão quando a venda é feita junto com outra imobiliária da rede?', resposta_por: 'E-mail' },
         historico: [{ ts: t - 3 * H, quem: 'Ana Ribeiro', acao: 'Pedido enviado ao líder (SU-02)' }] },
       { ...base, id: 'P-0002', tipo: 'tecnico', protocolo: 'SUP-0001', corretor_id: 'c2', criado_ts: t - 5 * H, prazo_desde: t - 5 * H, status: 'EM ATENDIMENTO',
         campos: { assunto: 'Erro ao salvar o comprador', modulo: 'Cadastros', descricao: 'Ao salvar o cadastro do comprador aparece uma mensagem de erro e os dados digitados somem.', aparelho: 'Android 14 · Samsung A54', versao: VERSAO_APP },
@@ -139,7 +139,7 @@ function exemplo() {
   return S;
 }
 function carregar() {
-  try { const st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (st && st.v === VERSAO_DADOS && Array.isArray(st.pedidos)) { S = st; regularizarStatusExternos(); return; } } catch (e) {}
+  try { const st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (st && st.v === VERSAO_DADOS && Array.isArray(st.pedidos)) { S = st; regularizarStatusExternos(); limparRascunhos(); return; } } catch (e) {}
   exemplo(); salvar();
 }
 // Pedidos vindos da área de trabalho (corretor_id "papel:reg") que ficaram como ABERTO em sugestão ou denúncia viram NOVA:
@@ -150,6 +150,14 @@ function regularizarStatusExternos() {
     if ((p.tipo === 'sugestao' || p.tipo === 'ouvidoria') && p.status === 'ABERTO' && !p.respostas.length && String(p.corretor_id).includes(':')) { p.status = 'NOVA'; mudou = true; }
   });
   if (mudou) salvar();
+}
+// Rascunho com opção que saiu da tela (ex.: Zap no pedido ao líder): a pessoa escolhe de novo.
+function limparRascunhos() {
+  const regras = window.ApiSuporteArea && S.rascunhos && { t2: 'lider', t3: 'tecnico', t4: 'sugestao', t5: 'ouvidoria' };
+  Object.entries(regras || {}).forEach(([k, tipo]) => {
+    const r = S.rascunhos[k]; const a = atendimento(tipo);
+    if (r && r[a.campo] && !a.opcoes.includes(r[a.campo])) delete r[a.campo];
+  });
 }
 let AVISO_COTA = false;
 function salvar() {
@@ -170,12 +178,7 @@ const pedido = (id) => S.pedidos.find((p) => p.id === id);
 const resumo = (txt, n = 42) => { const s = String(txt || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 function novoId() { S.seq_id += 1; return 'P-' + dois(S.seq_id).padStart(4, '0'); }
 function novoProtocolo() { S.seq_sup += 1; return 'SUP-' + String(S.seq_sup).padStart(4, '0'); } // regra 3: SUP-0001 sequencial
-function aparelho() { // regra 4: modelo do celular e versão do app, automáticos (aqui: o que o navegador informa)
-  const ua = navigator.userAgent;
-  const so = /Android [\d.]+/.exec(ua)?.[0] || (/iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Sistema não identificado');
-  const nav = /Edg\/(\d+)/.exec(ua) ? 'Edge ' + /Edg\/(\d+)/.exec(ua)[1] : /Chrome\/(\d+)/.exec(ua) ? 'Chrome ' + /Chrome\/(\d+)/.exec(ua)[1] : /Firefox\/(\d+)/.exec(ua) ? 'Firefox ' + /Firefox\/(\d+)/.exec(ua)[1] : /Safari/.test(ua) ? 'Safari' : 'navegador';
-  return `${so} · ${nav}`; // a versão do app vai em campos.versao
-}
+const aparelho = () => window.ApiSuporteArea.aparelho(); // regra 4: modelo do celular e versão do app, automáticos
 
 // ---- avisos simulados (mensagens SU que "saem" do módulo Mensagens ADM) ----
 function aviso(codigo, p, extra = {}) {

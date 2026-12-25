@@ -106,7 +106,8 @@ test('Área de trabalho: "Ver cadastro" abre a ficha em todos os cadastros; MINH
   const ocultas = w.ApiTodasMensagens.oculto;
   if (!ocultas) assert.equal(cartoes[0], 'todas-mensagens', 'MINHAS MENSAGENS primeiro');
   assert.equal(cartoes.includes('todas-mensagens'), !ocultas, 'oculto por enquanto (17/12/2026)');
-  assert.equal(cartoes[ocultas ? 0 : 1], 'ver-cadastro');
+  assert.equal(cartoes[ocultas ? 0 : 1], 'meus-suportes'); // 24/12/2026
+  assert.equal(cartoes[ocultas ? 1 : 2], 'ver-cadastro');
   assert.equal(w.document.querySelector('.area-card[data-v="ver-cadastro"] strong').textContent, 'Ver cadastro');
 });
 
