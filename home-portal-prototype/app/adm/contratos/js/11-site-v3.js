@@ -247,7 +247,23 @@ function cvEmailFicticio(db) {
     const vals = db.cv && db.cv.valores; if (vals && vals[c.cod]) vals[c.cod] = troca(vals[c.cod]);
   });
 }
-function cvMigrarTudo(db) { cvLimparAvisoVinculo(db); cvEmailFicticio(db); cvMigrar(db); cvCarregarPlanilha(db); cvAjustarPlanilha(db); cvCompletarPlanilha(db); return db; }
+// e-mail que era incluído como variável, fora do documento: o endereço passa para os dados de envio
+function cvExtrasParaEnvio(db) {
+  Object.values(db.ctrs).forEach((c) => {
+    const d = versaoAtual(c).dados; const vals = (db.cv.valores || {})[c.cod] || {}; const noTexto = varsDoTexto(d.conteudo); const partes = cvPartes(d);
+    (d.varsExtras || []).filter((n) => cvEhEmail(n) && !noTexto.includes(n) && String(vals[n] || '').trim()).forEach((n) => {
+      const cabe = (chave) => chave.split(' ').every((x) => cvPalavras(n).includes(x));
+      let p = partes.find((x) => !x.email && cabe(x.chave));
+      if (!p && !partes.length) {
+        const [chave, nome] = CV_PARTES.find(([k]) => cabe(k)) || ['DESTINATARIO 1', 'Destinatário']; p = { chave };
+        const l = (db.cv.destAss = db.cv.destAss || {})[c.cod] = db.cv.destAss[c.cod] || []; if (!l.some((x) => x.chave === chave)) l.push({ chave, nome });
+      }
+      if (p) { const m = db.cv.emailsAss = db.cv.emailsAss || {}; m[c.cod] = { [p.chave]: String(vals[n]).trim(), ...(m[c.cod] || {}) }; }
+      if (db.cv.valores && db.cv.valores[c.cod]) delete db.cv.valores[c.cod][n]; // passa uma vez só
+    });
+  });
+}
+function cvMigrarTudo(db) { cvLimparAvisoVinculo(db); cvEmailFicticio(db); cvMigrar(db); cvCarregarPlanilha(db); cvAjustarPlanilha(db); cvCompletarPlanilha(db); cvExtrasParaEnvio(db); return db; }
 
 // ----- variáveis, partes e e-mails -----
 const cvNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
@@ -256,14 +272,8 @@ const cvEhEmail = (n) => /(^| )E ?MAIL( |$)/.test(cvNorm(n));
 // variável calculada: [X POR EXTENSO] é gerada a partir de [X] (não vira campo a preencher)
 const CV_SUF_EXTENSO = ' POR EXTENSO';
 const cvBaseCalculada = (n, todas) => { if (!n.endsWith(CV_SUF_EXTENSO)) return ''; const b = n.slice(0, -CV_SUF_EXTENSO.length); return todas.includes(b) ? b : ''; };
-// 24/12/2026 · só entram os campos que aparecem no documento atual. A exceção é o e-mail incluído à mão para o D4Sign (+ Incluir),
-// e só enquanto o documento tiver aquela parte sem e-mail: trocado o arquivo, o que era só do anterior sai.
-function cvExtrasUteis(d, noTexto) {
-  const extras = (d.varsExtras || []).filter((n) => !noTexto.includes(n) && cvEhEmail(n)); if (!extras.length) return [];
-  const partes = cvPartes({ conteudo: d.conteudo });
-  return extras.filter((n) => !partes.length || partes.some((p) => !p.email && p.chave.split(' ').every((x) => cvPalavras(n).includes(x))));
-}
-const cvTodasVars = (d) => { const t = varsDoTexto(d.conteudo); return [...new Set([...t, ...cvExtrasUteis(d, t)])]; };
+// só entram os campos que aparecem no documento atual. Destinatário e e-mail que o documento não tem são dados de envio, na Assinatura digital
+const cvTodasVars = (d) => [...new Set(varsDoTexto(d.conteudo))];
 const cvVarsDe = (d) => { const t = cvTodasVars(d); return t.filter((n) => !cvBaseCalculada(n, t)); };
 const cvCalculadas = (d) => { const t = cvTodasVars(d); return t.map((n) => [n, cvBaseCalculada(n, t)]).filter(([, b]) => b); };
 // valor em reais por extenso: aceita "750", "750,00", "1.234,56", "R$ 1234.5"; null se não for um número
@@ -318,16 +328,19 @@ function cvPartes(d) {
 // em DB.cv.emailsAss[contrato][parte]: é dado de envio, fora do PDF, da lista de variáveis e das versões
 const cvEmailAss = (cod, chave) => String(((DB.cv.emailsAss || {})[cod] || {})[chave] || '').trim();
 const CV_RX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// destinatário que o documento não identifica: DB.cv.destAss[contrato] = [{ chave, nome }]; o e-mail fica em emailsAss, como o dos outros
+const cvDest = (cod) => (DB.cv.destAss || {})[cod] || [];
+const cvPartesEnvio = (cod, d) => { const partes = cvPartes(d); return [...partes, ...cvDest(cod).filter((x) => !partes.some((p) => p.chave === x.chave)).map((x) => ({ chave: x.chave, parte: x.nome, nome: '', email: '', dest: true }))]; };
 function cvSignatarios(cod, d) {
   const vals = cvValores(cod);
-  return cvPartes(d).map((p) => { const v = p.email ? String(vals[p.email] || '').trim() : cvEmailAss(cod, p.chave); const ok = !!v && CV_RX_EMAIL.test(v);
+  return cvPartesEnvio(cod, d).map((p) => { const v = p.email ? String(vals[p.email] || '').trim() : cvEmailAss(cod, p.chave); const ok = !!v && CV_RX_EMAIL.test(v);
     return { ...p, valor: v, ok, motivo: ok ? '' : !p.email && !v ? 'falta o e-mail para assinatura' : !v ? 'e-mail não preenchido' : 'e-mail inválido' }; });
 }
 // quem impede o envio (lista vazia = pode enviar)
-const cvBloqueiaEnvio = (cod, d) => { const s = cvSignatarios(cod, d); return s.length ? s.filter((x) => !x.ok) : [{ parte: 'Nenhum signatário', motivo: 'nenhuma parte reconhecida nas variáveis' }]; };
+const cvBloqueiaEnvio = (cod, d) => { const s = cvSignatarios(cod, d); return s.length ? s.filter((x) => !x.ok) : [{ parte: 'Nenhum signatário', motivo: 'adicione nesta tela quem vai assinar' }]; };
 const cvBloqueioTxt = (b) => `<ul class="cv-lista cv-bloq-lista">${b.map((x) => `<li><b>${esc(x.parte)}</b> · ${esc(x.motivo)}${x.valor && !x.ok ? ` (“${esc(x.valor)}”)` : ''}${x.email && !x.ok ? ` · preencha [${esc(x.email)}] em VARIÁVEIS` : x.chave ? ' · preencha nesta tela, ao lado do nome' : ''}</li>`).join('')}</ul>`;
 const cvFaltamTxt = (d) => { const f = cvPartes(d).filter((p) => !p.email); return f.length ? `<p class="cv-mini"><b class="cv-falta-txt">Falta o e-mail de: ${f.map((p) => esc(p.parte)).join(', ')}</b> (cada signatário precisa do seu, por exemplo [${esc(f[0].sugestao)}]).</p>` : ''; };
-const cvFaltaEmail = (d, cod) => { const p = cvPartes(d); return !p.length || p.some((x) => !x.email && !(cod && CV_RX_EMAIL.test(cvEmailAss(cod, x.chave)))); };
+const cvFaltaEmail = (d, cod) => { const p = cod ? cvPartesEnvio(cod, d) : cvPartes(d); return !p.length || p.some((x) => !x.email && !(cod && CV_RX_EMAIL.test(cvEmailAss(cod, x.chave)))); };
 // e-mail é obrigatório para o D4Sign: vazio ou inválido fica vermelho; preenchido fica como os outros campos
 function cvEmailRuim(n, valor) {
   if (!cvEhEmail(n)) return '';
@@ -607,7 +620,7 @@ function cvSalvar(semCamposOk) {
   const c = gravarContrato({ cod: ed ? r.cod : '', dados, motivo: ed ? (r.det ? `Arquivo trocado: ${r.det.arquivo.nome}` : 'Edição') : r.det ? `Importado de ${r.det.arquivo.nome}` : 'Criação', origem: !ed && r.det ? 'IMPORTADO' : undefined, status: 'CADASTRADO' });
   if (r.det && r.det.valores) Object.keys(r.det.detectadas).forEach((n) => { if (dados.conteudo.includes('[' + n + ']') && (r.det.valores[n] !== undefined || (r.det.valoresDoc || {})[n] !== undefined || cvValores(c.cod)[n] !== undefined)) cvGuardarValor(c.cod, n, r.det.valores[n] || ''); });
   fecharModal(); S.rasc = null; S.destaque = c.cod; S.recemSalvo = c.cod; S.view = { t: 's-todos' }; salvarTela(); render(); window.scrollTo(0, 0);
-  toast(`Contrato salvo · Nº ${c.cod}${ed ? ' · versão ' + versaoAtual(c).versao : ''} · status ${c.status === 'CADASTRADO' ? 'Cadastrado' : c.status}.${cvConferir(dados).length ? ` ${cvConferir(dados).length} variável(is) a conferir em Editar variáveis.` : ''}${cvFaltaEmail(dados, c.cod) ? ` Complete os e-mails das partes em ${cvPartes(dados).length ? 'Assinatura digital' : 'Editar variáveis'}.` : ''}`);
+  toast(`Contrato salvo · Nº ${c.cod}${ed ? ' · versão ' + versaoAtual(c).versao : ''} · status ${c.status === 'CADASTRADO' ? 'Cadastrado' : c.status}.${cvConferir(dados).length ? ` ${cvConferir(dados).length} variável(is) a conferir em Editar variáveis.` : ''}${cvFaltaEmail(dados, c.cod) ? ` Complete os e-mails das partes em Assinatura digital.` : ''}`);
 }
 const cvCaixa = (t, cor, corpo, bts) => `<div class="cv-caixa ${cor}" role="dialog" aria-modal="true" aria-label="${esc(t)}"><div class="cv-caixa-top">${esc(t)}<button class="cv-caixa-x" data-act="pop-fechar" aria-label="Fechar">✕</button></div><div class="cv-caixa-corpo">${corpo}</div><div class="cv-caixa-pe">${bts}</div></div>`;
 function cvFicha(cod, d, c, vals) {
@@ -846,23 +859,25 @@ function cvOrdemVars(vs, d, vals) {
   };
   return vs.slice().sort((a, b) => peso(a) - peso(b));
 }
+// origem e trecho ficam recolhidos: à vista, só o nome e o valor
+const cvVarDetalhes = (n, linhas) => `<details class="cv-var-mais"><summary>Ver detalhes<span class="sr"> de ${esc(n)}</span></summary>${linhas.filter(Boolean).map((x) => `<small class="cv-var-de">${esc(x)}</small>`).join('')}</details>`;
 function cvVarsHTML() {
   const cod = cvCodDaTela(); if (!cod) return cvPagina('s-vars', '🔤', 'VARIÁVEIS DO CONTRATO', '', '<p class="cv-vazio">Nenhum contrato no grid.</p>');
   S.view.cod = cod; const d = dadosAtuais(ctrPorCod(cod)); const vs = cvVarsDe(d); const partes = cvPartes(d);
   const semCampo = partes.filter((p) => !p.email); // e-mail fora do documento: preenchido na Assinatura digital
-  const faltas = partes.length ? [] : [{ parte: 'cliente', sugestao: (cvTabela(d.modulo).find((x) => cvEhEmail(x[0])) || ['E-MAIL DO CLIENTE'])[0] }];
   const vals = cvValores(cod); const trava = cvTravaTxt(cod);
   const cards = cvOrdemVars(vs, d, vals).map((n) => { const dt = cvDet(d, n);
-    return `<div class="cv-var ${cvEmailRuim(n, vals[n]) ? 'email-ruim' : ''} ${dt && dt.conferir ? 'conf' : ''}"><b>[${esc(n)}]</b><small>${esc(cvDescVar(n, d.modulo))}</small>${cvEhEmail(n) ? `<small class="cv-email-st" role="status">${cvEmailRuim(n, vals[n])}</small>` : ''}${dt ? `<small class="cv-var-de">no documento: ${dt.originais.map((x) => esc(cvOrigTxt(dt, x))).join(' ')}${dt.vezes > 1 ? ` · ${dt.vezes}×` : ''}</small>${dt.contexto ? `<small class="cv-var-de cv-var-ctx">trecho: …${esc(cvTrecho(n, dt.contexto))}</small>` : ''}` : ''}
-      <label class="cv-var-val"><span>Valor</span><input class="inp" data-cvval="${esc(n)}" data-cod="${cod}" value="${esc(vals[n] || '')}" maxlength="200" placeholder="vazio · o documento mostra o marcador"${trava ? ' readonly' : ''}></label>${dt ? `
-      ${dt.conferir && !trava ? `<span class="cv-var-st"><span class="cv-st conf">⚠ conferir · ${esc(dt.conferir)}</span><button type="button" class="g-bt" data-act="cv-var-conf" data-cod="${cod}" data-n="${esc(n)}">✔ Confirmar</button></span>` : ''}` : ''}</div>`; }).join('')
-    + cvCalculadas(d).map(([n, b]) => `<div class="cv-var calc"><b>[${esc(n)}]</b><small>calculada automaticamente a partir de [${esc(b)}] · não precisa preencher</small></div>`).join('')
-    + faltas.map((p) => `<div class="cv-var falta"><b>[${esc(p.sugestao)}]</b><small>falta · e-mail de ${esc(p.parte)} · obrigatório para o D4Sign</small><button class="g-bt" data-act="cv-var-add" data-cod="${cod}" data-nome="${esc(p.sugestao)}">+ Incluir</button></div>`).join('');
-  return cvPagina('s-vars', '🔤', 'VARIÁVEIS DO CONTRATO', 'Escolha módulo, título e número · aparecem todas as variáveis necessárias',
+    return `<div class="cv-var ${cvEmailRuim(n, vals[n]) ? 'email-ruim' : ''} ${dt && dt.conferir ? 'conf' : ''}"><b>[${esc(n)}]</b>${cvEhEmail(n) ? `<small class="cv-email-st" role="status">${cvEmailRuim(n, vals[n])}</small>` : ''}
+      <label class="cv-var-val"><span>Valor</span><input class="inp" data-cvval="${esc(n)}" data-cod="${cod}" value="${esc(vals[n] || '')}" maxlength="200" placeholder="vazio · o documento mostra o marcador"${trava ? ' readonly' : ''}></label>
+      ${dt && dt.conferir && !trava ? `<span class="cv-var-st"><span class="cv-st conf">⚠ conferir · ${esc(dt.conferir)}</span><button type="button" class="g-bt" data-act="cv-var-conf" data-cod="${cod}" data-n="${esc(n)}">✔ Confirmar</button></span>` : ''}
+      ${cvVarDetalhes(n, [cvDescVar(n, d.modulo), dt ? `no documento: ${dt.originais.map((x) => cvOrigTxt(dt, x)).join(' ')}${dt.vezes > 1 ? ` · ${dt.vezes}×` : ''}` : '', dt && dt.contexto ? `trecho: …${cvTrecho(n, dt.contexto)}` : ''])}</div>`; }).join('')
+    + cvCalculadas(d).map(([n, b]) => `<div class="cv-var calc"><b>[${esc(n)}]</b><label class="cv-var-val"><span>Valor</span><input class="inp" data-cvcalc="${esc(b)}" value="${esc(cvExtensoReais(vals[b]) || '')}" placeholder="preenchido pelo sistema" readonly></label>
+      ${cvVarDetalhes(n, [`calculada automaticamente a partir de [${b}] · não precisa preencher`])}</div>`).join('');
+  return cvPagina('s-vars', '🔤', 'VARIÁVEIS DO CONTRATO', 'Escolha módulo, título e número · aparecem só os campos do documento',
     `${cvSeletor(cod)}
-    <p class="cv-sub"><b>${vs.length} variáveis deste contrato</b>${partes.length ? ` · partes: ${partes.map((p) => esc(p.parte)).join(', ')}` : ''}</p>
+    <p class="cv-sub"><b>${vs.length === 1 ? '1 variável' : vs.length + ' variáveis'} deste contrato</b>${partes.length ? ` · partes: ${partes.map((p) => esc(p.parte)).join(', ')}` : ''}</p>
     ${trava ? `<div class="cv-det" role="status"><p>🔒 <b>Somente leitura.</b> ${esc(trava)}</p></div>` : cvDetResumoHTML(d, vs)}
-    ${!partes.length ? `<div class="cv-aviso-verm"><b>ATENÇÃO:</b> ${esc(CV_ALERTA_EMAIL)} Nenhuma parte foi reconhecida nas variáveis: inclua o campo [${esc(faltas[0].sugestao)}] pelo botão + Incluir, abaixo.</div>` : semCampo.length ? `<p class="cv-mini">O documento não tem campo de e-mail para: <b>${semCampo.map((p) => esc(p.parte)).join(', ')}</b>. O endereço é preenchido na <button type="button" class="link" data-act="cv-ir" data-v="s-ass" data-cod="${cod}">Assinatura digital</button>.</p>` : ''}
+    ${!partes.length || semCampo.length ? `<p class="cv-mini">${partes.length ? `O documento não tem campo de e-mail para: <b>${semCampo.map((p) => esc(p.parte)).join(', ')}</b>. O endereço é preenchido` : 'O documento não identifica quem vai assinar. O destinatário é informado'} na <button type="button" class="link" data-act="cv-ir" data-v="s-ass" data-cod="${cod}">Assinatura digital</button>.</p>` : ''}
     ${vs.length && !trava ? `<p class="cv-mini" id="cv-val-salvo">${cvSalvoTxt(cod)}</p>` : ''}
     <div class="cv-vars">${cards || '<p class="cv-vazio">Este contrato ainda não tem variáveis.</p>'}</div>
     <div class="cv-bts">${cvVoltar()}</div>`);
@@ -889,6 +904,7 @@ function cvGuardarValor(cod, nome, valor) {
   if (String(valor).trim()) vals[nome] = valor; else delete vals[nome];
   DB.cv.valoresEm[cod] = agoraTxt(); gravarDB();
   const campo = document.querySelector(`[data-cvval="${CSS.escape(nome)}"]`);
+  const calc = document.querySelector(`[data-cvcalc="${CSS.escape(nome)}"]`); if (calc) calc.value = cvExtensoReais(valor) || '';
   const cartao = campo && cvEhEmail(nome) && campo.closest('.cv-var');
   if (cartao) { const falta = cvEmailRuim(nome, valor); cartao.classList.toggle('email-ruim', !!falta); cartao.querySelector('.cv-email-st').textContent = falta; }
   if (campo && cvEhEmail(nome)) { const ruim = !!String(valor).trim() && !CV_RX_EMAIL.test(String(valor).trim()); campo.setAttribute('aria-invalid', ruim ? 'true' : 'false'); campo.title = ruim ? 'E-mail inválido: o envio para assinatura fica bloqueado' : ''; }
@@ -911,15 +927,6 @@ function cvPreenchido(texto, valores, marcarVazios) {
     const b = cvBaseCalculada(k, Object.keys(valores)); if (b) { const e = cvExtensoReais(valores[b]); return `<mark class="cv-v cheio cv-calc" title="[${esc(k)}] · calculado de [${esc(b)}]">${esc(e || 'informe o valor em números')}</mark>`; }
     return k in valores ? `<mark class="cv-v cheio" title="[${esc(k)}]">${esc(valores[k] || '—')}</mark>` : marcarVazios ? `<mark class="cv-v">${m}</mark>` : m; });
 }
-function cvVarIncluir(cod, nome) {
-  nome = String(nome || '').trim().replace(/^\[|\]$/g, '').trim();
-  const c = ctrPorCod(cod); const d = copia(dadosAtuais(c));
-  if (cvVarsDe(d).some((n) => cvNorm(n) === cvNorm(nome))) { toast('Esta variável já está no contrato.'); return; }
-  d.varsExtras = [...(d.varsExtras || []), nome];
-  gravarContrato({ cod, dados: d, motivo: `Variável incluída: [${nome}]` });
-  fecharModal(); render(); toast(`[${nome}] incluída no contrato ${cod} (versão ${versaoAtual(c).versao}).`);
-}
-
 // ----- 5 · ASSINATURA DIGITAL (D4Sign simulado) -----
 // e-mail de envio de quem não tem o campo no documento. Rascunho por pessoa: salvar um não apaga o que foi digitado nos outros
 const CV_MAIL = {}; // 'contrato|parte' → { txt, erro }; existe enquanto o campo está aberto com algo digitado
@@ -970,12 +977,41 @@ function cvMailSalvar(cod, chave) {
   render(); toast(`E-mail para assinatura de ${p.parte} salvo.`);
   const prox = document.querySelector('[data-cvmail]') || document.querySelector('[data-act="cv-ass-enviar"]'); if (prox) prox.focus();
 }
+// ADICIONAR DESTINATÁRIO: nome e e-mail só do envio; não cria variável nem versão, e o documento não muda
+let CV_DEST = null; // { cod, nome, email, erroNome, erroEmail }: existe enquanto o formulário está aberto com algo digitado
+function cvDestHTML(cod, temPartes) {
+  const r = CV_DEST && CV_DEST.cod === cod ? CV_DEST : null;
+  if (temPartes && !r) return `<p class="cv-dest-bt"><button type="button" class="g-bt" data-act="cv-dest-abrir" data-cod="${cod}">Adicionar destinatário</button></p>`;
+  const campo = (k, rot, extra, erro) => `<div class="cv-mail-f"><label for="cv-dest-${k}">${rot}</label><input class="inp ok" id="cv-dest-${k}" data-cvdest="${k}" data-cod="${cod}" value="${esc((r && r[k]) || '')}" autocomplete="off" ${extra} aria-describedby="cv-dest-${k}-e" aria-invalid="${erro ? 'true' : 'false'}"><div class="erro" id="cv-dest-${k}-e" role="alert">${esc(erro || '')}</div></div>`;
+  return `<div class="cv-dest"><p class="cv-sub"><b>Adicionar destinatário</b> · só para o envio; o documento não muda</p>
+    ${campo('nome', 'Nome de quem vai assinar', 'type="text" maxlength="80"', r && r.erroNome)}${campo('email', 'E-mail para assinatura', 'type="email" maxlength="200" placeholder="nome@exemplo.com"', r && r.erroEmail)}
+    <div class="cv-dest-bts"><button type="button" class="g-bt" data-act="cv-dest-salvar" data-cod="${cod}">Salvar</button>${temPartes ? `<button type="button" class="g-bt" data-act="cv-dest-fechar" data-cod="${cod}">Cancelar</button>` : ''}</div></div>`;
+}
+// depois do envio, os destinatários da versão não mudam: vale também com o formulário já aberto
+function cvDestTravado(cod) { lerDeOutraAba(); if (!cvRegAtual(cod)) return false; CV_DEST = null; render(); toast('Esta versão já foi enviada. Os destinatários não podem mudar.'); return true; }
+function cvDestSalvar(cod) {
+  if (cvDestTravado(cod)) return;
+  const v = (k) => { const i = document.getElementById('cv-dest-' + k); return i ? i.value.trim() : ''; };
+  const nome = v('nome'); const email = v('email');
+  const erroNome = nome ? '' : 'Digite o nome.'; const erroEmail = !email ? 'Digite o e-mail.' : CV_RX_EMAIL.test(email) ? '' : 'E-mail inválido. Confira o endereço.';
+  if (erroNome || erroEmail) { CV_DEST = { cod, nome, email, erroNome, erroEmail }; render(); const i = document.getElementById(erroNome ? 'cv-dest-nome' : 'cv-dest-email'); if (i) i.focus(); return; }
+  const lista = cvDest(cod); const chave = 'DESTINATARIO ' + (Math.max(0, ...lista.map((x) => Number(x.chave.split(' ')[1]) || 0)) + 1);
+  DB.cv.destAss = { ...(DB.cv.destAss || {}), [cod]: [...lista, { chave, nome }] };
+  DB.cv.emailsAss = { ...(DB.cv.emailsAss || {}), [cod]: { ...((DB.cv.emailsAss || {})[cod] || {}), [chave]: email } };
+  CV_DEST = null; const ok = gravarDB(); render(); if (ok) toast(`${nome} vai receber o contrato para assinatura.`);
+}
+function cvDestTirar(cod, chave) {
+  if (cvDestTravado(cod)) return;
+  DB.cv.destAss[cod] = cvDest(cod).filter((x) => x.chave !== chave);
+  if (DB.cv.emailsAss && DB.cv.emailsAss[cod]) delete DB.cv.emailsAss[cod][chave];
+  delete CV_MAIL[cod + '|' + chave]; const ok = gravarDB(); render(); if (ok) toast('Destinatário retirado do envio.');
+}
 function cvAssHTML() {
   const cod = cvCodDaTela(); if (!cod) return cvPagina('s-ass', '✍️', 'ASSINATURA DIGITAL · D4SIGN', '', '<p class="cv-vazio">Nenhum contrato no grid.</p>');
   S.view.cod = cod; const c = ctrPorCod(cod); const d = dadosAtuais(c); const partes = cvSignatarios(cod, d); const reg = DB.cv.assin[cod]; const regAtual = cvRegAtual(cod); const cancelado = cvEnvioCancelado(cod); const semEnvio = cvSemEnvioTxt(cod); const pendente = cvEnviadoAssinatura(cod); const bloq = cvBloqueiaEnvio(cod, d); const falta = bloq.length > 0 && !cvEnvioEncerrado(cod);
   const st = (p) => (regAtual && regAtual.partes[p.chave]) || null;
   const linhas = partes.map((p) => { const s = st(p); const assinou = cvAssinou(cod, p.chave); const fixo = assinou || (cancelado && s); const outro = s && !fixo && p.ok && s.email !== p.valor; const status = !p.ok && !fixo ? (p.motivo === 'e-mail inválido' ? 'E-MAIL INVÁLIDO' : 'SEM E-MAIL') : s ? (cancelado && !assinou ? 'CANCELADO' : s.status) : 'NÃO ENVIADO';
-    return `<tr><td data-r="Parte">${esc(p.parte)}</td><td data-r="Nome">${p.nome ? (cvValores(cod)[p.nome] ? esc(cvValores(cod)[p.nome]) : `[${esc(p.nome)}]`) : '—'}</td><td data-r="E-mail">${fixo ? `<b class="cv-mail-ok">${esc(fixo.email)}</b><small class="cv-mini cv-mail-var">endereço usado ${assinou ? 'na assinatura' : 'no envio'}</small>` : !p.email ? cvMailHTML(cod, p) : p.ok ? `<b class="cv-mail-ok">${esc(p.valor)}</b>` : `<b class="cv-falta-txt">${esc(p.motivo)}${p.valor ? ` (“${esc(p.valor)}”)` : ''}</b><small class="cv-mini cv-mail-var">preencha [${esc(p.email)}] em VARIÁVEIS</small>`}${outro ? `<small class="cv-mini cv-mail-var cv-falta-txt">Enviado para ${esc(s.email)}. Envie de novo para usar o endereço atual.</small>` : ''}</td>
+    return `<tr><td data-r="Parte">${p.dest ? `Destinatário${s ? '' : `<button type="button" class="g-bt cv-dest-x" data-act="cv-dest-tirar" data-cod="${cod}" data-p="${esc(p.chave)}" aria-label="Retirar ${esc(p.parte)}">Retirar</button>`}` : esc(p.parte)}</td><td data-r="Nome">${p.dest ? esc(p.parte) : p.nome ? (cvValores(cod)[p.nome] ? esc(cvValores(cod)[p.nome]) : `[${esc(p.nome)}]`) : '—'}</td><td data-r="E-mail">${fixo ? `<b class="cv-mail-ok">${esc(fixo.email)}</b><small class="cv-mini cv-mail-var">endereço usado ${assinou ? 'na assinatura' : 'no envio'}</small>` : !p.email ? cvMailHTML(cod, p) : p.ok ? `<b class="cv-mail-ok">${esc(p.valor)}</b>` : `<b class="cv-falta-txt">${esc(p.motivo)}${p.valor ? ` (“${esc(p.valor)}”)` : ''}</b><small class="cv-mini cv-mail-var">preencha [${esc(p.email)}] em VARIÁVEIS</small>`}${outro ? `<small class="cv-mini cv-mail-var cv-falta-txt">Enviado para ${esc(s.email)}. Envie de novo para usar o endereço atual.</small>` : ''}</td>
       <td data-r="Status D4Sign"><span class="selo ${CV_ST[status] || 'cv-selo-falta'}">${status === 'ASSINADO' ? '✅ ' : ''}${esc(status)}</span>${s && s.em && status === 'ASSINADO' ? `<small class="cv-mini"> ${esc(s.em)}</small>` : ''}</td>
       <td>${s && status === 'ENVIADO · AGUARDANDO' ? `<button class="btn-sim2" data-act="cv-ass-assinar" data-cod="${cod}" data-p="${p.chave}">✔ Simular assinatura</button>` : ''}</td></tr>`; }).join('');
   const mudou = reg && !regAtual;
@@ -984,8 +1020,9 @@ function cvAssHTML() {
     `${cvSeletor(cod)}
     <p class="cv-sub"><b>Partes que vão assinar</b> · o e-mail vem das variáveis ou, se o documento não tiver o campo, é preenchido aqui</p>
     <div class="tabwrap"><table class="g-tab cv-tab cv-ass"><thead><tr><th>PARTE</th><th>NOME</th><th>E-MAIL</th><th>STATUS D4SIGN</th><th><span class="sr">Simulação</span></th></tr></thead>
-    <tbody>${linhas || '<tr><td colspan="5" class="vazio-t">Nenhuma parte reconhecida nas variáveis deste contrato.</td></tr>'}</tbody></table></div>
-    ${falta ? `<div class="cv-aviso-verm" role="alert"><b>ENVIO BLOQUEADO:</b> cada signatário precisa de um e-mail válido preenchido. Falta para:${cvBloqueioTxt(bloq)}${bloq.some((x) => x.email || !x.chave) ? `<button class="btn navy cv-bt-compl" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 PREENCHER EM VARIÁVEIS</button>` : ''} <span class="cv-mini">O contrato está salvo. Só o envio fica bloqueado.</span></div>` : ''}
+    <tbody>${linhas || '<tr><td colspan="5" class="vazio-t">O documento não identifica quem vai assinar.</td></tr>'}</tbody></table></div>
+    ${regAtual ? '' : cvDestHTML(cod, partes.length)}
+    ${falta ? `<div class="cv-aviso-verm" role="alert"><b>ENVIO BLOQUEADO:</b> cada signatário precisa de um e-mail válido preenchido. Falta para:${cvBloqueioTxt(bloq)}${bloq.some((x) => x.email) ? `<button class="btn navy cv-bt-compl" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 PREENCHER EM VARIÁVEIS</button>` : ''} <span class="cv-mini">O contrato está salvo. Só o envio fica bloqueado.</span></div>` : ''}
     ${reg ? `<p class="cv-mini">Enviado para assinatura em ${esc(reg.em)} por ${esc(reg.por)} · versão ${reg.versao}${reg.cancelado ? ` · <b>envio cancelado</b> em ${esc(reg.cancelado.em)} por ${esc(reg.cancelado.por)}` : todas ? ' · <b>todas as partes assinaram</b>' : ''}.${mudou ? ` <b>A versão ${versaoAtual(c).versao} ainda não foi enviada.</b>` : ''}</p>` : ''}
     <div class="sim-box"><b>SIMULAÇÃO · só nesta prévia</b><span>Nada é enviado ao D4Sign nem por e-mail. O envio real depende da integração com a API D4Sign.</span></div>
     ${semEnvio ? `<p class="cv-sub" id="cv-ja-assinada"><b>${semEnvio}</b></p>` : ''}
@@ -999,7 +1036,7 @@ function cvAssEnviar(cod) {
   if (bloq.length) {
     S.pop = { t: 'cv-sem-email-envio' };
     popup(cvCaixa('⚠️ ENVIO BLOQUEADO · FALTA E-MAIL', 'verm', `<p><b>Não dá para enviar para assinatura.</b> Cada signatário precisa de um e-mail válido. Falta para:</p>${cvBloqueioTxt(bloq)}<p class="cv-mini">O contrato está salvo. Depois de preencher, volte aqui e envie.</p>`,
-      `<button class="btn contorno" data-act="pop-fechar">FECHAR</button>${bloq.some((x) => x.chave && !x.email) ? '<button class="btn navy" data-act="cv-mail-ir">PREENCHER E-MAIL</button>' : `<button class="btn navy" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 COMPLETAR VARIÁVEIS</button>`}`));
+      `<button class="btn contorno" data-act="pop-fechar">FECHAR</button>${bloq.some((x) => !x.email) ? `<button class="btn navy" data-act="cv-mail-ir">${bloq[0].chave ? 'PREENCHER E-MAIL' : 'ADICIONAR DESTINATÁRIO'}</button>` : `<button class="btn navy" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 COMPLETAR VARIÁVEIS</button>`}`));
     return;
   }
   const partes = cvSignatarios(cod, d); S.pop = { t: 'cv-enviar' };
@@ -1114,26 +1151,30 @@ document.addEventListener('click', (ev) => {
       [{ n: 'Sim, tirar do grid', cls: 'verm', fn: () => { const c = ctrPorCod(cod); const em = agoraTxt(); c.retirado = { em, por: ADM_NOME }; c.eventos.push({ em, por: ADM_NOME, txt: 'Contrato tirado do grid (SAIR). Nada foi apagado.' }); gravarDB(); setTimeout(() => toast(`Contrato ${cod} fora do grid. Nada foi apagado.`), 0); } }], 'Cancelar'); break;
     case 'cv-devolver': { const c = ctrPorCod(cod); c.eventos.push({ em: agoraTxt(), por: ADM_NOME, txt: 'Contrato devolvido ao grid.' }); delete c.retirado; gravarDB(); render(); toast(`Contrato ${cod} de volta ao grid.`); break; }
     case 'cv-ret-ver': S.cvRet = !S.cvRet; render(); break;
-    case 'cv-var-add': cvVarIncluir(cod, el.dataset.nome); break;
+    case 'cv-dest-abrir': case 'cv-dest-fechar': { CV_DEST = el.dataset.act === 'cv-dest-abrir' ? { cod, nome: '', email: '' } : null; render(); const i = document.querySelector(CV_DEST ? '[data-cvdest]' : '[data-act="cv-dest-abrir"]'); if (i) i.focus(); break; }
+    case 'cv-dest-salvar': cvDestSalvar(cod); break;
+    case 'cv-dest-tirar': cvDestTirar(cod, el.dataset.p); break;
     case 'cv-mail-salvar': cvMailSalvar(cod, el.dataset.p); break;
     case 'cv-mail-alterar': { const chave = el.dataset.p; if (cvAssinou(cod, chave) || cvEnvioCancelado(cod)) break; CV_MAIL[cod + '|' + chave] = { txt: cvEmailAss(cod, chave), erro: '' }; render(); const i = cvMailCampo(cod, chave); if (i) i.focus(); break; }
     case 'cv-mail-cancelar': delete CV_MAIL[cod + '|' + el.dataset.p]; render(); break;
-    case 'cv-mail-ir': { fecharModal(); const i = document.querySelector('[data-cvmail]'); if (i) i.focus(); break; }
+    case 'cv-mail-ir': { fecharModal(); const i = document.querySelector('[data-cvmail]') || document.querySelector('[data-cvdest]'); if (i) i.focus(); break; }
     case 'cv-ass-enviar': cvAssEnviar(cod); break;
     case 'cv-ass-ok': cvAssConfirmar(cod); break;
     case 'cv-ass-cancelar': cvAssCancelar(cod); break;
     case 'cv-ass-cancelar-ok': cvAssCancelar(cod, Number(el.dataset.v)); break;
     case 'cv-ass-corrigir': if (Date.now() - CV_CANCELOU_EM > 600) cvCriarCorrigida(cod, Number(el.dataset.v)); break;
     case 'cv-ass-assinar': { lerDeOutraAba(); if (cvEnvioCancelado(cod)) { render(); toast('Este envio foi cancelado e não recebe mais assinaturas.'); break; } const r = cvRegAtual(cod); const p = r && r.partes[el.dataset.p]; if (!p || p.status === 'ASSINADO') { render(); break; } p.status = 'ASSINADO'; p.em = agoraTxt(); delete CV_MAIL[cod + '|' + el.dataset.p];
-      const c = ctrPorCod(cod); c.eventos.push({ em: p.em, por: 'D4Sign (simulação)', txt: `Assinado por ${el.dataset.p.toLowerCase()} (${p.email}) · versão ${r.versao}.` });
+      const c = ctrPorCod(cod); c.eventos.push({ em: p.em, por: 'D4Sign (simulação)', txt: `Assinado por ${p.parte || el.dataset.p.toLowerCase()} (${p.email}) · versão ${r.versao}.` });
       gravarDB(); render(); toast('Assinatura simulada.'); break; }
   }
 });
 document.addEventListener('keydown', (ev) => {
-  const d = ev.target.dataset; if (ev.key !== 'Enter' || !d || !d.cvmail) return;
+  const d = ev.target.dataset; if (ev.key !== 'Enter' || !d || !(d.cvmail || d.cvdest)) return;
+  if (d.cvdest) { ev.preventDefault(); cvDestSalvar(d.cod); return; }
   ev.preventDefault(); cvMailSalvar(d.cod, d.cvmail);
 });
 document.addEventListener('input', (ev) => {
+  if (ev.target.dataset && ev.target.dataset.cvdest) { const d = ev.target.dataset; CV_DEST = { ...(CV_DEST && CV_DEST.cod === d.cod ? CV_DEST : { cod: d.cod }), [d.cvdest]: ev.target.value }; return; }
   if (ev.target.dataset && ev.target.dataset.cvmail) { CV_MAIL[ev.target.dataset.cod + '|' + ev.target.dataset.cvmail] = { txt: ev.target.value, erro: '' }; return; }
   if (ev.target.dataset && ev.target.dataset.cvimpval) { cvImpValor(ev.target.dataset.cvimpval, ev.target.value, ev.target); return; }
   const vn = ev.target.dataset && ev.target.dataset.cvval;

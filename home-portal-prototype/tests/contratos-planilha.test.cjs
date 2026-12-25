@@ -253,7 +253,7 @@ test('Todos os contratos: contrato novo na primeira linha; os que já estavam se
   assert.deepEqual(roda()[0], ['0027', '0026', ...antes]);
 });
 
-test('Variáveis: só os campos do documento atual; e-mail incluído à mão vale só enquanto a parte existe sem e-mail', () => {
+test('Variáveis: só os campos do documento atual; e-mail fora do documento não vira variável', () => {
   const src = js('11-site-v3.js');
   const c = vm.createContext({
     varsDoTexto: (t) => [...new Set([...t.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]))],
@@ -262,7 +262,8 @@ test('Variáveis: só os campos do documento atual; e-mail incluído à mão val
   const trecho = src.slice(src.indexOf('const cvNorm ='), src.indexOf('// valor em reais por extenso')) + src.slice(src.indexOf('function cvSugestaoEmail('), src.indexOf('// 22/12/2026 · envio para assinatura'));
   vm.runInContext(trecho + ';this.f = cvVarsDe;', c);
   const extras = ['E-MAIL DO VENDEDOR', 'ANO DO DOCUMENTO'];
-  assert.deepEqual([...c.f({ conteudo: '[NOME DO VENDEDOR]', varsExtras: extras, escolhidas: ['CPF ANTIGO'] })], ['NOME DO VENDEDOR', 'E-MAIL DO VENDEDOR']);
+  assert.deepEqual([...c.f({ conteudo: '[NOME DO VENDEDOR]', varsExtras: extras, escolhidas: ['CPF ANTIGO'] })], ['NOME DO VENDEDOR']);
+  assert.doesNotMatch(src, /\+ Incluir|cv-var-add|cvVarIncluir/);
   assert.deepEqual([...c.f({ conteudo: '[NOME DO COMPRADOR]', varsExtras: extras })], ['NOME DO COMPRADOR']);
 });
 
@@ -445,4 +446,20 @@ test('PDF enviado abre dentro do módulo no celular, com o leitor servido pelo p
   assert.doesNotMatch(tela, /para ver o PDF neste aparelho/);
   const pasta = path.join(base, '../../../public/vendor/pdfjs');
   ['compat.mjs', 'pdf.mjs', 'pdf.worker.mjs', 'standard_fonts/LiberationSans-Regular.ttf', 'wasm/openjpeg.wasm', 'wasm/jbig2.wasm'].forEach((f) => assert.ok(fs.existsSync(path.join(pasta, f)), f));
+});
+
+test('Destinatário que o documento não identifica: fica só no envio, sem variável nem versão; o e-mail antigo incluído como variável é aproveitado', () => {
+  const src = js('11-site-v3.js');
+  assert.doesNotMatch(src.slice(src.indexOf('let CV_DEST ='), src.indexOf('function cvAssHTML(')), /gravarContrato|varsExtras|cvGuardarValor/);
+  const c = vm.createContext({
+    varsDoTexto: (t) => [...new Set([...t.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]))], versaoAtual: (x) => x.versoes.at(-1),
+    CV_PARTES: [['VENDEDOR', 'Vendedor'], ['CLIENTE', 'Cliente']]
+  });
+  vm.runInContext(src.slice(src.indexOf('const cvNorm ='), src.indexOf('// valor em reais por extenso')) + src.slice(src.indexOf('function cvSugestaoEmail('), src.indexOf('// 22/12/2026 · envio para assinatura'))
+    + src.slice(src.indexOf('function cvExtrasParaEnvio('), src.indexOf('function cvMigrarTudo(')) + ';this.migra = cvExtrasParaEnvio;', c);
+  const ctr = (cod, conteudo, n) => ({ cod, versoes: [{ versao: 2, dados: { conteudo, varsExtras: [n] } }] });
+  const db = { ctrs: { a: ctr('a', '[NOME DO VENDEDOR]', 'E-MAIL DO VENDEDOR'), b: ctr('b', '[data]', 'E-MAIL DO CLIENTE') }, cv: { valores: { a: { 'E-MAIL DO VENDEDOR': 'v@example.invalid' }, b: { 'E-MAIL DO CLIENTE': 'c@example.invalid' } } } };
+  c.migra(db); c.migra(db); // recarregar não repete
+  assert.deepEqual(JSON.parse(JSON.stringify([db.cv.emailsAss, db.cv.destAss, db.cv.valores])), [{ a: { VENDEDOR: 'v@example.invalid' }, b: { CLIENTE: 'c@example.invalid' } }, { b: [{ chave: 'CLIENTE', nome: 'Cliente' }] }, { a: {}, b: {} }]);
+  assert.equal(db.ctrs.b.versoes.length, 1);
 });
