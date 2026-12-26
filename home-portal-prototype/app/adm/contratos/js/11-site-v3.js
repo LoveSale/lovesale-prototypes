@@ -912,9 +912,10 @@ function cvPedirEdicao(cod) {
 }
 
 // ----- seletor módulo · título · número (Variáveis e Assinatura digital) -----
+// mesma ordem de TODOS OS CONTRATOS: os de cima da lista (mais completos ou recém-criados) aparecem primeiro nos três campos
 function cvSeletor(cod) {
-  const d = dadosAtuais(ctrPorCod(cod)); const lista = cvCods();
-  const mods = [...new Set(lista.map((k) => dadosAtuais(DB.ctrs[k]).modulo || '—'))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const d = dadosAtuais(ctrPorCod(cod)); const lista = cvCodsRecentes();
+  const mods = [...new Set(lista.map((k) => dadosAtuais(DB.ctrs[k]).modulo || '—'))];
   const doMod = lista.filter((k) => (dadosAtuais(DB.ctrs[k]).modulo || '—') === (d.modulo || '—'));
   return `<div class="cv-sel3">
     <label class="f-campo"><span class="f-rot">Módulo</span><select class="inp" id="cv-s-mod">${mods.map((m) => `<option ${m === (d.modulo || '—') ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
@@ -1288,5 +1289,5 @@ document.addEventListener('change', (ev) => {
   if (id === 'cv-pm') { S.view = { t: 's-mod', modulo: v }; salvarTela(); render(); return; }
   if (id === 'cv-ver-f') { S.view = { t: 's-ver', cod: v }; salvarTela(); render(); return; }
   if (id === 'cv-s-cod' || id === 'cv-s-num') { S.view.cod = S.destaque = v; salvarTela(); render(); return; }
-  if (id === 'cv-s-mod') { const k = cvCods().find((x) => (dadosAtuais(DB.ctrs[x]).modulo || '—') === v); if (k) { S.view.cod = S.destaque = k; salvarTela(); render(); } }
+  if (id === 'cv-s-mod') { const k = cvCodsRecentes().find((x) => (dadosAtuais(DB.ctrs[x]).modulo || '—') === v); if (k) { S.view.cod = S.destaque = k; salvarTela(); render(); } }
 });

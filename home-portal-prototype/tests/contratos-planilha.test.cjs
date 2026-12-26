@@ -269,6 +269,17 @@ test('Todos os contratos: do maior número para o menor, com a arrumação de 24
   assert.deepEqual(nomes(), ['NOVO', ...antes]);
 });
 
+test('Variáveis e Assinatura: módulo, título e número seguem a ordem de Todos os contratos', () => {
+  const src = js('11-site-v3.js'); const ini = src.indexOf('function cvSeletor(');
+  const ctr = (modulo, titulo) => ({ modulo, titulo });
+  const DB = { ctrs: { '0001': ctr('Captação', 'a'), '0002': ctr('Vendas', 'b'), '0003': ctr('Locação', 'c'), '0004': ctr('Vendas', 'd') } };
+  const html = new Function('DB', 'dadosAtuais', 'ctrPorCod', 'cvCodsRecentes', 'esc', src.slice(ini, src.indexOf('\n}', ini) + 2) + '; return cvSeletor("0002");')(DB, (c) => c, (k) => DB.ctrs[k], () => ['0004', '0003', '0002', '0001'], String);
+  const opcoes = html.split('</select>').slice(0, 3).map((s) => [...s.matchAll(/<option[^>]*>([^<]*)/g)].map((x) => x[1]));
+  assert.deepEqual(opcoes, [['Vendas', 'Locação', 'Captação'], ['d', 'b'], ['0004', '0003', '0002', '0001']]);
+  assert.match(html, /<option value="0002" selected>/); // o contrato em uso continua escolhido
+  assert.match(src, /id === 'cv-s-mod'\) \{ const k = cvCodsRecentes\(\)\.find/); // trocar o módulo abre o primeiro da lista
+});
+
 test('Todos os contratos: enviado em 22/12 entra pela quantidade de variáveis; enviado desde 24/12 fica em cima', () => {
   const { ctrs, novo } = baseNumeros();
   novo(0, '22/12/2026', 7, 'DIA22'); // antes de a planilha ser carregada neste navegador
