@@ -463,3 +463,30 @@ test('Destinatário que o documento não identifica: fica só no envio, sem vari
   assert.deepEqual(JSON.parse(JSON.stringify([db.cv.emailsAss, db.cv.destAss, db.cv.valores])), [{ a: { VENDEDOR: 'v@example.invalid' }, b: { CLIENTE: 'c@example.invalid' } }, { b: [{ chave: 'CLIENTE', nome: 'Cliente' }] }, { a: {}, b: {} }]);
   assert.equal(db.ctrs.b.versoes.length, 1);
 });
+
+test('Assinatura digital segue com o contrato em uso: o que veio da tela anterior ou foi aberto na lista vence o padrão', () => {
+  const src = js('11-site-v3.js');
+  const c = vm.createContext({ S: { view: { t: 's-vars', cod: '0009' }, destaque: '' }, DB: { ctrs: { '0007': {}, '0009': {}, '0014': { retirado: {} } } }, cvCodPadrao: () => '0007',
+    CHAVE: '', fecharModal() {}, salvarTela() {}, render() {}, cvMudou: () => false, window: { scrollTo() {} } });
+  const linha = (i) => src.slice(src.indexOf(i), src.indexOf('\n', src.indexOf(i)));
+  const telas = js('5-telas.js');
+  vm.runInContext(linha('const cvValido =') + '\n' + linha('const cvCodDaTela =') + '\n' + telas.slice(telas.indexOf('function ir('), telas.indexOf("document.addEventListener('click'")) + ';this.tela = cvCodDaTela; this.ir = ir;', c);
+  c.ir({ t: 's-ass' }); assert.equal(c.tela(), '0009');
+  c.S.view.cod = '0009'; c.ir({ t: 's-todos' }); c.ir({ t: 's-ass' }); assert.equal(c.tela(), '0009'); // passando pela lista
+  c.ir({ t: 's-ass', cod: '0007' }); assert.equal(c.tela(), '0007'); // escolha explícita
+  c.S.view = { t: 's-ass' }; c.S.destaque = '0014'; assert.equal(c.tela(), '0007'); // fora do grid não vale
+  assert.match(src.slice(src.indexOf('function cvAbrir('), src.indexOf('function cvAbrir(') + 500), /S\.destaque = cod; salvarTela\(\)/);
+  assert.match(src.slice(src.indexOf('function cvVarsHTML('), src.indexOf('// valores digitados em VARIÁVEIS')), /data-v="s-ass" data-cod="\$\{cod\}"><span aria-hidden="true">✍️<\/span> IR PARA ASSINATURA DO Nº/);
+});
+
+test('Enviar: campos vazios aparecem na confirmação, com as lacunas à parte; tudo preenchido não mostra aviso', () => {
+  const src = js('11-site-v3.js'); const vals = {};
+  const c = vm.createContext({ esc: (x) => String(x), cvValores: () => vals, cvVarsDe: () => ['NOME', 'CPF', 'VALOR', 'LACUNA 1', 'LACUNA 2'] });
+  vm.runInContext(src.slice(src.indexOf('function cvVaziosTxt('), src.indexOf('function cvAssEnviar(')) + ';this.f = cvVaziosTxt;', c);
+  vals.NOME = 'Ana Exemplo'; vals.VALOR = '  ';
+  const t = c.f('0026', {}); assert.match(t, /Falta preencher 2 campos/); assert.match(t, /<li>CPF<\/li><li>VALOR<\/li>/); assert.match(t, /2 espaços sem nome/); assert.doesNotMatch(t, /<li>(NOME|LACUNA)/);
+  vals.CPF = 'x'; vals.VALOR = '1'; assert.match(c.f('0026', {}), /Há espaço em branco/);
+  vals['LACUNA 1'] = 'a'; vals['LACUNA 2'] = 'b'; assert.equal(c.f('0026', {}), '');
+  const env = src.slice(src.indexOf('function cvAssEnviar('), src.indexOf('function cvAssConfirmar('));
+  assert.match(env, /cvTravaTxt\(cod\) \? '' : cvVaziosTxt/); assert.match(env, /ENVIAR MESMO ASSIM/); assert.match(env, /PREENCHER CAMPOS/);
+});

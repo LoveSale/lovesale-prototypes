@@ -816,7 +816,7 @@ function cvAbrirVersao(cod, n) {
 }
 function cvAbrir(cod) {
   const c = ctrPorCod(cod); if (!c) return; const d = dadosAtuais(c); const v = versaoAtual(c); const pdf = cvPdfDe(d);
-  S.pop = { t: 'cv-abrir' };
+  S.pop = { t: 'cv-abrir' }; S.destaque = cod; salvarTela(); // Assinatura digital e Variáveis, no menu, seguem com este contrato
   const vs = cvVarsDe(d);
   popup(cvCaixa(`📂 CONTRATO Nº ${cod}${pdf ? ' · ' + d.titulo : ''}`, 'azul', pdf ? `${cvPdfQuadro(pdf)}${d.planilha && d.planilha.aviso ? `<p class="cv-mini cv-falta-txt">⚠ ${esc(d.planilha.aviso)}</p>` : ''}` : `${cvFicha(cod, d, c, cvValores(cod))}
     <p class="cv-mini">Versão ${v.versao} · ${esc(v.motivo)} por ${esc(v.por)} em ${esc(v.em)} · cadastrado em ${esc(c.data_cadastro)}</p>
@@ -842,7 +842,8 @@ function cvSeletor(cod) {
     <label class="f-campo"><span class="f-rot">Nº contrato</span><select class="inp" id="cv-s-num">${lista.map((k) => `<option ${k === cod ? 'selected' : ''}>${k}</option>`).join('')}</select></label></div>`;
 }
 const cvValido = (k) => !!(k && DB.ctrs[k] && !DB.ctrs[k].retirado);
-// contrato da tela: o escolhido no seletor; senão o último salvo/destacado; senão o primeiro com e-mails completos
+// contrato da tela: o escolhido no seletor; senão o último salvo, aberto ou usado em outra tela (S.destaque, guardado por ir() e cvAbrir);
+// senão o primeiro com e-mails completos. Assim o menu lateral não troca o contrato com que a pessoa estava trabalhando.
 const cvCodDaTela = () => [S.view.cod, S.destaque].find(cvValido) || cvCodPadrao();
 
 // ----- 4 · VARIÁVEIS -----
@@ -880,7 +881,7 @@ function cvVarsHTML() {
     ${!partes.length || semCampo.length ? `<p class="cv-mini">${partes.length ? `O documento não tem campo de e-mail para: <b>${semCampo.map((p) => esc(p.parte)).join(', ')}</b>. O endereço é preenchido` : 'O documento não identifica quem vai assinar. O destinatário é informado'} na <button type="button" class="link" data-act="cv-ir" data-v="s-ass" data-cod="${cod}">Assinatura digital</button>.</p>` : ''}
     ${vs.length && !trava ? `<p class="cv-mini" id="cv-val-salvo">${cvSalvoTxt(cod)}</p>` : ''}
     <div class="cv-vars">${cards || '<p class="cv-vazio">Este contrato ainda não tem variáveis.</p>'}</div>
-    <div class="cv-bts">${cvVoltar()}</div>`);
+    <div class="cv-bts">${cvVoltar()}<button class="btn navy" data-act="cv-ir" data-v="s-ass" data-cod="${cod}"><span aria-hidden="true">✍️</span> IR PARA ASSINATURA DO Nº ${esc(cod)}</button></div>`);
 }
 // valores digitados em VARIÁVEIS: ficam no rascunho do contrato (DB.cv.valores[cod]); vazio = o documento volta a mostrar o marcador
 // 24/12/2026 · versão enviada ou assinada: valem os valores registrados no envio, só para leitura, até existir uma versão nova
@@ -1028,6 +1029,17 @@ function cvAssHTML() {
     ${semEnvio ? `<p class="cv-sub" id="cv-ja-assinada"><b>${semEnvio}</b></p>` : ''}
     <div class="cv-bts">${cvVoltar()}${pendente ? `<button class="btn contorno" data-act="cv-ass-cancelar" data-cod="${cod}">CANCELAR ENVIO${regAtual ? '' : ` DA VERSÃO ${pendente.versao}`}</button>` : ''}${cancelado ? `<button class="btn navy" data-act="cv-ass-corrigir" data-cod="${cod}" data-v="${regAtual.versao}">CORRIGIR CONTRATO</button>` : `<button class="btn navy ${falta || semEnvio ? 'cv-bloq' : ''}" data-act="cv-ass-enviar" data-cod="${cod}" ${semEnvio ? 'disabled aria-describedby="cv-ja-assinada"' : falta ? 'aria-disabled="true"' : ''}><span aria-hidden="true">✍️</span> ${reg && !mudou ? 'REENVIAR' : 'ENVIAR'} PARA ASSINATURA</button>`}</div>`);
 }
+// 26/12/2026 · campos sem valor: o envio não é bloqueado (há linha que se preenche à mão), mas a pessoa vê quais são antes de enviar.
+// As lacunas sem nome são contadas à parte: muitas são só a linha da assinatura
+function cvVaziosTxt(cod, d) {
+  const vals = cvValores(cod); const vazios = cvVarsDe(d).filter((n) => !String(vals[n] || '').trim());
+  const lac = vazios.filter((n) => /^LACUNA\b/.test(n)).length; const nomes = vazios.filter((n) => !/^LACUNA\b/.test(n));
+  if (!vazios.length) return '';
+  const lista = nomes.slice(0, 6).map((n) => `<li>${esc(n)}</li>`).join('') + (nomes.length > 6 ? `<li>e mais ${nomes.length - 6}</li>` : '');
+  const espacos = lac ? `${lac === 1 ? '1 espaço sem nome' : lac + ' espaços sem nome'}: confira se ${lac === 1 ? 'é linha' : 'são linhas'} de assinatura.` : '';
+  return `<div class="cv-aviso-zero" role="alert"><span class="cv-aviso-zero-i" aria-hidden="true">⚠️</span><div><h3>${nomes.length ? (nomes.length === 1 ? 'Falta preencher 1 campo' : `Falta preencher ${nomes.length} campos`) : 'Há espaço em branco no contrato'}</h3>
+    <p>O contrato vai ser enviado assim, sem ${vazios.length === 1 ? 'esse dado' : 'esses dados'}.</p>${lista ? `<ul class="cv-lista">${lista}</ul>` : ''}${espacos ? `<p>${lista ? 'Também há ' : ''}${espacos}</p>` : ''}</div></div>`;
+}
 function cvAssEnviar(cod) {
   lerDeOutraAba();
   if (cvRecusaReenvio(cod)) return;
@@ -1039,10 +1051,11 @@ function cvAssEnviar(cod) {
       `<button class="btn contorno" data-act="pop-fechar">FECHAR</button>${bloq.some((x) => !x.email) ? `<button class="btn navy" data-act="cv-mail-ir">${bloq[0].chave ? 'PREENCHER E-MAIL' : 'ADICIONAR DESTINATÁRIO'}</button>` : `<button class="btn navy" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 COMPLETAR VARIÁVEIS</button>`}`));
     return;
   }
-  const partes = cvSignatarios(cod, d); S.pop = { t: 'cv-enviar' };
+  const partes = cvSignatarios(cod, d); const vazios = cvTravaTxt(cod) ? '' : cvVaziosTxt(cod, d); S.pop = { t: 'cv-enviar' }; // no reenvio, os valores já estão travados
   popup(cvCaixa('✍️ ENVIAR PARA ASSINATURA', 'azul', `<p>O contrato <b>Nº ${esc(cod)} · ${esc(d.titulo)}</b> (versão ${versaoAtual(c).versao}) vai pelo e-mail de cada parte:</p>
-    <ul class="cv-lista">${partes.map((p) => `<li><b>${esc(p.parte)}</b> · ${cvAssinou(cod, p.chave) ? 'já assinou, não recebe de novo' : esc(p.valor)}</li>`).join('')}</ul><p class="cv-mini">SIMULAÇÃO: nada é enviado.</p>`,
-    `<button class="btn contorno" data-act="pop-fechar">CANCELAR</button><button class="btn navy" data-act="cv-ass-ok" data-cod="${cod}">✍️ ENVIAR (SIMULAÇÃO)</button>`));
+    <ul class="cv-lista">${partes.map((p) => `<li><b>${esc(p.parte)}</b> · ${cvAssinou(cod, p.chave) ? 'já assinou, não recebe de novo' : esc(p.valor)}</li>`).join('')}</ul>${vazios}<p class="cv-mini">SIMULAÇÃO: nada é enviado.</p>`,
+    vazios ? `<button class="btn contorno" data-act="cv-ass-ok" data-cod="${cod}">ENVIAR MESMO ASSIM</button><button class="btn navy" data-act="cv-ir" data-v="s-vars" data-cod="${cod}">🔤 PREENCHER CAMPOS</button>`
+      : `<button class="btn contorno" data-act="pop-fechar">CANCELAR</button><button class="btn navy" data-act="cv-ass-ok" data-cod="${cod}">✍️ ENVIAR (SIMULAÇÃO)</button>`));
 }
 function cvAssConfirmar(cod) {
   lerDeOutraAba();
@@ -1194,6 +1207,6 @@ document.addEventListener('change', (ev) => {
   if (id === 'cv-mod' && S.rasc && S.rasc.v3) { S.rasc.dados.modulo = v; salvarTela(); return; }
   if (id === 'cv-pm') { S.view = { t: 's-mod', modulo: v }; salvarTela(); render(); return; }
   if (id === 'cv-ver-f') { S.view = { t: 's-ver', cod: v }; salvarTela(); render(); return; }
-  if (id === 'cv-s-cod' || id === 'cv-s-num') { S.view.cod = v; salvarTela(); render(); return; }
-  if (id === 'cv-s-mod') { const k = cvCods().find((x) => (dadosAtuais(DB.ctrs[x]).modulo || '—') === v); if (k) { S.view.cod = k; salvarTela(); render(); } }
+  if (id === 'cv-s-cod' || id === 'cv-s-num') { S.view.cod = S.destaque = v; salvarTela(); render(); return; }
+  if (id === 'cv-s-mod') { const k = cvCods().find((x) => (dadosAtuais(DB.ctrs[x]).modulo || '—') === v); if (k) { S.view.cod = S.destaque = k; salvarTela(); render(); } }
 });

@@ -167,7 +167,7 @@ function render() {
 }
 function ir(view, depois) {
   const ant = S.view;
-  const vai = () => { if (S.view.t === 'form' || S.view.t === 's-cad') S.rasc = null; if (S.view.t === 'importar') IMP = null; fecharModal(); if (/^s-/.test(ant.t)) S.cvAnt = ant; if (depois) { depois(); return; } S.view = view; salvarTela(); render(); window.scrollTo(0, 0); };
+  const vai = () => { if (S.view.t === 'form' || S.view.t === 's-cad') S.rasc = null; if (S.view.t === 'importar') IMP = null; fecharModal(); if (cvValido(ant.cod)) S.destaque = ant.cod; if (/^s-/.test(ant.t)) S.cvAnt = ant; if (depois) { depois(); return; } S.view = view; if (cvValido(view.cod)) S.destaque = view.cod; salvarTela(); render(); window.scrollTo(0, 0); };
   if ((S.view.t === 's-cad' && cvMudou()) || (S.view.t === 'form' && formMudou()) || (S.view.t === 'importar' && importarMudou()) || (S.view.t === 'vars' && varsMudou())) {
     modal('Sair sem salvar?', '<p class="mp">Você preencheu ou mudou o cadastro e ainda não salvou. Se sair agora, o que foi feito nesta tela será perdido.</p>',
       [{ n: 'Sair sem salvar', cls: 'verm', fn: () => { setTimeout(vai, 0); } }], 'Continuar no cadastro');
