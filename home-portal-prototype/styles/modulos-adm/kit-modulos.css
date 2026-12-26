@@ -11,10 +11,12 @@
 /* ---------- 1. moldura (menu lateral do Dashboard ADM) ---------- */
 .previa-moldura { display: flex; min-height: 100vh; min-width: 0; }
 .previa-moldura-miolo { flex: 1 1 auto; min-width: 0; }
+/* espaço da barra de rolagem sempre reservado: passar de uma tela alta para uma curta não empurra o conteúdo */
+html:has(body.com-moldura) { scrollbar-gutter: stable; }
 .previa-moldura-miolo > #app { min-height: 100vh; }
 .previa-moldura .db-lateral { display: none; }
 body.com-moldura .previa-moldura .db-lateral {
-  flex: 0 0 clamp(300px, 18.5vw, 340px); background: var(--ls-azul-claro-2); height: 100vh; position: sticky; top: 0;
+  flex: 0 0 clamp(320px, 18.5vw, 360px); background: var(--ls-azul-claro-2); height: 100vh; position: sticky; top: 0;
   overflow-y: auto; scrollbar-gutter: stable; padding: 16px 14px 28px; scrollbar-width: thin;
   scrollbar-color: var(--ls-azul-borda) transparent; font-family: var(--ls-fonte); box-sizing: border-box;
 }
@@ -47,7 +49,7 @@ body.com-moldura .previa-moldura .db-lateral {
 .previa-moldura .db-setor:focus-visible, .previa-moldura .db-grupo-nome:focus-visible { outline: 2px solid var(--ls-azul); outline-offset: 2px; }
 /* com o menu ao lado, o logo do cabeçalho do módulo fica só no menu (como no Dashboard ADM) */
 /* aviso "PRÉVIA · dados fictícios" (canto inferior esquerdo) não fica por cima do menu */
-@media (min-width: 1101px) { body.com-moldura .demo-bar { left: calc(clamp(300px, 18.5vw, 340px) + 16px); } }
+@media (min-width: 1101px) { body.com-moldura .demo-bar { left: calc(clamp(320px, 18.5vw, 360px) + 16px); } }
 
 /* ---------- 2. cabeçalho e trilha oficiais da ADM (MENU ADM do Design Kit: ADM.caminho + .db-cab) ----------
    Cópia das regras .db-cab, .db-cab-linha, .db-cab-col, .db-cab-dir, .db-gestor e .db-trilha de dashboard-adm/estilo-adm.css.

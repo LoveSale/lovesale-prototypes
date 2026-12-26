@@ -59,7 +59,7 @@ async function abrirAdm(estadoJson) {
   w.localStorage.setItem(CHAVE, estadoJson);
   w.localStorage.setItem('lovesale_previa_adm_entrada_v1', JSON.stringify({ ate: Date.now() + 600000, erros: 0 }));
   w.scrollTo = () => {};
-  Object.defineProperty(w.document, 'currentScript', { get: () => ({ src: 'http://localhost/app/suporte/js/1-dados.js' }) });
+  Object.defineProperty(w.document, 'currentScript', { configurable: true, get: () => ({ src: 'http://localhost/app/suporte/js/1-dados.js' }) });
   w.fetch = () => Promise.reject(new Error('sem rede'));
   // const/let de um eval não valem no outro: os arquivos rodam juntos, como no navegador (mesmo escopo global de scripts).
   w.eval(['../../lib/api/suporte-area.js', 'js/1-dados.js', 'js/2-telas.js', 'js/3-adm.js', 'js/4-testes.js', 'js/5-app.js'].map(rel => fs.readFileSync(path.join(raiz, 'app/suporte', rel), 'utf8')).join(String.fromCharCode(10) + ';' + String.fromCharCode(10)) + ';window.__adm = { estado: () => S, pedido, rasc };');
@@ -537,6 +537,18 @@ test('Site e área de trabalho: sem as propostas de termo 1 e 3; o técnico most
   assert.ok(texto.indexOf('Modelo do celular') > texto.indexOf('Anexar'), 'depois do anexo');
 });
 
+test('Denúncia de condutas: sem o bloco do Termo 2, e um aceite esquecido no rascunho não vai no pedido', async () => {
+  const { w } = await abrirAdm('');
+  for (const rota of ['#/t2', '#/t3', '#/t4', '#/t5']) {
+    w.location.hash = rota;
+    await espera(30);
+    assert.equal(w.document.querySelector('[name^="termo_"]'), null, rota);
+    assert.doesNotMatch(w.document.getElementById('app').textContent, /LI E ACEITO|PROPOSTA · ainda|Boa-fé/, rota);
+  }
+  assert.match(w.document.getElementById('app').textContent, /Denúncia de condutas[\s\S]*Enviar mensagem/);
+  assert.doesNotMatch(ler('app/suporte/js/2-telas.js'), /termo_/);
+});
+
 test('Administração Interna, Suporte: ordem, nomes e cartão só com ícone e título', () => {
   const fonte = ler('components/modulos-adm/modulos-adm.js');
   const nomes = [...fonte.matchAll(/grupo: 'suporte', nome: '([^']+)'/g)].map(m => m[1]);
@@ -557,4 +569,25 @@ test('anexo do pedido: com o arquivo guardado vira botão que abre; sem ele, fic
   assert.equal(await w.ApiSuporteArea.guardarAnexo(new w.File(['x'], 'a.pdf')), '', 'navegador sem guardador: o pedido segue só com o nome');
   w.open = () => ({ close() {} });
   assert.equal(await w.ApiSuporteArea.abrirAnexo('r1', 'application/pdf'), false, 'arquivo que não está neste navegador');
+});
+
+test('Menu da ADM: clicar num item do grupo Suporte não troca o grupo aberto nem recria o menu', async () => {
+  const { w } = await abrirAdm(null);
+  const doc = w.document;
+  Object.defineProperty(doc, 'currentScript', { configurable: true, get: () => ({ src: 'http://localhost/components/modulos-adm/modulos-adm.js' }) });
+  w.eval(['components/modulos-adm/moldura-shim.js', 'dashboard-adm/moldura.js', 'components/modulos-adm/modulos-adm.js', 'components/modulos-adm/moldura-modulos.js'].map(ler).join('\n;\n'));
+  const menu = doc.querySelector('.db-lateral');
+  const marcado = () => [doc.querySelector('.db-cat.on')?.dataset.chave, doc.querySelector('.db-cat[open]')?.dataset.chave, doc.querySelector('.db-setor.on')?.dataset.v].join(' ');
+  assert.equal(marcado(), 'suporte suporte suporte-visao-geral');
+  for (const v of ['suporte-lider', 'suporte-ti', 'suporte-sugestoes', 'suporte-denuncias', 'suporte-atrasados', 'suporte-visao-geral', 'suporte-denuncias']) {
+    doc.querySelector('.db-setor[data-v="' + v + '"]').click();
+    await espera(30);
+    assert.equal(marcado(), 'suporte suporte ' + v);
+    assert.equal(doc.querySelector('.db-lateral'), menu, 'é o mesmo menu na tela');
+  }
+  // dos Atrasados para o protocolo do T.I. (link da tela, sem passar pelo menu): o grupo Suporte continua aberto
+  w.sessionStorage.setItem('previa_suporte_origem_ti', 'setor');
+  w.location.hash = '#/adm/t8/qualquer';
+  await espera(30);
+  assert.equal(marcado(), 'suporte suporte suporte-ti');
 });

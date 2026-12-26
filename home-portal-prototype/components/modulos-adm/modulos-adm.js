@@ -66,6 +66,13 @@
     catalogo.splice(mk >= 0 ? mk + 1 : catalogo.length, 0, grupoSuporte);
   }
   const grupos = [grupoSuporte];
-  window.PREVIA_MODULOS_ADM = { modulos, grupoSuporte, grupos, instalar, TECNOLOGIA, CHAVES_ANTIGAS,
+  // Rolagem do menu lateral ao passar de uma página da ADM para outra (vale só para esta aba do navegador).
+  const CHAVE_ROLAGEM = 'previa_adm_rolagem_menu';
+  window.addEventListener('pagehide', () => {
+    const menu = document.querySelector('.db-lateral');
+    try { if (menu) sessionStorage.setItem(CHAVE_ROLAGEM, String(menu.scrollTop)); } catch (e) { /* sem armazenamento */ }
+  });
+  const rolagemDoMenu = () => { try { return Number(sessionStorage.getItem(CHAVE_ROLAGEM)) || 0; } catch (e) { return 0; } };
+  window.PREVIA_MODULOS_ADM = { modulos, grupoSuporte, grupos, instalar, rolagemDoMenu, TECNOLOGIA, CHAVES_ANTIGAS,
     porChave: Object.fromEntries(modulos.map(m => [m.chave, m])) };
 })();

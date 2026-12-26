@@ -51,13 +51,6 @@ function campoOpcoes(k, nome, rot, opcoes, { obrig, outro, emColunas } = {}) {
 // opção marcada, com o que a pessoa escreveu em "Outro" ou "Outra"
 const valorOpcao = (r, nome, outro) => (outro && r[nome] === outro.opcao ? window.ApiSuporteArea.comOutro(r[nome], r[nome + '_outro']) : r[nome] || '');
 const regraOutro = (r, nome, outro) => (outro && r[nome] === outro.opcao ? [[nome + '_outro', outro.dica + '.']] : []);
-function termo(k, cod) {
-  const t = TERMOS[cod]; const marcado = !!rasc(k)['termo_' + cod];
-  return `<div class="nota sup-termo"><span class="tag">PROPOSTA · ainda não definitiva</span>
-    <b>${t.nome}</b><p class="mp">${esc(t.texto)}</p>
-    <label class="ck"><input type="checkbox" data-r="${k}" name="termo_${cod}" ${marcado ? 'checked' : ''}> LI E ACEITO</label>
-    <small>O aceite não é obrigatório nesta prévia. O jurídico deve revisar o texto.</small></div>`;
-}
 const anexoHTML = (a, tirar = '') => `<span class="selo s-azul sup-anexo">${a.mini ? `<img src="${a.mini}" alt="">` : '<span aria-hidden="true">📄</span>'}${a.ref ? `<button type="button" class="sa-ver nome" data-act="ver-anexo" data-ref="${esc(a.ref)}" data-tipo="${esc(a.tipo)}" title="Abrir ${esc(a.nome)}">${esc(a.nome)}</button>` : `<span class="nome" title="${esc(a.nome)}">${esc(a.nome)}</span>`}${tirar}</span>`;
 const listaAnexos = (anexos) => (anexos && anexos.length ? `<div class="sa-anexos">${anexos.map((a) => anexoHTML(a)).join('')}</div>` : '<p class="mp">Sem anexos</p>');
 
@@ -126,10 +119,9 @@ function destinoCampos(d) {
   return `${travado('Corretor (sigiloso)', esc(c.nome) + ' · só o principal gestor vê o nome')}
       ${campoOpcoes('t5', 'retorno', 'Prefiro o retorno por', ['Zap', 'E-mail'], { obrig: true })}`;
 }
-// 24/12/2026: o suporte técnico e as sugestões vão sem termo; o da denúncia continua como proposta.
-const TERMO_DO_DESTINO = { ouvidoria: ['t5', 'T2'] };
+// 26/12/2026: nenhum atendimento mostra termo; TERMOS (js/1) fica só para ler os pedidos antigos que têm aceite.
 function tela1(d) {
-  const D = DESTINOS[d]; const T = TERMO_DO_DESTINO[d];
+  const D = DESTINOS[d];
   return siteTela({ nome: D.nome, ativo: d,
     corpo: `<section class="sa-cartao"><header class="sa-cartao-cab"><h2>${D.icone} Atendimento: ${D.nome}</h2><span class="pill">Passo 1 · Opções</span></header>
       <div class="sa-cartao-corpo"><p class="mp">${esc(D.msg)}</p>${destinoCampos(d)}</div>
@@ -139,7 +131,6 @@ function tela1(d) {
         ${campoTexto('t1', 'pedido', 'Descreva seu pedido', { obrig: true, linhas: 7, ph: 'Escreva aqui os detalhes do seu pedido...' })}
         ${anexoTela1(d)}
         ${d === 'tecnico' ? travado('Modelo do celular e versão do app', esc(aparelho() + ' · ' + VERSAO_APP)) : ''}
-        ${T ? termo(...T) : ''}
         <div class="sa-acoes"><button type="button" class="btn contorno" data-act="cancelar">✕ Cancelar</button><button type="button" class="btn azul grande" data-act="enviar-destino" data-d="${d}">📨 Enviar mensagem</button></div>
         <p class="sa-nota">Nada se perde se você sair antes de enviar: o texto fica guardado neste navegador.</p>
       </div></section>` });
@@ -180,7 +171,6 @@ function validar(k, regras) {
   regras.forEach(([nome, msg]) => { if (!obrigatorio(r[nome])) ERROS[nome] = msg; });
   return Object.keys(ERROS).length === 0;
 }
-function termosAceitos(k) { const r = rasc(k); const t = {}; Object.keys(TERMOS).forEach((c) => { if (r['termo_' + c]) t[c] = agora(); }); return t; }
 function enviarDestino(d) {
   if (ENVIANDO) return;
   const D = DESTINOS[d]; if (!D) return;
@@ -194,9 +184,9 @@ function enviarDestino(d) {
   const assunto = t1.assunto.trim(); const texto = t1.pedido.trim();
   let p;
   if (k === 't2') p = criarPedido('lider', { assunto, pedido: texto, resposta_por: r.resposta_por }, anexosDoDestino('lider').vai);
-  if (k === 't3') p = criarPedido('tecnico', { assunto, modulo: valorOpcao(r, 'modulo', atendimento('tecnico').outro), descricao: texto, aparelho: aparelho(), versao: VERSAO_APP }, anexosDoDestino('tecnico').vai, termosAceitos(k));
-  if (k === 't4') p = criarPedido('sugestao', { assunto, parte: valorOpcao(r, 'parte', atendimento('sugestao').outro), sugestao: texto }, [], termosAceitos(k));
-  if (k === 't5') p = criarPedido('ouvidoria', { assunto, relato: texto, retorno: r.retorno }, anexosDoDestino('ouvidoria').vai, termosAceitos(k));
+  if (k === 't3') p = criarPedido('tecnico', { assunto, modulo: valorOpcao(r, 'modulo', atendimento('tecnico').outro), descricao: texto, aparelho: aparelho(), versao: VERSAO_APP }, anexosDoDestino('tecnico').vai, {});
+  if (k === 't4') p = criarPedido('sugestao', { assunto, parte: valorOpcao(r, 'parte', atendimento('sugestao').outro), sugestao: texto }, [], {});
+  if (k === 't5') p = criarPedido('ouvidoria', { assunto, relato: texto, retorno: r.retorno }, anexosDoDestino('ouvidoria').vai, {});
   delete S.rascunhos[k]; delete S.rascunhos.t1; salvar();
   if (AVISO_COTA) toast('Atenção: o navegador ficou sem espaço para guardar os anexos desta prévia.');
   const msg = k === 't3'

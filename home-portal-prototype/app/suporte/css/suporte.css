@@ -36,8 +36,6 @@ a.btn, a.gb, .tm-pills a.sa-pill-bt, a.tm-lado-bt { text-decoration: none; }
 .sup-num { color: var(--ls-azul-escuro); font-size: var(--ls-fonte-titulo-g); font-weight: var(--ls-peso-extra); }
 
 /* pedido */
-.sup-termo { border-bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.sup-termo small { color: var(--ls-texto-suave); }
 .sup-anexo { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
 .sup-anexo img { width: 36px; height: 36px; object-fit: cover; border-radius: var(--ls-raio-pp); }
 .sup-anexo .nome { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }

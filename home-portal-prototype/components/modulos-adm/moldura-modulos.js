@@ -67,7 +67,7 @@
     el.querySelector('.db-links a:not(.db-site)')?.setAttribute('href', LS.raiz + 'app/kit/index.html');
     return el;
   }
-  let lateral = montarLateral();
+  const lateral = montarLateral();
   let chaveMarcada = chaveDaTela();
 
   const casca = document.createElement('div');
@@ -78,18 +78,65 @@
   casca.append(lateral, miolo);
   miolo.append(app);
 
+  // Troca só o item marcado e o grupo aberto, no mesmo menu: a rolagem e o foco do teclado ficam onde estavam.
+  function marcarLateral() {
+    const { grupo, setor } = achar(chaveMarcada);
+    lateral.querySelectorAll('.db-cat').forEach(cat => {
+      const ativo = cat.dataset.chave === grupo?.chave;
+      cat.classList.toggle('on', ativo);
+      cat.open = ativo;
+    });
+    lateral.querySelectorAll('.db-cat .db-setor').forEach(item => {
+      const ativo = item.dataset.v === setor?.chave;
+      item.classList.toggle('on', ativo);
+      if (ativo) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
+    });
+  }
+  // O item marcado fica à vista: rola só o menu, e só quando ele está fora da parte visível.
+  function mostrarMarcado() {
+    const item = lateral.querySelector('.db-setor.on');
+    if (!item) return;
+    const menu = lateral.getBoundingClientRect();
+    const r = item.getBoundingClientRect();
+    if (r.top < menu.top) lateral.scrollTop -= menu.top - r.top + 12;
+    else if (r.bottom > menu.bottom) lateral.scrollTop += r.bottom - menu.bottom + 12;
+  }
+
   function aplicar() {
     const ligada = !soAdm || /^#\/adm(\/|$)/.test(location.hash);
     corpo.classList.toggle('com-moldura', ligada);
     if (ligada && chaveDaTela() !== chaveMarcada) {
       chaveMarcada = chaveDaTela();
-      const nova = montarLateral();
-      lateral.replaceWith(nova);
-      lateral = nova;
+      marcarLateral();
     }
+    if (ligada) mostrarMarcado();
   }
   aplicar();
-  window.addEventListener('hashchange', aplicar);
+  // Vindo de outra página da ADM, o menu volta à mesma rolagem. De novo no load: o logo do menu só tem altura depois de carregar.
+  const rolagemInicial = PM.rolagemDoMenu();
+  const voltarRolagem = () => { lateral.scrollTop = rolagemInicial; mostrarMarcado(); };
+  voltarRolagem();
+  let mexeu = false;
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(tipo => lateral.addEventListener(tipo, () => { mexeu = true; }, { once: true, passive: true }));
+  window.addEventListener('load', () => { if (!mexeu) voltarRolagem(); }, { once: true });
+  // Navegação dentro do Suporte: a origem é gravada ANTES de redesenhar o menu. Gravada depois, o menu era desenhado com a
+  // origem antiga e o grupo Suporte sumia, trocado por outro grupo (corrigido em 26/12/2026).
+  function anotarOrigem(urlAnterior) {
+    const de = partesHash(new URL(urlAnterior, location.href).hash);
+    const para = partesHash(location.hash);
+    const g = GRID_DA_ROTA[para[1]];
+    if (para[0] !== 'adm' || !g) return;
+    const grid = GRIDS_SUP_CHAVES.includes(para[1]) && !para[2];
+    if (grid && /[?&]o=menu\b/.test(location.hash)) gravarOrigem(g, 'grupo');
+    else if (grid && de[0] === 'adm' && (!de[1] || de[1] === 'avisos')) gravarOrigem(g, 'hub');
+    else if (de[0] !== 'adm') { if (grid) gravarOrigem(g, 'setor'); }
+    // link de uma tela do Suporte para outra (ex.: Atrasados → protocolo do T.I.): com o grupo Suporte aberto, ele continua aberto
+    else if (lerOrigem(g) === 'setor' && PM.grupoSuporte.setores.some(s => s.chave === chaveMarcada)) gravarOrigem(g, 'grupo');
+  }
+  window.addEventListener('hashchange', ev => {
+    if (soAdm) anotarOrigem(ev.oldURL);
+    aplicar();
+  });
 
   // Cliques do menu: setores vão para o Dashboard ADM; itens dos módulos, para a página do módulo; "Encerrar a sessão (PIN)", para #/sair.
   casca.addEventListener('click', ev => {
@@ -167,16 +214,6 @@
   };
   const GRID_DO_DETALHE = { t6: 'lider', t7: 'lider', t8: 'ti' };
   const HUB = { txt: 'Visão geral', href: '#/adm' };
-  if (soAdm) {
-    window.addEventListener('hashchange', ev => {
-      const de = partesHash(new URL(ev.oldURL).hash);
-      const para = partesHash(location.hash);
-      if (para[0] !== 'adm' || !GRIDS_SUP[para[1]] || para[2]) return;
-      if (/[?&]o=menu\b/.test(location.hash)) gravarOrigem(para[1], 'grupo');
-      else if (de[0] === 'adm' && (!de[1] || de[1] === 'avisos')) gravarOrigem(para[1], 'hub');
-      else if (de[0] !== 'adm') gravarOrigem(para[1], 'setor');
-    });
-  }
   function itensSetor(gridKey) {
     const g = GRIDS_SUP[gridKey];
     const origem = lerOrigem(gridKey);
