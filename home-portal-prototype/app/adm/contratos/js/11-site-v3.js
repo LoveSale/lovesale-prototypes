@@ -263,7 +263,25 @@ function cvExtrasParaEnvio(db) {
     });
   });
 }
-function cvMigrarTudo(db) { const novo = !db.cv; cvLimparAvisoVinculo(db); cvEmailFicticio(db); cvMigrar(db); cvCarregarPlanilha(db); cvAjustarPlanilha(db); cvCompletarPlanilha(db); cvExtrasParaEnvio(db); cvNumerar(db, novo); return db; }
+function cvMigrarTudo(db) { const novo = !db.cv; cvLimparAvisoVinculo(db); cvEmailFicticio(db); cvMigrar(db); cvCarregarPlanilha(db); cvAjustarPlanilha(db); cvCompletarPlanilha(db); cvExtrasParaEnvio(db); cvNumerar(db, novo); cvPreencherExemplos(db); return db; }
+// 26/12/2026 · os 5 primeiros contratos vêm com as variáveis preenchidas (js/1d), uma vez por navegador.
+// O que a pessoa digitou fica; versão já enviada ou assinada não muda; valor apagado depois não volta.
+function cvPreencherExemplos(db) {
+  if (!db || !db.cv || db.cv.exemplos || typeof CV_EXEMPLO_VALORES === 'undefined') return db;
+  db.cv.valores = db.cv.valores || {};
+  Object.values(db.ctrs).forEach((c) => {
+    const v = versaoAtual(c); const envio = (db.cv.assin || {})[c.cod];
+    if (c.retirado || !v.dados.planilha || !CV_EXEMPLO_LINHAS.includes(v.dados.planilha.linha) || (envio && envio.versao === v.versao)) return;
+    const vals = db.cv.valores[c.cod] = db.cv.valores[c.cod] || {};
+    const vazio = (n) => !String(vals[n] || '').trim(); const vs = cvVarsDe(v.dados);
+    vs.filter(vazio).forEach((n) => { if (Object.hasOwn(CV_EXEMPLO_VALORES, n)) vals[n] = CV_EXEMPLO_VALORES[n]; });
+    vs.filter(vazio).forEach((n) => { const x = / \(EXTENSO\)$/.test(n) && cvExtensoReais(vals[n.replace(/ \(EXTENSO\)$/, '')]); if (x) vals[n] = x; });
+  });
+  const cods = Object.keys(db.ctrs).filter((k) => { const p = versaoAtual(db.ctrs[k]).dados.planilha; return p && CV_EXEMPLO_LINHAS.includes(p.linha) && Object.keys(db.cv.valores[k] || {}).length; });
+  db.cv.topo = { cods, ate: Math.max(0, ...Object.keys(db.ctrs).map(Number)) };
+  db.cv.exemplos = agoraTxt();
+  return db;
+}
 
 // ----- variáveis, partes e e-mails -----
 const cvNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
@@ -415,7 +433,19 @@ function cvNumerarTela() {
   if (S.rasc && S.rasc.cod) S.rasc.cod = novo(S.rasc.cod);
   S.numeros = true;
 }
-function cvCodsRecentes(comRetirados) { return cvCods(comRetirados).sort((a, b) => Number(b) - Number(a)); }
+// criados depois do preenchimento; os 5 com valores de exemplo (cvPreencherExemplos); o resto, do maior número para o menor
+function cvCodsRecentes(comRetirados) {
+  const { cods = [], ate = 0 } = DB.cv.topo || {};
+  const grupo = (k) => (cods.includes(k) ? 1 : Number(k) > ate ? 0 : 2);
+  return cvCods(comRetirados).sort((a, b) => grupo(a) - grupo(b) || Number(b) - Number(a));
+}
+// uma vez por navegador: VARIÁVEIS e ASSINATURA abrem no primeiro da lista, já preenchido, e não no último contrato usado antes
+function cvExemplosTela() {
+  if (S.exemplos || !DB.cv.exemplos) return;
+  S.destaque = '';
+  if (S.view && ['s-vars', 's-ass'].includes(S.view.t)) delete S.view.cod;
+  S.exemplos = true;
+}
 const cvCods = (comRetirados) => Object.keys(DB.ctrs).sort((a, b) => a.localeCompare(b)).filter((k) => comRetirados || !DB.ctrs[k].retirado);
 const cvCodPadrao = () => { const l = cvCodsRecentes(); return l.find((k) => !cvFaltaEmail(dadosAtuais(DB.ctrs[k]))) || l[0] || ''; };
 
@@ -1220,7 +1250,7 @@ function cvIr(v, cod) {
 }
 
 // migração dos dados deste navegador: depois de todas as constantes acima (a leitura de importação usa várias delas)
-juntarEnvios(); cvMigrarTudo(DB); cvNumerarTela(); if (gravarDB()) salvarTela();
+juntarEnvios(); cvMigrarTudo(DB); cvNumerarTela(); cvExemplosTela(); if (gravarDB()) salvarTela();
 
 // ----- eventos -----
 document.addEventListener('click', (ev) => {

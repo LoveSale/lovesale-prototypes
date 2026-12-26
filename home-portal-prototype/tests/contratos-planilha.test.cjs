@@ -242,7 +242,7 @@ const numeracao = () => {
   const src = js('11-site-v3.js');
   const fonte = src.slice(src.indexOf('const CV_ARRUMACAO'), src.indexOf('const cvCodPadrao'));
   const varsDoTexto = (t) => [...new Set([...t.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]))];
-  return (db, S = {}) => new Function('DB', 'S', 'varsDoTexto', 'dadosAtuais', 'agoraTxt', fonte + '; return { cvNumerar, cvNumerarTela, cvOrdemArrumada, cvCodsRecentes, CV_ARRUMACAO };')(db, S, varsDoTexto, (c) => c.versoes.at(-1).dados, () => 'agora');
+  return (db, S = {}) => new Function('DB', 'S', 'varsDoTexto', 'dadosAtuais', 'agoraTxt', fonte + '; return { cvExemplosTela, cvNumerar, cvNumerarTela, cvOrdemArrumada, cvCodsRecentes, CV_ARRUMACAO };')(db, S, varsDoTexto, (c) => c.versoes.at(-1).dados, () => 'agora');
 };
 const campos = (n) => Array.from({ length: n }, (_, i) => `[C${i}]`).join(' ');
 function baseNumeros() {
@@ -278,6 +278,28 @@ test('Variáveis e Assinatura: módulo, título e número seguem a ordem de Todo
   assert.deepEqual(opcoes, [['Vendas', 'Locação', 'Captação'], ['d', 'b'], ['0004', '0003', '0002', '0001']]);
   assert.match(html, /<option value="0002" selected>/); // o contrato em uso continua escolhido
   assert.match(src, /id === 'cv-s-mod'\) \{ const k = cvCodsRecentes\(\)\.find/); // trocar o módulo abre o primeiro da lista
+});
+
+test('Variáveis: os 5 primeiros contratos vêm preenchidos; o que a pessoa digitou e o que já foi enviado não mudam', () => {
+  const src = js('11-site-v3.js'); const ini = src.indexOf('function cvPreencherExemplos(');
+  const E = new Function('versaoAtual', 'cvVarsDe', 'cvExtensoReais', 'agoraTxt', js('1d-valores-exemplo.js') + src.slice(ini, src.indexOf('\n}', ini) + 2) + '; return { f: cvPreencherExemplos, linhas: CV_EXEMPLO_LINHAS, valores: CV_EXEMPLO_VALORES };')((c) => c.versoes.at(-1), (d) => d.vs, (x) => (x ? 'extenso de ' + x : null), () => 'agora');
+  const arr = src.match(/const CV_ARRUMACAO = \[([^\]]+)\]/)[1].split(',').map(Number); assert.deepEqual([...E.linhas], arr.slice(0, 5)); // os mesmos do topo da lista
+  const vs = ['CPF DO COMPRADOR', 'PREÇO TOTAL DA COMPRA E', 'PREÇO TOTAL DA COMPRA E (EXTENSO)', 'CAMPO SEM EXEMPLO'];
+  const ctr = (cod, linha) => ({ cod, versoes: [{ versao: 1, dados: { vs, ...(linha ? { planilha: { linha } } : {}) } }] });
+  const db = { ctrs: { a: ctr('a', 13), b: ctr('b', 15), c: ctr('c', 18), d: ctr('d', 0) }, cv: { valores: { a: { 'PREÇO TOTAL DA COMPRA E': '10,00' } }, assin: { b: { versao: 1 } } } };
+  E.f(db);
+  assert.deepEqual(db.cv.valores, { a: { 'CPF DO COMPRADOR': '000.000.001-00', 'PREÇO TOTAL DA COMPRA E': '10,00', 'PREÇO TOTAL DA COMPRA E (EXTENSO)': 'extenso de 10,00' } });
+  db.cv.valores.a = {}; E.f(db); assert.deepEqual(db.cv.valores.a, {}); // apagou: não volta
+  Object.entries(E.valores).filter(([n]) => /E-MAIL|PIX/.test(n)).forEach(([, v]) => assert.match(v, /@example\.invalid$/));
+});
+
+test('Todos os contratos: os 5 com valores ficam em cima até dos enviados pela pessoa; o criado depois vai para a primeira linha', () => {
+  const DB = { ctrs: Object.fromEntries(['0001', '0002', '0003', '0004'].map((k) => [k, { cod: k, versoes: [{ dados: { conteudo: '' } }] }])), cv: { exemplos: 'x', topo: { cods: ['0002', '0003'], ate: 4 } } };
+  const S = { destaque: '0001', view: { t: 's-vars', cod: '0001' } }; const E = numeracao()(DB, S);
+  assert.deepEqual(E.cvCodsRecentes(), ['0003', '0002', '0004', '0001']);
+  DB.ctrs['0005'] = DB.ctrs['0001']; assert.deepEqual(E.cvCodsRecentes(), ['0005', '0003', '0002', '0004', '0001']);
+  E.cvExemplosTela(); assert.deepEqual([S.destaque, S.view.cod], ['', undefined]); // abre no primeiro da lista
+  S.destaque = '0004'; E.cvExemplosTela(); assert.equal(S.destaque, '0004'); // depois disso, segue com o contrato em uso
 });
 
 test('Todos os contratos: enviado em 22/12 entra pela quantidade de variáveis; enviado desde 24/12 fica em cima', () => {
