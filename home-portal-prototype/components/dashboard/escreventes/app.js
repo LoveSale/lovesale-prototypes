@@ -264,15 +264,13 @@
   const statusPessoa = r => ([ST.ATIVO, ST.RECUSADO].includes(r.status) ? D.STATUS[r.status] : { txt: 'EM ANÁLISE', cor: 'amarelo' });
   const EVENTOS_PESSOA = /^(Indicado|Link do cadastro|Conta criada|Cadastro enviado|Aprovado na rede|Cadastro recusado)/;
   function telaArea(r) {
-    const status = statusPessoa(r);
     return pagina(topo('Área de serviço · ' + PAPEL, 'Início · Área de serviço', 'area'), UI.areaTrabalho({
       usuario: r.d.nome_completo,
       cargo: PAPEL,
       antes: TM.cartoes(r),
       extras: D.FERRAMENTAS,
       mensagens: false,
-      aviso: r.status === ST.ATIVO ? '' : UI.cadastroEmAnalise({ codigo: r.id, texto: ANALISE }),
-      conteudo: UI.statusbox(status.txt, status.cor)
+      aviso: r.status === ST.ATIVO ? '' : UI.cadastroEmAnalise({ codigo: r.id, texto: ANALISE })
     }));
   }
 

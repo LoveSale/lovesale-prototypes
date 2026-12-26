@@ -693,7 +693,7 @@
         antes: TM.cartoes(r),
         mensagens: false,
         aviso: UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro }),
-        conteudo: UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) + avisoConta(r)
+        conteudo: avisoConta(r)
       }));
     }
     const card =

@@ -307,14 +307,12 @@
 
   // ---------- área de trabalho, ficha, acompanhamento e encerramento ----------
   function telaArea(r) {
-    const status = D.STATUS[r.status];
     return pagina(topo('Área de trabalho · ' + MOD.nome, 'Início · Área de trabalho', 'area'), UI.areaTrabalho({
       usuario: r.d.nome_completo,
       cargo: PAPEL,
       antes: TM.cartoes(r),
       mensagens: false,
-      aviso: r.status === ST.ANALISE ? UI.cadastroEmAnalise({ codigo: r.id, texto: ANALISE }) : '',
-      conteudo: UI.statusbox(status.txt, status.cor)
+      aviso: r.status === ST.ANALISE ? UI.cadastroEmAnalise({ codigo: r.id, texto: ANALISE }) : ''
     }));
   }
 

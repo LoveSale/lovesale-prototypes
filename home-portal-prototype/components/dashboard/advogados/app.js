@@ -653,8 +653,7 @@
         cadastro: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'acompanhar' : 'meus-dados',
         rotulo: !r.aprovado || [ST.COMPLETO, ST.CONTRATO].includes(r.status) ? 'Acompanhar cadastro' : 'Meus dados',
         antes: TM.cartoes(r),
-        mensagens: false,
-        conteudo: UI.statusbox(r.status, D.COR[r.status])
+        mensagens: false
       })
     );
   }

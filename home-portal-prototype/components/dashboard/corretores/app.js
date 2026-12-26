@@ -412,8 +412,7 @@
       rotulo: r.status === 'completo' ? 'Acompanhar cadastro' : fasePerfil(r) ? 'Meu cadastro' : 'Meus dados',
       antes: TM.cartoes(r),
       mensagens: false,
-      conteudo: statusbox(r) +
-        avisoPerfil +
+      conteudo: avisoPerfil +
         promo +
         minhaLinha(r) +
         (ativo ? window.GradeInvestidores.meus(r.id) : '') +
@@ -581,7 +580,7 @@
             : 'Seu cadastro básico foi aprovado. Você poderá completar seu perfil assim que a liderança for definida.'
           : analise(r)
       });
-      const conteudo = UI.areaTrabalho({ usuario: API.nome(r), cargo: cargo(r), aviso, antes: TM.cartoes(r), mensagens: false, conteudo: statusbox(r) });
+      const conteudo = UI.areaTrabalho({ usuario: API.nome(r), cargo: cargo(r), aviso, antes: TM.cartoes(r), mensagens: false });
       return ['area', 'Área de trabalho', pagina('Área de trabalho', conteudo, 'area')];
     }
     if (r && !editavelBasico(r)) return ['acompanhar', 'Acompanhar cadastro', pagina('Acompanhar cadastro', espera(r), 'acompanhar')];

@@ -735,8 +735,7 @@
         cadastro: aviso ? 'acompanhar' : 'meus-dados',
         rotulo: aviso ? 'Acompanhar cadastro' : 'Meus dados',
         antes: TM.cartoes(r),
-        mensagens: false,
-        conteudo: UI.statusbox(r.status, D.COR[r.status])
+        mensagens: false
       })
     );
   }

@@ -193,7 +193,7 @@
         aviso,
         antes: TM.cartoes(r),
         mensagens: false,
-        conteudo: status(r) + (r.status === S.APROV ? '<button class="btn azul" data-act="loc-retomar">Completar meu cadastro</button>' : '')
+        conteudo: r.status === S.APROV ? '<button class="btn azul" data-act="loc-retomar">Completar meu cadastro</button>' : ''
       }), 'area');
     }
     if (emCorrecao(r)) {

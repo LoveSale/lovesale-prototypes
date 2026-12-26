@@ -170,7 +170,8 @@ async function main() {
   assert.ok(reg().autorizacao_spc_creci?.em);
   click(w, 'lsm-fechar');
   assert.ok(w.document.querySelector('.area-trabalho-pessoal .area-hero'));
-  assert.match(w.document.querySelector('.statusbox').textContent, /NOVO CORRETOR – PENDENTE/);
+  assert.ok(w.document.querySelector('.aviso-cadastro'));
+  assert.equal(w.document.querySelector('.statusbox'), null);
   assert.ok(w.document.querySelector('main [data-v="ver-cadastro"]'));
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-02' && m.para === 'Corretor'));
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-02' && m.para === 'ADM interna'));

@@ -310,8 +310,7 @@
             aviso: r.status === 'novo' ? UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro }) : '',
             antes: TM.cartoes(r),
             mensagens: false,
-            conteudo: status(r) +
-              acompanhamento(r) +
+            conteudo: acompanhamento(r) +
               preferencias(r) +
               '<div class="gpad"><div class="gpad-t">MEU CADASTRO · ' +
               esc(r.id) +

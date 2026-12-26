@@ -391,8 +391,7 @@
       antes: TM.cartoes(r),
       extras: [['meu-grid', 'Meu grid', '🗂️']],
       mensagens: false,
-      aviso: avisoArea(r),
-      conteudo: statusTela(r)
+      aviso: avisoArea(r)
     }));
   }
   // Tela aberta por um botão da área: título, trilha, conteúdo e a volta para a área.

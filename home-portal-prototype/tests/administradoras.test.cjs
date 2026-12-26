@@ -493,7 +493,7 @@ test('envio do cadastro: envia direto, mostra a mensagem padrão e abre a área 
   irArea.click();
   assert.ok(w.document.querySelector('.area-trabalho-pessoal .area-hero'), 'área de trabalho aberta');
   assert.match(w.document.querySelector('.aviso-cadastro').textContent, /CRECI-J/);
-  assert.match(w.document.querySelector('.statusbox').textContent, /NOVA ADMINISTRADORA/);
+  assert.equal(w.document.querySelector('.statusbox'), null);
   igual(w.erros, []);
 });
 

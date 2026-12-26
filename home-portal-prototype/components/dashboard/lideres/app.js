@@ -522,8 +522,7 @@
             rotulo: 'Meus dados',
             antes: TM.cartoes(r),
             mensagens: false,
-            conteudo: statusbox(r) +
-              selos(r) +
+            conteudo: selos(r) +
               minhaLinha(r) +
               reavaliacaoCard(r) +
               (['verificado', 'ativo'].includes(r.status) ? aceiteCard(r) : '') +
@@ -540,7 +539,7 @@
     }
     if (r?.status === 'analise' && (!rota || rota === 'area')) {
       const aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro });
-      const conteudo = UI.areaTrabalho({ usuario: r.d.nome_completo, cargo: 'Líder de vendas', aviso, antes: TM.cartoes(r), mensagens: false, conteudo: statusbox(r) });
+      const conteudo = UI.areaTrabalho({ usuario: r.d.nome_completo, cargo: 'Líder de vendas', aviso, antes: TM.cartoes(r), mensagens: false });
       return ['area', 'Área do Líder', pagina('Área do Líder', conteudo, 'area')];
     }
     if (r && !editavel(r)) return ['acompanhar', 'Acompanhar cadastro', pagina('Acompanhar cadastro', espera(r), 'acompanhar')];

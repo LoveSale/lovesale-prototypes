@@ -881,14 +881,14 @@
     const ativa = r.status === ST.ATIVA;
     const motivo = motivoDe(r);
     // Aguardando liberação, suspensa, renovação e bloqueada: status com o motivo e o caminho para falar com a equipe.
-    const situacao = UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor, motivo ? 'Motivo: ' + motivo : D.STATUS[r.status].desc);
+    const situacao = motivo ? UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor, 'Motivo: ' + motivo) : statusDe(r);
     const aviso = analise
       ? UI.cadastroEmAnalise({ codigo: r.id, texto: analiseInicial })
       : !ativa ? situacao
       : '<div class="aviso">Próxima revalidação do CRECI-J, do CRECI físico e do CNPJ: <b>' + esc(API.dataBR(r.revalidarEm)) + '</b>. ' +
         'Irregularidade suspende a administradora automaticamente.</div>';
     const conteudo = analise
-      ? statusDe(r)
+      ? ''
       : !ativa ? '<p class="linha">' + UI.botaoSuporte() + '</p>'
       : '<section class="area-secao"><h2 class="area-secao-titulo">Diretório</h2><div class="area-grade rotina">' +
         '<a class="qcard area-card" href="#/diretorio/' + esc(r.id) + '"><span class="area-card-emoji" aria-hidden="true">🏢</span>' +
