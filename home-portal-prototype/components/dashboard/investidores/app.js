@@ -269,7 +269,7 @@
     if (tmAndamento) return [tmAndamento.id, tmAndamento.titulo, pagina(tmAndamento.titulo, tmAndamento.html, tmAndamento.id)];
     if (r) {
       if (rota === 'ver-cadastro')
-        return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(status(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(mascarado(r.d), false) })), 'area')];
+        return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(status(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(mascarado(r.d), false), atalhos: D.ATALHOS, etapas: D.etapas })), 'area')];
       const tm = TM.tela(rota, r);
       if (tm) return [tm.id, tm.titulo, pagina(tm.titulo, tm.html, tm.id)];
       if (rota === 'meus-dados')
@@ -280,10 +280,7 @@
             'Meus dados',
             main(
               status(r) +
-                '<div class="card form"><h2>Meus dados</h2><p>Somente consulta. Para alterações, fale com o suporte.</p>' +
-                resumo(mascarado(r.d), false) +
-                '</div>' +
-                UI.voltarArea()
+                UI.fichaCadastro({ codigo: r.id, titulo: 'Meus dados', texto: 'Somente consulta. Para alterações, fale com o suporte.', corpo: resumo(mascarado(r.d), false), atalhos: D.ATALHOS, etapas: D.etapas })
             ),
             rota
           )

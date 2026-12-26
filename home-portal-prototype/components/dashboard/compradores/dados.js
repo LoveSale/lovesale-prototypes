@@ -447,6 +447,12 @@
     { titulo: 'Prévia', itens: ['Dados fictícios, guardados só neste navegador. Nada é enviado por zap, e-mail ou API.'] }
   ];
 
+  // Atalhos do alto de Meu cadastro (26/12/2026): secao desce até a etapa; v abre a página; act chama a ação do módulo.
+  const ATALHOS = Object.freeze([
+    { ico: '🏠', txt: 'Imóvel desejado', secao: 'imovel' },
+    { ico: '💰', txt: 'Perfil financeiro', secao: 'financeiro' },
+    { ico: '🔄', txt: 'Minha permuta', secao: 'permuta' }
+  ]);
   window.CompradoresDados = Object.freeze({
     MODULO,
     SIGLA: 'CMP',
@@ -467,6 +473,7 @@
     OP_RESUMO,
     OP_COMPLETO,
     PASSOS,
+    ATALHOS,
     MOVIMENTOS,
     ACOES,
     IMOVEIS,

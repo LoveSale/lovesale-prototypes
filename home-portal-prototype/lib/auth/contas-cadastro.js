@@ -18,7 +18,8 @@
     lideres: 'Líder de vendas',
     corretores: 'Corretor',
     administradoras: 'Administradora',
-    escreventes: 'Escrevente de cartório'
+    escreventes: 'Escrevente de cartório',
+    despachantes: 'Despachante imobiliário'
   });
 
   // Comprador fica fora de lib/modulos.js até o OK do gestor: a sessão dele é { id } e a rota leva o código.

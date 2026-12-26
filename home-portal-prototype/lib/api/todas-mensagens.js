@@ -153,6 +153,14 @@
         ['Financeiro', 'Pagamentos', 'Confira os seus dados bancários', 'Os pagamentos combinados com os clientes da rede saem para a conta do seu cadastro. Se ela mudou, fale com o suporte.'],
         ['ADM Rede', 'Escrituras', 'Atendimento dos cartórios no fim de ano', 'Os cartórios não abrem em 25/12 e 01/01. Avise os clientes que têm escritura marcada.']
       ]
+    },
+    despachantes: {
+      lgpd: 'lgpd',
+      so: { regs: ['DES-0001', 'DES-0003'], origem: 'rede', titulo: 'Envio dos dados à rede', arquivo: 'Envio dos dados à rede' },
+      avisos: [
+        ['Financeiro', 'Pagamentos', 'Confira a sua conta e o Pix', 'Os valores da parceria saem para a conta do seu cadastro. Se ela mudou, atualize em Conta bancária.'],
+        ['ADM Rede', 'Prazos', 'Prefeituras e cartórios no fim de ano', 'Prefeituras e cartórios não abrem em 25/12 e 01/01. Avise os clientes que têm pedido em andamento.']
+      ]
     }
   };
   // Mensagens, leituras e acessos de exemplo das outras roles. O id leva a role: não muda os ids já gravados de Advogados.

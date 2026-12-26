@@ -51,7 +51,7 @@
   const dicaHTML = f => (f.dica ? '<small class="up-dica">' + esc(f.dica) + '</small>' : '');
   // novaLinha: o campo começa na linha de baixo (1ª coluna), sem dividir a linha com o campo anterior.
   // largura: limita a largura do campo dentro das colunas (ex.: '70%').
-  const estilo = f => ' style="grid-column: ' + (f.novaLinha ? '1 / ' : '') + 'span ' + (f.span || 1) + (f.largura ? '; max-width: ' + f.largura : '') + '"';
+  const estilo = f => ' style="grid-column: ' + (f.novaLinha ? '1 / ' : '') + 'span ' + (f.span || 1) + (f.rowSpan ? '; grid-row: span ' + f.rowSpan : '') + (f.largura ? '; max-width: ' + f.largura : '') + '"';
   const classeInp = (v, err) => 'inp ' + (err ? 'err' : LS.vazio(v) ? 'vazio' : 'ok');
 
   // Rótulo que muda com outra resposta (lDe: d => texto). Ex.: "CPF do titular" ou "CNPJ do titular".

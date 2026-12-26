@@ -11,7 +11,7 @@ const { autenticarAdm } = require('./sessao-fixture.cjs');
 const raiz = path.resolve(__dirname, '..');
 const ler = rel => fs.readFileSync(path.join(raiz, rel), 'utf8');
 const espera = () => new Promise(resolve => setTimeout(resolve, 20));
-const CADASTROS = ['administradoras', 'advogados', 'correspondentes', 'corretores', 'escreventes', 'fotografos', 'investidores', 'lideres', 'locatarios'];
+const CADASTROS = ['administradoras', 'advogados', 'correspondentes', 'corretores', 'despachantes', 'escreventes', 'fotografos', 'investidores', 'lideres', 'locatarios'];
 
 // Abre a página e roda os scripts locais na ordem do HTML (localStorage opcional).
 function pagina(rel, armazenado = {}) {
@@ -28,7 +28,7 @@ function pagina(rel, armazenado = {}) {
   return dom.window;
 }
 
-test('fontes 8% maiores nas nove telas de cadastro (20% de 16/12, menos 10% em 17/12)', () => {
+test('fontes 8% maiores nas telas de cadastro (20% de 16/12, menos 10% em 17/12)', () => {
   for (const m of CADASTROS) assert.match(ler('app/dashboard/' + m + '/index.html'), /<body [^>]*data-escala-cadastro/, m);
   const tokens = ler('styles/kit/tokens.css');
   assert.match(tokens, /\[data-escala-cadastro\]\{[^}]*--ls-fonte-corpo:15.12px/);
@@ -139,7 +139,7 @@ test('FIFO pela data de cadastro e termos de Administradoras no catálogo (17/12
     assert.ok(fila.some(t => t.origem === 'cadastro:administradoras:' + chave), 'administradoras ' + chave);
   }
   // Compradores (job v11, 20/12/2026) também registra LGPD e Declaração na mesma fila do Controle de Termos.
-  assert.equal(new Set(fila.map(t => t.origem.split(':')[1])).size, 10, 'os nove cadastros e Compradores no catálogo');
+  assert.equal(new Set(fila.map(t => t.origem.split(':')[1])).size, 11, 'os dez cadastros e Compradores no catálogo');
 });
 
 test('VER TERMO preenche [razao_social] e [cnpj] com os dados da tela, como o formulário (17/12/2026)', () => {

@@ -554,6 +554,10 @@
 .g-cartao .gpad {
   overflow-x: auto;
 }
+/* Grid de uma linha só (semBusca): poucas colunas, então cabem 7 botões e o Mais... na linha. */
+.g-uma-linha {
+  --ls-acoes-max: 620px;
+}
 .g-cartao .gadv td {
   padding: 14px 8px;
   border-bottom: 1px solid var(--ls-cinza-bloqueado);

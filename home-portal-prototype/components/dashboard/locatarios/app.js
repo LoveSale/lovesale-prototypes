@@ -171,9 +171,9 @@
         '<button class="btn azul" data-act="loc-rascunho" data-v="continuar">Continuar cadastro</button>' +
         ' <button class="btn contorno" data-act="sair">Sair da conta</button></div>'));
     if (r && rota === 'ver-cadastro')
-      return pagina('Meu cadastro', main(status(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d, false, r) })), 'area');
+      return pagina('Meu cadastro', main(status(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d, false, r), atalhos: D.ATALHOS, etapas: D.etapas })), 'area');
     if (r && rota === 'meus-dados' && liberado(r))
-      return pagina('Meus dados', main(status(r) + '<div class="card form">' + resumo(r.d, false, r) + '</div>' + UI.voltarArea()), rota);
+      return pagina('Meus dados', main(status(r) + UI.fichaCadastro({ codigo: r.id, titulo: 'Meus dados', corpo: resumo(r.d, false, r), atalhos: D.ATALHOS, etapas: D.etapas })), rota);
     if ((rota === 'area' && liberado(r)) || ((!rota || rota === 'area') && emAnalise(r))) {
       if (r.completo && r.corretor && liberado(r) && r.status !== S.VENC && !st.ler('bem-vindo-' + r.id, false)) setTimeout(() => boasVindas(r));
       let aviso = '';

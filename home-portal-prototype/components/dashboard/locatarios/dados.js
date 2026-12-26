@@ -209,5 +209,13 @@ window.LocatariosDados = (() => {
     extras: [aceites[1]],
     oportunidades: { id: 'aceite_ofertas' }
   });
-  return { etapas, aceitesResumo, cidades, bairrosDaCidade, tipos, garantias, aceites, ST, STATUS_ADM, MOTIVOS_RECUSA, MOTIVOS_OBJETIVOS, ESTACOES_ADM, cor, TUTORIAL, normalizar };
+  // Atalhos do alto de Meu cadastro (26/12/2026): secao desce até a etapa; v abre a página; act chama a ação do módulo.
+  const ATALHOS = Object.freeze([
+    { ico: '🏠', txt: 'Perfil do imóvel', secao: 'imovel' },
+    { ico: '🛡️', txt: 'Minha garantia', secao: 'garantia' },
+    { ico: '👤', txt: 'Dados pessoais', secao: 'pessoais' },
+    { ico: '🤝', txt: 'Quem me conhece', secao: 'referencias' },
+    { ico: '💬', txt: 'Meu contato', secao: 'comunicacao' }
+  ]);
+  return { etapas, ATALHOS, aceitesResumo, cidades, bairrosDaCidade, tipos, garantias, aceites, ST, STATUS_ADM, MOTIVOS_RECUSA, MOTIVOS_OBJETIVOS, ESTACOES_ADM, cor, TUTORIAL, normalizar };
 })();

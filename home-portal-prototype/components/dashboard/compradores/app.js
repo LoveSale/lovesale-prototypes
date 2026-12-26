@@ -73,7 +73,7 @@
   // Meu cadastro: a etapa que falta ou, depois do envio, o resumo com EDITAR.
   const telaCadastro = r => (API.concluido(r) ? 'conferir' : API.proximaTela(r));
   const topoCadastro = (trilha, r = null, titulo = 'Cadastro do comprador') =>
-    UI.topo({ titulo, trilha: 'Início › Compradores › ' + trilha, voltar: LS.raiz + 'index.html', conta: contaComprador(r) });
+    UI.topo({ titulo, trilha: 'Início › Compradores › ' + trilha, conta: contaComprador(r) });
   const botao = (txt, act, { cls = 'contorno', v = '', id = '' } = {}) =>
     '<button type="button" class="btn ' + cls + '" data-act="' + act + '"' +
     (v ? ' data-v="' + esc(v) + '"' : '') +
@@ -164,7 +164,7 @@
       botao('CONTINUAR ➜', 'cmp-login', { cls: 'verm' }) + '</div></div></div></main>';
     // Cartão no centro da tela, como o convite dos outros cadastros (.bv).
     return '<div class="principal cheia">' +
-      UI.topo({ titulo: 'Compradores', trilha: 'Rede Love Sale · login rápido do comprador', voltar: LS.raiz + 'index.html' }) + conteudo + '</div>';
+      UI.topo({ titulo: 'Compradores', trilha: 'Rede Love Sale · login rápido do comprador' }) + conteudo + '</div>';
   }
   LS.acao('cmp-login', () => {
     const ret = API.acoes.loginRapido(login.login_whatsapp, { por: porDoLink(), nome: login.login_nome });
@@ -480,6 +480,7 @@
       (enviado
         ? '<div class="form-top"><div><h2>Resumo do cadastro</h2></div><span class="pill">' + esc(r.id) + '</span></div>'
         : UI.resumoTitulo()) +
+      (enviado ? UI.atalhosFicha({ atalhos: D.ATALHOS, etapas: D.PASSOS, corpo: blocos }) : '') +
       blocos +
       (enviado
         ? '<div class="rs-fim">' + botao('← Área de trabalho', 'ir', { v: 'c/' + r.id + '/area' }) + '</div>'

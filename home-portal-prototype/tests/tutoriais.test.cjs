@@ -8,7 +8,7 @@ const { JSDOM } = require('jsdom');
 
 const RAIZ = path.resolve(__dirname, '..');
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
-const ROLES = ['administradoras', 'advogados', 'compradores', 'correspondentes', 'corretores', 'escreventes', 'fotografos', 'investidores', 'lideres', 'locatarios'];
+const ROLES = ['administradoras', 'advogados', 'compradores', 'correspondentes', 'corretores', 'despachantes', 'escreventes', 'fotografos', 'investidores', 'lideres', 'locatarios'];
 
 function abrir(t, codigo) {
   const rel = 'app/dashboard/' + codigo + '/index.html';
@@ -37,7 +37,7 @@ function tutorial(w, rota) {
   };
 }
 
-test('as 10 roles e o módulo modelo carregam os tutoriais depois do kit de cadastro', () => {
+test('as 11 roles e o módulo modelo carregam os tutoriais depois do kit de cadastro', () => {
   for (const rel of [...ROLES.map(r => 'app/dashboard/' + r + '/index.html'), 'starter-modulo/app/dashboard/exemplo/index.html']) {
     const html = ler(rel);
     assert.ok(html.indexOf('ls-tutoriais.js') > html.indexOf('ls-cadastro.js'), rel);

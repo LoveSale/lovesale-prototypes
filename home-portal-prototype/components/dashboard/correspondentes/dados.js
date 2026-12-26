@@ -441,8 +441,19 @@
     }
   ];
 
+  // Atalhos do alto de Meu cadastro (26/12/2026): secao desce até a etapa; v abre a página; act chama a ação do módulo.
+  const ATALHOS = Object.freeze([
+    { ico: '👤', txt: 'Dados pessoais', secao: 'dados-pessoais' },
+    { ico: '🏢', txt: 'Minha empresa', secao: 'empresa' },
+    { ico: '🪪', txt: 'Registro e equipe', secao: 'credenciamento' },
+    { ico: '🧰', txt: 'Meus serviços', secao: 'atuacao-e-servicos' },
+    { ico: '💳', txt: 'Bancos e crédito', secao: 'bancos-e-credito' },
+    { ico: '🏦', txt: 'Conta bancária', secao: 'banco-e-pix' },
+    { ico: '🕘', txt: 'Histórico', act: 'meu-hist' }
+  ]);
   window.CorrespondentesDados = Object.freeze({
     etapas,
+    ATALHOS,
     aceitesEnvio,
     STATUS,
     STATUS_FIN,

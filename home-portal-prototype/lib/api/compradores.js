@@ -409,7 +409,8 @@
     lideres: 'líder de vendas',
     corretores: 'corretor',
     administradoras: 'administradora',
-    escreventes: 'escrevente de cartório'
+    escreventes: 'escrevente de cartório',
+    despachantes: 'despachante imobiliário'
   };
   function convidante(por) {
     const [modulo, reg] = String(por || '').includes(':') ? String(por).split(':') : ['corretores', String(por || '')];

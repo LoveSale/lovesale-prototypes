@@ -389,8 +389,16 @@ window.InvestidoresDados = (() => {
       ]
     }
   ];
+  // Atalhos do alto de Meu cadastro (26/12/2026): secao desce até a etapa; v abre a página; act chama a ação do módulo.
+  const ATALHOS = Object.freeze([
+    { ico: '💼', txt: 'Minha atividade', secao: 'atividade' },
+    { ico: '🔎', txt: 'Busca de imóvel', secao: 'busca' },
+    { ico: '💰', txt: 'Perfil financeiro', secao: 'financeiro' },
+    { ico: '🏦', txt: 'Conta bancária', secao: 'bancarios' },
+    { ico: '🧭', txt: 'Minha etapa', v: 'acompanhar' }
+  ]);
   return {
-    BANCOS, etapas, aceites, cidades, formas, PARCEIROS, PARCERIA, FINANCIADO, EXPERIENCIAS, OPCIONAL, REDE, INTERESSES,
+    BANCOS, ATALHOS, etapas, aceites, cidades, formas, PARCEIROS, PARCERIA, FINANCIADO, EXPERIENCIAS, OPCIONAL, REDE, INTERESSES,
     QUALQUER_COMPRA, cidadesSugeridas, opcoesCompra, compraEmQualquerCidade, cidadesCompra, regioesCompra, precisaAnaliseCredito,
     ESTACOES_PENDENTES, ESTACOES_CADASTRADOS, tipoResponsavel, FILTRO_ATRASADOS, STATUS, STATUS_ADM, FIN, CAP, MENSAGENS, TUTORIAL
   };

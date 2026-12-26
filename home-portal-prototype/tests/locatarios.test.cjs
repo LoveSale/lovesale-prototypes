@@ -165,7 +165,7 @@ async function main() {
   assert.equal(A.liberar(id).ok, true);
   assert.equal(reg().status, S.LOC);
   w.LS.render();
-  assert.match(w.document.querySelector('.statusbox').textContent, /CADASTRO APROVADO PARA LOCAÇÃO/);
+  assert.equal(w.document.querySelector('.statusbox'), null, 'aprovado não mostra a barra de status');
   assert.equal(w.document.querySelector('.aviso-cadastro'), null);
   assert.ok(reg().venc > Date.now());
   assert.equal(A.proposta(id, 'IMV-0350').ok, false);

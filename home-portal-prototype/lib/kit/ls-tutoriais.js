@@ -25,6 +25,10 @@
   const CARTOES = {
     'minhas captacoes': 'mostra os imóveis que você captou.',
     'minhas mensagens': 'conversas com pessoas da rede e avisos da Love Sale. O sino mostra quantas você ainda não leu.',
+    suporte: 'fala com os gestores e com o suporte técnico. O sino mostra as respostas novas.',
+    'meu grid': 'mostra a linha do seu cadastro, com os botões de serviços, conta, histórico, líder, contrato e outros.',
+    'lista de documentos do imovel': 'mostra os documentos do imóvel que você precisa pedir ao cliente.',
+    'documentos pessoais': 'mostra o que pedir a compradores e vendedores, por estado civil e para empresa.',
     'ver cadastro': 'mostra os dados que você enviou, só para consulta.',
     'meus dados': 'mostra o seu cadastro completo, só para consulta.',
     'meu cadastro': 'abre o seu cadastro.',
@@ -66,15 +70,9 @@
     const titulos = textos(':is(.area-secao-titulo, .area-conteudo h3, .gpad-t)').map(chaveDe);
     const blocos = BLOCOS.filter(([padrao]) => titulos.some(t => padrao.test(t))).map(([, texto]) => texto);
     const breve = [...new Set([...document.querySelectorAll('#app [data-act="' + EM_BREVE + '"]')].map(el => el.dataset.item))];
-    const lado = document.querySelector('#app .area-com-lado .tm-lado');
     return [
       { titulo: 'Para que serve', itens: ['É a sua página inicial na Rede Love Sale. Daqui você abre tudo o que usa no dia a dia.'] },
       { titulo: 'O que cada botão faz', itens: cartoes },
-      ...(lado ? [{ titulo: 'Botões da esquerda', itens: [
-        'Os botões numerados abrem cada parte do cadastro que você enviou.',
-        'Dados do cartório também envia os seus dados por WhatsApp ou e-mail.',
-        'Lista de documentos do imóvel e Documentos pessoais mostram o que pedir ao cliente.'
-      ] }] : []),
       ...(blocos.length ? [{ titulo: 'Mais abaixo na página', itens: blocos }] : []),
       { titulo: 'Bom saber', itens: [
         'O número no sino é o que ainda não foi lido.',
@@ -87,6 +85,7 @@
   // ---------- telas abertas pela Área de trabalho ----------
   const verCadastro = () => [
     { titulo: 'Para que serve', itens: ['Mostra os dados que você enviou, do jeito que a ADM recebeu.'] },
+    ...(document.querySelector('#app .fc-acoes') ? [{ titulo: 'Atalhos do alto', itens: ['Cada botão leva direto a uma parte do cadastro. Histórico, quando aparece, mostra o que já foi feito.'] }] : []),
     { titulo: 'Como mudar um dado', itens: ['Esta tela é só para consulta. Para corrigir alguma informação, fale com o suporte.'] }
   ];
   const fichaComprador = quem => [
@@ -163,6 +162,43 @@
     ],
     'ver-cadastro': verCadastro,
     'meus-dados': verCadastro,
+    'des-meu-grid': [
+      { titulo: 'Para que serve', itens: ['Mostra a linha do seu cadastro, a mesma que a equipe Love Sale vê, com o status atualizado na hora.'] },
+      { titulo: 'O que cada botão faz', itens: [
+        'Corrigir e reenviar funciona quando a equipe pede uma correção.',
+        'Meus serviços, Conta bancária e Atualizar perfil mudam os seus dados.',
+        'Indicar envia uma pessoa para a rede. Histórico mostra tudo o que foi feito.',
+        'Quero falar abre as opções para falar com o seu líder: WhatsApp, e-mail ou mensagem pelo sistema.',
+        'Meus docs e Meu contrato abrem a página de cada um.'
+      ] },
+      { titulo: 'Bom saber', itens: ['O que não couber na linha fica em Mais...'] }
+    ],
+    'des-ver-cadastro': [
+      { titulo: 'Para que serve', itens: ['Mostra os dados que você enviou.'] },
+      { titulo: 'Atalhos do alto', itens: [
+        'Dados pessoais, Meus serviços e Conta bancária levam direto a essa parte do cadastro.',
+        'Meu contrato, Meus docs, Histórico e Indicar abrem a página de cada um.'
+      ] },
+      { titulo: 'Como mudar um dado', itens: ['Clique em EDITAR no endereço, nos serviços ou na conta.', 'Para nome, CPF, e-mail e WhatsApp, fale com o suporte.'] }
+    ],
+    'des-atualizar': [
+      { titulo: 'Para que serve', itens: ['Muda o seu endereço, os seus serviços e a sua conta bancária.'] },
+      { titulo: 'Como usar', itens: ['Clique em EDITAR no que mudou.', 'Corrija os campos e clique em Salvar.', 'A equipe Love Sale recebe o aviso da mudança.'] }
+    ],
+    'des-indicar': [
+      { titulo: 'Para que serve', itens: ['Indica um profissional ou corretor para a rede.'] },
+      { titulo: 'Como usar', itens: ['Preencha o nome, o WhatsApp e o que a pessoa faz.', 'Clique em Indicar. A equipe Love Sale entra em contato.'] },
+      { titulo: 'Bom saber', itens: ['Você pode indicar quantas pessoas quiser.'] }
+    ],
+    'des-documentos': [
+      { titulo: 'Para que serve', itens: ['Reúne o seu contrato e os termos que você aceitou.'] },
+      { titulo: 'Como usar', itens: ['Clique em VER TERMO para ler o texto.', 'Abrir meu contrato mostra o contrato e o botão de assinar.'] }
+    ],
+    'des-contrato': [
+      { titulo: 'Para que serve', itens: ['Mostra o seu contrato com a Rede Love Sale.'] },
+      { titulo: 'Como assinar', itens: ['Leia o texto até o fim.', 'Clique em Assinar contrato e confirme.'] },
+      { titulo: 'Bom saber', itens: ['O contrato aparece depois da aprovação, quando a equipe envia.'] }
+    ],
     acompanhamento: [
       { titulo: 'Para que serve', itens: ['Mostra em que ponto está a análise do seu cadastro.'] },
       { titulo: 'O que acontece agora', itens: [

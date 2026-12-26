@@ -1396,7 +1396,10 @@
 
         sec('cabecalho', 'Cabeçalho institucional e faixa azul → vermelha',
           'O topo desta página é o cabeçalho padrão (LS.ui.topo): faixa, logo, título, trilha, menu da conta e coração do Tutorial do módulo. ' +
-          'O link ← Voltar para home fica em uma linha própria logo abaixo do cabeçalho, alinhado à logo; o conjunto cabeçalho + Voltar é fixo no topo (`.topo-fixo`) e o Voltar não some ao rolar. A linha interna tem altura mínima de 82 px (`--ls-topo-altura`), a mesma do tutorial, para a navbar sem coração ficar do mesmo tamanho. ' +
+          'O link ← Voltar fica em uma linha própria logo abaixo do cabeçalho, alinhado à logo; o conjunto cabeçalho + Voltar é fixo no topo (`.topo-fixo`) e o Voltar não some ao rolar. A linha interna tem altura mínima de 82 px (`--ls-topo-altura`), a mesma do tutorial, para a navbar sem coração ficar do mesmo tamanho. ' +
+          'O Voltar vai para a tela anterior, uma por vez, até a Home (ex.: conversa → Minhas Mensagens → Área de trabalho → Home). Não passe `voltar` nem use history.back: o kit guarda o caminho. ' +
+          'Tela que abre algo sem mudar de endereço acrescenta uma função em LS.voltarDentro (devolve true quando já voltou um passo). ' +
+          'Para mandar mensagem a uma pessoa e já mostrar a conversa: ApiMensagensChat.escreverPara(eu, pessoa, texto) e depois LS.ir(\'todas-mensagens\', () => LS.ui.abrirConversa(id)). ' +
           'Use tutorial:false nas telas públicas (Login e Sobre Nós) para esconder o coração. ' +
           'O coração explica a tela aberta: os textos ficam em lib/kit/ls-tutoriais.js (TELAS), pelo id de LS.app.tela(). Nas telas do cadastro vale o tutorial do módulo; tela sem texto abre em branco. ' +
           'A faixa usa o token --ls-faixa; a ADM usa a moldura própria (dashboard-adm/moldura.js).',
@@ -1411,10 +1414,10 @@
                 '</button><small>Tutorial do módulo</small></div>' +
               '</div></header>' +
               '<div class="topo-voltar-linha"><a class="topo-voltar" href="#" onclick="return false">' +
-                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>Voltar para home</a></div>' +
+                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>Voltar</a></div>' +
             '</div>' +
           '</div>',
-          "LS.ui.topo({ titulo, trilha, conta, nav, voltar, tutorial })  ·  voltar: linha ← Voltar para home no conjunto fixo (padrão: Home; '' esconde)  ·  tutorial:false esconde o coração  ·  .faixa { background: var(--ls-faixa) }"),
+          "LS.ui.topo({ titulo, trilha, conta, nav, voltar, tutorial })  ·  voltar: sem ele, ← Voltar vai à tela anterior até a Home; com endereço, destino fixo; '' esconde  ·  tutorial:false esconde o coração  ·  .faixa { background: var(--ls-faixa) }"),
 
         sec('botoes', 'Botões',
           'Vermelho = ação principal do usuário · azul = ação da ADM ou confirmação · verde = aprovar/concluir · contorno = voltar/cancelar · ' +
@@ -1502,7 +1505,7 @@
           "{ id:'cpf', l:'CPF ou CNPJ', tipo:'texto', mask:'doc' }   →   LS.campos.secao({ titulo, sub, campos }, dados, erros)"),
 
         sec('status', 'Status do cadastro e avisos',
-          'Barra presente em todos os módulos depois do primeiro envio (decisão 22). Aviso azul, certo e erro são usados em Compradores.',
+          'Barra presente em todos os módulos depois do primeiro envio (decisão 22). Some quando o cadastro é aprovado (cor verde). Aviso azul, certo e erro são usados em Compradores.',
           UI.statusbox('AGUARDANDO APROVAÇÃO', 'amarelo') + '<br><div class="aviso">Aviso amarelo: informação importante.</div>' +
           '<div class="vt-linha vt-esticada sep-topo"><div class="aviso azulbox">Aviso azul (.aviso.azulbox)</div>' +
           '<div class="okbox">Tudo certo (.okbox)</div><div class="errbox">Algo deu errado (.errbox)</div></div>',
@@ -2064,16 +2067,15 @@
                 mensagens: false
               })) +
             '</div>' +
-            '<div class="vt-peca"><small>Área com botões à esquerda · LS.ui.areaTrabalho com lado · LS.ui.tmLado · LS.ui.tmBotaoLado · exemplo: Escreventes de Cartório</small>' +
+            '<div class="vt-peca"><small>Área com ferramentas da role · LS.ui.areaTrabalho com extras · exemplo: Escreventes de Cartório</small>' +
               semMain(UI.areaTrabalho({
                 usuario: 'Pessoa de Exemplo',
                 cargo: 'Escrevente de cartório',
-                lado: UI.tmLado('ESCREVENTE DE CARTÓRIO', [
-                  UI.tmBotaoLado({ ico: '👤', titulo: '1. Cadastro básico', sub: 'Quem é você', act: 'vt-exemplo' }),
-                  UI.tmBotaoLado({ ico: '🏛️', titulo: '2. Dados do cartório', sub: 'Endereço, cargo e serviços', act: 'vt-exemplo' }),
-                  UI.tmBotaoLado({ ico: '🛟', titulo: 'Suporte', sub: 'Gestores e suporte técnico', act: 'vt-exemplo' })
-                ]),
                 antes: [['todas-mensagens', 'MINHAS MENSAGENS', '📨', 2]],
+                extras: [
+                  ['documentos-imovel', 'Lista de documentos do imóvel', '🏠', 0, { act: 'vt-exemplo' }],
+                  ['documentos-pessoais', 'Documentos pessoais', '🪪', 0, { act: 'vt-exemplo' }]
+                ],
                 mensagens: false
               })) +
             '</div>' +
@@ -2085,7 +2087,7 @@
               UI.linksConvite('LID-0001') +
             '</div>' +
           '</div>',
-          "LS.ui.areaTrabalho({ usuario, cargo, antes: TM.cartoes(r), mensagens: false, lado })  ·  LS.ui.tmLado(titulo, [LS.ui.tmBotaoLado({ ico, titulo, sub, act, v })])  ·  LS.ui.menuAcompanhamento({ nome, papel, naoLidas, rota })  ·  " +
+          "LS.ui.areaTrabalho({ usuario, cargo, antes: TM.cartoes(r), mensagens: false, extras: [[rota, titulo, emoji, sino, { act }]] })  ·  LS.ui.menuAcompanhamento({ nome, papel, naoLidas, rota })  ·  " +
           'LS.ui.navUsuario(itens)  ·  LS.ui.linksConvite(codigo)'),
 
         sec('suporte-tela', 'Suporte dentro da área',

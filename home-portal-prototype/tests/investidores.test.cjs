@@ -453,7 +453,7 @@ async function main() {
   assert.equal(a.LS.adm.modulos().length, totalCadastros);
   a.LS.ir('setor/cadastros');
   await tick();
-  assert.equal(a.document.querySelectorAll('.dbq').length, totalCadastros + 2, 'Compradores, todos os cadastros e Dependências');
+  assert.equal(a.document.querySelectorAll('.dbq').length, totalCadastros + 1, 'Compradores, os cadastros (menos Colaboradores, que tem item próprio) e Dependências');
   assert.equal(a.LS.adm.modulos().find(m => m.codigo === 'investidores').icone, 'leilao');
   a.LS.ir('investidores');
   await tick();

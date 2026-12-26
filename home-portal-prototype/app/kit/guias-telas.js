@@ -24,7 +24,7 @@ function telaVerCadastro(r) {
   return pagina(
     topo('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', 'area'),
     colMain(UI.statusbox(status.txt, status.cor) +
-      UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d) })));
+      UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas })));
 }`;
 
   const TELA_ADM = `const MOD = LS.modulos.obter('<codigo>');

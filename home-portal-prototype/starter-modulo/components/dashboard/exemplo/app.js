@@ -321,7 +321,7 @@
   function telaVerCadastro(r) {
     const status = D.STATUS[r.status];
     return pagina(topo('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', 'area'),
-      colMain(UI.statusbox(status.txt, status.cor) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d) })));
+      colMain(UI.statusbox(status.txt, status.cor) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas })));
   }
 
   function telaAcompanhamento(r) {

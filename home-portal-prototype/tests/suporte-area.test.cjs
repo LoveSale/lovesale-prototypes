@@ -94,6 +94,15 @@ test('SUPORTE em Minhas Mensagens abre a página dentro da área de trabalho, se
   clicar(w, '[data-act="sa-voltar"]');
   await espera(20);
   assert.equal(w.LS.rota(), 'todas-mensagens', 'Voltar retorna a Minhas Mensagens');
+  // Aberto pelo cartão da área, o Voltar leva para a área (26/12/2026).
+  w.LS.ir('area');
+  await espera(20);
+  clicar(w, '.area-card[data-v="suporte"]');
+  await espera(20);
+  assert.equal(w.LS.rota(), 'suporte');
+  clicar(w, '[data-act="sa-voltar"]');
+  await espera(20);
+  assert.equal(w.LS.rota(), 'area', 'Voltar retorna à área de trabalho');
 });
 
 test('Tela de envio: faixa só com Meus pedidos, opções em cima e assunto + descrição embaixo', async () => {
@@ -308,6 +317,20 @@ test('Área de trabalho para quem só fez o Básico: as 8 roles mostram Minha ro
     w.document.querySelector('.area-conteudo [data-act="ir"][data-v="cadastro"]').click();
     await espera(30);
     assert.ok(w.document.querySelector('.card.form'), modulo + ': Continuar cadastro abre o formulário');
+  }
+});
+
+test('SUPORTE também aparece para quem criou a conta e ainda preenche o cadastro (26/12/2026)', async () => {
+  for (const [modulo, api] of [['advogados', 'ApiAdvogados'], ['fotografos', 'ApiFotografos']]) {
+    const w = pagina('app/dashboard/' + modulo + '/index.html');
+    const email = 'preenchendo.exemplo@example.invalid';
+    await w[api].criarConta(email, 'LoveSaleTeste123!');
+    w[api].st.gravar('sessao', { email });
+    w.LS.ir('area');
+    await espera(30);
+    clicar(w, '.area-card[data-v="suporte"]');
+    await espera(30);
+    assert.ok(w.document.querySelector('#app .sa-layout'), modulo + ' abre o Suporte');
   }
 });
 

@@ -395,7 +395,7 @@
   // ---------- Fila de consultas (ApiCorrespondentes.consultas) ----------
   // Grade única para os pedidos dos outros módulos. CPF mascarado na linha; completo só ao abrir para consultar (fica no histórico).
   const Q = API.consultas;
-  const NOME_MOD = { corretores: 'Corretores', locatarios: 'Locatários', investidores: 'Investidores', compradores: 'Compradores', escreventes: 'Escreventes' };
+  const NOME_MOD = { corretores: 'Corretores', locatarios: 'Locatários', investidores: 'Investidores', compradores: 'Compradores', escreventes: 'Escreventes', despachantes: 'Despachantes' };
   const ABERTA = ['aguardando', 'analise'],
     FINAL = ['respondida', 'aprovado', 'negado', 'cancelada'];
   const ABAS_Q = [

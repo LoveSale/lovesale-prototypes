@@ -135,5 +135,19 @@
     return { ok: true };
   });
 
-  window.ApiMensagensChat = Object.freeze({ st, GRUPOS, grupoInicial, POR_CONVERSA, MAX_TEXTO, ordenar, pessoas, naoLidas, filtrar, marcarLidas, enviar, conversas, trecho, pedeAtencao, precisaAbrir });
+  // Escreve para uma pessoa: usa a conversa que já existe ou começa uma. pessoa: { papel, reg, nome }. Devolve { ok, id } ou { erro }.
+  // Quem pode falar com quem é regra do módulo que chama (ex.: despachante → líder responsável).
+  function escreverPara(eu, pessoa, texto) {
+    const [a, b] = [chave(eu), chave(pessoa)];
+    const lista = ler();
+    const atual = lista.find(c => c.pessoas.includes(a) && c.pessoas.includes(b));
+    const id = atual?.id || a + '~' + b;
+    const t = String(texto || '').trim();
+    if (!atual && t && t.length <= MAX_TEXTO) st.gravar('conversas', [...lista, { id, pessoas: [a, b], nomes: { [a]: eu.nome, [b]: pessoa.nome }, mensagens: [] }]);
+    if (!atual && !t) return { erro: 'Escreva a mensagem.' };
+    const r = enviar(eu, id, t);
+    return r.erro ? r : { ok: true, id };
+  }
+
+  window.ApiMensagensChat = Object.freeze({ st, GRUPOS, grupoInicial, POR_CONVERSA, MAX_TEXTO, ordenar, pessoas, naoLidas, filtrar, marcarLidas, enviar, escreverPara, conversas, trecho, pedeAtencao, precisaAbrir });
 })();

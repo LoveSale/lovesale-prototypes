@@ -1,13 +1,16 @@
-/* Colaboradores da Rede · camada de dados e REGRAS do módulo (vira o backend na Fase 2).
-   Caminho: Pendente (falta alguma das 3 partes) → Cadastrado → contrato enviado → contrato assinado → Encerrado (aba Recusados).
-   Módulo interno: só a ADM cadastra e consulta. Toda mudança fica em API.acoes, com histórico. As telas só chamam estas funções.
+/* Colaboradores da Rede (v8) · camada de dados e REGRAS do módulo (vira o backend na Fase 2).
+   Fluxo v8:
+     - Convite (P13 → M1): Link enviado → colaborador preenche P2/P3/P4 pelo link → Cadastro recebido
+     - ADM: Continuar contratação (completa campos da ADM) → Aprovar → Cadastrados → P5 (contrato) → Contrato assinado
+     - Direto pela ADM (+ Novo colaborador): 3 partes → Cadastrados
+     - Término: Encerrar contrato → Encerrado (aba Recusados), podendo renovar voltando ao P5.
    Dados 100% fictícios, guardados no navegador, na chave ns do catálogo (lib/modulos.js). */
 window.ApiColaboradores = (() => {
   'use strict';
 
   const D = window.ColaboradoresDados;
   const V = window.ValidacaoColaboradores;
-  const { ST, CONTRATO, NF, PG, RESULTADO, PREMIO } = D;
+  const { ST, SITUACAO_PENDENTE, CONTRATO, NF, PG, RESULTADO, PREMIO } = D;
   const MOD = LS.modulos.obter('colaboradores');
   const codigo = n => MOD.sigla + '-' + String(n).padStart(4, '0');
   const copia = v => JSON.parse(JSON.stringify(v));
@@ -29,6 +32,7 @@ window.ApiColaboradores = (() => {
     nivel_acesso: [setor],
     data_inicio: '01/12/2026',
     data_termino: '30/11/2027',
+    dia_pagamento: 'Dia ' + (n === 1 ? '5' : n === 2 ? '10' : '15'),
     ...extras
   });
   const perfil = (capacidades, extras) => ({
@@ -43,13 +47,20 @@ window.ApiColaboradores = (() => {
   });
   const assinado = servico => ({ servico, condicoes: D.CONDICOES.slice(), situacao: CONTRATO.ASSINADO, enviado: '01/12/2026 10:00', assinado: '02/12/2026 09:15' });
   const registro = (n, status, criado, d, extras) => ({
-    id: codigo(n), status, criado, d, contrato: null, entregas: [], premios: [], suspenso: null,
+    id: codigo(n), status, criado, d, contrato: null, entregas: [], premios: [], suspenso: null, convite: null,
     hist: [[criado, 'Cadastro criado · ' + ADM_EXEMPLO]], ...extras
   });
   const semente = () => [
     registro(1, ST.ATIVO, '30/11/2026 09:00', {
       ...pessoa(1, 'ana', 'Ana Exemplo Souza', 'Atendimento', 'Administração'),
-      ...perfil(['atendimento', 'documentacao'], { atendimento_tipo: ['Captação de imóveis'], comprovante_atendimento: 'certificado-atendimento.pdf', anexos: { comprovante_atendimento: 'exemplo' }, nivel_documentacao: 'Médio', nota_documentacao: '3', nota_adm_documentacao: '' })
+      ...perfil(['atendimento', 'captacao', 'documentacao'], {
+        comprovante_atendimento: 'certificado-atendimento.pdf',
+        curriculo: 'curriculo-ana.pdf',
+        anexos: { comprovante_atendimento: 'exemplo', curriculo: 'exemplo' },
+        nivel_documentacao: 'Médio',
+        nota_documentacao: '3',
+        nota_adm_documentacao: ''
+      })
     }, {
       contrato: assinado('Atendimento'),
       entregas: [
@@ -63,7 +74,11 @@ window.ApiColaboradores = (() => {
     }),
     registro(2, ST.ATIVO, '15/12/2026 14:30', {
       ...pessoa(2, 'bruno', 'Bruno Exemplo Lima', 'Design', 'Marketing', { razao_social: 'Bruno Exemplo Design Ltda', data_inicio: '04/01/2027', data_termino: '31/12/2027' }),
-      ...perfil(['design', 'marketing'], { cursos: 'Design gráfico', comprovante_design: 'portfolio-design.pdf', anexos: { comprovante_design: 'exemplo' } })
+      ...perfil(['design', 'marketing'], {
+        cursos: 'Design gráfico',
+        comprovante_design: 'portfolio-design.pdf',
+        anexos: { comprovante_design: 'exemplo' }
+      })
     }, {
       contrato: { servico: 'Design', condicoes: D.CONDICOES.slice(), situacao: CONTRATO.AGUARDANDO, enviado: '16/12/2026 11:00', assinado: '' }
     }),
@@ -81,12 +96,29 @@ window.ApiColaboradores = (() => {
   const base = LS.criarApi({ ns: MOD.ns, prefixo: MOD.sigla, semente });
 
   // ---------- consultas usadas pelas telas ----------
+  const PENDENTES = [ST.PENDENTE, ST.LINK_ENVIADO, ST.RECEBIDO];
+  const RECUSADOS = [ST.RECUSADO, ST.ENCERRADO];
+  const ehPendente = r => PENDENTES.includes(r?.status);
   const nome = r => r.d.nome_completo || r.id;
-  const grupoCadastro = r => LS.grupoCadastro(r.status, [ST.ATIVO], [ST.ENCERRADO]);
-  const situacaoContrato = r => (r.status === ST.ENCERRADO ? CONTRATO.ENCERRADO : r.contrato?.situacao || CONTRATO.AGUARDANDO);
+  const grupoCadastro = r => LS.grupoCadastro(r.status, [ST.ATIVO], RECUSADOS);
+  const situacaoPendente = r => SITUACAO_PENDENTE[r.status] || 'Em preenchimento';
+  const situacaoContrato = r => {
+    if (r.status === ST.RECUSADO) return 'Recusado';
+    if (r.status === ST.ENCERRADO) return CONTRATO.ENCERRADO;
+    if (r.status === ST.LINK_ENVIADO) return SITUACAO_PENDENTE[ST.LINK_ENVIADO];
+    if (r.status === ST.RECEBIDO) return SITUACAO_PENDENTE[ST.RECEBIDO];
+    return r.contrato?.situacao || CONTRATO.AGUARDANDO;
+  };
   const estaAssinado = r => r.contrato?.situacao === CONTRATO.ASSINADO;
-  const acesso = r => (r.status === ST.ENCERRADO ? 'Encerrado' : r.status === ST.PENDENTE ? 'Ainda não liberado' : r.suspenso ? 'Suspenso' : 'Liberado');
-  const parteQueFalta = r => D.etapas.findIndex((_, i) => !V.completa(i, r.d));
+  const acesso = r => (
+    r.status === ST.ENCERRADO ? 'Encerrado'
+      : r.status === ST.RECUSADO ? 'Recusado'
+        : ehPendente(r) ? 'Ainda não liberado'
+          : r.suspenso ? 'Suspenso'
+            : !estaAssinado(r) ? 'Aguardando assinatura'
+              : 'Liberado'
+  );
+  const parteQueFalta = (r, opcoes = {}) => D.etapas.findIndex((_, i) => !V.completa(i, r.d, opcoes));
   // Dados do contrato: as datas são as do cadastro. O serviço começa com a função da pessoa.
   const contrato = r => ({
     codigo: r.id,
@@ -100,10 +132,68 @@ window.ApiColaboradores = (() => {
     situacao: situacaoContrato(r),
     enviado: r.contrato?.enviado || ''
   });
-  const total = lista => LS.mascara('moeda', String(lista.reduce((soma, item) => soma + Number(LS.dig(item.valor)), 0)).padStart(3, '0'));
+  const somaCentavos = lista => lista.reduce((soma, item) => soma + Number(LS.dig(item.valor)), 0);
+  const moeda = centavos => LS.mascara('moeda', String(Math.max(0, Math.round(centavos))).padStart(3, '0'));
+  const total = lista => moeda(somaCentavos(lista));
   const usado = exceto => (campo, valor) => {
-    const igual = campo === 'cpf' ? LS.dig : v => String(v || '').trim().toLowerCase();
-    return base.lista().some(r => r.id !== exceto && igual(r.d[campo]) === igual(valor));
+    const igual = campo === 'cpf' || campo === 'cnpj' ? LS.dig : v => String(v || '').trim().toLowerCase();
+    const alvo = igual(valor);
+    if (!alvo) return '';
+    const achado = base.lista().find(r => r.id !== exceto && igual(r.d[campo]) === alvo);
+    return achado ? achado.id : '';
+  };
+  // Link opaco (LGPD): nunca expõe nome, celular ou e-mail na URL.
+  const linkConvite = r => '#/colaboradores/convite/' + r.id + '/basico?token=' + encodeURIComponent(r.convite?.token || r.id);
+  // Perfil totalmente limpo: cria o rascunho mínimo sem PII na URL para abrir P2 sem sessão ADM nem base prévia.
+  const garantirConviteDaUrl = (id, query = '') => {
+    const existente = base.obter(id);
+    if (existente) return existente;
+    if (!/^COL-\d{4}$/.test(id || '')) return null;
+    const p = new URLSearchParams(query || '');
+    const token = (p.get('token') || '').trim();
+    if (!token) return null;
+    const agora = LS.agora();
+    const novo = registro(0, ST.LINK_ENVIADO, agora, {
+      nome_completo: '',
+      celular: '',
+      email: '',
+      confirmacao_email: '',
+      nivel_acesso: [],
+      dia_pagamento: 'Dia 5'
+    }, {
+      id,
+      convite: { token, canal: 'Link', enviadoEm: agora, reenviadoEm: '' },
+      hist: []
+    });
+    base.historico(novo, 'Link de convite (M1) aberto em perfil limpo · Colaborador');
+    base.gravarLista([...base.lista(), novo]);
+    return novo;
+  };
+  const mensagemM1 = r => ({
+    titulo: 'PREENCHA O SEU CADASTRO',
+    botao: 'PREENCHER MEU CADASTRO',
+    canal: r.convite?.canal || 'Zap',
+    link: linkConvite(r),
+    texto: 'Olá, ' + LS.primeiroNome(nome(r)) + '! A Rede Love Sale convidou você para preencher seu cadastro de colaborador (' + r.id + '). ' +
+      'Clique no botão abaixo para informar seus dados, capacidades e perfil.'
+  });
+  // Relatório P8: Pagamentos (valor mensal e quinzenal a partir das entregas).
+  const resumoPagamentos = () => base.lista().filter(r => r.status === ST.ATIVO).map(r => {
+    const centavos = somaCentavos(r.entregas || []);
+    return {
+      id: r.id,
+      nome: nome(r),
+      setor: r.d.setor || 'Não definido',
+      dia_pagamento: r.d.dia_pagamento || 'Dia 5',
+      valor_mensal: moeda(centavos),
+      valor_quinzenal: moeda(centavos / 2)
+    };
+  });
+  // Observação de 10 linhas do modal P7 (Bônus de produtividade).
+  const obterObsBonus = () => base.st.ler('obs_bonus', '');
+  const salvarObsBonus = texto => {
+    base.st.gravar('obs_bonus', String(texto || ''));
+    return { ok: true };
   };
   // Por que o prêmio ainda não pode ser aprovado (vazio: pode).
   const bloqueioPremio = (r, p) => {
@@ -114,24 +204,36 @@ window.ApiColaboradores = (() => {
   };
   // O que a ADM precisa fazer agora por esta pessoa (vazio: nada).
   const proximo = r => {
+    if (r.status === ST.LINK_ENVIADO) return 'aguardar o colaborador enviar o cadastro pelo link';
+    if (r.status === ST.RECEBIDO) return 'continuar contratação e aprovar';
     if (r.status === ST.PENDENTE) return 'terminar o cadastro';
     if (r.entregas.some(e => e.pagamento === PG.LIBERADO)) return 'pagar a entrega com nota recebida';
     if (r.premios.some(p => !bloqueioPremio(r, p))) return 'aprovar o prêmio';
-    if (r.status === ST.ENCERRADO || r.contrato?.enviado) return '';
+    if (RECUSADOS.includes(r.status) || r.contrato?.enviado) return '';
     return 'enviar o contrato para assinatura';
   };
   const aguardaAdm = r => !!proximo(r);
 
   // ---------- motivos de bloqueio: o texto aparece no clique ----------
-  const soCadastrado = r => (r.status === ST.PENDENTE ? 'Libera depois que as 3 partes do cadastro estiverem prontas.' : '');
-  const emAberto = r => soCadastrado(r) || (r.status === ST.ENCERRADO ? 'O contrato desta pessoa já foi encerrado.' : '');
+  const soCadastrado = r => (ehPendente(r) ? 'Libera depois que o cadastro for concluído e aprovado.' : '');
+  const emAberto = r => soCadastrado(r) || (RECUSADOS.includes(r.status) ? 'O contrato desta pessoa já foi encerrado ou recusado.' : '');
   const bloqueio = {
-    editar: r => (r.status === ST.ENCERRADO ? emAberto(r) : ''),
+    editar: r => (RECUSADOS.includes(r.status) ? emAberto(r) : ''),
+    continuar: r => (r.status === ST.LINK_ENVIADO ? 'O colaborador ainda não enviou o cadastro pelo link.' : ''),
+    aprovar: r => {
+      if (r.status === ST.LINK_ENVIADO) return 'O colaborador ainda não enviou o cadastro pelo link.';
+      if (!ehPendente(r)) return 'Este colaborador já foi aprovado ou encerrado.';
+      const falta = parteQueFalta(r);
+      return falta >= 0 ? 'Complete a parte ' + (falta + 1) + ' (' + D.etapas[falta].nome + ') em Continuar contratação antes de aprovar.' : '';
+    },
+    recusar: r => (ehPendente(r) ? '' : 'Apenas cadastros pendentes podem ser recusados.'),
+    reenviar: r => (r.status === ST.LINK_ENVIADO ? '' : 'O link só pode ser reenviado enquanto a situação for Link enviado.'),
     entregas: soCadastrado,
     notas: soCadastrado,
     pagamentos: soCadastrado,
     suspender: emAberto,
     encerrar: emAberto,
+    renovar: r => (r.status === ST.ENCERRADO ? '' : 'Apenas contratos encerrados podem ser renovados.'),
     contrato: r => emAberto(r) || (estaAssinado(r) ? 'O contrato já foi assinado e não pode mais ser alterado.' : ''),
     assinatura: r => bloqueio.contrato(r) || (r.contrato?.enviado ? '' : 'Envie o contrato para assinatura primeiro.')
   };
@@ -173,40 +275,114 @@ window.ApiColaboradores = (() => {
   }
 
   const acoes = {
-    // Parte i do cadastro. Sem id, cria o colaborador (Pendente) e o código. Com as 3 partes prontas, vira Cadastrado.
-    salvarParte(id, i, dados) {
+    // P13: ADM envia o link de convite (M1) e cria o registro em Pendentes como "Link enviado".
+    enviarConvite(dados) {
+      const invalido = conferir(V.convite(dados, usado('')));
+      if (invalido) return invalido;
+      const agora = LS.agora();
+      const id = base.proximoCodigo();
+      const token = Math.random().toString(36).slice(2, 10);
+      const novo = registro(0, ST.LINK_ENVIADO, agora, {
+        nome_completo: String(dados.nome_convite).trim(),
+        celular: dados.celular_convite,
+        email: String(dados.email_convite).trim(),
+        confirmacao_email: String(dados.email_convite).trim(),
+        nivel_acesso: [],
+        dia_pagamento: 'Dia 5'
+      }, {
+        id,
+        convite: { token, canal: dados.canal_convite, enviadoEm: agora, reenviadoEm: '' },
+        hist: []
+      });
+      anotar(novo, 'Link de convite (M1) enviado via ' + dados.canal_convite);
+      base.gravarLista([...base.lista(), novo]);
+      return { ok: true, cadastro: novo, mensagem: mensagemM1(novo) };
+    },
+    reenviarLink: id => mudar(id, bloqueio.reenviar, r => {
+      r.convite = { ...(r.convite || {}), reenviadoEm: LS.agora() };
+      anotar(r, 'Link de convite (M1) reenviado');
+    }),
+    // Preenchimento pelo link do colaborador (P2, P3 e P4 sem campos exclusivos da ADM).
+    enviarPeloLink(id, dados) {
+      const r = base.obter(id);
+      if (!r) return falha('Convite não encontrado.');
+      if (![ST.LINK_ENVIADO, ST.RECEBIDO].includes(r.status)) return falha('Este link de cadastro não está mais aberto.');
+      const d = { ...r.d, ...dados };
+      const erros = {};
+      for (let i = 0; i < D.etapas.length; i += 1) {
+        Object.assign(erros, V.etapa(i, d, usado(id), { convite: true }));
+      }
+      const invalido = conferir(erros);
+      if (invalido) return invalido;
+      const parte = {};
+      const anexos = {};
+      for (let i = 0; i < D.etapas.length; i += 1) {
+        for (const campo of V.campos(i, { convite: true })) {
+          parte[campo.id] = LS.campos.visivel(campo, d) ? d[campo.id] ?? '' : '';
+          if (campo.tipo === 'upload') anexos[campo.id] = parte[campo.id] ? d.anexos?.[campo.id] : undefined;
+        }
+      }
+      return mudar(id, () => '', x => {
+        Object.assign(x.d, copia(parte));
+        if (Object.keys(anexos).length) x.d.anexos = copia({ ...x.d.anexos, ...anexos });
+        x.status = ST.RECEBIDO;
+        base.historico(x, 'Cadastro recebido pelo link · Colaborador');
+      });
+    },
+    // Parte i do cadastro. Sem id, cria o colaborador (Pendente) e o código. Com as 3 partes prontas (ADM), vira Cadastrado.
+    salvarParte(id, i, dados, opcoes = {}) {
       const r = id ? base.obter(id) : null;
       if (id && !r) return falha('Colaborador não encontrado.');
       const motivo = r ? bloqueio.editar(r) : i ? 'Salve primeiro os dados básicos.' : '';
       if (motivo) return falha(motivo);
       const d = { ...dados, contrato_assinado: !!r && estaAssinado(r) };
-      const invalido = conferir(V.etapa(i, d, usado(id)));
+      const invalido = conferir(V.etapa(i, d, usado(id), opcoes));
       if (invalido) return invalido;
       const parte = {};
-      const anexos = {}; // referência do arquivo guardado no navegador (LS.campos.persistirArquivo)
-      for (const campo of V.campos(i)) {
+      const anexos = {};
+      for (const campo of V.campos(i, opcoes)) {
         if (LS.campos.travado(campo, d)) continue;
-        // Capacidade desmarcada: nível, comprovante e notas dela saem do cadastro.
         parte[campo.id] = LS.campos.visivel(campo, d) ? d[campo.id] ?? '' : '';
         if (campo.tipo === 'upload') anexos[campo.id] = parte[campo.id] ? d.anexos?.[campo.id] : undefined;
       }
       if (!r) {
         const agora = LS.agora();
-        const novo = registro(0, ST.PENDENTE, agora, copia(parte), { id: base.proximoCodigo(), hist: [] });
+        const novo = registro(0, ST.PENDENTE, agora, copia({ dia_pagamento: 'Dia 5', ...parte }), { id: base.proximoCodigo(), hist: [] });
         anotar(novo, 'Cadastro criado');
         base.gravarLista([...base.lista(), novo]);
         return { ok: true, cadastro: novo };
       }
       return mudar(id, () => '', x => {
         Object.assign(x.d, copia(parte));
-        // Sem arquivo, a referência antiga sai junto (copia descarta o que é undefined).
         if (Object.keys(anexos).length) x.d.anexos = copia({ ...x.d.anexos, ...anexos });
+        if (opcoes.convite) {
+          base.historico(x, 'Parte ' + (i + 1) + ' preenchida pelo link · Colaborador');
+          return;
+        }
         anotar(x, 'Parte ' + (i + 1) + ' salva: ' + D.etapas[i].nome);
+        // No cadastro direto pela ADM (+ Novo / ST.PENDENTE), completar as 3 partes já move para Cadastrados.
+        // No fluxo por convite (ST.RECEBIDO), permanece em Pendentes até a ADM clicar em Aprovar (evita pular o Passo 6).
         if (x.status !== ST.PENDENTE || parteQueFalta(x) >= 0) return;
         x.status = ST.ATIVO;
         anotar(x, 'Cadastro completo');
       });
     },
+    aprovar: id => mudar(id, bloqueio.aprovar, r => {
+      r.status = ST.ATIVO;
+      anotar(r, 'Colaborador aprovado (movido para Cadastrados)');
+    }),
+    recusar: (id, motivo) => comMotivo(id, bloqueio.recusar, motivo, (r, texto) => {
+      r.status = ST.RECUSADO;
+      r.recusado = { motivo: texto, em: LS.agora() };
+      anotar(r, 'Cadastro recusado: ' + texto);
+    }),
+    renovar: id => mudar(id, bloqueio.renovar, r => {
+      r.status = ST.ATIVO;
+      r.encerrado = null;
+      r.suspenso = null;
+      r.contrato = { servico: r.contrato?.servico || r.d.funcao, condicoes: D.CONDICOES.slice(), situacao: CONTRATO.AGUARDANDO, enviado: '', assinado: '' };
+      anotar(r, 'Contrato reaberto para renovação (P5)');
+    }),
     salvarContrato(id, dados, enviar = false) {
       const erros = V.contrato(dados);
       const r = base.obter(id);
@@ -219,20 +395,19 @@ window.ApiColaboradores = (() => {
       return mudar(id, bloqueio.contrato, x => {
         x.d.data_inicio = dados.data_inicio;
         x.d.data_termino = dados.data_termino;
-        // Contrato alterado depois do envio precisa ser enviado de novo.
         x.contrato = { servico: dados.servico.trim(), condicoes, situacao: CONTRATO.AGUARDANDO, enviado: enviar ? LS.agora() : '', assinado: '' };
         anotar(x, enviar ? 'Contrato enviado para assinatura' : 'Contrato salvo');
       });
     },
     enviarContrato: (id, dados) => acoes.salvarContrato(id, dados, true),
-    // Simulação da assinatura do colaborador. No sistema real, quem responde é o serviço de assinatura.
     registrarAssinatura: id => mudar(id, bloqueio.assinatura, r => {
       r.contrato.situacao = CONTRATO.ASSINADO;
       r.contrato.assinado = LS.agora();
-      anotar(r, 'Contrato assinado (simulação)');
+      anotar(r, 'Contrato assinado (simulação) · acessos liberados aos setores marcados');
     }),
     salvarEntregas: (id, lista) => salvarItens(id, 'entregas', lista),
     salvarPremios: (id, lista) => salvarItens(id, 'premios', lista),
+    salvarObsBonus,
     aprovarPremio(id, k) {
       const achar = r => r.premios.find(p => p.k === Number(k));
       return mudar(id, r => (achar(r) ? bloqueioPremio(r, achar(r)) : 'Escolha um prêmio.'), r => {
@@ -257,6 +432,27 @@ window.ApiColaboradores = (() => {
   };
 
   return {
-    ...base, nome, grupoCadastro, situacaoContrato, estaAssinado, acesso, parteQueFalta, contrato, total, usado, bloqueioPremio, proximo, aguardaAdm, bloqueio, acoes
+    ...base,
+    ehPendente,
+    nome,
+    grupoCadastro,
+    situacaoPendente,
+    situacaoContrato,
+    estaAssinado,
+    acesso,
+    parteQueFalta,
+    contrato,
+    total,
+    usado,
+    linkConvite,
+    garantirConviteDaUrl,
+    mensagemM1,
+    resumoPagamentos,
+    obterObsBonus,
+    bloqueioPremio,
+    proximo,
+    aguardaAdm,
+    bloqueio,
+    acoes
   };
 })();

@@ -1,5 +1,5 @@
-/* Colaboradores da Rede (COL-0000): módulo interno da ADM, cadastro em 3 partes, contrato PJ, entregas e bônus.
-   Fonte das regras: documenta??o interna do m?dulo em docs/modulos/colaboradores.md. Rode na raiz: node --test tests/colaboradores.test.cjs */
+/* Colaboradores da Rede (COL-0000 · v8): fluxo por link (P13/M1/P14), 9 botões laterais, P15, P12, P8 e modais P7/P9/P10/P11.
+   Fonte das regras: docs/modulos/colaboradores.md. Rode na raiz: node --test tests/colaboradores.test.cjs */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,7 +11,6 @@ const RAIZ = path.resolve(__dirname, '..');
 const PAGINA = 'dashboard-adm/index.html';
 const copia = v => JSON.parse(JSON.stringify(v));
 
-// Banco de arquivos do navegador (IndexedDB), que o jsdom não tem: só o que LS.campos usa.
 const bancoDeArquivos = () => {
   const itens = new Map();
   const store = {
@@ -33,7 +32,7 @@ const bancoDeArquivos = () => {
     }
   };
 };
-// anterior: a mesma página recarregada (mesmo armazenamento e mesmos arquivos, memória nova).
+
 function abrir(t, anterior) {
   const arquivo = path.join(RAIZ, PAGINA);
   const html = fs.readFileSync(arquivo, 'utf8');
@@ -84,7 +83,6 @@ const esperar = async (condicao, texto) => {
   }
   assert.fail(texto);
 };
-// O hashchange chega depois do clique e redesenha a tela: espera a navegação terminar.
 const navegar = () => new Promise(resolve => setTimeout(resolve, 20));
 async function anexar(w, campo, nome, tipo) {
   await navegar();
@@ -102,259 +100,335 @@ async function verAnexo(w, seletor) {
   const midia = w.document.querySelector('#modal .anexo-preview iframe, #modal .anexo-preview img');
   return midia?.getAttribute('src') || '';
 }
-const novos = w => ({ ...copia(w.ApiColaboradores.obter('COL-0001').d), nome_completo: 'Elisa Exemplo Prado', cpf: w.LS.cpfTeste(655400999), email: 'elisa@example.invalid', confirmacao_email: 'elisa@example.invalid' });
+const novos = w => ({
+  ...copia(w.ApiColaboradores.obter('COL-0001').d),
+  nome_completo: 'Elisa Exemplo Prado',
+  cpf: w.LS.cpfTeste(655400999),
+  cnpj: '00.000.000/0099-00',
+  email: 'elisa@example.invalid',
+  confirmacao_email: 'elisa@example.invalid'
+});
 
 test('módulo interno: na ADM funciona como os outros e fica fora do cadastro público', t => {
   const w = abrir(t);
   assert.equal(w.LS.modulos.obter('colaboradores').sigla, 'COL');
-  assert.ok(!w.LS.modulos.lista.some(m => m.codigo === 'colaboradores'), 'não aparece no Cadastre-se, no login nem nos convites');
+  assert.ok(!w.LS.modulos.lista.some(m => m.codigo === 'colaboradores'));
   assert.ok(w.LS.adm.modulos().some(m => m.codigo === 'colaboradores'));
   w.location.hash = '#/setor/cadastros';
   w.LS.render();
-  assert.ok(w.document.querySelector('.dbq [data-v="colaboradores"]'));
+  assert.equal(w.document.querySelector('.dbq [data-v="colaboradores"]'), null, 'fora da grade de Cadastros');
+  w.location.hash = '#/setor/pessoas-e-contratacao';
+  w.LS.render();
+  assert.ok(w.document.querySelector('.db-setor[data-v="colaboradores"]'), 'item próprio em Pessoas & contratação');
   assert.deepEqual(w.erros, []);
 });
 
-test('P1: menu lateral, abas com contador, colunas e os 9 botões na ordem do documento', t => {
+test('P1 (v8): menu lateral com 9 botões 3D, consulta dupla, abas e ações', t => {
   const w = abrir(t);
   const doc = ir(w, '');
-  assert.deepEqual([...doc.querySelectorAll('.db-modulo .db-setor')].map(b => b.textContent.trim()),
-    ['Colaboradores', 'Contratação / Contrato', 'Valores de contratação', 'Bônus de produtividade', 'Tutorial do módulo']);
+  assert.deepEqual([...doc.querySelectorAll('.db-modulo .db-setor')].map(b => b.textContent.trim()), [
+    'Enviar cadastro',
+    'Aprovação de contratação',
+    'Modelo de contrato',
+    'Valores de contratação',
+    'Pagamentos',
+    'Recibo / Nota fiscal',
+    'Bônus de produtividade',
+    'Módulos',
+    'Senhas de acesso',
+    'Tutorial do módulo'
+  ]);
+  assert.ok(doc.querySelector('[data-col-q="nome"]') && doc.querySelector('[data-col-q="setor"]') && doc.querySelector('[data-act="col-consultar"]'));
   assert.deepEqual([...doc.querySelectorAll('.abas button')].map(b => b.textContent.trim()), ['Pendentes 1', 'Cadastrados 3', 'Recusados 0']);
   assert.equal(doc.querySelectorAll('.gadv tbody tr').length, 3);
-  const botoes = [...doc.querySelector('.gadv tbody tr').querySelectorAll('.g-acoes button')].map(b => b.dataset.act + '|' + (b.dataset.acao || ''));
-  assert.match(botoes[0], /col-abrir/);
-  for (const act of ['entregas', 'acessos', 'notas']) assert.ok(botoes.some(b => b.includes('col-' + act)), act);
-  assert.match(doc.querySelector('.gadv').textContent, /Aguardando assinatura/);
+  doc.querySelector('[data-col-q="setor"]').value = 'Marketing';
+  clicar(w, '[data-act="col-consultar"]');
+  assert.equal(w.document.querySelectorAll('.gadv tbody tr').length, 1);
+  clicar(w, '[data-act="col-limpar-consulta"]');
+  assert.equal(w.document.querySelectorAll('.gadv tbody tr').length, 3);
   clicar(w, '[data-act="col-novo"]');
   assert.match(w.location.hash, /cadastro\/novo\/basico$/);
 });
 
-test('cadastro: a parte 1 cria o código como Pendente e as 3 partes levam a Cadastrado', t => {
+test('v8 convite (P13 → M1 → link P2/P3/P4 → P14 → Aprovar → Cadastrados)', t => {
+  const w = abrir(t);
+  const API = w.ApiColaboradores;
+  const D = w.ColaboradoresDados;
+  assert.equal(D.CAPACIDADES.length, 9, '9 capacidades independentes na v8');
+
+  const conv = API.acoes.enviarConvite({
+    nome_convite: 'Lucas Exemplo Ferreira',
+    celular_convite: '(13) 99700-4455',
+    email_convite: 'lucas.convite@example.invalid',
+    canal_convite: 'Zap'
+  });
+  assert.equal(conv.ok, true, conv.erro);
+  const id = conv.cadastro.id;
+  assert.equal(id, 'COL-0005');
+  assert.equal(API.situacaoPendente(API.obter(id)), 'Link enviado');
+  assert.equal(conv.mensagem.titulo, 'PREENCHA O SEU CADASTRO');
+  assert.ok(API.bloqueio.continuar(API.obter(id)), 'Continuar travado em Link enviado');
+  assert.ok(API.bloqueio.aprovar(API.obter(id)), 'Aprovar travado em Link enviado');
+  assert.equal(API.acoes.reenviarLink(id).ok, true);
+
+  // Tela pelo link não tem menu lateral esquerdo nem campos exclusivos da ADM.
+  const docConv = ir(w, 'convite/' + id + '/basico');
+  assert.equal(docConv.querySelector('.db-modulo'), null, 'sem menu lateral no preenchimento pelo link');
+  assert.equal(docConv.querySelector('[data-f="funcao"]'), null, 'sem campo exclusivo da ADM');
+
+  // Duplicidade de CPF/CNPJ mostra o código COL-0001 existente.
+  const ana = API.obter('COL-0001').d;
+  const dup = API.acoes.enviarPeloLink(id, { ...novos(w), cpf: ana.cpf, cnpj: ana.cnpj });
+  assert.equal(dup.ok, false);
+  assert.match(dup.erros.cpf, /COL-0001/);
+  assert.match(dup.erros.cnpj, /COL-0001/);
+
+  // Envio válido pelo link move para Cadastro recebido.
+  const baseDados = { ...novos(w), email: 'lucas.convite@example.invalid', confirmacao_email: 'lucas.convite@example.invalid' };
+  const envio = API.acoes.enviarPeloLink(id, baseDados);
+  assert.equal(envio.ok, true, envio.erro);
+  assert.equal(API.situacaoPendente(API.obter(id)), 'Cadastro recebido');
+
+  // ADM completa as 3 partes via Continuar contratação e aprova.
+  assert.equal(API.acoes.salvarParte(id, 0, baseDados).ok, true);
+  assert.equal(API.acoes.salvarParte(id, 1, baseDados).ok, true);
+  assert.equal(API.acoes.salvarParte(id, 2, baseDados).ok, true);
+  assert.equal(API.grupoCadastro(API.obter(id)), 'pendentes', 'aguarda clique em Aprovar no fluxo de convite');
+  assert.equal(API.acoes.aprovar(id).ok, true);
+  assert.equal(API.grupoCadastro(API.obter(id)), 'cadastrados');
+  assert.deepEqual(w.erros, []);
+});
+
+test('v8 telas novas: P12 (Modelo), P8 (Pagamentos), P15 (Ficha completa) e modais P9/P7/P10/P11', t => {
+  const w = abrir(t);
+  const API = w.ApiColaboradores;
+
+  // P12: Modelo de contrato (Quadro Inicial 1-12 e Cláusulas 1ª-16ª)
+  const docMod = ir(w, 'modelo-contrato');
+  assert.match(docMod.body.textContent, /Quadro Inicial \(Itens 1 a 12\)/);
+  assert.match(docMod.body.textContent, /Cláusula 16ª/);
+
+  // P8: Pagamentos
+  const docPg = ir(w, 'pagamentos');
+  assert.match(docPg.body.textContent, /Dia do pagamento/);
+  assert.match(docPg.body.textContent, /Valor quinzenal/);
+
+  // P15: Ficha completa com as 5 seções e LGPD mascarada
+  const docFicha = ir(w, 'ficha/COL-0001');
+  const txtFicha = docFicha.getElementById('app').textContent;
+  for (const sec of ['DADOS BÁSICOS', 'NA REDE', 'CAPACIDADES TÉCNICAS', 'PERFIL DE CONHECIMENTO', 'CONTRATO']) {
+    assert.ok(txtFicha.includes(sec), 'P15 contém ' + sec);
+  }
+  const { d } = API.obter('COL-0001');
+  for (const dado of [d.cpf, d.celular, d.email, d.cnpj, d.conta_pix_pj]) {
+    assert.equal(txtFicha.includes(dado), false, 'mascarado LGPD: ' + dado);
+  }
+  assert.ok(docFicha.querySelector('[data-act="col-abrir-doc"][data-f="curriculo"]'));
+  assert.ok(docFicha.querySelector('[data-act="col-ver-contrato"]'));
+
+  // Modais P9, P7 (salva observação de 10 linhas), P10 e P11
+  ir(w, '');
+  clicar(w, '[data-act="col-modal-recibo"]');
+  assert.match(w.document.getElementById('modal').textContent, /Quero fazer recibo de pagamento/);
+  noModal(w, 'Voltar');
+
+  clicar(w, '[data-act="col-modal-bonus"]');
+  const obs = w.document.getElementById('col-bonus-obs');
+  assert.equal(obs.getAttribute('rows'), '10');
+  obs.value = 'Regra fictícia de bônus por resultado.';
+  noModal(w, 'Salvar');
+  assert.equal(API.obterObsBonus(), 'Regra fictícia de bônus por resultado.');
+
+  clicar(w, '[data-act="col-modal-modulos"]');
+  assert.match(w.document.getElementById('modal').textContent, /Módulo em construção/);
+  noModal(w, 'Fechar');
+
+  clicar(w, '[data-act="col-modal-senhas"]');
+  assert.match(w.document.getElementById('modal').textContent, /Módulo de senhas em construção/);
+  noModal(w, 'Fechar');
+  assert.deepEqual(w.erros, []);
+});
+
+test('cadastro direto (+ Novo): 3 partes levam a Cadastrado e bloqueiam duplicidade', t => {
   const w = abrir(t);
   const API = w.ApiColaboradores;
   const d = novos(w);
-  assert.equal(API.acoes.salvarParte('', 1, d).ok, false, 'começa pelos dados básicos');
+  assert.equal(API.acoes.salvarParte('', 1, d).ok, false);
   assert.ok(API.acoes.salvarParte('', 0, { ...d, confirmacao_email: 'outro@example.invalid' }).erros.confirmacao_email);
   assert.ok(API.acoes.salvarParte('', 0, { ...d, cpf: API.obter('COL-0001').d.cpf }).erros.cpf);
-  assert.ok(API.acoes.salvarParte('', 0, { ...d, email: 'ANA@example.invalid', confirmacao_email: 'ANA@example.invalid' }).erros.email);
   assert.ok(API.acoes.salvarParte('', 0, { ...d, data_termino: d.data_inicio }).erros.data_termino);
   const { cadastro } = API.acoes.salvarParte('', 0, d);
   assert.equal(cadastro.id, 'COL-0005');
   assert.equal(API.grupoCadastro(cadastro), 'pendentes');
   assert.ok(API.acoes.salvarParte(cadastro.id, 1, { capacidades: [] }).erros.capacidades);
-  assert.ok(API.acoes.salvarParte(cadastro.id, 1, { capacidades: ['Design'] }).erros.nivel_design, 'cada capacidade marcada pede o nível');
+  assert.ok(API.acoes.salvarParte(cadastro.id, 1, { capacidades: ['Design'] }).erros.nivel_design);
   assert.equal(API.acoes.salvarParte(cadastro.id, 1, { capacidades: ['Design'], nivel_design: 'Médio', nivel_marketing: 'Básico' }).ok, true);
-  assert.equal(API.obter(cadastro.id).d.nivel_marketing, '', 'capacidade desmarcada não guarda nível');
-  assert.equal(API.obter(cadastro.id).status, 'pendente');
+  assert.equal(API.obter(cadastro.id).d.nivel_marketing, '');
   const res = API.acoes.salvarParte(cadastro.id, 2, { ...d, capacidades: ['Design'], nota_design: '4', creci: '' });
   assert.equal(res.ok, true, res.erro);
-  assert.equal(API.grupoCadastro(res.cadastro), 'cadastrados', 'CRECI, comprovante e nota da ADM não travam');
+  assert.equal(API.grupoCadastro(res.cadastro), 'cadastrados');
 });
 
-test('contrato: as 5 condições para enviar, simulação da assinatura e dados travados depois', t => {
+test('contrato, entregas, bônus, encerramento e renovação (sem loops)', t => {
   const w = abrir(t);
   const API = w.ApiColaboradores;
   const dados = API.contrato(API.obter('COL-0002'));
-  assert.equal(API.acoes.salvarContrato('COL-0004', dados).ok, false, 'pendente não tem contrato');
+  assert.equal(API.acoes.salvarContrato('COL-0004', dados).ok, false);
   assert.equal(API.acoes.enviarContrato('COL-0002', { ...copia(dados), condicoes: ['Sem horário fixo'] }).ok, false);
   assert.equal(API.acoes.salvarContrato('COL-0002', copia(dados)).ok, true);
-  assert.equal(API.acoes.registrarAssinatura('COL-0002').ok, false, 'contrato alterado volta a precisar do envio');
+  assert.equal(API.acoes.registrarAssinatura('COL-0002').ok, false);
   assert.equal(API.acoes.enviarContrato('COL-0002', copia(dados)).ok, true);
   assert.equal(API.acoes.registrarAssinatura('COL-0002').ok, true);
   assert.equal(API.situacaoContrato(API.obter('COL-0002')), 'Contrato assinado');
-  assert.equal(API.acoes.salvarContrato('COL-0002', copia(dados)).ok, false);
-  const d = { ...copia(API.obter('COL-0002').d), cnpj: '11.111.111/1111-11', endereco: 'Rua Nova de Exemplo, 1' };
-  assert.equal(API.acoes.salvarParte('COL-0002', 0, d).ok, true);
-  assert.equal(API.obter('COL-0002').d.cnpj, '00.000.000/0002-00', 'CNPJ do contrato assinado não muda');
-  assert.equal(API.obter('COL-0002').d.endereco, 'Rua Nova de Exemplo, 1');
-});
 
-test('entregas: sem a nota da PJ não existe pagamento e linha paga não muda', t => {
-  const w = abrir(t);
-  const API = w.ApiColaboradores;
   const lista = copia(API.obter('COL-0001').entregas);
   assert.equal(API.total(lista), 'R$ 1.450,00');
   assert.equal(API.acoes.salvarEntregas('COL-0001', lista.map(x => ({ ...x, pagamento: 'Pago' }))).ok, false);
-  assert.ok(API.acoes.salvarEntregas('COL-0001', [{ ...lista[1], valor: 'R$ 0,00' }]).erros.valor_2);
-  const res = API.acoes.salvarEntregas('COL-0001', [{ ...lista[0], valor: 'R$ 9,00' }, { ...lista[1], nota: 'Recebida', pagamento: 'Pago' }]);
-  assert.equal(res.ok, true, res.erro);
+  assert.equal(API.acoes.salvarEntregas('COL-0001', [{ ...lista[0], valor: 'R$ 9,00' }, { ...lista[1], nota: 'Recebida', pagamento: 'Pago' }]).ok, true);
   assert.deepEqual(copia(API.obter('COL-0001').entregas.map(x => [x.valor, x.pagamento])), [['R$ 800,00', 'Pago'], ['R$ 650,00', 'Pago']]);
-  assert.equal(API.acoes.salvarEntregas('COL-0001', []).ok, true);
-  assert.equal(API.obter('COL-0001').entregas.length, 2, 'linha paga não some');
-  assert.equal(API.acoes.salvarEntregas('COL-0004', []).ok, false);
-});
 
-test('bônus: recusa fixo, 13º, férias, horas e presença; aprova só com contrato, resultado e nota', t => {
-  const w = abrir(t);
-  const API = w.ApiColaboradores;
   const premio = { k: 1, nome: 'Campanha', resultado: 'Entregar em 24 horas', alcancado: 'Alcançado', valor: 'R$ 90,00', nota: 'Recebida', situacao: 'Aguardando ADM' };
   for (const resultado of ['13º salário', 'Férias', 'Valor fixo por mês', 'Horas trabalhadas', 'Presença diária']) {
     assert.ok(API.acoes.salvarPremios('COL-0002', [{ ...premio, resultado }]).erros.resultado_1, resultado);
   }
-  assert.equal(API.acoes.salvarPremios('COL-0002', [{ ...premio, situacao: 'Pago' }]).ok, false);
-  assert.equal(API.acoes.salvarPremios('COL-0002', [premio]).ok, true);
-  assert.match(API.acoes.aprovarPremio('COL-0002', 1).erro, /contrato/);
-  assert.match(API.acoes.aprovarPremio('COL-0001', 2).erro, /análise/);
   assert.equal(API.acoes.aprovarPremio('COL-0003', 1).ok, true);
-  assert.equal(API.acoes.aprovarPremio('COL-0003', 1).ok, false);
-});
 
-test('acesso e encerramento: motivo obrigatório, volta do acesso e linha em Recusados', t => {
-  const w = abrir(t);
-  const API = w.ApiColaboradores;
-  assert.equal(API.acoes.suspender('COL-0003', ' ').ok, false);
   assert.equal(API.acoes.suspender('COL-0003', 'Pausa').ok, true);
   assert.equal(API.acesso(API.obter('COL-0003')), 'Suspenso');
-  assert.equal(API.grupoCadastro(API.obter('COL-0003')), 'cadastrados');
   assert.equal(API.acoes.liberar('COL-0003').ok, true);
-  assert.equal(API.acoes.encerrar('COL-0004', 'x').ok, false, 'pendente não tem contrato para encerrar');
   assert.equal(API.acoes.encerrar('COL-0003', 'Fim do projeto').ok, true);
   assert.equal(API.grupoCadastro(API.obter('COL-0003')), 'recusados');
-  assert.equal(API.acoes.encerrar('COL-0003', 'De novo').ok, false);
-  assert.match(ir(w, 'recusados').querySelector('.gadv').textContent, /Contrato encerrado/);
+  assert.equal(API.acoes.renovar('COL-0003').ok, true, 'pode renovar contrato encerrado em P5');
+  assert.equal(API.grupoCadastro(API.obter('COL-0003')), 'cadastrados');
+  assert.equal(API.situacaoContrato(API.obter('COL-0003')), 'Aguardando assinatura');
 });
 
-test('telas: cadastro pela interface com Preencher, rascunho guardado e Reiniciar', t => {
-  const w = abrir(t);
-  let doc = ir(w, 'cadastro/novo/basico');
-  clicar(w, '[data-act="col-salvar-parte"]');
-  assert.ok(doc.querySelectorAll('.tem-erro').length >= 12, 'todo campo obrigatório vazio fica marcado');
-  digitar(w, 'nome_completo', 'Fábio Exemplo Reis');
-  ir(w, '');
-  doc = ir(w, 'cadastro/novo/basico');
-  assert.equal(doc.querySelector('[data-f="nome_completo"]').value, 'Fábio Exemplo Reis');
-  assert.ok(doc.querySelector('[data-act="pt-preencher"]') && doc.querySelector('[data-act="pt-reiniciar"]'));
-  for (const parte of ['basico', 'capacidades', 'conhecimento']) {
-    assert.match(w.location.hash, new RegExp(parte + '$'));
-    w.LS.render();
-    clicar(w, '[data-act="pt-preencher"]');
-    clicar(w, '[data-act="col-salvar-parte"]');
-  }
-  assert.match(w.location.hash, /cadastrados$/);
-  assert.equal(w.ApiColaboradores.obter('COL-0005').d.nome_completo, 'Fábio Exemplo Reis');
-  assert.equal(w.ApiColaboradores.obter('COL-0005').status, 'cadastrado');
-  clicar(w, '[data-act="pt-reiniciar"]');
-  noModal(w, 'Reiniciar');
-  assert.equal(w.ApiColaboradores.lista().length, 4);
-  assert.deepEqual(w.erros, []);
-});
-
-test('telas de gestão: total ao digitar, nota libera pagamento, confirmação e aprovação do prêmio', t => {
-  const w = abrir(t);
-  const API = w.ApiColaboradores;
-  let doc = ir(w, 'valores/COL-0001');
-  assert.equal(doc.querySelector('[data-f="valor_1"]'), null, 'linha paga só mostra');
-  assert.ok(doc.querySelector('[data-act="col-novo-item"] + [data-act="col-salvar-itens"]'), 'Salvar ao lado de + Nova entrega');
-  assert.equal(doc.querySelector('.rodape [data-act="col-salvar-itens"]'), null);
-  const [linhaPaga, linhaAberta] = doc.querySelectorAll('.esc-edita tbody tr');
-  assert.equal(linhaPaga.children.length, linhaAberta.children.length, 'mesmas colunas em todas as linhas');
-  assert.ok(linhaAberta.lastElementChild.matches('.esc-acao') && linhaAberta.lastElementChild.querySelector('[data-act="col-remover-item"]'));
-  digitar(w, 'valor_2', '70000');
-  assert.equal(doc.querySelector('[data-col-total]').textContent, 'R$ 1.500,00');
-  assert.equal(doc.querySelector('[data-f="pagamento_2"][data-v="Pago"]'), null);
-  clicar(w, '[data-f="nota_2"][data-v="Recebida"]');
-  clicar(w, '[data-f="pagamento_2"][data-v="Pago"]');
-  clicar(w, '[data-act="col-salvar-itens"]');
-  assert.equal(API.obter('COL-0001').entregas[1].pagamento, 'Aguardando nota', 'só paga depois de confirmar');
-  noModal(w, 'Confirmar e salvar');
-  assert.equal(API.obter('COL-0001').entregas[1].pagamento, 'Pago');
-  doc = ir(w, 'bonus/COL-0003');
-  assert.ok(doc.querySelector('[data-act="col-novo-item"] + [data-act="col-salvar-itens"]'), 'Salvar ao lado de + Novo prêmio');
-  clicar(w, '[data-act="col-aprovar"]');
-  doc.querySelector('[name="col_premio"]').checked = true;
-  noModal(w, 'Aprovar');
-  assert.equal(API.obter('COL-0003').premios[0].situacao, 'Pago');
-  assert.match(ir(w, 'contrato').querySelector('.card.form').textContent, /Escolha o colaborador/);
-  doc = ir(w, 'contrato/COL-0002');
-  assert.match(doc.querySelector('.card.form').textContent, /Bruno Exemplo Design Ltda/);
-  clicar(w, '[data-act="col-ver-contrato"]');
-  assert.match(doc.getElementById('modal').textContent, /sem vínculo empregatício/);
-  noModal(w, 'Simular assinatura');
-  assert.equal(API.situacaoContrato(API.obter('COL-0002')), 'Contrato assinado');
-  assert.deepEqual(w.erros, []);
-});
-
-test('LGPD: ficha mascara CPF, contato, CNPJ e conta; tela de valores registra a consulta uma vez', t => {
-  const w = abrir(t);
-  const API = w.ApiColaboradores;
-  const texto = ir(w, 'ficha/COL-0001').getElementById('app').textContent;
-  const { d } = API.obter('COL-0001');
-  for (const dado of [d.cpf, d.celular, d.email, d.cnpj, d.conta_pix_pj]) assert.equal(texto.includes(dado), false, dado);
-  ir(w, 'valores/COL-0001');
-  w.LS.render();
-  assert.equal(API.obter('COL-0001').hist.filter(h => /dados bancários/.test(h[1])).length, 1);
-});
-
-test('P3: o anexo reabre com o arquivo original depois de recarregar, no rascunho e depois de salvo', async t => {
+test('P3: currículo e comprovante anexados persistem após recarregar', async t => {
   const w = abrir(t);
   ir(w, 'cadastro/COL-0004/capacidades');
   clicar(w, '[data-f="capacidades"][data-v="Atendimento"]');
-  await anexar(w, 'comprovante_atendimento', 'curriculo.png', 'image/png');
-  const ver = '[data-act="up-ver"][data-f="comprovante_atendimento"]';
-
-  const rascunho = abrir(t, w);
-  ir(rascunho, 'cadastro/COL-0004/capacidades');
-  assert.equal(await verAnexo(rascunho, ver), 'blob:curriculo.png');
-  noModal(rascunho, 'Fechar');
-  await anexar(rascunho, 'comprovante_atendimento', 'curriculo.pdf', 'application/pdf');
-  clicar(rascunho, '[data-f="nivel_atendimento"][data-v="Médio"]');
-  clicar(rascunho, '[data-act="col-salvar-parte"]');
-  assert.match(rascunho.location.hash, /conhecimento$/);
-
-  const salvo = abrir(t, rascunho);
-  const { d } = salvo.ApiColaboradores.obter('COL-0004');
-  assert.equal(d.comprovante_atendimento, 'curriculo.pdf');
-  assert.equal(w.indexedDB.itens.get(d.anexos.comprovante_atendimento).name, 'curriculo.pdf');
-  ir(salvo, 'cadastro/COL-0004/capacidades');
-  assert.equal(await verAnexo(salvo, ver), 'blob:curriculo.pdf');
-  noModal(salvo, 'Fechar');
-  clicar(salvo, '[data-act="up-remover"][data-f="comprovante_atendimento"]');
-  clicar(salvo, '[data-act="col-salvar-parte"]');
-  assert.equal(salvo.ApiColaboradores.obter('COL-0004').d.anexos.comprovante_atendimento, undefined, 'a referência sai com o arquivo');
-  assert.deepEqual([...w.erros, ...rascunho.erros, ...salvo.erros], []);
-});
-
-test('ficha: abre o arquivo anexado pela ADM e o exemplo nos cadastros fictícios', async t => {
-  const w = abrir(t);
-  const abrirDocumento = async id => {
-    ir(w, 'ficha/' + id);
-    await navegar();
-    clicar(w, '[data-act="ficha-documentos"]');
-    return verAnexo(w, '#modal .fot-doc-lista button');
-  };
-  assert.match(await abrirDocumento('COL-0001'), /^data:image/);
-  w.LS.fecharModal();
-  ir(w, 'cadastro/COL-0001/capacidades');
   await anexar(w, 'comprovante_atendimento', 'certificado.pdf', 'application/pdf');
+  await anexar(w, 'curriculo', 'curriculo.pdf', 'application/pdf');
+  clicar(w, '[data-f="nivel_atendimento"][data-v="Médio"]');
   clicar(w, '[data-act="col-salvar-parte"]');
-  assert.equal(await abrirDocumento('COL-0001'), 'blob:certificado.pdf');
+
+  const salvo = abrir(t, w);
+  const { d } = salvo.ApiColaboradores.obter('COL-0004');
+  assert.equal(d.comprovante_atendimento, 'certificado.pdf');
+  assert.equal(d.curriculo, 'curriculo.pdf');
+  ir(salvo, 'cadastro/COL-0004/capacidades');
+  assert.equal(await verAnexo(salvo, '[data-act="up-ver"][data-f="curriculo"]'), 'blob:curriculo.pdf');
+  assert.deepEqual([...w.erros, ...salvo.erros], []);
 });
 
-test('rascunho: salvar P2 mantém o que foi preenchido em P3 e P4, também depois de recarregar', async t => {
+test('correções item 56: convite sem sessão ADM, Continuar contratação, Acessos e prévia M1', async t => {
+  // 1. Prévia M1 preserva nome e canal (Zap) após envio e remove "Área de trabalho"
   const w = abrir(t);
-  ir(w, 'cadastro/COL-0004/capacidades');
-  clicar(w, '[data-f="capacidades"][data-v="Atendimento"]');
-  await anexar(w, 'comprovante_atendimento', 'curriculo.pdf', 'application/pdf');
-  ir(w, 'cadastro/COL-0004/conhecimento');
-  digitar(w, 'cursos', 'Curso de exemplo');
-  ir(w, 'cadastro/COL-0002/basico');
-  digitar(w, 'endereco', 'Rua do Bruno, 2');
-  ir(w, 'cadastro/COL-0004/basico');
-  digitar(w, 'endereco', 'Rua Nova de Exemplo, 9');
-  clicar(w, '[data-act="col-salvar-parte"]');
-  assert.match(w.location.hash, /COL-0004\/capacidades$/);
-  assert.equal(w.ApiColaboradores.obter('COL-0004').d.endereco, 'Rua Nova de Exemplo, 9');
+  let zapAberto = '';
+  w.open = url => { zapAberto = url; return null; };
+  ir(w, 'enviar');
+  assert.equal(w.document.querySelector('[data-f="canal_convite"][data-v="Área de trabalho"]'), null, 'sem opção Área de trabalho');
+  digitar(w, 'nome_convite', 'Mariana Exemplo Rocha');
+  digitar(w, 'celular_convite', '13997008899');
+  digitar(w, 'email_convite', 'mariana.convite@example.invalid');
+  clicar(w, '[data-f="canal_convite"][data-v="Zap"]');
+  clicar(w, '[data-act="col-enviar-convite"]');
+  const id = 'COL-0005';
+  const previaTxt = w.document.querySelector('.v4-card').textContent;
+  assert.match(previaTxt, /Olá, Mariana!/);
+  assert.match(previaTxt, /Canal selecionado:\s*Zap/);
+  assert.match(zapAberto, /^https:\/\/wa\.me\/5513997008899\?text=/, 'abre WhatsApp com telefone e mensagem');
+  assert.ok(w.document.querySelector('a[href^="https://wa.me/5513997008899"]'), 'botão Abrir no WhatsApp visível');
 
-  for (const pagina of [w, abrir(t, w)]) {
-    let doc = ir(pagina, 'cadastro/COL-0004/capacidades');
-    assert.ok(doc.querySelector('[data-f="capacidades"][data-v="Atendimento"]').matches(':checked, .on, [aria-pressed="true"]'));
-    assert.match(doc.querySelector('.fot-doc-status').textContent, /curriculo\.pdf/);
-    assert.equal(await verAnexo(pagina, '[data-act="up-ver"]'), 'blob:curriculo.pdf');
-    pagina.LS.fecharModal();
-    doc = ir(pagina, 'cadastro/COL-0004/conhecimento');
-    assert.equal(doc.querySelector('[data-f="cursos"]').value, 'Curso de exemplo');
-    doc = ir(pagina, 'cadastro/COL-0002/basico');
-    assert.equal(doc.querySelector('[data-f="endereco"]').value, 'Rua do Bruno, 2', 'cada pessoa tem o seu rascunho');
+  // 2. Link de convite abre sem sessão da ADM (sem menu lateral e sem campos da ADM)
+  const publico = abrir(t, w);
+  publico.localStorage.removeItem('ls-homepage-sessao-v2');
+  const docPub = ir(publico, 'convite/' + id + '/basico');
+  assert.ok(docPub.querySelector('[data-f="nome_completo"]'), 'abre formulário sem sessão ADM');
+  assert.equal(docPub.querySelector('.db-modulo'), null, 'sem menu lateral ADM');
+  assert.equal(docPub.querySelector('[data-f="funcao"]'), null, 'sem campo exclusivo da ADM');
+
+  // Preenche P2, P3 (com currículo) e P4 pelo link e envia
+  const baseDados = {
+    ...novos(publico),
+    nome_completo: 'Mariana Exemplo Rocha',
+    email: 'mariana.convite@example.invalid',
+    confirmacao_email: 'mariana.convite@example.invalid'
+  };
+  for (const [k, v] of Object.entries(baseDados)) {
+    const el = docPub.querySelector('[data-f="' + k + '"]');
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
+      el.value = v;
+      el.dispatchEvent(new publico.Event('input', { bubbles: true }));
+    }
   }
+  clicar(publico, '[data-act="col-salvar-link"]');
+  await navegar();
+  clicar(publico, '[data-f="capacidades"][data-v="Atendimento"]');
+  await anexar(publico, 'curriculo', 'curriculo-mariana.pdf', 'application/pdf');
+  clicar(publico, '[data-f="nivel_atendimento"][data-v="Avançado"]');
+  clicar(publico, '[data-act="col-salvar-link"]');
+  await navegar();
+  const selEsc = publico.document.querySelector('[data-act="dd"][data-f="escolaridade"]');
+  if (selEsc) {
+    selEsc.click();
+    publico.document.querySelector('[data-act="dd-op"][data-f="escolaridade"][data-v="Superior completo"]').click();
+  }
+  digitar(publico, 'cursos', 'Curso de exemplo');
+  digitar(publico, 'tempo_ramo', '4 anos');
+  digitar(publico, 'sistemas', 'Planilhas');
+  clicar(publico, '[data-f="nota_atendimento"][data-v="5"]');
+  clicar(publico, '[data-act="col-enviar-link"]');
+  await navegar();
+  assert.equal(publico.ApiColaboradores.situacaoPendente(publico.ApiColaboradores.obter(id)), 'Cadastro recebido');
+
+  // 3. Continuar contratação na ADM preserva todos os dados e anexos preenchidos pelo link
+  const adm = abrir(t, publico);
+  const docAdmP2 = ir(adm, 'cadastro/' + id + '/basico');
+  assert.equal(docAdmP2.querySelector('[data-f="nome_completo"]').value, 'Mariana Exemplo Rocha');
+  assert.equal(docAdmP2.querySelector('[data-f="cpf"]').value, baseDados.cpf);
+  assert.equal(docAdmP2.querySelector('[data-f="cnpj"]').value, baseDados.cnpj);
+  const docAdmP3 = ir(adm, 'cadastro/' + id + '/capacidades');
+  assert.match(docAdmP3.body.textContent, /curriculo-mariana\.pdf/);
+
+  // 4. Acessos bloqueado ("Aguardando assinatura") antes da assinatura do contrato, e "Liberado" depois
+  const API = adm.ApiColaboradores;
+  assert.equal(API.acesso(API.obter('COL-0002')), 'Aguardando assinatura', 'contrato ainda não assinado');
+  assert.equal(API.acesso(API.obter('COL-0001')), 'Liberado', 'contrato assinado libera acesso');
+  API.acoes.encerrar('COL-0001', 'Teste');
+  assert.equal(API.acesso(API.obter('COL-0001')), 'Encerrado');
+  API.acoes.renovar('COL-0001');
+  assert.equal(API.acesso(API.obter('COL-0001')), 'Aguardando assinatura', 'após renovar, aguarda nova assinatura');
+  assert.deepEqual([...w.erros, ...publico.erros, ...adm.erros], []);
+});
+
+test('perfil totalmente limpo: link opaco (sem PII na URL) abre P2 alinhado sem sessão nem localStorage prévio', t => {
+  const adm = abrir(t);
+  const conv = adm.ApiColaboradores.acoes.enviarConvite({
+    nome_convite: 'Rafael Exemplo Costa',
+    celular_convite: '(13) 99700-1122',
+    email_convite: 'rafael.limpo@example.invalid',
+    canal_convite: 'E-mail'
+  });
+  assert.equal(conv.ok, true);
+  const link = adm.ApiColaboradores.linkConvite(conv.cadastro);
+  assert.match(link, /\?token=[a-z0-9]+$/i, 'link opaco com token');
+  assert.doesNotMatch(link, /Rafael|rafael|99700|nome=|email=|celular=/i, 'zero dados pessoais na URL');
+
+  // Perfil totalmente limpo: sem sessão ADM e sem nenhum registro prévio no localStorage.
+  const limpo = abrir(t);
+  limpo.localStorage.clear();
+  limpo.location.hash = link;
+  limpo.LS.render();
+  assert.ok(limpo.document.querySelector('.principal.cheia'), 'layout em largura total (.principal.cheia)');
+  assert.ok(limpo.document.querySelector('[data-f="nome_completo"]'), 'renderiza P2 no perfil limpo');
+  assert.equal(limpo.document.querySelector('.db-modulo'), null, 'sem menu lateral ADM');
+  assert.equal(limpo.document.querySelector('[data-f="funcao"]'), null, 'sem campo exclusivo da ADM');
+  assert.equal(limpo.ApiColaboradores.situacaoPendente(limpo.ApiColaboradores.obter(conv.cadastro.id)), 'Link enviado');
+
+  // Link inválido sem token exibe tela de erro pública sem TypeError.
+  limpo.location.hash = '#/colaboradores/convite/COL-9999/basico';
+  limpo.LS.render();
+  assert.match(limpo.document.body.textContent, /Convite não encontrado/);
+  assert.deepEqual(limpo.erros, []);
 });

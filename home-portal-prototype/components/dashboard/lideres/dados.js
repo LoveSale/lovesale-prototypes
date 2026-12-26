@@ -604,8 +604,22 @@ window.LideresDados = (() => {
     }
   ];
 
+  // Atalhos do alto de Meu cadastro (26/12/2026): secao desce até a etapa; v abre a página; act chama a ação do módulo.
+  const ATALHOS = Object.freeze([
+    { ico: '👤', txt: 'Dados pessoais', secao: 'dados' },
+    { ico: '📣', txt: 'Meus anúncios', secao: 'anuncios' },
+    { ico: '💼', txt: 'Atividade atual', secao: 'atividade' },
+    { ico: '🏆', txt: 'Tempo de mercado', secao: 'experiencia' },
+    { ico: '🎯', txt: 'Vendas e locação', secao: 'especialidades' },
+    { ico: '🛠️', txt: 'Perfil técnico', secao: 'tecnicas' },
+    { ico: '💛', txt: 'Perfil emocional', secao: 'emocionais' },
+    { ico: '👥', txt: 'Minha equipe', secao: 'equipe' },
+    { ico: '🏦', txt: 'Conta bancária', secao: 'bancarios' },
+    { ico: '🕘', txt: 'Histórico', act: 'lid-meu-hist' }
+  ]);
   return Object.freeze({
     etapas,
+    ATALHOS,
     aceite,
     aceites,
     REAVALIACAO,

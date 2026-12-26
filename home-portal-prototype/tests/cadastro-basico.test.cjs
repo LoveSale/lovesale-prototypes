@@ -14,6 +14,7 @@ const MODULOS = {
   advogados: 'AdvogadosDados',
   correspondentes: 'CorrespondentesDados',
   corretores: 'CorretoresDados',
+  despachantes: 'DespachantesDados',
   escreventes: 'EscreventesDados',
   fotografos: 'FotografosDados',
   investidores: 'InvestidoresDados',

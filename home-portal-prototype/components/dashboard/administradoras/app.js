@@ -189,7 +189,6 @@
     const nav = liberada ? UI.navUsuario([{ act: 'ir', extra: ' data-v="area"', txt: 'Área de trabalho', on: rotaAtiva === 'area' }]) : '';
     return UI.topo({ titulo, trilha, conta, nav });
   };
-  // Voltar para home (17/12/2026): o botão do topo só leva para a Home, como nos outros cadastros.
   const topoCorretor = (titulo, trilha) => UI.topo({ titulo, trilha });
   const pagina = (cabecalho, miolo) => '<div class="principal cheia">' + cabecalho + miolo + '</div>';
   const colMain = html => '<main class="conteudo"><div class="col-main conteudo-centro">' + html + '</div></main>';
@@ -643,8 +642,13 @@
     const titulo = meusDados ? 'Meus dados' : 'Meu cadastro';
     return pagina(topo(titulo + ' · ' + MOD.nome, 'Início · ' + titulo, meusDados ? 'meus-dados' : 'area'),
       colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) +
-        UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(temPerfil ? [...etapas, ...perfil] : etapas, r.d) +
-          '<h3>Histórico do protocolo</h3>' + historicoHTML(r) })));
+        UI.fichaCadastro({
+          codigo: r.id,
+          titulo,
+          corpo: UI.blocosFicha(temPerfil ? [...etapas, ...perfil] : etapas, r.d) + '<h3>Histórico do protocolo</h3>' + historicoHTML(r),
+          atalhos: D.ATALHOS,
+          etapas: [...D.etapas, ...D.perfil]
+        })));
   }
   const motivoDe = r => r.recusa?.motivo || r.suspensao?.motivo || r.desligamento?.motivo || '';
   const voltarInicio = r => '<p class="linha"><button class="btn contorno" data-act="ir" data-v="area">' +
@@ -881,8 +885,7 @@
     const aviso = analise
       ? UI.cadastroEmAnalise({ codigo: r.id, texto: analiseInicial })
       : !ativa ? situacao
-      : statusDe(r) +
-        '<div class="aviso">Próxima revalidação do CRECI-J, do CRECI físico e do CNPJ: <b>' + esc(API.dataBR(r.revalidarEm)) + '</b>. ' +
+      : '<div class="aviso">Próxima revalidação do CRECI-J, do CRECI físico e do CNPJ: <b>' + esc(API.dataBR(r.revalidarEm)) + '</b>. ' +
         'Irregularidade suspende a administradora automaticamente.</div>';
     const conteudo = analise
       ? statusDe(r)

@@ -708,8 +708,21 @@ window.CorretoresDados = (() => {
     spc: { id: 'autoriza_consulta_cpf_creci', daEtapa: true, l: 'Autorizo a consulta do meu CPF no SPC e na Serasa e do meu CRECI no conselho regional' }
   });
 
+  // Atalhos do alto de Meu cadastro (26/12/2026): secao desce até a etapa; v abre a página; act chama a ação do módulo.
+  const ATALHOS = Object.freeze([
+    { ico: '👤', txt: 'Dados pessoais', secao: 'profissional' },
+    { ico: '🏦', txt: 'Conta bancária', secao: 'bancarios' },
+    { ico: '📑', txt: 'Meus docs', secao: 'documentos' },
+    { ico: '🎓', txt: 'Formação', secao: 'formacao' },
+    { ico: '🎯', txt: 'Minhas áreas', secao: 'conhecimentos' },
+    { ico: '🛠️', txt: 'Perfil técnico', secao: 'competencias' },
+    { ico: '🏘️', txt: 'Minha carteira', secao: 'carteira' },
+    { ico: '📅', txt: 'Contato e horário', secao: 'disponibilidade' },
+    { ico: '🕘', txt: 'Histórico', act: 'cr-meu-hist' }
+  ]);
   return Object.freeze({
     etapas,
+    ATALHOS,
     aceites,
     PERFIL,
     DOCS,

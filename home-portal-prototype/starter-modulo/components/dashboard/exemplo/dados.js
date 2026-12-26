@@ -120,5 +120,10 @@
     }
   ];
 
-  window.ExemploDados = Object.freeze({ ST, etapas, aceitesEnvio, STATUS, MENSAGENS, TUTORIAL });
+  // Atalhos do alto de Meu cadastro: um por etapa, menos o Básico. secao desce até a etapa; v abre a página.
+  const ATALHOS = Object.freeze([
+    { ico: '🧰', txt: 'Área de atuação', secao: 'atuacao' },
+    { ico: '🕘', txt: 'Histórico', v: 'acompanhamento' }
+  ]);
+  window.ExemploDados = Object.freeze({ ST, ATALHOS, etapas, aceitesEnvio, STATUS, MENSAGENS, TUTORIAL });
 })();

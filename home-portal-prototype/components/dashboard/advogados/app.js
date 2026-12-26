@@ -662,7 +662,7 @@
   function telaVerCadastro(r) {
     return pagina(
       topoUsuario('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', 'area'),
-      colMain(UI.statusbox(r.status, D.COR[r.status]) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d) }))
+      colMain(UI.statusbox(r.status, D.COR[r.status]) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas }))
     );
   }
   function telaMeusDados(r) {
@@ -670,23 +670,25 @@
       topoUsuario('Meus dados', 'Início · Meus dados', 'meus-dados'),
       colMain(
         UI.statusbox(r.status, D.COR[r.status], r.venc ? 'Parceria válida até ' + r.venc + '.' : '') +
-          '<div class="card form"><div class="form-top"><div><h2>Meus dados</h2><p>Seus dados são só para consulta. Para alterar alguma informação, fale com o suporte da Love Sale.</p></div><span class="pill">' +
-          esc(r.id) +
-          '</span></div>' +
-          D.etapas
-            .map((e, i) =>
-              UI.resumoBloco({
-                i,
-                total: N,
-                titulo: e.titulo,
-                d: r.d,
-                editar: false,
-                campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, r.d) && f.tipo !== 'info')
-              })
-            )
-            .join('') +
-          '</div>' +
-          UI.voltarArea()
+          UI.fichaCadastro({
+            codigo: r.id,
+            titulo: 'Meus dados',
+            texto: 'Seus dados são só para consulta. Para alterar alguma informação, fale com o suporte da Love Sale.',
+            corpo: D.etapas
+              .map((e, i) =>
+                UI.resumoBloco({
+                  i,
+                  total: N,
+                  titulo: e.titulo,
+                  d: r.d,
+                  editar: false,
+                  campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, r.d) && f.tipo !== 'info')
+                })
+              )
+              .join(''),
+            atalhos: D.ATALHOS,
+            etapas: D.etapas
+          })
       )
     );
   }

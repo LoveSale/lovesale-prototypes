@@ -49,8 +49,6 @@ test('seis cadastros na ordem do PDF e uma conta de exemplo em cada situação',
   const w = pagina(t, USUARIO);
   assert.deepEqual(copia(w.EscreventesDados.etapas.map(e => e.slug)), ['basico', 'pessoais', 'cartorio', 'comunicacao', 'referencias', 'bancarios']);
   assert.equal(new Set(w.ApiEscreventes.lista().map(r => r.status)).size, 7);
-  assert.equal(w.EscreventesDados.MENU.length, 9);
-  assert.match(JSON.stringify(w.EscreventesDados.MENU.at(-1)), /mensagens/i, 'Minhas mensagens é sempre o último botão');
   assert.deepEqual(w.erros, []);
 });
 
@@ -183,9 +181,45 @@ test('Dados do cartório: sem o bloco de enviar dados, no cadastro e na Área de
   semBloco('cadastro');
   const r = API.obter('ESC-0007');
   API.st.gravar('sessao', { email: r.d.email, reg: r.id });
-  w.LS.ir('ver-cadastro/cartorio');
+  w.LS.ir('ver-cadastro');
   await abrir();
   assert.ok(w.document.body.textContent.includes(r.d.nome_cartorio));
   semBloco('Área de serviço');
   assert.deepEqual(w.erros, []);
+});
+
+test('Área de serviço: sem botões na lateral, com as ferramentas nos cartões e o registro nos atalhos (26/12/2026)', async t => {
+  const w = pagina(t, USUARIO);
+  await abrir();
+  const API = w.ApiEscreventes;
+  const r = API.lista().find(x => x.status === 'ativo');
+  API.st.gravar('sessao', { email: r.d.email, reg: r.id });
+  w.LS.ir('area');
+  await abrir();
+  const doc = w.document;
+  assert.equal(doc.querySelector('.tm-lado'), null, 'sem botões na lateral');
+  assert.equal(doc.querySelector('.statusbox'), null, 'cadastro aprovado não mostra a barra de status');
+  const cartoes = [...doc.querySelectorAll('.area-card strong')].map(el => el.textContent);
+  assert.equal(new Set(cartoes).size, cartoes.length, 'nenhum cartão repetido');
+  doc.querySelector('.area-card[data-act="esc-docs-imovel"]').click();
+  assert.match(doc.querySelector('#modal').textContent, /Matrícula atualizada/);
+  w.LS.fecharModal?.();
+  doc.querySelector('.area-card[data-act="esc-docs-pessoais"]').click();
+  assert.match(doc.querySelector('#modal').textContent, /Certidão do estado civil/);
+  w.LS.ir('ver-cadastro');
+  await abrir();
+  const atalhos = [...doc.querySelectorAll('.fc-acoes button')].map(b => b.textContent);
+  for (const nome of ['Cadastro básico', 'Meu cartório', 'Meu contato', 'Quem me conhece', 'Conta bancária'])
+    assert.ok(atalhos.some(txt => txt.includes(nome)), nome);
+  assert.deepEqual(w.erros, []);
+});
+
+test('barra de status: aparece até a aprovação e some no cadastro aprovado, mantendo o aviso (26/12/2026)', async t => {
+  const w = pagina(t, USUARIO);
+  await abrir();
+  const barra = w.LS.ui.statusbox;
+  assert.match(barra('EM ANÁLISE', 'amarelo'), /Status do seu cadastro/);
+  assert.match(barra('CORREÇÃO PEDIDA', 'vermelho', 'Troque a foto.'), /Troque a foto/);
+  assert.equal(barra('ATIVO', 'verde'), '');
+  assert.equal(barra('ATIVO', 'verde', 'Parceria válida até 01/01/2027.'), '<div class="aviso">Parceria válida até 01/01/2027.</div>');
 });

@@ -1,8 +1,8 @@
 /* Escreventes de Cartório · telas do usuário, montadas só com peças do kit (LS.ui e LS.campos).
    Fluxo: link da ADM (?convite=ESC-0000) ou cadastro aberto → criar conta → 6 cadastros → resumo com termos → ENVIAR CADASTRO
-     → CADASTRO CONCLUÍDO → área de serviço, com os botões à esquerda. A ADM pede o SPC e aprova ou recusa.
+     → CADASTRO CONCLUÍDO → área de serviço, com as ferramentas de trabalho. A ADM pede o SPC e aprova ou recusa.
    As regras ficam em lib/api/escreventes.js (API.acoes). A visão da ADM fica em dashboard-adm/modulos/escreventes.js.
-   Rotas: #/ · #/criar-conta · #/entrar · #/cadastro/<etapa> · #/resumo · #/area · #/ver-cadastro · #/ver-cadastro/<etapa>
+   Rotas: #/ · #/criar-conta · #/entrar · #/cadastro/<etapa> · #/resumo · #/area · #/ver-cadastro
      · #/acompanhamento · #/todas-mensagens · #/suporte · #/dados/ESC-0000 (toda a rede: escrevente aprovado) */
 (() => {
   'use strict';
@@ -110,7 +110,7 @@
       return ['cadastro-' + D.etapas[R.etapa].slug, 'Cadastro · ' + D.etapas[R.etapa].nome, telaEtapa()];
     }
     if (r.status === ST.RECUSADO) return ['recusado', 'Cadastro recusado', telaRecusado(r)];
-    if (/^ver-cadastro(\/|$)/.test(rota)) return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r, rota.split('/')[1])];
+    if (rota === 'ver-cadastro') return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];
     if (rota === 'acompanhamento') return ['acompanhamento', 'Acompanhamento do cadastro', telaAcompanhamento(r)];
     return ['area', 'Área de trabalho', telaArea(r)];
   }
@@ -263,34 +263,22 @@
   // A pessoa não vê os passos internos da ADM nem o andamento do SPC: até a decisão, o status dela é EM ANÁLISE.
   const statusPessoa = r => ([ST.ATIVO, ST.RECUSADO].includes(r.status) ? D.STATUS[r.status] : { txt: 'EM ANÁLISE', cor: 'amarelo' });
   const EVENTOS_PESSOA = /^(Indicado|Link do cadastro|Conta criada|Cadastro enviado|Aprovado na rede|Cadastro recusado)/;
-  // Botões da esquerda, na ordem do documento: abrem o que a pessoa enviou, as listas de documentos, o suporte e as mensagens.
-  const menuLado = r => UI.tmLado(PAPEL.toUpperCase(), D.MENU.map(b => UI.tmBotaoLado({
-    ico: b.ico,
-    titulo: b.titulo,
-    sub: b.sub,
-    act: b.act || 'ir',
-    v: b.etapa ? 'ver-cadastro/' + b.etapa : b.v,
-    alerta: b.mensagens ? TM.cartoes(r).find(c => c[0] === 'todas-mensagens')?.[3] || 0 : 0
-  })));
   function telaArea(r) {
     const status = statusPessoa(r);
     return pagina(topo('Área de serviço · ' + PAPEL, 'Início · Área de serviço', 'area'), UI.areaTrabalho({
       usuario: r.d.nome_completo,
       cargo: PAPEL,
-      lado: menuLado(r),
       antes: TM.cartoes(r),
+      extras: D.FERRAMENTAS,
       mensagens: false,
       aviso: r.status === ST.ATIVO ? '' : UI.cadastroEmAnalise({ codigo: r.id, texto: ANALISE }),
       conteudo: UI.statusbox(status.txt, status.cor)
     }));
   }
 
-  // Sem etapa: o cadastro inteiro. Com etapa: só o cadastro do botão clicado. Sempre só para consulta.
-  function telaVerCadastro(r, slug = '') {
-    const etapa = D.etapas.find(e => e.slug === slug);
-    const corpo = UI.blocosFicha(etapa ? [etapa] : D.etapas, r.d);
-    return pagina(topo(etapa ? etapa.titulo : 'Meu cadastro', 'Início · Área de serviço · ' + (etapa ? etapa.titulo : 'Meu cadastro'), 'area'),
-      colMain(UI.fichaCadastro({ codigo: r.id, corpo })));
+  function telaVerCadastro(r) {
+    return pagina(topo('Meu cadastro', 'Início · Área de serviço · Meu cadastro', 'area'),
+      colMain(UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas })));
   }
 
   // ---------- listas de documentos (só leitura) ----------

@@ -74,10 +74,13 @@
       if (dep.ficha === rota) trilha.push(...resto);
       return trilha;
     }
+    if (mod.codigo === 'colaboradores') return [{ txt: grupoCadastros.nome, act: 'adm-setor', v: grupoCadastros.chave }, { txt: mod.nome, act: 'ir', v: mod.codigo }, ...resto];
     return [inicio, { txt: mod.nome, act: 'ir', v: mod.codigo }, ...resto];
   };
 
+  const ehRotaPublica = rota => /^colaboradores\/convite\/[^/?#]+/.test(String(rota || '').replace(/^#?\//, ''));
   function exigirSuperAdm() {
+    if (ehRotaPublica(LS.rota())) return true;
     const conta = LS.auth.atual();
     if (conta?.role === 'SUPERADM') return conta;
 
@@ -142,6 +145,11 @@
     const texto = ficha
       ? 'Não existe cadastro com o código <b>' + LS.esc(ficha[1]) + '</b> em ' + LS.esc(mod.nome) + '.'
       : 'Este endereço não existe em ' + LS.esc(mod.nome) + '.';
+    if (ehRotaPublica(mod.codigo + '/' + pagina)) {
+      return ['adm-nao-encontrado', titulo,
+        UI.topo({ titulo: mod.nome, trilha: titulo }) +
+        '<main class="conteudo"><div class="card form"><h2>' + LS.esc(titulo) + '</h2><p class="mp">' + texto + '</p></div></main>'];
+    }
     return ['adm-nao-encontrado', 'ADM · ' + titulo, ADM.shell({
       trilha: [inicio, { txt: mod.nome, act: 'ir', v: mod.codigo }, { txt: titulo }],
       voltar: { act: 'ir', v: mod.codigo },
@@ -157,7 +165,7 @@
         miolo: '<p class="aviso" role="status">O setor Cadastros está ausente no catálogo do Dashboard ADM.</p>'
       })];
     }
-    const itens = modulos.map(m => ({
+    const itens = modulos.filter(m => m.codigo !== 'colaboradores').map(m => ({
       tit: m.nome,
       icone: m.icone,
       act: 'ir',
@@ -184,6 +192,7 @@
 
   function telaSetor(rota) {
     const chave = rota.startsWith('setor/') ? rota.slice('setor/'.length) : '';
+    if (chave === 'colaboradores') return render('colaboradores');
     const grupo = catalogo.find(cat => cat.chave === chave || cat.setores.some(setor => setor.chave === chave));
     const setor = grupo?.setores.find(item => item.chave === chave);
     const perdido = !!rota && !grupo;
@@ -217,7 +226,11 @@
       LS.moldura.adm({ conta: LS.auth.atual(), caminho, conteudo, grupo, setor })];
   }
 
-  LS.acao('adm-setor', el => LS.ir('setor/' + el.dataset.v));
+  LS.acao('adm-setor', el => {
+    const v = el.dataset.v;
+    if (v === 'colaboradores') return LS.ir('colaboradores');
+    LS.ir('setor/' + v);
+  });
   LS.acao('sair', () => {
     LS.auth.sair();
     location.replace('../index.html');
@@ -320,7 +333,7 @@
       return m ? LS.modulos.obter(m.codigo) : { codigo: 'adm', nome: 'Visão de administrador' };
     },
     render(rota) {
-      if (!exigirSuperAdm()) return '';
+      if (!ehRotaPublica(rota) && !exigirSuperAdm()) return '';
       const [id, nome, html] = render(rota);
       this._tela = { id, nome: tituloAdm(rota, nome) };
       return html;

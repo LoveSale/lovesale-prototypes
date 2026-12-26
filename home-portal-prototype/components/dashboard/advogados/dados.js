@@ -533,8 +533,20 @@
     spc: { marcado: d => (Array.isArray(d.aceites) ? d.aceites : []).includes(ACEITE_CONSULTA_CADASTRAL) }
   });
 
+  // Atalhos do alto de Meu cadastro (26/12/2026): secao desce até a etapa; v abre a página; act chama a ação do módulo.
+  const ATALHOS = Object.freeze([
+    { ico: '⚖️', txt: 'Dados e OAB', secao: 'oab' },
+    { ico: '💼', txt: 'Minha carreira', secao: 'profissional' },
+    { ico: '🎓', txt: 'Formação', secao: 'formacao' },
+    { ico: '🎯', txt: 'Minhas áreas', secao: 'especialidades' },
+    { ico: '💰', txt: 'Como cobro', secao: 'servicos' },
+    { ico: '📅', txt: 'Como atendo', secao: 'atendimento' },
+    { ico: '📜', txt: 'Termos e ética', secao: 'etica' },
+    { ico: '📑', txt: 'Meus docs', secao: 'documentos' }
+  ]);
   window.AdvogadosDados = Object.freeze({
     etapas,
+    ATALHOS,
     aceites,
     DOCS,
     ST,

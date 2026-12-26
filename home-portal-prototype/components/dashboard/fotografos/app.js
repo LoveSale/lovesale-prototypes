@@ -212,7 +212,7 @@
     if (r && rota === 'ver-cadastro')
       return ['ver-cadastro', 'Meu cadastro', pagina(
         topoUsuario('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', 'area'),
-        colMain(UI.statusbox(r.status, D.COR[r.status]) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas.filter((_, i) => i !== ANEXOS_I), r.d) }))
+        colMain(UI.statusbox(r.status, D.COR[r.status]) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas.filter((_, i) => i !== ANEXOS_I), r.d), atalhos: D.ATALHOS, etapas: D.etapas }))
       )];
     if (r && r.status === ST.REC) return ['recusado', 'Cadastro não aprovado', telaRecusado(r)];
     if (ativo(r)) {
@@ -745,25 +745,27 @@
       topoUsuario('Meus dados', 'Início · Meus dados', 'meus-dados'),
       colMain(
         UI.statusbox(r.status, D.COR[r.status], r.desde ? 'Fotógrafo parceiro desde ' + r.desde + '.' : '') +
-          '<div class="card form"><div class="form-top"><div><h2>Meus dados</h2><p>Seus dados são só para consulta. Para alterar alguma informação, fale com o suporte da Love Sale.</p></div><span class="pill">' +
-          esc(r.id) +
-          '</span></div>' +
-          D.etapas
-            .map((e, i) =>
-              i === ANEXOS_I
-                ? ''
-                : UI.resumoBloco({
-                    i,
-                    total: N,
-                    titulo: e.titulo,
-                    d: r.d,
-                    editar: false,
-                    campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, r.d) && f.tipo !== 'info')
-                  })
-            )
-            .join('') +
-          '</div>' +
-          UI.voltarArea()
+          UI.fichaCadastro({
+            codigo: r.id,
+            titulo: 'Meus dados',
+            texto: 'Seus dados são só para consulta. Para alterar alguma informação, fale com o suporte da Love Sale.',
+            corpo: D.etapas
+              .map((e, i) =>
+                i === ANEXOS_I
+                  ? ''
+                  : UI.resumoBloco({
+                      i,
+                      total: N,
+                      titulo: e.titulo,
+                      d: r.d,
+                      editar: false,
+                      campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, r.d) && f.tipo !== 'info')
+                    })
+              )
+              .join(''),
+            atalhos: D.ATALHOS,
+            etapas: D.etapas
+          })
       )
     );
   }

@@ -177,6 +177,14 @@
     limparErro();
     LS.render();
   });
+  // Voltar do topo: do detalhe para Meus pedidos e da aba inicial para a tela anterior.
+  LS.voltarDentro?.push(() => {
+    if (!document.querySelector('#app .sa-layout') || estado.aba === ctx.inicio) return false;
+    estado.aba = estado.aba === 'detalhe' ? 'meus' : ctx.inicio;
+    limparErro();
+    LS.render();
+    return true;
+  });
   LS.acao('sa-abrir', el => {
     estado.aba = 'detalhe';
     estado.pedido = el.dataset.id;

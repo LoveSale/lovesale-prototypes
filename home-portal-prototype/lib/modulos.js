@@ -94,6 +94,23 @@
         cor: 'verde',
         semConta: ['indicado', 'link']
       }
+    },
+    {
+      codigo: 'despachantes',
+      nome: 'Despachante Imobiliário',
+      sigla: 'DES',
+      ns: 'ls-despachantes-v1',
+      scripts: ['servicos', 'campos'],
+      // Análise de restrições (SPC) pela fila compartilhada ls-consultas-v1; a ADM envia o cadastro ao líder da área.
+      dependeDe: ['correspondentes'],
+      integraCom: ['lideres'],
+      mensagens: {
+        nome: 'Despachante imobiliário',
+        plural: 'Despachantes imobiliários',
+        todos: 'todos os despachantes da rede',
+        dono: 'usuario',
+        cor: 'azul'
+      }
     }
   ];
   const internos = [

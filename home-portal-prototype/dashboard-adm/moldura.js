@@ -172,6 +172,14 @@
       )
     },
     {
+      nome: 'Colaboradores da Rede',
+      chave: 'colaboradores',
+      icone: svg(
+        '<circle cx="12" cy="8" r="3.5"></circle>',
+        '<path d="M5 20a7 7 0 0 1 14 0"></path>'
+      )
+    },
+    {
       nome: 'Recursos humanos',
       icone: svg(
         '<circle cx="9" cy="8" r="3.5"></circle>',
@@ -417,7 +425,7 @@
     'Propostas': '📝', 'Escrituras e Registros': '📑', 'Imóveis de Leilão': '🔨',
     'Diretoria / Presidência': '👔', 'Planejamento e projetos': '📅', 'Qualidade e processos': '✅',
     'Expansão e novas cidades': '🗺️', 'Análise SWOT': '📊',
-    'Cadastros': '📋', 'Recursos humanos': '👥', 'Treinamento · Universidade': '🎓', 'Comunicação interna': '📢',
+    'Cadastros': '📋', 'Colaboradores da Rede': '🧑‍💼', 'Recursos humanos': '👥', 'Treinamento · Universidade': '🎓', 'Comunicação interna': '📢',
     'Jurídico': '⚖️', 'Contabilidade e fiscal': '🧾', 'Cobrança': '💳', 'Auditoria interna': '🔍',
     'Facilities e manutenção': '🔧', 'Segurança da informação': '🔒', 'Suporte técnico / Help desk': '🛠️',
     'Dados e indicadores (BI)': '📈', 'Produto e inovação': '💡',
@@ -559,7 +567,7 @@
             <div class="db-cab-col">
               <div class="db-cab-dir">
                 <div class="db-gestor">
-                  <b>${esc(conta.nome)}</b>
+                  <b>${esc(conta?.nome || 'Visitante')}</b>
                   <time datetime="${agora.toISOString()}">${esc(dataHora(agora))}</time>
                 </div>
                 <button type="button" class="btn contorno db-sair" data-act="sair">Sair</button>

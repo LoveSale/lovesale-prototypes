@@ -95,6 +95,14 @@ test('Área de trabalho: "Ver cadastro" abre a ficha em todos os cadastros; MINH
     assert.ok(ficha, 'ficha em ' + m);
     assert.ok(ficha.querySelectorAll('.rs-bloco').length > 0, 'blocos em ' + m);
     assert.match(ficha.textContent, new RegExp(r.id));
+    // Atalhos do alto (26/12/2026): cada etapa apontada existe e todo botão tem balão.
+    const atalhos = [...ficha.querySelectorAll('.fc-acoes .gb')];
+    assert.ok(atalhos.length >= 3, 'atalhos em ' + m);
+    for (const b of atalhos.filter(x => x.dataset.act === 'ficha-secao')) assert.ok(w.document.getElementById('rs-bloco-' + b.dataset.v), m + ': ' + b.textContent);
+    for (const b of atalhos) {
+      const chave = b.dataset.act === 'ir' ? 'ir-' + b.dataset.v : b.dataset.act;
+      assert.ok(w.LS.baloesTextos.areas[m].textos[chave], m + ': balão de ' + chave);
+    }
     w.close();
   }
   const w = pagina('app/dashboard/advogados/index.html');
@@ -106,26 +114,48 @@ test('Área de trabalho: "Ver cadastro" abre a ficha em todos os cadastros; MINH
   const ocultas = w.ApiTodasMensagens.oculto;
   if (!ocultas) assert.equal(cartoes[0], 'todas-mensagens', 'MINHAS MENSAGENS primeiro');
   assert.equal(cartoes.includes('todas-mensagens'), !ocultas, 'oculto por enquanto (17/12/2026)');
-  assert.equal(cartoes[ocultas ? 0 : 1], 'meus-suportes'); // 24/12/2026
-  assert.equal(cartoes[ocultas ? 1 : 2], 'ver-cadastro');
+  assert.equal(cartoes.at(-2), 'meus-suportes');
+  assert.equal(cartoes.at(-1), 'suporte', 'SUPORTE por último, na seção própria (26/12/2026)');
+  assert.equal(cartoes[ocultas ? 0 : 1], 'ver-cadastro');
   assert.equal(w.document.querySelector('.area-card[data-v="ver-cadastro"] strong').textContent, 'Ver cadastro');
 });
 
-test('Cabeçalho: logo e Voltar para home apontam para a Home', async () => {
+test('Cabeçalho: logo leva à Home e o Voltar vai à tela anterior, uma por vez, até a Home', async () => {
   const w = pagina('app/dashboard/advogados/index.html');
   w.LS.render();
   const logo = w.document.querySelector('.topo a.topo-marca');
   assert.ok(logo && /index\.html$/.test(logo.getAttribute('href')), 'logo com link para a Home');
-  // Voltar para home (17/12/2026): só leva para a Home, sem o voltar do navegador.
+  // Voltar (26/12/2026): usa o caminho guardado pelo kit, não o voltar do navegador.
   let voltou = 0;
   w.history.back = () => voltou++;
   Object.defineProperty(w.history, 'length', { value: 3, configurable: true });
   const voltar = w.document.querySelector('a.topo-voltar');
-  assert.match(voltar.textContent, /Voltar para home/);
+  assert.equal(voltar.textContent.trim(), 'Voltar');
   assert.match(voltar.getAttribute('href'), /index\.html$/);
   assert.doesNotMatch(voltar.getAttribute('href'), /dashboard/);
-  voltar.addEventListener('click', ev => ev.preventDefault());
-  voltar.click();
+  const { st, obter } = w.ApiAdvogados;
+  st.gravar('sessao', { email: obter('ADV-0109').d.email, reg: 'ADV-0109' });
+  const clicarVoltar = async () => {
+    w.document.querySelector('a.topo-voltar').click();
+    await espera(20);
+  };
+  w.sessionStorage.clear();
+  for (const rota of ['area', 'ver-cadastro', 'suporte']) {
+    w.LS.ir(rota);
+    await espera(20);
+  }
+  await clicarVoltar();
+  assert.equal(w.LS.rota(), 'ver-cadastro');
+  await clicarVoltar();
+  assert.equal(w.LS.rota(), 'area');
+  assert.equal(w.document.querySelector('a.topo-voltar').href, w.LS.raiz + 'index.html');
+  // Tela aberta direto, sem caminho guardado: passa pela Área de trabalho antes da Home.
+  w.sessionStorage.clear();
+  w.LS.ir('ver-cadastro');
+  await espera(20);
+  w.sessionStorage.clear();
+  await clicarVoltar();
+  assert.equal(w.LS.rota(), 'area');
   assert.equal(voltou, 0, 'não usa o voltar do navegador');
   const topoInterno = w.document.createElement('div');
   topoInterno.innerHTML = w.LS.ui.topo({ titulo: 'Guia', voltar: '#/pedidos' });

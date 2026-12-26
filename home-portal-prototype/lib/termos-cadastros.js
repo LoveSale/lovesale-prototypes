@@ -544,5 +544,60 @@ window.TERMOS_CADASTROS = Object.freeze([
       "Escrevente"
     ],
     "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0054",
+    "origem": "cadastro:despachantes:lgpd",
+    "titulo": "Despachante Imobiliário · Política de Privacidade (LGPD)",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Despachante"
+    ],
+    "conteudo": "POLÍTICA DE PRIVACIDADE (LGPD) · REDE LOVE SALE\n\nA Rede Love Sale trata os dados informados neste cadastro somente para analisar, aprovar e manter a sua participação na rede.\n\nOs dados não são vendidos nem repassados a terceiros fora da rede. O acesso fica restrito às pessoas que cuidam do seu cadastro.\n\nVocê pode pedir a correção ou a exclusão dos seus dados a qualquer momento pelo suporte da Rede Love Sale."
+  },
+  {
+    "codigo": "0055",
+    "origem": "cadastro:despachantes:spc",
+    "titulo": "Despachante Imobiliário · Autorização de consulta ao SPC e à Serasa",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Despachante"
+    ],
+    "conteudo": "AUTORIZAÇÃO DE CONSULTA AO SPC E À SERASA\n\nAutorizo a Rede Love Sale a consultar o meu nome e o meu CPF nos órgãos de proteção ao crédito (SPC e Serasa) para verificar se existem restrições bancárias.\n\nA consulta é usada somente para analisar este cadastro e os negócios que eu fizer na rede. O resultado fica restrito às pessoas que cuidam da análise.\n\nPosso retirar esta autorização a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0056",
+    "origem": "cadastro:despachantes:contrato",
+    "titulo": "Despachante Imobiliário · Contrato e regras de trabalho",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Despachante"
+    ],
+    "conteudo": "CONTRATO E REGRAS DE TRABALHO · DESPACHANTE IMOBILIÁRIO\n\nO despachante trabalha com a Rede Love Sale como prestador de serviços, sem vínculo de trabalho.\n\nOs preços e as condições de cada serviço são combinados direto entre o cliente e o profissional.\n\nO serviço marcado com ADV só pode ser feito com a participação de um advogado.\n\nO despachante mantém os dados do cadastro atualizados e atende com ética os clientes e os corretores da rede.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0057",
+    "origem": "cadastro:despachantes:rede",
+    "titulo": "Despachante Imobiliário · Envio dos dados à rede",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Despachante"
+    ],
+    "conteudo": "ENVIO DOS DADOS À REDE LOVE SALE\n\nEstou ciente de que o meu nome, a minha cidade, os meus serviços e os meus contatos de trabalho serão enviados a todos os usuários da Rede Love Sale.\n\nO CPF, o endereço residencial e os dados bancários não são enviados à rede.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0058",
+    "origem": "cadastro:despachantes:oportunidades",
+    "titulo": "Despachante Imobiliário · Autorização para receber oportunidades de imóveis",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Despachante"
+    ],
+    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
   }
 ]);

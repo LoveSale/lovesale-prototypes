@@ -65,11 +65,20 @@ window.GuiasCadastro = (() => {
       desc: 'Mostra tudo o que a pessoa enviou, sem editar. Os blocos saem das etapas do módulo, então campo novo aparece sozinho.',
       html: () => passos([
         'Crie a rota <code>#/ver-cadastro</code>. O atalho da área de trabalho já aponta para ela.',
-        'Monte com <code>UI.fichaCadastro({ codigo, corpo: UI.blocosFicha(D.etapas, r.d) })</code>. O botão ← Área de trabalho vem junto.',
+        'Monte com <code>UI.fichaCadastro({ codigo, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas })</code>. O botão ← Área de trabalho vem junto.',
+        'Atalhos do alto (26/12/2026, todas as roles): em <code>dados.js</code>, crie <code>ATALHOS</code> com um botão por etapa, menos o Básico. ' +
+          'Use <code>{ ico, txt, secao: \'slug-da-etapa\' }</code> para descer até o bloco, <code>{ ico, txt, v: \'rota\' }</code> para abrir uma página e ' +
+          '<code>{ ico, txt, act }</code> para uma ação do módulo. O nome tem até 2 linhas de 10 letras, para caber no botão padrão. ' +
+          'Ficha montada sem o fichaCadastro (ex.: Compradores) usa <code>UI.atalhosFicha</code>.',
         'Campo que só serve para digitar (ex.: confirmar e-mail) leva <code>resumo: false</code> e não aparece.',
         'Dado bancário e documento seguem a mesma máscara do resumo. Não monte uma segunda ficha à mão.'
-      ]) + '<div class="vt-caixa sep-topo">' + UI.fichaCadastro({ codigo: 'EXE-0001', corpo: UI.blocosFicha(etapasExemplo, exemplo) }) + '</div>',
-      uso: "if (rota === 'ver-cadastro') return UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d) });"
+      ]) + '<div class="vt-caixa sep-topo">' + UI.fichaCadastro({
+        codigo: 'EXE-0001',
+        corpo: UI.blocosFicha(etapasExemplo, exemplo),
+        atalhos: [{ ico: '👤', txt: 'Dados pessoais', secao: 'basico' }],
+        etapas: [{ slug: 'basico' }]
+      }) + '</div>',
+      uso: "if (rota === 'ver-cadastro') return UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas });"
     },
     {
       id: 'termos',
@@ -239,7 +248,7 @@ window.GuiasCadastro = (() => {
         ['LS.ui.todasMensagens · todasMensagensReiniciar', 'Tela de mensagens. No módulo use LS.ui.mensagensDaRole.'],
         ['LS.ui.menuBotao({ id, act, ico, txt, opcoes, atual })', 'Botão com menu suspenso para escolher uma opção de uma lista comprida, no lugar de muitas abas. Ex.: Por cargo.'],
         ['LS.ui.senhaMaster(opcoes) · senhaMasterTremer', 'Cartão da senha master da ADM: pede o PIN, mostra o erro e o bloqueio.'],
-        ['LS.ui.grade(opcoes) · gradeMiolo', 'GRID padrão na área do usuário, com os mesmos campos do ADM.grade: título, busca, abas, colunas e linhas. Relatório sem botões: semAcoes: true. Botão no canto direito das ferramentas: acaoDireita.'],
+        ['LS.ui.grade(opcoes) · gradeMiolo', 'GRID padrão na área do usuário, com os mesmos campos do ADM.grade: título, busca, abas, colunas e linhas. Relatório sem botões: semAcoes: true. Uma linha só, sem campo de busca: semBusca: true. Botão no canto direito das ferramentas: acaoDireita.'],
         ['LS.ui.ficha(opcoes) · fichaMiolo', 'Ficha do cadastro na área do usuário, com os mesmos campos do ADM.ficha: ações, progresso, etapas e histórico. O 📂 Abrir da grade leva para ela em página própria, nunca em pop-up.'],
         ['LS.ui.tag(txt, tipo)', 'Etiqueta pequena da ficha: Completa ✓, Não preenchida.'],
         ['LS.ui.ligarBusca(texto => ...)', 'Avisa o que foi digitado na busca do GRID. Confira a rota antes de redesenhar.'],

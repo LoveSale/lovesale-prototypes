@@ -17,6 +17,8 @@
   border-radius: var(--ls-raio-m);
 }
 .rs-bloco {
+  /* Atalho da ficha: o título da etapa não fica embaixo do topo fixo. */
+  scroll-margin-top: 140px;
   border: 1px solid var(--ls-borda-2);
   border-radius: var(--ls-raio-m);
   padding: 14px 16px;

@@ -141,6 +141,8 @@
     dica = 'Botão indisponível: clique para ver o motivo.',
     // buscaAbaixo: a busca sai da direita e fica em linha própria, entre o título e as abas (Advogados, 16/12/2026).
     buscaAbaixo = false,
+    // semBusca: grid de uma linha só (ex.: Meu grid do despachante), sem o campo de busca.
+    semBusca = false,
     // semAcoes: tabela só de leitura (ex.: relatório), sem a coluna de botões no fim.
     semAcoes = false
   }) => {
@@ -160,7 +162,7 @@
     '</div>' +
     '<div class="g-ferramentas' + (acaoDireita ? ' g-ferramentas-toda' : '') + '">' +
     filtro +
-    (buscaAbaixo ? '' : campoBusca) +
+    (buscaAbaixo || semBusca ? '' : campoBusca) +
     acaoExtra +
     (convidar ? '<button class="btn verm g-convidar" data-act="' + convidarAct + '">+ ' + esc(convidar) + '</button>' : '') +
     (acaoDireita ? '<div class="g-direita">' + acaoDireita + '</div>' : '') +
@@ -187,7 +189,7 @@
     '</div>';
   };
   UI.gradeMiolo = gradeMiolo;
-  UI.grade = opcoes => '<section class="card g-cartao">' + gradeMiolo(opcoes) + '</section>';
+  UI.grade = opcoes => '<section class="card g-cartao' + (opcoes.semBusca ? ' g-uma-linha' : '') + '">' + gradeMiolo(opcoes) + '</section>';
   // A busca redesenha só a grade, sem perder o foco do campo.
   UI.ligarBusca = fn =>
     document.addEventListener('input', ev => {
@@ -401,7 +403,8 @@
     lideres: ['Líder de vendas'],
     locatarios: ['Locatário'],
     compradores: ['Comprador'],
-    escreventes: ['Escrevente']
+    escreventes: ['Escrevente'],
+    despachantes: ['Despachante']
   };
   const lerJsonTermos = (chave, padrao) => {
     try {
@@ -917,12 +920,15 @@
   // O conjunto (cabeçalho + Voltar) é fixo no topo da janela para o Voltar não sumir ao rolar.
   // `voltar`: endereço do link (padrão: Home). Use '' para esconder a linha.
   // `tutorial`: false esconde o coração do Tutorial do módulo nas telas públicas (Login, Sobre Nós etc.).
-  UI.topo = ({ titulo, trilha = '', conta = '', nav = '', voltar = LS.raiz + 'index.html', rotuloVoltar, tutorial = true }) => {
+  UI.topo = ({ titulo, trilha = '', conta = '', nav = '', voltar, rotuloVoltar, tutorial = true }) => {
+    // Sem `voltar`, o link é o Voltar do portal: uma tela por vez, até a Home (LS.voltar).
+    const automatico = voltar === undefined;
+    if (automatico) voltar = LS.raiz + 'index.html';
     const linhaVoltar = voltar
-      ? '<div class="topo-voltar-linha"><a class="topo-voltar" href="' +
+      ? '<div class="topo-voltar-linha"><a class="topo-voltar"' + (automatico ? ' data-voltar-auto' : '') + ' href="' +
         esc(voltar) +
         '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>' +
-        esc(rotuloVoltar || (new URL(voltar, location.href).href === LS.raiz + 'index.html' ? 'Voltar para home' : 'Voltar')) + '</a></div>'
+        esc(rotuloVoltar || (!automatico && new URL(voltar, location.href).href === LS.raiz + 'index.html' ? 'Voltar para home' : 'Voltar')) + '</a></div>'
       : '';
     return (
       '<div class="topo-fixo">' +
@@ -948,7 +954,91 @@
       '</div>'
     );
   };
-  // O topo usa o destino do link. Destinos internos continuam com o rótulo Voltar ou com o rótulo do módulo.
+  // Com `voltar`, o topo usa o destino do link, com o rótulo Voltar ou com o rótulo do módulo.
+
+  // ---------- botão Voltar do topo (26/12/2026): tela anterior, uma por vez, até a Home ----------
+  // Ex.: Home → Área de trabalho → Minhas Mensagens → uma conversa. Cada clique desfaz um passo.
+  // O caminho fica em sessionStorage (vale para a aba). Repetir uma tela corta o caminho nela; a Área de trabalho recomeça o
+  // caminho, então dela o Voltar sempre leva à Home.
+  // LS.voltarDentro: a tela que abre algo sem mudar de endereço (ex.: conversa) acrescenta uma função; true = já voltou um passo.
+  const HOME = LS.raiz + 'index.html';
+  const CHAVE_CAMINHO = 'ls-voltar-v1';
+  const ENTRADA = /^(inicio|convite|convidado|criar-conta|entrar|login)$/;
+  // Telas que, abertas direto, voltam para a Home e não para a Área de trabalho.
+  const SEM_AREA = /^(|cadastro.*|perfil.*|resumo.*|correcao|corrigir|encerrado|recusado|bloqueado|area|nao-encontrado)$/;
+  LS.voltarDentro = [];
+  let saiuDe = null;
+  const lerCaminho = () => {
+    try {
+      return JSON.parse(sessionStorage.getItem(CHAVE_CAMINHO)) || [];
+    } catch (e) {
+      return [];
+    }
+  };
+  const gravarCaminho = caminho => {
+    try {
+      sessionStorage.setItem(CHAVE_CAMINHO, JSON.stringify(caminho.slice(-30)));
+    } catch (e) {
+      // Sem sessionStorage, o Voltar leva à Área de trabalho ou à Home.
+    }
+  };
+  const telaAtual = () => ({
+    url: location.href,
+    pagina: location.pathname + (LS.app ? '' : location.search),
+    rota: LS.rota(),
+    tela: LS.app?.tela?.()?.id || ''
+  });
+  const naHome = () => location.pathname.replace(/index\.html$/, '') === new URL(LS.raiz, location.href).pathname;
+  // Tela aberta direto (link, menu da Home): quem está logado passa pela Área de trabalho antes da Home.
+  function areaDaConta() {
+    const { rota, tela } = telaAtual();
+    const ns = LS.app?.modulo?.ns;
+    const sessao = ns ? LS.store(ns).ler('sessao', {}) || {} : {};
+    if (!(sessao.email || sessao.id) || SEM_AREA.test(tela) || ENTRADA.test(tela)) return '';
+    const base = location.href.split('#')[0];
+    if (LS.app.modulo.codigo !== 'compradores') return base + '#/area';
+    return rota.startsWith('c/' + sessao.id + '/') ? base + '#/c/' + sessao.id + '/area' : '';
+  }
+  const destinoVoltar = () => lerCaminho().at(-2)?.url || areaDaConta() || HOME;
+  function registrarTela() {
+    if (naHome()) return gravarCaminho([]);
+    if (document.querySelector('#app .mensagem-cadastro')) return;
+    const aqui = telaAtual();
+    const antes = lerCaminho();
+    // A tela anterior não existe mais e abriu esta de novo (ex.: correção já enviada): volta mais um passo.
+    const parado = saiuDe && saiuDe.tela && saiuDe.pagina === aqui.pagina && saiuDe.tela === aqui.tela;
+    saiuDe = null;
+    let caminho = antes.filter(t => t.pagina !== aqui.pagina || ENTRADA.test(aqui.tela) || !ENTRADA.test(t.tela));
+    const repetida = caminho.findIndex(t => t.pagina === aqui.pagina && t.rota === aqui.rota);
+    const ultima = caminho.at(-1);
+    if (document.querySelector('#app .area-trabalho-pessoal')) caminho = [];
+    else if (repetida >= 0) caminho = caminho.slice(0, repetida);
+    else if (ultima?.pagina === aqui.pagina && aqui.tela && ultima.tela === aqui.tela) caminho.pop();
+    gravarCaminho([...caminho, aqui]);
+    document.querySelectorAll('.topo-voltar[data-voltar-auto]').forEach(a => {
+      a.href = destinoVoltar();
+    });
+    if (parado) setTimeout(LS.voltar, 0);
+  }
+  LS.voltar = () => {
+    if (LS.voltarDentro.some(fn => fn())) return;
+    const destino = destinoVoltar();
+    saiuDe = telaAtual();
+    gravarCaminho(lerCaminho().slice(0, -1));
+    const [pagina, rota] = destino.split('#');
+    if (LS.app && pagina === location.href.split('#')[0]) LS.ir(rota || '');
+    else location.href = destino;
+  };
+  window.addEventListener('ls:render', registrarTela);
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!LS.app) registrarTela();
+  });
+  document.addEventListener('click', ev => {
+    const link = ev.target.closest?.('.topo-voltar[data-voltar-auto]');
+    if (!link || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    ev.preventDefault();
+    LS.voltar();
+  });
   UI.navUsuario = itens =>
     itens.length
       ? '<nav class="unav">' +
@@ -1314,11 +1404,12 @@
   };
 
   // ---------- barra "Status do seu cadastro" (todos os módulos, depois do primeiro envio) ----------
-  UI.statusbox = (txt, cor, aviso = '') =>
-    '<div class="statusbox"><span>Status do seu cadastro:</span> ' +
-    UI.selo(txt, cor) +
-    (aviso ? '<div class="aviso">' + esc(aviso) + '</div>' : '') +
-    '</div>';
+  // Cadastro já aprovado (verde) não mostra a barra (26/12/2026): fica só o aviso, quando houver algo a dizer.
+  UI.statusbox = (txt, cor, aviso = '') => {
+    const caixa = aviso ? '<div class="aviso">' + esc(aviso) + '</div>' : '';
+    if (cor === 'verde') return caixa;
+    return '<div class="statusbox"><span>Status do seu cadastro:</span> ' + UI.selo(txt, cor) + caixa + '</div>';
+  };
 
   // ---------- formulário da etapa ----------
   // Título: "n · Nome" (decisão 21). Descrição curta no imperativo, sem prefixo (decisão 18).
@@ -1371,7 +1462,7 @@
   };
   // blocos: [{ i, total, titulo, campos, d, ok, pedido, editar }]
   UI.resumoBloco = ({ i, total, titulo, campos, d, ok = true, pedido = false, editar = true, rotuloEtapa = 'ETAPA' }) =>
-    '<section class="rs-bloco ' +
+    '<section id="rs-bloco-' + i + '" class="rs-bloco ' +
     (ok ? '' : 'falta') +
     ' ' +
     (pedido ? 'pedido' : '') +
@@ -1878,12 +1969,16 @@
     '<section class="area-secao" aria-labelledby="area-visitas"><h2 class="area-secao-titulo" id="area-visitas">Visitas de imóveis</h2>' +
     '<div class="area-grade">' + LS.visitasBotoes({ cards: true }) + '</div></section>';
   // Cartão "Meus suportes" da rotina: abre os pedidos de suporte da pessoa logada (rota meus-suportes de cada role).
-  UI.cartaoMeusSuportes = (papel, id, prefixo = '') => [prefixo + 'meus-suportes', 'Meus suportes', '🛟', window.ApiSuporteArea?.naoLidas(papel, id) || 0];
+  UI.cartaoMeusSuportes = (papel, id, prefixo = '') => [prefixo + 'meus-suportes', 'Meus suportes', '🛟', window.ApiSuporteArea?.naoLidas(papel, id) || 0, { fim: true }];
   // extras: cartões a mais na rotina, ex.: [['todas-mensagens', 'MINHAS MENSAGENS', '📨', 4]] (Minhas Mensagens, 17/12/2026).
   // antes: os mesmos cartões, mas no começo da rotina. O 4º item (opcional) é o contador do sino no canto superior direito.
+  UI.cartoesSuporte = (papel, id, prefixo = '') => [
+    UI.cartaoMeusSuportes(papel, id, prefixo),
+    [prefixo + 'suporte', 'SUPORTE', '🛟', window.ApiSuporteArea?.naoLidas(papel, id) || 0, { fim: true }]
+  ];
+  // 5º item (opcional): { act } troca a ação do clique; { fim: true } leva o cartão para a seção própria no fim da página (Suporte).
   // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
-  // lado: coluna de botões à esquerda (UI.tmLado com UI.tmBotaoLado), para a role que tem menu próprio (Escreventes, 23/12/2026).
-  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true, lado = '' }) => {
+  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true }) => {
     const verFicha = ['acompanhar', 'acompanhamento'].includes(cadastro);
     const atalhos = [
       ...antes,
@@ -1891,17 +1986,22 @@
       ...(mensagens ? [['mensagens', 'Minhas mensagens', '💬']] : []),
       ...extras
     ];
-    const cards = atalhos.map(([rota, titulo, emoji, sino]) =>
-      '<button type="button" class="qcard area-card" data-act="ir" data-v="' + esc(rota) + '">' +
+    const cartao = ([rota, titulo, emoji, sino, { act = 'ir' } = {}]) =>
+      '<button type="button" class="qcard area-card" data-act="' + esc(act) + '" data-v="' + esc(rota) + '">' +
       (sino > 0 ? '<span class="area-card-sino" aria-label="' + sino + (sino === 1 ? ' não lida' : ' não lidas') + '"><span aria-hidden="true">🔔</span> ' + sino + '</span>' : '') +
-      '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>Abrir</small></button>'
-    ).join('');
+      '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>Abrir</small></button>';
+    const noFim = atalhos.filter(item => item[4]?.fim);
+    const cards = atalhos.filter(item => !item[4]?.fim).map(cartao).join('');
+    const suporte = noFim.length
+      ? '<section class="area-secao" aria-labelledby="area-suporte"><h2 class="area-secao-titulo" id="area-suporte">Suporte</h2><div class="area-grade">' +
+        noFim.map(cartao).join('') + '</div></section>'
+      : '';
     // Captação de imóveis é atalho de corretores e líderes de venda apenas.
     const captacao = /[/]dashboard[/](corretores|lideres)[/]/.test(location.pathname)
       ? '<section class="area-secao" aria-labelledby="area-captacao"><h2 class="area-secao-titulo" id="area-captacao">Captação de imóveis</h2><div class="area-grade">' +
         '<a class="qcard area-card" href="' + esc(LS.raiz + 'app/dashboard/lojas/index.html') + '"><span class="area-card-emoji" aria-hidden="true">🏘️</span><strong>Minhas captações</strong><small>Ver o que captei</small></a></div></section>'
       : '';
-    const area = '<main class="site area-conteudo area-trabalho-pessoal">' +
+    return '<main class="site area-conteudo area-trabalho-pessoal">' +
       '<section class="area-hero" aria-labelledby="area-titulo"><p class="kicker">' + esc(cargo) + '</p>' +
       '<h1 id="area-titulo">Área de trabalho</h1><p>Olá, ' + esc(usuario) + '.</p></section>' +
       aviso +
@@ -1910,8 +2010,8 @@
       '<div class="area-grade rotina">' + cards + UI.rotinaCards() + '</div></section>' +
       UI.areaVisitas() +
       UI.areaCompradores() +
-      conteudo + '</main>';
-    return lado ? '<div class="area-com-lado">' + lado + area + '</div>' : area;
+      conteudo +
+      suporte + '</main>';
   };
   // Compradores (job v11, 20/12/2026): "Convidar comprador" e "Quero lembrar" na área de trabalho de todas as roles;
   // o grid "Meus compradores" na do corretor e o da equipe na do líder. O convite leva o código de quem convidou (?por=modulo:REG).
@@ -1944,7 +2044,7 @@
     if (!modulo?.ns || TELAS_PROPRIAS.test(app.tela?.().id || '')) return '';
     const sessao = LS.store(modulo.ns).ler('sessao', {}) || {};
     if (!sessao.email) return '';
-    const SINGULAR = { corretores: 'Corretor', administradoras: 'Administradora de imóveis', escreventes: 'Escrevente de cartório' };
+    const SINGULAR = { corretores: 'Corretor', administradoras: 'Administradora de imóveis', escreventes: 'Escrevente de cartório', despachantes: 'Despachante imobiliário' };
     const papel = LS.contaCadastro?.papeis?.[modulo.codigo] || SINGULAR[modulo.codigo] || modulo.nome;
     const nome = LS.contaCadastro?.atual?.()?.nome || sessao.email;
     app._tela = { id: 'area', nome: 'Área de trabalho' };
@@ -1966,7 +2066,7 @@
         cadastro: 'cadastro',
         rotulo: 'Continuar cadastro',
         mensagens: false,
-        extras: andamento || sessao.reg ? [UI.cartaoMeusSuportes(modulo.codigo, andamento?.id || sessao.reg)] : [],
+        extras: andamento || sessao.reg ? UI.cartoesSuporte(modulo.codigo, andamento?.id || sessao.reg) : [],
         aviso: '<div class="card form"><button type="button" class="btn azul" data-act="ir" data-v="cadastro">Continuar meu cadastro</button></div>'
       }) +
       '</div>'
@@ -1990,8 +2090,21 @@
       .join('');
   // Volta para a área de trabalho no fim de Meus dados e de Ver cadastro (22/12/2026).
   UI.voltarArea = () => '<p class="linha"><button type="button" class="btn contorno" data-act="ir" data-v="area">← Área de trabalho</button></p>';
-  UI.fichaCadastro = ({ codigo, corpo, texto = 'Dados que você enviou, só para consulta. Para alterar, fale com o suporte.' }) =>
-    '<div class="card form ficha-cadastro"><div class="form-top"><div><h2>Meu cadastro</h2><p>' + esc(texto) + '</p></div><span class="pill">' + esc(codigo) + '</span></div>' + corpo + '</div>' + UI.voltarArea();
+  // atalhos (26/12/2026, todas as roles): D.ATALHOS do módulo. { ico, txt, secao: slug da etapa } desce até o bloco;
+  // { ico, txt, v } abre a rota; { ico, txt, act } chama a ação do módulo. Etapa que não está em `corpo` fica sem atalho.
+  UI.atalhosFicha = ({ atalhos, etapas = [], corpo }) => {
+    const botao = a => {
+      const i = etapas.findIndex(e => e.slug === a.secao);
+      if (a.secao && !corpo.includes('id="rs-bloco-' + i + '"')) return '';
+      const acao = a.secao ? 'data-act="ficha-secao" data-v="' + i : a.v ? 'data-act="ir" data-v="' + esc(a.v) : 'data-act="' + esc(a.act);
+      return '<button type="button" class="gb" ' + acao + '"><span aria-hidden="true">' + a.ico + '</span>' + esc(a.txt) + '</button>';
+    };
+    const botoes = atalhos.map(botao).join('');
+    return botoes && '<nav class="fc-acoes" aria-label="Atalhos do cadastro"><span>Atalhos:</span>' + botoes + '</nav>';
+  };
+  LS.acao('ficha-secao', el => document.getElementById('rs-bloco-' + el.dataset.v)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  UI.fichaCadastro = ({ codigo, corpo, titulo = 'Meu cadastro', texto = 'Dados que você enviou, só para consulta. Para alterar, fale com o suporte.', atalhos = [], etapas = [] }) =>
+    '<div class="card form ficha-cadastro"><div class="form-top"><div><h2>' + esc(titulo) + '</h2><p>' + esc(texto) + '</p></div><span class="pill">' + esc(codigo) + '</span></div>' + UI.atalhosFicha({ atalhos, etapas, corpo }) + corpo + '</div>' + UI.voltarArea();
 
   // ---------- links de convite (?ref=CODIGO) de quem pode convidar (ROLES-E-INTEGRACOES §3.3) ----------
   // Mostra só os módulos que o código pode convidar. O link leva apenas o código, nunca o nome de quem convida.

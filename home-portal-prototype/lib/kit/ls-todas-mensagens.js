@@ -117,6 +117,12 @@
       emUso() + chat.html + '</section></div></div></main>';
   };
 
+  // Suporte aberto pelo botão da conversa. Vale até a pessoa sair do Suporte.
+  let suportePelaConversa = false;
+  window.addEventListener('hashchange', () => {
+    if (!LS.rota().endsWith('suporte')) suportePelaConversa = false;
+  });
+
   // ---------- ligação com o módulo da role (22/12/2026): a mesma em todos os cadastros ----------
   // papel: código do módulo; nome(r): nome de quem está logado; mensagens(r): as mensagens do cadastro dele (entram na lista sem duplicar);
   // prefixo(r): começo das rotas do módulo, quando a rota leva o código (ex.: Compradores, 'c/CMP-0001/').
@@ -124,18 +130,19 @@
   UI.mensagensDaRole = ({ papel, nome, mensagens = () => [], prefixo = () => '', semArea = () => false }) => {
     // Quem criou a conta e ainda não enviou o cadastro (r vazio) também tem menu, mensagens e suporte, com o código definitivo.
     const emAndamento = r => (!r || semArea(r) ? LS.preenchimento.atual(papel) : null);
+    const novasSuporte = r => window.ApiSuporteArea?.naoLidas(papel, r.id) || 0;
     const naoLidasDe = r => {
       API().importar(papel, r.id, mensagens(r));
       return API().naoLidas(papel, r.id) + window.ApiMensagensChat.naoLidas(papel, r.id);
     };
     return Object.freeze({
       // Sino do menu da conta: não lidas (rede e pessoas) + respostas novas do Suporte.
-      naoLidas: r => (r ? naoLidasDe(r) + (window.ApiSuporteArea?.naoLidas(papel, r.id) || 0) : 0),
+      naoLidas: r => (r ? naoLidasDe(r) + novasSuporte(r) : 0),
       // Menu da conta de quem ainda está preenchendo: continuar o cadastro, mensagens e sair. Vazio quando não é o caso.
       contaPreenchendo(rota = '', r = null) {
         const a = emAndamento(r);
         if (!a) return '';
-        const num = naoLidasDe(a) + (window.ApiSuporteArea?.naoLidas(papel, a.id) || 0);
+        const num = naoLidasDe(a) + novasSuporte(a);
         return UI.menuConta({ nome: a.d.nome, papel: API().PAPEIS[papel].nome + ' · ' + a.id, avisos: num, itens: [
           { act: 'ir', extra: 'data-v="cadastro/' + a.preenchendo.slug + '"', icone: 'ficha', rotulo: 'Continuar meu cadastro', on: /^(cadastro|perfil)/.test(rota) },
           UI.itemNotificacoes(num, rota, 'todas-mensagens')
@@ -145,7 +152,7 @@
       // Meus suportes (24/12/2026): os pedidos de suporte da própria pessoa, com o número de respostas novas.
       cartoes: r => [
         ...(API().oculto ? [] : [[prefixo(r) + 'todas-mensagens', UI.rotuloTodasMensagens(), '📨', naoLidasDe(r)]]),
-        UI.cartaoMeusSuportes(papel, r.id, prefixo(r))
+        ...UI.cartoesSuporte(papel, r.id, prefixo(r))
       ],
       // Tela da rota (sem o prefixo): { id, titulo, trilha, html } ou null quando a rota não é daqui. #/mensagens é o endereço antigo.
       tela(rota, cadastro) {
@@ -164,7 +171,10 @@
         }
         if (rota === 'suporte') {
           return { id: 'suporte', titulo: 'Suporte', trilha: 'Início · Área de trabalho · Suporte',
-            html: UI.suporteArea({ ...base, voltar: { act: 'ir', v: de + 'todas-mensagens' } }) };
+            // Volta para onde a pessoa estava: a conversa ou a área. Quem ainda preenche volta sempre para as mensagens.
+            html: UI.suporteArea(suportePelaConversa || andamento
+              ? { ...base, voltar: { act: 'ir', v: de + 'todas-mensagens' } }
+              : { ...base, voltar: { act: 'ir', v: de + 'area' }, voltarSub: 'para minha área' }) };
         }
         if (rota === 'meus-suportes') {
           return { id: 'meus-suportes', titulo: 'Meus suportes', trilha: 'Início · Área de trabalho · Meus suportes',
@@ -325,9 +335,18 @@
   // Termo e contrato só existem em Avisos da Rede: Com termo leva para lá, e Mensagens sai desse filtro.
   LS.acao('tm-aba', el => aplicar({ aba: el.dataset.v, ...(el.dataset.v === 'termos' ? { grupo: 'rede', cargo: [] } : {}) }));
   LS.acao('tm-grupo', el => aplicar({ grupo: el.dataset.v, ...semListas(), ...(filtro.aba === 'termos' ? { aba: 'todas' } : {}) }));
+  // Abre Minhas Mensagens já na conversa com uma pessoa. Use depois de LS.ir('todas-mensagens').
+  UI.abrirConversa = id => {
+    filtro = { ...filtroInicial(), grupo: 'pessoas' };
+    UI.mensagensChat.abrir(id);
+    LS.render();
+  };
   LS.acao('tm-voltar', el => LS.ir(el.dataset.v || ''));
   // SUPORTE: página própria dentro da área de trabalho da role (lib/kit/ls-suporte-area.js), sem sair para a prévia app/suporte/.
-  LS.acao('tm-suporte', el => LS.ir(el.dataset.v || 'suporte'));
+  LS.acao('tm-suporte', el => {
+    suportePelaConversa = true;
+    LS.ir(el.dataset.v || 'suporte');
+  });
   // Botão da mensagem: acao.url abre outra página do portal; acao.rota abre uma tela desta área. A ADM só lê: o botão não sai da consulta.
   LS.acao('tm-acao-msg', el => {
     const { url = '', rota = '' } = el.dataset;

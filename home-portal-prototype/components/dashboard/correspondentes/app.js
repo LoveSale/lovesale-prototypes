@@ -260,7 +260,7 @@
     if (rota === 'ver-cadastro')
       return ['ver-cadastro', 'Meu cadastro', pagina(
         topoUsuario('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', { ativo: 'area' }),
-        colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d) }))
+        colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas }))
       )];
     if (r.status === 'corrigir') {
       const cfg = correcao(r);
@@ -847,7 +847,7 @@
 
   // ---------- consultas de SPC que a ADM enviou para este correspondente (22/12/2026) ----------
   const Q = API.consultas;
-  const ORIGEM = { corretores: 'Corretor', locatarios: 'Locatário', compradores: 'Comprador', escreventes: 'Escrevente' };
+  const ORIGEM = { corretores: 'Corretor', locatarios: 'Locatário', compradores: 'Comprador', escreventes: 'Escrevente', despachantes: 'Despachante' };
   const pendentesSPC = r => (r.status === 'ativo' ? Q.minhas(r.id).filter(x => x.status === 'aguardando').length : 0);
   const prazoConsulta = x => {
     if (x.status !== 'aguardando') return x.respostaEm ? 'Respondida em ' + x.respostaEm : 'Respondida';
@@ -925,23 +925,25 @@
       topoUsuario('Meus dados', 'Início · Meu cadastro', { ativo: 'meus-dados' }),
       colMain(
         UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) +
-          '<div class="card form"><div class="form-top"><div><h2>Meus dados</h2><p>Seus dados são só para consulta. Para alterar alguma informação, fale com o suporte da Love Sale.</p></div><span class="pill">' +
-          esc(r.id) +
-          '</span></div>' +
-          D.etapas
-            .map((e, i) =>
-              UI.resumoBloco({
-                i,
-                total: N,
-                titulo: e.titulo,
-                d: r.d,
-                editar: false,
-                campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, r.d) && !['aceite', 'info'].includes(f.tipo))
-              })
-            )
-            .join('') +
-          '</div>' +
-          UI.voltarArea()
+          UI.fichaCadastro({
+            codigo: r.id,
+            titulo: 'Meus dados',
+            texto: 'Seus dados são só para consulta. Para alterar alguma informação, fale com o suporte da Love Sale.',
+            corpo: D.etapas
+              .map((e, i) =>
+                UI.resumoBloco({
+                  i,
+                  total: N,
+                  titulo: e.titulo,
+                  d: r.d,
+                  editar: false,
+                  campos: e.secoes.flatMap(s => s.campos).filter(f => C.visivel(f, r.d) && !['aceite', 'info'].includes(f.tipo))
+                })
+              )
+              .join(''),
+            atalhos: D.ATALHOS,
+            etapas: D.etapas
+          })
       )
     );
   }

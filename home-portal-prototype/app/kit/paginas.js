@@ -26,7 +26,7 @@ window.PaginasKit = (() => {
       desc: 'Topo das telas, faixa azul e vermelha, Home institucional, logos e imagens.',
       secoes: [['cabecalho', 'Cabeçalho e faixa'], ['home', 'Home'], ['media-kit', 'Logos e imagens']],
       regras: [
-        'Toda tela usa `LS.ui.topo`, com o link ← Voltar para home e o coração do tutorial.',
+        'Toda tela usa `LS.ui.topo`, com o link ← Voltar e o coração do tutorial. O Voltar vai para a tela anterior, uma por vez, até a Home; não passe `voltar`.',
         'O tutorial explica a tela aberta. Tela nova da área de trabalho ganha o texto dela em `lib/kit/ls-tutoriais.js`; sem texto, abre em branco.',
         'Imagem fica em `public/assets/` e entra por `LS.asset`. Nunca em base64.'
       ]

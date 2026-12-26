@@ -169,7 +169,8 @@
       extraPendencia: Object.keys(V.aceite(R.d)).length ? 'Marque os termos obrigatórios.' : ''
     };
   };
-  const statusbox = r => UI.statusbox(D.ST[r.status].txt, D.ST[r.status].cor, r.status === 'ajuste' ? r.motivo : '');
+  // Líder verificado já está aprovado: a barra não aparece.
+  const statusbox = r => (r.status === 'verificado' ? '' : UI.statusbox(D.ST[r.status].txt, D.ST[r.status].cor, r.status === 'ajuste' ? r.motivo : ''));
   // RN-09: lembrete de continuar, uma vez por dia, por 3 dias (Cód. 2). Só no rascunho.
   const lembrete = () => {
     const dias = Math.floor((Date.now() - (R.ultimoAvanco || Date.now())) / API.DIA);
@@ -459,7 +460,7 @@
     }
     const r = meu();
     if (r && rota === 'ver-cadastro')
-      return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d, false) })), 'area')];
+      return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d, false), atalhos: D.ATALHOS, etapas: D.etapas })), 'area')];
     const tm = r?.status !== 'promocao' && TM.tela(rota, r);
     if (tm) return [tm.id, tm.titulo, pagina(tm.titulo, tm.html, tm.id)];
     if (r && liberado(r)) {
@@ -471,10 +472,7 @@
             'Meus dados',
             main(
               statusbox(r) +
-                '<div class="card form"><h2>Meus dados</h2><p>Somente consulta. Para alterações, fale com o suporte.</p>' +
-                resumo(r.d, false) +
-                '</div>' +
-                UI.voltarArea()
+                UI.fichaCadastro({ codigo: r.id, titulo: 'Meus dados', texto: 'Somente consulta. Para alterações, fale com o suporte.', corpo: resumo(r.d, false), atalhos: D.ATALHOS, etapas: D.etapas })
             ),
             rota
           )

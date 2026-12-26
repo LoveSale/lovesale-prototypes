@@ -8,7 +8,7 @@ const { JSDOM } = require('jsdom');
 
 const raiz = path.resolve(__dirname, '..');
 const ler = rel => fs.readFileSync(path.join(raiz, rel), 'utf8');
-const CADASTROS = ['advogados', 'correspondentes', 'fotografos', 'investidores', 'locatarios', 'lideres', 'corretores', 'administradoras', 'escreventes'];
+const CADASTROS = ['advogados', 'correspondentes', 'fotografos', 'investidores', 'locatarios', 'lideres', 'corretores', 'administradoras', 'escreventes', 'despachantes'];
 const espera = () => new Promise(resolve => setTimeout(resolve, 40));
 
 function pagina(rel, armazenado = {}) {
@@ -39,20 +39,20 @@ function bancoAdmin(armazenado = {}) {
   return w;
 }
 
-test('catálogo-base cobre os 49 termos dos 9 cadastros e de Compradores com códigos únicos e versão 1', () => {
+test('catálogo-base cobre os 54 termos dos 10 cadastros e de Compradores com códigos únicos e versão 1', () => {
   const w = bancoAdmin();
   const base = w.TERMOS_CADASTROS;
-  assert.equal(base.length, 49);
+  assert.equal(base.length, 54);
   // Compradores (job v11, 20/12/2026): LGPD e Declaração do perfil financeiro.
   assert.deepEqual([...new Set(base.map(t => t.origem.split(':')[1]))].sort(), [...CADASTROS, 'compradores'].sort());
-  assert.equal(new Set(base.map(t => t.origem)).size, 49);
-  assert.equal(new Set(base.map(t => t.codigo)).size, 49);
+  assert.equal(new Set(base.map(t => t.origem)).size, 54);
+  assert.equal(new Set(base.map(t => t.codigo)).size, 54);
   for (const t of base) {
     assert.match(t.codigo, /^\d{4}$/);
     assert.ok(t.titulo && t.conteudo.trim().length > 20, t.origem);
   }
   const db = w.__DB;
-  assert.equal(Object.keys(db.termos).length, 53, '4 exemplos + 49 termos dos cadastros');
+  assert.equal(Object.keys(db.termos).length, 58, '4 exemplos + 54 termos dos cadastros');
   for (const item of base) {
     const registros = Object.values(db.termos).filter(t => t.origem === item.origem);
     assert.equal(registros.length, 1, 'um registro por origem: ' + item.origem);

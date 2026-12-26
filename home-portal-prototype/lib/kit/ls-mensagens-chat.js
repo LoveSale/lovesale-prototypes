@@ -19,13 +19,14 @@
 
   // ---------- estado da tela (só na memória: ao sair ou trocar de conta, recomeça) ----------
   // eu: { papel, reg, nome, somenteLeitura, suporteRota } de quem é a caixa de mensagens aberta.
-  const inicio = () => ({ escolhida: '', limites: {}, desenhada: '', rolar: false, rascunhos: {} });
+  // fechada: a pessoa saiu da conversa pelo Voltar do topo e vê só a lista, sem conversa aberta.
+  const inicio = () => ({ escolhida: '', fechada: false, limites: {}, desenhada: '', rolar: false, rascunhos: {} });
   let eu = { papel: '', reg: '', nome: '', somenteLeitura: false, suporteRota: 'suporte' };
-  let { escolhida, limites, desenhada, rolar, rascunhos } = inicio();
+  let { escolhida, fechada, limites, desenhada, rolar, rascunhos } = inicio();
   // Ids que continuam em Não lidas depois de lidos: o mesmo Set do filtro da tela (ls-todas-mensagens.js).
   let manter = new Set();
   function reiniciar() {
-    ({ escolhida, limites, desenhada, rolar, rascunhos } = inicio());
+    ({ escolhida, fechada, limites, desenhada, rolar, rascunhos } = inicio());
   }
   // A ADM só vê as mensagens da rede: a conversa entre duas pessoas é delas (LGPD).
   const minhasPessoas = () => (eu.somenteLeitura ? [] : C().pessoas(eu));
@@ -190,15 +191,15 @@
     const atalho = n ? '<button type="button" class="btn contorno" data-act="tm-grupo" data-v="' + outro + '" data-balao="tm-grupo-' + outro + '">Ver em ' + esc(C().GRUPOS[outro]) + ' (' + n + ')</button>' : '';
     return '<div class="chat-vazio"><b>Nenhuma mensagem encontrada</b><span>Troque o filtro ou limpe a busca.</span>' + atalho + '</div>';
   }
-  function conversaVazia(filtrando, grupo) {
+  function conversaVazia(filtrando, grupo, escolher = false) {
     const nome = C().GRUPOS[grupo];
     const dica = grupo === 'rede' ? 'Os avisos da rede aparecem aqui.' : 'Quando alguém da rede falar com você, a conversa aparece aqui.';
     const pe = grupo === 'rede'
       ? peRede()
       : '<footer class="chat-pe chat-escrever"><textarea class="inp" rows="1" placeholder="Escreva uma mensagem" aria-label="Mensagem" disabled></textarea><button type="button" class="btn azul" disabled>Enviar</button></footer>';
     return '<section class="chat-conversa" aria-label="' + esc(nome) + '"><header class="chat-topo"><span class="chat-avatar chat-azul" aria-hidden="true">' + ICONES_GRUPO[grupo] + '</span>' +
-      '<div><h3>' + esc(nome) + '</h3><small>Nenhuma mensagem</small></div></header>' +
-      '<div class="chat-rolagem chat-rolagem-vazia"><p>' + (filtrando ? 'Nenhuma mensagem para este filtro.' : dica) + '</p></div>' + pe + '</section>';
+      '<div><h3>' + esc(nome) + '</h3><small>' + (escolher ? 'Nenhuma conversa aberta' : 'Nenhuma mensagem') + '</small></div></header>' +
+      '<div class="chat-rolagem chat-rolagem-vazia"><p>' + (escolher ? 'Escolha uma conversa na lista ao lado.' : filtrando ? 'Nenhuma mensagem para este filtro.' : dica) + '</p></div>' + pe + '</section>';
   }
   // ---------- tela ----------
   // Recebe a lista já filtrada por UI.todasMensagens. Devolve { html, visiveis, naoLidas }: visiveis é a ordem da janela de leitura
@@ -218,6 +219,11 @@
       const filtrando = filtro.aba !== 'todas' || !!(filtro.busca || filtro.de || filtro.ate || filtro.setor?.length || filtro.cargo?.length);
       return { visiveis: [], naoLidas, html: '<div class="chat"><nav class="chat-contatos" aria-label="Contatos">' + topo +
         listaVazia(filtrando, outro, quantas(achados[outro])) + '</nav>' + conversaVazia(filtrando, filtro.grupo) + '</div>' };
+    }
+    if (fechada) {
+      desenhada = '';
+      return { visiveis: [], naoLidas, html: '<div class="chat"><nav class="chat-contatos" aria-label="Contatos">' + topo + '<ul data-manter-rolagem>' +
+        contatos.map(x => contato(x, '')).join('') + '</ul></nav>' + conversaVazia(false, filtro.grupo, true) + '</div>' };
     }
     const daPessoa = contatos.find(c => c.id === escolhida);
     const c = daPessoa || contatos[0];
@@ -243,13 +249,18 @@
   });
 
   // ---------- ações ----------
+  const naTela = () => !!document.querySelector('#app .chat');
   function lerConversa(id) {
     manter.add(id);
     C().marcarLidas(eu, id);
   }
+  const abrir = id => {
+    escolhida = id;
+    fechada = false;
+    lerConversa(id);
+  };
   LS.acao('chat-abrir', el => {
-    escolhida = el.dataset.v;
-    lerConversa(escolhida);
+    abrir(el.dataset.v);
     LS.render();
     // No celular a lista dá lugar à conversa: o foco vai para o botão de voltar.
     const volta = document.querySelector('.chat-volta');
@@ -264,9 +275,8 @@
       document.getElementById('chat-texto')?.focus();
       return;
     }
-    lerConversa(id);
+    abrir(id);
     delete rascunhos[id];
-    escolhida = id;
     LS.render();
     const caixa = document.querySelector('.chat-rolagem');
     caixa.scrollTop = caixa.scrollHeight;
@@ -288,6 +298,14 @@
     if (ev.target.id !== 'chat-texto' || ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
     ev.preventDefault();
     enviar(ev.target.dataset.v);
+  });
+  // Voltar do topo: fecha a conversa que a pessoa abriu e deixa só a lista. O próximo clique já sai de Minhas Mensagens.
+  LS.voltarDentro?.push(() => {
+    if (!naTela() || !escolhida) return false;
+    escolhida = '';
+    fechada = true;
+    LS.render();
+    return true;
   });
   LS.acao('chat-contatos', () => {
     const antes = escolhida;
@@ -316,7 +334,6 @@
   });
 
   // Mensagem enviada em outra aba (pela ADM ou pela outra pessoa) aparece na hora, sem atrapalhar uma janela aberta.
-  const naTela = () => !!document.querySelector('#app .chat');
   function redesenhar() {
     if (!naTela() || !document.getElementById('modal').hidden) return;
     const campo = document.activeElement?.id === 'chat-texto' ? document.activeElement : null;
@@ -339,5 +356,5 @@
   });
 
   // pecas: as mesmas funções da tela, para a amostra do Design Kit.
-  UI.mensagensChat = Object.freeze({ corpo, ICONES, CORES, pecas: Object.freeze({ contato, consultas, balao, fala, escrever, avatar, papelDe }) });
+  UI.mensagensChat = Object.freeze({ corpo, abrir, ICONES, CORES, pecas: Object.freeze({ contato, consultas, balao, fala, escrever, avatar, papelDe }) });
 })();

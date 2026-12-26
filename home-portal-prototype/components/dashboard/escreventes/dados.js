@@ -211,18 +211,10 @@
     }
   ];
 
-  // ---------- Área de Serviço: botões da esquerda, na ordem do documento ----------
-  // etapa: abre o cadastro enviado, só para consulta · act: outra ação.
-  const MENU = Object.freeze([
-    { titulo: '1. Cadastro básico', sub: 'Quem é você', ico: '👤', etapa: 'basico' },
-    { titulo: '2. Dados do cartório', sub: 'Endereço, cargo e serviços', ico: '🏛️', etapa: 'cartorio' },
-    { titulo: '3. Lista de documentos do imóvel', sub: 'Matrícula, IPTU e outros', ico: '🏠', act: 'esc-docs-imovel' },
-    { titulo: '4. Comunicação', sub: 'Canais e horários', ico: '📞', etapa: 'comunicacao' },
-    { titulo: '5. Referências', sub: 'Quem conhece você', ico: '🤝', etapa: 'referencias' },
-    { titulo: '6. Dados bancários', sub: 'Conta e PIX', ico: '🏦', etapa: 'bancarios' },
-    { titulo: 'Documentos pessoais', sub: 'Compradores e vendedores', ico: '🪪', act: 'esc-docs-pessoais' },
-    { titulo: 'Suporte', sub: 'Gestores e suporte técnico', ico: '🛟', act: 'ir', v: 'suporte' },
-    { titulo: 'Minhas mensagens', sub: 'Módulo de mensagens', ico: '📨', act: 'ir', v: 'todas-mensagens', mensagens: true }
+  // ---------- Área de Serviço: ferramentas de trabalho do escrevente, no formato dos cartões de UI.areaTrabalho ----------
+  const FERRAMENTAS = Object.freeze([
+    ['documentos-imovel', 'Lista de documentos do imóvel', '🏠', 0, { act: 'esc-docs-imovel' }],
+    ['documentos-pessoais', 'Documentos pessoais', '🪪', 0, { act: 'esc-docs-pessoais' }]
   ]);
   const AVISO_PDF = 'Envie todos os documentos em PDF.';
   const DOCS_IMOVEL = Object.freeze([
@@ -329,7 +321,17 @@
     }
   ];
 
+  // Atalhos do alto de Meu cadastro (26/12/2026): secao desce até a etapa; v abre a página; act chama a ação do módulo.
+  const ATALHOS = Object.freeze([
+    { ico: '📋', txt: 'Cadastro básico', secao: 'basico' },
+    { ico: '👤', txt: 'Dados pessoais', secao: 'pessoais' },
+    { ico: '🏛️', txt: 'Meu cartório', secao: 'cartorio' },
+    { ico: '💬', txt: 'Meu contato', secao: 'comunicacao' },
+    { ico: '🤝', txt: 'Quem me conhece', secao: 'referencias' },
+    { ico: '🏦', txt: 'Conta bancária', secao: 'bancarios' },
+    { ico: '🕘', txt: 'Histórico', v: 'acompanhamento' }
+  ]);
   window.EscreventesDados = Object.freeze({
-    ST, STATUS, CIDADES_CARTORIO, etapas, aceitesEnvio, MENU, AVISO_PDF, DOCS_IMOVEL, DOCS_PESSOA, DOCS_ESTADO_CIVIL, DOCS_EMPRESA, MENSAGENS, TUTORIAL
+    ATALHOS, ST, STATUS, CIDADES_CARTORIO, etapas, aceitesEnvio, FERRAMENTAS, AVISO_PDF, DOCS_IMOVEL, DOCS_PESSOA, DOCS_ESTADO_CIVIL, DOCS_EMPRESA, MENSAGENS, TUTORIAL
   });
 })();

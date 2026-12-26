@@ -91,6 +91,14 @@
       demo: 'ESC-0007',
       sub: 'Aprovado na rede',
       preparar: r => window.ApiEscreventes.demoMensagens(r.id)
+    },
+    {
+      codigo: 'despachantes',
+      nome: 'Despachante imobiliário',
+      ico: '🗂️',
+      demo: 'DES-0001',
+      sub: 'Ativo na rede',
+      preparar: r => window.ApiDespachantes.demoMensagens(r.id)
     }
   ].map(p => {
     const modulo = LS.modulos?.obter?.(p.codigo);

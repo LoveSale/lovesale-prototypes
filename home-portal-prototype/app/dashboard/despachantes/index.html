@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <!-- Despachante Imobiliário · visão do usuário do módulo. Mesma ordem de scripts dos cadastros oficiais. -->
+  <link rel="icon" type="image/png" sizes="192x192" href="../../../public/assets/icone-aba.png">
+  <link rel="apple-touch-icon" href="../../../public/assets/icone-aba.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Love Sale · Despachante Imobiliário</title>
+  <!-- Design Kit Love Sale: um único arquivo de estilo para todos os módulos -->
+  <link rel="stylesheet" href="../../../styles/kit/kit.css">
+  <link rel="stylesheet" href="../../../styles/home/area-trabalho.css">
+  <link rel="stylesheet" href="../../../prototipo/testes.css">
+  <link rel="stylesheet" href="../../../prototipo/prototipo.css"> <!-- PROTÓTIPO -->
+</head>
+<body data-testes="despachantes" data-escala-cadastro>
+  <div id="app"></div>
+  <div id="modal" hidden></div>
+  <div id="toast" role="status" hidden></div>
+
+  <!-- Kit (igual em todos os módulos) -->
+  <script src="../../../lib/modulos.js"></script>
+  <script src="../../../lib/kit/ls-base.js"></script>
+  <script src="../../../lib/kit/ls-lugares.js"></script>
+  <script src="../../../lib/kit/ls-campos.js"></script>
+  <script src="../../../lib/kit/ls-enter.js"></script>
+  <script src="../../../lib/termos-cadastros.js"></script>
+  <script src="../../../lib/kit/ls-cadastro.js"></script>
+  <script src="../../../lib/kit/ls-tutoriais.js"></script>
+  <script src="../../../lib/kit/ls-api.js"></script>
+  <script src="../../../lib/baloes-textos.js"></script>
+  <script src="../../../lib/kit/ls-baloes.js"></script>
+  <script src="../../../prototipo/prototipo.js"></script> <!-- PROTÓTIPO -->
+
+  <!-- Correspondentes: fila de consultas de SPC (dependeDe em lib/modulos.js) -->
+  <script src="../../../components/dashboard/correspondentes/dados.js"></script>
+  <script src="../../../lib/validation/correspondentes.js"></script>
+  <script src="../../../lib/api/correspondentes.js"></script>
+  <!-- Módulo (visão do usuário): especificação, validação, regras e telas -->
+  <script src="../../../components/dashboard/despachantes/servicos.js"></script>
+  <script src="../../../components/dashboard/despachantes/dados.js"></script>
+  <script src="../../../components/dashboard/despachantes/campos.js"></script>
+  <script src="../../../lib/validation/despachantes.js"></script>
+  <script src="../../../lib/api/despachantes.js"></script>
+  <!-- Minhas Mensagens, conversas e Suporte na área de trabalho (kit, antes do app.js) -->
+  <script src="../../../lib/api/todas-mensagens.js"></script>
+  <script src="../../../lib/api/mensagens-chat.js"></script>
+  <script src="../../../lib/kit/ls-todas-mensagens.js"></script>
+  <script src="../../../lib/kit/ls-mensagens-chat.js"></script>
+  <script src="../../../lib/api/suporte-area.js"></script>
+  <script src="../../../lib/kit/ls-suporte-area.js"></script>
+  <script src="../../../components/dashboard/despachantes/app.js"></script>
+
+  <!-- Botão de Testes do gestor (depois do app.js) -->
+  <script src="../../../prototipo/versoes-testes.js"></script>
+  <script src="../../../prototipo/dados-testes.js"></script>
+  <script src="../../../prototipo/sincronia-testes.js"></script>
+  <script src="../../../prototipo/sincronia-cadastros.js"></script>
+  <script src="../../../prototipo/edicao-testes.js"></script>
+  <script src="../../../prototipo/edicao-baloes.js"></script>
+  <script src="../../../prototipo/botao-testes.js"></script>
+</body>
+</html>

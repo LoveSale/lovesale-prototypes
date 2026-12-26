@@ -759,8 +759,18 @@
   // Termos do resumo, acima de ENVIAR CADASTRO (22/12/2026): o que já foi marcado nas etapas vem marcado.
   const aceites = LS.aceitesResumo.campos({ modulo: 'fotografos' });
 
+  // Atalhos do alto de Meu cadastro (26/12/2026): secao desce até a etapa; v abre a página; act chama a ação do módulo.
+  const ATALHOS = Object.freeze([
+    { ico: '👤', txt: 'Dados pessoais', secao: 'endereco' },
+    { ico: '🏦', txt: 'Conta bancária', secao: 'bancarios' },
+    { ico: '📷', txt: 'Perfil técnico', secao: 'habilidades' },
+    { ico: '📍', txt: 'Área de atuação', secao: 'atuacao' },
+    { ico: '💰', txt: 'Meus preços', secao: 'precos' },
+    { ico: '📜', txt: 'Meu contrato', secao: 'contrato' }
+  ]);
   window.FotografosDados = Object.freeze({
     etapas,
+    ATALHOS,
     aceites,
     N,
     CONTRATO_I,

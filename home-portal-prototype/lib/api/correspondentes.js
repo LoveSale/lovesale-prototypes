@@ -739,7 +739,7 @@ window.ApiCorrespondentes = (() => {
 
   // ================= FILA COMPARTILHADA DE CONSULTAS (ROLES-E-INTEGRACOES §1, §5.1 a §5.3) =================
   // Um só lugar para os pedidos que chegam ao Correspondente Bancário:
-  //   SPC-0000 · consulta SPC/Serasa de CPF  → Corretores (Passo 3A), Locatários, Compradores e Escreventes (aceite SPC do cadastro)
+  //   SPC-0000 · consulta SPC/Serasa de CPF  → Corretores (Passo 3A), Locatários, Compradores, Escreventes e Despachantes (aceite SPC do cadastro)
   //   CRD-0000 · pré-análise de crédito      → Investidores (credito_aprovado = Não + consentimento de consulta)
   // Sem consentimento do titular nenhum pedido entra na fila (LGPD). A grade mostra o CPF mascarado;
   // o CPF completo só aparece ao abrir o pedido para consultar, e esse acesso fica no histórico.
@@ -750,7 +750,7 @@ window.ApiCorrespondentes = (() => {
     SLA_H = 24,
     LEMBRETE_H = 2;
   const TIPOS = Object.freeze({
-    SPC: { prefixo: 'SPC', nome: 'Consulta SPC/Serasa', modulos: ['corretores', 'locatarios', 'compradores', 'escreventes'] },
+    SPC: { prefixo: 'SPC', nome: 'Consulta SPC/Serasa', modulos: ['corretores', 'locatarios', 'compradores', 'escreventes', 'despachantes'] },
     CREDITO: { prefixo: 'CRD', nome: 'Pré-análise de crédito', modulos: ['investidores'] }
   });
   // status: aguardando (SPC e crédito) › analise (só crédito: EM ANÁLISE NO BANCO) › respondida | aprovado | negado | cancelada

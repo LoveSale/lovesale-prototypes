@@ -438,11 +438,14 @@
       : '';
     return main(
       statusbox(r) +
-        '<div class="card form"><h2>Meus dados</h2><p>Somente consulta. Para alterações, fale com o suporte. Dados bancários aparecem mascarados.</p>' +
-        reenvio +
-        resumo(r.d) +
-        '</div>' +
-        UI.voltarArea()
+        UI.fichaCadastro({
+          codigo: r.id,
+          titulo: 'Meus dados',
+          texto: 'Somente consulta. Para alterações, fale com o suporte. Dados bancários aparecem mascarados.',
+          corpo: reenvio + resumo(r.d),
+          atalhos: D.ATALHOS,
+          etapas: D.etapas
+        })
     );
   }
 
@@ -494,7 +497,7 @@
     const tm = r && TM.tela(rota, r);
     if (tm) return [tm.id, tm.titulo, pagina(tm.titulo, tm.html, tm.id)];
     if (r && rota === 'ver-cadastro')
-      return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d) })), 'area')];
+      return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d), atalhos: D.ATALHOS, etapas: D.etapas })), 'area')];
     if (r && liberado(r)) {
       boasVindasAprovado(r);
       if (r.status === 'completo' && rota === 'acompanhar') {
