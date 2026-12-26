@@ -58,11 +58,6 @@ mark.cv-v.email{background:#FFE08A;outline:1px solid #E0A800}
 .cv-caixa-x{position:absolute;right:8px;top:6px;width:32px;height:32px;border:0;border-radius:8px;background:rgba(255,255,255,.15);color:#fff;font-size:15px;cursor:pointer}
 .cv-caixa-corpo{padding:16px;font-size:14px;color:var(--texto);line-height:1.55;display:flex;flex-direction:column;gap:10px}.cv-caixa-corpo p{margin:0}
 .cv-caixa-pe{display:flex;flex-wrap:wrap;gap:10px;padding:0 16px 16px}.cv-caixa-pe .btn{flex:1 1 160px;height:44px;font-weight:800}
-.cv-ficha{border:1px solid #D5DCE8;border-radius:12px;overflow:hidden}
-.cv-ficha-top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:#F6F9FF;padding:8px 12px;font-size:12px;color:#5B6478}.cv-ficha-top b{color:var(--navy);font-size:13px}
-.cv-ficha h4{margin:10px 12px 4px;font-size:16px;color:var(--navy)}
-.cv-ficha-res{margin:0 12px 8px;font-size:13px;color:var(--texto)}.cv-ficha-res small{display:block;font-size:11px;font-weight:700;color:#5B6478;letter-spacing:.06em;text-transform:uppercase}
-.cv-texto{white-space:pre-wrap;padding:10px 12px 14px;font-size:13.5px;line-height:1.7;border-top:1px dashed #D5DCE8;max-height:46vh;overflow:auto}
 /* tablet e celular: a lateral vira uma faixa de botões acima do painel */
 @media (max-width:980px){
   .cv-grade{grid-template-columns:1fr}
@@ -90,11 +85,6 @@ mark.cv-v.email{background:#FFE08A;outline:1px solid #E0A800}
 .cv-tag-cad{background:#DBEAFE;color:#1E40AF} /* status CADASTRADO: mesmo azul do selo s-azul */
 .cv-planilha{border:1px solid #D5DCE8;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:#F8FAFC}
 .cv-planilha-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
-.cv-origem{margin:0;padding:6px 12px;font-size:12.5px;color:#334155;background:#F1F5F9;border-top:1px dashed #D5DCE8}
-.cv-origem a{color:var(--navy);font-weight:600}
-.cv-orig{border-top:1px dashed #D5DCE8;padding:6px 12px}
-.cv-orig summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#5B6478}
-.cv-orig .cv-texto{border-top:0;padding:8px 0 0;max-height:34vh;color:#475569}
 .cv-det{border:1px solid #C7D2FE;background:#EEF2FF;border-radius:10px;padding:10px 14px;font-size:13px;color:#1E293B}
 .cv-det p{margin:0}
 .cv-det p + p{margin-top:6px}

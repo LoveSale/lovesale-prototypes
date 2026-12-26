@@ -10,7 +10,7 @@ const base = path.join(__dirname, '..', 'app/adm/contratos');
 const js = (n) => fs.readFileSync(path.join(base, 'js', n), 'utf8');
 const ctx = { module: { exports: {} }, console, DecompressionStream, CompressionStream, Response, Blob, TextDecoder, DataView, Uint8Array };
 vm.createContext(ctx);
-vm.runInContext(['12-variaveis-contexto.js', '13-importar-arquivos.js', '14-pdf-valores.js', '17-word-ler.js', '18-word-pdf.js'].map(js).join(';\n') + ';\nthis.E = { cvWordParaPdf, cvLerPdf, cvPdfValores, cvLacunas, cvDetectarVariaveis, cvpAbrir };', ctx);
+vm.runInContext(['12-variaveis-contexto.js', '13-importar-arquivos.js', '14-pdf-valores.js', '17-word-ler.js', '18-word-pdf.js'].map(js).join(';\n') + ';\nthis.E = { cvWordParaPdf, cvTextoParaPdf, cvLerPdf, cvPdfValores, cvLacunas, cvDetectarVariaveis, cvpAbrir };', ctx);
 const E = ctx.E;
 const logo = new Uint8Array(fs.readFileSync(path.join(base, 'arquivos/padrao/logo-love-sale.png')));
 
@@ -135,4 +135,50 @@ test('o que não dá para levar com segurança não vira PDF: avisa o motivo', a
   assert.match(w.texto, /Valor em grego/);
   await assert.rejects(E.cvWordParaPdf(docx(p('Item', num(3))), logo), /numeração automática/);
   await assert.rejects(E.cvWordParaPdf(docx(p('<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>')), logo), /fórmula/);
+});
+
+test('contrato guardado só como texto vira PDF: todo o texto, campos preenchidos e páginas na ordem', async () => {
+  const texto = 'AUTORIZAÇÃO DE VENDA\nQUADRO INICIAL DE INFORMAÇÕES\n1 Proprietário 1 / Vendedor Nome: [NOME COMPLETO DO PROPRIETÁRIO 1]\nE-mail: [E-MAIL DO PROPRIETÁRIO 1]\nDADOS DO IMÓVEL\n2 Imóvel ☐ ocupado\n'
+    + Array.from({ length: 40 }, (_, i) => `${i + 1}. Regra número ${i + 1}: ${LONGO}`).join('\n') + '\n____________________\nNome: [NOME COMPLETO DO PROPRIETÁRIO 1]';
+  const u = await E.cvTextoParaPdf(texto, { 'NOME COMPLETO DO PROPRIETÁRIO 1': 'HELENA EXEMPLO ALVES' }, logo);
+  assert.deepEqual([...u.fora], []);
+  assert.ok((await E.cvpAbrir(buf(u.bytes))).paginas.length > 1);
+  const t = (await E.cvLerPdf(buf(u.bytes))).replace(/\s+/g, ' ');
+  assert.equal(t.split('HELENA EXEMPLO ALVES').length - 1, 2);
+  assert.ok(t.includes('[E-MAIL DO PROPRIETÁRIO 1]') && t.includes('[ ] ocupado') && t.includes('DADOS DO IMÓVEL')); // sem valor, o campo continua à vista
+  assert.deepEqual([...t.matchAll(/Regra número (\d+):/g)].map((m) => Number(m[1])), Array.from({ length: 40 }, (_, i) => i + 1));
+});
+
+test('contrato só com texto nunca deixa de abrir: letra fora da fonte vira equivalente ou “?”, e a tela diz qual foi', async () => {
+  const u = await E.cvTextoParaPdf('Letra Ω e ﬁm\u200b do\u2011texto [NOME]', { NOME: 'Łukasz Ω' }, logo);
+  assert.deepEqual([...u.fora].sort(), ['Ł', 'Ω'].sort());
+  assert.match(await E.cvLerPdf(buf(u.bytes)), /Letra \? e fim do-texto \?ukasz \?/);
+  await assert.rejects(E.cvTextoParaPdf(' \n ', {}, logo), /não tem texto/);
+});
+
+test('ABRIR, versões e PRÉ-VISUALIZAR usam sempre as páginas; a tela de texto não existe mais', () => {
+  const src = js('11-site-v3.js');
+  const tela = vm.runInNewContext(`const cvPdfDe = (d) => d.pdf || null; ${src.match(/const cvPdfTexto = [^\n]+/)[0]} ${src.match(/const cvPdfTela = [^\n]+/)[0]} cvPdfTela`);
+  assert.equal(tela({ pdf: 'guardado', conteudo: 'x' }), 'guardado');
+  assert.deepEqual({ ...tela({ conteudo: 'x', titulo: 'A' }) }, { texto: 'x', arquivo: 'A.pdf' });
+  ['function cvAbrir(', 'function cvAbrirVersao(', 'function cvPrevia('].forEach((f) => assert.match(src.slice(src.indexOf(f), src.indexOf(f) + 1200), /cvMostrarPdf\(/));
+  assert.doesNotMatch(src, /cvFicha|cv-texto/);
+  assert.match(js('4-previa.js'), /function abrirPreviaPop[\s\S]{0,300}cvAbrirVersao\(/);
+});
+
+test('o que mostrar: PDF guardado; sem ele, o da planilha se for o mesmo documento; senão, páginas com o texto', async () => {
+  const src = js('11-site-v3.js'); const trecho = src.slice(src.indexOf('const cvPdfTexto ='), src.indexOf('// PDF enviado em CRIAR CONTRATO: guardado'));
+  const modelo = 'CLÁUSULA 1 O vendedor [NOME] paga a comissão combinada no prazo de dez dias. ' + LONGO;
+  const c = vm.createContext({ console, RX_VAR: /\[([^\[\]\n]{1,40})\]/g, CV_PLANILHA_MODELOS: [{ linha: 9, texto: modelo, arquivo: 'a.pdf', tamanho: 10 }], CV_PLANILHA_PDFS: { 9: { arquivo: 'a.pdf', paginas: 1 } },
+    cvPdfDe: (d) => d.pdf || null, cvNomeArq: (n) => n, cvDetectarImportacao: (t) => ({ conteudo: t }), cvLimparTexto: (t) => t, cvLerPdf: async (b) => b, cvValoresPdf: (t, v) => v,
+    cvPdfBytes: async (p) => { if (p.enviado === 'sumiu') throw new Error('não achado'); return p.enviado || modelo; }, fetch: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) }), cvTextoParaPdf: async (t) => ({ bytes: new Uint8Array(2), fora: [] }) });
+  vm.runInContext(trecho + ';this.f = cvPdfAchar; this.tela = cvPdfTela;', c);
+  const acha = async (d) => { const r = await c.f({ pdf: c.tela(d), dados: d, vals: {} }); return r.pronto ? 'texto' : r.pdf.enviado || r.pdf.arquivo; };
+  assert.equal(await acha({ conteudo: 'x', pdf: { enviado: 'meu' } }), 'meu');
+  assert.equal(await acha({ conteudo: 'outro contrato', pdf: { enviado: 'sumiu' } }), 'texto');
+  assert.equal(await acha({ conteudo: modelo.replace('[NOME]', '[NOME DO VENDEDOR]') }), 'a.pdf'); // só o nome do campo mudou
+  assert.equal(await acha({ conteudo: modelo.replace('dez dias', 'vinte dias'), original: modelo, anexo: { nome: 'a.pdf', tamanho: 10 } }), 'texto'); // cláusula editada
+  assert.equal(await acha({ conteudo: modelo.replace('[NOME]', 'João') }), 'texto');
+  c.CV_PLANILHA_MODELOS[0].texto = '[ ] sim ' + modelo; c.cvPdfBytes = async () => '[ ] sim ' + modelo;
+  assert.deepEqual([await acha({ conteudo: '[ ] sim ' + modelo }), await acha({ conteudo: '[X] sim ' + modelo })], ['a.pdf', 'texto']); // caixa marcada
 });

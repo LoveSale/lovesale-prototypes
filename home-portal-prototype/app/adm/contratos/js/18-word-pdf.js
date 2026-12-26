@@ -150,11 +150,11 @@ function cvpMontador() {
   return api;
 }
 
-function cvpDesenhar(blocos, bordas) {
+function cvpDesenhar(blocos, bordas, troca = (b) => b) {
   const m = cvpMontador();
   const { esq, dir } = CVP_PAG;
   const L = dir - esq;
-  const bs = cvpClassificar(blocos);
+  const bs = cvpClassificar(blocos).map((b) => troca(b));
   const runs = (b) => (b.rot && !b.rot.marcador ? [{ t: b.rot.txt + ' ', b: cvpNeg(b), i: false }] : []).concat(b.r);
   // cabeçalho: logo, título e subtítulo
   const tit = bs[0] && bs[0].papel === 'titulo' ? bs[0] : null;
@@ -259,9 +259,10 @@ function cvpTabela(m, t) {
   const cheias = t.linhas.filter((l) => l.cels.length === nCol);
   const col = (k) => cheias.map((l) => txt(l.cels[k]));
   const quadro = !t.semBorda && nCol === 3 && cheias.length && col(0).every((x) => /^\d{0,3}[.)]?$/.test(x)) && col(1).every((x) => x.length <= 60);
-  const ficha = !t.semBorda && nCol === 2 && cheias.length && col(0).every((x) => x.length <= 45);
+  const ficha = !t.semBorda && !t.itens && nCol === 2 && cheias.length && col(0).every((x) => x.length <= 45);
   let ws;
   if (quadro) ws = [24, 120, L - 144];
+  else if (t.itens) ws = [24, L - 24];
   else if (ficha) ws = [130, L - 130];
   else {
     const g = t.larg.length === nCol && t.larg.every((x) => x > 0) ? t.larg : Array(nCol).fill(1);
@@ -282,8 +283,8 @@ function cvpTabela(m, t) {
       const ult = k === l.cels.length - 1;
       const x = esq + ws.slice(0, c0).reduce((a, b) => a + b, 0);
       const fim = ult ? dir : esq + ws.slice(0, c0 + c.span).reduce((a, b) => a + b, 0);
-      const rotulo = (quadro && c0 < 2 && !grupo && l.cels.length > 1) || (ficha && c0 === 0 && l.cels.length > 1);
-      const num = quadro && c0 === 0 && l.cels.length > 1;
+      const rotulo = (quadro && c0 < 2 && !grupo && l.cels.length > 1) || (t.itens && c0 === 0 && l.cels.length > 1) || (ficha && c0 === 0 && l.cels.length > 1);
+      const num = (quadro || t.itens) && c0 === 0 && l.cels.length > 1;
       c0 += c.span;
       const vazia = cvpCelVazia(l, k);
       const pars = vazia ? [{ r: [{ t: vazia, b: false }] }] : c.pars;
@@ -446,4 +447,59 @@ async function cvWordParaPdf(buf, logo) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { cvWordParaPdf };
+// ---------- contrato que só tem o texto (26/12/2026) ----------
+// Sem arquivo guardado, as páginas são montadas com o texto do contrato, no mesmo padrão do Word.
+const CVP_TROCAS = { '\u00a0': ' ', '☑': '[X]', '☒': '[X]', '☐': '[ ]', '‐': '-', '‑': '-', '−': '-', '⁄': '/' };
+// letra que a fonte do PDF não tem: usa a equivalente sem acento; sem equivalente, “?” (a tela avisa quais foram)
+function cvpLimpar(s, fora) {
+  return [...cvpSimples(String(s || '').normalize('NFC'))].map((c) => {
+    if (CVP_TROCAS[c]) return CVP_TROCAS[c];
+    if (c === '\n' || c === '\t') return c;
+    if (/[\p{Cc}\p{Cf}\uFE0F]/u.test(c)) return '';
+    try { cvpCod(c); return c; } catch (e) { /* tenta a letra equivalente */ }
+    const s2 = c.normalize('NFKD').replace(/\p{M}/gu, '');
+    try { cvpCod(s2); if (s2) return s2; } catch (e) { /* sem equivalente */ }
+    fora.add(c);
+    return '?';
+  }).join('');
+}
+const cvpPar = (t, jc) => ({ tipo: 'p', r: [{ t, b: false, i: false }], ...(jc ? { jc } : {}) });
+// "QUADRO INICIAL" com itens numerados (1 Proprietário…, 2 Imobiliária…) vira a faixa azul com a tabela. Só quando dá para
+// saber onde o quadro termina (a primeira cláusula); na dúvida, tudo continua como parágrafo.
+function cvpQuadroTexto(linhas) {
+  const q = linhas.findIndex((l) => /^QUADRO\b/i.test(l) && l.length <= 90);
+  if (q < 0 || q > 8) return null;
+  const f = linhas.findIndex((l, i) => i > q && /^(CL[ÁA]USULA\b|\d{1,2}\s*[.)ªº–-])/i.test(l));
+  if (f < 0) return null;
+  const rows = [];
+  let n = 0;
+  linhas.slice(q + 1, f).forEach((l) => {
+    const m = l.match(/^(\d{1,2})\s+(\D.*)$/);
+    if (m && Number(m[1]) === n + 1) { n++; rows.push([[m[1]], [m[2]]]); return; }
+    const grupo = cvpMai(l) && cvpCurto(l, 90) && !/[:;,.]$/.test(l);
+    if (grupo || !n || rows[rows.length - 1].length === 1) rows.push([[l]]);
+    else rows[rows.length - 1][1].push(l);
+  });
+  if (n < 2) return null;
+  const cel = (ls, span) => ({ span, pars: ls.map((t) => cvpPar(t)) });
+  return { q, f, tabela: { tipo: 't', itens: true, larg: [], linhas: rows.map((r) => ({ cels: r.length === 1 ? [cel(r[0], 2)] : r.map((c) => cel(c, 1)) })) } };
+}
+async function cvTextoParaPdf(texto, vals, logo) {
+  const fora = new Set();
+  const linhas = String(texto || '').split(/\r?\n/).map((l) => cvpLimpar(l, fora).trim()).filter(Boolean);
+  if (!linhas.length) throw new Error('não tem texto');
+  const v = Object.fromEntries(Object.entries(vals || {}).map(([k, x]) => [cvpLimpar(k, fora).trim(), cvpLimpar(x, fora).trim()]).filter(([, x]) => x));
+  // o valor entra depois de decidido o que é título: nome em maiúsculas não vira cláusula
+  const par = (p) => ({ ...p, r: p.r.map((r) => ({ ...r, t: r.t.replace(/\[([^\[\]\n]{1,40})\]/g, (m, n) => (Object.hasOwn(v, n.trim()) ? v[n.trim()] : m)) })) });
+  const troca = (b) => (b.tipo === 'p' ? par(b) : { ...b, linhas: b.linhas.map((l) => ({ ...l, cels: l.cels.map((c) => ({ ...c, pars: c.pars.map(par) })) })) });
+  const quadro = cvpQuadroTexto(linhas);
+  const topo = quadro ? quadro.q : 1;
+  const pars = linhas.map((l, i) => cvpPar(l, i < topo && cvpCurto(l, 110) ? 'center' : ''));
+  const blocos = quadro ? [...pars.slice(0, quadro.q + 1), quadro.tabela, ...pars.slice(quadro.f)] : pars;
+  const { pags, blocos: prontos } = cvpDesenhar(blocos, [], troca);
+  const bytes = await cvpArquivo(pags, logo);
+  await cvpConferirPdf(bytes, pags, prontos, []);
+  return { bytes, fora: [...fora] };
+}
+
+if (typeof module !== 'undefined') module.exports = { cvWordParaPdf, cvTextoParaPdf };

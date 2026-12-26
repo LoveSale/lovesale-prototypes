@@ -45,11 +45,8 @@ const LEGENDA_PREVIA = '<p class="ct-mini">Azul = exemplo da variável escolhida
 function abrirPreviaPop(cod, versao) {
   const c = ctrPorCod(cod); if (!c) return;
   const v = versao ? c.versoes.find((x) => String(x.versao) === String(versao)) : versaoAtual(c); if (!v) return;
+  cvAbrirVersao(cod, v.versao); // 26/12/2026 · em páginas, como em TODOS OS CONTRATOS
   S.pop = { t: 'previa', cod, versao: versao || '' };
-  popup(`<div class="pop-caixa larga" role="dialog" aria-modal="true" aria-label="Prévia do contrato ${esc(cod)}">
-    <div class="pop-top"><div><small>PRÉVIA · CONTRATO NO PADRÃO VISUAL LOVE SALE</small><b>${esc(cod)} · ${esc(v.dados.titulo || 'sem título')}${versao ? ' · versão ' + esc(v.versao) : ''}</b></div><button class="ed-x" data-act="pop-fechar" aria-label="Fechar">✕</button></div>
-    <div class="pop-corpo">${previaInfo(v.dados)}${previaContrato(v.dados, cod)}${LEGENDA_PREVIA}</div>
-    <div class="pop-pe"><button class="btn contorno" data-act="pop-fechar">Fechar</button></div></div>`);
 }
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]'); if (!el) return;

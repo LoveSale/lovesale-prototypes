@@ -1,11 +1,15 @@
 // ===== ARMAZENAMENTO DA PRÉVIA · CONTRATOS: só neste navegador (localStorage) =====
 // No sistema real: tabelas contratos_modelo, contratos_versoes, contratos_destinatarios, contratos_variaveis e
 // contratos_enviados (só inclusão), com validação no back-end. Chave própria: não mistura com Mensagens e Termos.
-const CHAVE_DB = 'lovesale_previa_contratos_dados_v1';
+const CHAVE_DB = 'lovesale_previa_contratos_dados_v2'; // desde 26/12/2026, com os números trocados (js/11 · cvNumerar)
+// chave de antes da troca: só leitura. Uma aba aberta antes da troca continua nela e não grava em contrato com outro número
+const CHAVE_DB_ANTES = 'lovesale_previa_contratos_dados_v1';
 const CHAVE_ENVIOS = 'lovesale_previa_contratos_envios_v1'; // cópia dos registros de envio para assinatura
+const CHAVE_ENVIOS_N = 'lovesale_previa_contratos_envios_v2'; // a mesma cópia, depois da troca de números (js/11 · cvNumerar)
+const chaveEnvios = () => (DB.cv.numeros ? CHAVE_ENVIOS_N : CHAVE_ENVIOS);
 let DB = carregarDB();
 function carregarDB() {
-  try { const d = JSON.parse(localStorage.getItem(CHAVE_DB)); if (d && d.ctrs && d.enviados) return d; } catch (e) {}
+  for (const k of [CHAVE_DB, CHAVE_DB_ANTES]) try { const d = JSON.parse(localStorage.getItem(k)); if (d && d.ctrs && d.enviados) return d; } catch (e) {}
   return { ctrs: seedContratos(), enviados: seedEnviados(), varsNovas: {} };
 }
 let DB_GRAVOU = true; // a última gravação deu certo: o que está no navegador é igual ou mais novo que a memória desta aba
@@ -19,7 +23,7 @@ function lerDeOutraAba() {
 const envioEncerrado = (r) => { const p = Object.values(r.partes); return !!r.cancelado || (p.length > 0 && p.every((x) => x.status === 'ASSINADO')); };
 function juntarEnvios() {
   if (!DB.cv || !DB.cv.assin) return;
-  let salvos = {}; try { salvos = JSON.parse(localStorage.getItem(CHAVE_ENVIOS)) || {}; } catch (e) { return; }
+  let salvos = {}; try { salvos = JSON.parse(localStorage.getItem(chaveEnvios())) || {}; } catch (e) { return; }
   Object.keys(salvos).filter((cod) => DB.ctrs[cod]).forEach((cod) => {
     const regs = [DB.cv.assin[cod], ...((DB.cv.assinAnt || {})[cod] || [])].filter(Boolean);
     salvos[cod].filter((s) => s.versao <= versaoAtual(DB.ctrs[cod]).versao).forEach((s) => {
@@ -36,11 +40,11 @@ function juntarEnvios() {
 function guardarEnvios() {
   if (!DB.cv || !DB.cv.assin) return;
   const txt = JSON.stringify(Object.fromEntries(Object.keys(DB.cv.assin).map((cod) => [cod, [DB.cv.assin[cod], ...((DB.cv.assinAnt || {})[cod] || [])]])));
-  try { if (localStorage.getItem(CHAVE_ENVIOS) !== txt) localStorage.setItem(CHAVE_ENVIOS, txt); } catch (e) { /* sem espaço: os dados principais já foram gravados */ }
+  try { if (localStorage.getItem(chaveEnvios()) !== txt) localStorage.setItem(chaveEnvios(), txt); } catch (e) { /* sem espaço: os dados principais já foram gravados */ }
 }
 function gravarDB() { try { juntarEnvios(); localStorage.setItem(CHAVE_DB, JSON.stringify(DB)); DB_GRAVOU = true; guardarEnvios(); return true; } catch (e) { DB_GRAVOU = false; toast('Não foi possível gravar neste navegador (armazenamento cheio ou bloqueado).'); return false; } }
 function restaurarDemonstracao() {
-  try { localStorage.removeItem(CHAVE_DB); localStorage.removeItem(CHAVE_ENVIOS); localStorage.removeItem(CHAVE_TELA); localStorage.removeItem(CHAVE_SENHA); } catch (e) {}
+  try { localStorage.removeItem(CHAVE_DB); localStorage.removeItem(CHAVE_DB_ANTES); localStorage.removeItem(CHAVE_ENVIOS); localStorage.removeItem(CHAVE_ENVIOS_N); localStorage.removeItem(CHAVE_TELA); localStorage.removeItem(CHAVE_SENHA); } catch (e) {}
   DB = carregarDB(); if (typeof cvMigrarTudo === 'function') cvMigrarTudo(DB); S.view = { t: 'inicio' }; S.rasc = null; S.destaque = ''; S.filtro = filtroVazio(); fecharModal(); gravarDB(); salvarTela(); render(); window.scrollTo(0, 0);
   toast('Dados de exemplo restaurados. Os testes do Armando não foram apagados.');
 }

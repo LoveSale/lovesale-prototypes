@@ -16,7 +16,7 @@ const copia = (o) => JSON.parse(JSON.stringify(o));
 const CHAVE_TELA = 'lovesale_previa_contratos_tela_v1';
 let S = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_TELA)) || null; } catch (e) { return null; } })() || { view: { t: 'inicio' }, rasc: null };
 S.pop = null;
-function salvarTela() { try { localStorage.setItem(CHAVE_TELA, JSON.stringify({ view: S.view, rasc: S.rasc, destaque: S.destaque || '' })); } catch (e) {} }
+function salvarTela() { try { localStorage.setItem(CHAVE_TELA, JSON.stringify({ view: S.view, rasc: S.rasc, destaque: S.destaque || '', numeros: !!S.numeros })); } catch (e) {} }
 
 // modal genérico (mesmo do protótipo)
 function modal(titulo, corpo, botoes, fecharTxt, classe) {

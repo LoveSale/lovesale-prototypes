@@ -238,19 +238,79 @@ test('Variáveis: e-mail vazio ou inválido fica vermelho; preenchido fica norma
   assert.equal(c.f('NOME DO CORRETOR', ''), '');
 });
 
-test('Todos os contratos: contrato novo na primeira linha; os que já estavam seguem a arrumação de 24/12/2026', () => {
-  const src = js('11-site-v3.js'); const ini = src.indexOf('const CV_ARRUMACAO'); const fim = src.indexOf('function cvCodsRecentes(');
-  const fonte = src.slice(ini, src.indexOf('\n}', fim) + 2);
-  const linhas = [...ctx.M].map((m) => m.linha); const ctrs = {};
-  const novo = (linha) => { const k = String(Object.keys(ctrs).length + 1).padStart(4, '0'); ctrs[k] = { versoes: [{ dados: linha ? { planilha: { linha } } : {} }] }; };
-  [0, 0, 0, 0, ...linhas].forEach(novo);
-  const roda = () => new Function('DB', 'cvCods', fonte + '; return [cvCodsRecentes(), CV_ARRUMACAO];')({ ctrs }, () => Object.keys(ctrs).sort());
-  const [antes, lista] = roda();
-  assert.deepEqual([...lista].sort((a, b) => a - b), [0, ...linhas].sort((a, b) => a - b)); // nenhuma linha de fora ou repetida
-  assert.deepEqual([antes[0], antes[1], antes.at(-1)], ['0007', '0009', '0025']);
-  novo(0); novo(0);
-  ctrs['0025'].versoes.push({ dados: {} }); // editar ou trocar o arquivo não tira o contrato do lugar
-  assert.deepEqual(roda()[0], ['0027', '0026', ...antes]);
+const numeracao = () => {
+  const src = js('11-site-v3.js');
+  const fonte = src.slice(src.indexOf('const CV_ARRUMACAO'), src.indexOf('const cvCodPadrao'));
+  const varsDoTexto = (t) => [...new Set([...t.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]))];
+  return (db, S = {}) => new Function('DB', 'S', 'varsDoTexto', 'dadosAtuais', 'agoraTxt', fonte + '; return { cvNumerar, cvNumerarTela, cvOrdemArrumada, cvCodsRecentes, CV_ARRUMACAO };')(db, S, varsDoTexto, (c) => c.versoes.at(-1).dados, () => 'agora');
+};
+const campos = (n) => Array.from({ length: n }, (_, i) => `[C${i}]`).join(' ');
+function baseNumeros() {
+  const ctrs = {};
+  const novo = (linha, data, nVars, nome) => { const k = String(Object.keys(ctrs).length + 1).padStart(4, '0'); ctrs[k] = { cod: k, nome: nome || 'L' + linha, data_cadastro: data, versoes: [{ dados: { conteudo: campos(nVars), ...(linha ? { planilha: { linha } } : {}) } }] }; return k; };
+  ['10/11/2026', '18/11/2026', '25/11/2026', '13/12/2026'].forEach((d, i) => novo(0, d, 3, 'EX' + (i + 1)));
+  const M = [...ctx.M].map((m) => m.linha);
+  return { ctrs, novo, M };
+}
+
+test('Todos os contratos: do maior número para o menor, com a arrumação de 24/12/2026 e o contrato novo na primeira linha', () => {
+  const { ctrs, novo, M } = baseNumeros();
+  M.forEach((l) => novo(l, '26/12/2026', 5));
+  const DB = { ctrs, cv: {}, enviados: [] }; const E = numeracao()(DB);
+  assert.deepEqual([...E.CV_ARRUMACAO].sort((a, b) => a - b), [0, ...M].sort((a, b) => a - b)); // nenhuma linha de fora ou repetida
+  E.cvNumerar(DB, true);
+  const l = E.cvCodsRecentes(); const nomes = () => E.cvCodsRecentes().map((k) => DB.ctrs[k].nome);
+  assert.deepEqual(l, [...l].sort().reverse());
+  assert.deepEqual([nomes()[0], nomes()[1], nomes().at(-1)], ['L13', 'L15', 'L18']);
+  assert.ok(l.every((k) => DB.ctrs[k].cod === k && !DB.ctrs[k].eventos)); // navegador novo: sem aviso de troca
+  const antes = nomes(); DB.ctrs['0026'] = { cod: '0026', nome: 'NOVO', versoes: [{ dados: { conteudo: '' } }] };
+  DB.ctrs['0003'].versoes.push({ dados: { conteudo: '' } }); // editar não tira o contrato do lugar
+  E.cvNumerar(DB); // a troca de números acontece uma vez só
+  assert.deepEqual(nomes(), ['NOVO', ...antes]);
+});
+
+test('Todos os contratos: enviado em 22/12 entra pela quantidade de variáveis; enviado desde 24/12 fica em cima', () => {
+  const { ctrs, novo } = baseNumeros();
+  novo(0, '22/12/2026', 7, 'DIA22'); // antes de a planilha ser carregada neste navegador
+  novo(13, '23/12/2026', 61); novo(15, '23/12/2026', 9); novo(18, '23/12/2026', 1); novo(0, '23/12/2026', 2, 'DIA23'); novo(0, '24/12/2026', 1, 'DIA24');
+  const DB = { ctrs, cv: {}, enviados: [] };
+  assert.deepEqual(numeracao()(DB).cvOrdemArrumada(DB).map((k) => ctrs[k].nome), ['DIA24', 'L13', 'L15', 'DIA22', 'EX4', 'EX3', 'EX2', 'EX1', 'DIA23', 'L18']);
+});
+
+test('Troca de números: valores, assinaturas, envios e a tela aberta continuam no mesmo contrato', () => {
+  const { ctrs, novo } = baseNumeros();
+  const a = novo(18, '23/12/2026', 1); const b = novo(13, '23/12/2026', 9);
+  ctrs['0004'].versoes[0].dados.conteudo = 'CONTRATO DE CESSÃO DE DIREITOS Nº 0004\nx';
+  const marca = () => Object.fromEntries(Object.keys(ctrs).map((k) => [k, ctrs[k].nome]));
+  const chaves = ['valores', 'valoresEm', 'emailsAss', 'destAss', 'assin', 'assinAnt'];
+  const DB = { ctrs, enviados: Object.keys(ctrs).map((k) => ({ cod: k, de: ctrs[k].nome })), cv: { planilha: { cods: [a, b] }, ...Object.fromEntries(chaves.map((k) => [k, marca()])) } };
+  const S = { destaque: a, view: { t: 's-ass', cod: a }, rasc: { cod: b } }; const E = numeracao()(DB, S);
+  E.cvNumerar(DB); E.cvNumerarTela(); E.cvNumerarTela();
+  assert.deepEqual([DB.ctrs['0006'].nome, DB.ctrs['0001'].nome], ['L13', 'L18']);
+  chaves.forEach((k) => Object.entries(DB.cv[k]).forEach(([cod, nome]) => assert.equal(DB.ctrs[cod].nome, nome, k)));
+  DB.enviados.forEach((e) => assert.equal(DB.ctrs[e.cod].nome, e.de));
+  assert.deepEqual(DB.cv.planilha.cods, ['0001', '0006']);
+  assert.deepEqual([S.destaque, S.view.cod, S.rasc.cod], ['0001', '0001', '0006']);
+  const ces = Object.values(DB.ctrs).find((c) => c.nome === 'EX4');
+  assert.equal(ces.versoes[0].dados.conteudo, `CONTRATO DE CESSÃO DE DIREITOS Nº ${ces.cod}\nx`);
+  assert.match(DB.ctrs['0001'].eventos[0].txt, /Número trocado de 0005 para 0001/);
+});
+
+test('Troca de números: aba aberta antes da troca não mistura contratos; dados e envios novos ficam em outra chave', () => {
+  const a = js('3-armazenamento.js'); const loja = {};
+  const c = vm.createContext({ toast() {}, versaoAtual: (x) => x.versoes.at(-1), localStorage: { getItem: (k) => loja[k] ?? null, setItem: (k, v) => { loja[k] = v; } } });
+  vm.runInContext('var DB = null;' + a.slice(a.indexOf('const CHAVE_DB'), a.indexOf('let DB = carregarDB')) + a.slice(a.indexOf('function carregarDB'), a.indexOf('function restaurarDemonstracao')) + ';this.K = [CHAVE_DB, CHAVE_DB_ANTES, CHAVE_ENVIOS, CHAVE_ENVIOS_N];', c);
+  const [novo, antes, envAntes, envNovo] = c.K; assert.equal(antes, 'lovesale_previa_contratos_dados_v1');
+  const reg = { versao: 1, partes: { A: { status: 'ASSINADO' } } }; const ctr = (nome) => ({ nome, versoes: [{ versao: 1 }] });
+  const velho = JSON.stringify({ enviados: [], ctrs: { '0001': ctr('x'), '0002': ctr('y') }, cv: { assin: {} } });
+  loja[antes] = velho; loja[envAntes] = JSON.stringify({ '0001': [reg] }); // só a cópia tinha a assinatura do contrato x
+  c.DB = c.carregarDB(); c.juntarEnvios();
+  c.DB = { enviados: [], ctrs: { '0001': ctr('y'), '0002': ctr('x') }, cv: { assin: { '0002': c.DB.cv.assin['0001'] }, numeros: { para: {} } } }; // o que cvNumerar faz
+  assert.equal(c.gravarDB(), true);
+  assert.deepEqual(Object.keys(c.DB.cv.assin), ['0002']); assert.deepEqual(Object.keys(JSON.parse(loja[envNovo])), ['0002']);
+  assert.equal(loja[antes], velho); // a chave antiga não recebe os números novos
+  loja[antes] = '{}'; c.lerDeOutraAba(); assert.equal(c.carregarDB().ctrs['0002'].nome, 'x'); // e o que a aba antiga gravar não entra na nova
+  assert.ok(loja[novo]);
 });
 
 test('Variáveis: só os campos do documento atual; e-mail fora do documento não vira variável', () => {

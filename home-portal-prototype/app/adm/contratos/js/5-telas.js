@@ -122,8 +122,7 @@ function histHTML(cod) {
       <div class="h-v">v${v.versao}${v.versao === atual ? '<small>ATUAL</small>' : ''}</div>
       <div class="h-txt"><b>${esc(v.motivo)}</b><span>por <b>${esc(v.por)}</b> em ${esc(v.em)}${cvSeloAssinada(cod, v.versao)}</span>
         <span class="h-mud">O que mudou: ${mud.map((x) => `<em>${esc(x)}</em>`).join(' ') || '<em>nada</em>'}</span>
-        ${cvAssinaturasTxt(cod, v.versao)}
-        <details><summary>Ver contrato desta versão</summary>${previaContrato(v.dados, cod)}</details></div>
+        ${cvAssinaturasTxt(cod, v.versao)}</div>
       <div class="h-bts"><button class="btn contorno" data-act="hist-previa" data-cod="${cod}" data-v="${v.versao}">👁️ Prévia</button>
         ${v.versao !== atual ? `<button class="btn navy" data-act="hist-restaurar" data-cod="${cod}" data-v="${v.versao}">↩ VOLTAR À VERSÃO ANTERIOR</button>` : ''}</div></div>`;
   }).join('');
@@ -132,7 +131,7 @@ function histHTML(cod) {
   return `${cabecalho(trilha(1, 'Histórico ' + cod))}
   <main class="adm-pag">
     <div class="pag-voltar">${voltarVer}</div>
-    <div class="pag-topo"><div><h2>Histórico do contrato ${cod} · ${esc(dadosAtuais(c).titulo || 'sem título')}</h2><p>${STATUS_SELO(c.status)} <span class="sub-info">${c.versoes.length} versão(ões). Voltar à versão anterior cria uma versão nova; nenhuma versão é apagada. O código ${cod} e a data de cadastro ${esc(c.data_cadastro)} nunca mudam.</span></p></div>
+    <div class="pag-topo"><div><h2>Histórico do contrato ${cod} · ${esc(dadosAtuais(c).titulo || 'sem título')}</h2><p>${STATUS_SELO(c.status)} <span class="sub-info">${c.versoes.length} versão(ões). Voltar à versão anterior cria uma versão nova; nenhuma versão é apagada. O código ${cod} e a data de cadastro ${esc(c.data_cadastro)} não podem ser editados.</span></p></div>
       <div class="pag-bts"><button class="btn contorno" data-act="nav-abrir" data-cod="${cod}">📂 Abrir</button></div></div>
     <section class="cad-box"><h3 class="g-tit">VERSÕES</h3><div class="h-lista">${itens}</div></section>
     ${ev ? `<section class="cad-box"><h3 class="g-tit">MUDANÇAS DE STATUS E ENVIOS</h3><ul class="h-ev">${ev}</ul></section>` : ''}
@@ -236,7 +235,8 @@ function paginaAtual() {
 }
 function irParaPagina(k) {
   fecharModal(); S.rasc = null; IMP = null;
-  const cod = ctrPorCod('0003') ? '0003' : codigos()[0];
+  const ex = (DB.cv && DB.cv.numeros && DB.cv.numeros.para['0003']) || '0003'; // exemplo com envios registrados
+  const cod = ctrPorCod(ex) ? ex : codigos()[0];
   const cvMapa = { 'cv-todos': 's-todos', 'cv-por-modulo': 's-mod', 'cv-variaveis': 's-vars', 'cv-assinatura': 's-ass', 'cv-versoes': 's-ver', 'cv-formatacao': 's-fmt' };
   if (cvMapa[k]) { S.view = { t: cvMapa[k] }; if (k === 'cv-por-modulo') S.view.modulo = 'Love Repasse de Imóveis'; salvarTela(); return; }
   if (k === 'cv-cadastrar') { cvNova(); return; }
