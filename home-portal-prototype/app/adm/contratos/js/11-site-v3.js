@@ -642,7 +642,7 @@ function cvPrevia() {
 }
 
 // ----- 2 · TODOS OS CONTRATOS e 3 · POR MÓDULO: grid padrão MÓDULO · TÍTULO · Nº CONTRATO · ABRIR · EDITAR CONTEÚDO · EDITAR VARIÁVEIS · ENVIAR D4SIGN · SAIR -----
-// 24/12/2026 · ENVIAR D4SIGN é só visual nesta rodada: desabilitado, sem ação. A assinatura simulada continua na aba Assinatura digital.
+// 24/12/2026 · ENVIAR D4SIGN é só visual nesta rodada: aparência normal, sem ação no clique. A assinatura simulada continua na aba Assinatura digital.
 function cvGrid(cods, vazio) {
   const linhas = cods.map((cod) => {
     const c = ctrPorCod(cod); const d = dadosAtuais(c);
@@ -654,7 +654,7 @@ function cvGrid(cods, vazio) {
         <button class="gb prim" data-act="cv-abrir" data-cod="${cod}"><span aria-hidden="true">📂</span>Abrir</button>
         <button class="gb" data-act="cv-editar" data-cod="${cod}"><span aria-hidden="true">✏️</span>Editar conteúdo</button>
         <button class="gb" data-act="cv-ir" data-v="s-vars" data-cod="${cod}"><span aria-hidden="true">🔤</span>Editar variáveis</button>
-        <button class="gb" type="button" disabled><span aria-hidden="true">✍️</span>Enviar D4Sign</button>
+        <button class="gb" type="button"><span aria-hidden="true">✍️</span>Enviar D4Sign</button>
         <button class="gb" data-act="cv-sair" data-cod="${cod}"><span aria-hidden="true">✖</span>Sair</button>`}</div></td></tr>`;
   }).join('');
   return `<div class="tabwrap"><table class="g-tab cv-tab"><thead><tr><th>MÓDULO</th><th>TÍTULO</th><th>Nº CONTRATO</th><th class="g-th-acoes">AÇÕES</th></tr></thead>

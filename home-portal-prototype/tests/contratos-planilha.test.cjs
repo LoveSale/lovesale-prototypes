@@ -415,9 +415,9 @@ test('Registro de envio não some: Recomeçar saiu e o que uma aba antiga apagar
   assert.deepEqual(Object.values(c.DB.cv.assin['0008'].partes).map((p) => p.status), ['ASSINADO', 'ASSINADO']);
 });
 
-test('Enviar D4Sign: na lista de contratos, desabilitado e sem ação; Editar variáveis sem o PDF ao lado', () => {
+test('Enviar D4Sign: na lista de contratos, aparência normal e sem ação; Editar variáveis sem o PDF ao lado', () => {
   const src = js('11-site-v3.js');
-  assert.match(src, /<button class="gb" type="button" disabled><span aria-hidden="true">✍️<\/span>Enviar D4Sign<\/button>/);
+  assert.match(src, /<button class="gb" type="button"><span aria-hidden="true">✍️<\/span>Enviar D4Sign<\/button>/);
   const vars = src.slice(src.indexOf('function cvVarsHTML('), src.indexOf('// valores digitados em VARIÁVEIS'));
   assert.doesNotMatch(vars, /cvPdfQuadro|cvMostrarPdf|cv-val-prev/);
   assert.doesNotMatch(src, /Cada campo vale para todos os trechos/);
