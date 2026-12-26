@@ -99,7 +99,7 @@ function gravarContrato({ cod, dados, motivo, origem, status }) {
   }
   const st = statusDepois(c, dados);
   if (st === 'EM APROVAÇÃO' && c.status === 'ATIVO') c.eventos.push({ em, por: 'sistema', txt: `Texto de WhatsApp mudou: voltou para aprovação da Meta. Enquanto isso segue a versão aprovada v${versaoAtual(c).versao}.` });
-  versaoAtual(c).valores = copia((DB.cv && DB.cv.valores && DB.cv.valores[cod]) || {}); // a versão que sai guarda os valores que tinha
+  versaoAtual(c).valores = cvComExtenso(dadosAtuais(c).conteudo, DB.cv && DB.cv.valores && DB.cv.valores[cod]); versaoAtual(c).extenso = true; // a versão que sai guarda os valores que tinha
   c.versoes.push({ versao: versaoAtual(c).versao + 1, em, por: ADM_NOME, motivo, dados });
   if (st !== c.status) c.eventos.push({ em, por: 'sistema', txt: `Status: ${c.status} → ${st}.` });
   c.status = st; gravarDB(); return c;

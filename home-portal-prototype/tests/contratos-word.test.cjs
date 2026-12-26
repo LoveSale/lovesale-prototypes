@@ -170,7 +170,7 @@ test('o que mostrar: PDF guardado; sem ele, o da planilha se for o mesmo documen
   const src = js('11-site-v3.js'); const trecho = src.slice(src.indexOf('const cvPdfTexto ='), src.indexOf('// PDF enviado em CRIAR CONTRATO: guardado'));
   const modelo = 'CLÁUSULA 1 O vendedor [NOME] paga a comissão combinada no prazo de dez dias. ' + LONGO;
   const c = vm.createContext({ console, RX_VAR: /\[([^\[\]\n]{1,40})\]/g, CV_PLANILHA_MODELOS: [{ linha: 9, texto: modelo, arquivo: 'a.pdf', tamanho: 10 }], CV_PLANILHA_PDFS: { 9: { arquivo: 'a.pdf', paginas: 1 } },
-    cvPdfDe: (d) => d.pdf || null, cvNomeArq: (n) => n, cvDetectarImportacao: (t) => ({ conteudo: t }), cvLimparTexto: (t) => t, cvLerPdf: async (b) => b, cvValoresPdf: (t, v) => v,
+    cvPdfDe: (d) => d.pdf || null, cvNomeArq: (n) => n, cvDetectarImportacao: (t) => ({ conteudo: t }), cvLimparTexto: (t) => t, cvLerPdf: async (b) => b, cvCheios: (v) => v,
     cvPdfBytes: async (p) => { if (p.enviado === 'sumiu') throw new Error('não achado'); return p.enviado || modelo; }, fetch: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) }), cvTextoParaPdf: async (t) => ({ bytes: new Uint8Array(2), fora: [] }) });
   vm.runInContext(trecho + ';this.f = cvPdfAchar; this.tela = cvPdfTela;', c);
   const acha = async (d) => { const r = await c.f({ pdf: c.tela(d), dados: d, vals: {} }); return r.pronto ? 'texto' : r.pdf.enviado || r.pdf.arquivo; };

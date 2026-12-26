@@ -102,7 +102,39 @@ function cvfParagrafos(pag) {
 // ---------- 2 · quais caracteres são cada variável ----------
 const CVF_UNID = /\[[^\[\]]{0,200}\]|_{3,}|[\p{L}\p{N}]+|[^\s\p{L}\p{N}]/gu;
 const cvfUnid = (t) => [...t.matchAll(CVF_UNID)].map((m) => ({ t: m[0], a: m.index, z: m.index + m[0].length, vaga: /^(\[.*\]|_{3,})$/s.test(m[0]), k: /^\[.*\]$|^_{3,}$/s.test(m[0]) ? '□' : m[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase() }));
-function cvfCasar(pars, conteudo, detectadas) {
+// 26/12/2026 · assinaturas lado a lado: no PDF elas vêm linha a linha e no texto, uma pessoa por vez. O bloco inteiro de cada
+// pessoa ("TESTEMUNHA 1 Nome: [ ] CPF: [ ]") que aparece uma vez só no PDF e no texto liga os seus campos antes do resto,
+// para o CPF de uma pessoa não ir para a outra. Marca as unidades ligadas com "fixo"
+function cvfAssinaturas(pars, C, G) {
+  const x = (p) => p.l[0].x;
+  const topo = (p) => p.l[0].y;
+  const pe = (p) => p.l[p.l.length - 1].y;
+  const fora = pars.filter((p) => !p.cel);
+  const usados = new Set();
+  const colunas = [];
+  fora.slice().sort((a, b) => topo(b) - topo(a)).forEach((p) => {
+    const c = colunas.find((q) => { const u = q[q.length - 1]; const d = pe(u) - topo(p); return u.pag === p.pag && Math.abs(x(u) - x(p)) < 1.5 && d > 0 && d < p.l[0].tam * 2.6; });
+    if (c) c.push(p); else colunas.push([p]);
+  });
+  const aoLado = (c) => c.some((p) => fora.some((q) => q.pag === p.pag && Math.abs(topo(q) - topo(p)) < 2 && Math.abs(x(q) - x(p)) > 100));
+  const unid = new Map(pars.map((p) => [p, G.filter((u) => u.p === p)]));
+  const vezes = (lista, us) => { const r = []; for (let i = 0; i + us.length <= lista.length; i++) if (us.every((u, k) => lista[i + k].k === u.k)) r.push(i); return r; };
+  const seqs = colunas.map((c) => c.flatMap((p) => unid.get(p)));
+  colunas.filter((c) => c.length > 1 && aoLado(c)).forEach((c) => {
+    for (let tam = c.length; tam > 1; tam--) for (let a = 0; a + tam <= c.length; a++) {
+      const ps = c.slice(a, a + tam);
+      const us = ps.flatMap((p) => unid.get(p));
+      if (ps.some((p) => usados.has(p)) || !us.some((u) => u.vaga) || us.filter((u) => /\p{L}/u.test(u.k)).length < 2) continue;
+      const noTexto = vezes(C, us);
+      if (noTexto.length !== 1 || seqs.reduce((t, s) => t + vezes(s, us).length, 0) !== 1) continue;
+      const alvo = C.slice(noTexto[0], noTexto[0] + us.length);
+      if (alvo.some((u) => u.fixo)) continue;
+      us.forEach((u, k) => { u.fixo = alvo[k]; alvo[k].fixo = u; });
+      ps.forEach((p) => usados.add(p));
+    }
+  });
+}
+function cvfCasar(pars, conteudo, detectadas, porBloco) {
   const G = [];
   pars.forEach((p) => {
     let t = '';
@@ -130,11 +162,13 @@ function cvfCasar(pars, conteudo, detectadas) {
   });
   const C = cvfUnid(conteudo).map((u) => ({ ...u, nome: u.t[0] === '[' ? u.t.slice(1, -1).trim() : '' }));
   const n = C.length, m = G.length, L = m + 1;
+  if (porBloco) cvfAssinaturas(pars, C, G);
+  const igual = (c, g) => c.k === g.k && !c.fixo && !g.fixo;
   const T = new Uint16Array((n + 1) * L); // maior sequência comum
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i * L + j] = C[i].k === G[j].k ? T[(i + 1) * L + j + 1] + 1 : Math.max(T[(i + 1) * L + j], T[i * L + j + 1]);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i * L + j] = igual(C[i], G[j]) ? T[(i + 1) * L + j + 1] + 1 : Math.max(T[(i + 1) * L + j], T[i * L + j + 1]);
   const par = new Int32Array(n).fill(-1);
   for (let i = 0, j = 0; i < n && j < m;) {
-    if (C[i].k === G[j].k) { par[i++] = j++; } else if (T[(i + 1) * L + j] >= T[i * L + j + 1]) i++; else j++;
+    if (igual(C[i], G[j])) { par[i++] = j++; } else if (T[(i + 1) * L + j] >= T[i * L + j + 1]) i++; else j++;
   }
   const achados = [];
   const usados = new Set();
@@ -157,9 +191,10 @@ function cvfCasar(pars, conteudo, detectadas) {
     achados.push({ nome, p: us[0].p, us, gl: us.flatMap((u) => u.gl) });
     return true;
   };
+  C.forEach((c) => { if (c.fixo && c.nome) pegar(c.nome, [c.fixo]); });
   const soltos = [];
   C.forEach((c, i) => {
-    if (!c.nome) return;
+    if (!c.nome || c.fixo) return;
     if (par[i] >= 0 && !serve(c.nome, G[par[i]]) && semOrig(c.nome) && par[i - 1] >= 0 && par[i + 1] >= 0) {
       const v = G.slice(par[i - 1] + 1, par[i + 1]);
       if (v.length <= 30 && v.filter((u) => u.vaga).length === 1 && !v.some((u) => doOutro(c.nome, u)) && pegar(c.nome, v)) return;
@@ -203,6 +238,11 @@ function cvfCasar(pars, conteudo, detectadas) {
     const uo = G.filter((u) => u.p === o), up = G.filter((u) => u.p === p);
     achados.filter((a) => a.p === o).forEach((a) => pegar(a.nome, a.us.map((u) => up[uo.indexOf(u)])));
   });
+  // campo de uma assinatura ligado a outra pessoa: refaz com cada bloco de assinatura ligado primeiro
+  if (!porBloco) {
+    cvfAssinaturas(pars, C, G);
+    if (achados.some((a) => a.us.some((u) => u.fixo && u.fixo.nome && u.fixo.nome !== a.nome))) return cvfCasar(pars, conteudo, detectadas, true);
+  }
   return { achados, vagas: G.filter((u) => u.vaga && !usados.has(u) && u.t[0] === '[' && /[\p{L}\d]/u.test(u.t)) };
 }
 

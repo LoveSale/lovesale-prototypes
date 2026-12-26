@@ -284,11 +284,11 @@ test('Variáveis: os 5 primeiros contratos vêm preenchidos; o que a pessoa digi
   const src = js('11-site-v3.js'); const ini = src.indexOf('function cvPreencherExemplos(');
   const E = new Function('versaoAtual', 'cvVarsDe', 'cvExtensoReais', 'agoraTxt', js('1d-valores-exemplo.js') + src.slice(ini, src.indexOf('\n}', ini) + 2) + '; return { f: cvPreencherExemplos, linhas: CV_EXEMPLO_LINHAS, valores: CV_EXEMPLO_VALORES };')((c) => c.versoes.at(-1), (d) => d.vs, (x) => (x ? 'extenso de ' + x : null), () => 'agora');
   const arr = src.match(/const CV_ARRUMACAO = \[([^\]]+)\]/)[1].split(',').map(Number); assert.deepEqual([...E.linhas], arr.slice(0, 5)); // os mesmos do topo da lista
-  const vs = ['CPF DO COMPRADOR', 'PREÇO TOTAL DA COMPRA E', 'PREÇO TOTAL DA COMPRA E (EXTENSO)', 'CAMPO SEM EXEMPLO'];
+  const vs = ['CPF DO COMPRADOR', 'PREÇO TOTAL DA COMPRA E', 'CAMPO SEM EXEMPLO']; // o campo por extenso é calculado: não entra em cvVarsDe
   const ctr = (cod, linha) => ({ cod, versoes: [{ versao: 1, dados: { vs, ...(linha ? { planilha: { linha } } : {}) } }] });
   const db = { ctrs: { a: ctr('a', 13), b: ctr('b', 15), c: ctr('c', 18), d: ctr('d', 0) }, cv: { valores: { a: { 'PREÇO TOTAL DA COMPRA E': '10,00' } }, assin: { b: { versao: 1 } } } };
   E.f(db);
-  assert.deepEqual(db.cv.valores, { a: { 'CPF DO COMPRADOR': '000.000.001-00', 'PREÇO TOTAL DA COMPRA E': '10,00', 'PREÇO TOTAL DA COMPRA E (EXTENSO)': 'extenso de 10,00' } });
+  assert.deepEqual(db.cv.valores, { a: { 'CPF DO COMPRADOR': '000.000.001-00', 'PREÇO TOTAL DA COMPRA E': '10,00' } });
   db.cv.valores.a = {}; E.f(db); assert.deepEqual(db.cv.valores.a, {}); // apagou: não volta
   Object.entries(E.valores).filter(([n]) => /E-MAIL|PIX/.test(n)).forEach(([, v]) => assert.match(v, /@example\.invalid$/));
 });
@@ -411,7 +411,7 @@ test('Assinatura: versão assinada por todos não é reenviada; a versão nova �
     ctrPorCod: () => ctr, versaoAtual: (x) => x.versoes.at(-1), dadosAtuais: (x) => x.versoes.at(-1).dados,
     cvSignatarios: () => [{ chave: 'LIDER', valor: 'a@example.invalid' }, { chave: 'VENDEDOR', valor: 'b@example.invalid' }],
     gravarDB: () => true, render() {}, fecharModal() {}, toast: (t) => avisos.push(t),
-    copia: (x) => JSON.parse(JSON.stringify(x)), cvValores: () => valores, lerDeOutraAba() {}, cvEnviadoAssinatura: () => null
+    copia: (x) => JSON.parse(JSON.stringify(x)), cvValoresAtuais: () => valores, lerDeOutraAba() {}, cvEnviadoAssinatura: () => null
   });
   vm.runInContext(src.slice(src.indexOf('const CV_MAIL = {}'), src.indexOf('const cvMailCampo =')) + src.slice(src.indexOf('function cvAssConfirmar('), src.indexOf('// ----- 6 ·'))
     + ';this.enviar = cvAssConfirmar; this.assinada = (cod) => cvRegAssinado(cvRegAtual(cod)); this.selo = cvSeloAssinada; this.reg = cvRegDaVersao;', c);
@@ -439,7 +439,7 @@ test('Editar variáveis: versão enviada ou assinada fica só para leitura, tamb
   const ctr = { versoes: [{ versao: 1 }] }; const avisos = []; let gravado = null;
   const c = vm.createContext({
     DB: { cv: { assin: {}, valores: { '0011': { NOME: 'Antigo' } } } }, CV_ST: {}, S: { view: {} }, CHAVE_DB: 'x', window: { addEventListener() {} },
-    document: { querySelector: () => null, getElementById: () => null }, CSS: { escape: String }, esc: String, agoraTxt: () => 'agora', cvEhEmail: () => false,
+    document: { querySelector: () => null, querySelectorAll: () => [], getElementById: () => null }, CSS: { escape: String }, esc: String, agoraTxt: () => 'agora', cvEhEmail: () => false,
     ctrPorCod: () => ctr, versaoAtual: (x) => x.versoes.at(-1), render() {}, gravarDB: () => true, toast: (t) => avisos.push(t),
     lerDeOutraAba: () => { if (gravado) c.DB = gravado; }
   });
@@ -468,7 +468,7 @@ test('Cancelar envio: guarda destinatários, valores e assinaturas; não vale co
     DB: { cv: { assin: {}, valores: { '0008': { NOME: 'Enviado' } } } }, CV_ST: { ASSINADO: 'v', CANCELADO: 'r' }, S: {}, ADM_NOME: 'ADM', esc: String, agoraTxt: () => 'agora', CV_MAIL: {},
     ctrPorCod: () => ctr, versaoAtual: (x) => x.versoes.at(-1), dadosAtuais: (x) => x.versoes.at(-1).dados, copia: (x) => JSON.parse(JSON.stringify(x)),
     cvSignatarios: () => [{ chave: 'VENDEDOR', parte: 'Vendedor', valor: 'v@example.invalid' }, { chave: 'COMPRADOR', parte: 'Comprador', valor: 'c@example.invalid' }],
-    cvValores: () => c.DB.cv.valores['0008'], cvPdfDe: () => null, lerDeOutraAba() {}, gravarDB: () => true, render() {}, fecharModal() {}, cvIr() {}, cvCaixa: (t) => t, popup: (t) => { janela = t; }, toast: (t) => avisos.push(t),
+    cvValores: () => c.DB.cv.valores['0008'], cvValoresAtuais: () => c.DB.cv.valores['0008'], cvPdfDe: () => null, lerDeOutraAba() {}, gravarDB: () => true, render() {}, fecharModal() {}, cvIr() {}, cvCaixa: (t) => t, popup: (t) => { janela = t; }, toast: (t) => avisos.push(t),
     gravarContrato: ({ dados, motivo }) => ctr.versoes.push({ versao: ctr.versoes.length + 1, dados, motivo })
   });
   vm.runInContext(src.slice(src.indexOf('const cvRegAtual ='), src.indexOf('const cvMailCampo =')) + src.slice(src.indexOf('function cvAssConfirmar('), src.indexOf('// ----- 6 ·')) + js('16-trocar-arquivo.js')
@@ -574,12 +574,93 @@ test('Assinatura digital segue com o contrato em uso: o que veio da tela anterio
 
 test('Enviar: campos vazios aparecem na confirmação, com as lacunas à parte; tudo preenchido não mostra aviso', () => {
   const src = js('11-site-v3.js'); const vals = {};
-  const c = vm.createContext({ esc: (x) => String(x), cvValores: () => vals, cvVarsDe: () => ['NOME', 'CPF', 'VALOR', 'LACUNA 1', 'LACUNA 2'] });
+  const c = vm.createContext({ esc: (x) => String(x), cvValores: () => vals, cvVarsDe: () => ['NOME', 'CPF', 'VALOR', 'LACUNA 1', 'LACUNA 2'], cvCalculadas: () => [['VALOR POR EXTENSO', 'VALOR']], cvExtensoTxt: (n, t, v) => (v.VALOR === 'dez' ? '' : 'um real') });
   vm.runInContext(src.slice(src.indexOf('function cvVaziosTxt('), src.indexOf('function cvAssEnviar(')) + ';this.f = cvVaziosTxt;', c);
   vals.NOME = 'Ana Exemplo'; vals.VALOR = '  ';
   const t = c.f('0026', {}); assert.match(t, /Falta preencher 2 campos/); assert.match(t, /<li>CPF<\/li><li>VALOR<\/li>/); assert.match(t, /2 espaços sem nome/); assert.doesNotMatch(t, /<li>(NOME|LACUNA)/);
   vals.CPF = 'x'; vals.VALOR = '1'; assert.match(c.f('0026', {}), /Há espaço em branco/);
   vals['LACUNA 1'] = 'a'; vals['LACUNA 2'] = 'b'; assert.equal(c.f('0026', {}), '');
+  vals.VALOR = 'dez'; assert.match(c.f('0026', {}), /<li>VALOR POR EXTENSO<\/li>/); // não é um número: o extenso fica sem valor
   const env = src.slice(src.indexOf('function cvAssEnviar('), src.indexOf('function cvAssConfirmar('));
   assert.match(env, /cvTravaTxt\(cod\) \? '' : cvVaziosTxt/); assert.match(env, /ENVIAR MESMO ASSIM/); assert.match(env, /PREENCHER CAMPOS/);
+});
+
+// ----- 26/12/2026 · correções do QA -----
+// assinaturas em duas colunas: no PDF vêm linha a linha (as duas pessoas juntas); no texto, uma pessoa por vez e em outra ordem
+function pdfAssinaturas(pessoas) {
+  const e = (t) => [...t].map((ch) => (ch.charCodeAt(0) > 126 ? '\\' + ch.charCodeAt(0).toString(8) : /[()\\]/.test(ch) ? '\\' + ch : ch)).join('');
+  const c = [];
+  for (let i = 0; i < pessoas.length; i += 2) [0, 1, 2].forEach((l) => pessoas.slice(i, i + 2).forEach((p, k) => c.push(`BT /F1 8 Tf ${k ? 310 : 50} ${700 - i * 40 - l * 12} Td (${e([p, 'Nome: [Nome Completo]', 'CPF: [Número] | E-mail: [E-mail]'][l])}) Tj ET`)));
+  const t = c.join('\n');
+  let o = '%PDF-1.4\n'; const pos = []; ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>', `<< /Length ${t.length} >>\nstream\n${t}\nendstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'].forEach((x, i) => { pos.push(o.length); o += `${i + 1} 0 obj\n${x}\nendobj\n`; });
+  const x = o.length; o += `xref\n0 6\n0000000000 65535 f \n${pos.map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+  const b = Buffer.from(o, 'latin1'); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+}
+test('assinaturas lado a lado: nome, CPF e e-mail ficam no bloco da própria pessoa, em qualquer ordem', async () => {
+  const pessoas = ['FIADOR(A) 1', 'CÔNJUGE / FIADOR(A) 2', 'LOCADOR(A)', 'LOCATÁRIO(A)'];
+  const chave = { 'FIADOR(A) 1': 'FIADOR 1', 'CÔNJUGE / FIADOR(A) 2': 'FIADOR 2', 'LOCADOR(A)': 'LOCADOR', 'LOCATÁRIO(A)': 'LOCATÁRIO' };
+  for (const ordem of [[0, 1, 2, 3], [0, 2, 1, 3], [3, 2, 1, 0], [2, 3, 0, 1]]) {
+    const det = {}; const vals = {};
+    const txt = ordem.map((i) => { const k = chave[pessoas[i]]; [['NOME DO ', 'Nome Completo', 'nome'], ['CPF DO ', 'Número', 'cpf'], ['E-MAIL DO ', 'E-mail', 'mail']].forEach(([a, o, v]) => { det[a + k] = { originais: [o] }; vals[a + k] = `${v}${i}`; });
+      return `${pessoas[i]} Nome: [NOME DO ${k}] CPF: [CPF DO ${k}] | E-mail: [E-MAIL DO ${k}]`; }).join('\n\n');
+    const r = await cp.E.cvPdfValores(pdfAssinaturas(pessoas), txt, vals, det); assert.equal(r.faltaram.length, 0);
+    const linhas = r.paginas[0].escrever.map((w) => w.txt).join(' ');
+    const lido = r.paginas[0].escrever; const em = (t) => { const w = lido.find((q) => q.txt.includes(t)); return [w.x > 200 ? 1 : 0, w.y]; };
+    pessoas.forEach((p, i) => { const topo = 700 - Math.floor(i / 2) * 80; ['nome', 'cpf', 'mail'].forEach((v) => { const [col, y] = em(v + i); assert.equal(col, i % 2, `${v} ${p} · ${ordem}: ${linhas}`); assert.ok(y < topo && y > topo - 40, `${v} ${p} · ${ordem}`); }); });
+  }
+});
+
+function extensos() {
+  const src = js('11-site-v3.js'); const c = vm.createContext({});
+  vm.runInContext(js('3-armazenamento.js').match(/const RX_VAR =[^\n]*\n/)[0] + js('3-armazenamento.js').match(/const varsDoTexto =[\s\S]*?;\n/)[0] + src.slice(src.indexOf('const cvNorm ='), src.indexOf('const cvTabela = (modulo)'))
+    + ';this.E = { calc: cvComExtenso, vars: cvVarsDe, numero: cvExtensoNumero };', c);
+  return c.E;
+}
+test('valor por extenso acompanha o número: reais, porcentagem e dias; a origem é o campo escrito antes dele', () => {
+  const E = extensos(); const um = (t, v) => E.calc(t, v);
+  const t = 'Aluguel de R$ [ALUGUEL] ([ALUGUEL (EXTENSO)]) mensais.';
+  assert.equal(um(t, { ALUGUEL: '4.100,00', 'ALUGUEL (EXTENSO)': 'dois mil e quinhentos reais' })['ALUGUEL (EXTENSO)'], 'quatro mil e cem reais'); // o texto antigo guardado não vale mais
+  assert.deepEqual([...E.vars({ conteudo: t })], ['ALUGUEL']);
+  assert.equal('ALUGUEL (EXTENSO)' in um(t, { ALUGUEL: 'a combinar', 'ALUGUEL (EXTENSO)': 'dois mil reais' }), false);
+  assert.equal(um('TOTAL: R$ [TOTAL DO DÉBITO] ([VALORES EM ABERTO (EXTENSO)]) [VALORES EM ABERTO]', { 'TOTAL DO DÉBITO': '900', 'VALORES EM ABERTO': '700' })['VALORES EM ABERTO (EXTENSO)'], 'novecentos reais');
+  assert.equal(um('[COMISSÃO (%)]% ([COMISSÃO (%) (EXTENSO)]) da venda', { 'COMISSÃO (%)': '5,5' })['COMISSÃO (%) (EXTENSO)'], 'cinco vírgula cinco por cento');
+  assert.equal(um('Prazo de [PRAZO] ([PRAZO (EXTENSO)]) dias', { PRAZO: '120' })['PRAZO (EXTENSO)'], 'cento e vinte');
+  assert.equal(um('RECEBIDO ([RECEBIDO (EXTENSO)])\n\nR$ [RECEBIDO]', { RECEBIDO: '1' })['RECEBIDO (EXTENSO)'], 'um real');
+  assert.equal(um('R$ [A] ([A POR EXTENSO]) mensais. Multa de [A] ([A POR EXTENSO]).', { A: '900' })['A POR EXTENSO'], 'novecentos reais'); // repetido sem R$
+  // sem saber o que é o número, ou com origens diferentes, o campo continua para preencher
+  assert.equal(E.vars({ conteudo: '[QTD] ([QTD (EXTENSO)]) parcelas' }).length, 2);
+  assert.equal(E.vars({ conteudo: 'R$ [A] ([X (EXTENSO)]) e R$ [B] ([X (EXTENSO)])' }).length, 3);
+  assert.deepEqual(['6', '6,00', '5,05', 'x', ''].map((x) => E.numero(x, true)), ['seis por cento', 'seis por cento', 'cinco vírgula zero cinco por cento', null, null]);
+});
+test('nos contratos da planilha, todo campo por extenso é calculado', () => {
+  const E = extensos(); let n = 0;
+  const l = vm.createContext({ module: { exports: {} } }); vm.runInContext(js('12-variaveis-contexto.js') + ';this.f = cvDetectarVariaveis;', l);
+  ctx.M.forEach((m) => { const t = l.f(m.texto).conteudo; const todos = (t.match(/\[[^\[\]\n]*(?: \(EXTENSO\)| POR EXTENSO)\]/g) || []).length; n += todos;
+    assert.deepEqual([...E.vars({ conteudo: t })].filter((v) => / \(EXTENSO\)$| POR EXTENSO$/.test(v)), [], 'linha ' + m.linha); });
+  assert.ok(n >= 15, String(n));
+});
+test('versão já enviada continua com o texto do envio; a versão em edição é recalculada', () => {
+  const src = js('11-site-v3.js'); const conteudo = 'R$ [A] ([A (EXTENSO)]) e R$ [B] ([B POR EXTENSO])';
+  const c = vm.createContext({ reg: null, cvValores: () => ({ A: '10', 'A (EXTENSO)': 'cinco reais', B: '3' }), cvRegDaVersao: () => c.reg, versaoAtual: () => c.v, ctrPorCod: () => ({}), v: { versao: 1, dados: { conteudo } } });
+  vm.runInContext(js('3-armazenamento.js').match(/const RX_VAR =[^\n]*\n/)[0] + js('3-armazenamento.js').match(/const varsDoTexto =[\s\S]*?;\n/)[0] + src.slice(src.indexOf('const cvNorm ='), src.indexOf('const cvTabela = (modulo)')) + src.slice(src.indexOf('function cvValoresDaVersao('), src.indexOf('// campos preenchidos com outro valor')) + ';this.f = cvValoresAtuais;', c);
+  const ver = () => { const r = c.f('0001'); return [r['A (EXTENSO)'], r['B POR EXTENSO']]; };
+  assert.deepEqual(ver(), ['dez reais', 'três reais']);
+  c.reg = { valores: { A: '10', 'A (EXTENSO)': 'cinco reais', B: '3' } }; assert.deepEqual(ver(), ['cinco reais', 'três reais']); // envio antigo
+  c.reg = { extenso: true, valores: { A: '10', 'A (EXTENSO)': 'dez reais', B: 'x' } }; assert.deepEqual(ver(), ['dez reais', undefined]);
+});
+test('importação: mudar o nome da variável mantém o valor lido; ligar a outra com valor diferente pede escolha', () => {
+  const src = js('11-site-v3.js');
+  const c = vm.createContext({ S: {}, salvarTela() {}, render() {}, toast() {} });
+  vm.runInContext(src.slice(src.indexOf('function cvRenomear('), src.indexOf('function cvValidar(')) + ';this.f = cvRenomear;', c);
+  const novo = (valores) => { c.S.rasc = { dados: { conteudo: '[A] e [B]' }, det: { detectadas: { A: { originais: ['x'], vezes: 1, doc: valores.A ? [valores.A] : undefined }, B: { originais: ['y'], vezes: 1 } }, valores: { ...valores }, valoresDoc: { ...valores } } }; return c.S.rasc; };
+  let r = novo({ A: 'Maria' }); c.f('A', 'comprador');
+  assert.deepEqual([r.dados.conteudo, { ...r.det.valores }, { ...r.det.valoresDoc }], ['[COMPRADOR] e [B]', { COMPRADOR: 'Maria' }, { COMPRADOR: 'Maria' }]);
+  r = novo({ A: 'Maria' }); c.f('A', 'B'); assert.equal(r.det.valores.B, 'Maria'); assert.equal(r.det.detectadas.B.conferir, '');
+  r = novo({ A: 'Maria', B: 'João' }); c.f('A', 'B');
+  assert.equal(r.det.valores.B, 'João'); assert.deepEqual([...r.det.detectadas.B.opcoes], ['João', 'Maria']); assert.match(r.det.detectadas.B.conferir, /escolha/);
+  // a pergunta sem resposta não some ao renomear nem ao ligar um terceiro campo
+  c.f('B', 'C'); assert.deepEqual([[...r.det.detectadas.C.opcoes], /escolha/.test(r.det.detectadas.C.conferir)], [['João', 'Maria'], true]);
+  r.det.detectadas.D = { originais: ['z'], vezes: 1 }; r.det.valores.D = 'João'; c.f('D', 'C');
+  assert.deepEqual([[...r.det.detectadas.C.opcoes], /escolha/.test(r.det.detectadas.C.conferir)], [['João', 'Maria'], true]);
+  r.det.detectadas.C.conferir = ''; r.det.detectadas.E = { originais: ['w'], vezes: 1 }; r.det.valores.E = 'João'; c.f('E', 'C'); assert.equal(r.det.detectadas.C.conferir, ''); // já escolhido e igual: não pergunta de novo
 });
