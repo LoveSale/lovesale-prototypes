@@ -770,7 +770,7 @@
     const PORTAL = 'Portal Love Sale';
     const RESTAURO = 'Volta ao texto original';
     const EDITAVEIS = ['titulo', 'texto', 'destaque'];
-    const MODULO_ADM = { investidores: 'Investidores', corretores: 'Corretores', lideres: 'Líder de vendas', correspondentes: 'Correspondente bancário', advogados: 'Advogados' };
+    const MODULO_ADM = { investidores: 'Investidores', corretores: 'Corretores', lideres: 'Líder de vendas', correspondentes: 'Correspondente bancário', advogados: 'Advogados', visitas: 'Visitas' };
     const DESTINOS = [[/adm|equipe|gestor/i, 'ADM interna'], [/l[ií]der/i, 'Líder de vendas'], [/corretor/i, 'Corretor de venda'], [/correspondente/i, 'Correspondente'],
       [/advogado/i, 'Advogado'], [/investidor/i, 'Investidor'], [/locat[aá]rio/i, 'Locatário'], [/administradora|imobili[aá]ria/i, 'Administradora'], [/comprador/i, 'Comprador'], [/fot[oó]grafo/i, 'Fotógrafo'], [/escrevente/i, 'Escrevente'], [/despachante/i, 'Despachante']];
     const DO_CADASTRO = { advogados: 'Advogado', locatarios: 'Locatário', fotografos: 'Fotógrafo', corretores: 'Corretor de venda', correspondentes: 'Correspondente', investidores: 'Investidor', lideres: 'Líder de vendas', administradoras: 'Administradora', compradores: 'Comprador', escreventes: 'Escrevente', despachantes: 'Despachante' };

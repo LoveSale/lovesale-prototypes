@@ -55,23 +55,24 @@
     .map(i => i.codigo + " · R$ " + i.preco.toLocaleString("pt-BR"));
 
   // Mensagens do padrão usadas no protótipo. Variáveis entre [colchetes] são
-  // trocadas pelo dado real.
-  const MENSAGENS = {
-    V01: { titulo: "PEDIDO DE VISITA ENVIADO (na tela)", para: "Usuário que pediu a visita", texto: "Seu pedido para visita foi enviado ao seu corretor. Favor aguardar mensagem de confirmação.\nAtt. Equipe Love Sale." },
-    V02: { titulo: "NOVO PEDIDO DE VISITA", para: "Corretor captador · Líder de vendas · ADM Love Sale", texto: "Você recebeu um novo pedido de visita.\nImóvel: [imovel] · Dia: [dia] · Hora: [hora]\nAbra o grid de visitas para operar." },
-    V03: { titulo: "LOCALIZAÇÃO DO IMÓVEL (Maps)", para: "Os marcados em Enviar para", texto: "Segue o local do imóvel para visitação.\nImóvel: [imovel]\nDia: [dia]\nHora: [hora]\n📍 [maps]" },
-    V04: { titulo: "ANÁLISE RÁPIDA DE CRÉDITO", para: "Comprador", texto: "Prezado comprador, Sr(a). [comprador].\nPara evitar perda de tempo na visitação, é necessário fazer a sua análise rápida de crédito.\nFavor responder às perguntas e saberemos se você possui algum impedimento de crédito que não conheça.\nIsso auxilia o corretor na seleção de imóveis e a ajudá-lo com qualquer impedimento que tenha na aquisição do crédito imobiliário.\nSegue o link da análise rápida: [link]\nCorretor: [corretor]" },
-    V05: { titulo: "LEMBRETE · ANÁLISE DE CRÉDITO NÃO FEITA", para: "Comprador", texto: "Verificamos que sua análise rápida de crédito ainda não foi feita. Estou enviando um link para saber se teremos impedimentos de crédito ou não.\nLink: [link]" },
-    V07: { titulo: "CANCELAMENTO DO PEDIDO", para: "Proprietário (tela) → grid do corretor", texto: "Favor explicar o cancelamento (3 linhas):\nCancelamento registrado.\nMotivo: [motivo]" },
-    V08: { titulo: "VISITA APROVADA PELO PROPRIETÁRIO", para: "Corretor captador", texto: "O proprietário confirmou o dia da visita.\nDia: [dia] · Hora: [hora]\nAperte CONFIRMADO na sua área de serviço." },
-    V09: { titulo: "VISITA CONFIRMADA", para: "ADM · Líder · Corretor · Comprador · Vendedor", texto: "A visita foi confirmada pelo corretor.\nDia: [dia]\nHora: [hora]\nComprador: [comprador]\nNossa rede irá lembrá-los 2 horas antes da visita.\nAtt. Equipe Love Sale." },
-    V11: { titulo: "CANCELAMENTO DA VISITA", para: "Líder de vendas · Comprador · Proprietário", texto: "Cancelamento da visita.\nImóvel: [imovel]\nComprador: [comprador]\nMotivo do cancelamento: [motivo]" },
-    V12: { titulo: "RELATÓRIO ENVIADO (na tela)", para: "Corretor (na tela) · Líder · Vendedor · ADM", texto: "Esse relatório será enviado para o líder de vendas, o vendedor e a ADM Rede Love Sale.\nAtt. Equipe Love Sale." },
-    V13: { titulo: "IMÓVEIS SIMILARES", para: "Comprador", texto: "Separamos imóveis parecidos com o que você visitou: mesmo número de quartos, na mesma cidade e com preço próximo.\n[lista]\nCorretor: [corretor]" },
+  // trocadas pelo dado real. Catalogadas em LS.mensagensPadrao (módulo 'visitas')
+  // para receberem número oficial e ficarem editáveis em Mensagens ADM Interno.
+  const MENSAGENS = LS.mensagensPadrao.catalogar("visitas", {
+    V01: { quando: "Ao enviar o pedido de visita", titulo: "PEDIDO DE VISITA ENVIADO (na tela)", para: "Usuário que pediu a visita", texto: "Seu pedido para visita foi enviado ao seu corretor. Favor aguardar mensagem de confirmação.\nAtt. Equipe Love Sale." },
+    V02: { quando: "Quando um pedido novo chega ao corretor e ao proprietário", titulo: "NOVO PEDIDO DE VISITA", para: "Corretor captador · Proprietário · Líder de vendas · ADM Love Sale", texto: "Você recebeu um novo pedido de visita.\nImóvel: [imovel] · Dia: [dia] · Hora: [hora]\nAbra o grid de visitas para operar." },
+    V03: { quando: "Quando o local do imóvel é enviado pelo Maps", titulo: "LOCALIZAÇÃO DO IMÓVEL (Maps)", para: "Os marcados em Enviar para", texto: "Segue o local do imóvel para visitação.\nImóvel: [imovel]\nDia: [dia]\nHora: [hora]\n📍 [maps]" },
+    V04: { quando: "Ao enviar o link de análise rápida de crédito", titulo: "ANÁLISE RÁPIDA DE CRÉDITO", para: "Comprador", texto: "Prezado comprador, Sr(a). [comprador].\nPara evitar perda de tempo na visitação, é necessário fazer a sua análise rápida de crédito.\nFavor responder às perguntas e saberemos se você possui algum impedimento de crédito que não conheça.\nIsso auxilia o corretor na seleção de imóveis e a ajudá-lo com qualquer impedimento que tenha na aquisição do crédito imobiliário.\nSegue o link da análise rápida: [link]\nCorretor: [corretor]" },
+    V05: { quando: "Lembrete quando a análise rápida ainda não foi feita", titulo: "LEMBRETE · ANÁLISE DE CRÉDITO NÃO FEITA", para: "Comprador", texto: "Verificamos que sua análise rápida de crédito ainda não foi feita. Estou enviando um link para saber se teremos impedimentos de crédito ou não.\nLink: [link]" },
+    V07: { quando: "Ao cancelar um pedido pendente", titulo: "CANCELAMENTO DO PEDIDO", para: "Proprietário (tela) → grid do corretor", texto: "Favor explicar o cancelamento (3 linhas):\nCancelamento registrado.\nMotivo: [motivo]" },
+    V08: { quando: "Quando o proprietário aprova a visita", titulo: "VISITA APROVADA PELO PROPRIETÁRIO", para: "Corretor captador", texto: "O proprietário confirmou o dia da visita.\nDia: [dia] · Hora: [hora]\nAperte CONFIRMADO na sua área de serviço." },
+    V09: { quando: "Quando corretor e proprietário confirmam ou a visita é realizada", titulo: "VISITA CONFIRMADA", para: "ADM · Líder · Corretor · Comprador · Vendedor", texto: "A visita foi confirmada pelo corretor.\nDia: [dia]\nHora: [hora]\nComprador: [comprador]\nNossa rede irá lembrá-los 2 horas antes da visita.\nAtt. Equipe Love Sale." },
+    V11: { quando: "Ao cancelar uma visita confirmada", titulo: "CANCELAMENTO DA VISITA", para: "Líder de vendas · Comprador · Proprietário", texto: "Cancelamento da visita.\nImóvel: [imovel]\nComprador: [comprador]\nMotivo do cancelamento: [motivo]" },
+    V12: { quando: "Ao enviar o relatório da visita", titulo: "RELATÓRIO ENVIADO (na tela)", para: "Corretor (na tela) · Líder · Vendedor · ADM", texto: "Esse relatório será enviado para o líder de vendas, o vendedor e a ADM Rede Love Sale.\nAtt. Equipe Love Sale." },
+    V13: { quando: "Ao sugerir imóveis similares ao comprador", titulo: "IMÓVEIS SIMILARES", para: "Comprador", texto: "Separamos imóveis parecidos com o que você visitou: mesmo número de quartos, na mesma cidade e com preço próximo.\n[lista]\nCorretor: [corretor]" },
     // Mensagens criadas para a regra de carta padrão em todo botão.
-    V14: { titulo: "CHAVES DO IMÓVEL", para: "Corretor", texto: "Neste protótipo o módulo de chaves é simulado. No sistema, o corretor consulta o local das chaves cadastrado no imóvel e combina a retirada com o comprador." },
-    V15: { titulo: "PERFIL ABERTO", para: "Todos", texto: "Abrimos o perfil de [nome] em outra aba. Você pode voltar a esta visita a qualquer momento para continuar os testes." }
-  };
+    V14: { quando: "Ao abrir o módulo de chaves do imóvel", titulo: "CHAVES DO IMÓVEL", para: "Corretor", texto: "Neste protótipo o módulo de chaves é simulado. No sistema, o corretor consulta o local das chaves cadastrado no imóvel e combina a retirada com o comprador." },
+    V15: { quando: "Ao abrir o perfil de outro cargo", titulo: "PERFIL ABERTO", para: "Todos", texto: "Abrimos o perfil de [nome] em outra aba. Você pode voltar a esta visita a qualquer momento para continuar os testes." }
+  });
   const mensagem = (codigo, dados = {}) => {
     const m = MENSAGENS[codigo];
     return m ? { codigo, titulo: m.titulo, para: m.para, texto: preencher(m.texto, dados) } : null;
