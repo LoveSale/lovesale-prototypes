@@ -13,6 +13,8 @@ const tick = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
 
 // ---------- Blob simulado: um conteúdo e um etag por caminho ----------
 const { MockAgent, setGlobalDispatcher, getGlobalDispatcher } = require('undici');
+// O fetch do Node troca o dispatcher global no primeiro uso. Usado aqui, antes da simulação, ele não a desliga depois.
+globalThis.fetch('data:,').catch(() => {});
 function blobSimulado({ atraso = 0, etagDownloadDistinto = false } = {}) {
   const b = { arquivos: new Map(), leituras: 0, gravacoes: 0, falhar: false };
   const anterior = getGlobalDispatcher();

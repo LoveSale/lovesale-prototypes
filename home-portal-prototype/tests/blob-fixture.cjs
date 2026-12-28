@@ -2,6 +2,8 @@
 // ---------- Blob simulado (undici MockAgent: o SDK usa o fetch do undici; nenhuma chamada sai para a rede) ----------
 // atraso: quantas leituras depois de cada gravação ainda devolvem o conteúdo anterior (leitura atrasada).
 const { MockAgent, setGlobalDispatcher, getGlobalDispatcher } = require('undici');
+// O fetch do Node troca o dispatcher global no primeiro uso. Usado aqui, antes da simulação, ele não a desliga depois.
+globalThis.fetch('data:,').catch(() => {});
 function blobSimulado({ atraso = 0 } = {}) {
   const b = { conteudo: null, etag: '', anterior: null, etagAnterior: '', atrasadas: 0, leituras: 0,
     semMudanca: 0, gravacoes: 0, falhar: false };
