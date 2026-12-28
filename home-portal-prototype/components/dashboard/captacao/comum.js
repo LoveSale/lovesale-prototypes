@@ -188,11 +188,11 @@ window.CaptacaoComum = (() => {
     }),
     op('confissao_obs', n + 1 + '. Detalhes da confissão de dívidas', 'area', { span: 3, linhas: 2, se })
   ];
-  // Financeiro: botão que abre os quatro campos da permuta, numerados a partir de n.
+  // Financeiro: o Sim abre os quatro campos da permuta, numerados a partir de n.
   function secaoPermuta(n, exemplo) {
     const se = d => d.permuta === 'Sim';
     return sec('PARTE 1 · PERMUTA', '', [
-      op('permuta', '', 'cp-botao', { act: 'cp-permuta', txt: '🔁 ACEITA PERMUTA?', liga: true }),
+      op('permuta', 'Aceita permuta?', 'chips', { span: 3, opcoes: ['Sim', 'Não'] }),
       op('permuta_cidade', n + '. Permuta · qual cidade?', 'texto', { ph: 'Ex.: Santos / SP', se }),
       op('permuta_tipo', n + 1 + '. Permuta · qual tipo de imóvel?', 'texto', { ph: exemplo, se }),
       op('permuta_valor', n + 2 + '. Permuta · até quanto?', 'texto', { mask: 'moeda', se }),

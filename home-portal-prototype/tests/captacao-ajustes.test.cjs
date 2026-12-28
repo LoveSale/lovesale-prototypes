@@ -48,7 +48,7 @@ for (const tipo of TIPOS) {
     assert.doesNotMatch(JSON.stringify([p.D.MENSAGENS, p.D.TERMOS, p.D.GRADES, p.D.TUTORIAL]), /CNPJ/);
   });
 
-  test(tipo + ': o link do proprietário é gerado e copiado nos cadastros 1 e 2, e o corretor segue enquanto espera', async t => {
+  test(tipo + ': o link do proprietário é gerado e copiado só no cadastro 1, e o corretor segue enquanto espera', async t => {
     const p = abrirTipo(t, tipo);
     const copiados = [];
     Object.defineProperty(p.w.navigator, 'clipboard', { value: { writeText: async v => copiados.push(v) } });
@@ -62,6 +62,9 @@ for (const tipo of TIPOS) {
     await esperar(20);
     assert.equal(p.rota(), 'imovel/' + id + '/inicial');
     assert.ok(!p.api.salva(p.api.obter(id), 'proprietarios'), 'continua pendente');
+    assert.equal(p.$('.lj-link-dono'), null, 'sem o link no cadastro 2');
+    p.ir('imovel/' + id + '/proprietarios');
+    p.w.LS.fecharModal();
     p.clicar('.lj-link-dono .btn.azul');
     await esperar(20);
     assert.equal(copiados[1], copiados[0], 'reaproveita o mesmo link');
@@ -69,6 +72,54 @@ for (const tipo of TIPOS) {
     const dono = p.ir('proprietario/' + p.api.obter(id).link.token, '');
     assert.doesNotMatch(dono, /lj-link-dono/, 'quem abre pelo link não vê o botão');
     assert.equal(p.carta(), 0, 'nem a mensagem do corretor');
+  });
+
+  test(tipo + ': pelo link, o proprietário preenche os cadastros 1 e 2 e o corretor confere', async t => {
+    const p = abrirTipo(t, tipo);
+    const { id } = p.api.acoes.criar();
+    p.api.acoes.gerarLink(id);
+    const rota = 'proprietario/' + p.api.obter(id).link.token;
+    p.ir(rota, '');
+    p.w.LS.app.preencher();
+    p.clicar('[data-act="cp-prop-salvar"]');
+    assert.ok(tem(p, 'cep') && !tem(p, 'p1_nome'), 'abre o cadastro do imóvel');
+    assert.ok(!p.api.obter(id).link.preenchido && !p.api.obter(id).dados.inicial.cep, 'o corretor ainda não recebe nada');
+    p.clicar('[data-act="cp-prop-salvar"]');
+    assert.ok(p.$('.tem-erro'), 'os obrigatórios do imóvel também são cobrados');
+    p.clicar('[data-act="voltar-etapa"]');
+    assert.equal(p.$('[data-f="p1_nome"]').value, 'Roberto Faria (fictício)', 'voltar mantém o que foi preenchido');
+    p.clicar('[data-act="cp-prop-salvar"]');
+    p.w.LS.app.preencher();
+    p.clicar('[data-act="cp-prop-salvar"]');
+    await esperar(20);
+    assert.match(p.$('#app').textContent, /Obrigado/);
+    const r = p.api.obter(id);
+    assert.ok(r.link.preenchido && r.dados.proprietarios.p1_nome && r.dados.inicial.cep);
+    assert.ok(!p.api.salva(r, 'proprietarios') && !p.api.salva(r, 'inicial'), 'o corretor confere e salva');
+    assert.match(p.ir('imovel/' + id + '/proprietarios', 'CRT-0001'), /preencheu os cadastros 1 e 2 pelo link/);
+    p.clicar('[data-act="cp-salvar"]');
+    await esperar(20);
+    assert.equal(p.$('[data-f="cep"]').value, r.dados.inicial.cep);
+    assert.deepEqual(p.erros, []);
+  });
+
+  test(tipo + ': pelo link, endereço que já é de outra captação não é enviado nem mostra quem é o captador', t => {
+    const p = abrirTipo(t, tipo);
+    const { id: outra } = p.completa(777);
+    p.publicar(outra);
+    const { id } = p.api.acoes.criar();
+    p.api.acoes.gerarLink(id);
+    p.ir('proprietario/' + p.api.obter(id).link.token, '');
+    p.w.LS.app.preencher();
+    p.clicar('[data-act="cp-prop-salvar"]');
+    p.w.LS.app.preencher();
+    const { inicial } = p.api.obter(outra).dados;
+    ['cep', 'numero', 'complemento'].forEach(c => { if (tem(p, c)) p.digitar(c, inicial[c] || ''); });
+    p.clicar('[data-act="cp-prop-salvar"]');
+    assert.ok(!p.api.obter(id).link.preenchido);
+    assert.match(p.$('#cp-repetido').textContent, /já está cadastrado em nossa rede/);
+    assert.ok(!p.$('#cp-repetido').textContent.includes(outra));
+    assert.equal(p.carta(), 0);
   });
 
   test(tipo + ': só com a equipe não entra na rede até o prazo acabar; para a rede entra na hora', t => {
@@ -107,14 +158,16 @@ test('casas: área construída antes do terreno, vaga na escritura, Razoável, s
   assert.doesNotMatch(txt, /undefined/);
 });
 
-test('permuta abre pelo botão em todos os tipos', t => {
+test('permuta: pergunta com Sim e Não, e só o Sim abre os campos, em todos os tipos', t => {
   for (const tipo of TIPOS) {
     const p = abrirTipo(t, tipo);
     const { id } = p.completa();
     abrirEditando(p, id, 'financeiro');
     assert.ok(!tem(p, 'permuta_cidade'), tipo);
-    p.clicar('[data-act="cp-permuta"]');
+    p.clicar('.chip[data-f="permuta"][data-v="Sim"]');
     assert.ok(tem(p, 'permuta_cidade') && tem(p, 'permuta_valor'), tipo);
+    p.clicar('.chip[data-f="permuta"][data-v="Não"]');
+    assert.ok(!tem(p, 'permuta_cidade') && !tem(p, 'permuta_valor'), tipo);
   }
 });
 

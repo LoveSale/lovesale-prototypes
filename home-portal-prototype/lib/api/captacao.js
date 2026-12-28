@@ -400,19 +400,19 @@
     gerarLink(codigo) {
       return atualizar(codigo, r => {
         r.link = { token: id().slice(0, 13), enviadoEm: iso(), expiraEm: iso(agora() + K.DIAS_LINK * DIA), preenchido: false };
-        hist(r, r.captador, 'Link do cadastro ' + cad('proprietarios') + ' gerado para o proprietário');
+        hist(r, r.captador, 'Link dos cadastros 1 e 2 gerado para o proprietário');
       });
     },
-    // O proprietário preencheu pelo link: os dados ficam no cadastro dos proprietários, e o corretor confere e salva.
-    concluirLink(codigo, d) {
+    // O proprietário preencheu pelo link: os dados ficam nos cadastros 1 e 2, e o corretor confere e salva.
+    concluirLink(codigo, { proprietarios, inicial }) {
       return atualizar(codigo, r => {
         if (!r.link || r.link.preenchido) return;
-        r.dados.proprietarios = d;
+        Object.assign(r.dados, { proprietarios, inicial });
         r.link.preenchido = true;
         const nome = contato(r)?.nome || 'Proprietário';
         avisosNovos.push({ cod: 'LINK', tag: 'AVISOS', titulo: 'O proprietário preencheu os dados', para: 'corretor', reg: r.id,
-          texto: nome + ' preencheu o cadastro ' + cad('proprietarios') + ' ' + G.do + ' ' + MOD.um + ' ' + r.id + '. Confira os dados e salve para seguir.' });
-        hist(r, nome, 'Proprietário preencheu o cadastro ' + cad('proprietarios') + ' pelo link');
+          texto: nome + ' preencheu os cadastros 1 e 2 ' + G.do + ' ' + MOD.um + ' ' + r.id + '. Confira os dados e salve para seguir.' });
+        hist(r, nome, 'Proprietário preencheu os cadastros 1 e 2 pelo link');
       });
     },
     // Quem tentou captar um imóvel que já é exclusivo de outro captador: uma vez por captação e imóvel.

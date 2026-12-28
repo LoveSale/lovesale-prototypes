@@ -15,10 +15,9 @@ test('o m² do terreno é calculado e a unidade entra ao sair do campo', t => {
   assert.match(p.$('[data-cp-calc="metragem"]').textContent, /305/);
 });
 
-test('o proprietário preenche o cadastro 2 pelo link, que vale 7 dias e só uma vez', async t => {
+test('o proprietário preenche os cadastros 1 e 2 pelo link, que vale 7 dias e só uma vez', async t => {
   const p = abrirTipo(t, 'galpoes');
   const { id } = p.api.acoes.criar();
-  p.api.acoes.salvar(id, 'inicial', p.api.exemplo('inicial', 555));
   p.api.acoes.gerarLink(id);
   const { token } = p.api.obter(id).link;
   p.ir('proprietario/' + token, '');
@@ -27,12 +26,14 @@ test('o proprietário preenche o cadastro 2 pelo link, que vale 7 dias e só uma
   const destino = p.$('.chip[data-f="destino"]');
   if (destino) p.clicar(destino);
   p.clicar('[data-act="cp-prop-salvar"]');
+  p.w.LS.app.preencher();
+  p.clicar('[data-act="cp-prop-salvar"]');
   await esperar();
   assert.equal(p.$('.tem-erro'), null, p.$('.tem-erro')?.textContent);
   assert.match(p.$('#app').textContent, /Obrigado/);
   assert.ok(p.api.obter(id).link.preenchido);
   assert.ok(!p.api.salva(p.api.obter(id), 'proprietarios'), 'o corretor confere e salva');
-  assert.match(p.ir('imovel/' + id + '/proprietarios', 'CRT-0001'), /preencheu os dados pelo link/);
+  assert.match(p.ir('imovel/' + id + '/proprietarios', 'CRT-0001'), /preencheu os cadastros 1 e 2 pelo link/);
   assert.equal(p.$('[data-f="p1_nome"]').value, 'Roberto Faria (fictício)');
 
   p.api.acoes.gerarLink(id);

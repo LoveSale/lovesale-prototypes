@@ -32,7 +32,7 @@
 
   // ---------- estado da tela ----------
   const mem = { editando: '', cep: '', cepBuscado: '', msgCat: 'TODAS', carta: [], pagina: [],
-    fotoProblemas: [], avisado: '', queroIsso: false, enviado: '' };
+    fotoProblemas: [], avisado: '', queroIsso: false, enviado: '', dono: {} };
   let F = null; // cadastro aberto: { chave, codigo, slug, d, erros, ctx, continua }
   const rascunhos = () => st.ler('rascunhos', {});
   const temRascunho = chave => Object.hasOwn(rascunhos(), chave);
@@ -183,6 +183,7 @@
   function avisarRepetido(r, repetir = false) {
     const dup = API.duplicada(r, comTela(r));
     if (!dup) return false;
+    if (F.ctx.token) return true; // o proprietário lê o aviso na tela; a mensagem é do corretor
     API.acoes.registrarTentativa(r, dup);
     if (!repetir && mem.avisado === dup.r.id) return true;
     mem.avisado = dup.r.id;
@@ -235,10 +236,6 @@
     if (!F) return;
     F.d._ver = !F.d._ver;
     LS.render();
-  });
-  LS.acao('cp-permuta', () => {
-    F.d.permuta = F.d.permuta === 'Sim' ? '' : 'Sim';
-    mudouForm();
   });
   // Mensagens que abrem por um botão dentro do cadastro.
   const cartaDe = (cod, fn) => carta(cod, API.obter(F.codigo), [[D.MENSAGENS[cod].botoes[0], fn]]);
@@ -630,8 +627,9 @@
     }[mem.cep];
     const dup = API.duplicada(r, comTela(r));
     const end = API.enderecoCompleto(d);
-    return linkDoDono(r) + secoesHTML(secoes.map(s => ({ ...s, campos: s.campos.map(f => (f.id === 'cep' && msgCep ? { ...f, dica: msgCep } : f)) }))) +
-      (dup ? '<div class="errbox" id="cp-repetido" role="alert">' + Um + ' já em nossa rede: <b>' + esc(dup.r.id) +
+    return secoesHTML(secoes.map(s => ({ ...s, campos: s.campos.map(f => (f.id === 'cep' && msgCep ? { ...f, dica: msgCep } : f)) }))) +
+      (dup && F.ctx.token ? '<div class="errbox" id="cp-repetido" role="alert">Este endereço já está cadastrado em nossa rede. Fale com o seu corretor, ' +
+        esc(r.captador) + '.</div>' : dup ? '<div class="errbox" id="cp-repetido" role="alert">' + Um + ' já em nossa rede: <b>' + esc(dup.r.id) +
         '</b> (captador ' +
         esc(dup.r.captador) + '). Não é possível continuar com este endereço. Fale com a Rede Love ADM se achar que é um engano.</div>' : '') +
       // Mesma linha do pino de Lojas Comerciais.
@@ -690,19 +688,21 @@
     });
     mudouForm();
   });
-  // Link opcional para o próprio proprietário preencher os dados dele. O botão fica nos cadastros 1 e 2 (pedido do gestor).
+  // Link opcional para o próprio proprietário preencher os dados dele. O botão fica só no cadastro 1,
+  // e o link abre os cadastros 1 e 2 (pedido de 28/12/2026).
+  const ETAPAS_LINK = ['proprietarios', 'inicial'];
   const linkDoDono = r => (D.LINK_PROPRIETARIO && !F.ctx.token && !F.ctx.leitura ? linkProprietario(r) : '');
   const linkVale = r => r.link && API.agora() < new Date(r.link.expiraEm).getTime();
   const urlLink = r => location.href.split('#')[0] + '#/proprietario/' + r.link.token;
   function linkProprietario(r) {
     if (r.link?.preenchido) {
-      return '<div class="okbox">O proprietário preencheu os dados pelo link ✓' + (API.salva(r, 'proprietarios') ? '' : ' Confira e salve o cadastro ' +
-        API.cad('proprietarios') + '.') + '</div>';
+      return '<div class="okbox">O proprietário preencheu os cadastros 1 e 2 pelo link ✓' +
+        (ETAPAS_LINK.every(x => API.salva(r, x)) ? '' : ' Confira e salve os dois.') + '</div>';
     }
     return '<div class="aviso azulbox lj-link-dono">' + (linkVale(r) ? 'Link válido até ' + esc(API.quando(r.link.expiraEm)) +
       '. Cole no WhatsApp do proprietário.' + (API.salva(r, 'proprietarios') ? '' : ' Enquanto espera, você pode seguir com os outros cadastros.') +
       '<label class="campo lj-link"><div class="rot">Link do proprietário</div><input class="inp ok" readonly value="' + esc(urlLink(r)) + '"></label>'
-      : 'Prefere que o proprietário preencha os próprios dados?') + '<div class="lj-linha-bt">' +
+      : 'Prefere que o proprietário preencha? Pelo link, ele preenche os cadastros 1 e 2.') + '<div class="lj-linha-bt">' +
       botao('📲 QUERO ENVIAR LINK PARA O PROPRIETÁRIO PREENCHER', 'cp-link-copiar', { cls: 'azul mini' }) +
       (linkVale(r) ? botao('Abrir como proprietário (simulação)', 'cp-link-abrir', { cls: 'contorno mini' }) : '') + '</div></div>';
   }
@@ -727,25 +727,43 @@
   }
   function telaProprietario(token) {
     const r = API.lista().find(l => l.link?.token === token);
-    const topo = UI.topo({ titulo: 'Dados do proprietário', trilha: 'Rede Love Sale · link enviado pelo seu corretor', ...voltaSimulacao(), tutorial: false });
+    const topo = UI.topo({ titulo: 'Cadastro do seu imóvel', trilha: 'Rede Love Sale · link enviado pelo seu corretor', ...voltaSimulacao(), tutorial: false });
     const so = html => (F = null, pagina(topo, colMain('<div class="card">' + html + '</div>')));
     if (!r) return so('<div class="errbox">Link inválido ou substituído por um mais novo. Peça ao seu corretor um novo link.</div>');
     if (r.link.preenchido) return so('<div class="okbox">Obrigado! Seus dados foram enviados ao corretor ' + esc(r.captador) + '.</div>');
     if (!linkVale(r)) return so('<div class="errbox">Este link venceu (vale ' + K.DIAS_LINK + ' dias). Peça ao corretor ' + esc(r.captador) +
       ' um novo link.</div>');
-    abrirForm(r, 'proprietarios', { token });
-    const e = ETAPA.proprietarios;
+    const fase = mem.dono[token] ? 1 : 0;
+    const slug = ETAPAS_LINK[fase];
+    const e = ETAPA[slug];
+    abrirForm(r, slug, { token });
     return pagina(topo, colMain('<p class="dica">Simulação: esta é a tela que o proprietário vê ao abrir o link recebido por WhatsApp.</p>' +
-      UI.formEtapa({ n: 1, total: 1, titulo: e.titulo, sub: e.sub, nErros: Object.keys(F.erros).length, voltar: false, avancar: 'ENVIAR MEUS DADOS AO CORRETOR →',
-        actAvancar: 'cp-prop-salvar', corpo: corpoEtapa(r, 'proprietarios') })));
+      UI.progresso({
+        etapas: ETAPAS_LINK.map((x, i) => ({ nome: ETAPA[x].nome, estado: i === fase ? 'atual' : i < fase ? 'ok' : '' })),
+        atual: fase, pct: Math.round((fase / ETAPAS_LINK.length) * 100), legenda: false
+      }) +
+      UI.formEtapa({ n: fase + 1, total: ETAPAS_LINK.length, titulo: e.titulo, sub: e.sub, nErros: Object.keys(F.erros).length, voltar: fase > 0,
+        avancar: fase ? 'ENVIAR MEUS DADOS AO CORRETOR →' : 'CONTINUAR PARA O CADASTRO 2 →', actAvancar: 'cp-prop-salvar', corpo: corpoEtapa(r, slug) })));
   }
+  // O proprietário passa pelos dois cadastros, e o corretor só recebe os dados quando ele envia o último.
   LS.acao('cp-prop-salvar', () => {
-    if (!F?.ctx.token) return;
-    if (temErros()) return;
-    const { chave, codigo } = F;
-    if (!API.acoes.concluirLink(codigo, limpar(F.d))) return LS.toast(SEM_ESPACO);
-    apagarRascunho(chave);
-    apagarRascunho(codigo + ':proprietarios');
+    if (!F?.ctx.token || temErros()) return;
+    const { codigo, slug, ctx: { token } } = F;
+    if (slug === 'proprietarios') {
+      gravarRascunho();
+      mem.dono[token] = limpar(F.d);
+    } else {
+      if (API.duplicada(API.obter(codigo), comTela(API.obter(codigo)))) {
+        LS.render();
+        return document.getElementById('cp-repetido')?.scrollIntoView({ block: 'center' });
+      }
+      if (!API.acoes.concluirLink(codigo, { proprietarios: mem.dono[token], inicial: limpar(F.d) })) return LS.toast(SEM_ESPACO);
+      ETAPAS_LINK.forEach(x => {
+        apagarRascunho('proprietario:' + token + ':' + x);
+        apagarRascunho(codigo + ':' + x);
+      });
+      delete mem.dono[token];
+    }
     F = null;
     LS.render();
     window.scrollTo(0, 0);
@@ -1088,6 +1106,12 @@
     if (r) LS.ir(rota(r.id, D.etapas[+el.dataset.i].slug));
   });
   LS.acao('voltar-etapa', () => {
+    if (F?.ctx.token) {
+      delete mem.dono[F.ctx.token];
+      F = null;
+      LS.render();
+      return window.scrollTo(0, 0);
+    }
     const r = imovelAtual();
     const i = F ? ETAPA[F.slug].i : 0;
     if (!r || !i) return sair();

@@ -105,11 +105,6 @@
     const atual = +String(d.contato || '').slice(1);
     d.contato = atual === i || !atual ? 'p1' : atual > i ? 'p' + (atual - 1) : d.contato;
   }
-  LS.acao('lj-permuta', () => {
-    F.d.permuta = F.d.permuta === 'Sim' ? '' : 'Sim';
-    gravarRascunho();
-    LS.render();
-  });
   function sincronizarDividas(d) {
     const tipos = d.tipos || [];
     const mantidas = ler(d, 'd', CAMPOS_DIVIDA).filter(x => tipos.includes(x.tipo));
@@ -542,7 +537,7 @@
       const end = API.enderecoCompleto(d);
       // o resultado da busca aparece logo abaixo do CEP
       const comAviso = secoes.map(s => ({ ...s, campos: s.campos.map(f => (f.id === 'cep' && msgCep ? { ...f, dica: msgCep } : f)) }));
-      return linkDoDono(loja) + secoesHTML(comAviso) +
+      return secoesHTML(comAviso) +
         (dup ? '<div class="errbox" role="alert">Imóvel já cadastrado na rede: <b>' + esc(dup.id) + '</b> (captador ' + esc(dup.captador) +
           ') tem o mesmo CEP e número. Não é possível continuar com este endereço — fale com a Rede Love ADM se achar que é um engano.</div>' : '') +
         (end && d.rua ? '<p class="dica lj-pino">📍 Confira o pino do imóvel: <a href="https://www.google.com/maps/search/?api=1&amp;query=' +
@@ -569,7 +564,7 @@
   }
   // Link opcional: o corretor preenche o formulário ou manda para o proprietário e segue com os campos em branco.
   const linkEnviado = loja => loja.linkVendedor?.situacao === 'ENVIADO' && !API.linkExpirado(loja);
-  // O botão fica nos cadastros 1 e 2 (pedido do gestor).
+  // O botão fica só no cadastro 1 (pedido de 28/12/2026).
   const linkDoDono = loja => (F.ctx.vendedor || F.ctx.leitura ? '' : linkProprietario(loja));
   function linkProprietario(loja) {
     if (loja.linkVendedor?.situacao === 'PREENCHIDO') return '<div class="okbox">O proprietário já preencheu os cadastros 1 - 2 - 3 pelo link ✓</div>';

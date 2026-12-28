@@ -69,7 +69,7 @@ test('financeiro: entrada de 20%, comissão de 6% em VER, permuta e custo da loc
   p.clicar('[data-act="cp-ver"]');
   assert.match(p.$('[data-cp-calc="comissao"]').textContent, /6%.*30\.000,00/);
   assert.equal(p.$('[data-f="permuta_cidade"]'), null);
-  p.clicar('[data-act="cp-permuta"]');
+  p.clicar('.chip[data-f="permuta"][data-v="Sim"]');
   assert.ok(p.$('[data-f="permuta_cidade"]'));
   p.clicar('.chip[data-f="finalidade"][data-v="Locação"]');
   assert.equal(p.$('[data-f="valor_venda"]'), null);

@@ -576,7 +576,7 @@ test('cadastro 1: o formulário já vem aberto e o link é opcional; gera e copi
   doc.querySelector('[data-act="lj-salvar"]').click();
   await new Promise(r => setTimeout(r, 20));
   assert.equal(w.location.hash, '#/imovel/' + id + '/inicial', 'em branco com o link enviado: segue');
-  assert.match(doc.getElementById('app').textContent, /Link com o nome de Mariana Alves Ribeiro/, 'o botão do link também fica no cadastro 2');
+  assert.ok(!doc.querySelector('.lj-link-dono'), 'o link fica só no cadastro 1');
   assert.ok(api.viaLink(api.obter(id)) && !api.salva(api.obter(id), 'proprietarios'));
   w.LS.fecharModal();
   assert.match(abrir(copiados[0].split('#/')[1]), /Preencher|cadastro/i);
@@ -1176,8 +1176,11 @@ test('vaga na escritura, permuta e confissão de dívidas', t => {
   doc.querySelector('[data-act="lj-salvar"]').click();
   abrir('imovel/' + id + '/financeiro');
   assert.ok(!tem('permuta_cidade') && !tem('confissao'));
-  doc.querySelector('[data-act="lj-permuta"]').click();
+  const permuta = v => doc.querySelector('.chip[data-f="permuta"][data-v="' + v + '"]').click();
+  permuta('Sim');
   assert.ok(tem('permuta_cidade') && tem('permuta_valor'));
+  permuta('Não');
+  assert.ok(!tem('permuta_cidade') && !tem('permuta_valor'));
   doc.querySelector('[data-f="finalidade"][data-v="Venda"]').click();
   assert.deepEqual([...doc.querySelectorAll('[data-f="confissao"]')].map(b => b.dataset.v), ['Sim', 'Não', 'Não sei']);
   assert.equal(doc.querySelector('[data-f="confissao_obs"]').rows, 2);

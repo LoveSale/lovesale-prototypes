@@ -66,10 +66,10 @@ window.ValidacaoCaptacao = (() => {
   // Aviso fixo dentro do formulário.
   C.tipos['cp-aviso'] = { html: f => '<div class="aviso azulbox" style="grid-column: span ' + (f.span || 3) + '">' + esc(f.txt) + '</div>', valor: () => '' };
 
-  // Botão dentro do formulário (preço por m², aceita permuta, regras da comissão).
+  // Botão dentro do formulário (preço por m², regras da comissão).
   C.tipos['cp-botao'] = {
-    html: (f, d) => campo({ ...f, l: '', dica: f.nota }, {}, '<button type="button" class="btn ' + (f.azul || (f.liga && d[f.id] === 'Sim') ? 'azul' : 'contorno') +
-      '" data-act="' + f.act + '"' + (f.liga ? ' aria-expanded="' + (d[f.id] === 'Sim') + '"' : '') + '>' + esc(f.txt) + '</button>'),
+    html: f => campo({ ...f, l: '', dica: f.nota }, {}, '<button type="button" class="btn ' + (f.azul ? 'azul' : 'contorno') +
+      '" data-act="' + f.act + '">' + esc(f.txt) + '</button>'),
     valor: (f, v) => esc(v || '—')
   };
 

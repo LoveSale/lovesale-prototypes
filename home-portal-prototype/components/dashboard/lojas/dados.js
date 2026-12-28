@@ -295,7 +295,7 @@
       slug: 'financeiro', nome: 'Financeiro', titulo: 'Financeiro do imóvel', sub: 'Condições de pagamento aceitas pelo proprietário', obrigatoria: false,
       secoes: [
         sec('PARTE 1 · PERMUTA', '', [
-          op('permuta', 'Aceita permuta?', 'lj-permuta'),
+          op('permuta', 'Aceita permuta?', 'chips', { span: 3, opcoes: ['Sim', 'Não'] }),
           op('permuta_cidade', '57. Permuta · qual cidade?', 'texto', { ph: 'Ex.: Santos / SP', se: comPermuta }),
           op('permuta_tipo', '58. Permuta · qual tipo de imóvel?', 'texto', { ph: 'Ex.: apartamento, casa, terreno', se: comPermuta }),
           op('permuta_valor', '59. Permuta · até quanto?', 'texto', { mask: 'moeda', se: comPermuta }),

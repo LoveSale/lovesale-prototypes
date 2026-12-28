@@ -73,13 +73,6 @@ window.ValidacaoLojas = (() => {
     valor: (f, v, d) => esc(textoComissao(d))
   };
 
-  // ---------- tipo próprio: botão que abre os campos da permuta (mesmo desenho dos outros tipos de imóvel) ----------
-  C.tipos['lj-permuta'] = {
-    html: (f, d) => '<div class="campo"><button type="button" class="btn ' + (d[f.id] === 'Sim' ? 'azul' : 'contorno') +
-      '" data-act="lj-permuta" aria-expanded="' + (d[f.id] === 'Sim') + '">🔁 ACEITA PERMUTA?</button></div>',
-    valor: (f, v) => esc(v || '—')
-  };
-
   // ---------- tipo próprio: bônus de comissão, com o botão que abre a COD 17 ----------
   // O botão é um link com papel de botão: continua funcionando no cadastro já salvo, em que os campos ficam travados.
   C.tipos['lj-bonus'] = {
