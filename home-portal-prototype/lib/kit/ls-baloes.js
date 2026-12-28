@@ -34,7 +34,8 @@
     if (el.dataset.balao) return el.dataset.balao;
     const carta = el.matches('.lsm-carta-btn') && el.closest('.lsm-carta');
     if (carta) {
-      const cod = Number(carta.querySelector('.lsm-cod b')?.textContent);
+      // data-cod: chave do documento dos imóveis (1, 14...), que não muda com o número da ADM.
+      const cod = Number(carta.dataset.cod || carta.querySelector('.lsm-cod b')?.textContent);
       const posicao = [...carta.querySelectorAll('.lsm-carta-btn')].indexOf(el);
       return cod ? juntar('cod-' + cod, posicao ? String(posicao + 1) : '') : '';
     }

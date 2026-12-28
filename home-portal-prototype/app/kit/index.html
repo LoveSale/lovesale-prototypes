@@ -457,7 +457,10 @@
   <div id="modal" hidden></div>
   <div id="toast" role="status" hidden></div>
   <script src="../../lib/modulos.js"></script>
+  <script src="../../lib/mensagens-codigos.js"></script>
   <script src="../../lib/kit/ls-base.js"></script>
+  <script src="../../lib/mensagens-sincronia.js"></script>
+  <script src="../../lib/mensagens-popups.js"></script>
   <script src="../../lib/kit/ls-lugares.js"></script>
   <script src="../../lib/kit/ls-campos.js"></script>
   <script src="../../lib/kit/ls-enter.js"></script>
@@ -665,6 +668,7 @@
       corpo: C.secao({ titulo: 'PARTE 1 · DADOS', sub: 'Variante ampla: as listas abrem no fluxo, sem cortar no rodapé.', campos: campos.slice(0, 6) }, d, {}),
       botoes: [{ txt: 'Cancelar', cls: 'contorno' }, { txt: 'Salvar', cls: 'azul' }]
     }));
+    LS.acao('vt-popup', () => LS.confirmar(LS.popup('imovel-excluir', { codigo: 'CAS-0001' })));
     LS.acao('vt-confirmar', () => LS.confirmar({
       titulo: 'Ação que não se desfaz',
       texto: 'Use sempre esta confirmação antes de apagar, recusar, desativar ou enviar.',
@@ -1584,6 +1588,7 @@
             '<button class="btn azul" data-act="vt-modal-largo">Pop-up largo</button>' +
             '<button class="btn azul" data-act="vt-modal-form">Formulário extenso</button>' +
             '<button class="btn azul" data-act="vt-confirmar">Confirmação</button>' +
+            '<button class="btn azul" data-act="vt-popup">Confirmação com código</button>' +
             '<button class="btn azul" data-act="vt-anexar">Anexar documento</button>' +
             '<button class="btn azul" data-act="vt-visor">Ver documento</button>' +
             '<button class="btn azul" data-act="vt-docs">Conferir documentos</button>' +
@@ -1595,7 +1600,8 @@
             '<button class="btn azul" data-act="vt-balao">Balão Mais ações</button>' +
             '<button class="btn azul" data-act="vt-toast">Aviso rápido</button>' +
           '</div>',
-          "LS.modal({ largo: true })   ·   LS.modal({ classe: 'modal-formulario' })   ·   LS.confirmar({ titulo, texto, sim, fn })   ·   LS.campos.anexar({ nome, fn })   ·   " +
+          "LS.modal({ largo: true })   ·   LS.modal({ classe: 'modal-formulario' })   ·   LS.confirmar({ titulo, texto, sim, fn })   ·   LS.confirmar({ ...LS.popup(id, valores), sim, fn })   ·   " +
+          "LS.campos.anexar({ nome, fn })   ·   " +
           "LS.campos.verArquivo(titulo)   ·   LS.adm.conferirDocs({ api, id, nome, docs, aoConcluir })   ·   LS.adm.zap({ nome, cod, tel })   ·   LS.escolherCadastro()   ·   " +
           "LS.termos.abrir(modulo, chave)   ·   LS.mensagem({ titulo, texto, codigo })   ·   LS.balao({ ancora, titulo, html })   ·   LS.toast(texto)"),
 
@@ -1738,22 +1744,25 @@
 
         // Catálogo de mensagens (22/12/2026): toda mensagem tem um código só dela.
         sec('mensagens-padrao', 'Mensagens com código: catálogo único',
-          'Toda mensagem que a pessoa recebe ou vê na tela entra sozinha em Tecnologia › Mensagens ADM Interno e ganha de lá o próximo número livre. ' +
-          'Não existe faixa de número por cadastro. A ADM edita o texto só lá. Não confunda com Mensagens de todos, que mostra o que cada usuário recebeu.' +
+          'Toda mensagem que a pessoa recebe ou vê na tela entra sozinha em Tecnologia › Mensagens ADM Interno. O número é fixo, igual em todos os computadores, ' +
+          'e fica em lib/mensagens-codigos.js. As mensagens que a ADM cria começam em 5000. A ADM edita o texto só lá, e a edição vale para todos (api/mensagens.mjs). Não confunda com Mensagens de todos, que mostra o que cada usuário recebeu.' +
           ' Mensagem padrão é o aviso pronto do portal; Minhas Mensagens é a caixa de entrada da pessoa.',
           '<ol class="mp">' +
-            '<li>Não escolha número. Dê a cada mensagem um <code>id</code> que não se repete no seu módulo, como <code>cadastro-enviado</code>. O número aparece sozinho em <code>codigo</code>.</li>' +
+            '<li>Não escolha número. Dê a cada mensagem um <code>id</code> que não se repete no seu módulo, como <code>cadastro-enviado</code>. Depois rode <code>npm run mensagens:numerar</code>, que dá o próximo número. Ele aparece em <code>codigo</code>.</li>' +
             '<li>Envolva a lista do módulo com <code>LS.mensagensPadrao.catalogar</code>. Na próxima vez que a página abrir, a mensagem nova já está cadastrada. Id repetido dá erro na hora.</li>' +
             '<li>Nunca escreva o texto da mensagem dentro da tela. Use <code>LS.mensagensPadrao.usar(\'módulo:id\', valores)</code>: ele devolve o texto que a ADM editou.</li>' +
             '<li>Mensagem com tópicos: separe os blocos com uma linha em branco e comece cada um com o título numerado, como <code>*1. O que é o ITBI?*</code>. Cada bloco vira um quadro, e a linha que começa com <code>Exemplo:</code> ganha fundo azul.</li>' +
             '<li>Dado que muda vai entre colchetes, como <code>[nome]</code>. Na edição a ADM só pode usar os campos que a mensagem já tinha.</li>' +
             '<li>Informe <code>para</code> (quem recebe) e <code>quando</code> (em que momento). É o que a ADM lê no catálogo.</li>' +
-            '<li>Carregue o <code>dados.js</code> do módulo na página da ADM, senão as mensagens só entram quando alguém abre a página do módulo.</li>' +
+            '<li>Carregue o <code>dados.js</code> do módulo na página da ADM, senão a ADM não vê as mensagens e elas ficam sem número.</li>' +
+            '<li>Pop-up com aviso ou pergunta fixa: cadastre em <code>lib/mensagens-popups.js</code> e abra com <code>LS.popup</code>. O número aparece no próprio pop-up. ' +
+              'Os valores entram como texto comum, sem <code>LS.esc</code>.</li>' +
             '<li>Não troque o <code>id</code> depois de publicado: com outro id ela vira uma mensagem nova, com outro número.</li>' +
           '</ol>',
           '// components/dashboard/<role>/dados.js\n' +
           "const MENSAGENS = LS.mensagensPadrao.catalogar('<role>', [\n  { id: 'cadastro-enviado', para: 'usuario', quando: 'Ao enviar o cadastro.',\n    titulo: 'Cadastro enviado', texto: '[nome], recebemos o seu cadastro.' }\n]);\n\n" +
-          "// na tela\nLS.ui.mensagemCadastro(LS.mensagensPadrao.usar('<role>:cadastro-enviado', { nome: 'Ana' }));"),
+          "// na tela\nLS.ui.mensagemCadastro(LS.mensagensPadrao.usar('<role>:cadastro-enviado', { nome: 'Ana' }));\n\n" +
+          "// pop-up\nLS.confirmar({ ...LS.popup('imovel-excluir', { codigo: 'CAS-0001' }), sim: 'Excluir', fn });"),
 
         // Cidades e bairros (22/12/2026): padrão de todos os cadastros, atuais e novos.
         sec('cidades-bairros', 'Cidades e bairros: lista com busca e várias escolhas',

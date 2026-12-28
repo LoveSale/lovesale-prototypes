@@ -285,8 +285,7 @@
   // Aceite não se desfaz: confirma antes (regra do kit para ação irreversível).
   function confirmarAceite(m, esperado = null) {
     setTimeout(() => LS.confirmar({
-      titulo: 'Confirmar aceite?',
-      texto: 'Esta ação não pode ser desfeita. Ficam gravados o dia, a hora e o seu usuário para <b>' + esc(m.termo.arquivo) + '</b>.',
+      ...LS.popup('confirmar-aceite', { termo: m.termo.arquivo }),
       sim: 'Confirmar',
       cls: 'amarelo',
       fn: () => {

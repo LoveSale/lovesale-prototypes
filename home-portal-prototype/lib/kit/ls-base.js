@@ -684,7 +684,7 @@
   LS.botaoFechar = ({ act = 'mfechar', cls = 'x' } = {}) =>
     '<button type="button" class="' + cls + '"' + (act ? ' data-act="' + act + '"' : '') + ' aria-label="Fechar">✕</button>';
   // Só o desenho da caixa (o Design Kit mostra parado). Nas telas, use LS.modal.
-  LS.modalHTML = ({ titulo, corpo, botoes = [], largo = false }) =>
+  LS.modalHTML = ({ titulo, corpo, botoes = [], largo = false, codigo = '' }) =>
     '<div class="mcaixa' +
     (largo || botoes.length > 2 ? ' mc-largo' : '') + // três botões cabem numa linha só
     '" role="dialog" aria-modal="true" aria-label="' +
@@ -695,6 +695,7 @@
     LS.botaoFechar() +
     '</div><div class="mcorpo">' +
     corpo +
+    (codigo ? '<p class="mcodigo">CÓD <b>' + LS.esc(codigo) + '</b></p>' : '') + // número em Mensagens ADM Interno
     '</div><div class="mpe">' +
     ordenarBotoes(botoes)
       .map(
@@ -713,7 +714,7 @@
       )
       .join('') +
     '</div></div>';
-  LS.modal = ({ titulo, corpo, botoes = [{ txt: 'Fechar', cls: 'contorno' }], largo = false, classe = '', semMoldura = false }) => {
+  LS.modal = ({ titulo, corpo, botoes = [{ txt: 'Fechar', cls: 'contorno' }], largo = false, classe = '', semMoldura = false, codigo = '' }) => {
     const m = document.getElementById('modal');
     botoesAtuais = botoes;
     if (m.hidden) focoModal = document.activeElement;
@@ -725,7 +726,7 @@
       m.querySelector('button[data-act="mfechar"]')?.focus();
       return m.querySelector('[role="dialog"]');
     }
-    m.innerHTML = fundo + LS.modalHTML({ titulo, corpo, botoes, largo });
+    m.innerHTML = fundo + LS.modalHTML({ titulo, corpo, botoes, largo, codigo });
     m.hidden = false;
     setTimeout(() => (m.querySelector('.mcorpo input, .mcorpo textarea') || m.querySelector('.mpe [data-i="0"]') || m.querySelector('.x'))?.focus(), 30);
     return m.querySelector('.mcaixa');
@@ -748,9 +749,10 @@
     if (!b || !b.fn || b.fn(caixa) !== false) LS.fecharModal();
   });
   // Confirmação obrigatória antes de ação que não se desfaz (regra do love-sale).
-  LS.confirmar = ({ titulo, texto, sim = 'Confirmar', cls = 'verm', fn }) =>
+  LS.confirmar = ({ titulo, texto, sim = 'Confirmar', cls = 'verm', fn, codigo }) =>
     LS.modal({
       titulo,
+      codigo,
       corpo: '<p class="mp">' + texto + '</p>',
       botoes: [
         { txt: sim, cls, fn },
@@ -758,25 +760,37 @@
       ]
     });
 
+  // Pop-up com texto que a ADM edita (lib/mensagens-popups.js): LS.confirmar({ ...LS.popup('imovel-aprovar', { codigo }), sim, fn }).
+  // Os valores entram como texto comum: não precisam de LS.esc.
+  LS.popup = (id, valores) => {
+    const m = LS.mensagensPadrao.usar('popups:' + id, valores);
+    const texto = formatarMensagem(m.texto);
+    return { titulo: m.titulo, texto, corpo: '<p class="mp">' + texto + '</p>', codigo: m.codigo };
+  };
+
   // ---------- catálogo das mensagens padrão (22/12/2026) ----------
-  // Toda mensagem padrão do portal entra sozinha em Tecnologia › Mensagens ADM Interno (módulo do Endio) e recebe de lá o próximo
-  // número livre (0006, 0007...). Não existe faixa de número por cadastro. O módulo registra a lista em dados.js:
+  // Toda mensagem padrão do portal entra sozinha em Tecnologia › Mensagens ADM Interno (módulo do Endio). O número dela é fixo e fica
+  // em lib/mensagens-codigos.js: é o mesmo em todos os computadores (28/12/2026). O módulo registra a lista em dados.js:
   // LS.mensagensPadrao.catalogar('<módulo>', [...]). O id da mensagem no código (CR-03, Cód. 5, conta-criada) só serve por dentro.
   // Um lugar só guarda número, título, texto e versões: o banco daquele módulo. A ADM edita só lá (24/12/2026).
   LS.mensagensPadrao = (() => {
-    const CHAVE_ADM = 'lovesale_previa_msgadm_dados_v1'; // banco de app/adm/mensagens
-    const CHAVE_NUMEROS = 'ls-mensagens-padrao-v2'; // 'módulo:id' → número: o número não muda nem se o banco for restaurado
-    const EXEMPLOS = 5; // 0001 a 0005 são os exemplos daquele módulo
+    const NUMEROS = window.MensagensCodigos; // lib/mensagens-codigos.js, carregado antes deste arquivo
+    const CHAVE_ADM = NUMEROS.CHAVE_BANCO; // banco de app/adm/mensagens
     const PORTAL = 'Portal Love Sale';
     const RESTAURO = 'Volta ao texto original';
+    const MARCAS = 'Marcas: ~~em vermelho~~, ^^em azul^^, __sublinhado__.';
     const EDITAVEIS = ['titulo', 'texto', 'destaque'];
-    const MODULO_ADM = { investidores: 'Investidores', corretores: 'Corretores', lideres: 'Líder de vendas', correspondentes: 'Correspondente bancário', advogados: 'Advogados', visitas: 'Visitas' };
+    const MODULO_ADM = { investidores: 'Investidores', corretores: 'Corretores', lideres: 'Líder de vendas', correspondentes: 'Correspondente bancário', advogados: 'Advogados', visitas: 'Agendamento e visitações' };
+    // Mensagens de fora do catálogo de cadastros (lib/modulos.js).
+    const NOMES = { lojas: 'Lojas Comerciais', casas: 'Casas', apartamentos: 'Apartamentos', terrenos: 'Terrenos', galpoes: 'Galpões', salas: 'Salas Comerciais',
+      sitios: 'Sítios e Chácaras', visitas: 'Visitas', suporte: 'Suporte', popups: 'Pop-ups', avisos: 'Avisos' };
+    const IMOVEIS = ['lojas', 'casas', 'apartamentos', 'terrenos', 'galpoes', 'salas', 'sitios'];
     const DESTINOS = [[/adm|equipe|gestor/i, 'ADM interna'], [/l[ií]der/i, 'Líder de vendas'], [/corretor/i, 'Corretor de venda'], [/correspondente/i, 'Correspondente'],
       [/advogado/i, 'Advogado'], [/investidor/i, 'Investidor'], [/locat[aá]rio/i, 'Locatário'], [/administradora|imobili[aá]ria/i, 'Administradora'], [/comprador/i, 'Comprador'], [/fot[oó]grafo/i, 'Fotógrafo'], [/escrevente/i, 'Escrevente'], [/despachante/i, 'Despachante']];
     const DO_CADASTRO = { advogados: 'Advogado', locatarios: 'Locatário', fotografos: 'Fotógrafo', corretores: 'Corretor de venda', correspondentes: 'Correspondente', investidores: 'Investidor', lideres: 'Líder de vendas', administradoras: 'Administradora', compradores: 'Comprador', escreventes: 'Escrevente', despachantes: 'Despachante' };
     const itens = new Map(); // 'módulo:id' → { chave, modulo, id, para, quando, original }
     const apelidos = new Map(); // 'módulo:5' → chave de Cód. 5, CR-05, AI-05, V5
-    const nomeCadastro = m => (m === 'gerais' ? 'Todos os cadastros' : LS.modulos?.obter?.(m)?.nome || m.charAt(0).toUpperCase() + m.slice(1));
+    const nomeCadastro = m => (m === 'gerais' ? 'Todos os cadastros' : NOMES[m] || LS.modulos?.obter?.(m)?.nome || m.charAt(0).toUpperCase() + m.slice(1));
     const umaLinha = t => String(t || '').replace(/\s*\n\s*/g, ' ').trim();
     const numeroDoId = s => /^(?:CR-|AI-|V|C[óÓ]D\.?\s*|COD\s*)?(\d{1,2})$/i.exec(s)?.[1];
 
@@ -804,10 +818,10 @@
       const titulo = o.titulo || '';
       const para = DESTINOS.filter(([regra]) => regra.test(x.para)).map(d => d[1]);
       return {
-        modulo: MODULO_ADM[x.modulo] || 'Cadastros', nome: umaLinha(titulo).replace(/\*/g, '') || umaLinha(x.quando) || x.id, feito_por: PORTAL,
+        modulo: x.setor || MODULO_ADM[x.modulo] || (IMOVEIS.includes(x.modulo) ? 'Imóveis' : 'Cadastros'), nome: umaLinha(titulo).replace(/\*/g, '') || umaLinha(x.quando) || x.id, feito_por: PORTAL,
         destinatarios: para.length ? para : [DO_CADASTRO[x.modulo] || 'Cliente'], conteudo: paraAdm(o.texto), canais: ['area'],
         termo: { sim: false, id: '' }, contrato: { sim: false, id: '' }, vars: {},
-        obs: umaLinha([nomeCadastro(x.modulo) + '.', x.quando, x.para && 'Quem recebe: ' + x.para + '.'].filter(Boolean).join(' ')).slice(0, 300),
+        obs: umaLinha([nomeCadastro(x.modulo) + '.', x.quando, x.para && 'Quem recebe: ' + x.para + '.', /~~|\^\^|__/.test(o.texto) && MARCAS].filter(Boolean).join(' ')).slice(0, 300),
         titulo_portal: titulo, destaque: o.destaque || ''
       };
     };
@@ -815,8 +829,7 @@
     const paraAdm = t => String(t || '').replace(/\*([^*\n]+)\*/g, '**$1**');
     const doAdm = t => String(t || '').replace(/\*\*([^*\n]+)\*\*/g, '*$1*');
     const ultima = m => m.versoes[m.versoes.length - 1];
-    const lerNumeros = () => lerJson(CHAVE_NUMEROS) || {};
-    // Confere se tudo que está no código está no banco. Mensagem nova ganha o próximo número; texto mudado no código vira versão nova
+    // Confere se tudo que está no código está no banco, no número certo. Texto mudado no código vira versão nova
     // (só quando a ADM ainda não editou). Lê o banco na hora de gravar, para não apagar o que outra aba salvou.
     const registrar = () => {
       let bruto = null;
@@ -833,22 +846,16 @@
       if (!faltaConferir) return;
       faltaConferir = false;
       const { db, porChave } = lido;
-      const numeros = lerNumeros();
-      const usados = [...Object.keys(db.msgs), ...Object.values(numeros)].map(Number).filter(Number.isFinite);
-      let maior = Math.max(EXEMPLOS, ...usados);
-      let mudou = false;
+      let mudou = NUMEROS.arrumar(db);
       for (const x of itens.values()) {
         const m = porChave.get(x.chave);
         const dados = dadosDe(x);
         if (!m) {
-          const antigo = numeros[x.chave];
-          const cod = antigo && !db.msgs[antigo] ? antigo : String(++maior).padStart(4, '0');
-          numeros[x.chave] = cod;
+          const cod = NUMEROS.numero(x.chave) || NUMEROS.proximoProvisorio(db.msgs);
           db.msgs[cod] = { cod, chave: x.chave, data_cadastro: LS.hoje(), status: 'ATIVA', origem: 'PORTAL', versoes: [{ versao: 1, em: LS.agora(), por: PORTAL, motivo: 'Catalogada automaticamente', dados }], eventos: [] };
           mudou = true;
         } else {
           const v = ultima(m);
-          numeros[x.chave] = m.cod;
           const original = v.por === PORTAL || v.motivo === RESTAURO;
           if (original && ['nome', 'conteudo', 'titulo_portal', 'destaque', 'obs'].some(c => v.dados[c] !== dados[c])) {
             m.versoes.push({ versao: v.versao + 1, em: LS.agora(), por: PORTAL, motivo: 'Texto original atualizado', dados: { ...v.dados, ...dados, canais: v.dados.canais, destinatarios: v.dados.destinatarios } });
@@ -859,11 +866,6 @@
       if (!mudou) return;
       guardar(db);
       faltaConferir = false;
-      try {
-        localStorage.setItem(CHAVE_NUMEROS, JSON.stringify(numeros));
-      } catch (e) {
-        /* sem armazenamento: o número vale só nesta página */
-      }
     };
     const registro = chave => {
       registrar();
@@ -892,13 +894,17 @@
         if (itens.has(chave)) throw new Error('Id de mensagem repetido: ' + chave);
         const original = {};
         const novo = { ...m };
+        if (m.linhas) { // imóveis: um parágrafo por linha
+          m = { ...m, texto: m.linhas.join('\n') };
+          Object.defineProperty(novo, 'linhas', { enumerable: true, get: () => atual(chave).texto.split('\n').filter(Boolean) });
+        }
         Object.defineProperty(novo, 'codigo', { enumerable: true, get: () => numero(chave) });
         for (const campo of EDITAVEIS) {
           if (m[campo] === undefined) continue;
           original[campo] = String(m[campo]);
           Object.defineProperty(novo, campo, { enumerable: true, get: () => atual(chave)[campo] });
         }
-        itens.set(chave, { chave, modulo, id: String(id), original, para: [].concat(m.dest || m.para || '').join(' e '), quando: m.quando || '', escolha: m.especial === 'escolha', semUso: !!m.sugestao || !!m.sugerida });
+        itens.set(chave, { chave, modulo, id: String(id), original, para: [].concat(m.dest || m.para || '').join(' e '), quando: m.quando || '', setor: m.setor || '', escolha: m.especial === 'escolha', semUso: !!m.sugestao || !!m.sugerida });
         const n = numeroDoId(String(id));
         if (n) apelidos.set(modulo + ':' + Number(n), chave);
         return novo;
@@ -944,9 +950,11 @@
       if (EH_NUMERO.test(s)) return s;
       const direta = [modulo + ':' + s, 'gerais:' + s].find(c => itens.has(c)) || apelidos.get(modulo + ':' + Number(numeroDoId(s)));
       if (direta) return numero(direta);
+      const fixo = NUMEROS.numero(modulo + ':' + s) || NUMEROS.numero(modulo + ':' + Number(numeroDoId(s)));
+      if (fixo) return fixo; // página sem as mensagens desse cadastro carregadas
       if (/^(MSG|SU|COD)[- ]/.test(s)) return s;
-      // Página sem as mensagens desse cadastro carregadas: o número já dado fica guardado. Mensagem antiga (LS-0942) sai pelo título.
-      return lerNumeros()[modulo + ':' + s] || porTitulo(modulo, titulo) || s;
+      // Mensagem antiga (LS-0942) sai pelo título.
+      return porTitulo(modulo, titulo) || s;
     };
     const obter = ref => {
       const chave = achar(ref);

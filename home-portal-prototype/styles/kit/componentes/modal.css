@@ -85,6 +85,13 @@
   flex-direction: column;
   gap: 10px;
 }
+/* Número do pop-up em Mensagens ADM Interno (LS.popup) */
+.mcodigo {
+  margin: 14px 0 0;
+  font-size: 11px;
+  text-align: right;
+  color: var(--ls-texto-suave);
+}
 .mpe {
   display: flex;
   flex-wrap: wrap;

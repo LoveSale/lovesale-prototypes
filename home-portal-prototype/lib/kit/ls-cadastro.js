@@ -1272,9 +1272,10 @@
               campo.focus();
               return false;
             }
+            const enviada = LS.popup('senha-enviada');
             LS.modal({
-              titulo: 'Recuperar senha',
-              corpo: '<p class="lp-sucesso" role="status">Enviamos instruções de redefinição para o e-mail informado.</p>' +
+              ...enviada,
+              corpo: '<p class="lp-sucesso" role="status">' + enviada.texto + '</p>' +
                 (window.LS_PROTOTIPO ? '<p class="mp">Simulação do protótipo: nenhum e-mail é enviado de verdade.</p>' : '')
             });
             return false;
