@@ -20,6 +20,8 @@ window.ValidacaoDespachantes = (() => {
   const campos = i => D().etapas[i].secoes.flatMap(s => s.campos);
   const etapa = (i, d, usado = nenhum) => LS.campos.validar(campos(i), d, extra(usado));
   const completa = (i, d, usado) => !Object.keys(etapa(i, d, usado)).length;
+  // Conta cadastrada depois do envio.
+  const conta = d => LS.campos.validar(D().CONTA.campos, d, extra(nenhum));
   const aceites = d => LS.campos.validar(D().aceitesEnvio, d);
   const indicacao = d => LS.campos.validar(D().camposIndicacao, d, extra(nenhum));
   // Dados da linha que a ADM corrige no botão Editar.
@@ -37,5 +39,5 @@ window.ValidacaoDespachantes = (() => {
     return String(texto).trim().split('\n').length > 5 ? 'Use até 5 linhas.' : '';
   };
 
-  return Object.freeze({ JA_CADASTRADO, campos, etapa, completa, aceites, indicacao, linha, nota });
+  return Object.freeze({ JA_CADASTRADO, campos, etapa, completa, conta, aceites, indicacao, linha, nota });
 })();

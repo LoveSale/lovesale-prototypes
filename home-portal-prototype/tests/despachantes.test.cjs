@@ -49,6 +49,13 @@ test('seis cadastros e 15 serviços; ADV só em 4, 5, 6, 7 e 13', t => {
   const w = pagina(t, USUARIO);
   const D = w.DespachantesDados;
   assert.deepEqual(copia(D.etapas.map(e => e.slug)), ['basico', 'endereco', 'atuacao', 'precos', 'indicacoes', 'conta']);
+  assert.equal(D.etapas[0].nome, 'Cadastro básico');
+  assert.equal(D.etapas[0].titulo, 'Cadastro básico');
+  const aceites = i => copia(D.etapas[i].secoes.flatMap(s => s.campos).filter(c => c.tipo === 'aceite').map(c => c.id));
+  assert.equal(D.etapas[4].titulo, 'Indicações');
+  assert.deepEqual(aceites(4), [], 'cadastro 5 sem termos');
+  assert.deepEqual(aceites(5), ['autoriza_consulta_spc', 'aceite_contrato', 'aceite_dados_rede', 'autoriza_oportunidades']);
+  assert.equal(D.aceitesEnvio[1].l, 'Autorizo a verificação de meus dados, restrições e demais nos órgãos de pesquisas.');
   assert.equal(D.etapas[1].nome, 'Dados pessoais');
   assert.equal(D.etapas[1].titulo, 'Dados pessoais e endereço');
   assert.equal(D.SERVICOS.length, 15);
@@ -69,7 +76,7 @@ test('envio: regras obrigatórias, cópia do endereço e conta opcional', t => {
   falha({ nacionalidade: '' });
   falha({ nacionalidade: 'Estrangeira', nacionalidade_outra: '' });
   falha({ servicos: [] });
-  falha({ aceite_contrato: false });
+  for (const id of ['aceite_contrato', 'aceite_dados_rede', 'autoriza_consulta_spc']) falha({ [id]: false });
   falha({ comercial_igual: 'Não', cep_com: '' });
   falha({ conta_agora: w.DespachantesDados.CONTA_SIM });
   const res = API.acoes.enviarCadastro({ ...d, logradouro: 'Rua Nova', banco: 'sobra do rascunho' });
@@ -160,9 +167,7 @@ test('contrato, lembrete, nota, indicação e atualização dos dados', t => {
   assert.equal(A.indicar('DES-0003', { ind_nome: 'Só' }).ok, false);
   assert.equal(A.indicar('DES-0003', { ind_nome: 'Paula Exemplo', ind_whatsapp: '13997102101', ind_profissao: 'Corretores' }).ok, true);
   assert.equal(obter('DES-0003').d.indicacoes.length, 1);
-  assert.equal(A.atualizar('DES-0003', 'basico', obter('DES-0003').d).ok, false);
-  assert.equal(A.atualizar('DES-0003', 'endereco', { ...copia(obter('DES-0003').d), numero: '77' }).ok, true);
-  assert.equal(obter('DES-0003').d.numero_com, '77');
+  assert.equal(A.atualizar, undefined, 'depois do envio, a pessoa não muda os dados');
   assert.doesNotMatch(JSON.stringify(perfilRede('DES-0001')), new RegExp(obter('DES-0001').d.cpf + '|chave_pix|Rua Exemplo'));
 });
 
@@ -170,6 +175,7 @@ test('telas: mensagens antes dos cadastros 5 e 6, com o "não" à esquerda', asy
   const w = pagina(t, USUARIO);
   const d = dadosNovos(w);
   delete d.conta_agora;
+  const TERMOS = ['aceite_contrato', 'aceite_dados_rede', 'autoriza_consulta_spc'];
   await w.ApiDespachantes.criarConta(d.email, 'SenhaFicticia1!');
   w.ApiDespachantes.st.gravar('sessao', { email: d.email });
   w.LS.app.reiniciar();
@@ -190,18 +196,27 @@ test('telas: mensagens antes dos cadastros 5 e 6, com o "não" à esquerda', asy
   assert.deepEqual([...w.document.querySelectorAll('[data-act="des-u-resposta"]')].map(b => b.dataset.v), ['deseja-indicar:nao', 'deseja-indicar:sim']);
   await clicar('[data-v="deseja-indicar:nao"]');
   assert.equal(w.LS.rota(), 'cadastro/indicacoes');
-  w.LS.app.preencher();
+  assert.equal(w.document.querySelector('#app input[type="checkbox"]'), null, 'indicar não pede termo');
   await clicar('[data-act="avancar"]');
   assert.match(w.document.getElementById('app').textContent, /CADASTRO NÃO OBRIGATÓRIO/);
   await clicar('[data-v="conta-opcional:nao"]');
+  assert.equal(w.LS.rota(), 'cadastro/conta', 'sem conta, o cadastro 6 abre para os termos');
+  assert.equal(w.document.querySelector('[data-f="banco"]'), null, 'sem os campos da conta');
+  for (const id of TERMOS) assert.ok(w.document.querySelector('[data-f="' + id + '"]'), id);
+  await clicar('[data-act="avancar"]');
+  assert.equal(w.LS.rota(), 'cadastro/conta', 'sem marcar os termos, não avança');
+  w.LS.app.preencher();
+  await clicar('[data-act="avancar"]');
   assert.equal(w.LS.rota(), 'resumo');
+  for (const id of TERMOS) assert.ok(w.document.querySelector('[data-f="' + id + '"]').checked, id + ' já marcado no fim do resumo');
+  assert.doesNotMatch(w.document.querySelector('#rs-bloco-4').textContent, /contrato|ciente|autorizo/i, 'bloco 5 do resumo sem termos');
   assert.deepEqual(w.erros, []);
 });
 
 test('telas da área: abrem sem erro e o histórico não mostra o SPC nem as notas', async t => {
   const w = pagina(t, USUARIO);
   entrar(w, 'DES-0001');
-  for (const rota of ['area', 'meu-grid', 'ver-cadastro', 'atualizar', 'atualizar/conta', 'indicar', 'documentos', 'contrato', 'acompanhamento', 'suporte', 'todas-mensagens']) {
+  for (const rota of ['area', 'meu-grid', 'ver-cadastro', 'indicar', 'documentos', 'contrato', 'acompanhamento', 'suporte', 'todas-mensagens']) {
     await ir(w, rota);
     assert.ok(w.document.querySelector('#app .topo h1'), rota);
   }
@@ -310,5 +325,52 @@ test('ADM: grid com os 22 botões do documento, ficha mascarada e perfil', async
   assert.equal(w.ApiDespachantes.acoes.enviarPara('DES-0003', lider.id).ok, true);
   assert.equal(w.ApiDespachantes.acoes.transferir('DES-0003', lider.id).ok, false);
   if (outro) assert.equal(w.ApiDespachantes.acoes.transferir('DES-0003', outro.id).ok, true);
+  assert.deepEqual(w.erros, []);
+});
+
+test('depois do envio, só consulta: sem EDITAR, e Atualizar perfil manda pedir ao Suporte (28/12/2026)', async t => {
+  const w = pagina(t, USUARIO);
+  entrar(w, 'DES-0001');
+  for (const rota of ['ver-cadastro', 'atualizar/endereco', 'cadastro/endereco', 'conta-bancaria']) {
+    await ir(w, rota);
+    assert.equal(w.document.querySelector('[data-act="rs-editar"], #app [data-f], [data-act="avancar"]'), null, rota);
+  }
+  await ir(w, 'meu-grid');
+  w.document.querySelector('[data-act="des-u-conta"]').click();
+  await espera(30);
+  assert.equal(w.LS.rota(), 'ver-cadastro', 'conta já cadastrada: só mostra');
+  assert.equal(w.ApiDespachantes.acoes.cadastrarConta('DES-0001', w.ApiDespachantes.obter('DES-0001').d).ok, false);
+  await ir(w, 'meu-grid');
+  w.document.querySelector('[data-act="des-u-atualizar"]').click();
+  const janela = w.document.querySelector('#modais, .modal, [role="dialog"]');
+  assert.match(janela.textContent, /só para consulta/);
+  [...w.document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Falar com o Suporte').click();
+  await espera(30);
+  assert.equal(w.LS.rota(), 'suporte');
+  assert.deepEqual(w.erros, []);
+});
+
+test('conta deixada para o futuro: entra uma vez pelo Meu grid e depois fica só para consulta', async t => {
+  const w = pagina(t, USUARIO);
+  const API = w.ApiDespachantes;
+  const r = API.lista().find(x => ['analise', 'ativo'].includes(x.status) && !API.temConta(x));
+  assert.ok(r, 'exemplo sem conta');
+  entrar(w, r.id);
+  await ir(w, 'meu-grid');
+  w.document.querySelector('[data-act="des-u-conta"]').click();
+  await espera(30);
+  assert.equal(w.LS.rota(), 'conta-bancaria');
+  assert.ok(w.document.querySelector('[data-f="banco"]'));
+  assert.equal(w.document.querySelector('[data-f="aceite_contrato"], [data-f="conta_agora"]'), null);
+  w.document.querySelector('[data-act="conta-salvar"]').click();
+  assert.equal(API.temConta(API.obter(r.id)), false, 'vazia não salva');
+  const { d } = API.obter('DES-0001');
+  const conta = Object.fromEntries(['conta_agora', 'banco', 'agencia', 'numero_conta', 'tipo_conta', 'favorecido_nome', 'titular_tipo', 'favorecido_cpf_cnpj',
+    'tipo_chave_pix', 'chave_pix'].map(id => [id, d[id]]));
+  const antes = copia(API.obter(r.id).d);
+  const res = API.acoes.cadastrarConta(r.id, { ...antes, ...conta, logradouro: 'Rua Trocada' });
+  assert.equal(res.ok, true, res.erro);
+  assert.equal(res.cadastro.d.logradouro, antes.logradouro, 'só a conta entra');
+  assert.equal(API.acoes.cadastrarConta(r.id, { ...antes, ...conta }).ok, false, 'uma vez só');
   assert.deepEqual(w.erros, []);
 });

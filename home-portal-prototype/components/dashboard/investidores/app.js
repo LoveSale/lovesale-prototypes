@@ -79,9 +79,12 @@
     cpf_cnpj_favorecido: d.cpf_cnpj_favorecido ? LS.mascarar('doc', d.cpf_cnpj_favorecido) : d.cpf_cnpj_favorecido
   });
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceites));
+  // Conta bancária depois do envio (kit).
+  const conta = UI.contaDepois({ meu, conta: D.CONTA, bloqueio: API.bloqueioConta, validar: V.conta, salvar: API.acoes.cadastrarConta });
   C.ligar(
-    () => R.d,
-    (id, redesenhar) => {
+    () => conta.dados(R.d),
+    (id, redesenhar, preenchidos = []) => {
+      if (conta.mudou(id, redesenhar, preenchidos)) return;
       delete R.erros[id];
       // Trocou entre CPF e CNPJ: o número do outro documento não serve mais.
       if (id === 'titular_tipo' && (LS.dig(R.d.cpf_cnpj_favorecido).length > 11) !== (R.d.titular_tipo === 'CNPJ')) {
@@ -268,8 +271,9 @@
     const tmAndamento = !r && TM.tela(rota, null);
     if (tmAndamento) return [tmAndamento.id, tmAndamento.titulo, pagina(tmAndamento.titulo, tmAndamento.html, tmAndamento.id)];
     if (r) {
+      if (conta.aberta()) return ['conta-depois', 'Conta bancária', pagina('Conta bancária', main(conta.tela(r)), 'area')];
       if (rota === 'ver-cadastro')
-        return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(status(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(mascarado(r.d), false), atalhos: D.ATALHOS, etapas: D.etapas })), 'area')];
+        return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(status(r) + conta.aviso(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(mascarado(r.d), false), atalhos: D.ATALHOS, etapas: D.etapas })), 'area')];
       const tm = TM.tela(rota, r);
       if (tm) return [tm.id, tm.titulo, pagina(tm.titulo, tm.html, tm.id)];
       if (rota === 'meus-dados')
@@ -279,7 +283,7 @@
           pagina(
             'Meus dados',
             main(
-              status(r) +
+              status(r) + conta.aviso(r) +
                 UI.fichaCadastro({ codigo: r.id, titulo: 'Meus dados', texto: 'Somente consulta. Para alterações, fale com o suporte.', corpo: resumo(mascarado(r.d), false), atalhos: D.ATALHOS, etapas: D.etapas })
             ),
             rota
@@ -307,7 +311,7 @@
           UI.areaTrabalho({
             usuario: r.d.nome_completo,
             cargo: 'Investidor de leilão',
-            aviso: r.status === 'novo' ? UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro }) : '',
+            aviso: (r.status === 'novo' ? UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro }) : '') + conta.aviso(r),
             antes: TM.cartoes(r),
             mensagens: false,
             conteudo: acompanhamento(r) +
@@ -533,6 +537,7 @@
       }
       return;
     }
+    if (conta.aberta()) return conta.preencher();
     if (meu()) return;
     const ex = API.exemplo(1);
     ex.whatsapp = API.whatsappTeste();
@@ -567,7 +572,7 @@
       return this._tela || { id: 'inicio', nome: 'Início' };
     },
     podeReiniciar: () => !!sessao().email || LS.rota() === 'criar-conta',
-    podePreencher: () => LS.rota() === 'criar-conta' || (!!sessao().email && !meu()),
+    podePreencher: () => LS.rota() === 'criar-conta' || conta.aberta() || (!!sessao().email && !meu()),
     preencher,
     reiniciar() {
       salvar();

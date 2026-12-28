@@ -70,7 +70,7 @@
       ]
     });
   }
-  // Meu cadastro: a etapa que falta ou, depois do envio, o resumo com EDITAR.
+  // Meu cadastro: a etapa que falta ou, depois do envio, o resumo só para consulta.
   const telaCadastro = r => (API.concluido(r) ? 'conferir' : API.proximaTela(r));
   const topoCadastro = (trilha, r = null, titulo = 'Cadastro do comprador') =>
     UI.topo({ titulo, trilha: 'Início › Compradores › ' + trilha, conta: contaComprador(r) });
@@ -460,6 +460,7 @@
   const NAO_INFORMADO = { id: 'nao_informado', l: 'Situação', tipo: 'texto', span: 3 };
   function telaConferir(r) {
     const enviado = API.concluido(r);
+    const travado = API.travado(r);
     const falta = API.etapaPendente(r);
     const bloqueio = falta ? ' disabled title="Confira a etapa ' + esc(falta.nome) + '"' : '';
     const blocos = D.PASSOS.map((p, i) => {
@@ -470,7 +471,8 @@
         titulo: (i ? D.FORMULARIOS[p.slug].nome : D.FORMULARIOS.basico.titulo) + (p.opcional ? ' (opcional)' : ''),
         // Na etapa é uma pergunta por linha; no resumo, as 3 colunas dos outros cadastros (só texto longo ocupa a linha).
         campos: salva ? LS.cadastroBasico.semAceiteRetroativo(D.camposDe(p.slug), enviado ? r.d : CADA_ACEITE).filter(f => !f.auxiliar && C.visivel(f, r.d)).map(f => ({ ...f, span: f.tipo === 'area' ? 3 : 1 })) : [NAO_INFORMADO],
-        d: salva ? r.d : { nao_informado: 'Não informado agora. Clique em EDITAR se quiser preencher.' },
+        d: salva ? r.d : { nao_informado: travado ? 'Não informado no envio.' : 'Não informado agora. Clique em EDITAR se quiser preencher.' },
+        editar: !travado,
         ok: salva ? enviado || !Object.keys(API.validar(r, p.slug, r.d)).length : !!p.opcional
       });
     }).join('');
@@ -478,7 +480,8 @@
     return casca(r, 'Resumo do cadastro',
       '<div class="card form">' +
       (enviado
-        ? '<div class="form-top"><div><h2>Resumo do cadastro</h2></div><span class="pill">' + esc(r.id) + '</span></div>'
+        ? '<div class="form-top"><div><h2>Resumo do cadastro</h2>' +
+          (travado ? '<p>Dados que você enviou, só para consulta. Para alterar, fale com o suporte.</p>' : '') + '</div><span class="pill">' + esc(r.id) + '</span></div>'
         : UI.resumoTitulo()) +
       (enviado ? UI.atalhosFicha({ atalhos: D.ATALHOS, etapas: D.PASSOS, corpo: blocos }) : '') +
       blocos +
@@ -681,7 +684,10 @@
       // Endereço de uma etapa que ainda não abriu (ou do resumo antes da hora): vai para a que falta.
       const passo = D.PASSOS.some(x => x.slug === p[2]);
       const fechada = (passo && !API.liberada(r, p[2])) || (p[2] === 'conferir' && !API.concluido(r) && API.proximaTela(r) !== 'conferir');
-      const tela = TELAS[p[2]] && !fechada ? p[2] : API.proximaTela(r);
+      // Cadastro enviado: as etapas e as mensagens entre elas não abrem mais para a pessoa; vai para o resumo.
+      const preencher = passo || ['pedido', 'resumo', 'escolha', 'troca'].includes(p[2]);
+      const aberta = TELAS[p[2]] && !fechada ? p[2] : API.proximaTela(r);
+      const tela = preencher && API.travado(r) ? 'conferir' : aberta;
       if (F && (F.id !== r.id || F.slug !== tela)) F = null;
       const nome = D.FORMULARIOS[tela]?.nome || NOMES[tela] || 'Cadastro';
       return ['cadastro-' + tela, nome + ' · ' + r.id, TELAS[tela](r)];

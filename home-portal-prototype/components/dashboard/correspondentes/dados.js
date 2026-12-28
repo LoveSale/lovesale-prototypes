@@ -26,16 +26,16 @@
 
   // Modelo padrão de dados bancários do kit. A conta é do correspondente ou da empresa dele: o documento segue o cadastro 2.
   function contaBancaria() {
-    const ids = { conta: 'numero_conta', favorecido: 'favorecido_nome', documento: 'favorecido_cpf_cnpj', pix: 'chave_pix' };
     const proprios = {
       favorecido_nome: { ph: 'Como está no banco' },
       favorecido_cpf_cnpj: { l: 'CPF ou CNPJ do favorecido', mask: d => (PJ(d) ? 'cnpj' : 'cpf'), valorPadrao: documento }
     };
     return LS.bancarios
-      .campos({ ids, cpf: 'cpf_cnpj', travarDocumento: true, req: false })
+      .campos({ ids: IDS_CONTA, cpf: 'cpf_cnpj', travarDocumento: true, req: false })
       .filter(c => c.id !== 'titular_tipo')
       .map(c => ({ ...c, ...proprios[c.id], se: comConta }));
   }
+  const IDS_CONTA = { conta: 'numero_conta', favorecido: 'favorecido_nome', documento: 'favorecido_cpf_cnpj', pix: 'chave_pix' };
   const CAMPOS_CONTA = ['banco', 'agencia', 'numero_conta', 'tipo_conta', 'favorecido_nome', 'chave_pix'];
   const contaCompleta = d => comConta(d) && CAMPOS_CONTA.every(id => !LS.vazio(d[id]));
   // Etapas (posição) em que ficam os documentos conferidos pela ADM e os dados da conta.
@@ -199,6 +199,11 @@
   );
   // Termos do resumo, acima de ENVIAR CADASTRO (22/12/2026): os que já foram marcados nas etapas vêm marcados.
   const daEtapa = campo => ({ ...campo, html: LS.esc(campo.l) });
+  // Conta deixada para depois do envio: aceita salvar uma parte e completar depois (decisão de 24/12/2026).
+  const CONTA = LS.bancarios.depoisDoEnvio([{
+    titulo: 'DADOS DA CONTA',
+    campos: etapas[ETAPA.conta].secoes[0].campos.filter(campo => !['cadastrar_conta', 'aviso_conta_depois'].includes(campo.id))
+  }], IDS_CONTA, { exigir: false });
   const declaracao = etapas[ETAPA.conta].secoes[2].campos.find(c => c.id === 'declaracao_veracidade');
   const aceitesEnvio = LS.aceitesResumo.campos({
     modulo: 'correspondentes',
@@ -458,6 +463,7 @@
     STATUS,
     STATUS_FIN,
     CAMPOS_CONTA,
+    CONTA,
     contaCompleta,
     ESTACOES_ADM,
     CERTIFICADO_EXEMPLO,

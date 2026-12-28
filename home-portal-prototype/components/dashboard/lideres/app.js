@@ -53,7 +53,10 @@
   };
   const dadosAbertos = () => (RV && LS.rota() === 'reavaliacao' ? RV : R.d);
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceites));
+  // Conta bancária depois do envio (kit).
+  const conta = UI.contaDepois({ meu, conta: D.CONTA, bloqueio: API.bloqueioConta, validar: V.conta, salvar: A.cadastrarConta });
   const mudou = (id, redesenhar, preenchidos = []) => {
+    if (conta.mudou(id, redesenhar, preenchidos)) return;
     const erros = RV && LS.rota() === 'reavaliacao' ? RV.erros : R.erros;
     if (id) delete erros[id];
     for (const campo of preenchidos) delete erros[campo];
@@ -69,7 +72,7 @@
     }
     if (redesenhar) LS.render();
   };
-  C.ligar(() => (RV && LS.rota() === 'reavaliacao' ? RV.d : R.d), mudou);
+  C.ligar(() => conta.dados(RV && LS.rota() === 'reavaliacao' ? RV.d : R.d), mudou);
   K.ligar(() => (RV && LS.rota() === 'reavaliacao' ? RV.d : R.d), mudou);
 
   // ---------- peças de tela ----------
@@ -459,8 +462,9 @@
       ];
     }
     const r = meu();
+    if (conta.aberta()) return ['conta-depois', 'Conta bancária', pagina('Conta bancária', main(conta.tela(r)), 'area')];
     if (r && rota === 'ver-cadastro')
-      return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d, false), atalhos: D.ATALHOS, etapas: D.etapas })), 'area')];
+      return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + conta.aviso(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d, false), atalhos: D.ATALHOS, etapas: D.etapas })), 'area')];
     const tm = r?.status !== 'promocao' && TM.tela(rota, r);
     if (tm) return [tm.id, tm.titulo, pagina(tm.titulo, tm.html, tm.id)];
     if (r && liberado(r)) {
@@ -471,7 +475,7 @@
           pagina(
             'Meus dados',
             main(
-              statusbox(r) +
+              statusbox(r) + conta.aviso(r) +
                 UI.fichaCadastro({ codigo: r.id, titulo: 'Meus dados', texto: 'Somente consulta. Para alterações, fale com o suporte.', corpo: resumo(r.d, false), atalhos: D.ATALHOS, etapas: D.etapas })
             ),
             rota
@@ -522,6 +526,7 @@
             rotulo: 'Meus dados',
             antes: TM.cartoes(r),
             mensagens: false,
+            aviso: conta.aviso(r),
             conteudo: selos(r) +
               minhaLinha(r) +
               reavaliacaoCard(r) +
@@ -538,7 +543,7 @@
       ];
     }
     if (r?.status === 'analise' && (!rota || rota === 'area')) {
-      const aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro });
+      const aviso = UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro }) + conta.aviso(r);
       const conteudo = UI.areaTrabalho({ usuario: r.d.nome_completo, cargo: 'Líder de vendas', aviso, antes: TM.cartoes(r), mensagens: false });
       return ['area', 'Área do Líder', pagina('Área do Líder', conteudo, 'area')];
     }
@@ -938,6 +943,7 @@
       }
       return;
     }
+    if (conta.aberta()) return conta.preencher();
     if (LS.app.tela().id === 'correcao') {
       UI.correcaoPreencher(correcao(meu()));
       salvar();
@@ -987,6 +993,7 @@
     podeReiniciar: () => !!sessao().email || LS.rota() === 'criar-conta',
     podePreencher: () =>
       LS.rota() === 'criar-conta' ||
+      conta.aberta() ||
       LS.app.tela().id === 'correcao' ||
       (!!sessao().email && editavel(meu()) && (LS.rota().startsWith('cadastro/') || (LS.rota() === 'resumo' && !emAjuste(meu())))) ||
       (LS.rota() === 'reavaliacao' && !!RV),

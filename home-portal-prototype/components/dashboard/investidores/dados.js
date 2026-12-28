@@ -54,6 +54,7 @@ window.InvestidoresDados = (() => {
   const PARCERIA = Object.freeze({ SIM: 'Sim', INFO: 'Sim, mas quero mais informações', SOZINHO: 'Quero comprar sozinho' });
   const precisaAnaliseCredito = d => (d.formas_compra || []).includes(FINANCIADO) && d.credito_aprovado === 'Não';
   const EXPERIENCIAS = ['Já comprei imóvel para investir', 'Será o meu 1º investimento'];
+  const IDS_CONTA = { documento: 'cpf_cnpj_favorecido' };
   const BANCARIOS_DEPOIS = 'Você pode finalizar agora e informar seus dados bancários depois, quando for necessário.';
   const etapas = [
     // Cadastro básico unificado (18/12/2026): igual em todas as roles. A data de nascimento segue em Atividade.
@@ -153,12 +154,14 @@ window.InvestidoresDados = (() => {
         }),
         // Modelo padrão de dados bancários (kit). A conta pode ser no CPF ou no CNPJ que a pessoa informar (21/12/2026).
         // Nenhum campo é obrigatório (22/12/2026): o que for escrito só passa pela conferência do formato.
-        ...LS.bancarios.campos({ ids: { documento: 'cpf_cnpj_favorecido' }, documentoLivre: true, req: false })
+        ...LS.bancarios.campos({ ids: IDS_CONTA, documentoLivre: true, req: false })
       ])
     ])
   ];
   // Índice da etapa opcional (bancários) e decisão tomada no Cód. 2: 'pular' | 'preencher'.
   const OPCIONAL = etapas.length - 1;
+  // Conta deixada para depois do envio (28/12/2026).
+  const CONTA = LS.bancarios.depoisDoEnvio(etapas[OPCIONAL].secoes.map(s => ({ ...s, titulo: 'DADOS BANCÁRIOS', info: '' })), IDS_CONTA);
   LS.termos.registrar('investidores', 'lgpd', {
     titulo: 'Termo de tratamento dos dados pessoais (LGPD)',
     texto: () => window.InvestidoresTermo?.html?.({}) || ''
@@ -398,7 +401,7 @@ window.InvestidoresDados = (() => {
     { ico: '🧭', txt: 'Minha etapa', v: 'acompanhar' }
   ]);
   return {
-    BANCOS, ATALHOS, etapas, aceites, cidades, formas, PARCEIROS, PARCERIA, FINANCIADO, EXPERIENCIAS, OPCIONAL, REDE, INTERESSES,
+    BANCOS, ATALHOS, etapas, aceites, cidades, formas, PARCEIROS, PARCERIA, FINANCIADO, EXPERIENCIAS, OPCIONAL, CONTA, REDE, INTERESSES,
     QUALQUER_COMPRA, cidadesSugeridas, opcoesCompra, compraEmQualquerCidade, cidadesCompra, regioesCompra, precisaAnaliseCredito,
     ESTACOES_PENDENTES, ESTACOES_CADASTRADOS, tipoResponsavel, FILTRO_ATRASADOS, STATUS, STATUS_ADM, FIN, CAP, MENSAGENS, TUTORIAL
   };

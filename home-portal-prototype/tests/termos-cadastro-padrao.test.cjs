@@ -39,20 +39,20 @@ function bancoAdmin(armazenado = {}) {
   return w;
 }
 
-test('catálogo-base cobre os 54 termos dos 10 cadastros e de Compradores com códigos únicos e versão 1', () => {
+test('catálogo-base cobre os 55 termos dos 10 cadastros, de Compradores e de Colaboradores, com códigos únicos e versão 1', () => {
   const w = bancoAdmin();
   const base = w.TERMOS_CADASTROS;
-  assert.equal(base.length, 54);
+  assert.equal(base.length, 55);
   // Compradores (job v11, 20/12/2026): LGPD e Declaração do perfil financeiro.
-  assert.deepEqual([...new Set(base.map(t => t.origem.split(':')[1]))].sort(), [...CADASTROS, 'compradores'].sort());
-  assert.equal(new Set(base.map(t => t.origem)).size, 54);
-  assert.equal(new Set(base.map(t => t.codigo)).size, 54);
+  assert.deepEqual([...new Set(base.map(t => t.origem.split(':')[1]))].sort(), [...CADASTROS, 'compradores', 'colaboradores'].sort());
+  assert.equal(new Set(base.map(t => t.origem)).size, 55);
+  assert.equal(new Set(base.map(t => t.codigo)).size, 55);
   for (const t of base) {
     assert.match(t.codigo, /^\d{4}$/);
     assert.ok(t.titulo && t.conteudo.trim().length > 20, t.origem);
   }
   const db = w.__DB;
-  assert.equal(Object.keys(db.termos).length, 58, '4 exemplos + 54 termos dos cadastros');
+  assert.equal(Object.keys(db.termos).length, 59, '4 exemplos + 55 termos dos cadastros');
   for (const item of base) {
     const registros = Object.values(db.termos).filter(t => t.origem === item.origem);
     assert.equal(registros.length, 1, 'um registro por origem: ' + item.origem);

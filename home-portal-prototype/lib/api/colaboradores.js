@@ -1,8 +1,8 @@
 /* Colaboradores da Rede (v8) · camada de dados e REGRAS do módulo (vira o backend na Fase 2).
    Fluxo v8:
-     - Convite (P13 → M1): Link enviado → colaborador preenche P2/P3/P4 pelo link → Cadastro recebido
+     - Convite (P13 → M1): Link enviado → colaborador preenche as 4 etapas pelo link → Cadastro recebido
      - ADM: Continuar contratação (completa campos da ADM) → Aprovar → Cadastrados → P5 (contrato) → Contrato assinado
-     - Direto pela ADM (+ Novo colaborador): 3 partes → Cadastrados
+     - Direto pela ADM (+ Novo colaborador): 4 etapas → Cadastrados
      - Término: Encerrar contrato → Encerrado (aba Recusados), podendo renovar voltando ao P5.
    Dados 100% fictícios, guardados no navegador, na chave ns do catálogo (lib/modulos.js). */
 window.ApiColaboradores = (() => {
@@ -22,7 +22,9 @@ window.ApiColaboradores = (() => {
     cpf: LS.cpfTeste(731400000 + n),
     celular: LS.mascara('tel', '139970030' + String(n).padStart(2, '0')),
     email: apelido + '@example.invalid',
-    confirmacao_email: apelido + '@example.invalid',
+    origem: 'Instagram',
+    aceite_lgpd: true,
+    aceite_whatsapp: true,
     endereco: 'Rua de Exemplo, ' + n * 100 + ', Centro, Santos/SP',
     cnpj: '00.000.000/000' + n + '-00',
     razao_social: nome + ' ' + funcao + ' Ltda',
@@ -99,6 +101,8 @@ window.ApiColaboradores = (() => {
   const PENDENTES = [ST.PENDENTE, ST.LINK_ENVIADO, ST.RECEBIDO];
   const RECUSADOS = [ST.RECUSADO, ST.ENCERRADO];
   const ehPendente = r => PENDENTES.includes(r?.status);
+  const linkAberto = r => r?.status === ST.LINK_ENVIADO;
+  const LINK_FECHADO = 'Este cadastro já foi enviado. Para alterar, fale com a equipe Love Sale.';
   const nome = r => r.d.nome_completo || r.id;
   const grupoCadastro = r => LS.grupoCadastro(r.status, [ST.ATIVO], RECUSADOS);
   const situacaoPendente = r => SITUACAO_PENDENTE[r.status] || 'Em preenchimento';
@@ -157,7 +161,6 @@ window.ApiColaboradores = (() => {
       nome_completo: '',
       celular: '',
       email: '',
-      confirmacao_email: '',
       nivel_acesso: [],
       dia_pagamento: 'Dia 5'
     }, {
@@ -224,7 +227,7 @@ window.ApiColaboradores = (() => {
       if (r.status === ST.LINK_ENVIADO) return 'O colaborador ainda não enviou o cadastro pelo link.';
       if (!ehPendente(r)) return 'Este colaborador já foi aprovado ou encerrado.';
       const falta = parteQueFalta(r);
-      return falta >= 0 ? 'Complete a parte ' + (falta + 1) + ' (' + D.etapas[falta].nome + ') em Continuar contratação antes de aprovar.' : '';
+      return falta >= 0 ? 'Complete a etapa ' + (falta + 1) + ' (' + D.etapas[falta].nome + ') em Continuar contratação antes de aprovar.' : '';
     },
     recusar: r => (ehPendente(r) ? '' : 'Apenas cadastros pendentes podem ser recusados.'),
     reenviar: r => (r.status === ST.LINK_ENVIADO ? '' : 'O link só pode ser reenviado enquanto a situação for Link enviado.'),
@@ -286,7 +289,6 @@ window.ApiColaboradores = (() => {
         nome_completo: String(dados.nome_convite).trim(),
         celular: dados.celular_convite,
         email: String(dados.email_convite).trim(),
-        confirmacao_email: String(dados.email_convite).trim(),
         nivel_acesso: [],
         dia_pagamento: 'Dia 5'
       }, {
@@ -302,11 +304,11 @@ window.ApiColaboradores = (() => {
       r.convite = { ...(r.convite || {}), reenviadoEm: LS.agora() };
       anotar(r, 'Link de convite (M1) reenviado');
     }),
-    // Preenchimento pelo link do colaborador (P2, P3 e P4 sem campos exclusivos da ADM).
+    // Preenchimento pelo link do colaborador (4 etapas, sem os campos da ADM). Depois do envio, só a ADM muda os dados.
     enviarPeloLink(id, dados) {
       const r = base.obter(id);
       if (!r) return falha('Convite não encontrado.');
-      if (![ST.LINK_ENVIADO, ST.RECEBIDO].includes(r.status)) return falha('Este link de cadastro não está mais aberto.');
+      if (!linkAberto(r)) return falha(LINK_FECHADO);
       const d = { ...r.d, ...dados };
       const erros = {};
       for (let i = 0; i < D.etapas.length; i += 1) {
@@ -329,11 +331,12 @@ window.ApiColaboradores = (() => {
         base.historico(x, 'Cadastro recebido pelo link · Colaborador');
       });
     },
-    // Parte i do cadastro. Sem id, cria o colaborador (Pendente) e o código. Com as 3 partes prontas (ADM), vira Cadastrado.
+    // Etapa i do cadastro. Sem id, cria o colaborador (Pendente) e o código. Com as 4 etapas prontas (ADM), vira Cadastrado.
     salvarParte(id, i, dados, opcoes = {}) {
       const r = id ? base.obter(id) : null;
       if (id && !r) return falha('Colaborador não encontrado.');
-      const motivo = r ? bloqueio.editar(r) : i ? 'Salve primeiro os dados básicos.' : '';
+      const foraDoPrazo = opcoes.convite && r && !linkAberto(r) ? LINK_FECHADO : '';
+      const motivo = foraDoPrazo || (r ? bloqueio.editar(r) : i ? 'Salve primeiro o cadastro básico.' : '');
       if (motivo) return falha(motivo);
       const d = { ...dados, contrato_assinado: !!r && estaAssinado(r) };
       const invalido = conferir(V.etapa(i, d, usado(id), opcoes));
@@ -356,11 +359,11 @@ window.ApiColaboradores = (() => {
         Object.assign(x.d, copia(parte));
         if (Object.keys(anexos).length) x.d.anexos = copia({ ...x.d.anexos, ...anexos });
         if (opcoes.convite) {
-          base.historico(x, 'Parte ' + (i + 1) + ' preenchida pelo link · Colaborador');
+          base.historico(x, 'Etapa ' + (i + 1) + ' preenchida pelo link · Colaborador');
           return;
         }
-        anotar(x, 'Parte ' + (i + 1) + ' salva: ' + D.etapas[i].nome);
-        // No cadastro direto pela ADM (+ Novo / ST.PENDENTE), completar as 3 partes já move para Cadastrados.
+        anotar(x, 'Etapa ' + (i + 1) + ' salva: ' + D.etapas[i].nome);
+        // No cadastro direto pela ADM (+ Novo / ST.PENDENTE), completar as 4 etapas já move para Cadastrados.
         // No fluxo por convite (ST.RECEBIDO), permanece em Pendentes até a ADM clicar em Aprovar (evita pular o Passo 6).
         if (x.status !== ST.PENDENTE || parteQueFalta(x) >= 0) return;
         x.status = ST.ATIVO;
@@ -441,6 +444,7 @@ window.ApiColaboradores = (() => {
     estaAssinado,
     acesso,
     parteQueFalta,
+    linkAberto,
     contrato,
     total,
     usado,

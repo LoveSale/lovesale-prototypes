@@ -81,6 +81,7 @@
   const cidadesDoEstado = uf => (uf ? LS.lugares.cidades(uf) : []);
   // Bancos com código COMPE: lista padrão do kit (a mesma de Corretores e das outras roles).
   const BANCOS = LS.bancarios.BANCOS;
+  const IDS_CONTA = { conta: 'numero_conta', favorecido: 'favorecido_nome', documento: 'favorecido_cpf_cnpj', pix: 'chave_pix' };
   const CORRETORES = [
     'Mariana Lopes · Santos',
     'Carlos Henrique Dias · São Vicente',
@@ -214,7 +215,7 @@
           // Modelo padrão de dados bancários (kit, igual a Corretores · 18/12/2026).
           campos: [
             ...LS.bancarios.campos({
-              ids: { conta: 'numero_conta', favorecido: 'favorecido_nome', documento: 'favorecido_cpf_cnpj', pix: 'chave_pix' },
+              ids: IDS_CONTA,
               cpf: 'cpf_cnpj'
             }),
             // Documento do titular diferente do cadastro: o financeiro aprova antes dos repasses.
@@ -429,6 +430,8 @@
   }));
 
   // Status (Grid do fotógrafo). Cor por significado.
+  // Conta deixada para depois do envio (28/12/2026): a conta e a autorização. As informações complementares ficam de fora.
+  const CONTA = LS.bancarios.depoisDoEnvio(etapas.find(e => e.slug === 'bancarios').secoes.slice(0, 2), IDS_CONTA);
   const ST = {
     AGUARD: 'AGUARDANDO APROVAÇÃO',
     ANALISE: 'EM ANÁLISE',
@@ -770,6 +773,7 @@
   ]);
   window.FotografosDados = Object.freeze({
     etapas,
+    CONTA,
     ATALHOS,
     aceites,
     N,

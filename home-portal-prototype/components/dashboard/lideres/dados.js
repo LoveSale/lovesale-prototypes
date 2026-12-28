@@ -173,6 +173,7 @@ window.LideresDados = (() => {
   const DOCS = ['doc_cpf_cnh', 'doc_creci_pf', 'doc_creci_pj', 'doc_comprovante_residencia'];
   const obs = (id, l) => F(id, l, 'area', { req: false, span: 3, linhas: 5, ph: 'Opcional · até 800 caracteres' });
 
+  const IDS_CONTA = { documento: 'doc_favorecido' };
   // ---------- as 10 etapas, em ordem fixa (RN-06) ----------
   const etapas = [
     // Cadastro básico unificado (18/12/2026): igual em todas as roles. RG, nascimento, CRECI, endereço,
@@ -348,7 +349,7 @@ window.LideresDados = (() => {
     // Bancários é a última etapa antes do resumo (22/12/2026).
     etapa('bancarios', 'Bancários', 'Dados bancários', [
       // Modelo padrão de dados bancários (kit, igual a Corretores). Para o líder a etapa continua opcional.
-      sec('CONTA PARA PAGAMENTOS', 'Se quiser, informe a conta que receberá suas comissões.', LS.bancarios.campos({ ids: { documento: 'doc_favorecido' }, req: false }))
+      sec('CONTA PARA PAGAMENTOS', 'Se quiser, informe a conta que receberá suas comissões.', LS.bancarios.campos({ ids: IDS_CONTA, req: false }))
     ], {
       titulo: 'Dados bancários opcionais',
       texto: 'Você pode concluir seu cadastro sem informar uma conta bancária. Antes do pagamento da sua primeira comissão, o Financeiro Love Sale solicitará os dados necessários. O acesso aos dados bancários é restrito à gestão financeira.'
@@ -408,6 +409,8 @@ window.LideresDados = (() => {
     bloqueado: ['Bloqueado', 'O cadastro está bloqueado. A ADM pode desbloqueá-lo pela ficha.']
   };
   // Na promoção, Básico e Bancários vêm do cadastro do corretor (reaproveitados); o profissional completa só as outras etapas.
+  // Conta deixada para depois do envio (28/12/2026).
+  const CONTA = LS.bancarios.depoisDoEnvio(etapas.find(e => e.slug === 'bancarios').secoes, IDS_CONTA);
   const REAPROVEITADAS = ['basico', 'dados', 'bancarios'];
 
   // ---------- mensagens do módulo (Cód. 1 a 14 do documento; 13 e 14 são sugestões da IA, sem disparo) ----------
@@ -629,6 +632,7 @@ window.LideresDados = (() => {
     ESTACOES_ADM,
     STATUS_ADM,
     REAPROVEITADAS,
+    CONTA,
     DOCS,
     MENSAGENS,
     TUTORIAL,

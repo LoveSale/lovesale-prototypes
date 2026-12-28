@@ -415,6 +415,9 @@ window.ApiInvestidores = (() => {
     );
   }
 
+  // Conta deixada para depois do envio.
+  const bloqueioConta = r => D.CONTA.bloqueio(r.d, r.status !== 'inativo');
+
   const acoes = {
     enviarCadastro(d0) {
       const d = semBancarios(JSON.parse(JSON.stringify(d0)));
@@ -474,6 +477,17 @@ window.ApiInvestidores = (() => {
       if (salvo.fin) [10, 11].forEach(n => mensagem(n, salvo));
       if (salvo.cap) [14, 15].forEach(n => mensagem(n, salvo));
       return { ok: true, id };
+    },
+    // Depois do envio nada muda pela área. Só entra a conta que a pessoa deixou para depois, uma vez (28/12/2026).
+    cadastrarConta(id, d) {
+      const r0 = B.obter(id);
+      const motivo = r0 ? bloqueioConta(r0) : 'Cadastro não encontrado.';
+      if (motivo) return erro(motivo);
+      if (Object.keys(V.conta(d)).length) return erro('Complete os campos antes de salvar.');
+      return mudar(id, () => true, r => {
+        D.CONTA.copiar(d, r.d);
+        r.d.bancarios_opcao = 'preencher';
+      }, 'Investidor cadastrou a conta bancária depois do envio.');
     },
     preferenciaOportunidades(id, autoriza) {
       return mudar(
@@ -843,6 +857,7 @@ window.ApiInvestidores = (() => {
     consultaDe,
     consultaAberta,
     podeSolicitarAnalise,
+    bloqueioConta,
     atrasado,
     estacaoAdm,
     sincronizarExemplos,

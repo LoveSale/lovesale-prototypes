@@ -85,8 +85,8 @@
   }
 
   // ---------- ficha ----------
-  const DOCS = ['anexo_documento_foto', 'anexo_comprovante_residencia', 'anexo_comprovante_bancario'];
-  const NOMES_DOCS = ['Documento com foto', 'Comprovante de residência', 'Comprovante da conta'];
+  const DOCS = ['anexo_documento_foto', 'anexo_comprovante_residencia'];
+  const NOMES_DOCS = ['Documento com foto', 'Comprovante de residência'];
   function ficha(r) {
     const d = r.d;
     const enviado = ![D.ST.INDICADO, D.ST.LINK].includes(r.status) && !!d.cpf;

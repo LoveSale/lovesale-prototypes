@@ -103,6 +103,8 @@ window.ApiFotografos = (() => {
       ...extra
     };
   };
+  // Exemplo de quem enviou o cadastro e deixou a conta para depois.
+  const SEM_CONTA = { banco: '', agencia: '', numero_conta: '', tipo_conta: '', favorecido_nome: '', favorecido_cpf_cnpj: '', tipo_chave_pix: '', chave_pix: '', aceite_banco: [] };
   const SEMENTE = () => {
     const S = ST();
     const r = (n, data, status, d, extra = {}) => {
@@ -153,7 +155,7 @@ window.ApiFotografos = (() => {
         correcao: por(falta, '29/11/2026 14:25'),
         docs: { documento_identidade: { st: 'erro', motivo: falta } }
       }),
-      r(6, '05/12/2026', S.ANALISE, completo(6, 'Lívia Martins Pires', ['Fotografia', 'Vídeo'], ['Praia Grande', 'Mongaguá'])),
+      r(6, '05/12/2026', S.ANALISE, completo(6, 'Lívia Martins Pires', ['Fotografia', 'Vídeo'], ['Praia Grande', 'Mongaguá'], SEM_CONTA)),
       r(7, '04/12/2026', S.ANALISE, completo(7, 'André Moraes Faria', ['Fotografia', 'Drone'], ['Santos', 'Cubatão'])),
       r(8, '03/12/2026', S.ANALISE, completo(8, 'Nicole Leite Campos', ['Fotografia'], ['Santos']), {
         lider: 'Luciana Prado Martins',
@@ -308,6 +310,8 @@ window.ApiFotografos = (() => {
   };
   const parecer = (por, motivo = '') => ({ por, em: LS.agora(), motivo });
   const erro = erro => ({ erro });
+  // Conta deixada para depois do envio.
+  const bloqueioConta = r => D().CONTA.bloqueio(r.d, [...D().EM_ANALISE, ST().ATIVO].includes(r.status));
   const acoes = {
     // --- fotógrafo ---
     jaCadastrado: d => enviar('LS-0301', { d }),
@@ -407,6 +411,18 @@ window.ApiFotografos = (() => {
       enviar('LS-0318', aprovado, { aprovado_por: quem });
       enviar('LS-0319', aprovado, {}, 'corretor', corretoresDasCidades(aprovado));
       return enviar('LS-0317', aprovado);
+    },
+    // Depois do envio nada muda pela área. Só entra a conta que a pessoa deixou para depois, uma vez (28/12/2026).
+    cadastrarConta(id, d) {
+      const r = B.obter(id);
+      const motivo = r ? bloqueioConta(r) : 'Cadastro não encontrado.';
+      if (motivo) return { ok: false, ...erro(motivo) };
+      if (Object.keys(window.ValidacaoFotografos.conta(d)).length) return { ok: false, ...erro('Complete os campos antes de salvar.') };
+      const cadastro = B.atualizar(id, x => {
+        D().CONTA.copiar(d, x.d);
+        B.historico(x, 'fotógrafo cadastrou a conta bancária depois do envio');
+      });
+      return { ok: true, cadastro };
     },
     recusar(id, motivo, quem = LS.quemAdm()) {
       const r = B.obter(id);
@@ -636,6 +652,7 @@ window.ApiFotografos = (() => {
     estacao,
     daAdm,
     droneSemSisant,
+    bloqueioConta,
     acoes,
     bloqueio,
     feito

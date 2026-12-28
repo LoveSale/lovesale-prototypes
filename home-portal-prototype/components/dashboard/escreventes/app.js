@@ -2,7 +2,7 @@
    Fluxo: link da ADM (?convite=ESC-0000) ou cadastro aberto → criar conta → 6 cadastros → resumo com termos → ENVIAR CADASTRO
      → CADASTRO CONCLUÍDO → área de serviço, com as ferramentas de trabalho. A ADM pede o SPC e aprova ou recusa.
    As regras ficam em lib/api/escreventes.js (API.acoes). A visão da ADM fica em dashboard-adm/modulos/escreventes.js.
-   Rotas: #/ · #/criar-conta · #/entrar · #/cadastro/<etapa> · #/resumo · #/area · #/ver-cadastro
+   Rotas: #/ · #/criar-conta · #/entrar · #/cadastro/<etapa> · #/resumo · #/area · #/ver-cadastro · #/conta-bancaria
      · #/acompanhamento · #/todas-mensagens · #/suporte · #/dados/ESC-0000 (toda a rede: escrevente aprovado) */
 (() => {
   'use strict';
@@ -36,7 +36,7 @@
     const convidado = s.convite ? API.obter(s.convite) : null;
     return convidado?.status === ST.RECUSADO ? convidado : null;
   };
-  const mem = { erroConta: {}, erroLogin: '' };
+  const mem = { erroConta: {}, erroLogin: '', perguntouConta: false };
   const docUsado = cpf => API.docUsado(cpf, meu()?.id || sessao().convite);
   // Link enviado pela ADM: ?convite=ESC-0000. Vale só enquanto ninguém criou a conta com ele.
   const conviteDaUrl = () => {
@@ -52,7 +52,17 @@
   };
   const camposDe = e => e.secoes.flatMap(s => s.campos);
   C.definir(D.etapas.flatMap(camposDe).concat(D.aceitesEnvio));
-  C.ligar(() => R.d, (id, redesenhar, preenchidos = []) => {
+  // Conta bancária depois do envio (kit). A conta é sempre da própria pessoa.
+  const conta = UI.contaDepois({
+    meu,
+    conta: D.CONTA,
+    bloqueio: API.bloqueioConta,
+    inicio: r => ({ conta_agora: D.CONTA_SIM, titular_conta: r.d.nome_completo, cpf_titular: r.d.cpf }),
+    validar: V.conta,
+    salvar: API.acoes.cadastrarConta
+  });
+  C.ligar(() => conta.dados(R.d), (id, redesenhar, preenchidos = []) => {
+    if (conta.mudou(id, redesenhar, preenchidos)) return;
     if (id) delete R.erros[id];
     for (const campo of preenchidos) delete R.erros[campo];
     sincronizar(R.d);
@@ -110,6 +120,7 @@
       return ['cadastro-' + D.etapas[R.etapa].slug, 'Cadastro · ' + D.etapas[R.etapa].nome, telaEtapa()];
     }
     if (r.status === ST.RECUSADO) return ['recusado', 'Cadastro recusado', telaRecusado(r)];
+    if (conta.aberta()) return ['conta-depois', 'Conta bancária', pagina(topo('Conta bancária', 'Início · Área de serviço · Conta bancária', 'area'), colMain(conta.tela(r)))];
     if (rota === 'ver-cadastro') return ['ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];
     if (rota === 'acompanhamento') return ['acompanhamento', 'Acompanhamento do cadastro', telaAcompanhamento(r)];
     return ['area', 'Área de trabalho', telaArea(r)];
@@ -154,10 +165,44 @@
   }
 
   // ---------- etapa do cadastro ----------
+  const BANCARIOS = D.etapas.findIndex(e => e.slug === 'bancarios');
+  // Ao entrar em Dados bancários sem ter escolhido cadastrar, a mensagem pergunta. O "não" fica à esquerda.
+  function perguntarConta() {
+    if (LS.rota() !== 'cadastro/bancarios') return;
+    const m = D.MENSAGENS.find(x => x.id === 'dados-bancarios-opcional');
+    const botao = (cls, v, txt) => '<button type="button" class="btn ' + cls + '" data-act="esc-conta" data-v="' + v + '">' + esc(txt) + '</button>';
+    UI.mensagemCadastro({
+      titulo: m.titulo,
+      texto: m.texto,
+      codigo: m.codigo,
+      botao: false,
+      acoesHTML: '<div class="espera-acoes"><div class="linha">' + botao('contorno', 'nao', D.CONTA_NAO) + botao('azul', 'sim', D.CONTA_SIM) + '</div></div>'
+    });
+  }
+  LS.acao('esc-conta', el => UI.continuarMensagemCadastro(() => {
+    const quer = el.dataset.v === 'sim';
+    R.d.conta_agora = quer ? D.CONTA_SIM : D.CONTA_NAO;
+    R.erros = {};
+    R.voltaResumo = false;
+    salvarR();
+    if (quer) {
+      LS.render();
+      return;
+    }
+    const falta = D.etapas.findIndex((_, i) => !V.completa(i, R.d, docUsado));
+    if (falta >= 0) irEtapa(falta);
+    else LS.ir('resumo');
+  }));
   function telaEtapa() {
     const i = R.etapa;
     const e = D.etapas[i];
     sincronizar(R.d);
+    if (i !== BANCARIOS) mem.perguntouConta = false;
+    else if (!mem.perguntouConta) {
+      // Uma vez por entrada: trocar a resposta dentro da etapa não pergunta de novo.
+      mem.perguntouConta = true;
+      if (!D.comConta(R.d)) setTimeout(perguntarConta, 60);
+    }
     let avancar = i === N - 1 ? 'Salvar e ver resumo →' : 'Salvar e continuar →';
     if (R.voltaResumo) avancar = 'Salvar e voltar ao resumo';
     return pagina(topo('Cadastro · ' + MOD.nome, 'Início · Cadastro · Etapa ' + (i + 1) + ' de ' + N, 'cadastro'),
@@ -219,6 +264,7 @@
 
   function telaResumo() {
     sincronizar(R.d);
+    mem.perguntouConta = false;
     const pronto = D.etapas.every((_, i) => V.completa(i, R.d, docUsado));
     const bloqueio = pronto ? '' : ' disabled title="Complete todas as etapas para enviar"';
     return pagina(topo('Cadastro · ' + MOD.nome, 'Início · Cadastro · Resumo', 'cadastro'),
@@ -262,7 +308,7 @@
   // ---------- área de trabalho, ficha, acompanhamento e encerramento ----------
   // A pessoa não vê os passos internos da ADM nem o andamento do SPC: até a decisão, o status dela é EM ANÁLISE.
   const statusPessoa = r => ([ST.ATIVO, ST.RECUSADO].includes(r.status) ? D.STATUS[r.status] : { txt: 'EM ANÁLISE', cor: 'amarelo' });
-  const EVENTOS_PESSOA = /^(Indicado|Link do cadastro|Conta criada|Cadastro enviado|Aprovado na rede|Cadastro recusado)/;
+  const EVENTOS_PESSOA = /^(Indicado|Link do cadastro|Conta criada|Cadastro enviado|Aprovado na rede|Cadastro recusado|Conta bancária)/;
   function telaArea(r) {
     return pagina(topo('Área de serviço · ' + PAPEL, 'Início · Área de serviço', 'area'), UI.areaTrabalho({
       usuario: r.d.nome_completo,
@@ -270,13 +316,13 @@
       antes: TM.cartoes(r),
       extras: D.FERRAMENTAS,
       mensagens: false,
-      aviso: r.status === ST.ATIVO ? '' : UI.cadastroEmAnalise({ codigo: r.id, texto: ANALISE })
+      aviso: (r.status === ST.ATIVO ? '' : UI.cadastroEmAnalise({ codigo: r.id, texto: ANALISE })) + conta.aviso(r)
     }));
   }
 
   function telaVerCadastro(r) {
     return pagina(topo('Meu cadastro', 'Início · Área de serviço · Meu cadastro', 'area'),
-      colMain(UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas })));
+      colMain(conta.aviso(r) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas })));
   }
 
   // ---------- listas de documentos (só leitura) ----------
@@ -438,6 +484,7 @@
     ref2_nome: 'Sérgio Exemplo Matos',
     ref2_zap: '(13) 99710-2002',
     ref2_como: 'Cliente antigo do cartório.',
+    conta_agora: D.CONTA_SIM,
     banco: '001 · Banco do Brasil',
     agencia: '0001',
     conta: '00000100-0',
@@ -479,6 +526,7 @@
   }
   function preencher() {
     if (LS.rota() === 'criar-conta') return preencherConta();
+    if (conta.aberta()) return conta.preencher();
     const tela = LS.app.tela().id;
     if (tela === 'resumo') {
       for (const campo of D.aceitesEnvio) if (campo.req !== false) R.d[campo.id] = true;
@@ -502,7 +550,7 @@
     podeReiniciar: () => !!sessao().email || LS.rota() === 'criar-conta',
     podePreencher: () => {
       const tela = LS.app.tela().id;
-      return tela === 'criar-conta' || tela.startsWith('cadastro-') || (tela === 'resumo' && !meu());
+      return conta.aberta() || tela === 'criar-conta' || tela.startsWith('cadastro-') || (tela === 'resumo' && !meu());
     },
     preencher,
     reiniciar() {

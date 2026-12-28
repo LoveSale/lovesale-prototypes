@@ -77,6 +77,7 @@ window.ApiEscreventes = (() => {
     ref2_nome: 'Sérgio Exemplo Matos',
     ref2_zap: '(13) 99710-2002',
     ref2_como: 'Cliente antigo do cartório.',
+    conta_agora: D.CONTA_SIM,
     banco: '001 · Banco do Brasil',
     agencia: '0001',
     conta: '0000010' + n + '-0',
@@ -84,10 +85,11 @@ window.ApiEscreventes = (() => {
     titular_conta: nome,
     cpf_titular: LS.cpfTeste(642300000 + n),
     chave_pix: '',
-    anexo_comprovante_bancario: 'comprovante-da-conta.pdf',
     ...extras
   });
   const spcRespondido = (em, resultado = 'SEM_RESTRICOES', pendencias = '') => ({ status: 'respondida', resultado, pendencias, por: ADM_EXEMPLO, em });
+  // Exemplo de quem enviou o cadastro e deixou a conta para depois.
+  const SEM_CONTA = { conta_agora: D.CONTA_NAO, banco: '', agencia: '', conta: '', tipo_conta: '', titular_conta: '', cpf_titular: '' };
   const semente = () => [
     {
       id: codigo(1),
@@ -125,7 +127,7 @@ window.ApiEscreventes = (() => {
       status: ST.VERIFICADO,
       criado: '14/12/2026 15:45',
       spc: spcRespondido('15/12/2026 10:20'),
-      d: completo(5, 'Beatriz Fontoura Salles', '21/11/1991', 'Cartório de Notas Exemplo', 'Praia Grande'),
+      d: completo(5, 'Beatriz Fontoura Salles', '21/11/1991', 'Cartório de Notas Exemplo', 'Praia Grande', SEM_CONTA),
       hist: [['14/12/2026 15:45', 'Cadastro enviado'], ['15/12/2026 10:20', 'SPC respondido: Sem restrições · ' + ADM_EXEMPLO]]
     },
     {
@@ -294,7 +296,15 @@ window.ApiEscreventes = (() => {
   };
   // Dados que só servem à tela não entram no cadastro. A conta é sempre do próprio escrevente.
   // envio_zap, envio_email e confirmacao_email: saíram do cadastro em 24/12/2026, mas ainda podem estar em rascunho antigo.
-  const limpar = ({ envio_zap, envio_email, confirmacao_email, ...d }) => ({ ...d, titular_conta: d.nome_completo, cpf_titular: d.cpf });
+  // anexo_comprovante_bancario: saiu em 28/12/2026. Quem não quis cadastrar a conta não guarda nenhum dado bancário.
+  const CAMPOS_CONTA = D.etapas.find(e => e.slug === 'bancarios').secoes.flatMap(s => s.campos).map(campo => campo.id).filter(id => id !== 'conta_agora');
+  const limpar = ({ envio_zap, envio_email, confirmacao_email, anexo_comprovante_bancario, ...d }) => {
+    if (D.comConta(d)) return { ...d, titular_conta: d.nome_completo, cpf_titular: d.cpf };
+    for (const id of CAMPOS_CONTA) delete d[id];
+    return d;
+  };
+
+  const bloqueioConta = r => D.CONTA.bloqueio(r.d, em(r, ST.PENDENTE, ST.VERIFICACAO, ST.VERIFICADO, ST.ATIVO));
 
   const acoes = {
     // Entrada do módulo de indicações: cria a linha no GRID Pendentes. d: { nome_completo, whatsapp, quem_indicou }.
@@ -362,6 +372,20 @@ window.ApiEscreventes = (() => {
       avisar('cadastro-concluido', r);
       avisar('novo-cadastro', r);
       return resultado(r);
+    },
+
+    // Depois do envio nada muda pela área. Só entra a conta que a pessoa deixou para depois, uma vez (28/12/2026).
+    cadastrarConta(id, dados) {
+      const r0 = base.obter(id);
+      const motivo = r0 ? bloqueioConta(r0) : 'Cadastro não encontrado.';
+      if (motivo) return resultado(null, motivo);
+      const d = limpar({ ...dados, nome_completo: r0.d.nome_completo, cpf: r0.d.cpf, conta_agora: D.CONTA_SIM });
+      if (Object.keys(V.conta(d)).length) return resultado(null, 'Complete os campos antes de salvar.');
+      return mudar(id, bloqueioConta, r => {
+        D.CONTA.copiar(d, r.d);
+        r.d.conta_agora = D.CONTA_SIM;
+        base.historico(r, 'Conta bancária cadastrada pelo escrevente');
+      });
     },
 
     // ---------- SPC ----------
@@ -487,6 +511,7 @@ window.ApiEscreventes = (() => {
     origemIndicacao,
     dadosPublicos,
     spcAberto,
+    bloqueioConta,
     bloqueio,
     feito,
     acoes,

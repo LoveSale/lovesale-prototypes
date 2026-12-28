@@ -91,9 +91,21 @@
   // chave Pix livre no modelo padrão: sem máscara nem tipo, mesmo em rascunhos antigos com tipo_chave_pix guardado
   V.campos(D.ETAPA.conta).find(c => c.id === 'chave_pix').mask = d => V.mascaraPix(d);
   C.definir(todosCampos);
+  // Conta bancária depois do envio (kit): quem deixou para depois, ou não terminou, completa sem abrir correção.
+  const conta = UI.contaDepois({
+    meu,
+    conta: D.CONTA,
+    bloqueio: r => (API.podeCompletarConta(r) ? '' : 'A conta bancária já foi enviada para conferência.'),
+    inicio: () => ({ cadastrar_conta: 'Sim' }),
+    validar: d => C.validar(D.CONTA.campos, d),
+    salvar: API.acoes.completarConta,
+    sub: 'Preencha o que tiver agora. O que faltar você completa depois.',
+    feito: res => (res.cadastro.fin === 'conferir' ? 'Conta bancária enviada para conferência.' : 'Dados salvos. Complete a conta quando quiser.')
+  });
   C.ligar(
-    () => R.d,
+    () => conta.dados(R.d),
     (id, redesenhar, preenchidos = []) => {
+      if (conta.mudou(id, redesenhar, preenchidos)) return;
       if (id) delete R.erros[id];
       for (const campo of preenchidos) delete R.erros[campo];
       sincronizar(R.d);
@@ -260,7 +272,7 @@
     if (rota === 'ver-cadastro')
       return ['ver-cadastro', 'Meu cadastro', pagina(
         topoUsuario('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', { ativo: 'area' }),
-        colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas }))
+        colMain(UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) + conta.aviso(r) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas }))
       )];
     if (r.status === 'corrigir') {
       const cfg = correcao(r);
@@ -274,7 +286,10 @@
       if (rota === 'resumo') return ['resumo', 'Resumo do cadastro', tela(UI.correcaoResumo({ codigo: r.id, blocos: blocosResumo(false) }))];
       return ['correcao', 'Corrigir cadastro', tela(UI.correcaoFocada(cfg))];
     }
-    if (rota === 'conta-bancaria' && API.podeCompletarConta(r)) return ['conta-bancaria', 'Conta bancária', telaConta(r)];
+    if (conta.aberta()) return ['conta-bancaria', 'Conta bancária', pagina(
+      topoUsuario('Conta bancária', 'Início · Área de trabalho · Conta bancária', { ativo: 'area' }),
+      colMain(conta.tela(r))
+    )];
     if (r.status === 'concluido') {
       if (!rota || rota === 'area') return ['area', 'Área de trabalho', telaArea()];
       return rota === 'acompanhamento'
@@ -522,10 +537,6 @@
     ][i];
   };
   const textoConta = r => (r.fin === 'incompleta' ? 'Completar conta' : 'Cadastrar conta');
-  const avisoConta = r =>
-    r.fin === 'incompleta' && API.podeCompletarConta(r)
-      ? '<div class="card form"><h3>Falta completar sua conta bancária</h3><p class="mp">O que você já preencheu está salvo. Complete quando tiver os outros dados.</p><div class="linha"><button type="button" class="btn azul" data-act="ir" data-v="conta-bancaria">Completar conta bancária</button></div></div>'
-      : '';
   const gridMeus = r =>
     '<div class="gpad"><div class="gpad-t">GRID PADRÃO LOVE SALE · MEUS CADASTROS</div><table class="gadv"><thead><tr><th>Cadastro</th><th>Resumo</th><th>Última atualização</th><th>Status</th><th class="acoes">Ações</th></tr></thead><tbody>' +
     D.etapas
@@ -559,35 +570,6 @@
       })
       .join('') +
     '</tbody></table></div>';
-  // Conta bancária depois do envio (24/12/2026): quem deixou para depois completa aqui, sem abrir correção.
-  const CAMPOS_DA_CONTA = D.etapas[D.ETAPA.conta].secoes[0].campos.filter(f => !['cadastrar_conta', 'aviso_conta_depois'].includes(f.id));
-  function telaConta(r) {
-    if (R.contaDe !== r.id) {
-      R = { ...novoRascunho({ ...JSON.parse(JSON.stringify(r.d)), cadastrar_conta: 'Sim' }), etapa: D.ETAPA.conta, contaDe: r.id };
-      sincronizar(R.d);
-      salvarR();
-    }
-    return pagina(
-      topoUsuario('Conta bancária', 'Início · Área de trabalho · Conta bancária', { ativo: 'area' }),
-      colMain(
-        '<div class="card form"><div class="form-top"><div><h2>Conta bancária</h2><p>Preencha o que tiver agora. O que faltar você completa depois.</p></div><span class="pill">' + esc(r.id) + '</span></div>' +
-          C.secao({ titulo: 'DADOS DA CONTA', campos: CAMPOS_DA_CONTA }, R.d, R.erros) +
-          '<div class="rodape"><button type="button" class="btn contorno" data-act="ir" data-v="area">Voltar</button><button type="button" class="btn azul" data-act="conta-salvar">Salvar conta bancária</button></div></div>'
-      )
-    );
-  }
-  LS.acao('conta-salvar', () => {
-    const r = meu();
-    sincronizar(R.d);
-    R.erros = C.validar(CAMPOS_DA_CONTA, R.d);
-    if (Object.keys(R.erros).length) return LS.render();
-    const resultado = API.acoes.completarConta(r.id, R.d);
-    if (!resultado.ok) return LS.toast(resultado.erro);
-    R = novoRascunho();
-    salvarR();
-    LS.toast(resultado.cadastro.fin === 'conferir' ? 'Conta bancária enviada para conferência.' : 'Dados salvos. Complete a conta quando quiser.');
-    LS.ir('area');
-  });
   LS.acao('meu-ver', el => {
     const r = meu(),
       i = +el.dataset.id,
@@ -692,8 +674,7 @@
         cadastro: 'acompanhamento',
         antes: TM.cartoes(r),
         mensagens: false,
-        aviso: UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro }),
-        conteudo: avisoConta(r)
+        aviso: UI.cadastroEmAnalise({ codigo: r.id, texto: analiseCadastro }) + conta.aviso(r)
       }));
     }
     const card =
@@ -716,7 +697,8 @@
         ...TM.cartoes(r)
       ],
       mensagens: false,
-      conteudo: (r.status === 'ativo' ? secaoIndicacoes() + secaoSistemas(r) : '') + card + avisoConta(r) + '<div class="card"><h3>Meus cadastros</h3>' + gridMeus(r) + '</div>'
+      aviso: conta.aviso(r),
+      conteudo: (r.status === 'ativo' ? secaoIndicacoes() + secaoSistemas(r) : '') + card + '<div class="card"><h3>Meus cadastros</h3>' + gridMeus(r) + '</div>'
     }));
   }
   // ---------- mensagens da análise (M2 a M5): tela inteira, com o botão da mensagem ----------
@@ -924,7 +906,7 @@
     return pagina(
       topoUsuario('Meus dados', 'Início · Meu cadastro', { ativo: 'meus-dados' }),
       colMain(
-        UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) +
+        UI.statusbox(D.STATUS[r.status].txt, D.STATUS[r.status].cor) + conta.aviso(r) +
           UI.fichaCadastro({
             codigo: r.id,
             titulo: 'Meus dados',
@@ -1050,6 +1032,7 @@
       LS.toast(n ? 'Dados fictícios preenchidos. Confira e clique em criar.' : 'Os campos já estavam preenchidos.');
       return;
     }
+    if (conta.aberta()) return conta.preencher();
     if (LS.app.tela().id === 'correcao') {
       UI.correcaoPreencher(correcao(meu()));
       salvarR();
@@ -1141,7 +1124,7 @@
         m = meu();
       return (
         r === 'criar-conta' ||
-        LS.app.tela().id === 'conta-bancaria' ||
+        conta.aberta() ||
         LS.app.tela().id === 'correcao' ||
         ((!m || (m.status === 'corrigir' && r !== 'resumo')) && (/^cadastro\//.test(r) || r === 'resumo' || (!m && !!sessao().email && !r)))
       );

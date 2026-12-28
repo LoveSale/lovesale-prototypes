@@ -182,6 +182,8 @@ window.ApiLideres = (() => {
     ajuste.hist.push([ajuste.em, ajuste.por + ' · EM ANÁLISE → AJUSTE PEDIDO · Motivo: ' + ajuste.motivo]);
     const analise = registro(4, 'analise', { concluidoEm: Date.now() - 30 * HORA });
     const segundaAnalise = registro(5, 'analise', { concluidoEm: Date.now() - 3 * HORA });
+    // Enviou sem a conta bancária: mostra o aviso para adicionar depois.
+    Object.assign(segundaAnalise.d, { banco: '', agencia: '', conta: '', tipo_conta: '', pix: '', favorecido: '', doc_favorecido: '' });
     for (const r of [ativo, verificado, ajuste, segundaAnalise]) r.docs = docsConferidos(r.d);
     const aprovado = registro(6, 'verificado', { nivel: 'Prata', verificadoEm: Date.now(), ...parecer('', ADM) });
     aprovado.creci = { fisico: 'ATIVO', juridico: 'ATIVO', em: aprovado.em };
@@ -584,6 +586,11 @@ window.ApiLideres = (() => {
     if (mudou) B.st.gravar('rascunhos', rs);
   }
 
+  // Conta deixada para depois do envio. Na promoção, a conta é a do cadastro de corretor.
+  const bloqueioConta = r => (r.corretor_origem_id
+    ? 'A conta é a mesma do seu cadastro de corretor. Para mudar, fale com o suporte.'
+    : D.CONTA.bloqueio(r.d, ['analise', 'verificado', 'ativo'].includes(r.status)));
+
   const acoes = {
     // RN-10: só com as 10 etapas completas o cadastro entra no grid (EM ANÁLISE).
     concluir(d) {
@@ -650,6 +657,17 @@ window.ApiLideres = (() => {
         },
         'Líder'
       );
+    },
+    // Depois do envio nada muda pela área. Só entra a conta que a pessoa deixou para depois, uma vez (28/12/2026).
+    cadastrarConta(id, d) {
+      const r0 = B.obter(id);
+      const motivo = r0 ? bloqueioConta(r0) : 'Cadastro não encontrado.';
+      if (motivo) return erro(motivo);
+      if (Object.keys(V.conta(d)).length) return erro('Complete os campos antes de salvar.');
+      return mudar(id, () => true, r => {
+        D.CONTA.copiar(d, r.d);
+        return 'conta bancária cadastrada depois do envio';
+      }, 'Líder');
     },
     // Documentos conferidos pela ADM: { chave: { st, motivo, arquivo, ref, disponivel } }. Com erro, o cadastro volta ao líder para reenvio.
     conferirDocs(id, resultado = {}) {
@@ -1129,6 +1147,7 @@ window.ApiLideres = (() => {
     dadosDoCorretor,
     documentosDaPromocao,
     exigida,
+    bloqueioConta,
     convites,
     convitesPendentes,
     situacaoConvite,

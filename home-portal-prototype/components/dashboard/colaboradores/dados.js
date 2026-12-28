@@ -88,7 +88,7 @@ window.ColaboradoresDados = (() => {
     { id: 'canal_convite', l: 'Enviar como?', tipo: 'chips', opcoes: CANAIS_CONVITE, span: 3 }
   ];
 
-  // ---------- as 3 partes do cadastro (P2, P3 e P4) ----------
+  // ---------- as 4 etapas do cadastro (P2 a P4; empresa e rede é etapa própria desde 28/12/2026) ----------
   const CAPACIDADES = [
     { id: 'atendimento', nome: 'Atendimento' },
     { id: 'captacao', nome: 'Captação de imóveis' },
@@ -117,22 +117,22 @@ window.ColaboradoresDados = (() => {
   // Contrato assinado: CNPJ, razão social e datas não mudam mais pelo cadastro (LS.campos ignora campo travado).
   const doContrato = d => !!d.contrato_assinado;
 
+  // O colaborador não cria conta: o e-mail do básico é digitado pela ADM ou por ele, e não vem travado.
+  const comEmailLivre = secao => ({ ...secao, campos: secao.campos.map(campo => (campo.id === 'email' ? { ...campo, travado: false } : campo)) });
+  const basico = LS.cadastroBasico.etapa({ modulo: 'colaboradores', ids: { whatsapp: 'celular' } }, { nome: 'Cadastro básico' });
+
   const etapas = [
+    { ...basico, secoes: basico.secoes.map(comEmailLivre) },
     {
-      slug: 'basico',
-      nome: 'Dados básicos',
-      titulo: 'Dados básicos',
-      sub: 'PARTE 1 · Pessoa, empresa (PJ) e função na rede',
+      slug: 'empresa',
+      nome: 'Empresa e rede',
+      titulo: 'Empresa e rede',
+      sub: 'Endereço e empresa (PJ). A equipe Love Sale completa os dados da rede.',
       secoes: [
         {
-          titulo: 'PESSOA',
+          titulo: 'ENDEREÇO',
           campos: [
-            { id: 'nome_completo', l: 'Nome completo', tipo: 'texto', ph: 'Nome e sobrenome' },
-            { id: 'cpf', l: 'CPF', tipo: 'texto', mask: 'cpf' },
-            { id: 'celular', l: 'Celular', tipo: 'texto', mask: 'tel' },
-            { id: 'email', l: 'E-mail', tipo: 'email' },
-            { id: 'confirmacao_email', l: 'Confirmação do e-mail', tipo: 'email' },
-            { id: 'endereco', l: 'Endereço', tipo: 'texto', ph: 'Rua, número, bairro e cidade' }
+            { id: 'endereco', l: 'Endereço', tipo: 'texto', ph: 'Rua, número, bairro e cidade', span: 3 }
           ]
         },
         {
@@ -170,7 +170,7 @@ window.ColaboradoresDados = (() => {
       slug: 'capacidades',
       nome: 'Capacidades técnicas',
       titulo: 'Capacidades técnicas',
-      sub: 'PARTE 2 · Marque o que o colaborador sabe fazer',
+      sub: 'Marque o que o colaborador sabe fazer',
       secoes: [
         {
           titulo: 'CAPACIDADES',
@@ -195,7 +195,7 @@ window.ColaboradoresDados = (() => {
       slug: 'conhecimento',
       nome: 'Perfil de conhecimento',
       titulo: 'Perfil de conhecimento',
-      sub: 'PARTE 3 · Formação, experiência e nota de 1 a 5',
+      sub: 'Formação, experiência e nota de 1 a 5',
       secoes: [
         {
           titulo: 'FORMAÇÃO E EXPERIÊNCIA',
@@ -277,7 +277,7 @@ window.ColaboradoresDados = (() => {
       titulo: 'Passo a passo (v8)',
       itens: [
         'Em Enviar cadastro (P13), informe nome, celular, e-mail e canal para gerar o código COL e enviar o link M1.',
-        'O colaborador preenche P2, P3 e P4 pelo link (sem menu lateral e sem campos da ADM). Enquanto não enviar, fica em Pendentes como Link enviado.',
+        'O colaborador preenche as 4 etapas pelo link: cadastro básico, empresa, capacidades e perfil (sem menu lateral e sem campos da ADM). Enquanto não enviar, fica em Pendentes como Link enviado.',
         'Ao receber o cadastro (Cadastro recebido), use Continuar contratação para preencher os campos da ADM e a nota confirmada.',
         'Aprove para mover para Cadastrados, envie o contrato em Aprovação de contratação (P5) e consulte o Modelo de contrato (P12).',
         'Acompanhe entregas em Valores de contratação (P6) e o relatório em Pagamentos (P8). Recibo/NF (P9), Bônus (P7), Módulos (P10) e Senhas (P11) abrem em modal.'
@@ -287,6 +287,7 @@ window.ColaboradoresDados = (() => {
       titulo: 'Regras do módulo em resumo',
       itens: [
         'O pagamento só é liberado com a nota fiscal da PJ.',
+        'Depois que o colaborador envia, o link não abre mais para edição: quem corrige é a ADM.',
         'No preenchimento via link, CPF, CNPJ ou e-mail duplicado bloqueia o envio e exibe o código COL existente.',
         'Ao encerrar o contrato em + Mais..., os acessos são bloqueados e o histórico é preservado, podendo ser renovado em P5.',
         AVISOS.contrato

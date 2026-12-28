@@ -63,15 +63,21 @@
     f('ref' + n + '_zap', 'Zap com DDD', 'texto', { mask: 'tel' }),
     f('ref' + n + '_como', 'Como vocês se conhecem?', 'area', { linhas: 2, span: 3 })
   ]);
+  // Conta bancária opcional (28/12/2026): a mensagem dados-bancarios-opcional pergunta ao abrir a etapa.
+  const CONTA_SIM = 'Quero cadastrar';
+  const CONTA_NAO = 'Não quero cadastrar nesse momento';
+  // Cadastro de antes da pergunta: tem o banco e não tem a resposta.
+  const comConta = d => d.conta_agora === CONTA_SIM || (!d.conta_agora && !!d.banco);
   const TROCA_BANCO = {
     titular_conta: { l: 'Titular da conta', dica: 'A conta tem que estar no seu nome.' },
     cpf_titular: { l: 'CPF do titular', mask: 'cpf' },
     chave_pix: { l: 'Chave PIX' }
   };
+  const IDS_CONTA = { favorecido: 'titular_conta', documento: 'cpf_titular', pix: 'chave_pix' };
   const bancarios = LS.bancarios
-    .campos({ ids: { favorecido: 'titular_conta', documento: 'cpf_titular', pix: 'chave_pix' }, travarDocumento: true, travarFavorecido: true })
+    .campos({ ids: IDS_CONTA, travarDocumento: true, travarFavorecido: true })
     .filter(campo => campo.id !== 'titular_tipo')
-    .map(campo => ({ ...campo, ...(TROCA_BANCO[campo.id] || {}) }));
+    .map(campo => ({ ...campo, ...(TROCA_BANCO[campo.id] || {}), se: d => comConta(d) && (!campo.se || campo.se(d)) }));
   const jaTrabalhou = d => d.trabalhou_outro_cartorio === 'Sim';
 
   const etapas = [
@@ -197,19 +203,25 @@
       slug: 'bancarios',
       nome: 'Bancários',
       titulo: 'Dados bancários',
-      sub: 'A conta tem que estar no seu nome e no seu CPF.',
+      sub: 'Esta etapa é opcional. A conta tem que estar no seu nome e no seu CPF.',
       secoes: [
+        sec('QUANDO CADASTRAR', [
+          chips('conta_agora', 'Quer cadastrar os dados bancários agora?', [CONTA_SIM, CONTA_NAO], { span: 3, se: d => !!d.conta_agora || !d.banco })
+        ]),
         sec('CONTA PARA PAGAMENTO', [
           f('aviso_bancario', '', 'info', {
             span: 3,
+            se: comConta,
             texto: 'Atenção! Seus dados bancários serão usados apenas para pagamentos acordados entre clientes e nossa Rede Love Sale e estarão protegidos em nosso setor financeiro.'
           }),
-          ...bancarios,
-          f('anexo_comprovante_bancario', 'Comprovante da conta (print do app do banco ou cartão)', 'upload', { req: false, span: 3, anexoLocal: true })
+          ...bancarios
         ])
       ]
     }
   ];
+
+  // Conta deixada para depois do envio (28/12/2026): sem a pergunta, que já foi respondida.
+  const CONTA = LS.bancarios.depoisDoEnvio(etapas.find(e => e.slug === 'bancarios').secoes.slice(1), IDS_CONTA);
 
   // ---------- Área de Serviço: ferramentas de trabalho do escrevente, no formato dos cartões de UI.areaTrabalho ----------
   const FERRAMENTAS = Object.freeze([
@@ -301,6 +313,14 @@
       titulo: 'Cadastro recusado',
       quando: 'A ADM recusa um cadastro já enviado.',
       texto: 'Olá, [nome]. O seu cadastro [codigo] não foi aprovado. Motivo: [motivo]\n\nAtt: Equipe Love Sale'
+    },
+    {
+      id: 'dados-bancarios-opcional',
+      para: 'usuario',
+      tag: 'CADASTRO',
+      titulo: 'DADOS BANCÁRIOS',
+      quando: 'O escrevente abre a etapa Dados bancários.',
+      texto: 'Atenção: você não precisa colocar seus dados bancários nesse momento se não desejar.'
     }
   ]);
 
@@ -314,7 +334,9 @@
       titulo: 'Regras do módulo em resumo',
       itens: [
         'São 6 cadastros, preenchidos de uma vez, e um resumo antes de ENVIAR CADASTRO.',
-        'A conta bancária tem que estar no nome e no CPF do escrevente.',
+        'Os dados bancários são opcionais. A conta tem que estar no nome e no CPF do escrevente.',
+        'Depois do envio, os dados são só para consulta. Para mudar, fale com o Suporte.',
+        'Quem enviou sem os dados bancários pode adicionar depois, uma vez, pelo aviso da Área de trabalho.',
         'A ADM pede o SPC e só aprova depois do resultado.',
         'Com a aprovação, a rede recebe o aviso do novo escrevente.'
       ]
@@ -332,6 +354,6 @@
     { ico: '🕘', txt: 'Histórico', v: 'acompanhamento' }
   ]);
   window.EscreventesDados = Object.freeze({
-    ATALHOS, ST, STATUS, CIDADES_CARTORIO, etapas, aceitesEnvio, FERRAMENTAS, AVISO_PDF, DOCS_IMOVEL, DOCS_PESSOA, DOCS_ESTADO_CIVIL, DOCS_EMPRESA, MENSAGENS, TUTORIAL
+    ATALHOS, ST, STATUS, CONTA_SIM, CONTA_NAO, CONTA, comConta, CIDADES_CARTORIO, etapas, aceitesEnvio, FERRAMENTAS, AVISO_PDF, DOCS_IMOVEL, DOCS_PESSOA, DOCS_ESTADO_CIVIL, DOCS_EMPRESA, MENSAGENS, TUTORIAL
   });
 })();

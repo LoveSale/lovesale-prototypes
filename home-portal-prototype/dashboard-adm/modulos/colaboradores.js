@@ -1,7 +1,7 @@
 /* Colaboradores da Rede (v8) · módulo interno da ADM (somente desenho e navegação).
    As regras ficam em lib/api/colaboradores.js (API.acoes, API.bloqueio). Esta tela só chama a API.
    Rotas: #/colaboradores (P1) · /pendentes (P14) · /cadastrados · /recusados · /enviar (P13)
-          /ficha/COL-0000 (P15) · /cadastro/novo/<parte> e /cadastro/COL-0000/<parte> (P2 a P4)
+          /ficha/COL-0000 (P15) · /cadastro/novo/<parte> e /cadastro/COL-0000/<parte> (P2 a P4, 4 etapas)
           /convite/COL-0000/<parte> (Preenchimento pelo link sem menu e sem campos da ADM)
           /contrato[/COL-0000] (P5) · /modelo-contrato (P12) · /valores[/COL-0000] (P6)
           /pagamentos (P8) · /bonus[/COL-0000] (P7 legado se aberto por URL). */
@@ -124,7 +124,7 @@
   };
   function celulaContrato(r) {
     const falta = r.status === ST.PENDENTE ? API.parteQueFalta(r) + 1 : 0;
-    const nota = falta ? 'Falta a parte ' + falta + ' do cadastro' : r.suspenso ? 'Acesso suspenso' : '';
+    const nota = falta ? 'Falta a etapa ' + falta + ' do cadastro' : r.suspenso ? 'Acesso suspenso' : '';
     return '<td>' + selo(API.situacaoContrato(r)) + (nota ? '<small>' + esc(nota) + '</small>' : '') + '</td>';
   }
   function barraConsulta() {
@@ -303,8 +303,15 @@
     const b1 = bloco('DADOS BÁSICOS', '<div class="rs-grade">' +
       campoFicha('Nome completo', d.nome_completo) +
       campoFicha('CPF', ADM.mascararDoc ? ADM.mascararDoc(d.cpf) : d.cpf ? '***.***.***-' + LS.dig(d.cpf).slice(-2) : '') +
-      campoFicha('Celular', d.celular ? '(**) *****-' + LS.dig(d.celular).slice(-4) : '') +
+      campoFicha('WhatsApp', d.celular ? '(**) *****-' + LS.dig(d.celular).slice(-4) : '') +
       campoFicha('E-mail', d.email ? '***@' + (String(d.email).split('@')[1] || '') : '') +
+      campoFicha('Como conheceu a rede', d.origem) +
+      (d.corretor_indicacao ? campoFicha('Corretor que indicou', d.corretor_indicacao) : '') +
+      (d.observacoes_basico ? campoFicha('Observações', d.observacoes_basico) : '') +
+      campoFicha('Política de Privacidade (LGPD)', d.aceite_lgpd ? 'Aceita' : '') +
+      campoFicha('Avisos no WhatsApp', d.aceite_whatsapp ? 'Aceitos' : '') +
+      '</div>');
+    const bEmpresa = bloco('EMPRESA (PJ)', '<div class="rs-grade">' +
       campoFicha('Endereço', d.endereco) +
       campoFicha('Razão social', d.razao_social) +
       campoFicha('CNPJ', d.cnpj ? '**.***.***/****-' + LS.dig(d.cnpj).slice(-2) : '') +
@@ -336,7 +343,7 @@
       '</div><p class="linha sep-topo">' +
       '<button type="button" class="btn contorno" data-act="' + P + 'ver-contrato" data-id="' + esc(r.id) + '">👁 Abrir contrato</button></p>');
     const bHist = bloco('HISTÓRICO', '<ul class="hist">' + r.hist.map(([q, t]) => '<li><b>' + esc(q) + '</b> · ' + esc(t) + '</li>').join('') + '</ul>');
-    return shell([{ txt: 'Ficha ' + r.id }], pagina(cab + b1 + b2 + b3 + b4 + b5 + bHist + '<div class="rodape">' + VOLTAR + '<span></span></div></div>'));
+    return shell([{ txt: 'Ficha ' + r.id }], pagina(cab + b1 + bEmpresa + b2 + b3 + b4 + b5 + bHist + '<div class="rodape">' + VOLTAR + '<span></span></div></div>'));
   }
   const RECUSADOS_SET = new Set([ST.RECUSADO, ST.ENCERRADO]);
   LS.acao(P + 'abrir-doc', el => {
@@ -379,7 +386,7 @@
     return res.ok;
   }
 
-  // ---------- P2, P3 e P4: cadastro em 3 partes (ADM e link do colaborador) ----------
+  // ---------- P2 a P4: cadastro em 4 etapas (ADM e link do colaborador) ----------
   const RASCUNHOS = 'rascunho';
   const CAMPOS = D.etapas.flatMap((_, i) => V.campos(i));
   const lerRascunho = id => API.st.ler(RASCUNHOS, {})[id || 'novo'] || {};
@@ -441,7 +448,7 @@
     const opcoes = modoConvite ? { convite: true } : {};
     const completas = D.etapas.map((_, k) => !!r && V.completa(k, r.d, opcoes));
     const passos = D.etapas.map((e, k) => (k && !r
-      ? { nome: e.nome, estado: 'bloq', msg: 'Salve primeiro os dados básicos.' }
+      ? { nome: e.nome, estado: 'bloq', msg: 'Salve primeiro o cadastro básico.' }
       : { nome: e.nome, estado: k === i ? 'atual' : completas[k] ? 'ok' : '' }));
     const ultima = i === D.etapas.length - 1;
     const miolo = pagina(
@@ -467,7 +474,7 @@
       '<div class="card form"><div class="form-top"><div><h2>Cadastro recebido!</h2>' +
       '<p>Obrigado, ' + esc(API.nome(r)) + ' (' + esc(r.id) + '). Seus dados foram enviados para a equipe Love Sale.</p></div>' +
       selo('Cadastro recebido') + '</div>' +
-      '<div class="okbox">A equipe ADM vai revisar seu cadastro, preencher os dados internos da contratação e entrar em contato.</div></div>'
+      '<div class="okbox">A equipe ADM vai revisar seu cadastro, preencher os dados internos da contratação e entrar em contato. Os dados não mudam mais por este link: para alterar, fale com a equipe.</div></div>'
     ));
   }
   LS.acao(P + 'salvar-link', el => {
@@ -477,7 +484,7 @@
     if (!res.ok) return concluir(res);
     guardarRascunho(res.cadastro.id, { ...F.d });
     F = null;
-    LS.toast('Parte ' + (i + 1) + ' salva.');
+    LS.toast('Etapa ' + (i + 1) + ' salva.');
     ir(rotaConvite(res.cadastro.id, i + 1));
   });
   LS.acao(P + 'enviar-link', el => {
@@ -506,11 +513,11 @@
     guardarRascunho(r.id, resto);
     F = null;
     if (i < D.etapas.length - 1) {
-      LS.toast('Parte ' + (i + 1) + ' salva · ' + r.id);
+      LS.toast('Etapa ' + (i + 1) + ' salva · ' + r.id);
       return ir(rotaCadastro(r.id, i + 1));
     }
     if (falta >= 0) {
-      LS.toast('Falta completar a parte ' + (falta + 1) + '.');
+      LS.toast('Falta completar a etapa ' + (falta + 1) + '.');
       return ir(rotaCadastro(r.id, falta));
     }
     if (r.status === ST.RECEBIDO) {
@@ -949,7 +956,7 @@
 
   // ---------- Preencher e Reiniciar (botões utilitários) ----------
   const EXEMPLO = {
-    nome_completo: 'Elisa Exemplo Prado', celular: '(13) 99700-3055', endereco: 'Avenida de Exemplo, 500, Gonzaga, Santos/SP', cnpj: '00.000.000/0055-00',
+    nome_completo: 'Elisa Exemplo Prado', origem: 'Instagram', aceite_lgpd: true, aceite_whatsapp: true, celular: '(13) 99700-3055', endereco: 'Avenida de Exemplo, 500, Gonzaga, Santos/SP', cnpj: '00.000.000/0055-00',
     razao_social: 'Elisa Exemplo Marketing Ltda', conta_pix_pj: 'financeiro.elisa@example.invalid', funcao: 'Marketing', setor: 'Marketing', nivel_acesso: ['Marketing', 'Comercial'],
     data_inicio: '11/01/2027', data_termino: '31/12/2027', capacidades: ['Marketing', 'Design'], escolaridade: 'Pós-graduação', cursos: 'Marketing digital',
     tempo_ramo: '5 anos', sistemas: 'Planilhas, editor de imagens e CRM', servico: 'Marketing',
@@ -963,7 +970,6 @@
       cpf: LS.cpfTeste(731400000 + n),
       cnpj: '00.000.000/00' + String(n).padStart(2, '0') + '-00',
       email: 'elisa' + n + '@example.invalid',
-      confirmacao_email: 'elisa' + n + '@example.invalid',
       email_convite: 'convite' + n + '@example.invalid'
     };
   }
@@ -979,10 +985,9 @@
     } else if (tela === 'cadastro' || tela === 'convite') {
       const nova = pessoaNova();
       const opcoes = tela === 'convite' ? { convite: true } : {};
-      if (vazio('confirmacao_email') && !vazio('email')) nova.confirmacao_email = F.d.email;
       for (let vez = 0; vez < 2; vez += 1) {
         for (const campo of V.campos(indiceDe(slug), opcoes)) {
-          if (!C.visivel(campo, F.d) || !vazio(campo.id) || campo.tipo === 'upload' || campo.id === 'creci') continue;
+          if (!C.visivel(campo, F.d) || !vazio(campo.id) || campo.tipo === 'upload' || ['creci', 'observacoes_basico'].includes(campo.id)) continue;
           F.d[campo.id] = nova[campo.id] ?? (campo.id.startsWith('nota') ? '4' : C.valorPadrao(campo, F.d));
         }
       }
@@ -1051,7 +1056,7 @@
             '<p class="mp">Este link de convite é inválido ou não contém os dados necessários para iniciar o cadastro.</p></div>'
           ))];
         }
-        if (slug === 'enviado') return [P + 'convite-enviado', 'Cadastro enviado', telaConviteEnviado(r)];
+        if (slug === 'enviado' || !API.linkAberto(r)) return [P + 'convite-enviado', 'Cadastro enviado', telaConviteEnviado(r)];
         const i = indiceDe(slug);
         if (i < 0) return null;
         return [P + 'convite-' + slug, D.etapas[i].nome, cadastro(id, i, true)];

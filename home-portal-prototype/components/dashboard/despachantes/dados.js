@@ -52,12 +52,16 @@
   LS.termos.registrar(MODULO, 'rede', { titulo: 'Envio dos dados à rede', texto: TEXTO_REDE });
   const termoContrato = f('aceite_contrato', L_CONTRATO, 'aceite', { span: 3, html: LS.termos.rotulo(L_CONTRATO, MODULO, 'contrato') });
   const termoRede = f('aceite_dados_rede', L_REDE, 'aceite', { span: 3, html: LS.termos.rotulo(L_REDE, MODULO, 'rede') });
-  // Termos do fim do resumo: LGPD, análise de restrições, contrato, envio dos dados e oportunidades (opcional).
+  // Termos do cadastro: LGPD (básico), verificação dos dados, contrato, envio dos dados e oportunidades (opcional).
+  // São pedidos no fim do cadastro 6 (28/12/2026) e aparecem no fim do resumo, já marcados.
   const aceitesEnvio = LS.aceitesResumo.campos({
     modulo: MODULO,
-    spc: { l: 'Autorizo fazer análise de restrições em meu nome (SPC e Serasa)' },
+    spc: { l: 'Autorizo a verificação de meus dados, restrições e demais nos órgãos de pesquisas.' },
     extras: [termoContrato, termoRede]
   });
+  // No cadastro 6: sem a LGPD, já aceita no básico, e sem noResumo, para o termo desmarcado deixar a etapa incompleta.
+  const termosDaEtapa = aceitesEnvio.filter(campo => campo.id !== 'aceite_lgpd').map(({ noResumo, ...campo }) => campo);
+  const secaoTermos = sec('TERMOS E AUTORIZAÇÕES', termosDaEtapa);
 
   // ---------- P2 · dados pessoais e endereços ----------
   // sufixo '' é o residencial e '_com' é o comercial, que só abre quando não é o mesmo da residência.
@@ -94,14 +98,15 @@
     if (d.tipo_chave_pix === 'Chave aleatória' && !/^[0-9a-z-]{32,36}$/i.test(String(valor).trim())) return 'A chave aleatória tem 32 letras e números.';
     return '';
   };
+  const IDS_CONTA = { conta: 'numero_conta', favorecido: 'favorecido_nome', documento: 'favorecido_cpf_cnpj', pix: 'chave_pix' };
   const bancarios = LS.bancarios
-    .campos({ ids: { conta: 'numero_conta', favorecido: 'favorecido_nome', documento: 'favorecido_cpf_cnpj', pix: 'chave_pix' }, documentoLivre: true })
+    .campos({ ids: IDS_CONTA, documentoLivre: true })
     .filter(campo => campo.id !== 'chave_pix')
     .map(campo => ({ ...campo, se: comConta }));
 
   const etapas = [
     // P1: o cadastro básico do kit, igual em todas as roles.
-    LS.cadastroBasico.etapa({ modulo: MODULO, ids: { origem: 'como_conheceu' } }),
+    LS.cadastroBasico.etapa({ modulo: MODULO, ids: { origem: 'como_conheceu' } }, { nome: 'Cadastro básico', titulo: 'Cadastro básico' }),
     {
       slug: 'endereco',
       nome: 'Dados pessoais',
@@ -138,18 +143,17 @@
     {
       slug: 'indicacoes',
       nome: 'Indicações',
-      titulo: 'Indicações, aceites e contrato',
-      sub: 'Indique quem você conhece e leia o contrato.',
+      titulo: 'Indicações',
+      sub: 'Indique quem você conhece. Este cadastro não é obrigatório.',
       secoes: [
-        sec('INDICAÇÕES', [f('indicacoes', 'Pessoas que você indicou', 'des-indicacoes', { span: 3, req: false })]),
-        sec('ACEITES E CONTRATO', [termoContrato, termoRede])
+        sec('INDICAÇÕES', [f('indicacoes', 'Pessoas que você indicou', 'des-indicacoes', { span: 3, req: false })])
       ]
     },
     {
       slug: 'conta',
       nome: 'Conta e Pix',
       titulo: 'Conta bancária e Pix',
-      sub: 'Este cadastro não é obrigatório.',
+      sub: 'A conta pode ficar para o futuro. Os termos, no fim da página, são obrigatórios.',
       secoes: [
         sec('QUANDO CADASTRAR', [chips('conta_agora', 'Quer cadastrar a conta bancária agora?', [CONTA_SIM, CONTA_NAO], { span: 3 })]),
         sec('CONTA BANCÁRIA', [
@@ -159,10 +163,15 @@
         sec('PIX', [
           chips('tipo_chave_pix', 'Tipo da chave Pix', TIPOS_PIX, { span: 3, se: comConta }),
           f('chave_pix', 'Chave Pix', 'texto', { span: 2, se: comConta, ph: EXEMPLO_PIX, mask: d => MASCARA_PIX[d.tipo_chave_pix], valida: conferirPix })
-        ])
+        ]),
+        // Aparece com ou sem conta bancária.
+        secaoTermos
       ]
     }
   ];
+
+  // Conta deixada para depois do envio: sem a pergunta e sem os termos, que já foram respondidos.
+  const CONTA = LS.bancarios.depoisDoEnvio(etapas.find(e => e.slug === 'conta').secoes.slice(1, 3), IDS_CONTA);
 
   // Quem a pessoa pode indicar: os cadastros do portal.
   const PROFISSOES = () => [...LS.modulos.lista.map(m => m.nome), 'Outro'];
@@ -189,16 +198,14 @@
     { ico: '📂', txt: 'Abrir', act: 'ir', valor: 'ver-cadastro', prim: true },
     { ico: '✏️', txt: 'Corrigir e reenviar', act: 'ir', valor: 'correcao', soPendente: true },
     { ico: '🧰', txt: 'Meus serviços', act: 'des-u-servicos' },
-    { ico: '🏦', txt: 'Conta bancária', act: 'ir', valor: 'atualizar/conta' },
+    { ico: '🏦', txt: 'Conta bancária', act: 'des-u-conta' },
     { ico: '🤝', txt: 'Indicar', act: 'ir', valor: 'indicar' },
     { ico: '🕘', txt: 'Histórico', act: 'ir', valor: 'acompanhamento' },
     { ico: '💬', txt: 'Quero falar', act: 'des-u-falar' },
     { ico: '📑', txt: 'Meus docs', act: 'ir', valor: 'documentos' },
     { ico: '📜', txt: 'Meu contrato', act: 'ir', valor: 'contrato' },
-    { ico: '🔄', txt: 'Atualizar perfil', act: 'ir', valor: 'atualizar' }
+    { ico: '🔄', txt: 'Atualizar perfil', act: 'des-u-atualizar' }
   ]);
-  // Cadastros que o próprio despachante muda depois do envio. Nome, CPF e e-mail só o suporte muda.
-  const ATUALIZAVEIS = Object.freeze(['endereco', 'atuacao', 'conta']);
 
   // ---------- mensagens padrão ----------
   // O id não muda depois de publicado; o número é automático (Mensagens ADM Interno).
@@ -310,9 +317,9 @@
       id: 'dados-atualizados',
       para: 'ADM',
       tag: 'CADASTRO',
-      titulo: 'Despachante atualizou os dados',
-      quando: 'O despachante muda um cadastro depois do envio.',
-      texto: '[nome_completo] ([codigo]) atualizou: [parte].'
+      titulo: 'Despachante cadastrou a conta bancária',
+      quando: 'O despachante que deixou a conta para o futuro cadastra a conta depois do envio.',
+      texto: '[nome_completo] ([codigo]) cadastrou: [parte].'
     },
     {
       id: 'cadastro-inativado',
@@ -344,14 +351,16 @@
       itens: [
         'São 6 cadastros, preenchidos de uma vez, e um resumo antes de ENVIAR CADASTRO.',
         'Marque pelo menos um serviço. ADV quer dizer advogado necessário.',
-        'A conta bancária não é obrigatória: você pode cadastrar no futuro, pela sua área.',
+        'A conta bancária não é obrigatória: quem deixa para o futuro cadastra uma vez, pelo Meu grid.',
+        'Depois do envio, os dados são só para consulta. Para mudar, fale com o Suporte.',
+        'Os termos ficam no fim do cadastro 6, mesmo para quem deixar a conta para o futuro.',
         'A ADM responde em até 48 horas: aprova, pede informações ou recusa.'
       ]
     }
   ];
 
   window.DespachantesDados = Object.freeze({
-    ST, STATUS, UFS, CONTA_SIM, CONTA_NAO, etapas, aceitesEnvio, camposIndicacao, ATALHOS, BOTOES_GRID, ATUALIZAVEIS, MENSAGENS, TUTORIAL,
+    ST, STATUS, UFS, CONTA_SIM, CONTA_NAO, CONTA, etapas, aceitesEnvio, secaoTermos, camposIndicacao, ATALHOS, BOTOES_GRID, MENSAGENS, TUTORIAL,
     // servicos.js pode carregar depois deste arquivo (ordem da ADM): a lista é lida só no uso.
     get SERVICOS() {
       return window.DespachantesServicos;

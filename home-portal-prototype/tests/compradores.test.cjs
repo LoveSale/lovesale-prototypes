@@ -352,6 +352,31 @@ test('etapas: pular perfil financeiro e permuta leva ao resumo; etapa fechada n�
   assert.equal(API.proximaTela(API.obter(r.id)), 'area');
 });
 
+test('depois do envio, a pessoa só consulta; a equipe ainda completa pelo telefone (28/12/2026)', t => {
+  const { w, API, abrir } = comprador(t);
+  const { r } = API.acoes.loginRapido('(13) 90000-7039', { nome: 'Helena Prado' });
+  API.acoes.salvar(r.id, 'basico', BASICO);
+  API.acoes.escolherCaminho(r.id, 'completo');
+  API.acoes.salvar(r.id, 'imovel', IMOVEL);
+  API.acoes.pularEtapa(r.id, 'financeiro');
+  API.acoes.pularEtapa(r.id, 'permuta');
+  assert.equal(API.acoes.concluir(r.id, { autoriza_consulta_spc: true }).ok, true);
+  for (const tela of ['conferir', 'basico', 'imovel', 'financeiro', 'permuta', 'pedido', 'resumo', 'troca']) {
+    const app = abrir('c/' + r.id + '/' + tela);
+    assert.equal(app.querySelectorAll('.rs-bloco').length, 4, tela + ' mostra o resumo');
+    assert.equal(app.querySelector('[data-act="rs-editar"], [data-f], [data-act="cmp-continuar"]'), null, tela + ' sem edição');
+    assert.match(app.textContent, /só para consulta/);
+  }
+  assert.match(API.acoes.salvar(r.id, 'imovel', { ...IMOVEL, vagas: '3' }).erro, /suporte/);
+  assert.equal(API.acoes.rascunho(r.id, 'basico', { nome_completo: '' }).ok, false);
+  assert.equal(API.obter(r.id).d.vagas, IMOVEL.vagas);
+  // Sem a sessão da pessoa é a equipe: completa o que faltou.
+  API.acoes.sair();
+  assert.ok(abrir('c/' + r.id + '/conferir').querySelector('[data-act="rs-editar"]'));
+  assert.equal(API.acoes.salvar(r.id, 'financeiro', FINANCEIRO).ok, true);
+  w.LS.render();
+});
+
 test('análise de crédito na mensagem do perfil financeiro: avisa o corretor e segue para a permuta', t => {
   const { w, API, abrir } = comprador(t);
   const { r } = API.acoes.loginRapido('(13) 90000-7032', { nome: 'Helena Prado' });

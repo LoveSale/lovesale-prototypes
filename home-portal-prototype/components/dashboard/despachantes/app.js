@@ -3,7 +3,7 @@
      DESEJA INDICAR? aparece antes do cadastro 5 e CADASTRO NÃO OBRIGATÓRIO antes do cadastro 6 (conta bancária e Pix).
    As regras ficam em lib/api/despachantes.js (API.acoes). A visão da ADM fica em dashboard-adm/modulos/despachantes.js.
    Rotas: #/ · #/criar-conta · #/entrar · #/cadastro/<etapa> · #/indicar · #/resumo · #/area · #/meu-grid · #/ver-cadastro
-     · #/atualizar · #/atualizar/<etapa> · #/correcao · #/acompanhamento · #/documentos · #/contrato · #/todas-mensagens · #/suporte */
+     · #/conta-bancaria · #/correcao · #/acompanhamento · #/documentos · #/contrato · #/todas-mensagens · #/suporte */
 (() => {
   'use strict';
 
@@ -44,14 +44,24 @@
     d.email = sessao().email || d.email;
   };
   const camposDe = e => e.secoes.flatMap(s => s.campos);
-  // Onde cada tela guarda o que a pessoa digita: a indicação, a atualização do perfil ou o rascunho do cadastro.
+  // Onde cada tela guarda o que a pessoa digita: a indicação ou o rascunho do cadastro.
   const formulario = () => {
     if (LS.rota() === 'indicar') return { d: mem.indicacao, erros: mem.errosIndicacao };
-    if (mem.edicao && LS.rota() === 'atualizar/' + mem.edicao.slug) return mem.edicao;
     return R;
   };
   C.definir(D.etapas.flatMap(camposDe).concat(D.aceitesEnvio, D.camposIndicacao));
-  C.ligar(() => formulario().d, (id, redesenhar, preenchidos = []) => {
+  // Conta bancária depois do envio (kit).
+  const conta = UI.contaDepois({
+    meu,
+    conta: D.CONTA,
+    bloqueio: API.bloqueioConta,
+    inicio: () => ({ conta_agora: D.CONTA_SIM }),
+    validar: V.conta,
+    salvar: API.acoes.cadastrarConta,
+    feito: () => 'Conta bancária cadastrada. A equipe foi avisada.'
+  });
+  C.ligar(() => conta.dados(formulario().d), (id, redesenhar, preenchidos = []) => {
+    if (conta.mudou(id, redesenhar, preenchidos)) return;
     const { erros } = formulario();
     for (const campo of [id, ...preenchidos]) delete erros[campo];
     sincronizar(R.d);
@@ -111,10 +121,10 @@
     }
     if (encerrado(r)) return ['encerrado', D.STATUS[r.status].txt, telaEncerrado(r)];
     if (r.status === ST.PENDENTE && (['correcao', 'resumo'].includes(rota) || etapaDaRota(rota) >= 0)) return telasCorrecao(rota, r);
-    const [tela, slug = ''] = rota.split('/');
+    const [tela] = rota.split('/');
     if (tela === 'meu-grid') return ['des-meu-grid', 'Meu grid', telaGrid(r)];
     if (tela === 'ver-cadastro') return ['des-ver-cadastro', 'Meu cadastro', telaVerCadastro(r)];
-    if (tela === 'atualizar') return ['des-atualizar', 'Atualizar perfil', telaAtualizar(r, slug)];
+    if (conta.aberta()) return ['conta-depois', 'Conta bancária', telaInterna('Conta bancária', conta.tela(r))];
     if (tela === 'indicar') return ['des-indicar', 'Indicar', telaIndicar(r)];
     if (tela === 'documentos') return ['des-documentos', 'Meus documentos', telaDocumentos(r)];
     if (tela === 'contrato') return ['des-contrato', 'Meu contrato', telaContrato(r)];
@@ -214,8 +224,7 @@
     },
     'conta-opcional:nao': () => {
       R.d.conta_agora = D.CONTA_NAO;
-      salvarR();
-      LS.ir('resumo');
+      irEtapa(CONTA);
     }
   };
   LS.acao('des-u-resposta', el => UI.continuarMensagemCadastro(RESPOSTAS[el.dataset.v]));
@@ -287,10 +296,7 @@
         '<div class="rodape"><span class="salvo">✓ Rascunho salvo automaticamente</span></div></div>'));
   }
   LS.acao('rs-editar', el => {
-    if (meu()) {
-      mem.edicao = null;
-      return LS.ir('atualizar/' + D.etapas[+el.dataset.i].slug);
-    }
+    if (meu()) return;
     R.voltaResumo = true;
     irEtapa(+el.dataset.i);
   });
@@ -391,7 +397,7 @@
       antes: TM.cartoes(r),
       extras: [['meu-grid', 'Meu grid', '🗂️']],
       mensagens: false,
-      aviso: avisoArea(r)
+      aviso: avisoArea(r) + conta.aviso(r)
     }));
   }
   // Tela aberta por um botão da área: título, trilha, conteúdo e a volta para a área.
@@ -463,62 +469,38 @@
     });
   });
 
-  // ---------- meu cadastro e atualizar perfil ----------
-  const podeAtualizar = (r, slug) => [ST.ANALISE, ST.ATIVO].includes(r.status) && D.ATUALIZAVEIS.includes(slug);
+  // ---------- meu cadastro: só consulta depois do envio (28/12/2026) ----------
   const blocoCadastro = (r, e) => UI.resumoBloco({
     i: D.etapas.indexOf(e),
     total: N,
     titulo: e.titulo,
     d: r.d,
-    editar: podeAtualizar(r, e.slug),
-    campos: camposDe(e).filter(campo => C.visivel(campo, r.d) && campo.tipo !== 'info')
+    editar: false,
+    campos: camposDe(e).filter(campo => C.visivel(campo, r.d) && campo.tipo !== 'info' && (campo.tipo !== 'aceite' || r.d[campo.id]))
   });
   function telaVerCadastro(r) {
-    return telaInterna('Meu cadastro', UI.fichaCadastro({
+    return telaInterna('Meu cadastro', conta.aviso(r) + UI.fichaCadastro({
       codigo: r.id,
       corpo: D.etapas.map(e => blocoCadastro(r, e)).join(''),
       atalhos: D.ATALHOS,
-      etapas: D.etapas,
-      texto: 'Dados que você enviou. Use EDITAR para mudar endereço, serviços ou conta. Para nome, CPF, e-mail e WhatsApp, fale com o suporte.'
+      etapas: D.etapas
     }));
   }
-  function telaAtualizar(r, slug) {
-    const i = D.etapas.findIndex(e => e.slug === slug);
-    if (i < 0 || !podeAtualizar(r, slug)) {
-      const partes = D.etapas.filter(e => podeAtualizar(r, e.slug));
-      const corpo = partes.length
-        ? partes.map(e => blocoCadastro(r, e)).join('')
-        : '<div class="aviso">Primeiro corrija o que a equipe pediu e reenvie o cadastro. Depois você pode atualizar os dados.</div>';
-      return telaInterna('Atualizar perfil', UI.fichaCadastro({ codigo: r.id, corpo, texto: 'Clique em EDITAR no que mudou. Para nome, CPF, e-mail e WhatsApp, fale com o suporte.' }));
-    }
-    if (mem.edicao?.slug !== slug) {
-      mem.edicao = { slug, d: { ...r.d, ...(slug === 'conta' ? { conta_agora: D.CONTA_SIM } : {}) }, erros: {} };
-    }
-    const { d, erros } = mem.edicao;
-    const e = D.etapas[i];
-    return telaInterna(e.titulo, UI.formEtapa({
-      n: i + 1,
-      total: N,
-      titulo: e.titulo,
-      sub: e.sub,
-      nErros: Object.keys(erros).length,
-      actAvancar: 'des-u-atualizar',
-      avancar: 'Salvar',
-      corpo: C.secoesVisiveis(e.secoes, d).map(s => C.secao(s, d, erros)).join('')
-    }));
-  }
+  // Atualizar perfil: explica o caminho. Com correção pedida pela ADM, abre a correção.
   LS.acao('des-u-atualizar', () => {
-    const { slug, d } = mem.edicao;
-    const i = D.etapas.findIndex(e => e.slug === slug);
-    mem.edicao.erros = V.etapa(i, d);
-    if (Object.keys(mem.edicao.erros).length) return irParaErro();
-    const res = API.acoes.atualizar(meu().id, slug, d);
-    if (!res.ok) return LS.toast(res.erro);
-    mem.edicao = null;
-    LS.ir('ver-cadastro', () => {
-      abrirSecao(i);
-      LS.toast('Dados atualizados. A equipe foi avisada.');
+    if (meu().status === ST.PENDENTE) return LS.ir('correcao');
+    LS.modal({
+      titulo: 'Atualizar perfil',
+      corpo: '<p class="mp">O seu cadastro já foi enviado e agora é só para consulta. Para mudar algum dado, peça ao Suporte.</p>',
+      botoes: [{ txt: 'Fechar', cls: 'contorno' }, { txt: 'Falar com o Suporte', cls: 'azul', fn: () => LS.ir('suporte') }]
     });
+  });
+  // Conta bancária: com conta, só mostra. Quem deixou para o futuro cadastra uma vez.
+  const CONTA_I = D.etapas.findIndex(e => e.slug === 'conta');
+  const verConta = () => LS.ir('ver-cadastro', () => abrirSecao(CONTA_I));
+  LS.acao('des-u-conta', () => {
+    if (API.bloqueioConta(meu())) return verConta();
+    LS.ir('conta-bancaria');
   });
 
   // ---------- indicar ----------
@@ -756,6 +738,7 @@
   }
   function preencher() {
     if (LS.rota() === 'criar-conta') return preencherConta();
+    if (conta.aberta()) return conta.preencher();
     const tela = LS.app.tela().id;
     if (tela === 'correcao') {
       UI.correcaoPreencher(correcao(meu()));
@@ -784,7 +767,7 @@
     podeReiniciar: () => !!sessao().email || LS.rota() === 'criar-conta',
     podePreencher: () => {
       const tela = LS.app.tela().id;
-      return tela === 'criar-conta' || ['correcao', 'des-indicar'].includes(tela) || !!formulario().slug || tela.startsWith('cadastro-') || (tela === 'resumo' && !meu());
+      return conta.aberta() || tela === 'criar-conta' || ['correcao', 'des-indicar'].includes(tela) || !!formulario().slug || tela.startsWith('cadastro-') || (tela === 'resumo' && !meu());
     },
     preencher,
     reiniciar() {

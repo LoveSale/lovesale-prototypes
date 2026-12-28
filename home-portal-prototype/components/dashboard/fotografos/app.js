@@ -74,9 +74,12 @@
     d.email = sessao().email || d.email;
   };
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceites));
+  // Conta bancária depois do envio (kit).
+  const conta = UI.contaDepois({ meu, conta: D.CONTA, bloqueio: API.bloqueioConta, validar: V.conta, salvar: A.cadastrarConta });
   C.ligar(
-    () => R.d,
+    () => conta.dados(R.d),
     (id, redesenhar, preenchidos = []) => {
+      if (conta.mudou(id, redesenhar, preenchidos)) return;
       if (id === 'tipo_pessoa') {
         R.d.cnpj = '';
       }
@@ -209,10 +212,12 @@
     }
     const tm = TM.tela(rota, r);
     if (tm) return [tm.id, tm.titulo, pagina(topoUsuario(tm.titulo, tm.trilha, tm.id), tm.html)];
+    if (conta.aberta())
+      return ['conta-depois', 'Conta bancária', pagina(topoUsuario('Conta bancária', 'Início · Área de trabalho · Conta bancária', 'area'), colMain(conta.tela(r)))];
     if (r && rota === 'ver-cadastro')
       return ['ver-cadastro', 'Meu cadastro', pagina(
         topoUsuario('Meu cadastro', 'Início · Área de trabalho · Meu cadastro', 'area'),
-        colMain(UI.statusbox(r.status, D.COR[r.status]) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas.filter((_, i) => i !== ANEXOS_I), r.d), atalhos: D.ATALHOS, etapas: D.etapas }))
+        colMain(UI.statusbox(r.status, D.COR[r.status]) + conta.aviso(r) + UI.fichaCadastro({ codigo: r.id, corpo: UI.blocosFicha(D.etapas.filter((_, i) => i !== ANEXOS_I), r.d), atalhos: D.ATALHOS, etapas: D.etapas }))
       )];
     if (r && r.status === ST.REC) return ['recusado', 'Cadastro não aprovado', telaRecusado(r)];
     if (ativo(r)) {
@@ -731,7 +736,7 @@
       UI.areaTrabalho({
         usuario: r.d.nome_completo || r.d.email,
         cargo: 'Fotógrafo parceiro',
-        aviso,
+        aviso: aviso + conta.aviso(r),
         cadastro: aviso ? 'acompanhar' : 'meus-dados',
         rotulo: aviso ? 'Acompanhar cadastro' : 'Meus dados',
         antes: TM.cartoes(r),
@@ -743,7 +748,7 @@
     return pagina(
       topoUsuario('Meus dados', 'Início · Meus dados', 'meus-dados'),
       colMain(
-        UI.statusbox(r.status, D.COR[r.status], r.desde ? 'Fotógrafo parceiro desde ' + r.desde + '.' : '') +
+        UI.statusbox(r.status, D.COR[r.status], r.desde ? 'Fotógrafo parceiro desde ' + r.desde + '.' : '') + conta.aviso(r) +
           UI.fichaCadastro({
             codigo: r.id,
             titulo: 'Meus dados',
@@ -967,6 +972,7 @@
       salvarR();
       return LS.render();
     }
+    if (conta.aberta()) return conta.preencher();
     if (LS.app.tela().id === 'correcao') {
       UI.correcaoPreencher(correcao(meu()));
       salvarR();
@@ -1045,6 +1051,7 @@
       const r = LS.rota();
       return (
         r === 'criar-conta' ||
+        conta.aberta() ||
         LS.app.tela().id === 'correcao' ||
         (!!sessao().email && podeAlterar() && ((/^cadastro\//.test(r) || r === '') && R.etapa !== ANEXOS_I || (r === 'resumo' && !meu())))
       );

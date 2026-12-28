@@ -223,3 +223,57 @@ test('barra de status: aparece até a aprovação e some no cadastro aprovado, m
   assert.equal(barra('ATIVO', 'verde'), '');
   assert.equal(barra('ATIVO', 'verde', 'Parceria válida até 01/01/2027.'), '<div class="aviso">Parceria válida até 01/01/2027.</div>');
 });
+
+test('Dados bancários opcionais: a mensagem pergunta, o "não" segue para o resumo sem conta e o "sim" pede a conta (28/12/2026)', async t => {
+  const w = pagina(t, USUARIO);
+  await abrir();
+  const API = w.ApiEscreventes;
+  const D = w.EscreventesDados;
+  const doc = w.document;
+  // Espera pela condição, não por um tempo fixo: com a máquina carregada a tela demora mais.
+  const ate = async (condicao, texto) => {
+    for (let i = 0; i < 200 && !condicao(); i += 1) await new Promise(ok => setTimeout(ok, 25));
+    assert.ok(condicao(), texto);
+  };
+  const botao = v => doc.querySelector('[data-act="esc-conta"][data-v="' + v + '"]');
+  const d = dadosNovos(w);
+  for (const campo of D.etapas[5].secoes.flatMap(s => s.campos)) delete d[campo.id];
+  API.st.gravar('sessao', { email: d.email });
+  w.LS.ir('cadastro/basico');
+  await abrir();
+  // O rascunho vivo entra pela ferramenta do protótipo, etapa por etapa.
+  for (const e of D.etapas.slice(0, 5)) {
+    w.LS.ir('cadastro/' + e.slug);
+    await abrir();
+    w.LS.app.preencher();
+  }
+  w.LS.ir('cadastro/bancarios');
+  await ate(() => botao('nao'), 'a mensagem pergunta');
+  const carta = doc.querySelector('.lsm-carta');
+  assert.match(carta.textContent, /Atenção: você não precisa colocar seus dados bancários nesse momento se não desejar\./);
+  assert.deepEqual([...doc.querySelectorAll('[data-act="esc-conta"]')].map(b => b.textContent), ['Não quero cadastrar nesse momento', 'Quero cadastrar']);
+  botao('nao').click();
+  await ate(() => doc.querySelector('[data-act="enviar-cadastro"]'), 'segue direto para o resumo');
+  assert.equal(w.LS.rota(), 'resumo');
+  assert.equal(doc.querySelector('[data-act="enviar-cadastro"]').disabled, false);
+  // Entrar de novo pergunta de novo; o "sim" abre os campos e eles passam a ser obrigatórios.
+  w.LS.ir('cadastro/bancarios');
+  await ate(() => botao('sim'), 'pergunta de novo');
+  botao('sim').click();
+  await ate(() => doc.querySelector('[data-f="banco"]'), 'abre os campos da conta');
+  assert.equal(w.LS.rota(), 'cadastro/bancarios');
+  assert.ok(doc.querySelector('[data-f="banco"]'));
+  // Mudar de ideia dentro da etapa vale como resposta: não pergunta outra vez e segue para o resumo.
+  [...doc.querySelectorAll('[data-f="conta_agora"]')].find(b => b.dataset.v === D.CONTA_NAO).click();
+  await ate(() => !doc.querySelector('[data-f="banco"]'), 'os campos da conta somem');
+  await new Promise(ok => setTimeout(ok, 150));
+  assert.equal(botao('nao'), null, 'não pergunta de novo');
+  doc.querySelector('[data-act="avancar"]').click();
+  await ate(() => w.LS.rota() === 'resumo', 'segue para o resumo');
+  assert.ok(w.ValidacaoEscreventes.etapa(5, { conta_agora: D.CONTA_SIM }).banco);
+  assert.equal(doc.querySelector('[data-f="anexo_comprovante_bancario"]'), null, 'sem anexo do comprovante');
+  const res = API.acoes.enviarCadastro({ ...d, conta_agora: D.CONTA_NAO, agencia: '0001' });
+  assert.equal(res.ok, true, res.erro);
+  for (const id of ['banco', 'agencia', 'titular_conta', 'cpf_titular']) assert.equal(Object.hasOwn(res.cadastro.d, id), false, id);
+  assert.deepEqual(w.erros, []);
+});

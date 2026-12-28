@@ -230,6 +230,8 @@
     if (!gravar(l)) return erro('Não foi possível salvar neste navegador (espaço cheio).');
     return { ok: true, r, ...(ret || {}) };
   }
+  // Mudança que vem do formulário do comprador: parada depois do envio, se for a própria pessoa.
+  const preencher = (id, fn) => atualizar(id, r => (travado(r) ? erro(TRAVADO) : fn(r)));
   const historico = (r, txt) => {
     r.hist = r.hist || [];
     r.hist.push([quando(agora()), txt]);
@@ -271,6 +273,9 @@
   const pulada = (r, slug) => !r.salvas?.[slug] && !!r.puladas?.[slug];
   // Cadastros de antes das etapas (sem r.fluxo) com os 3 cadastros salvos já contam como concluídos.
   const concluido = r => !!r.concluidoEm || (!r.fluxo && etapa(r) === D.ETAPAS.COMPLETO);
+  // Cadastro enviado: a própria pessoa só consulta (28/12/2026). A equipe ainda completa pelo telefone.
+  const travado = r => concluido(r) && st.ler('sessao', null)?.id === r.id;
+  const TRAVADO = 'O seu cadastro já foi enviado e é só para consulta. Para alterar, fale com o suporte.';
   // Etapa que impede o envio: obrigatória sem salvar ou resposta apagada numa edição não salva (o rascunho grava ao digitar).
   const etapaPendente = r =>
     D.PASSOS.find(p => !resolvida(r, p.slug) || (r.salvas?.[p.slug] && Object.keys(validar(r, p.slug, r.d)).length)) || null;
@@ -504,7 +509,7 @@
     // Rascunho: guarda o que foi digitado, sem validar (a etapa só conta no grid depois do CONTINUAR).
     rascunho(id, slug, dados) {
       const ids = D.camposDe(slug).map(f => f.id);
-      return atualizar(id, r => {
+      return preencher(id, r => {
         for (const k of ids) if (Object.hasOwn(dados, k) && D.camposDe(slug).find(f => f.id === k)?.travado !== true) r.d[k] = dados[k];
         if (slug === 'conferir' && dados.desmarcados_resumo) r.d.desmarcados_resumo = dados.desmarcados_resumo;
       });
@@ -512,7 +517,7 @@
     // CONTINUAR / SALVAR: valida, grava e marca a etapa. Cada cadastro salvo já vai para a ADM.
     salvar(id, slug, dados) {
       if (!D.FORMULARIOS[slug]) return erro('Cadastro desconhecido.');
-      return atualizar(id, r => {
+      return preencher(id, r => {
         const campos = D.camposDe(slug);
         const novo = { ...r.d };
         for (const f of campos) if (Object.hasOwn(dados, f.id) && f.travado !== true) novo[f.id] = dados[f.id];
@@ -535,7 +540,7 @@
     // Tela 1.1: resumo do pedido ou pedido de imóvel completo.
     escolherCaminho(id, caminho) {
       if (!['resumo', 'completo'].includes(caminho)) return erro('Escolha uma opção.');
-      return atualizar(id, r => {
+      return preencher(id, r => {
         r.caminho = caminho;
         historico(r, 'Mensagem P1.1 · ' + (caminho === 'resumo' ? 'quer passar só um resumo do pedido' : 'quer fazer o pedido de imóvel completo'));
       });
@@ -544,7 +549,7 @@
     enviarResumo(id, texto, cidadeCompra) {
       const erros = V.validar('resumo', { resumo_texto: texto, cidade_compra: cidadeCompra });
       if (Object.keys(erros).length) return { ok: false, erro: 'Informe a cidade e escreva o resumo do pedido.', erros };
-      const ret = atualizar(id, r => {
+      const ret = preencher(id, r => {
         r.d.cidade_compra = cidadeCompra;
         r.d.resumo_texto = texto;
         r.resumo = { texto, em: agora() };
@@ -565,7 +570,7 @@
     // Mensagem P2.1: preencher o perfil financeiro (etapa 3) ou fazer a análise de crédito (a etapa 3 fica para depois).
     escolherFinanceiro(id, escolha) {
       if (!['perfil', 'analise'].includes(escolha)) return erro('Escolha uma opção.');
-      return atualizar(id, r => {
+      return preencher(id, r => {
         r.escolhaFinanceiro = escolha;
         if (escolha === 'analise' && !r.salvas.financeiro) r.puladas = { ...r.puladas, financeiro: agora() };
         if (escolha === 'analise') r.movimentos.push({ tipo: 'simulacao', em: agora() });
@@ -574,7 +579,7 @@
     },
     // Mensagem P3.1: quer cadastrar o imóvel para dar na troca (etapa 4).
     querPermuta(id) {
-      return atualizar(id, r => {
+      return preencher(id, r => {
         r.querPermuta = true;
         historico(r, 'Mensagem P3.1 · quer fazer permuta');
       });
@@ -583,7 +588,7 @@
     pularEtapa(id, slug) {
       const passo = D.PASSOS.find(p => p.slug === slug);
       if (!passo?.opcional) return erro('Esta etapa é obrigatória.');
-      return atualizar(id, r => {
+      return preencher(id, r => {
         if (r.salvas?.[slug]) return;
         r.puladas = { ...r.puladas, [slug]: agora() };
         historico(r, D.FORMULARIOS[slug].nome + ' · etapa pulada pelo comprador');
@@ -864,6 +869,7 @@
     resolvida,
     pulada,
     concluido,
+    travado,
     etapaPendente,
     proximaTela,
     liberada,

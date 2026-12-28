@@ -599,5 +599,16 @@ window.TERMOS_CADASTROS = Object.freeze([
       "Despachante"
     ],
     "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
+  },
+  {
+    "codigo": "0059",
+    "origem": "cadastro:colaboradores:lgpd",
+    "titulo": "Colaboradores da Rede · Política de Privacidade (LGPD)",
+    "modulo": "Cadastros",
+    "feito_por": "Equipe Love Sale",
+    "destinatarios": [
+      "Colaborador"
+    ],
+    "conteudo": "POLÍTICA DE PRIVACIDADE (LGPD) · REDE LOVE SALE\n\nA Rede Love Sale trata os dados informados neste cadastro somente para analisar, aprovar e manter a sua participação na rede.\n\nOs dados não são vendidos nem repassados a terceiros fora da rede. O acesso fica restrito às pessoas que cuidam do seu cadastro.\n\nVocê pode pedir a correção ou a exclusão dos seus dados a qualquer momento pelo suporte da Rede Love Sale."
   }
 ]);

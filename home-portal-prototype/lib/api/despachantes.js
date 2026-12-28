@@ -311,6 +311,10 @@ window.ApiDespachantes = (() => {
     return Object.fromEntries(['cep', 'logradouro', 'numero', 'complemento', 'estado', 'cidade', 'bairro'].map(id => [id + '_com', d[id] || '']));
   }
   const CAMPOS_CONTA = ['banco', 'agencia', 'numero_conta', 'tipo_conta', 'favorecido_nome', 'titular_tipo', 'favorecido_cpf_cnpj', 'tipo_chave_pix', 'chave_pix'];
+  const bloqueioConta = r => {
+    if (temConta(r)) return 'A conta já está cadastrada. Para mudar, fale com o suporte.';
+    return em(r, ST.ANALISE, ST.ATIVO) ? '' : 'A conta não pode ser cadastrada agora.';
+  };
   function preparar(dados) {
     const d = { ...dados };
     if (d.comercial_igual === 'Sim') Object.assign(d, comercialDe(d));
@@ -361,18 +365,15 @@ window.ApiDespachantes = (() => {
       avisar('novo-cadastro', res.cadastro);
       return res;
     },
-    // Atualizar perfil: o próprio despachante muda endereço, serviços ou conta depois do envio.
-    atualizar(id, slug, dados) {
-      const i = D.etapas.findIndex(e => e.slug === slug);
-      if (!D.ATUALIZAVEIS.includes(slug)) return resultado(null, 'Este cadastro só muda pelo suporte.');
-      if (!V.completa(i, dados)) return resultado(null, 'Complete os campos antes de salvar.');
-      const novos = Object.fromEntries(V.campos(i).map(campo => [campo.id, dados[campo.id]]));
-      const parte = D.etapas[i].titulo;
-      const res = mudar(id, r => (em(r, ST.ANALISE, ST.ATIVO) ? '' : 'Os dados não podem ser mudados agora.'), r => {
-        r.d = preparar({ ...r.d, ...novos });
-        base.historico(r, 'Dados atualizados pelo despachante: ' + parte);
+    // Depois do envio nada muda pela área. Só entra a conta que a pessoa deixou para o futuro, uma vez.
+    cadastrarConta(id, dados) {
+      const i = D.etapas.findIndex(e => e.slug === 'conta');
+      if (dados.conta_agora !== D.CONTA_SIM || !V.completa(i, dados)) return resultado(null, 'Complete os campos antes de salvar.');
+      const res = mudar(id, bloqueioConta, r => {
+        for (const campo of ['conta_agora', ...CAMPOS_CONTA]) r.d[campo] = dados[campo];
+        base.historico(r, 'Conta bancária cadastrada pelo despachante');
       });
-      if (res.ok) avisar('dados-atualizados', res.cadastro, { parte });
+      if (res.ok) avisar('dados-atualizados', res.cadastro, { parte: D.etapas[i].titulo });
       return res;
     },
     // Indicação nova: guarda no formato da lista. Usada no cadastro e na área.
@@ -619,6 +620,7 @@ window.ApiDespachantes = (() => {
     grupoCadastro,
     docUsado,
     temConta,
+    bloqueioConta,
     totalServicos,
     lideres,
     contatoLider,

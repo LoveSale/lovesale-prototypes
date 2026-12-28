@@ -32,6 +32,8 @@ window.ValidacaoInvestidores = (() => {
     return hoje.getFullYear() - aa - (hoje.getMonth() + 1 < mm || (hoje.getMonth() + 1 === mm && hoje.getDate() < dd) ? 1 : 0);
   };
   const completa = (i, d, usado) => !Object.keys(etapa(i, d, usado)).length;
+  // Conta cadastrada depois do envio: aqui os campos são obrigatórios (o Pix não).
+  const conta = d => LS.campos.validar(D.CONTA.campos, d);
   const aceites = d => LS.campos.validar(D.aceites, d);
-  return { campos, etapa, completa, aceites, cidadesOk };
+  return { campos, etapa, completa, conta, aceites, cidadesOk };
 })();

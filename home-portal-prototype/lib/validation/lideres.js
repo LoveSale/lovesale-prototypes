@@ -26,6 +26,8 @@ window.ValidacaoLideres = (() => {
   const completa = (i, d, usado, defs) => !Object.keys(etapa(i, d, usado, defs)).length;
   // Etapa só de campos opcionais ou condicionais (ex.: Bancários): vazia ela passa na validação, mas só conta como feita depois de salva.
   const soOpcional = i => campos(i).every(f => f.req === false || !!f.se);
+  // Conta cadastrada depois do envio: aqui os campos são obrigatórios (o Pix não).
+  const conta = d => etapa(D.etapas.findIndex(e => e.slug === 'bancarios'), d, undefined, D.CONTA.campos);
   const aceite = d => LS.campos.validar(D.aceites, d);
-  return Object.freeze({ campos, camposCreci, etapa, completa, soOpcional, aceite });
+  return Object.freeze({ campos, camposCreci, etapa, completa, soOpcional, conta, aceite });
 })();

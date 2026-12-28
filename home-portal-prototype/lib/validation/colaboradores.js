@@ -29,7 +29,6 @@ window.ValidacaoColaboradores = (() => {
       const dup = usado('email', valor);
       if (dup) return 'Este e-mail já está cadastrado neste módulo' + textoDup(dup) + '.';
     }
-    if (campo.id === 'confirmacao_email' && minusculo(valor) !== minusculo(d.email)) return 'Tem que ser igual ao e-mail.';
     if (campo.id === 'data_termino' && LS.valido.data(d.data_inicio) && ordem(valor) <= ordem(d.data_inicio)) {
       return 'O término tem que ser depois do início.';
     }

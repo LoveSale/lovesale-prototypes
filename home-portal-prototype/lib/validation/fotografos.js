@@ -38,6 +38,8 @@ window.ValidacaoFotografos = (() => {
   // contrato bloqueado: sem SIM para as indicações e para a taxa de 10%
   const contratoBloqueado = d => d.aceita_indicacoes === 'Não' || (d.aceita_indicacoes === 'Sim' && d.aceita_taxa_10 === 'Não');
   const droneSemSisant = d => (d.servicos || []).includes('Drone') && !(d.drone_sisant === 'Sim' && String(d.numero_sisant || '').trim());
+  // Conta cadastrada depois do envio: aqui os campos são obrigatórios (o Pix não).
+  const conta = d => LS.campos.validar(D().CONTA.campos, d, extra(() => false));
   const aceites = d => LS.campos.validar(D().aceites, d);
-  return Object.freeze({ etapa, completa, campos, aceites, anexos, anexosPendentes, contratoBloqueado, droneSemSisant });
+  return Object.freeze({ etapa, completa, campos, conta, aceites, anexos, anexosPendentes, contratoBloqueado, droneSemSisant });
 })();

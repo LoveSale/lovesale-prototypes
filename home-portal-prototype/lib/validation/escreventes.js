@@ -23,6 +23,8 @@ window.ValidacaoEscreventes = (() => {
   const campos = i => D().etapas[i].secoes.flatMap(s => s.campos);
   const etapa = (i, d, usado = () => false) => LS.campos.validar(campos(i), d, extra(usado));
   const completa = (i, d, usado) => !Object.keys(etapa(i, d, usado)).length;
+  // Conta cadastrada depois do envio.
+  const conta = d => LS.campos.validar(D().CONTA.campos, d, extra(() => false));
   const aceites = d => LS.campos.validar(D().aceitesEnvio, d);
   // Indicação que chega do módulo de indicações: nome, WhatsApp e quem indicou.
   const indicacao = d => {
@@ -33,5 +35,5 @@ window.ValidacaoEscreventes = (() => {
     return e;
   };
 
-  return Object.freeze({ campos, etapa, completa, aceites, indicacao });
+  return Object.freeze({ campos, etapa, completa, conta, aceites, indicacao });
 })();

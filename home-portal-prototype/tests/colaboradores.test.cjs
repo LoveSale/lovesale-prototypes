@@ -105,8 +105,7 @@ const novos = w => ({
   nome_completo: 'Elisa Exemplo Prado',
   cpf: w.LS.cpfTeste(655400999),
   cnpj: '00.000.000/0099-00',
-  email: 'elisa@example.invalid',
-  confirmacao_email: 'elisa@example.invalid'
+  email: 'elisa@example.invalid'
 });
 
 test('módulo interno: na ADM funciona como os outros e fica fora do cadastro público', t => {
@@ -150,7 +149,7 @@ test('P1 (v8): menu lateral com 9 botões 3D, consulta dupla, abas e ações', t
   assert.match(w.location.hash, /cadastro\/novo\/basico$/);
 });
 
-test('v8 convite (P13 → M1 → link P2/P3/P4 → P14 → Aprovar → Cadastrados)', t => {
+test('v8 convite (P13 → M1 → link com 4 etapas → P14 → Aprovar → Cadastrados)', t => {
   const w = abrir(t);
   const API = w.ApiColaboradores;
   const D = w.ColaboradoresDados;
@@ -184,15 +183,24 @@ test('v8 convite (P13 → M1 → link P2/P3/P4 → P14 → Aprovar → Cadastrad
   assert.match(dup.erros.cnpj, /COL-0001/);
 
   // Envio válido pelo link move para Cadastro recebido.
-  const baseDados = { ...novos(w), email: 'lucas.convite@example.invalid', confirmacao_email: 'lucas.convite@example.invalid' };
+  const baseDados = { ...novos(w), email: 'lucas.convite@example.invalid' };
   const envio = API.acoes.enviarPeloLink(id, baseDados);
   assert.equal(envio.ok, true, envio.erro);
   assert.equal(API.situacaoPendente(API.obter(id)), 'Cadastro recebido');
 
-  // ADM completa as 3 partes via Continuar contratação e aprova.
+  // Depois do envio, o link só mostra que o cadastro chegou: nada muda por ele.
+  assert.equal(API.acoes.enviarPeloLink(id, baseDados).ok, false);
+  assert.equal(API.acoes.salvarParte(id, 0, baseDados, { convite: true }).ok, false);
+  const docEnviado = ir(w, 'convite/' + id + '/basico');
+  assert.equal(docEnviado.querySelector('[data-f]'), null, 'sem campos depois do envio');
+  assert.match(docEnviado.body.textContent, /Cadastro recebido/);
+
+  // ADM completa as 4 etapas via Continuar contratação (abre em Empresa e rede) e aprova.
+  assert.equal(API.parteQueFalta(API.obter(id)), 1, 'falta só o que é da ADM');
   assert.equal(API.acoes.salvarParte(id, 0, baseDados).ok, true);
   assert.equal(API.acoes.salvarParte(id, 1, baseDados).ok, true);
   assert.equal(API.acoes.salvarParte(id, 2, baseDados).ok, true);
+  assert.equal(API.acoes.salvarParte(id, 3, baseDados).ok, true);
   assert.equal(API.grupoCadastro(API.obter(id)), 'pendentes', 'aguarda clique em Aprovar no fluxo de convite');
   assert.equal(API.acoes.aprovar(id).ok, true);
   assert.equal(API.grupoCadastro(API.obter(id)), 'cadastrados');
@@ -216,7 +224,7 @@ test('v8 telas novas: P12 (Modelo), P8 (Pagamentos), P15 (Ficha completa) e moda
   // P15: Ficha completa com as 5 seções e LGPD mascarada
   const docFicha = ir(w, 'ficha/COL-0001');
   const txtFicha = docFicha.getElementById('app').textContent;
-  for (const sec of ['DADOS BÁSICOS', 'NA REDE', 'CAPACIDADES TÉCNICAS', 'PERFIL DE CONHECIMENTO', 'CONTRATO']) {
+  for (const sec of ['DADOS BÁSICOS', 'EMPRESA (PJ)', 'NA REDE', 'CAPACIDADES TÉCNICAS', 'PERFIL DE CONHECIMENTO', 'CONTRATO']) {
     assert.ok(txtFicha.includes(sec), 'P15 contém ' + sec);
   }
   const { d } = API.obter('COL-0001');
@@ -249,22 +257,24 @@ test('v8 telas novas: P12 (Modelo), P8 (Pagamentos), P15 (Ficha completa) e moda
   assert.deepEqual(w.erros, []);
 });
 
-test('cadastro direto (+ Novo): 3 partes levam a Cadastrado e bloqueiam duplicidade', t => {
+test('cadastro direto (+ Novo): 4 etapas levam a Cadastrado e bloqueiam duplicidade', t => {
   const w = abrir(t);
   const API = w.ApiColaboradores;
   const d = novos(w);
   assert.equal(API.acoes.salvarParte('', 1, d).ok, false);
-  assert.ok(API.acoes.salvarParte('', 0, { ...d, confirmacao_email: 'outro@example.invalid' }).erros.confirmacao_email);
+  assert.ok(API.acoes.salvarParte('', 0, { ...d, aceite_lgpd: false }).erros.aceite_lgpd);
+  assert.ok(API.acoes.salvarParte('', 0, { ...d, origem: '' }).erros.origem);
   assert.ok(API.acoes.salvarParte('', 0, { ...d, cpf: API.obter('COL-0001').d.cpf }).erros.cpf);
-  assert.ok(API.acoes.salvarParte('', 0, { ...d, data_termino: d.data_inicio }).erros.data_termino);
   const { cadastro } = API.acoes.salvarParte('', 0, d);
   assert.equal(cadastro.id, 'COL-0005');
   assert.equal(API.grupoCadastro(cadastro), 'pendentes');
-  assert.ok(API.acoes.salvarParte(cadastro.id, 1, { capacidades: [] }).erros.capacidades);
-  assert.ok(API.acoes.salvarParte(cadastro.id, 1, { capacidades: ['Design'] }).erros.nivel_design);
-  assert.equal(API.acoes.salvarParte(cadastro.id, 1, { capacidades: ['Design'], nivel_design: 'Médio', nivel_marketing: 'Básico' }).ok, true);
+  assert.ok(API.acoes.salvarParte(cadastro.id, 1, { ...d, data_termino: d.data_inicio }).erros.data_termino);
+  assert.equal(API.acoes.salvarParte(cadastro.id, 1, d).ok, true);
+  assert.ok(API.acoes.salvarParte(cadastro.id, 2, { capacidades: [] }).erros.capacidades);
+  assert.ok(API.acoes.salvarParte(cadastro.id, 2, { capacidades: ['Design'] }).erros.nivel_design);
+  assert.equal(API.acoes.salvarParte(cadastro.id, 2, { capacidades: ['Design'], nivel_design: 'Médio', nivel_marketing: 'Básico' }).ok, true);
   assert.equal(API.obter(cadastro.id).d.nivel_marketing, '');
-  const res = API.acoes.salvarParte(cadastro.id, 2, { ...d, capacidades: ['Design'], nota_design: '4', creci: '' });
+  const res = API.acoes.salvarParte(cadastro.id, 3, { ...d, capacidades: ['Design'], nota_design: '4', creci: '' });
   assert.equal(res.ok, true, res.erro);
   assert.equal(API.grupoCadastro(res.cadastro), 'cadastrados');
 });
@@ -352,16 +362,26 @@ test('correções item 56: convite sem sessão ADM, Continuar contratação, Ace
   const baseDados = {
     ...novos(publico),
     nome_completo: 'Mariana Exemplo Rocha',
-    email: 'mariana.convite@example.invalid',
-    confirmacao_email: 'mariana.convite@example.invalid'
+    email: 'mariana.convite@example.invalid'
   };
-  for (const [k, v] of Object.entries(baseDados)) {
-    const el = docPub.querySelector('[data-f="' + k + '"]');
-    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
+  const digitarTudo = () => {
+    for (const [k, v] of Object.entries(baseDados)) {
+      const el = publico.document.querySelector('[data-f="' + k + '"]');
+      if (!el || !['INPUT', 'TEXTAREA'].includes(el.tagName) || ['checkbox', 'radio'].includes(el.type)) continue;
       el.value = v;
       el.dispatchEvent(new publico.Event('input', { bubbles: true }));
     }
-  }
+  };
+  digitarTudo();
+  clicar(publico, '[data-f="origem"][data-v="Instagram"]');
+  clicar(publico, '[data-f="aceite_lgpd"]');
+  clicar(publico, '[data-f="aceite_whatsapp"]');
+  clicar(publico, '[data-act="col-salvar-link"]');
+  await navegar();
+  assert.match(publico.location.hash, /\/empresa$/, 'depois do básico, Empresa e rede');
+  assert.equal(publico.document.querySelector('[data-f="funcao"]'), null, 'NA REDE fica escondida no convite');
+  assert.doesNotMatch(publico.document.getElementById('app').textContent, /NA REDE/);
+  digitarTudo();
   clicar(publico, '[data-act="col-salvar-link"]');
   await navegar();
   clicar(publico, '[data-f="capacidades"][data-v="Atendimento"]');
@@ -387,7 +407,9 @@ test('correções item 56: convite sem sessão ADM, Continuar contratação, Ace
   const docAdmP2 = ir(adm, 'cadastro/' + id + '/basico');
   assert.equal(docAdmP2.querySelector('[data-f="nome_completo"]').value, 'Mariana Exemplo Rocha');
   assert.equal(docAdmP2.querySelector('[data-f="cpf"]').value, baseDados.cpf);
-  assert.equal(docAdmP2.querySelector('[data-f="cnpj"]').value, baseDados.cnpj);
+  const docAdmEmpresa = ir(adm, 'cadastro/' + id + '/empresa');
+  assert.equal(docAdmEmpresa.querySelector('[data-f="cnpj"]').value, baseDados.cnpj);
+  assert.match(docAdmEmpresa.getElementById('app').textContent, /NA REDE/, 'a ADM completa função, setor e datas');
   const docAdmP3 = ir(adm, 'cadastro/' + id + '/capacidades');
   assert.match(docAdmP3.body.textContent, /curriculo-mariana\.pdf/);
 
@@ -431,4 +453,21 @@ test('perfil totalmente limpo: link opaco (sem PII na URL) abre P2 alinhado sem 
   limpo.LS.render();
   assert.match(limpo.document.body.textContent, /Convite não encontrado/);
   assert.deepEqual(limpo.erros, []);
+});
+
+test('etapa 1 é o cadastro básico do kit, com o e-mail livre; empresa e rede ficam na etapa 2 (28/12/2026)', t => {
+  const w = abrir(t);
+  const D = w.ColaboradoresDados;
+  assert.deepEqual(copia(D.etapas.map(e => e.slug)), ['basico', 'empresa', 'capacidades', 'conhecimento']);
+  const ids = i => copia(D.etapas[i].secoes.flatMap(s => s.campos).map(campo => campo.id));
+  const padrao = copia(w.LS.cadastroBasico.secoes({ modulo: 'colaboradores', ids: { whatsapp: 'celular' } }).flatMap(s => s.campos).map(campo => campo.id));
+  assert.deepEqual(ids(0), padrao);
+  assert.deepEqual(ids(1), ['endereco', 'cnpj', 'razao_social', 'conta_pix_pj', 'funcao', 'setor', 'nivel_acesso', 'data_inicio', 'data_termino']);
+  const doc = ir(w, 'cadastro/novo/basico');
+  const txt = doc.getElementById('app').textContent;
+  assert.match(txt, /Cadastro básico Love Sale/);
+  assert.match(txt, /Etapa 1 de 4/);
+  assert.equal(doc.querySelector('[data-f="email"]').disabled || doc.querySelector('[data-f="email"]').readOnly, false, 'a ADM digita o e-mail');
+  assert.ok(doc.querySelector('[data-termo="colaboradores:lgpd"]'), 'VER TERMO no aceite');
+  assert.deepEqual(w.erros, []);
 });
