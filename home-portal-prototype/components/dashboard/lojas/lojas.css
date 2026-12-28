@@ -326,16 +326,14 @@ fieldset.lj-trava:disabled {
   min-width: 0;
 }
 
-/* Progresso: nomes das etapas 35% maiores que antes (pedido do gestor, 28/12/2026). Com 10 a 12 etapas, ficam em duas linhas de até 6. */
+/* Progresso: nomes das etapas maiores que no kit. Cada etapa ocupa só a largura do próprio nome, para caberem todas. */
 @media (min-width: 1000px) {
   .passos-card .passos-l {
     display: flex;
-    flex-wrap: wrap;
-    row-gap: 14px;
+    justify-content: space-between;
   }
   .passos-l .passo {
-    flex: 1 1 15%;
-    font-size: calc(var(--ls-fonte-compacta) * 1.35);
+    font-size: var(--ls-fonte-compacta);
     white-space: nowrap;
   }
 }
