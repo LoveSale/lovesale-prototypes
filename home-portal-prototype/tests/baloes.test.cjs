@@ -151,7 +151,7 @@ test('editar: o clique abre o editor, o texto vai para o servidor e aparece em o
   gestor.$('[data-bl="sair"]').click();
   assert.equal(gestor.passar(gestor.$('[data-act="lj-editar"]')), null, 'em branco, o botão fica sem balão');
   gestor.$('[data-act="lj-editar"]').click();
-  assert.match(gestor.w.location.hash, /inicial/, 'fora da edição, o botão volta a funcionar');
+  assert.match(gestor.w.location.hash, /proprietarios/, 'fora da edição, o botão volta a funcionar');
 });
 
 test('editar dentro da mensagem COD: "Usar este botão" executa e Escape não fecha a mensagem', t => {

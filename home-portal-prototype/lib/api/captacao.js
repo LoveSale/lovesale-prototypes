@@ -18,6 +18,8 @@
   const DIA = 24 * HORA;
   const SLUGS = D.etapas.map(e => e.slug);
   const indice = slug => SLUGS.indexOf(slug);
+  const cad = slug => indice(slug) + 1; // número do cadastro na tela
+  const CONTAM = D.etapas.filter(e => !e.construcao).map(e => e.slug); // o que ainda está em construção não vira pendência
 
   const base = LS.criarApi({ ns: MOD.ns, prefixo: MOD.sigla, semente: () => semente(agora()) });
   const { st, obter, lista } = base;
@@ -38,7 +40,7 @@
       const v = c => d[p + c] || '';
       return { id: 'p' + (k + 1), uid: v('uid') || 'p' + (k + 1), nome: v('nome').trim() || 'Proprietário ' + (k + 1), doc: v('doc'), cel: v('cel'),
         email: v('email').trim().toLowerCase(),
-        casado: !K.ehEmpresa(d, p) && K.CASADOS.includes(v('civil')), conjuge: v('conj_nome') };
+        casado: K.CASADOS.includes(v('civil')), conjuge: v('conj_nome') };
     });
   };
   // Certidões pessoais: cada proprietário e, se casado(a) ou em união estável, o cônjuge.
@@ -85,8 +87,8 @@
   // Regras novas: só os cadastros obrigatórios e a falta de fotos ou vídeo seguram o envio.
   const seguraEnvio = slug => !D.REGRAS_NOVAS || !!D.etapas[indice(slug)].obrigatoria;
   const faltaMidia = r => V.faltas('fotos', comContexto(r, 'fotos')).map(txt => ({ slug: 'fotos', txt }));
-  const pendencias = r => [...SLUGS.filter(seguraEnvio).flatMap(s => pendenciasDe(r, s)), ...(D.REGRAS_NOVAS ? faltaMidia(r) : []), ...D.pendencias(r.dados)];
-  const percentual = r => Math.round((SLUGS.filter(s => completa(r, s)).length / SLUGS.length) * 100);
+  const pendencias = r => [...CONTAM.filter(seguraEnvio).flatMap(s => pendenciasDe(r, s)), ...(D.REGRAS_NOVAS ? faltaMidia(r) : []), ...D.pendencias(r.dados)];
+  const percentual = r => Math.round((CONTAM.filter(s => completa(r, s)).length / CONTAM.length) * 100);
   // Documentos e certidões do imóvel que valem para esta captação: { se } olha os cadastros (ex.: boleto só em condomínio).
   const doImovel = (r, itens) => itens.filter(x => !x[3]?.se || x[3].se(r.dados));
   // Documentos que ainda não foram anexados: aviso em vermelho, sem travar o envio (os documentos pedem "o máximo em sua posse").
@@ -98,7 +100,11 @@
       ...[...D.DOCS.pessoais, ...doImovel(r, D.DOCS.imovel)].flatMap(([k, txt]) => falta(k, txt))];
   }
   const obrigatoriasPendentes = r => D.etapas.filter(e => e.obrigatoria && !salva(r, e.slug)).map(e => e.slug);
-  const acessivel = (r, slug) => salva(r, slug) || !obrigatoriasPendentes(r).length || indice(slug) <= indice(obrigatoriasPendentes(r)[0]);
+  // Com o link enviado, o corretor segue enquanto espera o proprietário (como em Lojas).
+  function acessivel(r, slug) {
+    const falta = obrigatoriasPendentes(r).filter(s => s !== 'proprietarios' || !r.link);
+    return salva(r, slug) || !falta.length || indice(slug) <= indice(falta[0]);
+  }
 
   // ---------- prazos, exclusividade e situação ----------
   const prazoFim = r => (D.PRAZO_HORAS && r.exclusivoDesde ? new Date(r.exclusivoDesde).getTime() + D.PRAZO_HORAS * HORA : null);
@@ -119,12 +125,19 @@
   }
   const barrada = r => !!r.recusadoEm; // recusada pela ADM: o imóvel fica livre
   const exclusiva = r => !!r.exclusivoDesde && !r.liberadaEm && !r.vendidoEm && !r.perdeuEm && !barrada(r) && situacaoPrazo(r) !== 'VENCIDO';
-  const naRede = r => !!r.finalizadoEm && !r.vendidoEm && !r.liberadaEm && !barrada(r) && !!r.aprovadoEm;
+  // Mesma regra de Lojas: ao terminar o cadastro 3, o captador escolhe se o imóvel fica um período só com a equipe ou vai para toda a rede.
+  const OBRIGATORIOS = SLUGS.slice(0, 3);
+  const podeEscolherEquipe = r => !r.disponivel && OBRIGATORIOS.every(s => salva(r, s)) && !r.finalizadoEm && !r.liberadaEm && !r.perdeuEm;
+  const equipeAte = r => (r.disponivel?.tipo === 'EQUIPE' ? new Date(r.disponivel.confirmadoEm).getTime() + r.disponivel.dias * DIA : null);
+  const soEquipe = r => equipeAte(r) !== null && agora() < equipeAte(r);
+  const aprovada = r => !!r.finalizadoEm && !r.vendidoEm && !r.liberadaEm && !barrada(r) && !!r.aprovadoEm;
+  const naRede = r => aprovada(r) && !soEquipe(r);
   function situacao(r) {
     if (r.vendidoEm) return { tipo: 'VENDIDO', txt: 'Vendido' };
     if (r.liberadaEm) return { tipo: 'LIBERADA', txt: 'Exclusividade encerrada' };
     if (naRede(r)) return { tipo: 'NA_REDE', txt: 'Na rede' };
     if (r.recusadoEm) return { tipo: 'RECUSADO', txt: 'Recusado pela ADM' };
+    if (soEquipe(r)) return { tipo: 'SO_EQUIPE', txt: 'Só equipe (' + r.disponivel.dias + ' dias)', termina: equipeAte(r) };
     if (r.finalizadoEm) return { tipo: 'ANALISE', txt: 'Em análise na ADM' };
     return { tipo: 'EM_CADASTRO', txt: 'Em cadastro' };
   }
@@ -197,7 +210,7 @@
   const nova = (codigo, captador, em) => ({
     id: codigo, captador: captador.nome, captadorId: captador.id, criadoEm: em, atualizadoEm: em, dados: Object.fromEntries(SLUGS.map(s => [s, vazioEtapa(s)])),
     etapasSalvas: [], exclusivoDesde: null, liberadaEm: null, finalizadoEm: null, aprovadoEm: null, recusadoEm: null, motivoRecusa: '',
-    perdeuEm: null, vendidoEm: null, link: null,
+    perdeuEm: null, vendidoEm: null, link: null, disponivel: null, // { tipo: 'EQUIPE' | 'REDE', dias, confirmadoEm }
     avisos: [], confirmacoes: [], pedidos: [], envios: [], aceites: [], historico: []
   });
   const ACAO = Object.fromEntries(D.ACOES.map(a => [a.v, a]));
@@ -219,7 +232,7 @@
     : { NO_PRAZO: '', SEM_PRAZO: 'O prazo de 72 horas ainda não começou.', VENCIDO: 'O prazo de 72 horas já venceu.' }[situacaoPrazo(r)] ??
       'O captador já anexou as fotos ou o vídeo.');
   const novoPedido = (tipo, por, extra = {}) => ({ id: id(), tipo, pedidoEm: iso(), pedidoPor: por, situacao: 'AGUARDANDO', resultado: '', ...extra });
-  const pedidoSpc = (r, p, aceite) => novoPedido('SPC', r.captador, { proprietario: p.nome, doc: LS.mascarar('doc', p.doc), aceite });
+  const pedidoSpc = (r, p, aceite) => novoPedido('SPC', r.captador, { proprietario: p.nome, doc: LS.mascarar('cpf', p.doc), aceite });
   const novaConfirmacao = (tipo, p, cod) => ({ id: id(), tipo, cod, donoId: p.uid, nome: p.nome, enviadaEm: iso(), resposta: null, respondidaEm: null });
 
   const acoes = {
@@ -240,7 +253,7 @@
       const r = atualizar(codigo, (l, todas) => {
         l.dados[slug] = d;
         if (!salva(l, slug)) l.etapasSalvas.push(slug);
-        hist(l, por || l.captador, 'Cadastro ' + (indice(slug) + 1) + ' salvo');
+        hist(l, por || l.captador, 'Cadastro ' + cad(slug) + ' salvo');
         if (l.exclusivoDesde || !D.EXCLUSIVO_COM.every(s => salva(l, s))) return;
         l.exclusivoDesde = iso();
         ganhou = true;
@@ -254,6 +267,16 @@
         });
       });
       return { r, ganhou: !!r && ganhou };
+    },
+    // escolha: { tipo: 'EQUIPE', dias } ou { tipo: 'REDE' }. Os dois termos são aceitos na mesma mensagem.
+    escolherEquipe(codigo, { tipo, dias }) {
+      const atual = obter(codigo);
+      if (!atual || !podeEscolherEquipe(atual) || (tipo !== 'REDE' && !K.DIAS_EQUIPE.includes(dias))) return null;
+      return atualizar(codigo, r => {
+        r.disponivel = { tipo, dias: tipo === 'REDE' ? 0 : dias, confirmadoEm: iso() };
+        Object.keys(K.TERMOS_EQUIPE).forEach(n => aceitar(r, +n, r.captador));
+        hist(r, r.captador, tipo === 'REDE' ? 'Imóvel enviado para toda a rede' : 'Imóvel só com a equipe por ' + dias + ' dias');
+      });
     },
     finalizar(codigo) {
       const atual = obter(codigo);
@@ -360,7 +383,7 @@
     },
     vender(codigo) {
       return atualizar(codigo, r => {
-        if (!naRede(r)) return;
+        if (!aprovada(r)) return;
         r.vendidoEm = iso();
         hist(r, r.captador, Um + ' ' + G.vendido + ': retirar todos os anúncios');
         aviso(r, CODS.vendido);
@@ -377,10 +400,10 @@
     gerarLink(codigo) {
       return atualizar(codigo, r => {
         r.link = { token: id().slice(0, 13), enviadoEm: iso(), expiraEm: iso(agora() + K.DIAS_LINK * DIA), preenchido: false };
-        hist(r, r.captador, 'Link do cadastro 2 gerado para o proprietário');
+        hist(r, r.captador, 'Link do cadastro ' + cad('proprietarios') + ' gerado para o proprietário');
       });
     },
-    // O proprietário preencheu pelo link: os dados ficam no cadastro 2, e o corretor confere e salva.
+    // O proprietário preencheu pelo link: os dados ficam no cadastro dos proprietários, e o corretor confere e salva.
     concluirLink(codigo, d) {
       return atualizar(codigo, r => {
         if (!r.link || r.link.preenchido) return;
@@ -388,8 +411,8 @@
         r.link.preenchido = true;
         const nome = contato(r)?.nome || 'Proprietário';
         avisosNovos.push({ cod: 'LINK', tag: 'AVISOS', titulo: 'O proprietário preencheu os dados', para: 'corretor', reg: r.id,
-          texto: nome + ' preencheu o cadastro 2 ' + G.do + ' ' + MOD.um + ' ' + r.id + '. Confira os dados e salve para seguir.' });
-        hist(r, nome, 'Proprietário preencheu o cadastro 2 pelo link');
+          texto: nome + ' preencheu o cadastro ' + cad('proprietarios') + ' ' + G.do + ' ' + MOD.um + ' ' + r.id + '. Confira os dados e salve para seguir.' });
+        hist(r, nome, 'Proprietário preencheu o cadastro ' + cad('proprietarios') + ' pelo link');
       });
     },
     // Quem tentou captar um imóvel que já é exclusivo de outro captador: uma vez por captação e imóvel.
@@ -447,8 +470,8 @@
     // Líder: a linha abre quando os cadastros obrigatórios ficam prontos.
     equipe: () => lista().filter(r => !obrigatoriasPendentes(r).length).map(r => ({ r })),
     // ADM: tudo o que foi enviado. Pendentes: quem espera a aprovação.
-    pendentes: () => enviados(r => !r.recusadoEm && !naRede(r) && !r.vendidoEm && !r.liberadaEm),
-    cadastrados: () => enviados(r => !r.recusadoEm && (naRede(r) || r.vendidoEm || r.liberadaEm)),
+    pendentes: () => enviados(r => !r.recusadoEm && !aprovada(r) && !r.vendidoEm && !r.liberadaEm),
+    cadastrados: () => enviados(r => !r.recusadoEm && (aprovada(r) || r.vendidoEm || r.liberadaEm)),
     recusados: () => enviados(r => r.recusadoEm),
     rede: () => lista().filter(naRede).map(r => ({ r })),
     spc: () => pedidos('SPC'),
@@ -460,7 +483,9 @@
 
   // ---------- dados fictícios (CPF de teste com dígitos válidos, e-mails @example.invalid) ----------
   function exemplo(slug, n) {
-    const d = structuredClone(D.exemplo[slug] || {});
+    const d = { ...structuredClone(D.exemplo[slug] || {}), ...(indice(slug) === 2 ? { decl_verdade: true, decl_lgpd: true } : {}) };
+    if (slug === 'chaves') return { local: 'Corretor captador', detalhes: 'Visitas de segunda a sábado, das 9h às 18h.' };
+    if (slug === 'anuncios') return { canais: [...K.OPCOES.anuncios] };
     if (slug === 'inicial') return { ...d, numero: String(n) };
     if (slug === 'proprietarios') {
       return { qtd: '1', n: 1, p1_uid: 'p-exemplo-' + n, p1_nome: 'Roberto Faria (fictício)', p1_doc: LS.mascara('cpf', LS.cpfTeste(n * 7)),
@@ -490,6 +515,7 @@
       Object.assign(r.dados.inicial, { cep, rua, bairro, cidade_uf: cidade });
       r.etapasSalvas = [...etapas];
       r.exclusivoDesde = h(ha - 1);
+      r.disponivel = { tipo: 'REDE', dias: 0, confirmadoEm: h(ha - 1) };
       r.historico.push({ em: r.criadoEm, por: r.captador, texto: 'Captação criada' });
       if (D.TERMO_INICIO) r.aceites.push({ termo: D.TERMO_INICIO, versao: 'v1', aceitoEm: h(ha), aceitoPor: r.captador });
       return r;
@@ -507,7 +533,7 @@
   window.ApiCaptacao = Object.freeze({
     st, lista, obter, mensagens: base.mensagens, marcarLidas: base.marcarLidas, agora, iso, quando, deslocamento, SLUGS, indice, vazioEtapa, exemplo,
     proprietarios, pessoas, contato, totalDividas, enderecoCompleto, ruaNumero, ehDele, daEquipe, podeVer, podeEditar, salva,
-    comContexto, pendenciasDe, completa,
+    comContexto, pendenciasDe, completa, podeEscolherEquipe, soEquipe, aprovada, cad,
     pendencias, percentual, doImovel, documentosFaltando, acessivel, prazoFim, horasRestantes, situacaoPrazo, exclusivaAte, exclusiva, naRede, situacao,
     termoAceito, duplicada, mesmoPredio, valoresMensagem, motivoAcao, motivoAprovacao, motivoAviso, obrigatoriasPendentes, telefoneCaptador,
     nomeLider, ACAO, acoes, grades

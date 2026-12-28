@@ -1,4 +1,4 @@
-/* Sítios e Chácaras · especificação do módulo: 10 cadastros, opções, mensagens, termos e grades.
+/* Sítios e Chácaras · especificação do módulo: 12 cadastros, opções, mensagens, termos e grades.
    SEM DOCUMENTO DO GESTOR: regras adaptadas de Apartamentos e campos de Terrenos e Galpões, com o que é próprio de imóvel rural
    (hectare e alqueire, água, estrada, benfeitorias, CCIR, ITR, CAR). A numeração dos campos é provisória.
    Peças comuns: components/dashboard/captacao/comum.js. */
@@ -15,7 +15,7 @@
   const NAO_TEM = 'Não tem';
   const eh = (id, v) => d => d[id] === v;
   const sim = id => eh(id, 'Sim');
-  // _condominio e _zona vêm do cadastro 1 (contexto).
+  // _condominio e _zona vêm do cadastro 2 (contexto).
   const temCondominio = d => !!d._condominio;
 
   // ---------- área: m², hectare ou alqueire (a medida do alqueire muda de um estado para outro) ----------
@@ -40,44 +40,44 @@
   const soPosse = eh('tipo', SO_POSSE);
   const menosPosse = (id, l, ph) => [f(id, l, 'texto', { ph, se: d => !soPosse(d) }), op(id, l, 'texto', { ph, se: soPosse })];
 
-  const dividas = K.dividasComFixas({ n: 87, imovel: 'sítio/chácara', imposto: 'IPTU / ITR', temCondominio, extras: ['Multa ambiental'] });
-  const COMPLEMENTO = '14. Km / lote / ponto de referência';
+  const dividas = K.dividasComFixas({ n: 92, imovel: 'sítio/chácara', imposto: 'IPTU / ITR', temCondominio, extras: ['Multa ambiental'] });
+  const COMPLEMENTO = '26. Km / lote / ponto de referência';
 
   const etapas = [
     {
-      slug: 'inicial', nome: 'Inicial', titulo: 'Cadastro inicial do sítio/chácara', sub: 'Onde fica o sítio/chácara', obrigatoria: true,
+      slug: 'proprietarios', nome: 'Proprietários', titulo: 'Cadastro dos proprietários', sub: 'Quem é dono do sítio/chácara', obrigatoria: true,
+      secoes: K.secoesProprietarios({ qtd: 1, contato: 9, destino: 10, outros: 11, obs: 12 }, K.blocoProprietario({
+        nome: 2, doc: 3, cel: 4, email: 5, civil: 6, conj_nome: 7, conj_cpf: 8
+      }))
+    },
+    {
+      slug: 'inicial', nome: 'Imóvel', titulo: 'Cadastro inicial do sítio/chácara', sub: 'Onde fica o sítio/chácara', obrigatoria: true,
       secoes: [
         sec('PARTE 1 · TIPO E TRANSAÇÃO', '', [
-          f('tipo', '1. Tipo de imóvel', 'chips', { span: 3, opcoes: ['Sítio', 'Chácara', CONDOMINIO] }),
-          op('nome', '2. Nome da propriedade / condomínio', 'texto', { span: 3, ph: 'Ex.: Sítio Boa Vista' }),
-          f('zona', '3. Zona', 'chips', { span: 3, opcoes: [RURAL, URBANA, NAO_SEI], dica: 'Em geral, zona rural paga ITR e zona urbana paga IPTU.' }),
-          op('finalidade_uso', '4. Qual seria a melhor finalidade dessa propriedade?', 'multi', {
+          f('tipo', '13. Tipo de imóvel', 'chips', { span: 3, opcoes: ['Sítio', 'Chácara', CONDOMINIO] }),
+          op('nome', '14. Nome da propriedade / condomínio', 'texto', { span: 3, ph: 'Ex.: Sítio Boa Vista' }),
+          f('zona', '15. Zona', 'chips', { span: 3, opcoes: [RURAL, URBANA, NAO_SEI], dica: 'Em geral, zona rural paga ITR e zona urbana paga IPTU.' }),
+          op('finalidade_uso', '16. Qual seria a melhor finalidade dessa propriedade?', 'multi', {
             span: 3, opcoes: ['Lazer / fim de semana', 'Moradia', 'Agricultura', 'Criação de animais', 'Eventos / pousada', 'Outra']
           }),
-          f('transacao', '5. Tipo de transação', 'chips', { span: 3, opcoes: Object.values(TRANSACAO) }),
-          op('faixa_venda', '6. Valor de venda (faixa)', 'select', { opcoes: FAIXAS.venda, se: eh('transacao', TRANSACAO.VENDA) }),
-          op('faixa_aluguel', '7. Valor do aluguel mensal (faixa)', 'select', { opcoes: FAIXAS.aluguel, se: eh('transacao', TRANSACAO.PERMANENTE) }),
-          op('faixa_diaria', '8. Valor do aluguel temporada · diária (faixa)', 'select', {
+          f('transacao', '17. Tipo de transação', 'chips', { span: 3, opcoes: Object.values(TRANSACAO) }),
+          op('faixa_venda', '18. Valor de venda (faixa)', 'select', { opcoes: FAIXAS.venda, se: eh('transacao', TRANSACAO.VENDA) }),
+          op('faixa_aluguel', '19. Valor do aluguel mensal (faixa)', 'select', { opcoes: FAIXAS.aluguel, se: eh('transacao', TRANSACAO.PERMANENTE) }),
+          op('faixa_diaria', '20. Valor do aluguel temporada · diária (faixa)', 'select', {
             opcoes: FAIXAS.diaria, se: eh('transacao', TRANSACAO.TEMPORADA)
           })
         ]),
         sec('PARTE 2 · LOCALIZAÇÃO', 'Digite o CEP. Se ele for geral da cidade, preencha a estrada e o bairro.', [
-          ...K.camposEndereco({ cep: 9, rua: 11, bairro: 12, cidade: 13 },
-            f('numero', '10. Número', 'cp-ns', { ph: 'Nº', ns: SEM_NUMERO, nsTxt: 'S/N (sem número)', span: 2 }))
-            .map(x => (x.id === 'rua' ? { ...x, l: '11. Estrada / rua', ph: 'Ex.: Estrada do Rio Preto' } : x)),
+          ...K.camposEndereco({ cep: 21, rua: 23, bairro: 24, cidade: 25 },
+            f('numero', '22. Número', 'cp-ns', { ph: 'Nº', ns: SEM_NUMERO, nsTxt: 'S/N (sem número)', span: 2 }))
+            .map(x => (x.id === 'rua' ? { ...x, l: '23. Estrada / rua', ph: 'Ex.: Estrada do Rio Preto' } : x)),
           f('complemento', COMPLEMENTO, 'texto', { span: 3, ph: 'Ex.: km 4, porteira azul', se: eh('numero', SEM_NUMERO),
             dica: 'Obrigatório quando o sítio/chácara não tem número.' }),
           op('complemento', COMPLEMENTO, 'texto', { span: 3, ph: 'Ex.: lote 12 · quadra B', se: d => d.numero !== SEM_NUMERO }),
-          op('como_chegar', '15. Como chegar', 'area', { span: 3, linhas: 2, ph: 'Ex.: saída 330 da rodovia, 3 km de terra à direita' }),
-          op('obs', '16. Observações gerais', 'area', { span: 3, linhas: 5 })
+          op('como_chegar', '27. Como chegar', 'area', { span: 3, linhas: 2, ph: 'Ex.: saída 330 da rodovia, 3 km de terra à direita' }),
+          op('obs', '28. Observações gerais', 'area', { span: 3, linhas: 5 })
         ])
       ]
-    },
-    {
-      slug: 'proprietarios', nome: 'Proprietários', titulo: 'Cadastro dos proprietários', sub: 'Quem é dono do sítio/chácara', obrigatoria: true,
-      secoes: K.secoesProprietarios({ qtd: 17, contato: 25, destino: 26, outros: 27, obs: 28 }, K.blocoProprietario({
-        nome: 18, doc: 19, cel: 20, email: 21, civil: 22, conj_nome: 23, conj_cpf: 24
-      }))
     },
     {
       slug: 'especificacoes', nome: 'Especificações', titulo: 'Especificações do sítio/chácara', sub: 'Tamanho, terra, água, energia e acesso', obrigatoria: true,
@@ -115,52 +115,54 @@
           }),
           op('producao', '48. Existe produção hoje? Qual?', 'area', { span: 3, linhas: 2, ph: 'Ex.: banana e palmito, 1 hectare' }),
           op('obs', '49. Observações gerais', 'area', { span: 3, linhas: 5 })
-        ])
+        ]),
+        K.secaoDeclaracoes(5, MOD.codigo)
       ]
     },
+    K.etapaChaves(50),
     {
       slug: 'benfeitorias', nome: 'Benfeitorias', titulo: 'Benfeitorias do sítio/chácara', sub: 'Casas, construções e lazer · marque tudo o que existe',
       secoes: [
         sec('PARTE 1 · CASA PRINCIPAL', '', [
-          f('casa', '50. Tem casa principal (sede)?', 'chips', { span: 3, opcoes: OPCOES.simNao }),
-          f('area_construida', '51. Área construída da casa (m²)', 'texto', { ph: 'Ex.: 150,00', un: 'm²', valida: K.medida, se: sim('casa') }),
-          f('dormitorios', '52. Dormitórios', 'chips', { span: 2, opcoes: OPCOES.quantidade, se: sim('casa') }),
-          op('suites', '53. Suítes', 'chips', { span: 3, opcoes: ['0', '1', '2', '3 ou mais'], se: sim('casa') }),
-          f('banheiros', '54. Banheiros (total)', 'chips', { span: 3, opcoes: OPCOES.quantidade, se: sim('casa') }),
-          f('conservacao', '55. Estado de conservação da casa', 'chips', {
+          f('casa', '53. Tem casa principal (sede)?', 'chips', { span: 3, opcoes: OPCOES.simNao }),
+          f('area_construida', '54. Área construída da casa (m²)', 'texto', { ph: 'Ex.: 150,00', un: 'm²', valida: K.medida, se: sim('casa') }),
+          f('dormitorios', '55. Dormitórios', 'chips', { span: 2, opcoes: OPCOES.quantidade, se: sim('casa') }),
+          op('suites', '56. Suítes', 'chips', { span: 3, opcoes: ['0', '1', '2', '3 ou mais'], se: sim('casa') }),
+          f('banheiros', '57. Banheiros (total)', 'chips', { span: 3, opcoes: OPCOES.quantidade, se: sim('casa') }),
+          f('conservacao', '58. Estado de conservação da casa', 'chips', {
             span: 3, opcoes: ['Nova', 'Reformada', 'Bom estado', 'Precisa de reforma'], se: sim('casa')
           }),
-          op('mobiliado', '56. Mobiliada?', 'chips', { span: 3, opcoes: ['Não', 'Semimobiliada', 'Mobiliada completa'], se: sim('casa') })
+          op('mobiliado', '59. Mobiliada?', 'chips', { span: 3, opcoes: ['Não', 'Semimobiliada', 'Mobiliada completa'], se: sim('casa') })
         ]),
         sec('PARTE 2 · OUTRAS CONSTRUÇÕES', '', [
-          op('caseiro', '57. Tem casa de caseiro?', 'chips', { opcoes: OPCOES.simNao }),
-          op('outras_casas', '58. Outras casas / chalés (qtd.)', 'texto', { ph: 'Ex.: 2', valida: K.inteiro }),
-          op('construcoes', '59. Construções e estrutura', 'multi', { span: 3, opcoes: ['Galpão / barracão', 'Curral', 'Baias / estábulo', 'Galinheiro',
+          op('caseiro', '60. Tem casa de caseiro?', 'chips', { opcoes: OPCOES.simNao }),
+          op('outras_casas', '61. Outras casas / chalés (qtd.)', 'texto', { ph: 'Ex.: 2', valida: K.inteiro }),
+          op('construcoes', '62. Construções e estrutura', 'multi', { span: 3, opcoes: ['Galpão / barracão', 'Curral', 'Baias / estábulo', 'Galinheiro',
             'Chiqueiro', 'Estufa', 'Depósito de ferramentas', 'Garagem coberta', 'Caixa-d’água / cisterna', 'Energia solar', 'Gerador', 'Irrigação'] })
         ]),
-        sec('PARTE 3 · LAZER', '', [op('lazer', '60. Lazer', 'multi', {
+        sec('PARTE 3 · LAZER', '', [op('lazer', '63. Lazer', 'multi', {
           span: 3, opcoes: ['Piscina', 'Churrasqueira', 'Fogão / forno a lenha', 'Espaço gourmet', 'Salão de festas', 'Campo de futebol', 'Quadra',
             'Lago para pesca', 'Playground', 'Sauna', 'Redário / quiosque', 'Trilha']
         })]),
         { ...sec('PARTE 4 · CONDOMÍNIO', 'Só para chácara em condomínio.', [
-          op('condominio_tem', '61. O que o condomínio oferece', 'multi', {
+          op('condominio_tem', '64. O que o condomínio oferece', 'multi', {
             span: 3, exclusivo: NAO_SEI, opcoes: ['Portaria 24 horas', 'Portaria remota', 'Vigilância / rondas', 'Câmeras (CFTV)', 'Piscina',
               'Salão de festas', 'Quadra', 'Playground', 'Lago', 'Área verde', NAO_SEI]
           }),
-          op('temporada', '62. Aceita locação por temporada (Airbnb)?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei })
+          op('temporada', '65. Aceita locação por temporada (Airbnb)?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei })
         ]), se: temCondominio },
         sec('PARTE 5 · O QUE FICA NA VENDA', '', [
-          op('porteira', '63. Vende de porteira fechada (com móveis, máquinas e animais)?', 'chips', { span: 3, opcoes: ['Sim', 'Não', 'A combinar'] }),
-          op('porteira_itens', '64. O que está incluído?', 'area', { span: 3, linhas: 2, ph: 'Ex.: móveis da casa, trator e 10 cabeças de gado',
+          op('porteira', '66. Vende de porteira fechada (com móveis, máquinas e animais)?', 'chips', { span: 3, opcoes: ['Sim', 'Não', 'A combinar'] }),
+          op('porteira_itens', '67. O que está incluído?', 'area', { span: 3, linhas: 2, ph: 'Ex.: móveis da casa, trator e 10 cabeças de gado',
             se: d => ['Sim', 'A combinar'].includes(d.porteira) }),
-          op('obs', '65. Observações gerais', 'area', { span: 3, linhas: 5 })
+          op('obs', '68. Observações gerais', 'area', { span: 3, linhas: 5 })
         ])
       ]
     },
     {
       slug: 'financeiro', nome: 'Financeiro', titulo: 'Financeiro do sítio/chácara', sub: 'Valores e condições de pagamento aceitas pelo proprietário',
       secoes: K.secoesFinanceiro({
-        n: 66, imovel: 'Sítio/chácara', exemploPermuta: 'Ex.: apartamento, casa, terreno', temCondominio,
+        n: 69, imovel: 'Sítio/chácara', exemploPermuta: 'Ex.: apartamento, casa, terreno', temCondominio,
         imposto: n => [
           op('iptu_mes', n + '. Valor do IPTU mensal', 'texto', { mask: 'moeda', se: d => !rural(d) }),
           op('itr_ano', n + '. Valor do ITR por ano', 'texto', { mask: 'moeda', se: rural })
@@ -170,40 +172,41 @@
       })
     },
     {
-      slug: 'fotos', nome: 'Fotos', titulo: 'Fotos e vídeos do sítio/chácara', sub: 'Mínimo de 4 fotos ou 1 vídeo · máximo de 25 fotos',
+      slug: 'fotos', nome: 'Foto & Vídeo', titulo: 'Fotos e vídeos do sítio/chácara', sub: 'Mínimo de 4 fotos ou 1 vídeo · máximo de 25 fotos',
       secoes: [sec('ANÚNCIO EXTERNO', '', [op('link_anuncio', '🌐 Link do anúncio externo', 'cp-link')])]
     },
     { slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre o sítio/chácara', secoes: dividas.secoes },
     {
       slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do sítio/chácara', sub: 'Documentos e observações gerais',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '102. Observações gerais', 'area', { span: 3, linhas: 5 })])]
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '104. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
       slug: 'certidoes', nome: 'Certidões', titulo: 'Certidões negativas para venda', sub: 'Certidões pessoais dos proprietários e certidões do imóvel',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '103. Observações gerais', 'area', { span: 3, linhas: 5 })])]
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '105. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
       slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal do sítio/chácara',
       secoes: [
-        sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 8.', [
-          f('tipo', '104. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
-          ...menosPosse('matricula', '105. Nº da matrícula', 'Ex.: 6.959'),
-          ...menosPosse('cartorio', '106. Cartório de Registro (CRI)', 'Ex.: CRI de Itanhaém'),
-          ...naZona(URBANA, 'iptu', '107. Inscrição do IPTU', 'cp-ns', { ph: 'Nº do carnê' })
+        sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 9.', [
+          f('tipo', '106. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
+          ...menosPosse('matricula', '107. Nº da matrícula', 'Ex.: 6.959'),
+          ...menosPosse('cartorio', '108. Cartório de Registro (CRI)', 'Ex.: CRI de Itanhaém'),
+          ...naZona(URBANA, 'iptu', '109. Inscrição do IPTU', 'cp-ns', { ph: 'Nº do carnê' })
         ]),
         { ...sec('PARTE 2 · DOCUMENTOS RURAIS', 'Se não souber, marque "Não sei": o cadastro não trava.', [
-          ...naZona(RURAL, 'ccir', '108. CCIR · código do imóvel no INCRA', 'cp-ns', { ph: 'Ex.: 000.000.000.000-0' }),
-          ...naZona(RURAL, 'cib', '109. ITR · nº do CIB / NIRF (Receita Federal)', 'cp-ns', { ph: 'Ex.: 0.000.000-0' }),
-          ...naZona(RURAL, 'car', '110. Tem CAR (Cadastro Ambiental Rural)?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
-          op('geo', '111. Tem georreferenciamento?', 'chips', { span: 3, opcoes: ['Sim, certificado no INCRA', 'Sim, sem certificação', 'Não', NAO_SEI] })
+          ...naZona(RURAL, 'ccir', '110. CCIR · código do imóvel no INCRA', 'cp-ns', { ph: 'Ex.: 000.000.000.000-0' }),
+          ...naZona(RURAL, 'cib', '111. ITR · nº do CIB / NIRF (Receita Federal)', 'cp-ns', { ph: 'Ex.: 0.000.000-0' }),
+          ...naZona(RURAL, 'car', '112. Tem CAR (Cadastro Ambiental Rural)?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
+          op('geo', '113. Tem georreferenciamento?', 'chips', { span: 3, opcoes: ['Sim, certificado no INCRA', 'Sim, sem certificação', 'Não', NAO_SEI] })
         ]), se: d => d._zona !== URBANA },
         sec('PARTE 5 · DETALHES', '', [
-          op('averbada', '112. As construções estão averbadas na matrícula?', 'chips', { span: 3, opcoes: ['Sim', 'Não', 'Em parte', NAO_SEI] }),
-          op('clausula', '113. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
-          op('obs', '114. Observações da documentação', 'area', { span: 3, linhas: 5 })
+          op('averbada', '114. As construções estão averbadas na matrícula?', 'chips', { span: 3, opcoes: ['Sim', 'Não', 'Em parte', NAO_SEI] }),
+          op('clausula', '115. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
+          op('obs', '116. Observações da documentação', 'area', { span: 3, linhas: 5 })
         ])
       ]
-    }
+    },
+    K.ETAPA_ANUNCIOS
   ];
 
   const base = K.configNova({ MOD, etapas, dividas });
@@ -260,8 +263,8 @@
         'Garantir 12 meses de exclusividade para o captador.', 'Deixar o sítio/chácara pronto para anúncio, venda e locação.'
       ] },
       { titulo: 'Como usar', itens: [
-        'Faça os cadastros 1, 2 e 3, que são obrigatórios.', 'Em até 72 horas, anexe 4 fotos ou 1 vídeo no cadastro 6.',
-        'Preencha o que souber nos outros cadastros e envie no cadastro 10.'
+        'Faça os cadastros 1, 2 e 3, que são obrigatórios.', 'Em até 72 horas, anexe 4 fotos ou 1 vídeo no cadastro 7.',
+        'Preencha o que souber nos outros cadastros e envie no cadastro 12.'
       ] },
       { titulo: 'Como informar a área', itens: [
         'Escolha a unidade que está na matrícula e digite o número. O app mostra o valor em m² e em hectares.',

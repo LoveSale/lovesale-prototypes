@@ -63,7 +63,7 @@ test('captação nova: cadastros obrigatórios em ordem, prazo de 72 h e exclusi
   const { api, D, V, w } = modulo(t);
   const loja = api.acoes.criar();
   assert.equal(loja.id, 'LJ-0104');
-  assert.ok(!api.acessivel(loja, 'proprietarios'), 'cadastro 2 espera o 1');
+  assert.ok(!api.acessivel(loja, 'inicial'), 'cadastro 2 espera o 1');
 
   const d1 = { tipo_loja: D.RUA, cep: '11060-001', numero: '999', rua: 'Av. Ana Costa', bairro: 'Gonzaga', cidade_uf: 'Santos / SP' };
   semErros(V.etapa('inicial', d1, {}, { duplicada: (c, n) => api.duplicada(c, n, loja.id) }));
@@ -87,7 +87,7 @@ test('captação nova: cadastros obrigatórios em ordem, prazo de 72 h e exclusi
   assert.equal(api.situacaoPrazo(api.obter(loja.id)), 'NO_PRAZO');
   assert.equal(api.horasRestantes(api.obter(loja.id)), 72);
 
-  assert.deepEqual([...D.OBRIGATORIAS], ['inicial', 'proprietarios', 'especificacoes'], 'exclusividade pede só os cadastros 1, 2 e 3');
+  assert.deepEqual([...D.OBRIGATORIAS], ['proprietarios', 'inicial', 'especificacoes'], 'exclusividade pede só os cadastros 1, 2 e 3');
   assert.ok(api.obrigatoriasCompletas(api.obter(loja.id)), 'sem precisar do cadastro 4');
   const ex = api.acoes.confirmarExclusividade(loja.id, { tipo: 'EQUIPE', dias: 15 });
   assert.equal(api.situacaoRede(ex).tipo, 'SO_EQUIPE');
@@ -157,7 +157,7 @@ test('COD 1 pede os cadastros 1, 2 e 3; salvar o 3 abre a COD 5 e a COD 16 leva 
   const clicar = sel => doc.querySelector(sel).click();
   const cod = () => doc.querySelector('#modal:not([hidden]) .lsm-cod b')?.textContent;
   const loja = api.acoes.criar();
-  for (const [slug, esperado] of [['inicial', '0014'], ['proprietarios', '0002'], ['especificacoes', '0005']]) {
+  for (const [slug, esperado] of [['proprietarios', undefined], ['inicial', '0002'], ['especificacoes', '0005']]) {
     abrir('imovel/' + loja.id + '/' + slug);
     w.LS.app.preencher();
     clicar('[data-act="lj-salvar"]');
@@ -266,8 +266,13 @@ test('proprietário novo recebe identificação própria, sem herdar a do que sa
 });
 
 test('CEP: consulta de novo em outra loja e depois de uma falha, sem falso erro', async t => {
-  const { api, abrir, w } = modulo(t);
+  const { api, abrir, D, w } = modulo(t);
   const doc = w.document;
+  const abrirNova = () => {
+    const { id } = api.acoes.criar();
+    api.acoes.salvar(id, 'proprietarios', doisDonos(D, w));
+    abrir('imovel/' + id + '/inicial');
+  };
   let consultas = 0;
   let falhar = false;
   w.fetch = async () => {
@@ -281,12 +286,12 @@ test('CEP: consulta de novo em outra loja e depois de uma falha, sem falso erro'
     await new Promise(r => setTimeout(r, 20));
   };
   for (let i = 1; i <= 2; i++) {
-    abrir('imovel/' + api.acoes.criar().id + '/inicial');
+    abrirNova();
     await buscar();
     assert.equal(doc.querySelector('[data-f="rua"]').value, 'Av. Ana Costa', 'loja ' + i);
     assert.equal(consultas, i);
   }
-  abrir('imovel/' + api.acoes.criar().id + '/inicial');
+  abrirNova();
   falhar = true;
   await buscar();
   assert.match(doc.getElementById('app').textContent, /Não foi possível consultar o CEP/);
@@ -364,7 +369,7 @@ test('botão Testes: aparece em Lojas, registra por tela e a página de testes e
   }
 });
 
-test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mostra Minhas captações e a ADM abre direto as captações', t => {
+test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mostra Minhas captações e a ADM abre direto as captações', async t => {
   const raiz = path.resolve(__dirname, '..');
   const home = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8')).window.document;
   const menu = [...home.querySelectorAll('.landing-nav .nav-link')].map(a => [a.textContent.trim(), a.getAttribute('href')]);
@@ -410,7 +415,9 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
   assert.equal(api.lista().length, total, 'abrir a tela não cria captação');
   w.document.querySelector('#app [data-act="lj-carta-pagina"][data-i="0"]').click();
   assert.equal(api.lista().length, total + 1);
-  assert.equal(w.location.hash, '#/imovel/' + api.lista()[0].id + '/inicial');
+  assert.equal(w.location.hash, '#/imovel/' + api.lista()[0].id + '/proprietarios');
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(w.document.querySelector('#modal:not([hidden]) .lsm-cod b').textContent, '0014', 'a mensagem dos proprietários abre antes do cadastro 1');
 });
 
 // ---------- testes do gestor de 15/12/2026 ----------
@@ -519,8 +526,8 @@ test('cadastro 3: área vira m², data com dia, ponto com forma de pagamento e a
   const d = { _tipo_loja: D.RUA, area_priv: '80 m²', frente: '3 metros', situacao: 'Alugada', ponto: 'Sim', valor_ponto: 'R$ 10.000,00' };
   const campos = V.campos('especificacoes', d);
   const rotulo = id => campos.find(f => f.id === id).l;
-  assert.equal(rotulo('situacao'), '29. Situação atual da loja');
-  assert.ok(campos.some(f => f.l === '30. Aluguel atual mensal'));
+  assert.equal(rotulo('situacao'), '27. Situação atual da loja');
+  assert.ok(campos.some(f => f.l === '28. Aluguel atual mensal'));
   assert.equal(rotulo('valor_ponto'), '32. Valor do ponto');
   assert.equal(rotulo('ponto_pagamento'), 'Descreva a forma de pagamento do ponto');
   assert.equal(rotulo('estacionamento_obs'), 'Detalhes do estacionamento (clientes)');
@@ -547,12 +554,11 @@ test('complemento: lojas diferentes do mesmo número não são duplicadas', t =>
   assert.ok(V.campos('inicial', { tipo_loja: D.RUA }).some(f => f.id === 'complemento' && f.req === false));
 });
 
-test('cadastro 2: o formulário já vem aberto e o link é opcional; gera e copia o link com o nome do corretor, e reaproveita o mesmo', async t => {
+test('cadastro 1: o formulário já vem aberto e o link é opcional; gera e copia o link com o nome do corretor, e reaproveita o mesmo', async t => {
   const { api, abrir, D, w } = modulo(t);
   const copiados = [];
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async v => copiados.push(v) } });
   const { id } = api.acoes.criar();
-  api.acoes.salvar(id, 'inicial', endereco(D));
   abrir('imovel/' + id + '/proprietarios');
   const doc = w.document;
   assert.ok(doc.querySelector('[data-f="p1_nome"]') && !doc.querySelector('[data-f="por_link"]'), 'sem a pergunta de quem preenche');
@@ -568,7 +574,9 @@ test('cadastro 2: o formulário já vem aberto e o link é opcional; gera e copi
   assert.equal(copiados[1], copiados[0]);
   assert.ok(doc.querySelector('[data-f="p1_nome"]'), 'o formulário continua aberto depois de copiar');
   doc.querySelector('[data-act="lj-salvar"]').click();
-  assert.equal(doc.querySelector('#modal:not([hidden]) .lsm-cod b').textContent, '0002', 'em branco com o link enviado: segue');
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(w.location.hash, '#/imovel/' + id + '/inicial', 'em branco com o link enviado: segue');
+  assert.match(doc.getElementById('app').textContent, /Link com o nome de Mariana Alves Ribeiro/, 'o botão do link também fica no cadastro 2');
   assert.ok(api.viaLink(api.obter(id)) && !api.salva(api.obter(id), 'proprietarios'));
   w.LS.fecharModal();
   assert.match(abrir(copiados[0].split('#/')[1]), /Preencher|cadastro/i);
@@ -646,7 +654,7 @@ test('grade das captações: mesmas colunas no corretor e na ADM, Abrir leva ao 
   assert.match(doc.getElementById('modal').textContent, /já estão na linha/);
   [...linha().querySelectorAll('[data-v]')].slice(3).forEach(b => b.remove());
   assert.deepEqual(abrirModal().sort(), todas.slice(3).sort());
-  for (const [codigo, slug] of [['LJ-0101', 'inicial'], ['LJ-0095', 'inicial']]) {
+  for (const [codigo, slug] of [['LJ-0101', 'proprietarios'], ['LJ-0095', 'proprietarios']]) {
     abrir('adm/1');
     doc.querySelector('[data-act="lj-abrir"][data-id="' + codigo + '"]').click();
     assert.equal(w.location.hash, '#/imovel/' + codigo + '/' + slug, 'nunca cai na tela final');
@@ -841,8 +849,8 @@ test('dívida sem situação, planilha sem contagem e sem o botão de rever a lo
   const { api, abrir } = modulo(t);
   api.acoes.salvar('LJ-0102', 'dividas', { existe: 'Sim', n: 1, tipos: ['Outra'], d1_tipo: 'Outra', d1_valor: 'R$ 10,00' });
   const html = abrir('imovel/LJ-0102/dividas');
-  assert.doesNotMatch(html, /70\. Situação|d1_situacao/);
-  assert.match(html, /grid-column: span 3"><div class="rot">68\. Detalhes/);
+  assert.doesNotMatch(html, /Situação da dívida|d1_situacao/);
+  assert.match(html, /grid-column: span 3"><div class="rot">78\. Detalhes/);
   assert.match(abrir('imovel/LJ-0102/fotos'), /Anexar planilha<\/b><small>Nenhuma planilha</);
   for (const tela of ['anuncios', 'certidoes', 'final']) assert.doesNotMatch(abrir('imovel/LJ-0095/' + tela), /REVER CADASTRO DE LOCAÇÃO/, tela);
 });
@@ -891,10 +899,10 @@ test('Voltar: as telas internas voltam para a lista de onde o imóvel foi aberto
       abrir(tela);
       assert.deepEqual(topoDe(w), [hash, rotulo], conta + ' ' + lista + ' > ' + tela);
     }
-    for (const [tela, act] of [['imovel/LJ-0101/inicial', 'voltar-etapa'], ['imovel/LJ-0101/final', 'lj-voltar'], ['imovel/NADA', 'lj-voltar']]) {
+    for (const [tela, act] of [['imovel/LJ-0101/proprietarios', 'voltar-etapa'], ['imovel/LJ-0101/final', 'lj-voltar'], ['imovel/NADA', 'lj-voltar']]) {
       assert.equal(voltar(tela, act), hash, conta + ' ' + lista + ' > ' + tela);
     }
-    assert.equal(voltar('imovel/LJ-0101/proprietarios', 'voltar-etapa'), '#/imovel/LJ-0101/inicial', 'entre cadastros, volta um passo');
+    assert.equal(voltar('imovel/LJ-0101/inicial', 'voltar-etapa'), '#/imovel/LJ-0101/proprietarios', 'entre cadastros, volta um passo');
     if (conta === 'ADM') {
       assert.equal(voltar('imovel/LJ-0095/locacao', 'lj-voltar'), hash);
       assert.equal(voltar('adm/mensagens', 'lj-voltar'), hash);
@@ -1044,7 +1052,7 @@ test('fotos: até 20 planilhas; certidões em branco não cobram o termo 4', asy
   assert.ok(V.etapa('certidoes', { pessoais: {}, imovel: { ONUS: { nome: 'a.pdf' } } }).termo4);
 });
 
-test('cadastro 3 mostra só a parte do tipo de loja marcado no cadastro 1, mesmo antes de salvar', t => {
+test('cadastro 3 mostra só a parte do tipo de loja marcado no cadastro 2, mesmo antes de salvar', t => {
   const { api, abrir, D, w } = modulo(t);
   const doc = w.document;
   const partes = () => {
@@ -1058,7 +1066,7 @@ test('cadastro 3 mostra só a parte do tipo de loja marcado no cadastro 1, mesmo
   assert.equal(partes(), 'PARTE 2 · LOJA DE SHOPPING');
   assert.match(doc.querySelector('.form-top').textContent, /Loja de shopping/);
   marcar(D.RUA);
-  assert.equal(api.obter('LJ-0102').dados.inicial.tipo_loja, D.SHOPPING, 'ainda não salvou o cadastro 1');
+  assert.equal(api.obter('LJ-0102').dados.inicial.tipo_loja, D.SHOPPING, 'ainda não salvou o cadastro 2');
   assert.equal(partes(), 'PARTE 2 · LOJA DE RUA');
   assert.ok(!doc.querySelector('[data-f="shopping"]') && doc.querySelector('[data-f="movimento"]'));
   marcar(D.SHOPPING);
@@ -1113,6 +1121,7 @@ test('Preencher completa só o que falta e Reiniciar volta ao convite, como nos 
   const doc = w.document;
   const botao = act => doc.querySelector('#prototipo [data-act="' + act + '"]');
   const { id } = api.acoes.criar({ id: 'CRT-0001', nome: 'Mariana Alves Ribeiro' });
+  api.acoes.salvar(id, 'proprietarios', doisDonos(w.LojasDados, w));
   abrir('imovel/' + id + '/inicial');
   const campo = c => doc.querySelector('[data-f="' + c + '"]');
   assert.equal(botao('pt-reiniciar').textContent, 'Reiniciar');
@@ -1138,4 +1147,46 @@ test('MAIS INFORMAÇÕES: a ação bloqueada tem a aparência normal e o clique 
   assert.equal(doc.querySelector('#modal button:disabled'), null);
   doc.querySelector('#modal .lj-acessos [data-act="g-bloq"]').click();
   assert.match(doc.getElementById('modal').textContent, /Ação bloqueada.*Libera depois de FINALIZAR CADASTRO/s);
+});
+
+// ---------- ajustes do gestor de 28/12/2026 ----------
+test('ordem nova: Proprietários é o 1, Imóvel é o 2, com a numeração dos campos seguida', t => {
+  const { D, V } = modulo(t);
+  assert.deepEqual([...D.etapas].slice(0, 4).map(e => e.nome), ['Proprietários', 'Imóvel', 'Especificações', 'Chaves']);
+  assert.ok(D.etapas.some(e => e.nome === 'Foto & Vídeo'));
+  const numeros = D.etapas.flatMap(e => V.campos(e.slug, { n: 1, existe: 'Sim' })).map(c => +(/^(\d+)\. /.exec(c.l || '') || [])[1]).filter(Boolean);
+  assert.deepEqual([...numeros], Array.from({ length: 81 }, (_, i) => i + 1));
+  assert.doesNotMatch(JSON.stringify(V.campos('proprietarios', { n: 1 })), /CNPJ|razão social/i);
+});
+
+test('vaga na escritura, permuta e confissão de dívidas', t => {
+  const { api, abrir, D, w } = modulo(t);
+  const doc = w.document;
+  const tem = c => !!doc.querySelector('[data-f="' + c + '"]');
+  const { id } = api.acoes.criar();
+  api.acoes.salvar(id, 'proprietarios', doisDonos(D, w));
+  api.acoes.salvar(id, 'inicial', endereco(D));
+  abrir('imovel/' + id + '/especificacoes');
+  assert.ok(!tem('vaga_escritura'));
+  digitar(w, doc.querySelector('[data-f="vagas"]'), '2');
+  assert.ok(tem('vaga_escritura') && tem('tipo_garagem'));
+  digitar(w, doc.querySelector('[data-f="vagas"]'), '0');
+  assert.ok(!tem('vaga_escritura') && !tem('tipo_garagem'));
+  w.LS.app.preencher();
+  doc.querySelector('[data-act="lj-salvar"]').click();
+  abrir('imovel/' + id + '/financeiro');
+  assert.ok(!tem('permuta_cidade') && !tem('confissao'));
+  doc.querySelector('[data-act="lj-permuta"]').click();
+  assert.ok(tem('permuta_cidade') && tem('permuta_valor'));
+  doc.querySelector('[data-f="finalidade"][data-v="Venda"]').click();
+  assert.deepEqual([...doc.querySelectorAll('[data-f="confissao"]')].map(b => b.dataset.v), ['Sim', 'Não', 'Não sei']);
+  assert.equal(doc.querySelector('[data-f="confissao_obs"]').rows, 2);
+});
+
+test('a confirmação do proprietário só sai com o endereço salvo', t => {
+  const { api, D, w } = modulo(t);
+  const { id } = api.acoes.criar();
+  assert.equal(api.acoes.salvar(id, 'proprietarios', doisDonos(D, w)).novasConfirmacoes, 0);
+  assert.equal(api.acoes.salvar(id, 'inicial', endereco(D)).novasConfirmacoes, 2);
+  assert.equal(api.acoes.salvar(id, 'inicial', endereco(D)).novasConfirmacoes, 0, 'salvar de novo não repete');
 });

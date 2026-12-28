@@ -105,7 +105,7 @@
   const completo = loja => CONTAM.every(s => preenchida(loja, s));
   const percentual = loja => Math.round((CONTAM.filter(s => preenchida(loja, s)).length / CONTAM.length) * 100);
   // Cadastros liberados: os já salvos, todos depois dos obrigatórios e, antes disso, até o primeiro obrigatório pendente.
-  // Com o cadastro 2 pelo link, o proprietário preenche os obrigatórios: o corretor segue até o fim enquanto espera.
+  // Com os proprietários pelo link, o proprietário preenche os obrigatórios: o corretor segue até o fim enquanto espera.
   function acessivel(loja, slug) {
     if (salva(loja, slug) || obrigatoriasCompletas(loja)) return true;
     const primeira = indice(pendenciasObrigatorias(loja)[0]);
@@ -200,15 +200,15 @@
     const campos = [
       campo('Tipo de loja', inicial.tipo_loja, 'inicial'),
       campo('Endereço', enderecoCompleto(inicial), 'inicial'),
-      campo('19. Área construída térreo', m2(e3.area_priv), 'especificacoes'),
-      campo('21. Frente / testada', e3.frente ? D.metros(e3.frente) : '', 'especificacoes'),
-      campo('25. Banheiros', e3.banheiros, 'especificacoes'),
-      campo('26. Vagas de garagem', [e3.vagas, D.temVaga(e3) && e3.tipo_garagem].filter(Boolean).join(' · '), 'especificacoes')
+      campo('17. Área construída térreo', m2(e3.area_priv), 'especificacoes'),
+      campo('18. Frente / testada', e3.frente ? D.metros(e3.frente) : '', 'especificacoes'),
+      campo('22. Banheiros', e3.banheiros, 'especificacoes'),
+      campo('23. Vagas de garagem', [e3.vagas, D.temVaga(e3) && e3.tipo_garagem].filter(Boolean).join(' · '), 'especificacoes')
     ];
     if (inicial.tipo_loja === D.SHOPPING) campos.push(campo('42. Condomínio mensal', centavos(e3.condominio) ? e3.condominio : '', 'especificacoes'));
     campos.push(
-      campo('63. Aluguel pedido / mês', centavos(e6.aluguel) ? e6.aluguel : '', 'financeiro'),
-      campo('64. Garantia aceita', (e6.garantias || []).map(g => (g === D.OUTROS && e6.garantias_outros ? e6.garantias_outros : g)).join(', '), 'financeiro'),
+      campo('72. Aluguel pedido / mês', centavos(e6.aluguel) ? e6.aluguel : '', 'financeiro'),
+      campo('73. Garantia aceita', (e6.garantias || []).map(g => (g === D.OUTROS && e6.garantias_outros ? e6.garantias_outros : g)).join(', '), 'financeiro'),
       campo('Fachada (foto)', (fotos.fotos || []).some(x => x.cat === 'FACHADA') ? 'Anexada' : '', 'fotos'),
       { rotulo: 'Comissão de locação', valor: 'A definir pelo gestor', faltando: true, slug: '' }
     );
@@ -286,7 +286,9 @@
         l.dados[slug] = d;
         const aguardandoVendedor = slug === 'proprietarios' && d.por_link === D.POR_LINK.SIM;
         if (!aguardandoVendedor && !l.etapasSalvas.includes(slug)) l.etapasSalvas.push(slug);
-        if (slug === 'proprietarios' && !aguardandoVendedor) novasConfirmacoes = sincronizarConfirmacoes(l);
+        // A mensagem ao proprietário (COD 15) leva o endereço: sai quando os proprietários e o imóvel já estão salvos.
+        const prontaParaConfirmar = ['proprietarios', 'inicial'].includes(slug) && salva(l, 'proprietarios') && salva(l, 'inicial');
+        if (prontaParaConfirmar && !aguardandoVendedor) novasConfirmacoes = sincronizarConfirmacoes(l);
         if (slug === 'especificacoes' && !l.prazoInicio) l.prazoInicio = iso();
         [4, 10, 11].filter(n => d['termo' + n]).forEach(n => aceitar(l, n, por || l.captador));
         if (querComprar(l) && !jaQueria) {

@@ -23,6 +23,7 @@
   const DO_UM = (G.do + ' ' + MOD.um).toUpperCase();
   const N = D.etapas.length;
   const ULTIMA = D.etapas[N - 1].slug;
+  const PRIMEIRA = D.etapas[0].slug;
   const ETAPA = Object.fromEntries(D.etapas.map((e, i) => [e.slug, { ...e, i }]));
   // Regras novas: o líder consulta o imóvel da equipe sem os dados do proprietário.
   const COM_DONO = ['proprietarios', 'anexos', 'certidoes'];
@@ -60,7 +61,7 @@
     const chave = (ctx.token ? 'proprietario:' + ctx.token : r.id) + ':' + slug;
     if (!F || F.chave !== chave) {
       const salvo = ctx.leitura ? null : rascunhos()[chave];
-      F = { chave, codigo: r.id, slug, d: structuredClone(salvo || r.dados[slug]), erros: {}, ctx, abriu: true,
+      F = { chave, codigo: r.id, slug, d: structuredClone(salvo || r.dados[slug] || API.vazioEtapa(slug)), erros: {}, ctx, abriu: true,
         continua: !ctx.leitura && (!!salvo || API.salva(r, slug)) };
       Object.assign(mem, { cep: '', cepBuscado: '', avisado: '', fotoProblemas: [] });
       if (!salvo && !API.salva(r, slug)) D.aoAbrir[slug]?.(F.d, r.dados);
@@ -70,11 +71,6 @@
     C.definir(V.campos(slug, F.d));
     return F;
   }
-  // CPF ou CNPJ no mesmo campo: o kit escolhe a máscara pelo valor anterior e cortaria o 12º número. O valor novo entra antes.
-  document.addEventListener('input', ev => {
-    const id = ev.target.dataset?.f;
-    if (F?.slug === 'proprietarios' && /^p\d+_doc$/.test(id || '')) F.d[id] = ev.target.value;
-  }, true);
   C.ligar(() => F && F.d, (id, redesenhar) => {
     if (!F) return;
     if (id) delete F.erros[id];
@@ -95,8 +91,8 @@
   }
 
   // ---------- reações às respostas (blocos que se repetem, CEP, imóvel repetido) ----------
-  const CAMPOS_DONO = ['uid', 'nome', 'doc', 'cel', 'email', 'rep_nome', 'rep_cpf', 'civil', 'conj_nome', 'conj_cpf'];
-  const CAMPOS_DIVIDA = ['tipo', 'credor', 'valor', 'situacao', 'processo'];
+  const CAMPOS_DONO = ['uid', 'nome', 'doc', 'cel', 'email', 'civil', 'conj_nome', 'conj_cpf'];
+  const CAMPOS_DIVIDA = ['tipo', 'credor', 'valor', 'processo'];
   const ler = (d, letra, campos) =>
     Array.from({ length: +d.n || 0 }, (_, k) => Object.fromEntries(campos.map(c => [c, d[letra + (k + 1) + '_' + c]])));
   function escrever(d, letra, campos, lista) {
@@ -130,13 +126,6 @@
     const d = F.d;
     if (F.slug === 'inicial' && id === 'cep') buscarCep();
     if (F.slug === 'proprietarios' && id === 'qtd') return ajustarDonos(d), true;
-    if (F.slug === 'proprietarios' && /^p\d+_doc$/.test(id)) {
-      // de CPF para CNPJ (ou o contrário) os campos do bloco mudam: redesenha sem tirar o cursor
-      const empresa = K.ehEmpresa(d, id.slice(0, -3));
-      const antes = F.empresa?.[id] ?? false;
-      F.empresa = { ...F.empresa, [id]: empresa };
-      if (empresa !== antes) redesenharComFoco();
-    }
     if (F.slug === 'dividas') {
       if (id === 'tipos') sincronizarDividas(d);
       if (/^d\d+_tipo$/.test(id)) d.tipos = tiposDasDividas(d);
@@ -200,7 +189,7 @@
     carta(CODS.duplicado, dup.r, [['ENTENDI']]);
     return true;
   }
-  // Ao sair do campo: unidade automática, CPF/CNPJ conferido na hora e imóvel repetido na rede.
+  // Ao sair do campo: unidade automática, CPF conferido na hora e imóvel repetido na rede.
   document.addEventListener('change', ev => {
     const id = ev.target.dataset?.f;
     if (!F || !id || F.ctx.leitura) return;
@@ -232,7 +221,7 @@
       if (F !== alvo) return;
       LS.render();
       const focar = () => document.querySelector('[data-f="' + id + '"]')?.focus();
-      if (CODS.documento) carta(CODS.documento, API.obter(F.codigo), [['CORRIGIR CPF/CNPJ', () => setTimeout(focar)]]);
+      if (CODS.documento) carta(CODS.documento, API.obter(F.codigo), [['CORRIGIR CPF', () => setTimeout(focar)]]);
     });
   }
   LS.acao('cp-ns', el => {
@@ -254,12 +243,24 @@
   // Mensagens que abrem por um botão dentro do cadastro.
   const cartaDe = (cod, fn) => carta(cod, API.obter(F.codigo), [[D.MENSAGENS[cod].botoes[0], fn]]);
   LS.acao('cp-comissao', () => F && cartaDe(CODS.comissao));
-  LS.acao('cp-atencao', () => F && cartaDe(CODS.atencao, () =>
-    document.querySelector('[data-f="quintal"]')?.closest('.secao')?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
   LS.acao('cp-rever-locacao', () => {
     if (!F) return;
     const { codigo } = F;
     cartaDe(CODS.locacao, () => LS.ir(rota(codigo, 'financeiro')));
+  });
+  // Botão "Ver" da carta de oferecimento: o texto pronto para o locatário e o que diz a lei (Casas).
+  LS.acao('cp-carta-locatario', () => {
+    const r = F && API.obter(F.codigo);
+    if (!r) return;
+    const lei = D.LEI_LOCATARIO().map(l => '<p class="mp">' + esc(l) + '</p>').join('');
+    LS.modal({
+      titulo: 'Carta de oferecimento ao locatário', largo: true,
+      corpo: '<p class="mp">Modelo para o proprietário enviar ao locatário antes de vender para outra pessoa. Revise e complete antes de enviar.</p>' +
+        '<label class="campo"><div class="rot">Carta</div><textarea class="inp ok" rows="16" data-cp-anuncio>' + esc(D.CARTA_LOCATARIO(comTela(r))) +
+        '</textarea></label><h4 class="kicker">O QUE DIZ A LEI</h4>' + lei + '<p class="dica"><a href="' + LS.raiz +
+        'app/lei-inquilinato/index.html#art-27" target="_blank" rel="noopener noreferrer">Ver a Lei do Inquilinato completa</a></p>',
+      botoes: [{ txt: 'Fechar', cls: 'contorno' }, { txt: 'Copiar carta', cls: 'azul', fn: copiarAnuncio }]
+    });
   });
   LS.acao('cp-obra', () => LS.toast('🚧 Em construção.'));
   LS.acao('cp-anuncio-ver', () => {
@@ -269,9 +270,10 @@
   });
 
   // ---------- textos e cartas (mensagem padrão do kit) ----------
-  // [campo] preenchido pelo app (negrito) e ~~alerta~~ em vermelho.
+  // [campo] preenchido pelo app (negrito), ~~alerta~~ em vermelho e ^^destaque^^ em azul.
   const texto = (t, v = {}) => esc(t).replace(/\[([^\]]+)\]/g, (x, k) => (v[k] ? '<b>' + esc(v[k]) +
-    '</b>' : x)).replace(/~~(.+?)~~/g, '<span class="lj-alerta">$1</span>');
+    '</b>' : x)).replace(/~~(.+?)~~/g, '<span class="lj-alerta">$1</span>')
+    .replace(/\^\^(.+?)\^\^/g, '<b class="lj-azul">$1</b>');
   // botoes: [[texto, fn(respostas), secundario, exige os termos obrigatórios (o clique diz o que falta)]]
   function cartaHTML(cod, valores, { botoes = [], extra = '', fechar = false, inerte = false, act = 'cp-carta' } = {}) {
     const m = D.MENSAGENS[cod];
@@ -298,22 +300,25 @@
   LS.acao('cp-carta', el => {
     if (faltaNaCarta(el)) return;
     const fn = mem.carta[+el.dataset.i];
+    const opcao = el.closest('.lsm-carta').querySelector('input[type=radio]:checked')?.value;
     LS.fecharModal();
-    fn?.();
+    fn?.(opcao);
   });
   LS.acao('cp-carta-pagina', el => {
     if (!faltaNaCarta(el)) mem.pagina[+el.dataset.i]?.();
   });
-  // Botão com data-trava: só segue com os termos marcados. Fica sempre ativo e, no clique, mostra o que falta.
+  // Botão com data-trava: só segue com uma opção escolhida (se houver opções) e os termos marcados. Fica sempre ativo e, no clique, mostra o que falta.
   function faltaNaCarta(bt) {
     if (!('trava' in bt.dataset)) return false;
     const caixa = bt.closest('.lsm-carta');
+    const opcoes = [...caixa.querySelectorAll('input[type=radio]')];
     const termos = [...caixa.querySelectorAll('input[data-obrig]')].filter(c => !c.checked);
+    const semOpcao = opcoes.length > 0 && !opcoes.some(o => o.checked);
     caixa.querySelector('.lj-carta-falta')?.remove();
-    if (!termos.length) return false;
-    bt.insertAdjacentHTML('beforebegin', '<div class="errbox lj-carta-falta" role="alert">Para continuar, ' +
-      (termos.length > 1 ? 'marque os ' + termos.length + ' termos' : 'marque o termo que falta') + '.</div>');
-    termos[0].focus();
+    if (!semOpcao && !termos.length) return false;
+    const falta = [semOpcao && 'escolha uma opção', termos.length && (termos.length > 1 ? 'marque os ' + termos.length + ' termos' : 'marque o termo que falta')];
+    bt.insertAdjacentHTML('beforebegin', '<div class="errbox lj-carta-falta" role="alert">Para continuar, ' + falta.filter(Boolean).join(' e ') + '.</div>');
+    (semOpcao ? opcoes[0] : termos[0]).focus();
     return true;
   }
   document.addEventListener('change', ev => ev.target.closest?.('.lsm-carta')?.querySelector('.lj-carta-falta')?.remove());
@@ -321,8 +326,28 @@
     const v = API.valoresMensagem(r);
     return texto(D.TERMOS[n].texto, v);
   };
-  const termoCaixa = (n, r = null) => '<label class="lj-termo"><input type="checkbox" name="termo' + n + '" data-obrig><span><b>Termo ' + n + ' · </b>' +
-    termoTexto(n, r) + '</span></label>';
+  const termoCaixa = (n, r = null, numero = true) => '<label class="lj-termo"><input type="checkbox" name="termo' + n + '" data-obrig><span>' +
+    (numero ? '<b>Termo ' + n + ' · </b>' : '') + termoTexto(n, r) + '</span></label>';
+  // Ao terminar o cadastro 3: o imóvel fica um período só com a equipe ou vai para toda a rede (mesma mensagem de Lojas).
+  function escolherEquipe(r, depois) {
+    const extra = '<div class="lj-pilulas" role="radiogroup" aria-label="Prazo só com a minha equipe">' +
+      K.DIAS_EQUIPE.map(n => '<label class="lj-pilula"><input type="radio" name="cp_equipe" value="' + n + '"> ' + n + ' dias</label>').join('') + '</div>' +
+      '<label class="lj-opcao"><input type="radio" name="cp_equipe" value="REDE">' +
+      '<span>Quero enviar agora mesmo <b class="lj-azul">para toda a rede</b> poder vender.</span></label>' +
+      Object.keys(K.TERMOS_EQUIPE).map(n => termoCaixa(n, r, false)).join('') +
+      '<p class="dica">Escolha uma opção e marque os dois termos para confirmar.</p>';
+    carta(CODS.equipe, r, [[D.MENSAGENS[CODS.equipe].botoes[0], opcao => {
+      const feito = API.acoes.escolherEquipe(r.id, opcao === 'REDE' ? { tipo: 'REDE' } : { tipo: 'EQUIPE', dias: +opcao });
+      if (!feito) return LS.toast(SEM_ESPACO);
+      LS.render();
+      LS.toast(opcao === 'REDE' ? 'O imóvel vai para toda a rede depois da aprovação da ADM.' : 'O imóvel fica só com a sua equipe por ' + opcao + ' dias.');
+      depois(feito);
+    }, false, true]], { extra });
+  }
+  LS.acao('cp-equipe', el => {
+    const r = API.obter(el.dataset.id);
+    if (r && API.podeEditar(EU, r) && API.podeEscolherEquipe(r)) escolherEquipe(r, () => {});
+  });
 
   // ---------- cabeçalhos e moldura ----------
   // Conta deste navegador (Login ou "Quem sou eu"), relida a cada tela. null = visitante.
@@ -388,7 +413,7 @@
     const horas = API.horasRestantes(r);
     return ['⏱ faltam ' + horas + ' h', horas <= Math.max(...D.HORAS_AVISO)];
   }
-  const COR = { EM_CADASTRO: 'azul', ANALISE: 'amarelo', NA_REDE: 'verde', RECUSADO: 'vermelho', LIBERADA: 'cinza', VENDIDO: 'cinza' };
+  const COR = { EM_CADASTRO: 'azul', ANALISE: 'amarelo', SO_EQUIPE: 'amarelo', NA_REDE: 'verde', RECUSADO: 'vermelho', LIBERADA: 'cinza', VENDIDO: 'cinza' };
   const seloSituacao = r => selo(API.situacao(r).txt, COR[API.situacao(r).tipo]);
   const prazoHTML = r => {
     const [txt, alerta] = textoPrazo(r);
@@ -396,7 +421,8 @@
   };
   function situacao(r) {
     return '<div class="card lj-situacao"><b>' + esc(r.id) + '</b>' + seloSituacao(r) + (API.exclusiva(r) ? selo('EXCLUSIVO', 'verde') : '') +
-      '<span>' + API.percentual(r) + '% do cadastro</span>' + prazoHTML(r) + '</div>';
+      '<span>' + API.percentual(r) + '% do cadastro</span>' + prazoHTML(r) +
+      (API.podeEditar(EU, r) && API.podeEscolherEquipe(r) ? botao('Escolher equipe ou rede', 'cp-equipe', { cls: 'azul mini', id: r.id }) : '') + '</div>';
   }
   // O cartão de situação aparece só na tela final: nos formulários ele não entra.
   const casca = (r, titulo, trilha, miolo) => pagina(topoCorretor(titulo, MOD.nome + ' · ' + r.id + ' · ' + trilha), colMain(miolo));
@@ -488,8 +514,8 @@
             ? 'A captação é sua: a proposta vem de outro corretor.' : '' })])
     },
     spc: {
-      colunas: CODS.spc ? [Um, 'Proprietário', 'CPF / CNPJ', 'Pedido em', 'Aceite', 'Status']
-        : [Um, 'Proprietário', 'CPF / CNPJ', 'Pedido em', 'Situação'],
+      colunas: CODS.spc ? [Um, 'Proprietário', 'CPF', 'Pedido em', 'Aceite', 'Status']
+        : [Um, 'Proprietário', 'CPF', 'Pedido em', 'Situação'],
       linha: ({ r, p }) => linha([esc(r.id), esc(p.proprietario), esc(p.doc), dia(p.pedidoEm), ...(CODS.spc ? [esc(p.aceite)] : []),
         seloPedido(p)], [abrirBt(r),
         gb({ ico: '📎', txt: CODS.spc ? 'Responder' : 'Anexar resultado', act: 'cp-resultado', id: r.id + '|' + p.id,
@@ -545,7 +571,7 @@
   function iniciarCaptacao() {
     const r = EU?.captar && API.acoes.criar({ id: EU.id, nome: EU.nome });
     if (!r) return LS.toast('Não foi possível criar a captação neste navegador.');
-    LS.ir(rota(r.id, 'inicial'));
+    LS.ir(rota(r.id, PRIMEIRA));
   }
   // Botão "Ver regras" das mensagens. voltar: reabre a mensagem de onde a pessoa veio.
   const verRegras = voltar => setTimeout(() => LS.modal({
@@ -563,13 +589,13 @@
         { botoes, act: 'cp-carta-pagina', extra: D.TERMO_INICIO ? termoCaixa(D.TERMO_INICIO) : '' }) + '</div>'));
   }
   // Regras novas: primeiro o que segura o envio (cadastros 1 a 3 e fotos ou vídeo). Depois, o primeiro incompleto; com tudo pronto, o 1.
-  const proximo = r => (D.REGRAS_NOVAS && API.pendencias(r)[0]?.slug) || D.etapas.find(e => !API.completa(r, e.slug))?.slug || 'inicial';
+  const proximo = r => (D.REGRAS_NOVAS && API.pendencias(r)[0]?.slug) || D.etapas.find(e => !API.completa(r, e.slug))?.slug || PRIMEIRA;
   LS.acao('cp-abrir', el => {
     const r = API.obter(el.dataset.id);
     if (!r) return;
     LS.ir(rota(r.id, r.finalizadoEm || !API.podeEditar(EU, r) ? 'final' : proximo(r)));
   });
-  LS.acao('cp-editar', el => LS.ir(rota(el.dataset.id, 'inicial')));
+  LS.acao('cp-editar', el => LS.ir(rota(el.dataset.id, PRIMEIRA)));
   LS.acao('cp-ir', el => LS.ir(rota(el.dataset.id, el.dataset.v)));
   LS.acao('cp-excluir', el => confirmar('Excluir captação', 'Excluir ' + el.dataset.id + ' e tudo o que foi preenchido? Não dá para desfazer.', () => {
     D.etapas.forEach(e => apagarRascunho(el.dataset.id + ':' + e.slug));
@@ -580,7 +606,9 @@
   const travado = (r, slug) => !ETAPA[slug].obrigatoria && API.completa(r, slug) && mem.editando !== F.chave && !temRascunho(F.chave);
   const estados = (r, atual) => D.etapas.map((e, i) => ({
     nome: e.nome + (e.obrigatoria ? ' *' : ''),
-    estado: i === atual ? 'atual' : API.completa(r, e.slug) ? 'ok' : API.acessivel(r, e.slug) ? '' : 'bloq',
+    // Em construção: fica fora da conta e só ganha o ✓ com alguma opção marcada.
+    contar: !e.construcao,
+    estado: i === atual ? 'atual' : (e.construcao ? !!r.dados[e.slug]?.canais?.length : API.completa(r, e.slug)) ? 'ok' : API.acessivel(r, e.slug) ? '' : 'bloq',
     msg: 'Termine os cadastros obrigatórios (*) anteriores para abrir este.'
   }));
   const rotuloContinuar = (r, slug) => (slug !== ULTIMA ? 'CONTINUAR PARA O CADASTRO ' + (ETAPA[slug].i + 2)
@@ -602,12 +630,12 @@
     }[mem.cep];
     const dup = API.duplicada(r, comTela(r));
     const end = API.enderecoCompleto(d);
-    return secoesHTML(secoes.map(s => ({ ...s, campos: s.campos.map(f => (f.id === 'cep' && msgCep ? { ...f, dica: msgCep } : f)) }))) +
+    return linkDoDono(r) + secoesHTML(secoes.map(s => ({ ...s, campos: s.campos.map(f => (f.id === 'cep' && msgCep ? { ...f, dica: msgCep } : f)) }))) +
       (dup ? '<div class="errbox" id="cp-repetido" role="alert">' + Um + ' já em nossa rede: <b>' + esc(dup.r.id) +
         '</b> (captador ' +
         esc(dup.r.captador) + '). Não é possível continuar com este endereço. Fale com a Rede Love ADM se achar que é um engano.</div>' : '') +
       // Mesma linha do pino de Lojas Comerciais.
-      (end && d.rua ? '<p class="dica">📍 Confira o pino do imóvel: <a href="https://www.google.com/maps/search/?api=1&amp;query=' +
+      (end && d.rua ? '<p class="dica lj-pino">📍 Confira o pino do imóvel: <a href="https://www.google.com/maps/search/?api=1&amp;query=' +
         encodeURIComponent(end) + '" target="_blank" rel="noopener noreferrer">ver ' + esc(end) + ' no mapa</a></p>' : '');
   }
   function reaproveitar(r, slug) {
@@ -626,7 +654,7 @@
   // Proprietários
   function corpoProprietarios(r, secoes) {
     const d = F.d;
-    let html = D.LINK_PROPRIETARIO && !F.ctx.token && !F.ctx.leitura ? linkProprietario(r) : '';
+    let html = linkDoDono(r);
     C.secoesVisiveis(secoes, d).forEach(s => {
       html += C.secao(s, d, F.erros);
       const n = +(/^PROPRIETÁRIO (\d+)$/.exec(s.titulo)?.[1] || 0);
@@ -662,13 +690,17 @@
     });
     mudouForm();
   });
-  // Link opcional para o próprio proprietário preencher o cadastro 2.
+  // Link opcional para o próprio proprietário preencher os dados dele. O botão fica nos cadastros 1 e 2 (pedido do gestor).
+  const linkDoDono = r => (D.LINK_PROPRIETARIO && !F.ctx.token && !F.ctx.leitura ? linkProprietario(r) : '');
   const linkVale = r => r.link && API.agora() < new Date(r.link.expiraEm).getTime();
   const urlLink = r => location.href.split('#')[0] + '#/proprietario/' + r.link.token;
   function linkProprietario(r) {
-    if (r.link?.preenchido) return '<div class="okbox">O proprietário preencheu os dados pelo link ✓ Confira e salve.</div>';
+    if (r.link?.preenchido) {
+      return '<div class="okbox">O proprietário preencheu os dados pelo link ✓' + (API.salva(r, 'proprietarios') ? '' : ' Confira e salve o cadastro ' +
+        API.cad('proprietarios') + '.') + '</div>';
+    }
     return '<div class="aviso azulbox lj-link-dono">' + (linkVale(r) ? 'Link válido até ' + esc(API.quando(r.link.expiraEm)) +
-      '. Cole no WhatsApp do proprietário.' +
+      '. Cole no WhatsApp do proprietário.' + (API.salva(r, 'proprietarios') ? '' : ' Enquanto espera, você pode seguir com os outros cadastros.') +
       '<label class="campo lj-link"><div class="rot">Link do proprietário</div><input class="inp ok" readonly value="' + esc(urlLink(r)) + '"></label>'
       : 'Prefere que o proprietário preencha os próprios dados?') + '<div class="lj-linha-bt">' +
       botao('📲 QUERO ENVIAR LINK PARA O PROPRIETÁRIO PREENCHER', 'cp-link-copiar', { cls: 'azul mini' }) +
@@ -681,6 +713,9 @@
     copiar(urlLink(r), 'Link copiado. Cole no WhatsApp do proprietário.');
     LS.render();
   });
+  // Link enviado e nenhum dado digitado: segue sem cobrar os campos. O cadastro fica pendente até o proprietário responder.
+  const esperaDono = r => F.slug === 'proprietarios' && linkVale(r) && !r.link.preenchido && !API.salva(r, 'proprietarios') &&
+    !lerDonos(F.d).some(({ uid, ...x }) => Object.values(x).some(Boolean));
   LS.acao('cp-link-abrir', () => LS.ir('proprietario/' + API.obter(F.codigo).link.token));
   function copiar(txt, aviso) {
     const falha = () => LS.toast('Não foi possível copiar. Selecione o texto e copie manualmente.');
@@ -751,7 +786,7 @@
           '">Remover</button></div></div></div>';
     };
     const faltam = D.FOTOS.categorias.filter(c => c.obrig && !fotos.some(f => f.cat === c.v)).map(c => c.txt.toLowerCase());
-    return '<section class="secao"><div class="sec-t">PARTE 1 · BOTÕES</div><div class="sec-sub" role="status">' + imagens + ' de ' + max + ' fotos · mínimo ' +
+    return '<section class="secao"><div class="sec-t">PARTE 1 · FOTO & VÍDEO</div><div class="sec-sub" role="status">' + imagens + ' de ' + max + ' fotos · mínimo ' +
       min + (ouVideo ? ' fotos ou 1 vídeo' : '') +
       '</div><div class="fot-doc-lista">' + D.FOTOS.categorias.map(linhaFotos(fotos)).join('') + '</div>' +
       (mem.fotoProblemas.length ? '<div class="errbox" role="alert">' + mem.fotoProblemas.map(esc).join('<br>') + '</div>' : '') +
@@ -888,10 +923,9 @@
   function totalDividasHTML(r) {
     const total = API.totalDividas(F.d);
     const alerta = D.ALERTA?.dividas?.(F.d, r.dados, total);
-    const judicial = Object.entries(F.d).some(([k, v]) => /_situacao$/.test(k) && v === 'Em cobrança judicial');
-    return '<p class="lj-total-txt">' + D.NUMERO_TOTAL + '. Total das dívidas: <b' + (judicial ? ' class="lj-alerta"' : '') + '>🔒 ' +
+    return '<p class="lj-total-txt">' + D.NUMERO_TOTAL + '. Total das dívidas: <b>🔒 ' +
       (K.moeda(total) || 'R$ 0,00') +
-      '</b> (soma das dívidas informadas)</p>' + (judicial ? '<div class="errbox" role="alert">Há dívida em cobrança judicial.</div>' : '') +
+      '</b> (soma das dívidas informadas)</p>' +
       (alerta ? '<div class="errbox" role="alert">⚠️ ' + esc(alerta) + '</div>' : '');
   }
   function corpoDividas(r, secoes) {
@@ -1008,7 +1042,7 @@
     if (!API.acessivel(r, slug)) {
       F = null;
       return casca(r, e.titulo, trilha, progresso + '<div class="card"><div class="aviso">Termine os cadastros obrigatórios anteriores para abrir este.</div>' +
-        '<div class="lj-linha-bt">' + botao('Voltar ao cadastro 1', 'cp-ir', { cls: 'azul', v: 'inicial', id: r.id }) + '</div></div>');
+        '<div class="lj-linha-bt">' + botao('Voltar ao cadastro 1', 'cp-ir', { cls: 'azul', v: PRIMEIRA, id: r.id }) + '</div></div>');
     }
     if (semDono(r) && COM_DONO.includes(slug)) {
       F = null;
@@ -1035,6 +1069,8 @@
     if (!F?.abriu) return;
     F.abriu = false;
     const cod = D.ANTES[F.slug];
+    // A dos proprietários sai de cena depois que o cadastro foi salvo e não vai para quem abre pelo link.
+    if (F.ctx.token || (F.slug === 'proprietarios' && API.salva(API.obter(F.codigo), F.slug))) return;
     if (cod && !F.ctx.leitura) carta(cod, API.obter(F.codigo), [[D.MENSAGENS[cod].botoes[0]]]);
   });
   const imovelAtual = () => {
@@ -1074,7 +1110,9 @@
   });
   LS.acao('cp-salvar', () => {
     const r = imovelAtual();
-    if (!r || !F || !API.podeEditar(EU, r) || temErros()) return;
+    if (!r || !F || !API.podeEditar(EU, r)) return;
+    if (esperaDono(r)) return seguinte(r, F.slug);
+    if (temErros()) return;
     if ((ETAPA[F.slug].obrigatoria || F.slug === 'documentacao') && avisarRepetido(r, true)) return;
     const { slug, chave } = F;
     const d = limpar(F.d);
@@ -1094,7 +1132,7 @@
     const cods = [(!ganhou || D.REGRAS_NOVAS) && D.AO_SALVAR[slug]?.(d, total), ganhou && CODS.exclusividade].filter(Boolean);
     const abrir = i => {
       const cod = cods[i];
-      if (!cod) return seguinte(salvo, slug);
+      if (!cod) return API.podeEscolherEquipe(salvo) ? escolherEquipe(salvo, x => seguinte(x, slug)) : seguinte(salvo, slug);
       const [b1, b2] = D.MENSAGENS[cod].botoes;
       const seguir = () => setTimeout(() => abrir(i + 1));
       if (cod === CODS.exclusividade) return carta(cod, salvo, [[b1, seguir], ...(b2 ? [[b2, () => verRegras(() => abrir(i)), true]] : [])]);
@@ -1152,11 +1190,14 @@
     NA_REDE: r => '<div class="okbox">Aprovad' + G.o + ' pela ADM em ' + esc(API.quando(r.aprovadoEm)) + ' ✓</div>'
   };
   function andamentoHTML(r) {
-    const { tipo } = API.situacao(r);
+    // O período só com a equipe não para o andamento: a ADM continua aprovando e o captador pode marcar a venda.
+    const soEquipe = API.situacao(r).tipo === 'SO_EQUIPE';
+    const tipo = !soEquipe ? API.situacao(r).tipo : API.aprovada(r) ? 'NA_REDE' : r.finalizadoEm ? 'ANALISE' : '';
     const edita = API.podeEditar(EU, r);
     const spc = r.confirmacoes.filter(c => c.tipo === 'SPC' && !c.resposta);
     const simular = c => botao('📱 Responder como ' + esc(c.nome) + ' (simulação)', 'cp-responder', { cls: 'contorno mini', id: c.id });
-    const frase = FRASE[tipo]?.(r);
+    const frase = (FRASE[tipo]?.(r) || '') + (soEquipe ? '<div class="aviso azulbox">Só com a equipe até ' + esc(API.quando(API.situacao(r).termina)) +
+      '. Depois, vai para toda a rede.</div>' : '');
     if (!frase) return '';
     const bts = !edita ? [] : [
       ...(tipo === 'ANALISE' && EU.adm ? [botao('✖ RECUSAR', 'cp-recusar', { id: r.id }), botao('👍 QUERO APROVAR', 'cp-aprovar', { cls: 'verm', id: r.id })] : []),

@@ -26,7 +26,7 @@ test('as perguntas do condomínio só aparecem em vila fechada ou condomínio, e
   assert.match(p.$('[data-cp-calc="custo_mensal"]').textContent, /450,00/);
 });
 
-test('sobreposta: posição e quantidade de residências só aparecem para ela, e o campo 19 vem do campo 1', t => {
+test('sobreposta: posição e quantidade de residências só aparecem para ela, e o tipo da casa vem do cadastro do imóvel', t => {
   const p = abrirTipo(t, 'casas');
   const { id } = p.api.acoes.criar();
   p.api.acoes.salvar(id, 'inicial', { ...p.api.exemplo('inicial', 700), tipo: 'Sobreposta alta' });
@@ -37,9 +37,9 @@ test('sobreposta: posição e quantidade de residências só aparecem para ela, 
   esperarCampos(p, id, 'especificacoes', ['posicao', 'residencias'], false);
 });
 
-test('documentação é o último cadastro e, em venda ou locação, leva de volta ao Financeiro', async t => {
+test('documentação vem antes de Meus Anúncios e, em venda ou locação, leva de volta ao Financeiro', async t => {
   const p = abrirTipo(t, 'casas');
-  assert.equal(p.api.SLUGS.at(-1), 'documentacao');
+  assert.equal(p.api.SLUGS.at(-2), 'documentacao');
   const { id } = p.completa();
   p.ir('imovel/' + id + '/documentacao');
   assert.equal(p.$('[data-act="cp-rever-locacao"]'), null);
@@ -67,14 +67,15 @@ test('casa e sala comercial saem no feminino em telas, mensagens e termos', t =>
   }
 });
 
-test('a numeração dos campos de cada tipo novo é seguida, sem pular nem repetir', t => {
-  for (const [tipo, ultimo] of [['casas', 79], ['salas', 108], ['sitios', 114]]) {
+test('a numeração dos campos de cada tipo é seguida, sem pular nem repetir', t => {
+  for (const [tipo, ultimo] of [['casas', 88], ['terrenos', 94], ['galpoes', 89], ['apartamentos', 106], ['salas', 110], ['sitios', 116]]) {
     const { D } = abrirTipo(t, tipo);
     const numeros = new Set([D.NUMERO_TOTAL ?? D.dividasTotal].filter(Boolean));
     const dividas = { existe: 'Sim', n: 1, tipos: Object.keys(D.DIVIDAS_FIXAS || {}), _condominio: true };
     for (const e of D.etapas) {
       const secoes = typeof e.secoes === 'function' ? e.secoes({ n: 1, ...(e.slug === 'dividas' ? dividas : {}) }) : e.secoes;
       for (const c of secoes.flatMap(s => s.campos)) {
+        // Nunca volta: na tela, cada número é o anterior ou o seguinte (o total das dívidas é calculado e fica fora da lista).
         const achou = /^(\d+)(?: \/ (\d+))?\. /.exec(c.l || '');
         if (achou) achou.slice(1).filter(Boolean).forEach(n => numeros.add(+n));
       }

@@ -1,4 +1,4 @@
-/* Salas Comerciais · especificação do módulo: 10 cadastros, opções, mensagens, termos e grades.
+/* Salas Comerciais · especificação do módulo: 12 cadastros, opções, mensagens, termos e grades.
    SEM DOCUMENTO DO GESTOR: campos e regras adaptados de Apartamentos (prédio, condomínio, valores), Lojas Comerciais (uso) e Galpões (AVCB).
    A numeração dos campos é provisória. Peças comuns: components/dashboard/captacao/comum.js. */
 (() => {
@@ -12,37 +12,37 @@
   const temLocacao = d => /loca/i.test(d.transacao || '');
   const comVaga = d => d.vagas !== '0';
 
-  const dividas = K.dividasComFixas({ n: 83, imovel: 'sala comercial', fem: true });
+  const dividas = K.dividasComFixas({ n: 88, imovel: 'sala comercial', fem: true });
 
   const etapas = [
     {
-      slug: 'inicial', nome: 'Inicial', titulo: 'Cadastro inicial da sala comercial', sub: 'Onde fica a sala comercial', obrigatoria: true,
-      secoes: [
-        sec('PARTE 1 · TIPO E TRANSAÇÃO', '', [
-          f('tipo', '1. Tipo de sala', 'chips', { span: 3, opcoes: ['Sala', 'Conjunto de salas', 'Andar inteiro / laje corporativa'] }),
-          op('finalidade_uso', '2. Qual seria a melhor finalidade dessa sala?', 'multi', {
-            span: 3, opcoes: ['Escritório', 'Consultório / clínica', 'Estética / beleza', 'Cursos / treinamento', 'Coworking', 'Outra']
-          }),
-          f('edificio', '3. Nome do edifício / centro comercial', 'texto', { span: 3, ph: 'Ex.: Edifício Empresarial Atlântico' }),
-          f('transacao', '4. Tipo de transação', 'chips', { span: 3, opcoes: ['Venda', 'Locação', 'Venda e locação'] }),
-          op('faixa_venda', '5. Valor de venda (faixa)', 'select', { opcoes: FAIXAS.venda, se: temVenda }),
-          op('faixa_iptu', '6. Valor do IPTU mensal (faixa)', 'select', { opcoes: MENSAL }),
-          op('faixa_condominio', '7. Valor do condomínio mensal (faixa)', 'select', { opcoes: MENSAL }),
-          op('faixa_aluguel', '8. Valor do aluguel mensal (faixa)', 'select', { opcoes: FAIXAS.aluguel, se: temLocacao })
-        ]),
-        sec('PARTE 2 · LOCALIZAÇÃO', 'Digite o CEP: rua, bairro e cidade são preenchidos sozinhos.', [
-          ...K.camposEndereco({ cep: 9, numero: 10, rua: 11, bairro: 12, cidade: 13 }),
-          f('complemento', '14. Nº da sala / conjunto / bloco', 'texto', { ph: 'Ex.: sala 1204 · bloco A' }),
-          f('andar', '15. Andar', 'texto', { ph: 'Ex.: 12º andar' }),
-          op('obs', '16. Observações gerais', 'area', { span: 3, linhas: 5 })
-        ])
-      ]
+      slug: 'proprietarios', nome: 'Proprietários', titulo: 'Cadastro dos proprietários', sub: 'Quem é dono da sala comercial', obrigatoria: true,
+      secoes: K.secoesProprietarios({ qtd: 1, contato: 9, destino: 10, outros: 11, obs: 12 }, K.blocoProprietario({
+        nome: 2, doc: 3, cel: 4, email: 5, civil: 6, conj_nome: 7, conj_cpf: 8
+      }))
     },
     {
-      slug: 'proprietarios', nome: 'Proprietários', titulo: 'Cadastro dos proprietários', sub: 'Quem é dono da sala comercial', obrigatoria: true,
-      secoes: K.secoesProprietarios({ qtd: 17, contato: 25, destino: 26, outros: 27, obs: 28 }, K.blocoProprietario({
-        nome: 18, doc: 19, cel: 20, email: 21, civil: 22, conj_nome: 23, conj_cpf: 24
-      }))
+      slug: 'inicial', nome: 'Imóvel', titulo: 'Cadastro inicial da sala comercial', sub: 'Onde fica a sala comercial', obrigatoria: true,
+      secoes: [
+        sec('PARTE 1 · TIPO E TRANSAÇÃO', '', [
+          f('tipo', '13. Tipo de sala', 'chips', { span: 3, opcoes: ['Sala', 'Conjunto de salas', 'Andar inteiro / laje corporativa'] }),
+          op('finalidade_uso', '14. Qual seria a melhor finalidade dessa sala?', 'multi', {
+            span: 3, opcoes: ['Escritório', 'Consultório / clínica', 'Estética / beleza', 'Cursos / treinamento', 'Coworking', 'Outra']
+          }),
+          f('edificio', '15. Nome do edifício / centro comercial', 'texto', { span: 3, ph: 'Ex.: Edifício Empresarial Atlântico' }),
+          f('transacao', '16. Tipo de transação', 'chips', { span: 3, opcoes: ['Venda', 'Locação', 'Venda e locação'] }),
+          op('faixa_venda', '17. Valor de venda (faixa)', 'select', { opcoes: FAIXAS.venda, se: temVenda }),
+          op('faixa_iptu', '18. Valor do IPTU mensal (faixa)', 'select', { opcoes: MENSAL }),
+          op('faixa_condominio', '19. Valor do condomínio mensal (faixa)', 'select', { opcoes: MENSAL }),
+          op('faixa_aluguel', '20. Valor do aluguel mensal (faixa)', 'select', { opcoes: FAIXAS.aluguel, se: temLocacao })
+        ]),
+        sec('PARTE 2 · LOCALIZAÇÃO', 'Digite o CEP: rua, bairro e cidade são preenchidos sozinhos.', [
+          ...K.camposEndereco({ cep: 21, numero: 22, rua: 23, bairro: 24, cidade: 25 }),
+          f('complemento', '26. Nº da sala / conjunto / bloco', 'texto', { ph: 'Ex.: sala 1204 · bloco A' }),
+          f('andar', '27. Andar', 'texto', { ph: 'Ex.: 12º andar' }),
+          op('obs', '28. Observações gerais', 'area', { span: 3, linhas: 5 })
+        ])
+      ]
     },
     {
       slug: 'especificacoes', nome: 'Especificações', titulo: 'Especificações da sala comercial', sub: 'Tamanho, estrutura e estado da sala', obrigatoria: true,
@@ -88,68 +88,71 @@
             span: 3, ph: 'Ex.: R$ 2.500,00 · até 12/2027', se: K.alugado
           }),
           op('obs', '53. Observações gerais', 'area', { span: 3, linhas: 5 })
-        ])
+        ]),
+        K.secaoDeclaracoes(5, MOD.codigo)
       ]
     },
+    K.etapaChaves(54),
     {
       slug: 'facilidades', nome: 'Facilidades', titulo: 'Facilidades do edifício', sub: 'O que o prédio oferece · marque tudo o que existe',
       secoes: [
-        sec('PARTE 1 · ESPAÇOS COMUNS', '', [op('espacos', '54. Espaços comuns do edifício', 'multi', {
+        sec('PARTE 1 · ESPAÇOS COMUNS', '', [op('espacos', '57. Espaços comuns do edifício', 'multi', {
           span: 3, opcoes: ['Recepção', 'Sala de reunião', 'Auditório', 'Coworking', 'Lanchonete / café', 'Restaurante', 'Banheiros no andar',
             'Vestiário', 'Terraço / área externa', 'Lojas no térreo']
         })]),
         sec('PARTE 2 · SEGURANÇA', '', [
-          op('seguranca', '55. Segurança do edifício', 'multi', {
+          op('seguranca', '58. Segurança do edifício', 'multi', {
             span: 3, exclusivo: NAO_SEI, opcoes: ['Portaria 24 horas', 'Portaria em horário comercial', 'Portaria remota', 'Catraca / controle de acesso',
               'Câmeras (CFTV)', 'Vigilância / rondas', 'Acesso por biometria / TAG', 'Brigada de incêndio', NAO_SEI]
           }),
-          op('avcb', '56. AVCB do prédio (Bombeiros)', 'chips', { span: 3, opcoes: ['Válido', 'Vencido', NAO_TEM, NAO_SEI] })
+          op('avcb', '59. AVCB do prédio (Bombeiros)', 'chips', { span: 3, opcoes: ['Válido', 'Vencido', NAO_TEM, NAO_SEI] })
         ]),
-        sec('PARTE 3 · SERVIÇOS E CONVENIÊNCIA', '', [op('servicos', '57. Serviços do edifício', 'multi', {
+        sec('PARTE 3 · SERVIÇOS E CONVENIÊNCIA', '', [op('servicos', '60. Serviços do edifício', 'multi', {
           span: 3, exclusivo: NAO_SEI, opcoes: ['Elevador social', 'Elevador de serviço', 'Gerador', 'Estacionamento rotativo', 'Vagas para visitantes',
             'Manobrista', 'Bicicletário', 'Carregador de carro elétrico', 'Limpeza das áreas comuns', 'Zelador', 'Energia solar',
             'Acessibilidade (rampas)', NAO_SEI]
         })]),
         sec('PARTE 4 · REGRAS DO EDIFÍCIO', '', [
-          f('horario', '58. Horário de acesso', 'chips', { span: 3, opcoes: ['24 horas, todos os dias', 'Só horário comercial', 'Com restrições', NAO_SEI] }),
-          op('saude', '59. Aceita consultório ou clínica?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
-          op('proibidas', '60. Existe atividade proibida pela convenção? Qual?', 'area', { span: 3, linhas: 2 }),
-          op('obs', '61. Observações gerais', 'area', { span: 3, linhas: 5 })
+          f('horario', '61. Horário de acesso', 'chips', { span: 3, opcoes: ['24 horas, todos os dias', 'Só horário comercial', 'Com restrições', NAO_SEI] }),
+          op('saude', '62. Aceita consultório ou clínica?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
+          op('proibidas', '63. Existe atividade proibida pela convenção? Qual?', 'area', { span: 3, linhas: 2 }),
+          op('obs', '64. Observações gerais', 'area', { span: 3, linhas: 5 })
         ])
       ]
     },
     {
       slug: 'financeiro', nome: 'Financeiro', titulo: 'Financeiro da sala comercial', sub: 'Valores e condições de pagamento aceitas pelo proprietário',
-      secoes: K.secoesFinanceiro({ n: 62, imovel: 'Sala comercial', exemploPermuta: 'Ex.: apartamento, casa, loja comercial' })
+      secoes: K.secoesFinanceiro({ n: 65, imovel: 'Sala comercial', exemploPermuta: 'Ex.: apartamento, casa, loja comercial' })
     },
     {
-      slug: 'fotos', nome: 'Fotos', titulo: 'Fotos e vídeos da sala comercial',
+      slug: 'fotos', nome: 'Foto & Vídeo', titulo: 'Fotos e vídeos da sala comercial',
       sub: 'Mínimo de 4 fotos ou 1 vídeo · máximo de 25 fotos',
       secoes: [sec('ANÚNCIO EXTERNO', '', [op('link_anuncio', '🌐 Link do anúncio externo', 'cp-link')])]
     },
     { slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre a sala comercial', secoes: dividas.secoes },
     {
       slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos da sala comercial', sub: 'Documentos e observações gerais',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '98. Observações gerais', 'area', { span: 3, linhas: 5 })])]
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '100. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
       slug: 'certidoes', nome: 'Certidões', titulo: 'Certidões negativas para venda', sub: 'Certidões pessoais dos proprietários e certidões do imóvel',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '99. Observações gerais', 'area', { span: 3, linhas: 5 })])]
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '101. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
       slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal da sala comercial',
-      secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 8.', [
-        f('tipo', '100. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
-        op('laudemio', '101. Possui laudêmio no imóvel?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
-        op('habitese', '102. O prédio tem Habite-se?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
-        op('detalhes', '103. Detalhes', 'area', { span: 3, linhas: 2 }),
-        f('matricula', '104. Nº da matrícula', 'cp-ns', { ph: 'Ex.: 6.959' }),
-        f('cartorio', '105. Cartório de Registro (CRI)', 'cp-ns', { ph: 'Ex.: 2º CRI de Santos' }),
-        f('iptu', '106. Inscrição do IPTU', 'cp-ns', { ph: 'Nº do carnê' }),
-        op('clausula', '107. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
-        op('obs', '108. Observações da documentação', 'area', { span: 3, linhas: 5 })
+      secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 9.', [
+        f('tipo', '102. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
+        op('laudemio', '103. Possui laudêmio no imóvel?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
+        op('habitese', '104. O prédio tem Habite-se?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
+        op('detalhes', '105. Detalhes', 'area', { span: 3, linhas: 2 }),
+        f('matricula', '106. Nº da matrícula', 'cp-ns', { ph: 'Ex.: 6.959' }),
+        f('cartorio', '107. Cartório de Registro (CRI)', 'cp-ns', { ph: 'Ex.: 2º CRI de Santos' }),
+        f('iptu', '108. Inscrição do IPTU', 'cp-ns', { ph: 'Nº do carnê' }),
+        op('clausula', '109. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
+        op('obs', '110. Observações da documentação', 'area', { span: 3, linhas: 5 })
       ])]
-    }
+    },
+    K.ETAPA_ANUNCIOS
   ];
 
   const base = K.configNova({ MOD, etapas, dividas });
@@ -197,8 +200,8 @@
         'Garantir 12 meses de exclusividade para o captador.', 'Deixar a sala comercial pronta para anúncio, venda e locação.'
       ] },
       { titulo: 'Como usar', itens: [
-        'Faça os cadastros 1, 2 e 3, que são obrigatórios.', 'Em até 72 horas, anexe 4 fotos ou 1 vídeo no cadastro 6.',
-        'Preencha o que souber nos outros cadastros e envie no cadastro 10.'
+        'Faça os cadastros 1, 2 e 3, que são obrigatórios.', 'Em até 72 horas, anexe 4 fotos ou 1 vídeo no cadastro 7.',
+        'Preencha o que souber nos outros cadastros e envie no cadastro 12.'
       ] },
       { titulo: 'Depois do envio', itens: [
         'A ADM aprova ou recusa. Se aprovar, o imóvel entra na rede.', 'Com o imóvel na rede, os botões de anúncio são liberados.'

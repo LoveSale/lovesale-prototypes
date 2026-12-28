@@ -4,7 +4,8 @@ const { test } = require('node:test');
 const { abrirTipo, esperar, TIPOS } = require('./captacao-fixture.cjs');
 const baloes = require('../lib/baloes-textos.js');
 
-const TOTAIS = { terrenos: [8, 20, 11], apartamentos: [10, 9, 7], galpoes: [9, 8, 7], casas: [9, 18, 9], salas: [10, 16, 9], sitios: [10, 16, 9] };
+const TOTAIS = { terrenos: [10, 22, 11], apartamentos: [12, 11, 7], galpoes: [11, 10, 7], casas: [11, 19, 9], salas: [12, 18, 9],
+  sitios: [12, 18, 9] };
 
 for (const tipo of TIPOS) {
   test(tipo + ': todas as telas abrem sem erro, com as peças do kit, e todo botão tem balão', t => {
@@ -42,7 +43,7 @@ for (const tipo of TIPOS) {
     assert.match(p.ir('adm/1'), /class="gadv"/);
   });
 
-  test(tipo + ': a COD 1 cria a captação, o cadastro 1 valida e salva, e o rascunho fica guardado', async t => {
+  test(tipo + ': a COD 1 cria a captação, os cadastros 1 e 2 validam e salvam, e o rascunho fica guardado', async t => {
     const p = abrirTipo(t, tipo, { rota: 'nova' });
     const antes = p.api.lista().length;
     if (p.D.TERMO_INICIO) {
@@ -55,9 +56,18 @@ for (const tipo of TIPOS) {
     await esperar();
     assert.equal(p.api.lista().length, antes + 1);
     const [novo] = p.api.lista();
-    assert.equal(p.rota(), 'imovel/' + novo.id + '/inicial');
+    assert.equal(p.rota(), 'imovel/' + novo.id + '/proprietarios');
+    assert.equal(p.carta(), p.D.CODS.equipe - 1, 'a mensagem dos proprietários abre antes do cadastro 1');
+    p.clicar('#modal .lsm-carta-btn');
     p.clicar('[data-act="cp-salvar"]');
     assert.ok(p.$('.tem-erro'), 'cadastro 1 é obrigatório');
+    assert.ok(!p.api.salva(p.api.obter(novo.id), 'proprietarios'));
+    p.w.LS.app.preencher();
+    p.clicar('[data-act="cp-salvar"]');
+    await esperar();
+    assert.equal(p.rota(), 'imovel/' + novo.id + '/inicial');
+    p.clicar('[data-act="cp-salvar"]');
+    assert.ok(p.$('.tem-erro'), 'cadastro 2 é obrigatório');
     assert.ok(!p.api.salva(p.api.obter(novo.id), 'inicial'));
     p.digitar('rua', 'Rua do Teste');
     assert.match(JSON.stringify(p.api.st.ler('rascunhos', {})), /Rua do Teste/);
@@ -74,7 +84,8 @@ for (const tipo of TIPOS) {
   test(tipo + ': percorre os cadastros pela tela até ENVIAR', async t => {
     const p = abrirTipo(t, tipo);
     const { id } = p.api.acoes.criar();
-    p.ir('imovel/' + id + '/inicial');
+    p.ir('imovel/' + id + '/proprietarios');
+    let escolheu = 0;
     for (const e of p.D.etapas) {
       assert.equal(p.rota(), 'imovel/' + id + '/' + e.slug);
       if (p.carta()) p.clicar('#modal .lsm-carta-btn');
@@ -83,13 +94,23 @@ for (const tipo of TIPOS) {
       assert.equal(p.$('.tem-erro'), null, e.slug + ': ' + p.$('.tem-erro')?.textContent);
       await esperar(20);
       // Pode vir mais de uma mensagem seguida (a do cadastro e a da exclusividade).
-      for (let n = 0; n < 3 && p.carta() && p.rota().endsWith(e.slug); n++) {
+      for (let n = 0; n < 4 && p.carta() && p.rota().endsWith(e.slug); n++) {
         const bts = [...p.w.document.querySelectorAll('#modal .lsm-carta-btn')];
+        if (p.carta() === p.D.CODS.equipe) {
+          assert.equal(e.slug, p.D.etapas[2].slug, 'a escolha vem ao terminar o cadastro 3');
+          p.clicar(bts[0]);
+          assert.match(p.$('.lj-carta-falta').textContent, /escolha uma opção e marque os 2 termos/);
+          p.$('#modal input[value="15"]').checked = true;
+          p.w.document.querySelectorAll('#modal .lj-termo input').forEach(x => { x.checked = true; });
+          escolheu++;
+        }
         p.clicar(p.carta() === p.D.CODS.exclusividade && p.D.REGRAS_NOVAS ? bts[0] : bts[bts.length - 1]);
         await esperar(20);
       }
     }
     const r = p.api.obter(id);
+    assert.equal(escolheu, 1);
+    assert.equal(p.api.situacao(r).tipo, 'SO_EQUIPE');
     assert.deepEqual([...p.api.pendencias(r)].map(x => x.txt), []);
     assert.equal(p.api.percentual(r), 100);
     assert.ok(r.finalizadoEm, 'enviado');
@@ -102,6 +123,7 @@ for (const tipo of TIPOS) {
     const p = abrirTipo(t, tipo);
     const dono = p.completa();
     const { id } = p.api.acoes.criar();
+    p.api.acoes.salvar(id, 'proprietarios', p.api.exemplo('proprietarios', 700));
     p.ir('imovel/' + id + '/inicial');
     Object.entries(p.api.exemplo('inicial', 777)).filter(([k]) => p.$('input[data-f="' + k + '"]')).forEach(([k, v]) => p.digitar(k, v));
     await esperar();
@@ -155,6 +177,7 @@ for (const tipo of TIPOS) {
   test(tipo + ': Preencher completa só o que falta e Reiniciar volta ao convite, como nos outros módulos', t => {
     const p = abrirTipo(t, tipo);
     const { id } = p.api.acoes.criar();
+    p.api.acoes.salvar(id, 'proprietarios', p.api.exemplo('proprietarios', 700));
     p.ir('imovel/' + id + '/inicial');
     const botao = act => p.$('#prototipo [data-act="' + act + '"]');
     assert.equal(botao('pt-reiniciar').textContent, 'Reiniciar');
@@ -257,6 +280,7 @@ test('todos os tipos: o pino da localização é a mesma linha de Lojas Comercia
   for (const tipo of TIPOS) {
     const p = abrirTipo(t, tipo);
     const { id } = p.api.acoes.criar();
+    p.api.acoes.salvar(id, 'proprietarios', p.api.exemplo('proprietarios', 700));
     const linha = () => [...p.w.document.querySelectorAll('#app p.dica')].find(x => x.textContent.startsWith('📍'));
     p.ir('imovel/' + id + '/inicial');
     assert.equal(linha(), undefined, 'sem endereço, sem pino');

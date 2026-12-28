@@ -89,8 +89,8 @@ test('envio com pendências lista o que falta em vermelho; tela final abre os bo
   const p = abrirTipo(t, 'apartamentos');
   const { id } = p.completa();
   p.api.acoes.salvar(id, 'fotos', { fotos: [] });
-  p.ir('imovel/' + id + '/certidoes');
-  p.clicar('[data-act="cp-seguir"]');
+  p.ir('imovel/' + id + '/anuncios');
+  p.clicar(p.$('[data-act="cp-seguir"]') || '[data-act="cp-salvar"]');
   assert.match(p.$('#modal .cp-pendencias').textContent, /fachada/i);
   assert.ok(!p.api.obter(id).finalizadoEm);
   p.api.acoes.salvar(id, 'fotos', p.api.exemplo('fotos', 1));

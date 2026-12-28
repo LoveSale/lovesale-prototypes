@@ -47,17 +47,20 @@ test('avisa quando as dívidas passam de 20% do valor de venda', t => {
   assert.match(D.ALERTA.dividas({}, dados, 20000001), /20%/);
 });
 
-test('CNPJ digitado número a número não é cortado como CPF', async t => {
-  const p = abrirTipo(t, 'galpoes');
-  const { id } = p.api.acoes.criar();
-  p.api.acoes.salvar(id, 'inicial', p.api.exemplo('inicial', 555));
-  p.ir('imovel/' + id + '/proprietarios');
-  for (const n of '11222333000181') {
-    const el = p.$('[data-f="p1_doc"]');
-    el.value += n;
-    el.dispatchEvent(new p.w.Event('input', { bubbles: true }));
-    await esperar(5);
+test('documento do proprietário é só CPF: CNPJ não é aceito nem cria campos de empresa', async t => {
+  for (const tipo of ['galpoes', 'terrenos']) {
+    const p = abrirTipo(t, tipo);
+    const { id } = p.api.acoes.criar();
+    p.ir('imovel/' + id + '/proprietarios');
+    for (const n of '11222333000181') {
+      const el = p.$('[data-f="p1_doc"]');
+      el.value += n;
+      el.dispatchEvent(new p.w.Event('input', { bubbles: true }));
+      await esperar(5);
+    }
+    assert.equal(p.w.LS.dig(p.$('[data-f="p1_doc"]').value).length, 11, tipo);
+    assert.ok(p.$('[data-f="p1_civil"]') && !p.$('[data-f="p1_rep_nome"]'), tipo);
+    assert.doesNotMatch(p.$('#app').textContent, /CNPJ|razão social/i, tipo);
+    assert.ok(p.V.etapa('proprietarios', { ...p.api.exemplo('proprietarios', 5), p1_doc: '11.222.333/0001-81' }).p1_doc, tipo);
   }
-  assert.equal(p.$('[data-f="p1_doc"]').value, '11.222.333/0001-81');
-  assert.equal(p.$('[data-f="p1_civil"]'), null, 'empresa não tem estado civil');
 });

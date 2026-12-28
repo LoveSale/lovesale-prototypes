@@ -19,7 +19,8 @@
   const N = D.etapas.length;
   const ULTIMA = D.etapas[N - 1].slug; // ao salvar este cadastro, o imóvel é enviado
   const ETAPA = Object.fromEntries(D.etapas.map((e, i) => [e.slug, { ...e, i }]));
-  const VENDEDOR_ETAPAS = ['inicial', 'proprietarios', 'especificacoes'];
+  const PRIMEIRA = D.etapas[0].slug;
+  const VENDEDOR_ETAPAS = ['proprietarios', 'inicial', 'especificacoes'];
   const OBRA = ['video', 'm2', 'preco_area', 'certidoes_rede'];
   const rota = (codigo, tela) => 'imovel/' + codigo + '/' + tela;
 
@@ -45,7 +46,7 @@
   const avisar = (gravou, txt) => LS.toast(gravou ? txt : SEM_ESPACO);
   const limpar = d => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith('_')));
 
-  // Tipo de loja marcado no cadastro 1, mesmo antes de salvar: o cadastro 3 mostra só a parte de rua ou só a de shopping.
+  // Tipo de loja marcado no cadastro 2, mesmo antes de salvar: o cadastro 3 mostra só a parte de rua ou só a de shopping.
   function tipoMarcado(loja, ctx) {
     const rascunho = ctx.leitura || ctx.vendedor ? null : rascunhos()[loja.id + ':inicial'];
     return (rascunho || loja.dados.inicial).tipo_loja || '';
@@ -104,6 +105,11 @@
     const atual = +String(d.contato || '').slice(1);
     d.contato = atual === i || !atual ? 'p1' : atual > i ? 'p' + (atual - 1) : d.contato;
   }
+  LS.acao('lj-permuta', () => {
+    F.d.permuta = F.d.permuta === 'Sim' ? '' : 'Sim';
+    gravarRascunho();
+    LS.render();
+  });
   function sincronizarDividas(d) {
     const tipos = d.tipos || [];
     const mantidas = ler(d, 'd', CAMPOS_DIVIDA).filter(x => tipos.includes(x.tipo));
@@ -131,13 +137,14 @@
     }
     return false;
   }
-  // Entra ou sai logo depois do campo 26, sem redesenhar a tela: quem está digitando não perde o foco.
+  // Entra ou sai logo depois do campo das vagas, sem redesenhar a tela: quem está digitando não perde o foco.
   function mostrarTipoGaragem() {
-    const naTela = document.querySelector('[data-f="tipo_garagem"]')?.closest('.campo');
-    if (!D.temVaga(F.d)) return naTela?.remove();
-    if (naTela) return;
-    const campo = V.campos(F.slug, F.d, F.ctx).find(f => f.id === 'tipo_garagem');
-    document.querySelector('[data-f="vagas"]')?.closest('.campo').insertAdjacentHTML('afterend', C.html(campo, F.d, F.erros));
+    const ids = ['tipo_garagem', 'vaga_escritura'];
+    const naTela = ids.map(id => document.querySelector('[data-f="' + id + '"]')?.closest('.campo')).filter(Boolean);
+    if (!D.temVaga(F.d)) return naTela.forEach(x => x.remove());
+    if (naTela.length) return;
+    const campos = V.campos(F.slug, F.d, F.ctx).filter(f => ids.includes(f.id));
+    document.querySelector('[data-f="vagas"]')?.closest('.campo').insertAdjacentHTML('afterend', campos.map(f => C.html(f, F.d, F.erros)).join(''));
   }
   function buscarCep() {
     const cep = LS.dig(F.d.cep);
@@ -181,7 +188,7 @@
     F.d[id] = ev.target.value = MEDIDAS[id](ev.target.value);
     gravarRascunho();
   });
-  // Antes do campo 62 (bônus), a COD 17 explica a comissão de 6%: uma vez a cada abertura do cadastro financeiro.
+  // Antes do campo do bônus, a COD 17 explica a comissão de 6%: uma vez a cada abertura do cadastro financeiro.
   document.addEventListener('focusin', ev => {
     if (ev.target.dataset?.f !== 'bonus' || F?.slug !== 'financeiro' || F.viuComissao) return;
     const alvo = F;
@@ -388,7 +395,7 @@
     return rota(loja.id, pendente || 'final');
   }
   // Primeiro cadastro ainda sem resposta; com tudo preenchido, o 1.
-  const formulario = loja => rota(loja.id, D.etapas.find(e => !e.construcao && !API.preenchida(loja, e.slug))?.slug || 'inicial');
+  const formulario = loja => rota(loja.id, D.etapas.find(e => !e.construcao && !API.preenchida(loja, e.slug))?.slug || PRIMEIRA);
   const cel = UI.cel;
   const gb = UI.gbGrade;
   // Sem origem, a grade mostra só o título (sem a linha Origem · Destino e sem a faixa GRID PADRÃO).
@@ -484,7 +491,7 @@
   function iniciarCaptacao() {
     const loja = EU?.captar && API.acoes.criar({ id: EU.id, nome: EU.nome });
     if (!loja) return LS.toast('Não foi possível criar a captação neste navegador.');
-    LS.ir(rota(loja.id, 'inicial'));
+    LS.ir(rota(loja.id, PRIMEIRA), () => carta(14, loja, [[D.MENSAGENS[14].botoes[0], () => {}]]));
   }
   // Entrada pela Home › Captar Imóvel › Lojas comerciais: a COD 1 abre na página e a captação só é criada no "Entendi".
   function telaNova() {
@@ -498,7 +505,7 @@
     const loja = API.obter(el.dataset.id);
     if (loja) LS.ir(formulario(loja));
   });
-  LS.acao('lj-editar', el => LS.ir(rota(el.dataset.id, 'inicial')));
+  LS.acao('lj-editar', el => LS.ir(rota(el.dataset.id, PRIMEIRA)));
   LS.acao('lj-vendedor', el => LS.ir('vendedor/' + el.dataset.id));
 
   // ---------- cadastro (etapa) do corretor ----------
@@ -533,12 +540,12 @@
       }[mem.cep];
       const dup = API.duplicada(d.cep, d.numero, loja.id, d.complemento);
       const end = API.enderecoCompleto(d);
-      // o resultado da busca aparece logo abaixo do campo 2
+      // o resultado da busca aparece logo abaixo do CEP
       const comAviso = secoes.map(s => ({ ...s, campos: s.campos.map(f => (f.id === 'cep' && msgCep ? { ...f, dica: msgCep } : f)) }));
-      return secoesHTML(comAviso) +
+      return linkDoDono(loja) + secoesHTML(comAviso) +
         (dup ? '<div class="errbox" role="alert">Imóvel já cadastrado na rede: <b>' + esc(dup.id) + '</b> (captador ' + esc(dup.captador) +
           ') tem o mesmo CEP e número. Não é possível continuar com este endereço — fale com a Rede Love ADM se achar que é um engano.</div>' : '') +
-        (end && d.rua ? '<p class="dica">📍 Confira o pino do imóvel: <a href="https://www.google.com/maps/search/?api=1&amp;query=' +
+        (end && d.rua ? '<p class="dica lj-pino">📍 Confira o pino do imóvel: <a href="https://www.google.com/maps/search/?api=1&amp;query=' +
           encodeURIComponent(end) + '" target="_blank" rel="noopener noreferrer">ver ' + esc(end) + ' no mapa</a></p>' : '');
     }
     if (slug === 'proprietarios') return corpoProprietarios(loja, secoes);
@@ -550,7 +557,7 @@
   }
   function corpoProprietarios(loja, secoes) {
     const d = F.d;
-    let html = F.ctx.vendedor || F.ctx.leitura ? '' : linkProprietario(loja);
+    let html = linkDoDono(loja);
     C.secoesVisiveis(secoes, d).forEach(s => {
       html += C.secao(s, d, F.erros);
       const m = /^PROPRIETÁRIO (\d+)$/.exec(s.titulo);
@@ -562,12 +569,14 @@
   }
   // Link opcional: o corretor preenche o formulário ou manda para o proprietário e segue com os campos em branco.
   const linkEnviado = loja => loja.linkVendedor?.situacao === 'ENVIADO' && !API.linkExpirado(loja);
+  // O botão fica nos cadastros 1 e 2 (pedido do gestor).
+  const linkDoDono = loja => (F.ctx.vendedor || F.ctx.leitura ? '' : linkProprietario(loja));
   function linkProprietario(loja) {
     if (loja.linkVendedor?.situacao === 'PREENCHIDO') return '<div class="okbox">O proprietário já preencheu os cadastros 1 - 2 - 3 pelo link ✓</div>';
     const enviado = linkEnviado(loja);
     return '<div class="aviso azulbox lj-link-dono">' + (enviado
       ? 'Link com o nome de <b>' + esc(loja.captador) + '</b>. Cole no WhatsApp do proprietário: o que ele preencher nos cadastros 1 - 2 - 3 volta ' +
-        'para cá.' + (API.salva(loja, 'proprietarios') ? '' : ' Enquanto espera, você pode deixar os campos abaixo em branco e continuar.') +
+        'para cá.' + (API.salva(loja, 'proprietarios') ? '' : ' Enquanto espera, você pode deixar os campos em branco e continuar.') +
         campoLink(loja.linkVendedor)
       : 'Prefere que o proprietário preencha? Copie o link e mande para ele pelo WhatsApp.') +
       '<div class="lj-linha-bt">' + botao('📋 Copiar link para o proprietário', 'lj-link-copiar', { cls: 'azul mini', id: loja.id }) +
@@ -827,7 +836,7 @@
       : 'Faltam ' + (todas - anexadas) + ' de ' + todas + sufixo);
     return '<section class="secao"><div class="sec-t">PARTE 1 · CERTIDÕES PESSOAIS DOS PROPRIETÁRIOS</div>' +
       '<div class="sec-sub" role="status">' + (total ? situacaoDe(feitas, total, ' certidões pessoais.')
-        : 'Cadastre os proprietários no cadastro 2 para ver as certidões pessoais.') + '</div>' +
+        : 'Cadastre os proprietários no cadastro 1 para ver as certidões pessoais.') + '</div>' +
       pessoas.map(p => '<h4 class="kicker">' + esc(p.papel) + ': ' + esc(p.nome) + '</h4>' +
         listaDocs('pessoais', D.CERTIDOES_PESSOAIS, d.pessoais || {}, { prefixo: p.id + ':' })).join('') + '</section>' +
       '<section class="secao"><div class="sec-t">PARTE 2 · CERTIDÕES DO IMÓVEL</div>' +
@@ -868,7 +877,7 @@
       F = null;
       return cascaImovel(loja, e.titulo, trilha, UI.progresso({ etapas: estados(loja, e.i), atual: e.i, pct: API.percentual(loja), legenda: false }) +
         '<div class="card"><div class="aviso">Termine os cadastros obrigatórios anteriores para abrir este.</div><div class="lj-linha-bt">' +
-        botao('Voltar ao cadastro 1', 'ir', { cls: 'azul', v: rota(loja.id, 'inicial') }) + '</div></div>');
+        botao('Voltar ao cadastro 1', 'ir', { cls: 'azul', v: rota(loja.id, PRIMEIRA) }) + '</div></div>');
     }
     const leitura = !API.podeEditar(EU, loja);
     abrirForm(loja, slug, leitura ? { leitura } : {});
@@ -887,7 +896,7 @@
         avancar: (bloq ? '' : 'SALVAR · ') + (leitura && slug === ULTIMA ? 'VER TELA FINAL' : rotuloContinuar(loja, slug)) + ' →',
         actAvancar: bloq ? 'lj-seguir' : 'lj-salvar',
         corpo: (bloq ? '<fieldset class="lj-trava" disabled>' + corpo + '</fieldset>' : corpo)
-      }), { comSituacao: slug !== 'inicial' || API.situacaoPrazo(loja) !== 'SEM_PRAZO' || loja.exclusividadeTravada });
+      }), { comSituacao: slug !== PRIMEIRA || API.situacaoPrazo(loja) !== 'SEM_PRAZO' || loja.exclusividadeTravada });
   }
   const lojaAtual = () => {
     const m = /^imovel\/([^/]+)/.exec(LS.rota());
@@ -951,7 +960,7 @@
       LS.toast(SEM_ESPACO);
       return;
     }
-    // o cadastro 3 foi salvo com o tipo trocado no 1 e ainda não salvo lá: grava o tipo junto, para os dois combinarem
+    // o cadastro 3 foi salvo com o tipo trocado no 2 e ainda não salvo lá: grava o tipo junto, para os dois combinarem
     if (slug === 'especificacoes' && tipo && tipo !== r.loja.dados.inicial.tipo_loja) {
       r.loja = API.acoes.guardar(loja.id, 'inicial', { ...r.loja.dados.inicial, tipo_loja: tipo }) || r.loja;
     }
@@ -966,7 +975,7 @@
     const prox = D.etapas[ETAPA[slug].i + 1]?.slug;
     const ir = s => {
       if (API.acessivel(loja, s)) return LS.ir(rota(c, s));
-      // só acontece com o cadastro 2 no link do vendedor: os próximos abrem quando ele terminar
+      // só acontece com o cadastro dos proprietários no link do vendedor: os próximos abrem quando ele terminar
       if (!API.podeEditar(EU, loja)) return LS.toast('O captador ainda não chegou neste cadastro.');
       LS.ir(listaDeVolta(), () => LS.toast('Cadastros salvos. Os próximos abrem quando o vendedor preencher o link (você recebe a COD 11).'));
     };
@@ -975,10 +984,10 @@
       return prox ? ir(prox) : concluir(loja);
     }
     switch (slug) {
-      case 'inicial':
-        return carta(14, loja, [['ENTENDI · CONTINUAR PARA O CADASTRO 2', () => ir('proprietarios')]]);
       case 'proprietarios':
+      case 'inicial':
         if (novas) LS.toast('Simulação: mensagem COD 15 enviada ao zap de ' + novas + ' proprietário(s). Responda pela ADM (grid 11).');
+        if (slug === 'proprietarios') return ir('inicial');
         // com o link do vendedor, o cadastro 3 pode já estar salvo: nesse caso falta só a exclusividade
         return carta(2, loja, [semExclusividade
           ? ['ENTENDI · DEFINIR EXCLUSIVIDADE', () => cod5(loja)]
@@ -1168,7 +1177,7 @@
   }
 
   // ---------- tela final (P11) e espelho de locação ----------
-  // O campo 26 é livre: só número vira "2 vagas"; texto aparece como foi escrito.
+  // O campo das vagas é livre: só número vira "2 vagas"; texto aparece como foi escrito.
   function textoVagas(v) {
     const t = String(v || '').trim();
     if (!t || +t === 0) return '';
@@ -1207,7 +1216,7 @@
   function telaLocacao(loja) {
     if (!API.espelhoLocacaoAtivo(loja)) {
       return cascaImovel(loja, 'Cadastro de locação', 'Lojas comerciais · ' + loja.id + ' · Locação', '<div class="card"><div class="aviso">' +
-        'Este imóvel não está como "Venda ou locação" (campo 54). O cadastro de locação só é criado quando essa opção é escolhida no cadastro ' +
+        'Este imóvel não está como "Venda ou locação" (campo 61). O cadastro de locação só é criado quando essa opção é escolhida no cadastro ' +
         D.cad('financeiro') + '.' +
         '</div><div class="lj-linha-bt">' + botao('Abrir cadastro ' + D.cad('financeiro'), 'ir', { cls: 'azul', v: rota(loja.id, 'financeiro') }) + '</div></div>');
     }
@@ -1322,7 +1331,7 @@
     const extra = Object.entries(D.RESPOSTAS_COD15).map(([v, txt]) => '<label class="lj-opcao"><input type="radio" name="lj_cod15" value="' + v + '"> ' +
       esc(txt) + '</label>').join('');
     return pagina(topo, colMain('<p class="dica">Simulação: esta é a mensagem que chega no WhatsApp de ' + esc(c.proprietarioNome) +
-      ' depois do cadastro 2.</p><div class="lj-carta-pagina">' +
+      ' depois dos cadastros 1 e 2.</p><div class="lj-carta-pagina">' +
       cartaHTML(15, API.valoresMensagem(loja), { botoes: [['ENVIAR MINHA RESPOSTA', null, false, true]], act: 'lj-carta-pagina', extra }) + '</div>'));
   }
 
@@ -1411,14 +1420,14 @@
             [abrirBt(l.codigo), gb({ ico: '💬', txt: 'Captador', act: 'lj-captador', id: l.captador })])) });
       case 5:
         return grade({ id: 'g5', titulo: 'GRID 5 · LOCAÇÃO – LOJAS (VENDA OU LOCAÇÃO)',
-          origem: 'Cadastro ' + D.cad('financeiro') + ' · campo 54 = "Venda ou locação, o que acontecer primeiro"',
+          origem: 'Cadastro ' + D.cad('financeiro') + ' · campo 61 = "Venda ou locação, o que acontecer primeiro"',
           destino: 'Setor de locação · área de trabalho do corretor captador',
           colunas: ['Cód.', 'Aluguel pedido', 'Campos faltando', 'Status', 'Ações'],
           linhas: G.locacao().map(l => linha([cel(esc(l.codigo)), cel(esc(l.aluguel)), cel(l.faltando + ' pendente(s)'), cel('Venda e locação')],
             [abrirBt(l.codigo), gb({ ico: '🔁', txt: 'Rever', act: 'lj-g-locacao', id: l.codigo })])) });
       case 6:
         return grade({ id: 'g6', titulo: 'GRID 6 · SPC E SERASA DOS PROPRIETÁRIOS', origem: 'Tela final · botão SPC E SERASA DOS PROPRIETÁRIOS',
-          destino: 'Correspondente bancário', colunas: ['Cód.', 'Proprietário', 'CPF / CNPJ', 'Pedido por', 'Data', 'Resultado', 'Ações'],
+          destino: 'Correspondente bancário', colunas: ['Cód.', 'Proprietário', 'CPF', 'Pedido por', 'Data', 'Resultado', 'Ações'],
           linhas: G.spc().map(l => linha([cel(esc(l.codigo)), cel(esc(l.proprietario)), cel(esc(l.documento)), cel(esc(l.pedidoPor)),
             cel(esc(API.quando(l.data))), cel(esc(l.resultado))], [
             abrirBt(l.codigo),
@@ -1644,7 +1653,7 @@
       },
       especificacoes: {
         termo10: true, termo11: true, area_priv: '72 m²', frente: '5,50 metros', situacao: 'Vaga', banheiros: '1',
-        vagas: '1', tipo_garagem: 'Demarcada', energia: 'Trifásica',
+        vagas: '1', tipo_garagem: 'Demarcada', vaga_escritura: 'Sim', energia: 'Trifásica',
         itens: ['Vitrine', 'Porta de enrolar'],
         ...(shopping ? { shopping: 'Praiamar Shopping', piso: 'Piso L1', luc: n, condominio: 'R$ 2.100,00' }
           : { local_rua: 'Esquina', movimento: 'Alto', estacionamento: 'Zona azul', acessibilidade: 'Rampa', ancoras: 'Supermercado e banco na mesma quadra' })

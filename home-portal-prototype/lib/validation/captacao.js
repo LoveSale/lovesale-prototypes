@@ -109,7 +109,7 @@ window.ValidacaoCaptacao = (() => {
       for (let i = 1; i <= (+d.n || 0); i++) {
         const id = 'p' + i + '_doc';
         const doc = LS.dig(d[id]);
-        if (doc && vistos.has(doc) && !e[id]) e[id] = 'Há proprietários com o mesmo CPF/CNPJ.';
+        if (doc && vistos.has(doc) && !e[id]) e[id] = 'Há proprietários com o mesmo CPF.';
         vistos.add(doc);
       }
     }
@@ -119,7 +119,7 @@ window.ValidacaoCaptacao = (() => {
   function etapa(slug, d) {
     const e = conferir(slug, d);
     if (ETAPA[slug].obrigatoria) return e;
-    return Object.fromEntries(Object.entries(e).filter(([id]) => !vazio(d[id])));
+    return Object.fromEntries(Object.entries(e).filter(([id]) => !vazio(d[id]) || /^decl_/.test(id))); // sem as declarações, não salva
   }
   // O que ainda falta em um cadastro, em palavras (sem o número do campo).
   const semNumero = l => String(l).replace(/^\d+( \/ \d+)?\. /, '');

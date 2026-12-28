@@ -326,16 +326,32 @@ fieldset.lj-trava:disabled {
   min-width: 0;
 }
 
-/* Progresso: nomes das etapas maiores que no kit. Cada etapa ocupa só a largura do próprio nome, para caberem as 11. */
+/* Progresso: nomes das etapas 35% maiores que antes (pedido do gestor, 28/12/2026). Com 10 a 12 etapas, ficam em duas linhas de até 6. */
 @media (min-width: 1000px) {
   .passos-card .passos-l {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    row-gap: 14px;
   }
   .passos-l .passo {
-    font-size: var(--ls-fonte-compacta);
+    flex: 1 1 15%;
+    font-size: calc(var(--ls-fonte-compacta) * 1.35);
     white-space: nowrap;
   }
+}
+
+/* "Confira o pino": em destaque e com a letra 30% maior (pedido do gestor, 28/12/2026) */
+.dica.lj-pino {
+  padding: 10px 14px;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio);
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul-medio);
+  font-size: calc(var(--ls-fonte-compacta) * 1.3);
+  font-weight: var(--ls-peso-extra);
+}
+.dica.lj-pino a {
+  color: inherit;
 }
 
 /* Grade das captações (11 colunas): usa a largura toda da página */

@@ -1,5 +1,5 @@
-/* Apartamentos · especificação do módulo (documento "Cadastro de Apartamentos"): 10 cadastros, opções, mensagens COD 1 a 8, termos e grades.
-   Os números dos campos, os textos e a ordem seguem o documento. Peças comuns: components/dashboard/captacao/comum.js. */
+/* Apartamentos · especificação do módulo (documento "Cadastro de Apartamentos"): 12 cadastros, opções, mensagens, termos e grades.
+   Os textos seguem o documento. A ordem dos cadastros e a numeração seguida dos campos vêm dos ajustes do gestor (28/12/2026). Peças comuns: components/dashboard/captacao/comum.js. */
 (() => {
   'use strict';
 
@@ -21,31 +21,31 @@
 
   const etapas = [
     {
-      slug: 'inicial', nome: 'Inicial', titulo: 'Cadastro inicial do apartamento', sub: 'Onde fica o apartamento', obrigatoria: true,
-      secoes: [
-        sec('PARTE 1 · TIPO E TRANSAÇÃO', '', [
-          f('tipo', '1. Tipo de apartamento', 'chips', { span: 3, opcoes: ['Padrão', 'Cobertura', 'Duplex', 'Garden', 'Studio / kitnet', 'Flat'] }),
-          f('edificio', '2. Nome do edifício / condomínio', 'texto', { span: 3, ph: 'Ex.: Edifício Jardim das Palmeiras' }),
-          f('transacao', '3. Tipo de transação', 'chips', { span: 3, opcoes: [VENDA, TEMPORADA, PERMANENTE] }),
-          op('faixa_venda', '4. Valor de venda (faixa)', 'select', { opcoes: FAIXAS.venda, se: eh('transacao', VENDA) }),
-          op('faixa_iptu', '5. Valor do IPTU mensal (faixa)', 'select', { opcoes: MENSAL }),
-          op('faixa_condominio', '6. Valor do condomínio mensal (faixa)', 'select', { opcoes: MENSAL }),
-          op('faixa_aluguel', '7. Valor do aluguel mensal (faixa)', 'select', { opcoes: FAIXAS.aluguel, se: eh('transacao', PERMANENTE) }),
-          op('faixa_diaria', '8. Valor do aluguel temporada · diária (faixa)', 'select', { opcoes: FAIXAS.diaria, se: eh('transacao', TEMPORADA) })
-        ]),
-        sec('PARTE 2 · LOCALIZAÇÃO', 'Digite o CEP: rua, bairro e cidade são preenchidos sozinhos.', [
-          ...K.camposEndereco({ cep: 9, numero: 10, rua: 11, bairro: 12, cidade: 13 }),
-          f('complemento', '14. Nº do apartamento / bloco', 'texto', { ph: 'Ex.: apto 52 · bloco B' }),
-          f('andar', '15. Andar', 'texto', { ph: 'Ex.: 5º andar' }),
-          op('obs', '16. Observações gerais', 'area', { span: 3, linhas: 5 })
-        ])
-      ]
+      slug: 'proprietarios', nome: 'Proprietários', titulo: 'Cadastro dos proprietários', sub: 'Quem é dono do apartamento', obrigatoria: true,
+      secoes: K.secoesProprietarios({ qtd: 1, contato: 9, destino: 10, outros: 11, obs: 12 }, K.blocoProprietario({
+        nome: 2, doc: 3, cel: 4, email: 5, civil: 6, conj_nome: 7, conj_cpf: 8
+      }))
     },
     {
-      slug: 'proprietarios', nome: 'Proprietários', titulo: 'Cadastro dos proprietários', sub: 'Quem é dono do apartamento', obrigatoria: true,
-      secoes: K.secoesProprietarios({ qtd: 17, contato: 25, destino: 26, outros: 27, obs: 28 }, K.blocoProprietario({
-        nome: 18, doc: 19, cel: 20, email: 21, civil: 22, conj_nome: 23, conj_cpf: 24
-      }))
+      slug: 'inicial', nome: 'Imóvel', titulo: 'Cadastro inicial do apartamento', sub: 'Onde fica o apartamento', obrigatoria: true,
+      secoes: [
+        sec('PARTE 1 · TIPO E TRANSAÇÃO', '', [
+          f('tipo', '13. Tipo de apartamento', 'chips', { span: 3, opcoes: ['Padrão', 'Cobertura', 'Duplex', 'Garden', 'Studio / kitnet', 'Flat'] }),
+          f('edificio', '14. Nome do edifício / condomínio', 'texto', { span: 3, ph: 'Ex.: Edifício Jardim das Palmeiras' }),
+          f('transacao', '15. Tipo de transação', 'chips', { span: 3, opcoes: [VENDA, TEMPORADA, PERMANENTE] }),
+          op('faixa_venda', '16. Valor de venda (faixa)', 'select', { opcoes: FAIXAS.venda, se: eh('transacao', VENDA) }),
+          op('faixa_iptu', '17. Valor do IPTU mensal (faixa)', 'select', { opcoes: MENSAL }),
+          op('faixa_condominio', '18. Valor do condomínio mensal (faixa)', 'select', { opcoes: MENSAL }),
+          op('faixa_aluguel', '19. Valor do aluguel mensal (faixa)', 'select', { opcoes: FAIXAS.aluguel, se: eh('transacao', PERMANENTE) }),
+          op('faixa_diaria', '20. Valor do aluguel temporada · diária (faixa)', 'select', { opcoes: FAIXAS.diaria, se: eh('transacao', TEMPORADA) })
+        ]),
+        sec('PARTE 2 · LOCALIZAÇÃO', 'Digite o CEP: rua, bairro e cidade são preenchidos sozinhos.', [
+          ...K.camposEndereco({ cep: 21, numero: 22, rua: 23, bairro: 24, cidade: 25 }),
+          f('complemento', '26. Nº do apartamento / bloco', 'texto', { ph: 'Ex.: apto 52 · bloco B' }),
+          f('andar', '27. Andar', 'texto', { ph: 'Ex.: 5º andar' }),
+          op('obs', '28. Observações gerais', 'area', { span: 3, linhas: 5 })
+        ])
+      ]
     },
     {
       slug: 'especificacoes', nome: 'Especificações', titulo: 'Especificações do apartamento', sub: 'Tamanho, cômodos e estado do apartamento',
@@ -90,112 +90,110 @@
           }),
           nsArea('aluguel_atual', '52. Se alugado: aluguel atual e fim do contrato', 'Ex.: R$ 3.500,00 · até 12/2027', { span: 3, se: alugado }),
           op('obs', '53. Observações gerais', 'area', { span: 3, linhas: 5 })
-        ])
+        ]),
+        K.secaoDeclaracoes(5, 'apartamentos')
       ]
     },
+    K.etapaChaves(54),
     {
       slug: 'facilidades', nome: 'Facilidades', titulo: 'Facilidades do condomínio', sub: 'O que o prédio oferece · marque tudo o que existe',
       secoes: [
-        sec('PARTE 1 · LAZER', '', [op('lazer', '54. Lazer do condomínio', 'multi', {
+        sec('PARTE 1 · LAZER', '', [op('lazer', '57. Lazer do condomínio', 'multi', {
           span: 3, opcoes: ['Piscina adulto', 'Piscina infantil', 'Piscina aquecida', 'Sauna', 'Salão de festas', 'Espaço gourmet', 'Churrasqueira', 'Academia',
             'Brinquedoteca', 'Playground', 'Salão de jogos', 'Quadra poliesportiva', 'Quadra de tênis / beach tennis', 'Cinema', 'Espaço pet',
             'Pista de caminhada', 'Jardim / área verde', 'Spa / sala de massagem', 'Coworking']
         })]),
-        sec('PARTE 2 · SEGURANÇA', '', [op('seguranca', '55. Segurança do condomínio', 'multi', {
+        sec('PARTE 2 · SEGURANÇA', '', [op('seguranca', '58. Segurança do condomínio', 'multi', {
           span: 3, exclusivo: NAO_SEI, opcoes: ['Portaria 24 horas', 'Portaria remota', 'Vigilância / rondas', 'Câmeras (CFTV)', 'Cerca elétrica',
             'Clausura na entrada', 'Acesso por biometria / TAG', NAO_SEI]
         })]),
-        sec('PARTE 3 · SERVIÇOS E CONVENIÊNCIA', '', [op('servicos', '56. Serviços do condomínio', 'multi', {
+        sec('PARTE 3 · SERVIÇOS E CONVENIÊNCIA', '', [op('servicos', '59. Serviços do condomínio', 'multi', {
           span: 3, exclusivo: NAO_SEI, opcoes: ['Elevador social', 'Elevador de serviço', 'Gerador', 'Gás encanado', 'Lavanderia coletiva', 'Bicicletário',
             'Carregador de carro elétrico', 'Vagas para visitantes', 'Mini mercado autônomo', 'Armário para entregas', 'Zelador', 'Energia solar',
             'Reúso de água', 'Acessibilidade (rampas)', NAO_SEI]
         })]),
         sec('PARTE 4 · REGRAS DO CONDOMÍNIO', '', [
-          f('animais', '57. Aceita animais?', 'chips', { span: 3, opcoes: ['Sim', 'Não', 'Com restrições', NAO_SEI] }),
-          op('temporada', '58. Aceita locação por temporada (Airbnb)?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
-          op('obs', '59. Observações gerais', 'area', { span: 3, linhas: 5 })
+          f('animais', '60. Aceita animais?', 'chips', { span: 3, opcoes: ['Sim', 'Não', 'Com restrições', NAO_SEI] }),
+          op('temporada', '61. Aceita locação por temporada (Airbnb)?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
+          op('obs', '62. Observações gerais', 'area', { span: 3, linhas: 5 })
         ])
       ]
     },
     {
       slug: 'financeiro', nome: 'Financeiro', titulo: 'Financeiro do apartamento', sub: 'Valores e condições de pagamento aceitas pelo proprietário',
       secoes: [
-        sec('PARTE 1 · PERMUTA', '', [
-          op('permuta', '', 'cp-botao', { act: 'cp-permuta', txt: '🔁 ACEITA PERMUTA?', liga: true }),
-          op('permuta_cidade', '60. Permuta · qual cidade?', 'texto', { ph: 'Ex.: Santos / SP', se: sim('permuta') }),
-          op('permuta_tipo', '61. Permuta · qual tipo de imóvel?', 'texto', { ph: 'Ex.: casa, terreno, sala comercial', se: sim('permuta') }),
-          op('permuta_valor', '62. Permuta · até quanto?', 'texto', { mask: 'moeda', se: sim('permuta') }),
-          op('permuta_obs', '63. Observações da permuta', 'area', { span: 3, linhas: 2, se: sim('permuta') })
-        ]),
+        K.secaoPermuta(63, 'Ex.: casa, terreno, sala comercial'),
         sec('PARTE 2 · VALORES', '', [
-          f('finalidade', '64. Apartamento para', 'chips', { span: 3, opcoes: ['Venda', 'Locação', 'Venda e locação'] }),
-          f('valor_venda', '65. Valor de venda', 'texto', { mask: 'moeda', se: temVenda }),
-          f('valor_entrada', '66. Valor de entrada (20%)', 'cp-calc', { calc: d => parte(d.valor_venda, 20) || 'Depende do valor de venda', se: temVenda }),
-          f('condominio', '67. Valor do condomínio (mês)', 'texto', { mask: 'moeda' }),
-          op('iptu_mes', '68. Valor do IPTU mensal', 'texto', { mask: 'moeda' }),
-          op('financiamento', '69. Aceita financiamento bancário?', 'chips', { span: 2, opcoes: OPCOES.simNao, se: temVenda }),
-          f('aceita_veiculo', '70. Estuda carro ou moto como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSimNaoSei, se: temVenda }),
-          op('valor_veiculo', '71. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_veiculo === 'Sim' }),
-          f('aceita_imovel', '72. Estuda imóvel como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSim, se: temVenda }),
-          op('valor_imovel', '73. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_imovel === 'Sim' })
+          f('finalidade', '67. Apartamento para', 'chips', { span: 3, opcoes: ['Venda', 'Locação', 'Venda e locação'] }),
+          f('valor_venda', '68. Valor de venda', 'texto', { mask: 'moeda', se: temVenda }),
+          ...K.confissaoDivida(69, temVenda),
+          f('valor_entrada', '71. Valor de entrada (20%)', 'cp-calc', { calc: d => parte(d.valor_venda, 20) || 'Depende do valor de venda', se: temVenda }),
+          f('condominio', '72. Valor do condomínio (mês)', 'texto', { mask: 'moeda' }),
+          op('iptu_mes', '73. Valor do IPTU mensal', 'texto', { mask: 'moeda' }),
+          op('financiamento', '74. Aceita financiamento bancário?', 'chips', { span: 2, opcoes: OPCOES.simNao, se: temVenda }),
+          f('aceita_veiculo', '75. Estuda carro ou moto como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSimNaoSei, se: temVenda }),
+          op('valor_veiculo', '76. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_veiculo === 'Sim' }),
+          f('aceita_imovel', '77. Estuda imóvel como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSim, se: temVenda }),
+          op('valor_imovel', '78. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_imovel === 'Sim' })
         ]),
         { ...sec('PARTE 3 · COMISSÃO', '', [
-          f('comissao', '74. Comissão fechada com os proprietários', 'cp-calc', {
+          f('comissao', '79. Comissão fechada com os proprietários', 'cp-calc', {
             span: 2, ver: true, base: K.COMISSAO + '% (fixo)', calc: d => parte(d.valor_venda, K.COMISSAO) || 'informe o valor de venda'
           }),
-          op('acima', '75. Proprietário permite ganhos acima de 6%?', 'chips', { span: 3, opcoes: OPCOES.simNao }),
-          op('comissao_max', '76. Valor da comissão máxima', 'select', { opcoes: ['7%', '8%', '9%', '10%'], se: sim('acima') }),
-          op('bonus', '77. Existe bônus de comissão?', 'area', { span: 3, linhas: 2 })
+          op('acima', '80. Proprietário permite ganhos acima de 6%?', 'chips', { span: 3, opcoes: OPCOES.simNao }),
+          op('comissao_max', '81. Valor da comissão máxima', 'select', { opcoes: ['7%', '8%', '9%', '10%'], se: sim('acima') }),
+          op('bonus', '82. Existe bônus de comissão?', 'area', { span: 3, linhas: 2 })
         ]), se: temVenda },
         { ...sec('PARTE 4 · LOCAÇÃO', '', [
-          op('aluguel', '78. Aluguel pedido / mês', 'texto', { mask: 'moeda' }),
+          op('aluguel', '83. Aluguel pedido / mês', 'texto', { mask: 'moeda' }),
           op('custo', 'Custo na locação (aluguel + IPTU + condomínio)', 'cp-calc', { span: 2, calc: custoLocacao }),
-          op('garantias', '79. Garantia aceita', 'multi', { span: 3, opcoes: [...OPCOES.garantias, 'Somente locatário sem garantia'] })
+          op('garantias', '84. Garantia aceita', 'multi', { span: 3, opcoes: [...OPCOES.garantias, 'Somente locatário sem garantia'] })
         ]), se: temLocacao },
-        sec('PARTE 5 · OBSERVAÇÕES', '', [op('obs', '80. Observações gerais', 'area', { span: 3, linhas: 5 })])
+        sec('PARTE 5 · OBSERVAÇÕES', '', [op('obs', '85. Observações gerais', 'area', { span: 3, linhas: 5 })])
       ]
     },
     {
       slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal do apartamento',
-      secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 9.', [
-        f('tipo', '81. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
-        op('laudemio', '82. Possui laudêmio no imóvel?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
-        op('detalhes', '83. Detalhes', 'area', { span: 3, linhas: 2 }),
-        f('matricula', '84. Nº da matrícula', 'cp-ns', { ph: 'Ex.: 6.959' }),
-        f('cartorio', '85. Cartório de Registro (CRI)', 'cp-ns', { ph: 'Ex.: 2º CRI de Santos' }),
-        f('iptu', '86. Inscrição do IPTU', 'cp-ns', { ph: 'Nº do carnê' }),
-        op('clausula', '87. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
-        op('obs', '88. Observações da documentação', 'area', { span: 3, linhas: 5 })
+      secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 10.', [
+        f('tipo', '86. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
+        op('laudemio', '87. Possui laudêmio no imóvel?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
+        op('detalhes', '88. Detalhes', 'area', { span: 3, linhas: 2 }),
+        f('matricula', '89. Nº da matrícula', 'cp-ns', { ph: 'Ex.: 6.959' }),
+        f('cartorio', '90. Cartório de Registro (CRI)', 'cp-ns', { ph: 'Ex.: 2º CRI de Santos' }),
+        f('iptu', '91. Inscrição do IPTU', 'cp-ns', { ph: 'Nº do carnê' }),
+        op('clausula', '92. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
+        op('obs', '93. Observações da documentação', 'area', { span: 3, linhas: 5 })
       ])]
     },
     {
       slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre o apartamento',
       secoes: K.secoesDividas({
-        imovel: 'apartamento', n: { existe: 89, tipos: 90, credor: 98, valor: 99, situacao: 100, processo: 101, obs: 103 },
-        aprox: op('aprox', '91. Valor aproximado das dívidas?', 'texto', { mask: 'moeda' }),
+        imovel: 'apartamento', n: { existe: 94, tipos: 95, credor: 101, valor: 102, processo: 103, obs: 105 },
+        aprox: op('aprox', '96. Valor aproximado das dívidas?', 'texto', { mask: 'moeda' }),
         fixas: [
-          { tipo: 'Condomínio atrasado', p: 'cond_', titulo: 'PRIMEIRO · CONDOMÍNIO EM ATRASO', l: 'Valor do condomínio em atraso', valor: 92, situacao: 93,
-            processo: 94 },
-          { tipo: 'IPTU atrasado', p: 'iptu_', titulo: 'DEPOIS · IPTU EM ATRASO', l: 'Valor do IPTU em atraso', valor: 95, situacao: 96, processo: 97 }
+          { tipo: 'Condomínio atrasado', p: 'cond_', titulo: 'PRIMEIRO · CONDOMÍNIO EM ATRASO', l: 'Valor do condomínio em atraso', valor: 97, processo: 98 },
+          { tipo: 'IPTU atrasado', p: 'iptu_', titulo: 'DEPOIS · IPTU EM ATRASO', l: 'Valor do IPTU em atraso', valor: 99, processo: 100 }
         ]
       })
     },
     {
-      slug: 'fotos', nome: 'Fotos', titulo: 'Fotos e vídeos do apartamento', sub: 'Mínimo de 10 e máximo de 30 fotos · foto da fachada do prédio obrigatória',
+      slug: 'fotos', nome: 'Foto & Vídeo', titulo: 'Fotos e vídeos do apartamento', sub: 'Mínimo de 10 e máximo de 30 fotos · foto da fachada do prédio obrigatória',
       secoes: [sec('ANÚNCIO EXTERNO', '', [op('link_anuncio', '🌐 Link do anúncio externo', 'cp-link')])]
     },
     {
       slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do apartamento', sub: 'Documentos e observações gerais',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '104. Observações gerais', 'area', { span: 3, linhas: 5 })])]
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '106. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
       slug: 'certidoes', nome: 'Certidões', titulo: 'Certidões negativas para venda', sub: 'Certidões pessoais dos proprietários e certidões do imóvel', secoes: []
-    }
+    },
+    K.ETAPA_ANUNCIOS
   ];
 
   const MENSAGENS = {
-    ...K.mensagens72h({ um: 'apartamento', cadFotos: 8, maisPrazo: '72 horas' }),
-    8: K.MSG_DOCUMENTO
+    ...K.mensagens72h({ um: 'apartamento', cadFotos: 9, maisPrazo: '72 horas' }),
+    8: K.MSG_DOCUMENTO,
+    ...K.mensagensDeLojas()
   };
 
   const area = r => K.m2(K.numero(r.dados.especificacoes.area_util));
@@ -213,10 +211,10 @@
     MOD: { codigo: 'apartamentos', nome: 'Apartamentos', um: 'apartamento', plural: 'apartamentos', sigla: 'APT', ns: 'ls-apartamentos-v1' },
     etapas, MENSAGENS,
     TERMOS: K.termos72h('apartamento'),
-    ORDEM_MENSAGENS: [1, 6, 8, 2, 7, 3, 4, 5, 9],
+    ORDEM_MENSAGENS: [1, 24, 8, 6, 2, 25, 7, 3, 4, 5, 9],
     CODS: { inicio: 1, duplicado: 6, pendencias: 0, enviado: 5, exclusividade: 2, prazo: 3, vencido: 4, documento: 8, autorizacao: 0, spc: 0, recusado: 9,
-      vendido: 0, construtor: 0 },
-    ANTES: { fotos: 7 },
+      vendido: 0, construtor: 0, equipe: 25 },
+    ANTES: { proprietarios: 24, fotos: 7 },
     AO_SALVAR: {},
     ALERTA: { documentacao: K.alertaDocumentacao },
     PRAZO_HORAS: 72, HORAS_AVISO: [24, 6],
@@ -228,7 +226,7 @@
     REAPROVEITA: { slug: 'facilidades', campos: ['lazer', 'seguranca', 'servicos', 'animais', 'temporada'] },
     QUERO_ISSO: true, // o botão QUERO ISSO! abre os botões de acesso na tela final
     DIVIDAS_FIXAS: { 'Condomínio atrasado': 'cond_', 'IPTU atrasado': 'iptu_' },
-    NUMERO_TOTAL: 102, OUTRAS_DIVIDAS: 'OUTRAS DÍVIDAS',
+    NUMERO_TOTAL: 104, OUTRAS_DIVIDAS: 'OUTRAS DÍVIDAS',
     FOTOS: {
       min: 10, max: 30,
       categorias: [
@@ -276,7 +274,7 @@
       ] },
       { titulo: 'Como usar', itens: [
         'Leia a mensagem de atenção e faça os cadastros 1 e 2 (exclusividade).',
-        'Complete os cadastros 3 a 10 em até 72 horas, incluindo as facilidades do condomínio.',
+        'Complete os cadastros 3 a 11 em até 72 horas, incluindo as facilidades do condomínio.',
         'Envie o cadastro e use os botões de acesso: SPC/Serasa e contrato de exclusividade. Os anúncios liberam quando a ADM aprovar.'
       ] },
       { titulo: 'Regras em resumo', itens: [

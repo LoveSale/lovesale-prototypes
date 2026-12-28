@@ -1,5 +1,5 @@
 /* Lojas Comerciais · seções de cada cadastro (com os blocos que se repetem) e validações próprias do módulo.
-   As validações comuns (obrigatório, CPF/CNPJ, CEP, telefone, e-mail, máscara) já ficam no kit: LS.campos.validar.
+   As validações comuns (obrigatório, CPF, CEP, telefone, e-mail, máscara) já ficam no kit: LS.campos.validar.
    No sistema real o backend repete todas as validações. */
 window.ValidacaoLojas = (() => {
   'use strict';
@@ -62,15 +62,22 @@ window.ValidacaoLojas = (() => {
     validar: (f, d) => (!String(d[f.id] || '').trim() || urlAnuncio(d[f.id]) ? '' : 'Link inválido. Use um endereço como https://site.com.br/anuncio.')
   };
 
-  // ---------- tipo próprio: comissão fixa, com o valor calculado sobre o campo 55 ----------
+  // ---------- tipo próprio: comissão fixa, com o valor calculado sobre o valor de venda ----------
   function textoComissao(d) {
     const centavos = Math.round(((+LS.dig(d.valor_venda) || 0) * D().COMISSAO) / 100);
     return '🔒 ' + D().COMISSAO + '% (fixo)' + (centavos ? ' = ' + LS.mascara('moeda', String(centavos)) : '');
   }
   C.tipos['lj-comissao'] = {
     html: (f, d) => '<div class="campo"><div class="rot">' + esc(f.l) + '</div><div class="inp-trav" id="lj-comissao" aria-live="polite" ' +
-      'title="Calculada pelo app sobre o valor de venda (campo 55)">' + esc(textoComissao(d)) + '</div></div>',
+      'title="Calculada pelo app sobre o valor de venda (campo 62)">' + esc(textoComissao(d)) + '</div></div>',
     valor: (f, v, d) => esc(textoComissao(d))
+  };
+
+  // ---------- tipo próprio: botão que abre os campos da permuta (mesmo desenho dos outros tipos de imóvel) ----------
+  C.tipos['lj-permuta'] = {
+    html: (f, d) => '<div class="campo"><button type="button" class="btn ' + (d[f.id] === 'Sim' ? 'azul' : 'contorno') +
+      '" data-act="lj-permuta" aria-expanded="' + (d[f.id] === 'Sim') + '">🔁 ACEITA PERMUTA?</button></div>',
+    valor: (f, v) => esc(v || '—')
   };
 
   // ---------- tipo próprio: bônus de comissão, com o botão que abre a COD 17 ----------
@@ -90,37 +97,37 @@ window.ValidacaoLojas = (() => {
     if (slug === 'proprietarios') {
       // O formulário fica sempre aberto (22/12/2026); o link para o proprietário é opcional e fica no topo da tela do corretor.
       const lista = [sec('PARTE 1 · PROPRIETÁRIOS', 'Informe quantos são; cada um ganha o seu bloco. Não há limite: use ADICIONAR OUTRO PROPRIETÁRIO.', [
-        { id: 'qtd', l: '8. Quantos proprietários?', tipo: 'chips', span: 3, opcoes: dd.OPCOES.quantidade }
+        { id: 'qtd', l: '1. Quantos proprietários?', tipo: 'chips', span: 3, opcoes: dd.OPCOES.quantidade }
       ])];
       for (let i = 1; i <= (+d.n || 0); i++) lista.push(sec('PROPRIETÁRIO ' + i, '', dd.proprietario(i)));
-      lista.push(sec('PARTE 2 · CONTATO PARA VENDA', '', [{ id: 'contato', l: '16. Qual proprietário será o contato para venda?', tipo: 'lj-contato' }]));
+      lista.push(sec('PARTE 2 · CONTATO PARA VENDA', '', [{ id: 'contato', l: '7. Qual proprietário será o contato para venda?', tipo: 'lj-contato' }]));
       lista.push(sec('PARTE 3 · DESTINO E OBSERVAÇÕES', '', [
-        { id: 'destino', l: '17. Após a venda, qual será o destino do capital?', tipo: 'multi', span: 3, req: false, opcoes: dd.OPCOES.destino },
-        { id: 'obs', l: '18. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false }
+        { id: 'destino', l: '8. Após a venda, qual será o destino do capital?', tipo: 'multi', span: 3, req: false, opcoes: dd.OPCOES.destino },
+        { id: 'obs', l: '9. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false }
       ]));
       return lista;
     }
     if (slug === 'dividas') {
       const lista = [sec('PARTE 1 · EXISTEM DÍVIDAS?', 'Esse cadastro não é obrigatório para fazer anúncios.', [
-        { id: 'existe', l: '66. Existem dívidas sobre o imóvel?', tipo: 'chips', span: 3, req: false, opcoes: dd.OPCOES.existeDivida }
+        { id: 'existe', l: '75. Existem dívidas sobre o imóvel?', tipo: 'chips', span: 3, req: false, opcoes: dd.OPCOES.existeDivida }
       ])];
       if (d.existe === 'Sim') {
-        lista[0].campos.push({ id: 'tipos', l: '67. Se sim: quais?', tipo: 'multi', span: 3, req: false, opcoes: dd.OPCOES.tiposDivida });
+        lista[0].campos.push({ id: 'tipos', l: '76. Se sim: quais?', tipo: 'multi', span: 3, req: false, opcoes: dd.OPCOES.tiposDivida });
         for (let i = 1; i <= (+d.n || 0); i++) lista.push(sec('DÍVIDA ' + i + (d['d' + i + '_tipo'] ? ' · ' + d['d' + i + '_tipo'] : ''), '', dd.divida(i)));
       }
-      lista.push(sec('PARTE 2 · OBSERVAÇÕES', '', [{ id: 'obs', l: '73. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false }]));
+      lista.push(sec('PARTE 2 · OBSERVAÇÕES', '', [{ id: 'obs', l: '79. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false }]));
       return lista;
     }
     if (slug === 'certidoes') {
       return [
         sec('OBSERVAÇÕES E DECLARAÇÃO', '', [
-          { id: 'obs', l: '75. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false },
+          { id: 'obs', l: '81. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false },
           { id: 'termo4', l: 'Termo 4', tipo: 'aceite', span: 3, html: '<b>Termo 4 · </b>' + esc(dd.TERMOS[4].texto) }
         ])
       ];
     }
     if (slug === 'fotos') return [];
-    if (slug === 'anexos') return [sec('OBSERVAÇÕES', '', [{ id: 'obs', l: '74. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false }])];
+    if (slug === 'anexos') return [sec('OBSERVAÇÕES', '', [{ id: 'obs', l: '80. Observações gerais', tipo: 'area', span: 3, linhas: 4, req: false }])];
     const fixas = dd.etapas.find(e => e.slug === slug).secoes;
     return ctx.vendedor ? fixas.filter(s => !s.campos.some(f => f.id === 'link_anuncio')) : fixas; // o link é ferramenta do corretor
   }
@@ -138,7 +145,7 @@ window.ValidacaoLojas = (() => {
       const vistos = new Set();
       for (let i = 1; i <= (+d.n || 0); i++) {
         const doc = LS.dig(d['p' + i + '_doc']);
-        if (!D().DADOS_LIVRES && doc && vistos.has(doc) && !e['p' + i + '_doc']) e['p' + i + '_doc'] = 'Há proprietários com o mesmo CPF/CNPJ.';
+        if (!D().DADOS_LIVRES && doc && vistos.has(doc) && !e['p' + i + '_doc']) e['p' + i + '_doc'] = 'Há proprietários com o mesmo CPF.';
         vistos.add(doc);
       }
     }
