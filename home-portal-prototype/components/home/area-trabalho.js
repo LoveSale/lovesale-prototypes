@@ -18,19 +18,19 @@
       if (alvo) {
         document.querySelector('.area-acesso-conteudo')?.classList.remove('area-acesso-conteudo');
         const UI = LS.ui;
-        const nomes = { area: 'Área de trabalho', 'meus-suportes': 'Meus suportes' };
-        const rotaAtual = () => (LS.rota() === 'meus-suportes' ? 'meus-suportes' : 'area');
+        const nomes = { area: 'Área de trabalho', 'meus-suportes': 'Meus suportes', suporte: 'Suporte' };
+        const rotaAtual = () => (LS.rota() !== 'area' && Object.hasOwn(nomes, LS.rota()) ? LS.rota() : 'area');
         alvo.id = 'app'; // onde LS.render desenha
         LS.app = {
           tela: () => ({ id: rotaAtual(), nome: nomes[rotaAtual()] }),
-          render: () => rotaAtual() === 'meus-suportes'
-            ? UI.suporteArea({ papel: conta.modulo, reg: conta.reg, usuario: conta.nome, inicio: 'meus', voltarSub: 'para minha área' })
+          render: () => rotaAtual() !== 'area'
+            ? UI.suporteArea({ papel: conta.modulo, reg: conta.reg, usuario: conta.nome, inicio: rotaAtual() === 'suporte' ? 'novo' : 'meus', voltarSub: 'para minha área' })
             : UI.areaTrabalho({
               usuario: conta.nome,
               cargo: conta.papel,
               cadastro: '',
               mensagens: false,
-              extras: [UI.cartaoMeusSuportes(conta.modulo, conta.reg)]
+              extras: UI.cartoesSuporte(conta.modulo, conta.reg)
             })
         };
         LS.acao('ir', el => LS.ir(el.dataset.v || 'area'));

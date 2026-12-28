@@ -114,7 +114,7 @@
     const a = A.atendimento(p.tipo);
     const c = p.campos;
     const cartao = (rotulo, valor) => '<div class="sa-meta"><small>' + esc(rotulo) + '</small><b>' + esc(valor) + '</b></div>';
-    const metas = { lider: [['Resposta por', c.resposta_por]], tecnico: [['Módulo', c.modulo], ['Celular e versão do app', (c.aparelho || '') + ' · ' + (c.versao || '')]], sugestao: [['Parte da rede', c.parte]], ouvidoria: [['Retorno preferido', c.retorno]] }[p.tipo];
+    const metas = { lider: [['Resposta por', c.resposta_por]], tecnico: [['Módulo', c.modulo], ['Celular e versão do app', c.aparelho ? c.aparelho + ' · ' + (c.versao || '') : 'não informado']], sugestao: [['Parte da rede', c.parte]], ouvidoria: [['Retorno preferido', c.retorno]] }[p.tipo];
     const anexos = a.anexo
       ? '<div class="sa-meta"><small>' + (p.tipo === 'ouvidoria' ? 'Anexos (sigilosos)' : 'Anexos') + '</small><b>' + (p.anexos.map(nomeAnexo).join(', ') || 'Sem anexos') + '</b></div>'
       : '';

@@ -575,8 +575,9 @@ test('Denúncia de condutas: sem o bloco do Termo 2, e um aceite esquecido no ra
 test('Administração Interna, Suporte: ordem, nomes e cartão só com ícone e título', () => {
   const fonte = ler('components/modulos-adm/modulos-adm.js');
   const nomes = [...fonte.matchAll(/grupo: 'suporte', nome: '([^']+)'/g)].map(m => m[1]);
-  assert.equal(nomes[0], 'Falar com o líder');
-  assert.equal(nomes[1], 'Problema técnico');
+  assert.equal(nomes[0], 'Protocolos atrasados (+48 h)', 'atrasados é o primeiro da fila (28/12/2026)');
+  assert.equal(nomes[1], 'Falar com o líder');
+  assert.equal(nomes[2], 'Problema técnico');
   assert.equal(nomes.at(-1), 'Visão geral');
   assert.match(ler('dashboard-adm/modulos-adm.js'), /compacto: proprio\.chave === 'suporte'/);
 });
@@ -613,4 +614,41 @@ test('Menu da ADM: clicar num item do grupo Suporte não troca o grupo aberto ne
   w.location.hash = '#/adm/t8/qualquer';
   await espera(30);
   assert.equal(marcado(), 'suporte suporte suporte-ti');
+});
+
+test('Sugestão respondida: RESOLVER leva a observação ao setor técnico, uma vez só (28/12/2026)', async () => {
+  const w = await abrirSuporte();
+  const ps = w.ApiSuporteArea.enviar('advogados', 'ADV-0105', { tipo: 'sugestao', opcao: 'Regras', assunto: 'Ideia', texto: 'Texto da ideia', nome: 'Helena' }).pedido;
+  const { w: adm } = await abrirAdm(w.localStorage.getItem(CHAVE));
+  const $ = s => adm.document.querySelector(s);
+  adm.location.hash = '#/adm/sugestoes'; await espera(30);
+  assert.ok(!$('a[href="#/adm/resolver/' + ps.id + '"]'), 'sem resposta não há Resolver');
+  await admResponde(adm, '#/adm/resp/' + ps.id, 'rg-' + ps.id, 'Vamos fazer.', 'enviar-rg', ps.id);
+  adm.location.hash = '#/adm/sugestoes'; await espera(30);
+  assert.ok($('a[href="#/adm/resolver/' + ps.id + '"]'), 'respondida mostra Resolver');
+  adm.location.hash = '#/adm/resolver/' + ps.id; await espera(30);
+  assert.equal($('textarea').rows, 15);
+  const antes = adm.__adm.estado().pedidos.length;
+  $('[data-act="enviar-rs"]').click(); await espera(30);
+  assert.equal(adm.__adm.estado().pedidos.length, antes, 'observação vazia não envia');
+  adm.__adm.rasc('rs-' + ps.id).obs = 'Fazer no cadastro.';
+  $('[data-act="enviar-rs"]').click(); await espera(30);
+  const novo = adm.__adm.estado().pedidos.at(-1);
+  assert.equal(adm.__adm.pedido(ps.id).status, 'ENVIADA AO SETOR TÉCNICO');
+  assert.deepEqual([novo.tipo, novo.sugestao_id, novo.campos.obs, novo.status], ['tecnico', ps.id, 'Fazer no cadastro.', 'ABERTO']);
+  assert.match(novo.protocolo, /^SUP-\d{4}$/);
+  adm.location.hash = '#/adm/resolver/' + ps.id; await espera(30);
+  assert.ok(!$('[data-act="enviar-rs"]'), 'não envia de novo');
+  adm.location.hash = '#/adm/ti'; await espera(30);
+  assert.ok($('#app').textContent.includes(novo.protocolo));
+  adm.location.hash = '#/adm/t8/' + novo.id; await espera(30);
+  assert.match($('#app').textContent, /Fazer no cadastro\./);
+  // Quem pediu vê o protocolo, sem a observação interna do gestor.
+  w.localStorage.setItem(CHAVE, adm.localStorage.getItem(CHAVE));
+  clicar(w, '[data-act="sa-meus"]'); await espera(10);
+  clicar(w, '[data-act="sa-abrir"][data-id="' + novo.id + '"]'); await espera(10);
+  assert.match(w.document.querySelector('.sa-main').textContent, /não informado/);
+  assert.doesNotMatch(w.document.querySelector('.sa-main').textContent, /Fazer no cadastro/);
+  adm.location.hash = '#/adm'; await espera(30);
+  assert.doesNotMatch([...adm.document.querySelectorAll('.sup-card h3')].map(x => x.textContent).join('|'), /grid|simula/i);
 });

@@ -24,7 +24,7 @@ function btPagina() {
     '': ['sup-adm', 'Visão geral ADM'], lider: ['sup-grid1', 'Grid 1 · Pedidos da equipe (líder)'], t6: ['sup-tela6', 'Tela 6 · Resposta do líder'],
     t7: ['sup-tela7', 'Tela 7 · Líder envia à T.I.'], ti: ['sup-grid2', 'Grid 2 · Suporte técnico (padrão)'], t8: ['sup-tela8', 'Tela 8 · Resposta da T.I.'],
     sugestoes: ['sup-grid3', 'Grid 3 · Sugestões'], ouvidoria: ['sup-grid4', 'Grid 4 · Ouvidoria'], atrasados: ['sup-grid6', 'Grid 6 · Protocolos atrasados'],
-    resp: ['sup-resp-gestor', 'Resposta do gestor'], avisos: ['sup-avisos', 'Caixa de avisos'],
+    resp: ['sup-resp-gestor', 'Resposta do gestor'], avisos: ['sup-avisos', 'Caixa de avisos'], resolver: ['sup-resolver', 'Resolver sugestão'],
   };
   const adm = r.area === 'ADM';
   const [chave, rotulo] = (adm ? a[r.p[1] || ''] : m[r.p[0]]) || (adm ? a[''] : m.t1);

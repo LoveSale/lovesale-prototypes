@@ -47,9 +47,9 @@
   // Suporte: o item marcado acompanha o grid aberto. Aberto por um quadro de setor da ADM (Tecnologia › Help desk, Vendas
   // imóveis, Diretoria), marca esse setor; aberto pelo grupo Suporte do menu ou pela visão geral, marca o item do grupo Suporte.
   const SETOR_DO_SUPORTE = [[/^#\/adm\/(ti|t8)(\/|$|\?)/, 'suporte-tecnico-help-desk', 'suporte-ti'], [/^#\/adm\/atrasados(\/|$|\?)/, 'suporte-tecnico-help-desk', 'suporte-atrasados'],
-    [/^#\/adm\/(lider|t6|t7)(\/|$|\?)/, 'vendas-imoveis', 'suporte-lider'], [/^#\/adm\/sugestoes(\/|$|\?)/, 'diretoria-presidencia', 'suporte-sugestoes'],
+    [/^#\/adm\/(lider|t6|t7)(\/|$|\?)/, 'vendas-imoveis', 'suporte-lider'], [/^#\/adm\/(sugestoes|resolver)(\/|$|\?)/, 'diretoria-presidencia', 'suporte-sugestoes'],
     [/^#\/adm\/(ouvidoria|resp)(\/|$|\?)/, 'diretoria-presidencia', 'suporte-denuncias']];
-  const GRID_DA_ROTA = { ti: 'ti', t8: 'ti', atrasados: 'atrasados', lider: 'lider', t6: 'lider', t7: 'lider', sugestoes: 'sugestoes', ouvidoria: 'ouvidoria', resp: 'ouvidoria' };
+  const GRID_DA_ROTA = { ti: 'ti', t8: 'ti', atrasados: 'atrasados', lider: 'lider', t6: 'lider', t7: 'lider', sugestoes: 'sugestoes', resolver: 'sugestoes', ouvidoria: 'ouvidoria', resp: 'ouvidoria' };
   function chaveDaTela() {
     if (!soAdm) return chaveAtual;
     const achado = SETOR_DO_SUPORTE.find(([re]) => re.test(location.hash));
@@ -212,7 +212,7 @@
     ouvidoria: { setor: 'diretoria-presidencia', nome: 'Grid 4 · Ouvidoria' },
     atrasados: { setor: 'suporte-tecnico-help-desk', nome: 'Grid 6 · Atrasados (+48 h)' }
   };
-  const GRID_DO_DETALHE = { t6: 'lider', t7: 'lider', t8: 'ti' };
+  const GRID_DO_DETALHE = { t6: 'lider', t7: 'lider', t8: 'ti', resolver: 'sugestoes' };
   const HUB = { txt: 'Visão geral', href: '#/adm' };
   function itensSetor(gridKey) {
     const g = GRIDS_SUP[gridKey];

@@ -12,7 +12,7 @@ const CHAVE = 'lovesale_previa_suporte_v1';
 const VERSAO_DADOS = 1;
 const PRAZO_TI_H = 48; // regra 5 · corridas ou úteis? pendência 4 da página 70 (aqui: horas corridas, provisório)
 const VERSAO_APP = 'LoveSale app 0.9.0 (prévia)';
-const LIM = { linhas5: 600, linhas2: 250, prints: 3, provas: 3, printMB: 5, provaMB: 10 };
+const LIM = { linhas5: 600, linhas2: 250, linhas15: 1800, prints: 3, provas: 3, printMB: 5, provaMB: 10 };
 
 // ---- pessoas fictícias (regra 1: o cadastro do corretor já diz quem é o líder) ----
 const LIDERES = {
@@ -241,6 +241,21 @@ function encaminharTI(origem, campos, quem) {
   salvar();
   return p;
 }
+// RESOLVER: a sugestão respondida vira protocolo do setor técnico (grid 2), aberto pelo gestor
+function sugestaoParaTI(origem, obs, quem) {
+  const p = { id: novoId(), tipo: 'tecnico', sugestao_id: origem.id, corretor_id: origem.corretor_id, criado_ts: agora(),
+    protocolo: novoProtocolo(), status: 'ABERTO', anexos: (origem.anexos || []).slice(), termos: {}, respostas: [], historico: [], resolvido: '',
+    campos: { assunto: origem.campos.assunto, modulo: origem.campos.parte || 'Sugestão', problema: origem.campos.sugestao, descricao: origem.campos.sugestao, obs, aparelho: '', resposta_por: origem.campos.resposta_por } };
+  p.prazo_desde = p.criado_ts;
+  p.historico.push({ ts: p.criado_ts, quem, acao: `Protocolo ${p.protocolo} aberto pelo gestor a partir da sugestão ${origem.id} (SU-05 à T.I.)` });
+  aviso('SU-05', p);
+  S.pedidos.push(p);
+  origem.status = 'ENVIADA AO SETOR TÉCNICO';
+  origem.encaminhado_para = p.id;
+  origem.historico.push({ ts: p.criado_ts, quem, acao: `Enviada ao setor técnico · protocolo ${p.protocolo}` });
+  salvar();
+  return p;
+}
 // regra 11: corretor fecha (SIM) ou reabre (NÃO)
 function resolveu(p, sim) {
   marcarLidos(p); // quem responde "Resolveu?" já viu a resposta
@@ -263,5 +278,5 @@ function marcarLidos(p) {
 }
 const naoLidosDoCorretor = (cid) => S.avisos.filter((a) => a.codigo === 'SU-10' && a.para_id === cid && !a.lido);
 // cores dos selos do Design Kit (mesma leitura do Suporte da área de trabalho)
-const classePill = (st) => (/RESPOND/.test(st) ? 's-verde' : /FECHAD/.test(st) ? 's-cinza' : /ATENDIMENTO|ANÁLISE|ENCAMINHADO/.test(st) ? 's-amarelo' : 's-azul');
+const classePill = (st) => (/RESPOND/.test(st) ? 's-verde' : /FECHAD/.test(st) ? 's-cinza' : /ATENDIMENTO|ANÁLISE|ENCAMINHADO|ENVIADA/.test(st) ? 's-amarelo' : 's-azul');
 const pill = (st, p) => `<span class="selo ${classePill(st)}">${esc(st)}</span>${p && p.reaberto && !/FECHAD/.test(st) ? ' <span class="selo s-amarelo">reaberto</span>' : ''}`;

@@ -270,7 +270,7 @@ function camposDoPedido(p) {
   const c = p.campos; const linhas = [];
   if (c.assunto) linhas.push(['Assunto', c.assunto]);
   if (p.tipo === 'lider') linhas.push(['Pedido', c.pedido], ['Resposta por', c.resposta_por]);
-  if (p.tipo === 'tecnico') { linhas.push(['Módulo', c.modulo], ['Problema', c.problema || c.descricao]); if (c.obs) linhas.push(['Mais observações', c.obs]); if (c.pedido_original) linhas.push(['Pedido original ao líder', c.pedido_original]); linhas.push(['Celular e versão do app', c.aparelho ? c.aparelho + ' · ' + c.versao : 'não informado (aberto pelo líder)']); }
+  if (p.tipo === 'tecnico') { linhas.push(['Módulo', c.modulo], ['Problema', c.problema || c.descricao]); if (c.obs && !p.sugestao_id) linhas.push(['Mais observações', c.obs]); /* a observação do gestor é só para o setor técnico */ if (c.pedido_original) linhas.push(['Pedido original ao líder', c.pedido_original]); linhas.push(['Celular e versão do app', c.aparelho ? c.aparelho + ' · ' + c.versao : `não informado (aberto pelo ${p.sugestao_id ? 'gestor' : 'líder'})`]); }
   if (p.tipo === 'sugestao') linhas.push(['Parte da rede', c.parte || 'não informada'], ['Sugestão', c.sugestao]);
   if (p.tipo === 'ouvidoria') linhas.push(['Relato', c.relato], ['Retorno preferido', c.retorno]);
   return linhas.map(([r, v]) => trava(esc(r), esc(v))).join('');
@@ -285,7 +285,7 @@ function telaPedido(id) {
   const enc = p.encaminhado_para && pedido(p.encaminhado_para);
   return siteTela({ nome: 'Ver pedido', ativo: 'meus',
     corpo: `<section class="sa-cartao"><div class="sa-det-topo"><div><h2>${TIPOS[p.tipo].icone} ${esc(assuntoDe(p))}</h2><p>${esc(p.protocolo || p.id)} · ${TIPOS[p.tipo].longo} · Aberto em ${dataHora(p.criado_ts)}</p></div><div>${pill(p.status, p)}</div></div>
-      <div class="sa-cartao-corpo">${enc ? `<div class="aviso">Encaminhado pelo líder à T.I. · protocolo ${esc(enc.protocolo)} (${esc(enc.status)})</div>` : ''}
+      <div class="sa-cartao-corpo">${enc ? `<div class="aviso">${p.tipo === 'sugestao' ? 'Enviada pelo gestor ao setor técnico' : 'Encaminhado pelo líder à T.I.'} · protocolo ${esc(enc.protocolo)} (${esc(enc.status)})</div>` : ''}
         ${camposDoPedido(p)}
         ${bloco('Anexos' + (p.tipo === 'ouvidoria' ? ' (sigilosos)' : ''), listaAnexos(p.anexos))}
         ${Object.keys(p.termos || {}).length ? trava('Termos aceitos (propostas)', Object.keys(p.termos).map((k) => esc(TERMOS[k].nome)).join(' · ')) : ''}</div></section>

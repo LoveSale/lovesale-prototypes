@@ -4,7 +4,7 @@
 //                    #/t2 … #/t5 = novo pedido com o destino escolhido (líder, técnico, sugestões, denúncia)
 //                    #/meus (grid 5, Meus pedidos) · #/pedido/<id> · #/tutorial
 //   ADM (PIN):       #/adm · #/adm/lider (grid 1) · #/adm/t6/<id> · #/adm/t7/<id> · #/adm/ti (grid 2) · #/adm/t8/<id>
-//                    #/adm/sugestoes (grid 3) · #/adm/ouvidoria (grid 4) · #/adm/resp/<id> · #/adm/atrasados (grid 6) · #/adm/avisos
+//                    #/adm/sugestoes (grid 3) · #/adm/ouvidoria (grid 4) · #/adm/resp/<id> · #/adm/resolver/<id> · #/adm/atrasados (grid 6) · #/adm/avisos
 //   Testes:          #/testes (página com todos os testes do Suporte)
 'use strict';
 
@@ -37,6 +37,7 @@ function telaAdm(r) {
     case 'sugestoes': return grid34('sugestao');
     case 'ouvidoria': return grid34('ouvidoria');
     case 'resp': if (ver) marcarEmAnalise(pedido(r.p[2])); return telaRespGestor(r.p[2], ver);
+    case 'resolver': return telaResolver(r.p[2]);
     case 'atrasados': return grid6();
     case 'avisos': return telaAvisos();
     default: return telaHub();
@@ -85,7 +86,7 @@ document.addEventListener('click', (ev) => {
       [...document.querySelectorAll('.chip')].find((b) => b.dataset.f === el.dataset.f && b.dataset.v === el.dataset.v)?.focus({ preventScroll: true });
       document.getElementById(`f-${el.dataset.f}_outro`)?.focus({ preventScroll: true }); return; } // "Outro" e "Outra": já pode escrever
     case 'enviar-destino': return enviarDestino(el.dataset.d);
-    case 'enviar-t6': case 'enviar-t7': case 'enviar-t8': case 'enviar-rg': return enviarADM(act, el.dataset.id);
+    case 'enviar-t6': case 'enviar-t7': case 'enviar-t8': case 'enviar-rg': case 'enviar-rs': return enviarADM(act, el.dataset.id);
     case 'ver-anexo': ApiSuporteArea.abrirAnexo(el.dataset.ref, el.dataset.tipo).then((ok) => { if (!ok) toast('Este arquivo não está guardado neste navegador.'); }); return;
     case 'tirar-anexo': { const r = rasc(el.dataset.k); const [fora] = (r.anexos || []).splice(Number(el.dataset.i), 1); ApiSuporteArea.apagarAnexo(fora && fora.ref); salvar(); render(); toast('Anexo retirado do pedido (ainda não enviado).'); return; }
     case 'resolveu': { const p = pedido(el.dataset.id); if (!p || !podeResolver(p) || p.corretor_id !== S.corretor_id) return; const sim = el.dataset.sim === '1';

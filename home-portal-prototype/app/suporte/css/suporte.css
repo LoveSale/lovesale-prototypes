@@ -29,7 +29,7 @@ a.btn, a.gb, .tm-pills a.sa-pill-bt, a.tm-lado-bt { text-decoration: none; }
 /* visão geral */
 .sup-hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .sup-card { gap: 8px; align-items: flex-start; }
-.sup-card h3 { margin: 0; color: var(--ls-azul); font-size: var(--ls-fonte-corpo); }
+.sup-card h3 { margin: 0; color: var(--ls-azul); font-size: calc(var(--ls-fonte-corpo) * 1.4); }
 .sup-card .mp { font-size: var(--ls-fonte-pequena); }
 .sup-card .btn { margin-top: auto; }
 .sup-card.restrito { opacity: .6; border-style: dashed; }

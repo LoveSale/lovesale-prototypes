@@ -61,17 +61,17 @@ function tabela(cab, linhas, vazio) {
 function telaHub() {
   const ouv = pode('grid4');
   const cards = [
-    ['grid1', '#/adm/lider', 'Grid 1 · Pedidos da minha equipe', 'Líder de vendas · menu: Suporte › Falar com o líder', S.pedidos.filter((p) => p.tipo === 'lider' && /ABERTO/.test(p.status) && (perfil().papel !== 'lider' || p.lider_id === perfil().lider)).length],
-    ['grid2', '#/adm/ti', 'Grid 2 · Suporte técnico (grid padrão)', 'T.I. · menu: Suporte › Problema técnico', S.pedidos.filter(tecnicoEmAberto).length],
-    ['grid3', '#/adm/sugestoes', 'Grid 3 · Sugestões de melhoria', 'Gestor (e T.I. ???) · menu: Suporte › Sugestões de melhorias', S.pedidos.filter((p) => p.tipo === 'sugestao' && /NOVA|ANÁLISE/.test(p.status)).length],
-    ['grid4', '#/adm/ouvidoria', 'Grid 4 · Ouvidoria sigilosa', 'Só o principal gestor · menu: Suporte › Denúncias de condutas', ouv ? S.pedidos.filter((p) => p.tipo === 'ouvidoria' && /NOVA|ANÁLISE/.test(p.status)).length : '🔒'],
-    ['grid6', '#/adm/atrasados', 'Grid 6 · Protocolos atrasados', 'ADM interna · menu: Suporte › Protocolos atrasados (+48 h)', S.pedidos.filter(atrasado).length],
+    ['grid1', '#/adm/lider', 'Pedidos da minha equipe', 'Líder de vendas · menu: Suporte › Falar com o líder', S.pedidos.filter((p) => p.tipo === 'lider' && /ABERTO/.test(p.status) && (perfil().papel !== 'lider' || p.lider_id === perfil().lider)).length],
+    ['grid2', '#/adm/ti', 'Suporte técnico', 'T.I. · menu: Suporte › Problema técnico', S.pedidos.filter(tecnicoEmAberto).length],
+    ['grid3', '#/adm/sugestoes', 'Sugestões de melhoria', 'Gestor (e T.I. ???) · menu: Suporte › Sugestões de melhorias', S.pedidos.filter((p) => p.tipo === 'sugestao' && /NOVA|ANÁLISE/.test(p.status)).length],
+    ['grid4', '#/adm/ouvidoria', 'Ouvidoria sigilosa', 'Só o principal gestor · menu: Suporte › Denúncias de condutas', ouv ? S.pedidos.filter((p) => p.tipo === 'ouvidoria' && /NOVA|ANÁLISE/.test(p.status)).length : '🔒'],
+    ['grid6', '#/adm/atrasados', 'Protocolos atrasados', 'ADM interna · menu: Suporte › Protocolos atrasados (+48 h)', S.pedidos.filter(atrasado).length],
   ];
   return cartao({ titulo: 'SUPORTE · RESPOSTAS NA ADM', sub: `Suporte · áreas de trabalho · perfil: ${esc(perfil().nome)}`, largo: true, voltar: RAIZ_PORTAL + 'dashboard-adm/index.html#/setor/suporte',
     corpo: `<div class="sup-barra"><span class="sa-nota sup-origem">Os grids ficam no grupo Suporte do menu ADM, logo abaixo de Marketing (reunião de 14/12/2026). Esta página reúne os atalhos. Números = pedidos em aberto.</span>${relogioBarra()}</div>
       <div class="sup-hub">${cards.map(([g, href, t, d, n]) => `<div class="sa-meta sup-card${pode(g) ? '' : ' restrito'}"><h3>${t}</h3><p class="mp">${d}</p><span class="sup-num">${n}</span>
         ${pode(g) ? `<a class="btn azul" href="${href}" data-balao="abrir-grid">Abrir</a>` : '<span class="selo s-cinza">sem acesso neste perfil</span>'}</div>`).join('')}
-        <div class="sa-meta sup-card"><h3>Caixa de avisos (simulação)</h3><p class="mp">Mensagens SU-02, 05, 07, 09, 10 e 11 que o módulo Mensagens ADM enviaria. Nada sai de verdade.</p><span class="sup-num">${avisosVisiveis().length}</span><a class="btn azul" href="#/adm/avisos" data-balao="abrir-avisos">Abrir</a></div>
+        <div class="sa-meta sup-card"><h3>Caixa de avisos</h3><p class="mp">Mensagens SU-02, 05, 07, 09, 10 e 11 que o módulo Mensagens ADM enviaria. Nada sai de verdade.</p><span class="sup-num">${avisosVisiveis().length}</span><a class="btn azul" href="#/adm/avisos" data-balao="abrir-avisos">Abrir</a></div>
       </div>
       <div class="sup-barra"><span class="sa-nota sup-origem">Dados fictícios, só neste navegador. "Restaurar exemplos" volta aos pedidos de exemplo (não mexe nos Testes do Armando).</span>
         <button type="button" class="btn verm-cont" data-act="restaurar">Restaurar exemplos</button></div>` });
@@ -126,7 +126,7 @@ function grid2() {
   if (!pode('grid2')) return negado('grid2');
   const itens = S.pedidos.filter((p) => p.tipo === 'tecnico').sort((a, b) => (tecnicoEmAberto(b) - tecnicoEmAberto(a)) || b.criado_ts - a.criado_ts);
   const linhas = itens.map((p) => { const c = corretor(p.corretor_id);
-    return `<tr><td><b>${esc(p.protocolo)}</b>${p.origem_id ? ' <small>via líder</small>' : ''}</td><td>${esc(p.campos.modulo)}</td>
+    return `<tr><td><b>${esc(p.protocolo)}</b>${p.origem_id ? ' <small>via líder</small>' : p.sugestao_id ? ' <small>via sugestão</small>' : ''}</td><td>${esc(p.campos.modulo)}</td>
       <td>${esc(c.nome.split(' ')[0] + ' ' + (c.nome.split(' ')[1] || '').charAt(0) + '.')}</td>
       <td>${tecnicoEmAberto(p) ? `${horasAberto(p)} h${atrasado(p) ? ' <span class="selo s-vermelho">+48 h</span>' : ''}` : '—'}</td>
       <td>${pill(p.status, p)}</td>
@@ -142,7 +142,7 @@ function tela8(id, soVer) {
   if (!p || p.tipo !== 'tecnico') return restrito('Protocolo não encontrado', 'Volte ao grid padrão de suporte técnico.', '#/adm/ti');
   const k = 't8-' + p.id; const r = rasc(k); if (!r.status) r.status = p.status === 'ABERTO' ? 'Em atendimento' : (p.status === 'RESPONDIDO' ? 'Respondido' : 'Respondido');
   const c = corretor(p.corretor_id);
-  const pedidoTxt = `${esc(p.campos.modulo)} · ${esc(p.campos.problema || p.campos.descricao)}${p.campos.obs ? '<br>Obs.: ' + esc(p.campos.obs) : ''}<small>${(p.anexos || []).length} print(s) · ${esc(p.campos.aparelho ? p.campos.aparelho + ' · ' + p.campos.versao : 'celular não informado (aberto pelo líder)')} · corretor ${esc(c.nome)}${p.origem_id ? ' · veio do líder ' + esc((liderDe(p.corretor_id) || {}).nome || '') : ''}</small>`;
+  const pedidoTxt = `${esc(p.campos.modulo)} · ${esc(p.campos.problema || p.campos.descricao)}${p.campos.obs ? '<br>Obs.: ' + esc(p.campos.obs) : ''}<small>${(p.anexos || []).length} print(s) · ${esc(p.campos.aparelho ? p.campos.aparelho + ' · ' + p.campos.versao : `celular não informado (aberto pelo ${p.sugestao_id ? 'gestor' : 'líder'})`)} · corretor ${esc(c.nome)}${p.origem_id ? ' · veio do líder ' + esc((liderDe(p.corretor_id) || {}).nome || '') : p.sugestao_id ? ' · veio de uma sugestão' : ''}</small>`;
   return cartao({ titulo: 'RESPOSTA DA T.I.', sub: 'Suporte · tela 8 de 8 · Área de trabalho de tecnologia', voltar: '#/adm/ti',
     corpo: `${info()}${trava('Protocolo · status', `${esc(p.protocolo)} · ${esc(p.status)}${tecnicoEmAberto(p) ? ` <small>aberto há ${horasAberto(p)} h${atrasado(p) ? ' · passou de 48 h (SU-11 enviada)' : ''}</small>` : ''}`)}
       ${trava('Pedido', pedidoTxt)}
@@ -164,7 +164,7 @@ function grid34(tipo) {
     return `<tr><td>${dataCurta(p.criado_ts)}</td><td>${sug ? esc(c.nome.split(' ')[0] + ' ' + (c.nome.split(' ')[1] || '').charAt(0) + '.') : '(sigiloso)'}</td>
       ${sug ? `<td>${esc(p.campos.parte || '—')}</td><td>${esc(resumo(p.campos.sugestao))}</td>` : `<td>${esc(resumo(p.campos.relato, 30))}</td><td>${esc(p.campos.retorno)}</td>`}
       <td>${pill(p.status, p)}</td>
-      <td class="acoes"><div class="g-acoes"><a class="gb" href="#/adm/resp/${p.id}?ver=1" data-balao="${sug ? 'analisar-sugestao' : 'abrir-denuncia'}"><span aria-hidden="true">${sug ? '🔎' : '📂'}</span>${sug ? 'Analisar' : 'Abrir'}</a>${aberto ? `<a class="gb prim" href="#/adm/resp/${p.id}"><span aria-hidden="true">✉️</span>Responder</a>` : ''}</div></td></tr>`; });
+      <td class="acoes"><div class="g-acoes"><a class="gb" href="#/adm/resp/${p.id}?ver=1" data-balao="${sug ? 'analisar-sugestao' : 'abrir-denuncia'}"><span aria-hidden="true">${sug ? '🔎' : '📂'}</span>${sug ? 'Analisar' : 'Abrir'}</a>${aberto ? `<a class="gb prim" href="#/adm/resp/${p.id}"><span aria-hidden="true">✉️</span>Responder</a>` : ''}${sug && p.status === 'RESPONDIDA' ? `<a class="gb prim" href="#/adm/resolver/${p.id}" data-balao="resolver-sugestao"><span aria-hidden="true">🛠️</span>Resolver</a>` : ''}</div></td></tr>`; });
   return cartao({ titulo: sug ? 'SUGESTÕES DE MELHORIA' : 'OUVIDORIA · SIGILOSA', sub: `Suporte · grid ${sug ? 3 : 4} · ${sug ? 'gestor' : 'somente o principal gestor'}`, largo: true, voltar: '#/adm',
     corpo: `<div class="sup-barra">${sug ? origemGrid('Opção 3 (tela 4)', 'Área de trabalho do gestor (e T.I. ??? · pendência 3)') : origemGrid('Opção 4 (tela 5)', 'Somente o principal gestor')}</div>
       ${tabela(sug ? ['Data', 'Corretor', 'Área', 'Sugestão', 'Situação', 'Ações'] : ['Data', 'Corretor', 'Relato', 'Retorno', 'Situação', 'Ações'], linhas, 'Nada por aqui.')}` });
@@ -186,6 +186,20 @@ function telaRespGestor(id, soVer) {
         <div class="sa-acoes sup-fim"><button type="button" class="btn azul grande" data-act="enviar-rg" data-id="${p.id}">📨 Enviar resposta</button></div>`
       : aberto ? `<div class="sa-acoes sup-fim"><a class="btn azul grande" href="#/adm/resp/${p.id}">✉️ Responder</a></div>` : `<div class="aviso">Situação: ${esc(p.status)}.</div>`}
       ${bloco('Histórico', blocoHistorico(p))}` });
+}
+// ---- RESOLVER (28/12/2026) · sugestão já respondida vai ao setor técnico, com a observação do gestor ----
+function telaResolver(id) {
+  if (!pode('grid3')) return negado('grid3');
+  const p = pedido(id);
+  if (!p || p.tipo !== 'sugestao') return restrito('Sugestão não encontrada', 'Volte às sugestões de melhoria.', '#/adm/sugestoes');
+  if (p.status !== 'RESPONDIDA') return restrito('Esta sugestão não pode ser enviada agora', `Situação atual: ${p.status}.`, '#/adm/sugestoes');
+  const c = corretor(p.corretor_id); const k = 'rs-' + p.id;
+  return cartao({ titulo: 'RESOLVER SUGESTÃO', sub: 'Suporte · sugestões de melhoria · envio ao setor técnico', voltar: '#/adm/sugestoes',
+    corpo: `${info()}${trava('Corretor · cidade', esc(c.nome + ' · ' + c.cidade) + ` <small>${dataHora(p.criado_ts)}</small>`)}
+      ${camposDoPedido(p)}
+      ${bloco('Respostas já enviadas', blocoRespostas(p))}
+      ${campoTexto(k, 'obs', 'Observação para o setor técnico', { obrig: true, linhas: 15, max: LIM.linhas15 })}
+      <div class="sa-acoes sup-fim"><button type="button" class="btn azul grande" data-act="enviar-rs" data-id="${p.id}">🛠️ Enviar para o setor técnico</button></div>` });
 }
 // ---- GRID 6 · protocolos atrasados ----
 function grid6() {
@@ -245,6 +259,13 @@ function enviarADM(acao, id) {
     ENVIANDO = true; const r = rasc(k); const st = { 'Aberto': 'ABERTO', 'Em atendimento': 'EM ATENDIMENTO', 'Respondido': 'RESPONDIDO' }[r.status];
     responder(p, 'T.I.', nomeQuem(), r.resposta.trim(), st); delete S.rascunhos[k]; salvar(); ENVIANDO = false;
     toast(`Resposta enviada · ${p.protocolo} ${st}. SU-10 ao corretor${p.origem_id ? ' e ao líder' : ''} (simulação).`); location.hash = '#/adm/ti';
+  }
+  if (acao === 'enviar-rs') {
+    const k = 'rs-' + p.id;
+    if (p.tipo !== 'sugestao' || p.status !== 'RESPONDIDA') { toast('Esta sugestão já foi enviada ou mudou de situação.'); location.hash = '#/adm/sugestoes'; return; }
+    if (!validar(k, [['obs', 'Escreva a observação para o setor técnico.']])) { render(); focarErro(); return; }
+    ENVIANDO = true; const t = sugestaoParaTI(p, rasc(k).obs.trim(), nomeQuem()); delete S.rascunhos[k]; salvar(); ENVIANDO = false;
+    toast(`Enviada ao setor técnico · protocolo ${t.protocolo} (simulação).`); location.hash = '#/adm/sugestoes';
   }
   if (acao === 'enviar-rg') {
     const k = 'rg-' + p.id;
