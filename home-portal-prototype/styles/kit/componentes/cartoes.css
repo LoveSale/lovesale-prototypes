@@ -108,6 +108,9 @@
 .aviso-cadastro p {
   margin: 4px 0 0;
 }
+.aviso-cadastro .link {
+  padding: 0;
+}
 .aviso-cadastro .x {
   flex: none;
   background: transparent;

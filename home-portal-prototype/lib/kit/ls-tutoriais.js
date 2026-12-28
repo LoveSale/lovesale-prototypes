@@ -262,6 +262,15 @@
         'Com todos os dados, a conta vai para conferência da ADM.'
       ] }
     ],
+    // Conta deixada para depois do envio (UI.contaDepois), nas roles em que ela é cadastrada uma vez só.
+    'conta-depois': [
+      { titulo: 'Para que serve', itens: ['Guarda a conta que você deixou para depois quando enviou o cadastro.'] },
+      { titulo: 'Como usar', itens: [
+        'Preencha os campos e clique em Salvar conta bancária.',
+        'Confira antes de salvar: depois disso, a conta só muda pelo Suporte.'
+      ] },
+      { titulo: 'Bom saber', itens: ['O aviso da Área de trabalho some assim que a conta é salva.'] }
+    ],
     // Líderes de vendas.
     reavaliacao: [
       { titulo: 'Para que serve', itens: ['Atualiza a sua experiência e as suas competências a cada 6 meses.'] },

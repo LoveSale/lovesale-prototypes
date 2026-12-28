@@ -817,6 +817,30 @@
         },
         { id: id.pix, l: 'Chave Pix', tipo: 'texto', req: false, span: 2, ph: 'CPF, e-mail, celular ou chave aleatória' }
       ];
+    },
+    // Conta opcional no cadastro (28/12/2026): quem envia sem ela cadastra depois, uma vez. Tela e aviso: UI.contaDepois.
+    // secoes: as da etapa bancária. ids: os mesmos de campos(). exigir: false aceita salvar uma parte e completar depois.
+    depoisDoEnvio: (secoes, ids = {}, { exigir = true } = {}) => {
+      const id = { ...IDS_BANCARIOS, ...ids };
+      const obrigatorio = campo => (exigir && campo.tipo !== 'info' && campo.id !== id.pix ? { ...campo, req: true } : campo);
+      const prontas = secoes.map(s => ({ ...s, campos: s.campos.map(obrigatorio) }));
+      const campos = prontas.flatMap(s => s.campos);
+      const completa = d => ['banco', 'agencia', 'conta', 'tipoConta', 'favorecido', 'documento'].every(k => !LS.vazio(d[id[k]]));
+      return Object.freeze({
+        ids: id,
+        secoes: prontas,
+        campos,
+        completa,
+        // Motivo para não cadastrar agora; vazio libera. aberto: o status do cadastro permite.
+        bloqueio: (d, aberto) => {
+          if (completa(d)) return 'A conta já está cadastrada. Para mudar, fale com o suporte.';
+          return aberto ? '' : 'A conta não pode ser cadastrada agora.';
+        },
+        // Só os campos da conta entram no cadastro enviado.
+        copiar: (de, para) => {
+          for (const campo of campos) if (campo.tipo !== 'info') para[campo.id] = de[campo.id] ?? '';
+        }
+      });
     }
   });
   LS.cadastroBasico = Object.freeze({
@@ -1685,6 +1709,90 @@
     (avisoCadastroDispensado ? ' hidden' : '') +
     '><div><strong>' + esc(titulo) + '</strong><p>Protocolo <b>' + esc(codigo) + '</b>. ' + esc(texto) + '</p></div>' +
     '<button type="button" class="x" data-act="dispensar-aviso-cadastro" aria-label="Fechar aviso">✕</button></div>';
+
+  // ---------- conta bancária depois do envio (28/12/2026) ----------
+  // Aviso no mesmo desenho de UI.cadastroEmAnalise. Não tem ✕: some sozinho quando a conta é salva.
+  UI.avisoContaBancaria = () =>
+    '<div class="aviso aviso-cadastro" role="status"><div><strong>Dados bancários</strong>' +
+    '<p>Você pode adicionar as suas informações bancárias clicando ' +
+    '<button type="button" class="link" data-act="ir" data-v="conta-bancaria">AQUI</button></p></div></div>';
+  // Aviso, tela #/conta-bancaria e botão Salvar, iguais em todas as roles em que a conta é opcional. Uma chamada por página.
+  // meu: () => cadastro da sessão. conta: LS.bancarios.depoisDoEnvio(...). bloqueio: r => motivo, ou vazio para liberar.
+  // inicio: r => campos que já abrem preenchidos. validar: d => erros. salvar: (id, d) => { ok, erro }.
+  UI.contaDepois = ({ meu, conta, bloqueio, validar, salvar, inicio = () => ({}), sub = 'Confira antes de salvar. Depois, a conta só muda pelo Suporte.',
+    feito = () => 'Conta bancária cadastrada.' }) => {
+    const C = LS.campos;
+    const { ids, secoes, campos } = conta;
+    let form = null;
+    const pendente = r => !!r && !bloqueio(r);
+    const aberta = () => LS.rota() === 'conta-bancaria' && pendente(meu());
+    const formulario = () => {
+      const r = meu();
+      if (form?.reg !== r.id) form = { reg: r.id, d: { ...JSON.parse(JSON.stringify(r.d)), ...inicio(r) }, erros: {} };
+      return form;
+    };
+    LS.acao('conta-salvar', () => {
+      if (!aberta()) return LS.ir('area');
+      const f = formulario();
+      f.erros = validar(f.d);
+      if (Object.keys(f.erros).length) {
+        LS.render();
+        document.querySelector('.tem-erro')?.scrollIntoView({ block: 'center' });
+        return;
+      }
+      const res = salvar(f.reg, f.d);
+      if (!res.ok) return LS.toast(res.erro);
+      form = null;
+      LS.ir('area', () => LS.toast(feito(res)));
+    });
+    return Object.freeze({
+      aberta,
+      aviso: r => (pendente(r) ? UI.avisoContaBancaria() : ''),
+      // No C.ligar do módulo: dados(R.d) no lugar de R.d, e mudou(...) na primeira linha do que roda a cada mudança.
+      dados: d => (aberta() ? formulario().d : d),
+      mudou: (id, redesenhar, preenchidos = []) => {
+        if (!aberta()) return false;
+        const { d, erros } = formulario();
+        for (const campo of [id, ...preenchidos]) delete erros[campo];
+        // Trocou entre CPF e CNPJ: o número do outro documento não serve mais.
+        if (id === ids.titularTipo && (LS.dig(d[ids.documento]).length > 11) !== (d[id] === 'CNPJ')) d[ids.documento] = '';
+        if (redesenhar) LS.render();
+        return true;
+      },
+      tela: r => {
+        const { d, erros } = formulario();
+        const faltam = Object.keys(erros).length;
+        return '<div class="card form"><div class="form-top"><div><h2>Conta bancária</h2><p>' + esc(sub) + '</p></div><span class="pill">' + esc(r.id) + '</span></div>' +
+          (faltam ? '<div class="erro-geral">' + (faltam === 1 ? 'Falta 1 item.' : 'Faltam ' + faltam + ' itens.') + ' Veja os campos em vermelho.</div>' : '') +
+          C.secoesVisiveis(secoes, d).map(s => C.secao(s, d, erros)).join('') +
+          '<div class="rodape"><button type="button" class="btn contorno" data-act="ir" data-v="area">Voltar</button>' +
+          '<button type="button" class="btn azul" data-act="conta-salvar">Salvar conta bancária</button></div></div>';
+      },
+      // Botão Preencher do portal: dados fictícios só no que está vazio.
+      preencher: () => {
+        const f = formulario();
+        const { d } = f;
+        const cnpj = d[ids.titularTipo] === 'CNPJ';
+        const exemplos = {
+          [ids.banco]: BANCOS_COMPE[0],
+          [ids.agencia]: '0001',
+          [ids.conta]: '00000100-0',
+          [ids.tipoConta]: 'Corrente',
+          [ids.favorecido]: d.nome_completo,
+          [ids.documento]: cnpj ? '11.222.333/0001-81' : d.cpf || d.cpf_cnpj,
+          tipo_chave_pix: 'E-mail',
+          [ids.pix]: 'pix.teste@example.invalid'
+        };
+        for (const campo of campos) {
+          if (campo.tipo === 'info' || !C.visivel(campo, d) || C.travado(campo, d) || !C.precisaPreencher(campo, d)) continue;
+          d[campo.id] = exemplos[campo.id] ?? C.valorPadrao(campo, d);
+        }
+        f.erros = {};
+        LS.render();
+        LS.toast('Conta preenchida com dados fictícios. Confira e salve.');
+      }
+    });
+  };
 
   let mensagemCadastro;
   UI.paginaMensagemCadastro = ({ conteudo, ...opcoes }) =>

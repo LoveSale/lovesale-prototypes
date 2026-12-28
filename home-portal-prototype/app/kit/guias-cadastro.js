@@ -43,6 +43,8 @@ window.GuiasCadastro = (() => {
         'Na área, use <code>UI.areaTrabalho({ usuario, cargo, antes: TM.cartoes(r), mensagens: false, aviso, conteudo })</code>. ' +
           'O atalho <strong>Ver cadastro</strong> já vem pronto e leva para <code>#/ver-cadastro</code>.',
         'Enquanto a ADM analisa, passe em <code>aviso</code> o <code>UI.cadastroEmAnalise({ codigo, texto })</code>.',
+        'Conta bancária opcional: em <code>dados.js</code>, <code>LS.bancarios.depoisDoEnvio(secoes, ids)</code>. Na tela, <code>UI.contaDepois({ meu, conta, bloqueio, validar, salvar })</code>. ' +
+          'Ele entrega o aviso, a tela <code>#/conta-bancaria</code> e o botão Salvar. A pessoa cadastra uma vez; depois, a conta só muda pelo Suporte. Modelo pronto: Escreventes.',
         'Mensagem de tela cheia no meio do cadastro: <code>UI.mensagemCadastro({ titulo, texto, depois })</code>. ' +
           'O botão próprio dela chama <code>UI.continuarMensagemCadastro(acao)</code>; o desenho é <code>UI.paginaMensagemCadastro</code>.',
         'Aviso que abre uma etapa uma vez só (ex.: dados bancários): <code>UI.avisoEtapaCadastro({ titulo, texto }, conta, etapa)</code>.',
@@ -50,6 +52,7 @@ window.GuiasCadastro = (() => {
         'Cadastro recusado, inativo ou bloqueado: <code>UI.espera({ alerta: true, ... })</code>. O botão Falar com o suporte entra sozinho.'
       ]) + pecas(
         peca('Aviso na área · LS.ui.cadastroEmAnalise', UI.cadastroEmAnalise({ codigo: 'EXE-0001', texto: 'A equipe está conferindo seus dados.' })),
+        peca('Conta deixada para depois · LS.ui.avisoContaBancaria', UI.avisoContaBancaria()),
         peca('Fim de Meus dados e de Ver cadastro · LS.ui.voltarArea', UI.voltarArea()),
         peca('Telas de encerramento · LS.ui.botaoSuporte', UI.botaoSuporte())
       ) + botoes(['../../starter-modulo/index.html', 'Ver o fluxo completo no starter']),
@@ -65,6 +68,8 @@ window.GuiasCadastro = (() => {
       desc: 'Mostra tudo o que a pessoa enviou, sem editar. Os blocos saem das etapas do módulo, então campo novo aparece sozinho.',
       html: () => passos([
         'Crie a rota <code>#/ver-cadastro</code>. O atalho da área de trabalho já aponta para ela.',
+        'Depois do envio, a pessoa <strong>só consulta</strong> (28/12/2026, todas as roles): sem EDITAR e sem etapa aberta pelo endereço. ' +
+          'Ela só muda os dados quando a ADM pede correção; fora disso, pede ao Suporte. Bloqueie também na API. Teste: <code>tests/cadastro-enviado.test.cjs</code>.',
         'Monte com <code>UI.fichaCadastro({ codigo, corpo: UI.blocosFicha(D.etapas, r.d), atalhos: D.ATALHOS, etapas: D.etapas })</code>. O botão ← Área de trabalho vem junto.',
         'Atalhos do alto (26/12/2026, todas as roles): em <code>dados.js</code>, crie <code>ATALHOS</code> com um botão por etapa, menos o Básico. ' +
           'Use <code>{ ico, txt, secao: \'slug-da-etapa\' }</code> para descer até o bloco, <code>{ ico, txt, v: \'rota\' }</code> para abrir uma página e ' +
