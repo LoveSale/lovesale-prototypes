@@ -187,9 +187,10 @@ test('Variáveis sem TESTAR PREENCHIMENTO e NOVA VARIÁVEL; senha master sem có
   assert.match(senha, /TENTATIVAS = 3, BLOQUEIO_MIN = 15/);
 });
 
-test('Padrão de formatação: botão logo acima de Envios registrados e arquivos no lugar, sem dado real', () => {
+test('Padrão de formatação: botão logo acima da Assinatura digital e arquivos no lugar, sem dado real', () => {
   const src = js('11-site-v3.js');
-  assert.match(src, /'s-ver',[^\n]*\n  \['s-fmt',[^\n]*\n\];/); // último da lista; Envios registrados vem depois dela
+  assert.match(src, /'s-ver',[^\n]*\n  \['s-fmt',[^\n]*\n  \['s-ass',[^\n]*\n\];/); // Assinatura digital é o último da lista; Enviados pelo D4SIGN vem depois dela
+  assert.match(src, /Enviados pelo D4SIGN/); assert.doesNotMatch(src, /Envios registrados/);
   const pasta = path.join(base, 'arquivos/padrao');
   const texto = fs.readFileSync(path.join(pasta, 'padrao-formatacao.txt'), 'utf8');
   assert.match(texto, /<!DOCTYPE html>[\s\S]*<\/html>/); assert.match(texto, /logo-love-sale\.png/);
@@ -516,21 +517,10 @@ test('Enviar D4Sign: na lista de contratos, aparência normal e sem ação; Edit
   assert.doesNotMatch(src, /Cada campo vale para todos os trechos/);
 });
 
-test('PDF em coluna: cada página vira um arquivo de uma página só, na ordem do original', async () => {
-  const c = vm.createContext({ Uint8Array, TextDecoder, Blob, Response, DecompressionStream, CompressionStream, console });
-  vm.runInContext(js('13-importar-arquivos.js') + js('14-pdf-valores.js').replace(/if \(typeof module[^\n]*/, '') + ';this.paginas = cvPdfPaginas; this.abrir = cvpAbrir;', c);
-  for (const l of [9, 19]) {
-    const b = fs.readFileSync(path.join(base, 'arquivos/planilha', ctx.F[l].arquivo));
-    const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
-    const orig = await c.abrir(buf);
-    const pgs = await c.paginas(buf);
-    assert.equal(pgs.length, ctx.F[l].paginas);
-    for (const [i, p] of pgs.entries()) {
-      const so = await c.abrir(p.bytes);
-      assert.deepEqual([...so.paginas], [orig.paginas[i]]);
-      assert.ok(p.alt > p.larg);
-    }
-  }
+test('PDF no computador e no celular: páginas desenhadas pelo módulo, sem o leitor do navegador (a opção "duas páginas" dele deixava uma área cinza ao lado)', () => {
+  const src = js('11-site-v3.js'); const f = src.slice(src.indexOf('async function cvMostrarPdf('), src.indexOf('function cvPdfColuna('));
+  assert.doesNotMatch(f, /iframe|view=Fit/); assert.match(f, /await cvPdfTelas\(q, x, bytes/);
+  assert.match(fs.readFileSync(path.join(base, 'css/14-site-v3.css'), 'utf8'), /\.cv-pdf-pags\{display:flex;flex-direction:column/);
 });
 
 test('PDF enviado abre dentro do módulo no celular, com o leitor servido pelo próprio site', () => {
@@ -663,4 +653,44 @@ test('importação: mudar o nome da variável mantém o valor lido; ligar a outr
   r.det.detectadas.D = { originais: ['z'], vezes: 1 }; r.det.valores.D = 'João'; c.f('D', 'C');
   assert.deepEqual([[...r.det.detectadas.C.opcoes], /escolha/.test(r.det.detectadas.C.conferir)], [['João', 'Maria'], true]);
   r.det.detectadas.C.conferir = ''; r.det.detectadas.E = { originais: ['w'], vezes: 1 }; r.det.valores.E = 'João'; c.f('E', 'C'); assert.equal(r.det.detectadas.C.conferir, ''); // já escolhido e igual: não pergunta de novo
+});
+
+test('Consulta de contratos: abre vazia na Assinatura digital; módulo, título, número e pessoas filtram; o locatário não conta como proprietário', () => {
+  const dados = { '0001': { modulo: 'Vendas', titulo: 'Venda A' }, '0002': { modulo: 'Locação', titulo: 'Locação B' }, '0016': { modulo: 'Vendas', titulo: 'Venda C' } };
+  const valores = { '0001': { 'NOME DO COMPRADOR': 'Helena Souza', 'NOME DO VENDEDOR': 'Márcio Lima', 'QUALIFICAÇÃO DO COMPRADOR': 'Helena Souza, brasileira' },
+    '0002': { 'NOME DO LOCATÁRIO': 'Helena Prado', 'NOME DO LOCADOR': 'Rui Alves', 'NOME DO CORRETOR': 'Carla Dias', 'CPF DO LOCADOR': '000' }, '0016': {} };
+  const c = vm.createContext({ S: { view: { t: 's-ass' } }, DB: { ctrs: Object.fromEntries(Object.keys(dados).map((k) => [k, dados[k]])) }, document: { addEventListener() {} }, window: {},
+    dadosAtuais: (x) => x, ctrPorCod: (k) => dados[k], cvValoresAtuais: (k) => valores[k], cvCods: () => Object.keys(dados), cvCodsRecentes: () => Object.keys(dados).reverse(), esc: String,
+    resumoTexto: (x) => x, semAcento: (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() });
+  vm.runInContext(js('20-consulta-e-envio.js') + ';this.T = { cvQ, cvConsultaLinhas, cvConsultar, cvFiltrosHTML, cvQPreparar, CV_Q_VAZIA };', c);
+  const T = c.T; const achar = (q) => [...T.cvConsultar({ ...T.CV_Q_VAZIA, ...q }, Object.keys(dados))];
+  assert.match(T.cvConsultaLinhas(), /Preencha um dos campos/); assert.doesNotMatch(T.cvConsultaLinhas(), /<table/);
+  assert.equal((T.cvFiltrosHTML('ass').match(/>Nenhum</g) || []).length, 2); assert.doesNotMatch(T.cvFiltrosHTML('ass'), /type="date"/);
+  assert.match(T.cvFiltrosHTML('ver'), /type="date"/); assert.match(T.cvFiltrosHTML('ver'), />Todos</);
+  assert.deepEqual(achar({ comprador: 'helena' }), ['0001']); assert.deepEqual(achar({ proprietario: 'marcio' }), ['0001']); assert.deepEqual(achar({ proprietario: 'helena' }), []);
+  assert.deepEqual(achar({ corretor: 'CARLA' }), ['0002']); assert.deepEqual(achar({ num: '16' }), ['0016']); assert.deepEqual(achar({ modulo: 'Vendas' }), ['0001', '0016']);
+  assert.deepEqual(achar({ modulo: 'Vendas', titulo: 'Venda C' }), ['0016']); assert.deepEqual(achar({ modulo: 'Locação', comprador: 'helena' }), []);
+  T.cvQ('ass').comprador = 'helena'; const html = T.cvConsultaLinhas();
+  assert.deepEqual([...html.matchAll(/<\/span>([^<]+)<\/button>/g)].map((x) => x[1]), ['Abrir', 'Enviar D4Sign']); // só os dois botões
+  assert.match(html, /Comprador: Helena Souza ·/); assert.doesNotMatch(html, /brasileira/);
+});
+
+test('Histórico de versões consulta também por data, e o padrão de formatação tem COPIAR SCRIPT', () => {
+  const src = js('11-site-v3.js'); const ini = src.indexOf('function cvVerLinhas(');
+  const v = (versao, em) => ({ versao, em, motivo: 'm', dados: { titulo: 't' } }); const q = { data: '' };
+  const DB = { ctrs: { '0001': { versoes: [v(1, '20261220'), v(2, '20261227')] } } };
+  const f = new Function('DB', 'cvQ', 'cvConsultar', 'cvCods', 'cvData', 'esc', 'cvSeloAssinada', 'dataHora', 'dataBR', src.slice(ini, src.indexOf('\n}', ini) + 2) + '; return cvVerLinhas;');
+  const linhas = f(DB, () => q, (_, c) => c, () => ['0001'], String, String, () => '', String, String);
+  assert.equal((linhas().match(/nav-hist/g) || []).length, 2);
+  q.data = '2026-12-20'; assert.equal((linhas().match(/nav-hist/g) || []).length, 1);
+  q.data = '2020-01-01'; assert.match(linhas(), /Nenhuma versão encontrada/);
+  assert.match(js('15-padrao-formatacao.js'), /COPIAR SCRIPT/);
+});
+
+test('Cadastro: ENVIAR ARQUIVO DO CONTRATO passa pela mensagem e VARIÁVEIS fica ao lado, desligado sem arquivo', () => {
+  const src = js('11-site-v3.js');
+  assert.match(src, /ENVIAR ARQUIVO DO CONTRATO/); assert.match(src, /data-act="cv-imp-vars" \$\{r\.det && !cvImpZero\(r\) \? '' : 'disabled'\}/);
+  assert.match(src, /S\.rasc\.modo === 'nova'[^\n]*cvMsgEnvio\(\)/); assert.match(src, /Excluir definitivamente/);
+  const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');
+  assert.ok(html.indexOf('20-consulta-e-envio.js') > 0 && html.indexOf('20-consulta-e-envio.js') < html.indexOf('11-site-v3.js'));
 });

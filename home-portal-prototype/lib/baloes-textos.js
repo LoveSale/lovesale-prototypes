@@ -884,7 +884,11 @@ const areas = {
   },
   "adm": {
     "travado": false,
+    "porValor": [
+      "adm-setor"
+    ],
     "textos": {
+      "adm-setor-suporte-lider": "corretores que estao falando com seus lideres no sistema",
       "voltar-topo": "Volta para a tela anterior.",
       "aba": "Filtra a grade por este grupo.",
       "g-mais": "Mostra os outros botões desta linha.",
@@ -1325,7 +1329,13 @@ const areas = {
       "cv-ir-s-cad": "Abre o cadastro de um contrato novo, com número automático.",
       "cv-ir-s-todos": "Mostra todos os contratos cadastrados.",
       "cv-ir-s-mod": "Mostra os contratos separados por módulo.",
-      "cv-ir-s-vars": "Abre as variáveis de cada contrato, como o e-mail de cada parte.",
+      "cv-ir-s-vars": "Editar as variaveis desse contrato. Ao salvar as variaveis o sistema ira produzir o contrato novo apartir desse salvar Apos voce podera enviar para assinaturas digitais no d4sign app.",
+      "cv-imp-vars": "Abre todos os campos do arquivo para preencher antes de salvar.",
+      "cv-msg-editar": "Abre o texto desta mensagem para escrever ou mudar.",
+      "cv-msg-salvar": "Salva a mensagem para todos.",
+      "cv-msg-arquivo": "Abre os arquivos do computador para escolher o contrato.",
+      "cv-q-limpar": "Limpa os campos da consulta.",
+      "cv-q-voltar": "Volta para a consulta de contratos.",
       "cv-ir-s-ass": "Mostra o envio para assinatura digital e o status de cada contrato.",
       "cv-ir-s-ver": "Mostra quem alterou cada contrato e quando.",
       "cv-ir-s-fmt": "Mostra o texto para o Claude formatar um contrato e um exemplo pronto.",
@@ -1397,6 +1407,8 @@ const areas = {
       "abrir-pedido": "Abre o pedido para ver o relato, os anexos e o histórico.",
       "abrir-denuncia": "Abre a denúncia sigilosa para ver o relato e o histórico.",
       "analisar-sugestao": "Abre a sugestão para analisar e responder.",
+      "resolver-sugestao": "Abre a observação para enviar esta sugestão ao setor técnico.",
+      "enviar-rs": "Envia a sugestão e a observação ao setor técnico, com protocolo.",
       "voltar": "Volta para a tela anterior do Suporte."
     },
     "textos": {}
@@ -2425,9 +2437,12 @@ const areas = {
 };
 
 const LIMITE_TEXTO = 200;
+// Mensagens que o gestor escreve numa janela, guardadas junto com os balões: cabem mais letras (28/12/2026).
+const LIMITE_POR_CHAVE = { "mensagem-enviar-arquivo": 1500 };
+const limiteDe = chave => (Object.hasOwn(LIMITE_POR_CHAVE, chave) ? LIMITE_POR_CHAVE[chave] : LIMITE_TEXTO);
 const chaveValida = chave => typeof chave === 'string' && chave.length <= 80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(chave);
 
-const api = { areas, LIMITE_TEXTO, chaveValida };
+const api = { areas, LIMITE_TEXTO, limiteDe, chaveValida };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else {
   window.LS = window.LS || {};

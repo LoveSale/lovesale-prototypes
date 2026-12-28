@@ -106,7 +106,7 @@ test('todo botão das telas tem balão, e o mesmo texto vale para botões iguais
   for (const { textos } of Object.values(baloes.areas)) {
     for (const [chave, texto] of Object.entries(textos)) {
       assert.ok(baloes.chaveValida(chave), chave);
-      assert.ok(texto && texto.length <= baloes.LIMITE_TEXTO, chave);
+      assert.ok((texto || chave === 'mensagem-enviar-arquivo') && texto.length <= baloes.limiteDe(chave), chave); // a mensagem pode ficar em branco
     }
   }
 });
@@ -258,7 +258,10 @@ test('API: recusa área, chave e texto inválidos, outra origem e área travada'
   } finally {
     baloes.areas.lojas.travado = false;
   }
+  const mensagem = { ...ok, chave: 'mensagem-enviar-arquivo' }; // a mensagem do envio de arquivo é maior que um balão
+  assert.equal((await pedir(api, { ...mensagem, texto: 'x'.repeat(1501) })).status, 400);
   assert.equal(blob.gravacoes, 0);
+  assert.equal((await (await pedir(api, { ...mensagem, texto: 'x'.repeat(1500) })).json()).estado, 'salvo');
   assert.equal((await (await pedir(api, ok)).json()).estado, 'salvo');
 });
 

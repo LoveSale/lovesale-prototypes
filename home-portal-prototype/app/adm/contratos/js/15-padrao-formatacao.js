@@ -11,12 +11,12 @@ function cvFmtHTML() {
     `<img src="${CV_FMT}exemplo-${i + 1}.webp" width="1240" height="1754" alt="Exemplo no padrão Love Sale, página ${i + 1} de ${CV_FMT_PAGINAS}">`).join('');
   return cvPagina('s-fmt', '🎨', 'PADRÃO DE FORMATAÇÃO', 'O texto para o Claude deixar o contrato no padrão Love Sale, com um exemplo pronto',
     `<div class="cv-fmt-passos"><h3>Como usar</h3><ol>
-      <li>Clique em <b>COPIAR TEXTO</b> e em <b>BAIXAR LOGO</b>.</li>
+      <li>Clique em <b>COPIAR SCRIPT</b> e em <b>BAIXAR LOGO</b>.</li>
       <li>No Claude, cole o texto e anexe o logo e o contrato que você quer formatar.</li>
       <li>Confira o PDF que ele entregar e envie em <b>Todos os contratos → CRIAR CONTRATO</b>.</li></ol></div>
     <div class="cv-fmt">
       <section aria-label="Texto para o Claude"><h3>Texto para o Claude</h3>
-        <div class="cv-fmt-bts"><button type="button" class="btn navy" data-act="cv-fmt-copiar"><span aria-hidden="true">📋</span> COPIAR TEXTO</button>
+        <div class="cv-fmt-bts"><button type="button" class="btn navy" data-act="cv-fmt-copiar"><span aria-hidden="true">📋</span> COPIAR SCRIPT</button>
           <a class="btn contorno" href="${CV_FMT}logo-love-sale.png" download="logo-love-sale.png"><span aria-hidden="true">🖼️</span> BAIXAR LOGO</a></div>
         <textarea class="inp" id="cv-fmt-txt" readonly aria-label="Texto para copiar">${esc(CV_FMT_TXT || 'Carregando o texto…')}</textarea></section>
       <section aria-label="Exemplo pronto"><h3>Exemplo pronto</h3>

@@ -1,6 +1,6 @@
 // ===== TELAS · CONTRATOS DE ASSINATURA DIGITAL (tarefa v3 · passos 2, 3, 8, 10 · grids 1 e 2 · botões 2, 3, 18–25) =====
 const TRILHA_BASE = '<span>Área de trabalho da ADM</span><i>›</i><button class="link" data-act="nav-inicio">Contratos Digitáveis</button><i>›</i>';
-const trilha = (botao, resto) => TRILHA_BASE + (resto ? `<button class="link" data-act="${botao === 2 ? 'nav-enviados' : 'nav-grid'}">${botao === 2 ? 'Envios registrados' : 'Todos os contratos'}</button><i>›</i><b>${resto}</b>` : `<b>${botao === 2 ? 'Envios registrados' : botao === 1 ? 'Todos os contratos' : 'Tela principal'}</b>`);
+const trilha = (botao, resto) => TRILHA_BASE + (resto ? `<button class="link" data-act="${botao === 2 ? 'nav-enviados' : 'nav-grid'}">${botao === 2 ? 'Enviados pelo D4SIGN' : 'Todos os contratos'}</button><i>›</i><b>${resto}</b>` : `<b>${botao === 2 ? 'Enviados pelo D4SIGN' : botao === 1 ? 'Todos os contratos' : 'Tela principal'}</b>`);
 const voltarGrid = () => '<button class="btn contorno voltar-grid" data-act="nav-grid">← Voltar ao grid de contratos</button>';
 const voltarInicio = () => '<button class="btn contorno" data-act="nav-inicio">← Tela principal do módulo</button>';
 const resumoTexto = (t, n) => { const s = String(t || '').replace(/\n+/g, ' '); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
@@ -214,11 +214,11 @@ function paginaAtual() {
   if (p === 'envio-hist') return ['pop-envio-historico', 'Pop-up · Botão 2 · Histórico da pessoa'];
   const CV_POPS = { 'cv-previa': 'Pop-up · Pré-visualizar contrato', 'cv-abrir': 'Pop-up · Abrir contrato', 'cv-editar': 'Pop-up · Editar contrato · Atenção',
     'cv-sem-email-envio': 'Pop-up · Contrato sem e-mail das partes (assinatura)',
-    'cv-enviar': 'Pop-up · Enviar para assinatura' };
+    'cv-enviar': 'Pop-up · Enviar para assinatura', 'cv-msg-envio': 'Pop-up · Enviar arquivo do contrato', 'cv-imp-vars': 'Pop-up · Variáveis do arquivo' };
   if (CV_POPS[p]) return ['pop-' + p, CV_POPS[p]];
   const v = S.view;
   const CV_TELAS = { 's-todos': ['cv-todos', '1 · Todos os contratos'], 's-mod': ['cv-por-modulo', '2 · Contratos por módulo'], 's-vars': ['cv-variaveis', 'Variáveis do contrato'],
-    's-ass': ['cv-assinatura', '3 · Assinatura digital'], 's-ver': ['cv-versoes', '4 · Histórico de versões'], 's-fmt': ['cv-formatacao', '5 · Padrão de formatação'] };
+    's-ver': ['cv-versoes', '3 · Histórico de versões'], 's-fmt': ['cv-formatacao', '4 · Padrão de formatação'], 's-ass': ['cv-assinatura', '5 · Assinatura digital'] };
   if (CV_TELAS[v.t]) return CV_TELAS[v.t];
   if (v.t === 's-cad') return S.rasc && S.rasc.modo === 'editar' ? ['cv-editar', 'Editar contrato'] : ['cv-cadastrar', 'Cadastrar contrato'];
   if (v.t === 'grid') return ['ctr-grid', 'Botão 1 · Grid de contratos'];
@@ -246,6 +246,7 @@ function irParaPagina(k) {
     if (p === 'cv-previa') { // cadastro novo com um exemplo curto (sem e-mail das partes)
       cvNova(); Object.assign(S.rasc.dados, { modulo: 'Love Repasse de Imóveis', titulo: 'Contrato de exemplo', resumo: 'Exemplo para conferir a tela.', conteudo: 'Contrato entre [NOME DO VENDEDOR] e [NOME DO COMPRADOR].' });
       salvarTela(); render(); cvPrevia(); return; }
+    if (p === 'cv-msg-envio' || p === 'cv-imp-vars') { cvNova(); render(); if (p === 'cv-msg-envio') cvMsgEnvio(); return; } // VARIÁVEIS só abre depois de escolher um arquivo
     if (p === 'cv-nova-var') { S.view = { t: 's-vars', cod: c0 }; salvarTela(); render(); return; } // janela retirada em 23/12/2026: testes antigos abrem VARIÁVEIS
     if (p === 'cv-sem-email-envio') { S.view = { t: 's-ass', cod }; salvarTela(); render(); cvAssEnviar(cod); return; }
     if (p === 'cv-enviar') { S.view = { t: 's-ass', cod: c0 }; salvarTela(); render(); cvAssEnviar(c0); return; }

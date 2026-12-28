@@ -222,7 +222,13 @@
     LS.acoes['ts-menu'](); // fecha o menu Testes
     definirModo(!ativo);
   });
-  LS.edicaoBaloes = { ativo: () => ativo, consultar };
+  // Mensagem escrita fora do editor de balões (Contratos · enviar arquivo): mesma gravação, sem abrir o editor.
+  async function gravar(chave, texto) {
+    const { estado, item } = await enviar({ area: baloes.area, chave, base: baloes.versao(chave), texto });
+    if (item) guardarItem(chave, item);
+    return { estado, item };
+  }
+  LS.edicaoBaloes = { ativo: () => ativo, consultar, gravar };
 
   let retomar = false;
   try {
