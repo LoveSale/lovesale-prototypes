@@ -1,0 +1,44 @@
+# Dá número às mensagens novas do portal a cada push na main. Ninguém precisa rodar nada.
+# Só este robô numera, um push de cada vez: duas pessoas nunca recebem o mesmo número.
+name: Numerar mensagens
+
+on:
+  push:
+    branches: [main]
+    paths: ['home-portal-prototype/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: numerar-mensagens
+  cancel-in-progress: false
+
+jobs:
+  numerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Instalar
+        working-directory: home-portal-prototype
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Numerar e publicar
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Se alguém publicar no meio, começa de novo a partir da main mais recente.
+          for tentativa in 1 2 3 4 5; do
+            git fetch -q origin main
+            git checkout -q -B main origin/main
+            node home-portal-prototype/scripts/numerar-mensagens.mjs
+            if git diff --quiet; then exit 0; fi
+            git commit -q -m 'chore(mensagens): número das mensagens novas' -- home-portal-prototype/lib/mensagens-codigos.js
+            if git push -q origin main; then exit 0; fi
+            sleep $((tentativa * 5))
+          done
+          echo '::error::Não foi possível publicar os números das mensagens novas.'
+          exit 1

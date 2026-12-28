@@ -45,13 +45,14 @@ const moduloAdm = copiarDe => {
   return w;
 };
 
-test('todas as mensagens entram sozinhas em Mensagens ADM Interno, com número em sequência e sem repetir', async () => {
+test('todas as mensagens entram sozinhas em Mensagens ADM Interno, cada uma com um número', async () => {
   const w = adm();
   await espera();
   const { msgs } = banco(w);
   const l = w.LS.mensagensPadrao.lista();
   assert.ok(l.length > 180, 'mensagens: ' + l.length);
-  assert.deepEqual(Array.from(l, m => m.codigo), Array.from(l, (_, i) => String(i + 6).padStart(4, '0')), 'de 0006 em diante, sem buraco nem faixa');
+  assert.equal(new Set(Array.from(l, m => m.codigo)).size, l.length, 'número repetido');
+  assert.ok(l.every(m => m.codigo >= '0006' && m.codigo < '5000'), 'fora da faixa do portal');
   for (const m of l) {
     assert.equal(msgs[m.codigo].chave, m.chave);
     assert.equal(msgs[m.codigo].status, 'ATIVA');
@@ -76,7 +77,7 @@ test('o módulo Mensagens ADM Interno mostra as do portal junto com os exemplos 
   const antes = banco(p).msgs;
   const [x] = p.LS.mensagensPadrao.catalogar('modulo-novo', [{ id: 'boas-vindas', para: 'Comprador', quando: 'Teste.', titulo: 'Nova', texto: 'Olá, [nome].' }]);
   await espera();
-  assert.equal(x.codigo, '4000');
+  assert.match(x.codigo, /^4\d{3}$/);
   const { [x.codigo]: criada, ...resto } = banco(p).msgs;
   assert.equal(criada.versoes[0].dados.conteudo, 'Olá, [nome].');
   assert.deepEqual(resto, antes);

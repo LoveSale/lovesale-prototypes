@@ -163,7 +163,7 @@ function main() {
   console.log('  3. Em lib/modulos.js, confira mensagens.nome e mensagens.todos (ex.: "Vistoriador(a)", "todos os vistoriadores da rede").');
   console.log('  4. Acrescente a conta demo completa em PAPEIS de prototipo/contas-demo.js (botão Quem sou eu).');
   console.log('  5. Crie a área "' + cfg.codigo + '" em lib/baloes-textos.js (botão Editar balões).');
-  console.log('  6. Dê número às mensagens novas: npm run mensagens:numerar.');
+  console.log('  6. Mensagens novas: o número vem sozinho depois do push na main.');
   console.log('  7. Termo próprio do módulo: cadastre em lib/termos-cadastros.js com o próximo código livre.');
   console.log('  8. Crie tests/' + cfg.codigo + '.test.cjs, rode npm test, npm run verify e confira no navegador (npm run serve).');
   console.log('  9. Compare com o Design Kit (app/kit/index.html) antes do push: nenhuma tela com CSS próprio para o que o kit já tem.');

@@ -1,7 +1,7 @@
 /* Pop-ups e avisos do portal com texto fixo: a ADM edita título e texto em Mensagens ADM Interno, pelo número que aparece no próprio pop-up.
    Na tela: LS.confirmar({ ...LS.popup('<id>', { nome }), sim, fn }) ou LS.modal({ ...LS.popup('<id>'), botoes }).
    Cartão de aviso: LS.mensagemHTML com LS.mensagensPadrao.usar('avisos:<id>', valores).
-   Pop-up novo: acrescente aqui e rode npm run mensagens:numerar. */
+   Pop-up novo: acrescente aqui. O número vem sozinho depois do push na main. */
 (() => {
   'use strict';
 

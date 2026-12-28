@@ -190,10 +190,28 @@ A peça só está pronta quando aparece no Design Kit. Outras coisas que também
 | O que é novo | Onde |
 | :--- | :--- |
 | Cor, medida ou sombra | `styles/kit/tokens.css` (só se acrescenta) |
-| Mensagem do portal | `LS.mensagensPadrao.catalogar`, em `dados.js`; pop-up em `lib/mensagens-popups.js`. Depois, `npm run mensagens:numerar` |
+| Mensagem ou pop-up do portal | `LS.mensagensPadrao.catalogar`. Veja "Mensagem nova", logo abaixo |
 | Termo | `lib/termos-cadastros.js`. O texto é do Jurídico |
 | Balão que explica um botão | `lib/baloes-textos.js` |
 | Imagem ou logo | `public/assets/` e a lista de Logos e imagens do Design Kit |
+
+### Mensagem nova: sempre no módulo de mensagens
+
+**Toda mensagem, carta, aviso ou pop-up novo com texto fixo entra em Mensagens ADM Interno.** É lá que o Armando muda o título e o texto, pelo código que aparece na tela. Texto escrito direto na tela ele não consegue editar.
+
+| O que é | Onde cadastrar | Como mostrar |
+| :--- | :--- | :--- |
+| Mensagem ou carta do módulo | `LS.mensagensPadrao.catalogar('<codigo>', [...])`, em `dados.js` | `LS.mensagensPadrao.usar('<codigo>:<id>', { nome })` |
+| Pop-up de aviso ou pergunta | Lista `popups` de `lib/mensagens-popups.js` | `LS.confirmar({ ...LS.popup('<id>', { nome }), sim, fn })` ou `LS.modal({ ...LS.popup('<id>'), botoes })` |
+| Cartão de aviso fora de um módulo | Lista `avisos` de `lib/mensagens-popups.js` | `LS.mensagensPadrao.usar('avisos:<id>', { nome })` |
+
+1. Dê um `id` que não se repete e não o troque depois de publicado: com outro id, vira outra mensagem, com outro código.
+2. Preencha `titulo`, `texto`, `para` (quem recebe) e `quando` (em que momento). O dado que muda vai entre colchetes, como `[nome]`.
+3. O arquivo com as mensagens precisa estar carregado em `dashboard-adm/index.html`. Sem isso, a ADM não vê a mensagem e ela fica sem código.
+4. **O código é automático.** Depois do push na `main`, o GitHub grava o próximo número em `lib/mensagens-codigos.js`, com um commit próprio. Não escolha número, não edite esse arquivo e não rode nada. Até lá, a tela mostra um código provisório, de 4000 em diante.
+5. Antes do seu próximo push, traga esse commit com `git pull --rebase origin main`.
+
+Ficam de fora só o pop-up com formulário ou lista de dados e as ferramentas de teste. Mais detalhes em `?secao=mensagens-padrao`.
 
 ## 8. Corrigir um módulo que já existe
 
@@ -292,6 +310,7 @@ Cópia de `app/kit/index.html?secao=regras`. Se houver diferença, vale o Design
 - [ ] `npm run conferir -- <codigo>`: módulo novo com 0 erros; módulo antigo sem aumentar o total.
 - [ ] Navegador: o fluxo do usuário, a ADM e a ficha, no computador (1280, 1440 e 1920), sem erro no console. Celular só se o Armando pediu.
 - [ ] Peça nova aparece no Design Kit.
+- [ ] Mensagem ou pop-up novo aparece em Mensagens ADM Interno (seção 7).
 - [ ] Mudança no kit em commit separado, com o responsável pelo Design Kit avisado antes.
 - [ ] Na entrega, diga o que mudou, o que testou e o que ficou de fora.
 

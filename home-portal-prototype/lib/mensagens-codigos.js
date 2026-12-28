@@ -1,5 +1,6 @@
 /* Números das mensagens do portal: 'módulo:id' → número que a ADM vê em Mensagens ADM Interno.
-   O número é o mesmo em todos os computadores e nunca muda. Mensagem nova: rode npm run mensagens:numerar, que grava aqui o próximo.
+   O número é o mesmo em todos os computadores e nunca muda. Não edite a lista: depois do push na main, o GitHub grava
+   aqui o próximo número das mensagens novas (.github/workflows/numerar-mensagens.yml). Até lá, elas mostram um provisório.
    Número já usado não volta para a fila, nem quando a mensagem sai do código.
    0001 a 0005: exemplos do módulo · 0006 a 3999: portal · 4000 a 4999: mensagem do código ainda sem número aqui · 5000 em diante: criadas pela ADM. */
 (() => {
