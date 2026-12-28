@@ -37,9 +37,9 @@ test('sobreposta: posição e quantidade de residências só aparecem para ela, 
   esperarCampos(p, id, 'especificacoes', ['posicao', 'residencias'], false);
 });
 
-test('documentação vem antes de Meus Anúncios e, em venda ou locação, leva de volta ao Financeiro', async t => {
+test('documentação vem logo depois do Financeiro e, em venda ou locação, leva de volta ao Financeiro', async t => {
   const p = abrirTipo(t, 'casas');
-  assert.equal(p.api.SLUGS.at(-2), 'documentacao');
+  assert.equal(p.api.SLUGS[p.api.SLUGS.indexOf('financeiro') + 1], 'documentacao');
   const { id } = p.completa();
   p.ir('imovel/' + id + '/documentacao');
   assert.equal(p.$('[data-act="cp-rever-locacao"]'), null);

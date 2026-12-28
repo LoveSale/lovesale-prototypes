@@ -6,8 +6,9 @@
 
   const K = window.CaptacaoComum;
   const { f, op, sec, m, OPCOES, NAO_SEI } = K;
-  const MOD = { codigo: 'casas', nome: 'Casas', um: 'casa', plural: 'casas', fem: true, sigla: 'CAS', ns: 'ls-casas-v2' };
+  const MOD = { codigo: 'casas', nome: 'Casas', um: 'casa', plural: 'casas', fem: true, sigla: 'CAS', ico: '🏡', ns: 'ls-casas-v2' };
   const VENDA_OU_LOCACAO = 'Venda ou locação, o que acontecer primeiro';
+  const FINALIDADES = ['Venda', 'Locação', VENDA_OU_LOCACAO];
   const VILA = 'Vila fechada';
   const CONDOMINIO = 'Condomínio fechado com garitas';
   const SOBREPOSTAS = ['Sobreposta alta', 'Sobreposta baixa'];
@@ -28,7 +29,10 @@
       secoes: K.secoesProprietarios({ qtd: 1, contato: 9, destino: 10, outros: 10, obs: 11 }, i => K.blocoProprietario({
         nome: 2, doc: 3, cel: 4, email: 5, civil: 6, conj_nome: 7, conj_cpf: 8
       })(i).map(x => (/_conj_/.test(x.id) ? { ...x, req: false } : x)), // o cônjuge não é obrigatório
-      ['Bolsa', 'Compra de outro imóvel', 'Aplicações financeiras', 'Compra de imóvel de leilão mais barato', 'Comprar apto ou casa para alugar'])
+      {
+        finalidade: { l: 'Imóvel para', opcoes: FINALIDADES },
+        destinos: ['Bolsa', 'Compra de outro imóvel', 'Aplicações financeiras', 'Compra de imóvel de leilão mais barato', 'Comprar apto ou casa para alugar']
+      })
     },
     {
       slug: 'inicial', nome: 'Imóvel', titulo: 'Cadastro inicial do imóvel', sub: 'Onde fica a casa / sobrado / sobreposta', obrigatoria: true,
@@ -114,10 +118,7 @@
       secoes: [
         K.secaoPermuta(55, 'Ex.: apartamento, terreno, loja comercial'),
         sec('PARTE 2 · VALORES', '', [
-          f('finalidade', '59. Imóvel para', 'chips', { span: 3, opcoes: ['Venda', 'Locação', VENDA_OU_LOCACAO] }),
-          f('aviso_locacao', '', 'cp-aviso', { span: 3, se: eh('finalidade', VENDA_OU_LOCACAO),
-            txt: 'O app cria também o cadastro no setor de locação, já preenchido. O que faltar fica em amarelo. O imóvel é anunciado para venda e para ' +
-              'locação.' }),
+          f('finalidade', '59. Imóvel para', 'chips', { span: 3, opcoes: FINALIDADES }),
           f('valor_venda', '60. Valor de venda', 'texto', { mask: 'moeda', se: comVenda }),
           ...K.confissaoDivida(61, comVenda),
           f('valor_entrada', '63. Valor de entrada', 'texto', { mask: 'moeda', se: comVenda }),
@@ -148,36 +149,36 @@
       ]
     },
     {
+      slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal do imóvel',
+      secoes: [
+        sec('PARTE 1 · DOCUMENTAÇÃO', '', [
+          f('tipo', '73. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
+          f('detalhes', '74. Detalhes', 'area', { span: 3, linhas: 2 }),
+          f('matricula', '75. Nº da matrícula', 'cp-ns', { ph: 'Número da matrícula' }),
+          f('cartorio', '76. Cartório de Registro (CRI)', 'cp-ns', { ph: 'Nome do cartório' }),
+          f('iptu', '77. Inscrição do IPTU', 'texto', { ph: 'Nº do carnê' }),
+          f('clausula', '78. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
+          f('obs', '79. Observações da documentação', 'area', { span: 3, linhas: 5 })
+        ]),
+        { ...sec('LOCAÇÃO', '', [f('rever_locacao', '', 'cp-botao', { span: 3, act: 'cp-rever-locacao', txt: 'Rever cadastro de locação', azul: true })]),
+          se: d => !!d._vendaOuLocacao }
+      ]
+    },
+    {
       slug: 'fotos', nome: 'Foto & Vídeo', titulo: 'Fotos e vídeos do imóvel', sub: 'Mínimo de 4 fotos ou 1 vídeo · máximo de 25 fotos',
       secoes: [sec('ANÚNCIO EXTERNO', '', [op('link_anuncio', '🌐 Anexar anúncio externo', 'cp-link')])]
     },
     {
       slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre o imóvel',
-      secoes: K.secoesDividas({ imovel: 'imóvel', n: { existe: 73, tipos: 74, credor: 75, valor: 76, processo: 77, obs: 79 } })
+      secoes: K.secoesDividas({ imovel: 'imóvel', n: { existe: 80, tipos: 81, credor: 82, valor: 83, processo: 84, obs: 86 } })
     },
     {
-      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do imóvel', sub: 'Documentos e observações gerais',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '80. Observações gerais', 'area', { span: 3, linhas: 5 })])]
+      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do imóvel',
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '87. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
       slug: 'certidoes', nome: 'Certidões', titulo: 'Certidões negativas para venda', sub: 'Certidões pessoais dos proprietários e certidões do imóvel',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '81. Observações gerais', 'area', { span: 3, linhas: 5 })])]
-    },
-    {
-      slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal do imóvel',
-      secoes: [
-        sec('PARTE 1 · DOCUMENTAÇÃO', '', [
-          f('tipo', '82. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
-          f('detalhes', '83. Detalhes', 'area', { span: 3, linhas: 2 }),
-          f('matricula', '84. Nº da matrícula', 'cp-ns', { ph: 'Número da matrícula' }),
-          f('cartorio', '85. Cartório de Registro (CRI)', 'cp-ns', { ph: 'Nome do cartório' }),
-          f('iptu', '86. Inscrição do IPTU', 'texto', { ph: 'Nº do carnê' }),
-          f('clausula', '87. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
-          f('obs', '88. Observações da documentação', 'area', { span: 3, linhas: 5 })
-        ]),
-        { ...sec('LOCAÇÃO', '', [f('rever_locacao', '', 'cp-botao', { span: 3, act: 'cp-rever-locacao', txt: 'Rever cadastro de locação', azul: true })]),
-          se: d => !!d._vendaOuLocacao }
-      ]
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '88. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     K.ETAPA_ANUNCIOS
   ];
@@ -201,7 +202,7 @@
   // Texto oficial, o mesmo da tela Lei do Inquilinato.
   const leiLocatario = () => window.LeiInquilinatoTexto.filter(x => ['27', '28'].includes(x.art)).flatMap(x => x.linhas.map(l => l[1]));
 
-  const base = K.configNova({ MOD, etapas, dividas: { total: 78 } });
+  const base = K.configNova({ MOD, etapas, dividas: { total: 85 } });
   const area = r => K.m2(K.numero(r.dados.especificacoes.area_construida));
   const terreno = r => K.m2(K.numero(r.dados.especificacoes.area_terreno));
   const dorm = r => (r.dados.especificacoes.dormitorios ? r.dados.especificacoes.dormitorios + ' dorm.' : '');
@@ -219,7 +220,7 @@
         'Favor rever o cadastro de locação.',
         '1. Esse imóvel será anunciado na rede com o status de vendas bem como o status de locação.',
         '2. Se você não deseja isso, favor retornar ao campo 59 e clicar na opção correta.'
-      ], ['Rever cadastro de locação'], { quando: 'Ao clicar no botão Rever cadastro de locação (cadastro 10)', assinatura: 'Att. Equipe Love Sale.' })
+      ], ['Rever cadastro de locação'], { quando: 'Ao clicar no botão Rever cadastro de locação (cadastro 6)', assinatura: 'Att. Equipe Love Sale.' })
     },
     ORDEM_MENSAGENS: [10, 24, 8, 6, 12, 25, 13, 16, 14, 15, 17, 3, 4, 5, 21, 19, 20, 23, 22],
     CODS: { ...base.CODS, locacao: 17 },
@@ -270,7 +271,7 @@
         'Cadastrar casas térreas, sobrados, sobrepostas e villaggios na Rede Love Sale.', 'Garantir 12 meses de exclusividade para o captador.'
       ] },
       { titulo: 'Como usar', itens: [
-        'Faça os cadastros 1, 2 e 3, que são obrigatórios.', 'Em até 72 horas, anexe 4 fotos ou 1 vídeo no cadastro 6.',
+        'Faça os cadastros 1, 2 e 3, que são obrigatórios.', 'Em até 72 horas, anexe 4 fotos ou 1 vídeo no cadastro 7.',
         'Preencha o que souber nos outros cadastros e envie no cadastro 11.'
       ] },
       { titulo: 'Depois do envio', itens: [

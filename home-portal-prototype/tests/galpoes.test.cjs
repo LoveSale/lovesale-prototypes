@@ -22,6 +22,7 @@ test('o proprietário preenche os cadastros 1 e 2 pelo link, que vale 7 dias e s
   const { token } = p.api.obter(id).link;
   p.ir('proprietario/' + token, '');
   Object.entries(p.api.exemplo('proprietarios', 555)).forEach(([k, v]) => { if (p.$('input[data-f="' + k + '"]')) p.digitar(k, v); });
+  p.clicar('.chip[data-f="finalidade"][data-v="Locação"]');
   p.clicar('.chip[data-f="p1_civil"][data-v="Solteiro(a)"]');
   const destino = p.$('.chip[data-f="destino"]');
   if (destino) p.clicar(destino);
@@ -32,6 +33,7 @@ test('o proprietário preenche os cadastros 1 e 2 pelo link, que vale 7 dias e s
   assert.equal(p.$('.tem-erro'), null, p.$('.tem-erro')?.textContent);
   assert.match(p.$('#app').textContent, /Obrigado/);
   assert.ok(p.api.obter(id).link.preenchido);
+  assert.equal(p.api.obter(id).dados.financeiro.finalidade, 'Locação', 'a resposta do proprietário já chega no Financeiro');
   assert.ok(!p.api.salva(p.api.obter(id), 'proprietarios'), 'o corretor confere e salva');
   assert.match(p.ir('imovel/' + id + '/proprietarios', 'CRT-0001'), /preencheu os cadastros 1 e 2 pelo link/);
   assert.equal(p.$('[data-f="p1_nome"]').value, 'Roberto Faria (fictício)');

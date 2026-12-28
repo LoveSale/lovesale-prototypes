@@ -50,6 +50,16 @@
     delete r[chave];
     st.gravar('rascunhos', r);
   }
+  // A finalidade é a mesma no cadastro 1 e no Financeiro: o rascunho do outro cadastro acompanha a resposta salva agora.
+  function finalidadeNoRascunho(codigo, slug, d) {
+    const v = d[API.COM_FINALIDADE[slug]];
+    if (!v) return;
+    const r = rascunhos();
+    for (const [outro, id] of Object.entries(API.COM_FINALIDADE)) {
+      if (outro !== slug && r[codigo + ':' + outro]) r[codigo + ':' + outro][id] = v;
+    }
+    st.gravar('rascunhos', r);
+  }
   // Chaves com "_" na frente são só da tela (contexto de outro cadastro, botão VER): nunca são gravadas.
   const limpar = d => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith('_')));
   const mudouForm = () => {
@@ -64,7 +74,8 @@
       F = { chave, codigo: r.id, slug, d: structuredClone(salvo || r.dados[slug] || API.vazioEtapa(slug)), erros: {}, ctx, abriu: true,
         continua: !ctx.leitura && (!!salvo || API.salva(r, slug)) };
       Object.assign(mem, { cep: '', cepBuscado: '', avisado: '', fotoProblemas: [] });
-      if (!salvo && !API.salva(r, slug)) D.aoAbrir[slug]?.(F.d, r.dados);
+      if (!salvo && !API.salva(r, slug)) D.aoAbrir[slug]?.(F.d, mem.dono[ctx.token] ? { ...r.dados, proprietarios: mem.dono[ctx.token] } : r.dados);
+      if (!F.d.finalidade && slug === 'proprietarios' && r.dados.financeiro.finalidade) F.d.finalidade = r.dados.financeiro.finalidade;
       if (slug === 'proprietarios' && !(+F.d.n)) Object.assign(F.d, { n: 1, qtd: '1', contato: 'p1' });
     }
     Object.assign(F.d, D.contexto(r.dados, slug));
@@ -422,7 +433,10 @@
       (API.podeEditar(EU, r) && API.podeEscolherEquipe(r) ? botao('Escolher equipe ou rede', 'cp-equipe', { cls: 'azul mini', id: r.id }) : '') + '</div>';
   }
   // O cartão de situação aparece só na tela final: nos formulários ele não entra.
-  const casca = (r, titulo, trilha, miolo) => pagina(topoCorretor(titulo, MOD.nome + ' · ' + r.id + ' · ' + trilha), colMain(miolo));
+  // O tipo do imóvel fica no cabeçalho, que não sai da tela ao rolar, e na faixa acima das etapas (pedido de 28/12/2026).
+  const faixaTipo = r => '<div class="lj-tipo-imovel"><span>Tipo do imóvel</span><b>' + MOD.ico + ' ' + esc(MOD.nome) + '</b><span>' + esc(r.id) + '</span></div>';
+  const casca = (r, titulo, trilha, miolo) => pagina(topoCorretor(MOD.nome.toUpperCase() + ' · ' + titulo, MOD.nome + ' · ' + r.id + ' · ' + trilha),
+    colMain(faixaTipo(r) + miolo));
 
   // ---------- grades ----------
   const cel = UI.cel;
@@ -703,7 +717,7 @@
       '. Cole no WhatsApp do proprietário.' + (API.salva(r, 'proprietarios') ? '' : ' Enquanto espera, você pode seguir com os outros cadastros.') +
       '<label class="campo lj-link"><div class="rot">Link do proprietário</div><input class="inp ok" readonly value="' + esc(urlLink(r)) + '"></label>'
       : 'Prefere que o proprietário preencha? Pelo link, ele preenche os cadastros 1 e 2.') + '<div class="lj-linha-bt">' +
-      botao('📲 QUERO ENVIAR LINK PARA O PROPRIETÁRIO PREENCHER', 'cp-link-copiar', { cls: 'azul mini' }) +
+      botao('📋 Copiar link para o proprietário', 'cp-link-copiar', { cls: 'azul mini' }) +
       (linkVale(r) ? botao('Abrir como proprietário (simulação)', 'cp-link-abrir', { cls: 'contorno mini' }) : '') + '</div></div>';
   }
   LS.acao('cp-link-copiar', () => {
@@ -948,13 +962,11 @@
   }
   function corpoDividas(r, secoes) {
     const d = F.d;
-    const adicionar = '<div class="lj-linha-bt">' + botao('➕ ADICIONAR ' + (D.OUTRAS_DIVIDAS || (+d.n ? 'OUTRA DÍVIDA' : 'DÍVIDA')), 'cp-add-divida',
-      { cls: 'azul' }) + '</div>';
     let html = '';
     C.secoesVisiveis(secoes, d).forEach(s => {
-      // depois da última dívida: o botão de adicionar e a soma
+      // depois da última dívida: a soma. Cada tipo marcado em "Se sim: quais?" abre o próprio bloco.
       if (/OBSERVAÇÕES/.test(s.titulo) && d.existe === 'Sim') {
-        html += adicionar + '<div id="cp-total-dividas" class="lj-total" aria-live="polite">' + totalDividasHTML(r) + '</div>';
+        html += '<div id="cp-total-dividas" class="lj-total" aria-live="polite">' + totalDividasHTML(r) + '</div>';
       }
       html += C.secao(s, d, F.erros);
       const n = /^DÍVIDA (\d+)/.exec(s.titulo)?.[1];
@@ -962,10 +974,6 @@
     });
     return html;
   }
-  LS.acao('cp-add-divida', () => {
-    escrever(F.d, 'd', CAMPOS_DIVIDA, [...ler(F.d, 'd', CAMPOS_DIVIDA), {}]);
-    mudouForm();
-  });
   LS.acao('cp-rem-divida', el => {
     escrever(F.d, 'd', CAMPOS_DIVIDA, ler(F.d, 'd', CAMPOS_DIVIDA).filter((_, k) => k !== +el.dataset.v - 1));
     F.d.tipos = tiposDasDividas(F.d);
@@ -1012,8 +1020,7 @@
   }
   function corpoAnexos(r, secoes) {
     const { donos, pessoais } = D.DOCS;
-    return '<div class="aviso azulbox">Favor anexar o máximo de documentações em sua posse; isso irá facilitar seu trabalho na proposta e no fechamento.</div>' +
-      parteDocs('PARTE 1 · DOCUMENTOS DOS PROPRIETÁRIOS', donos.length ? API.proprietarios(r).map((p, i) => ({
+    return parteDocs('PARTE 1 · DOCUMENTOS DOS PROPRIETÁRIOS', donos.length ? API.proprietarios(r).map((p, i) => ({
         nome: 'Proprietário ' + (i + 1) + ': ' + p.nome, prefixo: p.uid + ':', itens: donos.filter(x => !x[3]?.casado || p.casado)
       })) : [{ itens: pessoais }]) + parteDocs('PARTE 2 · DOCUMENTOS DO IMÓVEL', [{ itens: API.doImovel(r, D.DOCS.imovel) }]) + secoesHTML(secoes);
   }
@@ -1135,7 +1142,12 @@
   LS.acao('cp-salvar', () => {
     const r = imovelAtual();
     if (!r || !F || !API.podeEditar(EU, r)) return;
-    if (esperaDono(r)) return seguinte(r, F.slug);
+    if (esperaDono(r)) {
+      const { finalidade } = F.d;
+      if (finalidade && !API.acoes.definirFinalidade(r.id, finalidade)) return LS.toast(SEM_ESPACO);
+      finalidadeNoRascunho(r.id, F.slug, F.d);
+      return seguinte(r, F.slug);
+    }
     if (temErros()) return;
     if ((ETAPA[F.slug].obrigatoria || F.slug === 'documentacao') && avisarRepetido(r, true)) return;
     const { slug, chave } = F;
@@ -1148,6 +1160,7 @@
       LS.toast(SEM_ESPACO);
       return;
     }
+    finalidadeNoRascunho(r.id, slug, d);
     Object.assign(mem, { editando: '', fotoProblemas: [] });
     F = null;
     LS.render(); // se a mensagem for fechada no ✕, a tela atrás já mostra o cadastro salvo

@@ -24,7 +24,7 @@
       slug: 'proprietarios', nome: 'Proprietários', titulo: 'Cadastro dos proprietários', sub: 'Quem é dono do apartamento', obrigatoria: true,
       secoes: K.secoesProprietarios({ qtd: 1, contato: 9, destino: 10, outros: 11, obs: 12 }, K.blocoProprietario({
         nome: 2, doc: 3, cel: 4, email: 5, civil: 6, conj_nome: 7, conj_cpf: 8
-      }))
+      }), { finalidade: { l: 'Apartamento para', opcoes: K.FINALIDADES } })
     },
     {
       slug: 'inicial', nome: 'Imóvel', titulo: 'Cadastro inicial do apartamento', sub: 'Onde fica o apartamento', obrigatoria: true,
@@ -124,7 +124,7 @@
       secoes: [
         K.secaoPermuta(63, 'Ex.: casa, terreno, sala comercial'),
         sec('PARTE 2 · VALORES', '', [
-          f('finalidade', '67. Apartamento para', 'chips', { span: 3, opcoes: ['Venda', 'Locação', 'Venda e locação'] }),
+          f('finalidade', '67. Apartamento para', 'chips', { span: 3, opcoes: K.FINALIDADES }),
           f('valor_venda', '68. Valor de venda', 'texto', { mask: 'moeda', se: temVenda }),
           ...K.confissaoDivida(69, temVenda),
           f('valor_entrada', '71. Valor de entrada (20%)', 'cp-calc', { calc: d => parte(d.valor_venda, 20) || 'Depende do valor de venda', se: temVenda }),
@@ -181,7 +181,7 @@
       secoes: [sec('ANÚNCIO EXTERNO', '', [op('link_anuncio', '🌐 Link do anúncio externo', 'cp-link')])]
     },
     {
-      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do apartamento', sub: 'Documentos e observações gerais',
+      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do apartamento',
       secoes: [sec('OBSERVAÇÕES', '', [op('obs', '106. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
@@ -208,7 +208,7 @@
   }
 
   window.CaptacaoDados = Object.freeze({
-    MOD: { codigo: 'apartamentos', nome: 'Apartamentos', um: 'apartamento', plural: 'apartamentos', sigla: 'APT', ns: 'ls-apartamentos-v1' },
+    MOD: { codigo: 'apartamentos', nome: 'Apartamentos', um: 'apartamento', plural: 'apartamentos', sigla: 'APT', ico: '🏢', ns: 'ls-apartamentos-v1' },
     etapas, MENSAGENS,
     TERMOS: K.termos72h('apartamento'),
     ORDEM_MENSAGENS: [1, 24, 8, 6, 2, 25, 7, 3, 4, 5, 9],
@@ -226,7 +226,7 @@
     REAPROVEITA: { slug: 'facilidades', campos: ['lazer', 'seguranca', 'servicos', 'animais', 'temporada'] },
     QUERO_ISSO: true, // o botão QUERO ISSO! abre os botões de acesso na tela final
     DIVIDAS_FIXAS: { 'Condomínio atrasado': 'cond_', 'IPTU atrasado': 'iptu_' },
-    NUMERO_TOTAL: 104, OUTRAS_DIVIDAS: 'OUTRAS DÍVIDAS',
+    NUMERO_TOTAL: 104,
     FOTOS: {
       min: 10, max: 30,
       categorias: [
@@ -250,6 +250,7 @@
     },
     contexto: () => ({}),
     aoAbrir: {
+      inicial: K.transacaoInicial,
       financeiro(d, dados) {
         const t = dados.inicial.transacao;
         if (!d.finalidade && t) d.finalidade = t === VENDA ? 'Venda' : 'Locação';

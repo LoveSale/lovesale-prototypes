@@ -168,7 +168,7 @@
       secoes: [sec('OBSERVAÇÕES', '', [op('obs', '93. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
-      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do terreno', sub: 'Documentos separados: proprietários e imóvel',
+      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do terreno',
       secoes: [sec('OBSERVAÇÕES', '', [op('obs', '94. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     K.ETAPA_ANUNCIOS
@@ -247,7 +247,7 @@
   const valor = r => K.moeda(K.centavos(r.dados.financeiro.valor_venda)) || K.A_COMBINAR;
 
   window.CaptacaoDados = Object.freeze({
-    MOD: { codigo: CODIGO, nome: 'Terrenos', um: 'terreno', plural: 'terrenos', sigla: 'T', ns: 'ls-terrenos-v2' },
+    MOD: { codigo: CODIGO, nome: 'Terrenos', um: 'terreno', plural: 'terrenos', sigla: 'T', ico: '🌳', ns: 'ls-terrenos-v2' },
     etapas: K.etapasNovas(etapas), ...K.REGRAS_NOVAS, TERMOS, MENSAGENS,
     ORDEM_MENSAGENS: [1, 24, 2, 4, 5, 16, 25, 17, 20, 6, 18, 19, 21, 22, 3, 7, 23, 9, 10, 11, 14, 13],
     // Mensagem de cada momento. 0 = o documento não tem mensagem para esse momento.

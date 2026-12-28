@@ -7,7 +7,7 @@
 
   const K = window.CaptacaoComum;
   const { f, op, sec, OPCOES, NAO_SEI, SO_POSSE, TRANSACAO, FAIXAS } = K;
-  const MOD = { codigo: 'sitios', nome: 'Sítios e Chácaras', um: 'sítio/chácara', plural: 'sítios e chácaras', sigla: 'SIT', ns: 'ls-sitios-v2' };
+  const MOD = { codigo: 'sitios', nome: 'Sítios e Chácaras', um: 'sítio/chácara', plural: 'sítios e chácaras', sigla: 'SIT', ico: '🌾', ns: 'ls-sitios-v2' };
   const CONDOMINIO = 'Chácara em condomínio';
   const RURAL = 'Rural';
   const URBANA = 'Urbana';
@@ -40,7 +40,7 @@
   const soPosse = eh('tipo', SO_POSSE);
   const menosPosse = (id, l, ph) => [f(id, l, 'texto', { ph, se: d => !soPosse(d) }), op(id, l, 'texto', { ph, se: soPosse })];
 
-  const dividas = K.dividasComFixas({ n: 92, imovel: 'sítio/chácara', imposto: 'IPTU / ITR', temCondominio, extras: ['Multa ambiental'] });
+  const dividas = K.dividasComFixas({ n: 103, imovel: 'sítio/chácara', imposto: 'IPTU / ITR', temCondominio, extras: ['Multa ambiental'] });
   const COMPLEMENTO = '26. Km / lote / ponto de referência';
 
   const etapas = [
@@ -48,7 +48,7 @@
       slug: 'proprietarios', nome: 'Proprietários', titulo: 'Cadastro dos proprietários', sub: 'Quem é dono do sítio/chácara', obrigatoria: true,
       secoes: K.secoesProprietarios({ qtd: 1, contato: 9, destino: 10, outros: 11, obs: 12 }, K.blocoProprietario({
         nome: 2, doc: 3, cel: 4, email: 5, civil: 6, conj_nome: 7, conj_cpf: 8
-      }))
+      }), { finalidade: { l: 'Sítio/chácara para', opcoes: K.FINALIDADES } })
     },
     {
       slug: 'inicial', nome: 'Imóvel', titulo: 'Cadastro inicial do sítio/chácara', sub: 'Onde fica o sítio/chácara', obrigatoria: true,
@@ -172,39 +172,39 @@
       })
     },
     {
+      slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal do sítio/chácara',
+      secoes: [
+        sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 10.', [
+          f('tipo', '92. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
+          ...menosPosse('matricula', '93. Nº da matrícula', 'Ex.: 6.959'),
+          ...menosPosse('cartorio', '94. Cartório de Registro (CRI)', 'Ex.: CRI de Itanhaém'),
+          ...naZona(URBANA, 'iptu', '95. Inscrição do IPTU', 'cp-ns', { ph: 'Nº do carnê' })
+        ]),
+        { ...sec('PARTE 2 · DOCUMENTOS RURAIS', 'Se não souber, marque "Não sei": o cadastro não trava.', [
+          ...naZona(RURAL, 'ccir', '96. CCIR · código do imóvel no INCRA', 'cp-ns', { ph: 'Ex.: 000.000.000.000-0' }),
+          ...naZona(RURAL, 'cib', '97. ITR · nº do CIB / NIRF (Receita Federal)', 'cp-ns', { ph: 'Ex.: 0.000.000-0' }),
+          ...naZona(RURAL, 'car', '98. Tem CAR (Cadastro Ambiental Rural)?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
+          op('geo', '99. Tem georreferenciamento?', 'chips', { span: 3, opcoes: ['Sim, certificado no INCRA', 'Sim, sem certificação', 'Não', NAO_SEI] })
+        ]), se: d => d._zona !== URBANA },
+        sec('PARTE 5 · DETALHES', '', [
+          op('averbada', '100. As construções estão averbadas na matrícula?', 'chips', { span: 3, opcoes: ['Sim', 'Não', 'Em parte', NAO_SEI] }),
+          op('clausula', '101. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
+          op('obs', '102. Observações da documentação', 'area', { span: 3, linhas: 5 })
+        ])
+      ]
+    },
+    {
       slug: 'fotos', nome: 'Foto & Vídeo', titulo: 'Fotos e vídeos do sítio/chácara', sub: 'Mínimo de 4 fotos ou 1 vídeo · máximo de 25 fotos',
       secoes: [sec('ANÚNCIO EXTERNO', '', [op('link_anuncio', '🌐 Link do anúncio externo', 'cp-link')])]
     },
     { slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre o sítio/chácara', secoes: dividas.secoes },
     {
-      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do sítio/chácara', sub: 'Documentos e observações gerais',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '104. Observações gerais', 'area', { span: 3, linhas: 5 })])]
+      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do sítio/chácara',
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '115. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
       slug: 'certidoes', nome: 'Certidões', titulo: 'Certidões negativas para venda', sub: 'Certidões pessoais dos proprietários e certidões do imóvel',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '105. Observações gerais', 'area', { span: 3, linhas: 5 })])]
-    },
-    {
-      slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal do sítio/chácara',
-      secoes: [
-        sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 9.', [
-          f('tipo', '106. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
-          ...menosPosse('matricula', '107. Nº da matrícula', 'Ex.: 6.959'),
-          ...menosPosse('cartorio', '108. Cartório de Registro (CRI)', 'Ex.: CRI de Itanhaém'),
-          ...naZona(URBANA, 'iptu', '109. Inscrição do IPTU', 'cp-ns', { ph: 'Nº do carnê' })
-        ]),
-        { ...sec('PARTE 2 · DOCUMENTOS RURAIS', 'Se não souber, marque "Não sei": o cadastro não trava.', [
-          ...naZona(RURAL, 'ccir', '110. CCIR · código do imóvel no INCRA', 'cp-ns', { ph: 'Ex.: 000.000.000.000-0' }),
-          ...naZona(RURAL, 'cib', '111. ITR · nº do CIB / NIRF (Receita Federal)', 'cp-ns', { ph: 'Ex.: 0.000.000-0' }),
-          ...naZona(RURAL, 'car', '112. Tem CAR (Cadastro Ambiental Rural)?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
-          op('geo', '113. Tem georreferenciamento?', 'chips', { span: 3, opcoes: ['Sim, certificado no INCRA', 'Sim, sem certificação', 'Não', NAO_SEI] })
-        ]), se: d => d._zona !== URBANA },
-        sec('PARTE 5 · DETALHES', '', [
-          op('averbada', '114. As construções estão averbadas na matrícula?', 'chips', { span: 3, opcoes: ['Sim', 'Não', 'Em parte', NAO_SEI] }),
-          op('clausula', '115. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
-          op('obs', '116. Observações da documentação', 'area', { span: 3, linhas: 5 })
-        ])
-      ]
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '116. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     K.ETAPA_ANUNCIOS
   ];
@@ -263,7 +263,7 @@
         'Garantir 12 meses de exclusividade para o captador.', 'Deixar o sítio/chácara pronto para anúncio, venda e locação.'
       ] },
       { titulo: 'Como usar', itens: [
-        'Faça os cadastros 1, 2 e 3, que são obrigatórios.', 'Em até 72 horas, anexe 4 fotos ou 1 vídeo no cadastro 7.',
+        'Faça os cadastros 1, 2 e 3, que são obrigatórios.', 'Em até 72 horas, anexe 4 fotos ou 1 vídeo no cadastro 8.',
         'Preencha o que souber nos outros cadastros e envie no cadastro 12.'
       ] },
       { titulo: 'Como informar a área', itens: [

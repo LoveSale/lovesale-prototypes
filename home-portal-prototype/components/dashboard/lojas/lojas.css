@@ -31,7 +31,7 @@
   width: auto;
 }
 
-/* Cadastro financeiro: campo 62 com o botão das comissões na frente da pergunta */
+/* Cadastro financeiro: campo 55 com o botão das comissões na frente da pergunta */
 .lj-rot-linha {
   display: flex;
   flex-wrap: wrap;
@@ -295,7 +295,27 @@ fieldset.lj-trava:disabled {
   background: var(--ls-amarelo-claro);
 }
 
-/* Link opcional para o proprietário (topo do cadastro 2) */
+/* Tipo do imóvel: faixa acima das etapas, para ninguém se perder no cadastro (pedido de 28/12/2026) */
+.lj-tipo-imovel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-bottom: 14px;
+  padding: 10px 16px;
+  border: 1px solid var(--ls-azul-borda);
+  border-left: 6px solid var(--ls-azul);
+  border-radius: var(--ls-raio);
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-compacta);
+}
+.lj-tipo-imovel b {
+  font-size: var(--ls-fonte-media);
+  text-transform: uppercase;
+}
+
+/* Link opcional para o proprietário (topo do cadastro 1) */
 .lj-link-dono .lj-linha-bt {
   margin: 8px 0 0;
 }

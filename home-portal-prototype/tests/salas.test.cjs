@@ -3,12 +3,13 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { abrirTipo } = require('./captacao-fixture.cjs');
 
-test('a transação do cadastro 1 já escolhe a finalidade no Financeiro', t => {
+test('a transação do cadastro 2 já escolhe a finalidade no Financeiro', t => {
   const p = abrirTipo(t, 'salas');
   for (const [i, transacao] of ['Venda', 'Locação', 'Venda e locação'].entries()) {
     const { id } = p.api.acoes.criar();
-    p.api.acoes.salvar(id, 'inicial', { ...p.api.exemplo('inicial', 900 + i), transacao });
     ['proprietarios', 'especificacoes'].forEach(s => p.api.acoes.salvar(id, s, p.api.exemplo(s, 900 + i)));
+    p.api.acoes.salvar(id, 'inicial', { ...p.api.exemplo('inicial', 900 + i), transacao });
+    assert.equal(p.api.obter(id).dados.proprietarios.finalidade, transacao, 'os três cadastros dizem o mesmo');
     p.ir('imovel/' + id + '/financeiro');
     assert.equal(p.$('.chip.on[data-f="finalidade"]').dataset.v, transacao);
     assert.equal(!!p.$('[data-f="valor_venda"]'), transacao !== 'Locação');

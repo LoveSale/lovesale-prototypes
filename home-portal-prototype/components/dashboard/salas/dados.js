@@ -6,20 +6,20 @@
 
   const K = window.CaptacaoComum;
   const { f, op, sec, OPCOES, NAO_SEI, FAIXAS, MENSAL } = K;
-  const MOD = { codigo: 'salas', nome: 'Salas Comerciais', um: 'sala comercial', plural: 'salas comerciais', fem: true, sigla: 'SAL', ns: 'ls-salas-v2' };
+  const MOD = { codigo: 'salas', nome: 'Salas Comerciais', um: 'sala comercial', plural: 'salas comerciais', fem: true, sigla: 'SAL', ico: '💼', ns: 'ls-salas-v2' };
   const NAO_TEM = 'Não tem';
   const temVenda = d => /^Venda/.test(d.transacao || '');
   const temLocacao = d => /loca/i.test(d.transacao || '');
   const comVaga = d => d.vagas !== '0';
 
-  const dividas = K.dividasComFixas({ n: 88, imovel: 'sala comercial', fem: true });
+  const dividas = K.dividasComFixas({ n: 97, imovel: 'sala comercial', fem: true });
 
   const etapas = [
     {
       slug: 'proprietarios', nome: 'Proprietários', titulo: 'Cadastro dos proprietários', sub: 'Quem é dono da sala comercial', obrigatoria: true,
       secoes: K.secoesProprietarios({ qtd: 1, contato: 9, destino: 10, outros: 11, obs: 12 }, K.blocoProprietario({
         nome: 2, doc: 3, cel: 4, email: 5, civil: 6, conj_nome: 7, conj_cpf: 8
-      }))
+      }), { finalidade: { l: 'Sala comercial para', opcoes: K.FINALIDADES } })
     },
     {
       slug: 'inicial', nome: 'Imóvel', titulo: 'Cadastro inicial da sala comercial', sub: 'Onde fica a sala comercial', obrigatoria: true,
@@ -125,32 +125,32 @@
       secoes: K.secoesFinanceiro({ n: 65, imovel: 'Sala comercial', exemploPermuta: 'Ex.: apartamento, casa, loja comercial' })
     },
     {
+      slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal da sala comercial',
+      secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 10.', [
+        f('tipo', '88. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
+        op('laudemio', '89. Possui laudêmio no imóvel?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
+        op('habitese', '90. O prédio tem Habite-se?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
+        op('detalhes', '91. Detalhes', 'area', { span: 3, linhas: 2 }),
+        f('matricula', '92. Nº da matrícula', 'cp-ns', { ph: 'Ex.: 6.959' }),
+        f('cartorio', '93. Cartório de Registro (CRI)', 'cp-ns', { ph: 'Ex.: 2º CRI de Santos' }),
+        f('iptu', '94. Inscrição do IPTU', 'cp-ns', { ph: 'Nº do carnê' }),
+        op('clausula', '95. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
+        op('obs', '96. Observações da documentação', 'area', { span: 3, linhas: 5 })
+      ])]
+    },
+    {
       slug: 'fotos', nome: 'Foto & Vídeo', titulo: 'Fotos e vídeos da sala comercial',
       sub: 'Mínimo de 4 fotos ou 1 vídeo · máximo de 25 fotos',
       secoes: [sec('ANÚNCIO EXTERNO', '', [op('link_anuncio', '🌐 Link do anúncio externo', 'cp-link')])]
     },
     { slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre a sala comercial', secoes: dividas.secoes },
     {
-      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos da sala comercial', sub: 'Documentos e observações gerais',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '100. Observações gerais', 'area', { span: 3, linhas: 5 })])]
+      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos da sala comercial',
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '109. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
       slug: 'certidoes', nome: 'Certidões', titulo: 'Certidões negativas para venda', sub: 'Certidões pessoais dos proprietários e certidões do imóvel',
-      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '101. Observações gerais', 'area', { span: 3, linhas: 5 })])]
-    },
-    {
-      slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal da sala comercial',
-      secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 9.', [
-        f('tipo', '102. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
-        op('laudemio', '103. Possui laudêmio no imóvel?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
-        op('habitese', '104. O prédio tem Habite-se?', 'chips', { span: 3, opcoes: OPCOES.simNaoNaoSei }),
-        op('detalhes', '105. Detalhes', 'area', { span: 3, linhas: 2 }),
-        f('matricula', '106. Nº da matrícula', 'cp-ns', { ph: 'Ex.: 6.959' }),
-        f('cartorio', '107. Cartório de Registro (CRI)', 'cp-ns', { ph: 'Ex.: 2º CRI de Santos' }),
-        f('iptu', '108. Inscrição do IPTU', 'cp-ns', { ph: 'Nº do carnê' }),
-        op('clausula', '109. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
-        op('obs', '110. Observações da documentação', 'area', { span: 3, linhas: 5 })
-      ])]
+      secoes: [sec('OBSERVAÇÕES', '', [op('obs', '110. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     K.ETAPA_ANUNCIOS
   ];
@@ -200,7 +200,7 @@
         'Garantir 12 meses de exclusividade para o captador.', 'Deixar a sala comercial pronta para anúncio, venda e locação.'
       ] },
       { titulo: 'Como usar', itens: [
-        'Faça os cadastros 1, 2 e 3, que são obrigatórios.', 'Em até 72 horas, anexe 4 fotos ou 1 vídeo no cadastro 7.',
+        'Faça os cadastros 1, 2 e 3, que são obrigatórios.', 'Em até 72 horas, anexe 4 fotos ou 1 vídeo no cadastro 8.',
         'Preencha o que souber nos outros cadastros e envie no cadastro 12.'
       ] },
       { titulo: 'Depois do envio', itens: [

@@ -42,6 +42,15 @@
     delete r[chave];
     st.gravar('rascunhos', r);
   }
+  // A finalidade é a mesma no cadastro 1 e no Financeiro: o rascunho do outro cadastro acompanha a resposta salva agora.
+  function finalidadeNoRascunho(codigo, slug, finalidade) {
+    const outro = { proprietarios: 'financeiro', financeiro: 'proprietarios' }[slug];
+    const r = rascunhos();
+    const chave = codigo + ':' + outro;
+    if (!outro || !finalidade || !Object.hasOwn(r, chave)) return;
+    r[chave].finalidade = finalidade;
+    st.gravar('rascunhos', r);
+  }
   const SEM_ESPACO = 'Não foi possível salvar neste navegador (espaço cheio). Remova algumas fotos e tente de novo.';
   const avisar = (gravou, txt) => LS.toast(gravou ? txt : SEM_ESPACO);
   const limpar = d => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith('_')));
@@ -59,6 +68,7 @@
       mem.cep = '';
       mem.cepBuscado = '';
       if (slug === 'proprietarios') {
+        if (!F.d.finalidade && loja.dados.financeiro.finalidade) F.d.finalidade = loja.dados.financeiro.finalidade;
         F.d.por_link = D.POR_LINK.NAO; // o formulário abre sempre pronto para preencher
         if (!(+F.d.n)) Object.assign(F.d, { n: 1, qtd: '1', contato: 'p1' });
       }
@@ -381,7 +391,9 @@
     );
   }
   function cascaImovel(loja, titulo, trilha, miolo, { comSituacao = true } = {}) {
-    return pagina(topoCorretor(titulo, trilha), colMain((comSituacao ? situacao(loja) : '') + miolo));
+    // O tipo do imóvel fica no cabeçalho, que não sai da tela ao rolar, e na faixa acima das etapas (pedido de 28/12/2026).
+    const tipo = '<div class="lj-tipo-imovel"><span>Tipo do imóvel</span><b>🏪 ' + esc(MOD.nome) + '</b><span>' + esc(loja.id) + '</span></div>';
+    return pagina(topoCorretor(MOD.nome.toUpperCase() + ' · ' + titulo, trilha), colMain(tipo + (comSituacao ? situacao(loja) : '') + miolo));
   }
 
   // ---------- início do módulo (corretor) ----------
@@ -768,23 +780,10 @@
       }
       html += C.secao(s, d, F.erros);
       const m = /^DÍVIDA (\d+)/.exec(s.titulo);
-      if (m) html += '<div class="lj-linha-bt">' + botao('Remover dívida ' + m[1], 'lj-rem-divida', { cls: 'contorno mini', v: m[1] }) +
-        (+m[1] === +d.n ? botao('➕ ADICIONAR OUTRA DÍVIDA', 'lj-add-divida', { cls: 'azul' }) : '') + '</div>';
-      if (/EXISTEM DÍVIDAS/.test(s.titulo) && d.existe === 'Sim' && !(+d.n)) {
-        html += '<div class="lj-linha-bt">' + botao('➕ ADICIONAR DÍVIDA', 'lj-add-divida', { cls: 'azul' }) + '</div>';
-      }
+      if (m) html += '<div class="lj-linha-bt">' + botao('Remover dívida ' + m[1], 'lj-rem-divida', { cls: 'contorno mini', v: m[1] }) + '</div>';
     });
     return html;
   }
-  LS.acao('lj-add-divida', () => {
-    const lista = ler(F.d, 'd', CAMPOS_DIVIDA);
-    const tipo = (F.d.tipos || [])[0] || 'Outra';
-    lista.push({ tipo });
-    escrever(F.d, 'd', CAMPOS_DIVIDA, lista);
-    F.d.tipos = [...new Set([...(F.d.tipos || []), tipo])];
-    gravarRascunho();
-    LS.render();
-  });
   LS.acao('lj-rem-divida', el => {
     const lista = ler(F.d, 'd', CAMPOS_DIVIDA).filter((_, k) => k !== +el.dataset.v - 1);
     escrever(F.d, 'd', CAMPOS_DIVIDA, lista);
@@ -816,8 +815,7 @@
         (faltam.length ? 'Faltam ' + faltam.length + ' de ' + itens.length + ': ' + faltam.map(x => x[1]).join(', ') + '.'
           : 'Todos os documentos foram anexados ✓') + '</div>' + listaDocs('anexos', itens, mapa) + '</section>';
     };
-    return '<div class="aviso azulbox">Favor anexar o máximo de documentações em sua posse; isso irá facilitar seu trabalho na proposta e no ' +
-      'fechamento.</div>' + parte('PARTE 1 · DOCUMENTOS DO PROPRIETÁRIO', D.DOCUMENTOS_PROPRIETARIO) +
+    return parte('PARTE 1 · DOCUMENTOS DO PROPRIETÁRIO', D.DOCUMENTOS_PROPRIETARIO) +
       parte('PARTE 2 · DOCUMENTOS DO IMÓVEL', D.DOCUMENTOS_IMOVEL) + secoesHTML(secoes);
   }
   function corpoCertidoes(loja, secoes) {
@@ -947,7 +945,7 @@
     }
     const { slug, chave } = F;
     const tipo = F.d._tipo_loja;
-    const d = espera ? { destino: F.d.destino || [], obs: F.d.obs || '', n: 0, por_link: D.POR_LINK.SIM } : limpar(F.d);
+    const d = espera ? { finalidade: F.d.finalidade || '', destino: F.d.destino || [], obs: F.d.obs || '', n: 0, por_link: D.POR_LINK.SIM } : limpar(F.d);
     apagarRascunho(chave); // as fotos não cabem duas vezes no navegador: o rascunho sai antes de salvar
     const r = API.acoes.salvar(loja.id, slug, d, EU.adm ? D.ADM : EU.nome);
     if (!r.loja) {
@@ -959,6 +957,7 @@
     if (slug === 'especificacoes' && tipo && tipo !== r.loja.dados.inicial.tipo_loja) {
       r.loja = API.acoes.guardar(loja.id, 'inicial', { ...r.loja.dados.inicial, tipo_loja: tipo }) || r.loja;
     }
+    finalidadeNoRascunho(loja.id, slug, d.finalidade);
     mem.editando = '';
     mem.fotoProblemas = [];
     F = null;
@@ -988,9 +987,9 @@
           ? ['ENTENDI · DEFINIR EXCLUSIVIDADE', () => cod5(loja)]
           : ['ENTENDI · CONTINUAR PARA O CADASTRO 3', () => ir('especificacoes')]]);
       case 'especificacoes':
-      case 'chaves':
         return semExclusividade ? cod5(loja) : ir(prox);
-      case 'documentacao':
+      case 'chaves':
+        if (semExclusividade) return cod5(loja);
         return carta(7, loja, [['ENTENDI · PREENCHER CADASTRO FINANCEIRO', () => ir('financeiro')]]);
       case 'fotos':
         return carta(8, loja, [['CONTINUAR', () => ir('dividas')]]);
@@ -1211,7 +1210,7 @@
   function telaLocacao(loja) {
     if (!API.espelhoLocacaoAtivo(loja)) {
       return cascaImovel(loja, 'Cadastro de locação', 'Lojas comerciais · ' + loja.id + ' · Locação', '<div class="card"><div class="aviso">' +
-        'Este imóvel não está como "Venda ou locação" (campo 61). O cadastro de locação só é criado quando essa opção é escolhida no cadastro ' +
+        'Este imóvel não está como "Venda ou locação" (campo 54). O cadastro de locação só é criado quando essa opção é escolhida no cadastro ' +
         D.cad('financeiro') + '.' +
         '</div><div class="lj-linha-bt">' + botao('Abrir cadastro ' + D.cad('financeiro'), 'ir', { cls: 'azul', v: rota(loja.id, 'financeiro') }) + '</div></div>');
     }
@@ -1415,7 +1414,7 @@
             [abrirBt(l.codigo), gb({ ico: '💬', txt: 'Captador', act: 'lj-captador', id: l.captador })])) });
       case 5:
         return grade({ id: 'g5', titulo: 'GRID 5 · LOCAÇÃO – LOJAS (VENDA OU LOCAÇÃO)',
-          origem: 'Cadastro ' + D.cad('financeiro') + ' · campo 61 = "Venda ou locação, o que acontecer primeiro"',
+          origem: 'Cadastro ' + D.cad('financeiro') + ' · campo 54 = "Venda ou locação, o que acontecer primeiro"',
           destino: 'Setor de locação · área de trabalho do corretor captador',
           colunas: ['Cód.', 'Aluguel pedido', 'Campos faltando', 'Status', 'Ações'],
           linhas: G.locacao().map(l => linha([cel(esc(l.codigo)), cel(esc(l.aluguel)), cel(l.faltando + ' pendente(s)'), cel('Venda e locação')],
@@ -1643,7 +1642,7 @@
     const valores = {
       inicial: { tipo_loja: D.RUA, cep: '11060-001', numero: n, rua: 'Av. Ana Costa', bairro: 'Gonzaga', cidade_uf: 'Santos / SP' },
       proprietarios: {
-        por_link: D.POR_LINK.NAO, qtd: '1', n: 1, p1_nome: 'Roberto Faria (fictício)', p1_doc: LS.cpfTeste(+n * 7), p1_cel: '(13) 90000-0101',
+        finalidade: D.FIN.VENDA, por_link: D.POR_LINK.NAO, qtd: '1', n: 1, p1_nome: 'Roberto Faria (fictício)', p1_doc: LS.cpfTeste(+n * 7), p1_cel: '(13) 90000-0101',
         p1_email: 'roberto.faria@example.invalid', p1_civil: 'Solteiro(a)', contato: 'p1', destino: [D.COMPRA_OUTRO]
       },
       especificacoes: {

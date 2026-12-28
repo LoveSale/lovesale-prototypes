@@ -280,56 +280,56 @@
       ])]
     },
     {
-      slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal do imóvel', obrigatoria: false,
-      secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Responda o que souber; nada aqui é obrigatório.', [
-        op('tipo', '50. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
-        op('detalhes', '51. Detalhes', 'area', { span: 3, linhas: 6 }),
-        op('matricula', '52. Nº da matrícula', 'texto', { ph: 'Ex.: 6.959' }),
-        op('cartorio', '53. Cartório de Registro (CRI)', 'texto', { ph: 'Ex.: 2º CRI de Santos' }),
-        op('iptu', '54. Inscrição do IPTU', 'texto', { ph: 'Nº do carnê' }),
-        op('clausula', '55. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
-        op('obs', '56. Observações da documentação', 'area', { span: 3, linhas: 4, ph: 'Até 5 linhas' })
-      ])]
-    },
-    {
       slug: 'financeiro', nome: 'Financeiro', titulo: 'Financeiro do imóvel', sub: 'Condições de pagamento aceitas pelo proprietário', obrigatoria: false,
       secoes: [
         sec('PARTE 1 · PERMUTA', '', [
           op('permuta', 'Aceita permuta?', 'chips', { span: 3, opcoes: ['Sim', 'Não'] }),
-          op('permuta_cidade', '57. Permuta · qual cidade?', 'texto', { ph: 'Ex.: Santos / SP', se: comPermuta }),
-          op('permuta_tipo', '58. Permuta · qual tipo de imóvel?', 'texto', { ph: 'Ex.: apartamento, casa, terreno', se: comPermuta }),
-          op('permuta_valor', '59. Permuta · até quanto?', 'texto', { mask: 'moeda', se: comPermuta }),
-          op('permuta_obs', '60. Observações da permuta', 'area', { span: 3, linhas: 2, se: comPermuta })
+          op('permuta_cidade', '50. Permuta · qual cidade?', 'texto', { ph: 'Ex.: Santos / SP', se: comPermuta }),
+          op('permuta_tipo', '51. Permuta · qual tipo de imóvel?', 'texto', { ph: 'Ex.: apartamento, casa, terreno', se: comPermuta }),
+          op('permuta_valor', '52. Permuta · até quanto?', 'texto', { mask: 'moeda', se: comPermuta }),
+          op('permuta_obs', '53. Observações da permuta', 'area', { span: 3, linhas: 2, se: comPermuta })
         ]),
         sec('PARTE 2 · FINALIDADE E VENDA', 'Valores e condições de pagamento.', [
-          op('finalidade', '61. Imóvel para', 'chips', { span: 3, opcoes: OPCOES.finalidade, redesenhar: true }),
-          op('valor_venda', '62. Valor de venda', 'texto', { mask: 'moeda', se: temVenda }),
-          op('confissao', '63. Proprietário estaria de acordo em receber parte da entrada e parte do financiamento em uma confissão de dívidas?', 'chips', {
+          op('finalidade', '54. Imóvel para', 'chips', { span: 3, opcoes: OPCOES.finalidade, redesenhar: true }),
+          op('valor_venda', '55. Valor de venda', 'texto', { mask: 'moeda', se: temVenda }),
+          op('confissao', '56. Proprietário estaria de acordo em receber parte da entrada e parte do financiamento em uma confissão de dívidas?', 'chips', {
             span: 3, opcoes: OPCOES.simNaoNaoSei, se: temVenda
           }),
-          op('confissao_obs', '64. Detalhes da confissão de dívidas', 'area', { span: 3, linhas: 2, se: temVenda }),
-          op('valor_entrada', '65. Valor de entrada', 'texto', { mask: 'moeda', se: temVenda }),
+          op('confissao_obs', '57. Detalhes da confissão de dívidas', 'area', { span: 3, linhas: 2, se: temVenda }),
+          op('valor_entrada', '58. Valor de entrada', 'texto', { mask: 'moeda', se: temVenda }),
           op('obs_venda', 'Observações da venda', 'area', { span: 3, linhas: 3, ph: 'Ex.: aceita parcelar a entrada em 3 vezes', se: temVenda }),
-          op('aceita_veiculo', '66. Estuda carro ou moto como parte do pagamento?', 'bool', { span: 3, se: temVenda }),
-          op('valor_veiculo', '67. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_veiculo === 'Sim' }),
-          op('aceita_imovel', '68. Estuda imóvel como parte do pagamento?', 'bool', { span: 3, se: temVenda }),
-          op('valor_imovel', '69. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_imovel === 'Sim' }),
-          f('comissao', '70. Comissão fechada com os proprietários', 'lj-comissao', { se: temVenda }),
-          op('bonus', '71. Existe bônus de comissão?', 'lj-bonus', { span: 3, linhas: 2, se: temVenda })
+          op('aceita_veiculo', '59. Estuda carro ou moto como parte do pagamento?', 'bool', { span: 3, se: temVenda }),
+          op('valor_veiculo', '60. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_veiculo === 'Sim' }),
+          op('aceita_imovel', '61. Estuda imóvel como parte do pagamento?', 'bool', { span: 3, se: temVenda }),
+          op('valor_imovel', '62. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && d.aceita_imovel === 'Sim' }),
+          f('comissao', '63. Comissão fechada com os proprietários', 'lj-comissao', { se: temVenda }),
+          op('bonus', '64. Existe bônus de comissão?', 'lj-bonus', { span: 3, linhas: 2, se: temVenda })
         ]),
         sec('PARTE 3 · LOCAÇÃO', 'Aparece quando o imóvel também é para locação.', [
-          op('aluguel', '72. Aluguel pedido / mês', 'texto', { mask: 'moeda', se: temLocacao }),
-          op('garantias', '73. Garantia aceita', 'multi', { span: 3, opcoes: OPCOES.garantias, se: temLocacao }),
+          op('aluguel', '65. Aluguel pedido / mês', 'texto', { mask: 'moeda', se: temLocacao }),
+          op('garantias', '66. Garantia aceita', 'multi', { span: 3, opcoes: OPCOES.garantias, se: temLocacao }),
           f('garantias_outros', 'Outros: qual garantia?', 'texto', {
             span: 3, ph: 'Ex.: título de capitalização', se: d => temLocacao(d) && (d.garantias || []).includes(OUTROS)
           })
         ]),
-        sec('PARTE 4 · OBSERVAÇÕES', '', [op('obs', '74. Observações gerais', 'area', { span: 3, linhas: 4 })])
+        sec('PARTE 4 · OBSERVAÇÕES', '', [op('obs', '67. Observações gerais', 'area', { span: 3, linhas: 4 })])
       ]
+    },
+    {
+      slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal do imóvel', obrigatoria: false,
+      secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Responda o que souber; nada aqui é obrigatório.', [
+        op('tipo', '68. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
+        op('detalhes', '69. Detalhes', 'area', { span: 3, linhas: 6 }),
+        op('matricula', '70. Nº da matrícula', 'texto', { ph: 'Ex.: 6.959' }),
+        op('cartorio', '71. Cartório de Registro (CRI)', 'texto', { ph: 'Ex.: 2º CRI de Santos' }),
+        op('iptu', '72. Inscrição do IPTU', 'texto', { ph: 'Nº do carnê' }),
+        op('clausula', '73. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
+        op('obs', '74. Observações da documentação', 'area', { span: 3, linhas: 4, ph: 'Até 5 linhas' })
+      ])]
     },
     { slug: 'fotos', nome: 'Foto & Vídeo', titulo: 'Fotos e vídeos do imóvel', sub: 'Anexar fotos e vídeos', obrigatoria: false, secoes: [] },
     { slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre o imóvel', obrigatoria: false, secoes: [] },
-    { slug: 'anexos', nome: 'Anexos', titulo: 'Documentos do(s) proprietário(s) e do imóvel', sub: 'Documentos e observações gerais',
+    { slug: 'anexos', nome: 'Anexos', titulo: 'Documentos do(s) proprietário(s) e do imóvel',
       obrigatoria: false, secoes: [] },
     {
       slug: 'certidoes', nome: 'Certidões', titulo: 'Certidões negativas para venda',
@@ -369,7 +369,7 @@
     3: m('Seu imóvel está para venda e locação', DE_ADM, AO_CORRETOR, [
       'Favor rever o cadastro de locação.',
       '1. Esse imóvel será anunciado na rede com o status de vendas bem como o status de locação.',
-      '2. Se você não deseja isso, favor retornar ao campo 61 e clicar na opção correta.'
+      '2. Se você não deseja isso, favor retornar ao campo 54 e clicar na opção correta.'
     ], ['REVER CADASTRO DE LOCAÇÃO'], { quando: 'Sem uso: o botão REVER CADASTRO DE LOCAÇÃO foi retirado em 21/12/2026' }),
     4: m('Corretor!', DE_ADM, AO_CORRETOR, [
       '10. Para garantir sua captação exclusiva não será necessário fazer o cadastro ' + cad('anexos') + ' e ' + cad('certidoes') + '.',
@@ -437,7 +437,7 @@
       'A Rede Love Sale trabalha com o valor de ' + COMISSAO + '% sobre o valor da venda para fins de comissão geral.',
       'Entretanto, comissões acima dessa porcentagem poderão ser feitas entre corretores e vendedores, de comum acordo.',
       'Não temos restrições sobre isso, sendo as tratativas de responsabilidade única dos corretores envolvidos na transação de venda ou locação.'
-    ], ['CONTINUAR'], { quando: 'No botão VER SOBRE COMISSÕES ou ao entrar no campo 71 (bônus de comissão) do cadastro ' + cad('financeiro'),
+    ], ['CONTINUAR'], { quando: 'No botão VER SOBRE COMISSÕES ou ao entrar no campo 64 (bônus de comissão) do cadastro ' + cad('financeiro'),
       assinatura: 'Rede Love Sale' }),
     18: m('Cadastro recusado pela ADM', DE_ADM, AO_CORRETOR, ['A ADM recusou o cadastro do imóvel [código do imóvel].', 'Motivo: [motivo]'],
       ['ENTENDI'], { quando: 'Quando a ADM clica em Recusar', sugerida: true })

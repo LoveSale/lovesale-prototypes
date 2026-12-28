@@ -141,6 +141,13 @@
   // Aprovação da ADM: '' = pode aprovar ou recusar; senão, o motivo.
   const motivoAprovacao = loja => (!loja.finalizadoEm ? 'O captador ainda não enviou o cadastro.' : loja.recusadoEm ? 'Este cadastro já foi recusado.'
     : loja.aprovadoEm ? 'Este cadastro já foi aprovado.' : '');
+  // "Imóvel para" aparece no cadastro 1 e no Financeiro: a última resposta salva vale nos dois.
+  function igualarFinalidade(l, slug) {
+    const { finalidade: v } = l.dados[slug] || {};
+    if (v && ['proprietarios', 'financeiro'].includes(slug)) {
+      ['proprietarios', 'financeiro'].forEach(s => { l.dados[s] = { ...l.dados[s], finalidade: v }; });
+    }
+  }
   const finalidade = loja => loja.dados.financeiro.finalidade || '';
   const espelhoLocacaoAtivo = loja => finalidade(loja) === D.FIN.AMBOS;
   const rotuloFinalidade = fin => (fin === D.FIN.AMBOS ? 'Venda e locação' : fin === D.FIN.LOCACAO ? 'Locação' : 'Venda');
@@ -284,6 +291,7 @@
       const loja = atualizar(codigo, l => {
         const jaQueria = querComprar(l);
         l.dados[slug] = d;
+        igualarFinalidade(l, slug);
         const aguardandoVendedor = slug === 'proprietarios' && d.por_link === D.POR_LINK.SIM;
         if (!aguardandoVendedor && !l.etapasSalvas.includes(slug)) l.etapasSalvas.push(slug);
         // A mensagem ao proprietário (COD 15) leva o endereço: sai quando os proprietários e o imóvel já estão salvos.

@@ -69,7 +69,7 @@ window.ValidacaoLojas = (() => {
   }
   C.tipos['lj-comissao'] = {
     html: (f, d) => '<div class="campo"><div class="rot">' + esc(f.l) + '</div><div class="inp-trav" id="lj-comissao" aria-live="polite" ' +
-      'title="Calculada pelo app sobre o valor de venda (campo 62)">' + esc(textoComissao(d)) + '</div></div>',
+      'title="Calculada pelo app sobre o valor de venda (campo 55)">' + esc(textoComissao(d)) + '</div></div>',
     valor: (f, v, d) => esc(textoComissao(d))
   };
 
@@ -89,7 +89,10 @@ window.ValidacaoLojas = (() => {
     const dd = D();
     if (slug === 'proprietarios') {
       // O formulário fica sempre aberto (22/12/2026); o link para o proprietário é opcional e fica no topo da tela do corretor.
-      const lista = [sec('PARTE 1 · PROPRIETÁRIOS', 'Informe quantos são; cada um ganha o seu bloco. Não há limite: use ADICIONAR OUTRO PROPRIETÁRIO.', [
+      // "Imóvel para" é a mesma pergunta do Financeiro (pedido de 28/12/2026): a resposta de um vale no outro.
+      const lista = [sec('PARTE 1 · FINALIDADE DO IMÓVEL', 'Os valores e os detalhes ficam para o cadastro Financeiro.', [
+        { id: 'finalidade', l: 'Imóvel para', tipo: 'chips', span: 3, opcoes: dd.OPCOES.finalidade }
+      ]), sec('PARTE 1 · PROPRIETÁRIOS', 'Informe quantos são; cada um ganha o seu bloco. Não há limite: use ADICIONAR OUTRO PROPRIETÁRIO.', [
         { id: 'qtd', l: '1. Quantos proprietários?', tipo: 'chips', span: 3, opcoes: dd.OPCOES.quantidade }
       ])];
       for (let i = 1; i <= (+d.n || 0); i++) lista.push(sec('PROPRIETÁRIO ' + i, '', dd.proprietario(i)));

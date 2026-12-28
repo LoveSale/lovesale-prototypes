@@ -72,7 +72,7 @@ test('captação nova: cadastros obrigatórios em ordem, prazo de 72 h e exclusi
   assert.match(erroDup.numero, /já cadastrado.*LJ-0101/);
   api.acoes.salvar(loja.id, 'inicial', d1);
 
-  const d2 = { por_link: D.POR_LINK.NAO, qtd: '1', n: 1, p1_nome: 'Roberto Faria', p1_doc: '111.111.111-11', p1_cel: '(13) 90000-0101',
+  const d2 = { finalidade: D.FIN.VENDA, por_link: D.POR_LINK.NAO, qtd: '1', n: 1, p1_nome: 'Roberto Faria', p1_doc: '111.111.111-11', p1_cel: '(13) 90000-0101',
     p1_email: 'roberto@example.invalid', p1_civil: 'Solteiro(a)', contato: 'p1', destino: [] };
   assert.ok(D.DADOS_LIVRES, 'fase de teste: CPF e e-mail livres (pedido do gestor)');
   semErros(V.etapa('proprietarios', { ...d2, p1_email: 'qualquer coisa' }));
@@ -188,7 +188,7 @@ const digitar = (w, el, valor) => {
 };
 const endereco = D => ({ tipo_loja: D.RUA, cep: '11060-001', numero: '999', rua: 'Av. Ana Costa', bairro: 'Gonzaga', cidade_uf: 'Santos / SP' });
 const doisDonos = (D, w) => Object.assign(
-  { por_link: D.POR_LINK.NAO, qtd: '2', n: 2, contato: 'p1', destino: [] },
+  { finalidade: D.FIN.VENDA, por_link: D.POR_LINK.NAO, qtd: '2', n: 2, contato: 'p1', destino: [] },
   ...['Dono Um', 'Dono Dois'].map((nome, k) => {
     const p = 'p' + (k + 1) + '_';
     return { [p + 'nome']: nome, [p + 'doc']: w.LS.cpfTeste(500 + k), [p + 'cel']: '(13) 90000-0101',
@@ -730,7 +730,7 @@ test('Enter vai ao próximo campo, não marca opções, não quebra texto longo 
   // lista pelo teclado: o foco entra na lista aberta, as setas andam e a escolha devolve o foco ao campo
   abrir('imovel/LJ-0102/dividas');
   doc.querySelector('[data-f="existe"][data-v="Sim"]').click();
-  doc.querySelector('[data-act="lj-add-divida"]')?.click();
+  doc.querySelector('[data-f="tipos"]').click();
   doc.querySelector('.dd-btn').focus();
   const lista = foco();
   doc.activeElement.dispatchEvent(new w.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
@@ -1175,13 +1175,13 @@ test('vaga na escritura, permuta e confissão de dívidas', t => {
   w.LS.app.preencher();
   doc.querySelector('[data-act="lj-salvar"]').click();
   abrir('imovel/' + id + '/financeiro');
-  assert.ok(!tem('permuta_cidade') && !tem('confissao'));
+  assert.ok(!tem('permuta_cidade') && tem('confissao'), 'a finalidade já vem do cadastro 1');
   const permuta = v => doc.querySelector('.chip[data-f="permuta"][data-v="' + v + '"]').click();
   permuta('Sim');
   assert.ok(tem('permuta_cidade') && tem('permuta_valor'));
   permuta('Não');
   assert.ok(!tem('permuta_cidade') && !tem('permuta_valor'));
-  doc.querySelector('[data-f="finalidade"][data-v="Venda"]').click();
+  assert.equal(doc.querySelector('.chip.on[data-f="finalidade"]').dataset.v, 'Venda');
   assert.deepEqual([...doc.querySelectorAll('[data-f="confissao"]')].map(b => b.dataset.v), ['Sim', 'Não', 'Não sei']);
   assert.equal(doc.querySelector('[data-f="confissao_obs"]').rows, 2);
 });

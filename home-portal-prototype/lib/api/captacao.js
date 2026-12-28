@@ -21,6 +21,17 @@
   const cad = slug => indice(slug) + 1; // número do cadastro na tela
   const CONTAM = D.etapas.filter(e => !e.construcao).map(e => e.slug); // o que ainda está em construção não vira pendência
 
+  // "Imóvel para" aparece no cadastro 1 e no Financeiro: a última resposta salva vale nos dois. Terrenos não tem a pergunta (só venda).
+  // Salas: o "Tipo de transação" do cadastro 2 tem as mesmas opções, então acompanha também.
+  const campoDe = (slug, id) => V.campos(slug, { n: 0 }).find(f => f.id === id);
+  const temFinalidade = !!campoDe('proprietarios', 'finalidade');
+  const COM_FINALIDADE = !temFinalidade ? {} : { proprietarios: 'finalidade', financeiro: 'finalidade',
+    ...(K.FINALIDADES.every(v => campoDe('inicial', 'transacao')?.opcoes.includes(v)) ? { inicial: 'transacao' } : {}) };
+  function igualarFinalidade(r, slug) {
+    const v = r.dados[slug]?.[COM_FINALIDADE[slug]];
+    if (v) Object.entries(COM_FINALIDADE).forEach(([s, id]) => { r.dados[s] = { ...r.dados[s], [id]: v }; });
+  }
+
   const base = LS.criarApi({ ns: MOD.ns, prefixo: MOD.sigla, semente: () => semente(agora()) });
   const { st, obter, lista } = base;
   const deslocamento = () => +st.ler('relogio', 0) || 0;
@@ -76,7 +87,10 @@
 
   // ---------- pendências e percentual ----------
   const salva = (r, slug) => r.etapasSalvas.includes(slug);
-  const comContexto = (r, slug, d = r.dados[slug]) => ({ ...d, ...D.contexto(r.dados, slug) });
+  // Captação salva antes de a pergunta existir no cadastro 1: vale a resposta do Financeiro.
+  const antiga = (r, slug, d) => (temFinalidade && slug === 'proprietarios' && !d.finalidade && r.dados.financeiro.finalidade
+    ? { finalidade: r.dados.financeiro.finalidade } : {});
+  const comContexto = (r, slug, d = r.dados[slug]) => ({ ...d, ...antiga(r, slug, d), ...D.contexto(r.dados, slug) });
   // Pendências de um cadastro: [{ slug, txt }]. Cadastro nunca salvo conta como uma pendência só.
   function pendenciasDe(r, slug) {
     const e = D.etapas[indice(slug)];
@@ -252,6 +266,7 @@
       let ganhou = false;
       const r = atualizar(codigo, (l, todas) => {
         l.dados[slug] = d;
+        igualarFinalidade(l, slug);
         if (!salva(l, slug)) l.etapasSalvas.push(slug);
         hist(l, por || l.captador, 'Cadastro ' + cad(slug) + ' salvo');
         if (l.exclusivoDesde || !D.EXCLUSIVO_COM.every(s => salva(l, s))) return;
@@ -267,6 +282,13 @@
         });
       });
       return { r, ganhou: !!r && ganhou };
+    },
+    // O corretor já escolheu a finalidade, mas o resto do cadastro 1 fica com o proprietário, pelo link.
+    definirFinalidade(codigo, finalidade) {
+      return atualizar(codigo, r => {
+        r.dados.proprietarios = { ...r.dados.proprietarios, finalidade };
+        igualarFinalidade(r, 'proprietarios');
+      });
     },
     // escolha: { tipo: 'EQUIPE', dias } ou { tipo: 'REDE' }. Os dois termos são aceitos na mesma mensagem.
     escolherEquipe(codigo, { tipo, dias }) {
@@ -408,6 +430,7 @@
       return atualizar(codigo, r => {
         if (!r.link || r.link.preenchido) return;
         Object.assign(r.dados, { proprietarios, inicial });
+        igualarFinalidade(r, COM_FINALIDADE.inicial && inicial.transacao ? 'inicial' : 'proprietarios');
         r.link.preenchido = true;
         const nome = contato(r)?.nome || 'Proprietário';
         avisosNovos.push({ cod: 'LINK', tag: 'AVISOS', titulo: 'O proprietário preencheu os dados', para: 'corretor', reg: r.id,
@@ -488,7 +511,8 @@
     if (slug === 'anuncios') return { canais: [...K.OPCOES.anuncios] };
     if (slug === 'inicial') return { ...d, numero: String(n) };
     if (slug === 'proprietarios') {
-      return { qtd: '1', n: 1, p1_uid: 'p-exemplo-' + n, p1_nome: 'Roberto Faria (fictício)', p1_doc: LS.mascara('cpf', LS.cpfTeste(n * 7)),
+      return { ...(temFinalidade ? { finalidade: D.exemplo.financeiro.finalidade } : {}), qtd: '1', n: 1,
+        p1_uid: 'p-exemplo-' + n, p1_nome: 'Roberto Faria (fictício)', p1_doc: LS.mascara('cpf', LS.cpfTeste(n * 7)),
         p1_cel: '(13) 90000-0101',
         p1_email: 'proprietario' + n + '@example.invalid', p1_civil: 'Solteiro(a)', contato: 'p1', destino: ['Bolsa'] };
     }
@@ -513,6 +537,7 @@
       etapas.forEach(s => { r.dados[s] = { ...vazioEtapa(s), ...exemplo(s, 100 + n) }; });
       const [cep, rua, bairro, cidade = 'Santos / SP'] = LUGARES[lugar];
       Object.assign(r.dados.inicial, { cep, rua, bairro, cidade_uf: cidade });
+      igualarFinalidade(r, 'proprietarios');
       r.etapasSalvas = [...etapas];
       r.exclusivoDesde = h(ha - 1);
       r.disponivel = { tipo: 'REDE', dias: 0, confirmadoEm: h(ha - 1) };
@@ -535,7 +560,7 @@
     proprietarios, pessoas, contato, totalDividas, enderecoCompleto, ruaNumero, ehDele, daEquipe, podeVer, podeEditar, salva,
     comContexto, pendenciasDe, completa, podeEscolherEquipe, soEquipe, aprovada, cad,
     pendencias, percentual, doImovel, documentosFaltando, acessivel, prazoFim, horasRestantes, situacaoPrazo, exclusivaAte, exclusiva, naRede, situacao,
-    termoAceito, duplicada, mesmoPredio, valoresMensagem, motivoAcao, motivoAprovacao, motivoAviso, obrigatoriasPendentes, telefoneCaptador,
+    COM_FINALIDADE, termoAceito, duplicada, mesmoPredio, valoresMensagem, motivoAcao, motivoAprovacao, motivoAviso, obrigatoriasPendentes, telefoneCaptador,
     nomeLider, ACAO, acoes, grades
   });
 })();

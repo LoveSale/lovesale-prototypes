@@ -132,8 +132,12 @@ window.CaptacaoComum = (() => {
     };
   }
   // destinos: opções do destino do capital. n.outros: número do campo "Se outros: qual?".
-  function secoesProprietarios(n, bloco, destinos = OPCOES.destino) {
+  // finalidade: { l, opcoes } da pergunta "Imóvel para". É a mesma do Financeiro (pedido de 28/12/2026): a resposta de um vale no outro.
+  function secoesProprietarios(n, bloco, { destinos = OPCOES.destino, finalidade } = {}) {
     return d => [
+      ...(finalidade ? [sec('PARTE 1 · FINALIDADE DO IMÓVEL', 'Os valores e os detalhes ficam para o cadastro Financeiro.', [
+        f('finalidade', finalidade.l, 'chips', { span: 3, opcoes: finalidade.opcoes })
+      ])] : []),
       sec('PARTE 1 · PROPRIETÁRIOS', 'Informe quantos são; cada um ganha o seu bloco. Não há limite: use ADICIONAR OUTRO PROPRIETÁRIO.', [
         f('qtd', n.qtd + '. Quantos proprietários?', 'chips', { span: 3, opcoes: OPCOES.quantidade })
       ]),
@@ -363,6 +367,13 @@ window.CaptacaoComum = (() => {
     if (temVenda(v) && centavos(v.valor_venda)) return moeda(centavos(v.valor_venda));
     return temLocacao(v) && centavos(v.aluguel) ? moeda(centavos(v.aluguel)) + ' / mês' : '—';
   }
+  const FINALIDADES = ['Venda', 'Locação', 'Venda e locação'];
+  // A finalidade do cadastro 1 já deixa escolhida a transação do cadastro 2, quando a opção é a mesma.
+  function transacaoInicial(d, dados) {
+    const { finalidade } = dados.proprietarios;
+    const campo = window.CaptacaoDados.etapas.find(e => e.slug === 'inicial').secoes.flatMap(s => s.campos).find(x => x.id === 'transacao');
+    if (!d.transacao && campo?.opcoes.includes(finalidade)) d.transacao = finalidade;
+  }
   // A transação do cadastro do imóvel já deixa escolhida a finalidade no Financeiro.
   function finalidadeInicial(d, dados) {
     const t = dados.inicial.transacao;
@@ -381,7 +392,7 @@ window.CaptacaoComum = (() => {
     return [
       secaoPermuta(n, exemploPermuta),
       sec('PARTE 2 · VALORES', '', [
-        f('finalidade', l(4, imovel + ' para'), 'chips', { span: 3, opcoes: ['Venda', 'Locação', 'Venda e locação'] }),
+        f('finalidade', l(4, imovel + ' para'), 'chips', { span: 3, opcoes: FINALIDADES }),
         f('valor_venda', l(5, 'Valor de venda'), 'texto', { mask: 'moeda', se: temVenda }),
         ...confissaoDivida(n + 6, temVenda),
         f('valor_entrada', l(8, 'Valor de entrada (20%)'), 'cp-calc', { calc: d => parte(d.valor_venda, 20) || 'Depende do valor de venda', se: temVenda }),
@@ -419,7 +430,6 @@ window.CaptacaoComum = (() => {
     return {
       total: n + 10,
       fixas: { [COND]: 'cond_', [IMPOSTO]: 'iptu_' },
-      outras: 'OUTRAS DÍVIDAS',
       secoes: secoesDividas({
         imovel, fem, n: { existe: n, tipos: n + 1, credor: n + 7, valor: n + 8, processo: n + 9, obs: n + 11 },
         tipos: d => todos.filter(t => t !== COND || temCondominio(d)),
@@ -595,12 +605,12 @@ window.CaptacaoComum = (() => {
       EXCLUSIVO_COM: etapas.filter(e => e.obrigatoria).map(e => e.slug),
       LINK_PROPRIETARIO: true, // como em Lojas e Galpões
       COMPARA_DOCUMENTO: false,
-      DIVIDAS_FIXAS: dividas.fixas, NUMERO_TOTAL: dividas.total, OUTRAS_DIVIDAS: dividas.outras,
+      DIVIDAS_FIXAS: dividas.fixas, NUMERO_TOTAL: dividas.total,
       CERTIDOES_PESSOAIS,
       ACOES: acoesNovas('SPC', 'CONTRATO', 'INSTAGRAM', 'FACEBOOK', 'GRUPO_ZAP', 'PORTAIS', 'CHAVES_NA_MAO'),
       GRADES: gradesNovas({ nome, plural, fem }),
       contexto: () => ({}),
-      aoAbrir: { financeiro: finalidadeInicial },
+      aoAbrir: { inicial: transacaoInicial, financeiro: finalidadeInicial },
       pendencias: () => [],
       valor: r => (valor(r) === '—' ? A_COMBINAR : valor(r)),
       comissao: () => COMISSAO,
@@ -615,7 +625,8 @@ window.CaptacaoComum = (() => {
     camposMedidas, camposEndereco, documento, blocoProprietario, secoesProprietarios, secoesDividas, listaDividas, mensagens72h,
     alertaDocumentacao, termos72h, acoes72h, grades72h, genero, temVenda, temLocacao, alugado, valor, TRANSACAO, FAIXAS, MENSAL, MSG_DOCUMENTO,
     secoesFinanceiro, dividasComFixas, etapaChaves, ETAPA_ANUNCIOS, secaoDeclaracoes, confissaoDivida, secaoPermuta, DIAS_EQUIPE, TERMOS_EQUIPE,
-    mensagensDeLojas, finalidadeInicial, BOTAO_COMISSAO, A_COMBINAR, MIDIA, REGRAS_NOVAS, REGRAS_CAPTACAO, etapasNovas, mensagensNovas,
+    mensagensDeLojas, FINALIDADES, transacaoInicial, finalidadeInicial, BOTAO_COMISSAO, A_COMBINAR,
+    MIDIA, REGRAS_NOVAS, REGRAS_CAPTACAO, etapasNovas, mensagensNovas,
     termosNovos, acoesNovas, gradesAprovacao, gradesNovas, configNova
   });
 })();

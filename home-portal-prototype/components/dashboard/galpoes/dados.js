@@ -16,7 +16,7 @@
       slug: 'proprietarios', nome: 'Proprietários', titulo: 'Cadastro dos proprietários', sub: 'Quem é dono do galpão', obrigatoria: true,
       secoes: K.secoesProprietarios({ qtd: 1, contato: 9, destino: 10, outros: 11, obs: 12 }, K.blocoProprietario({
         nome: 2, doc: 3, cel: 4, email: 5, civil: 6, conj_nome: 7, conj_cpf: 8
-      }))
+      }), { finalidade: { l: 'Galpão para', opcoes: K.FINALIDADES } })
     },
     {
       slug: 'inicial', nome: 'Imóvel', titulo: 'Cadastro inicial do galpão', sub: 'Onde fica e qual o tipo do galpão', obrigatoria: true,
@@ -78,41 +78,41 @@
     },
     K.etapaChaves(54),
     {
-      slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal do galpão',
-      secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 9.', [
-        f('tipo', '57. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
-        op('detalhes', '58. Detalhes', 'area', { span: 3, linhas: 2 }),
-        f('matricula', '59. Nº da matrícula', 'texto', { ph: 'Ex.: 6.959' }),
-        f('cartorio', '60. Cartório de Registro (CRI)', 'texto', { ph: 'Ex.: 2º CRI de Santos' }),
-        f('iptu', '61. Inscrição do IPTU', 'texto', { ph: 'Nº do carnê' }),
-        op('clausula', '62. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
-        op('obs', '63. Observações da documentação', 'area', { span: 3, linhas: 5 })
-      ])]
-    },
-    {
       slug: 'financeiro', nome: 'Financeiro', titulo: 'Financeiro do galpão', sub: 'Condições de pagamento aceitas pelo proprietário',
       secoes: [
-        K.secaoPermuta(64, 'Ex.: apartamento, casa, terreno'),
+        K.secaoPermuta(57, 'Ex.: apartamento, casa, terreno'),
         sec('PARTE 2 · VALORES', '', [
-          f('finalidade', '68. Galpão para', 'chips', { span: 3, opcoes: ['Venda', 'Locação', 'Venda e locação'] }),
-          f('valor_venda', '69. Valor de venda', 'texto', { mask: 'moeda', se: temVenda }),
-          ...K.confissaoDivida(70, temVenda),
-          op('valor_entrada', '72. Valor de entrada', 'texto', { mask: 'moeda', se: temVenda }),
-          f('aceita_veiculo', '73. Estuda carro ou moto como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSim, se: temVenda }),
-          op('valor_veiculo', '74. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && sim('aceita_veiculo')(d) }),
-          f('aceita_imovel', '75. Estuda imóvel como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSim, se: temVenda }),
-          op('valor_imovel', '76. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && sim('aceita_imovel')(d) }),
-          f('comissao', '77. Comissão fechada com os proprietários', 'cp-calc', {
+          f('finalidade', '61. Galpão para', 'chips', { span: 3, opcoes: K.FINALIDADES }),
+          f('valor_venda', '62. Valor de venda', 'texto', { mask: 'moeda', se: temVenda }),
+          ...K.confissaoDivida(63, temVenda),
+          op('valor_entrada', '65. Valor de entrada', 'texto', { mask: 'moeda', se: temVenda }),
+          f('aceita_veiculo', '66. Estuda carro ou moto como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSim, se: temVenda }),
+          op('valor_veiculo', '67. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && sim('aceita_veiculo')(d) }),
+          f('aceita_imovel', '68. Estuda imóvel como parte do pagamento?', 'chips', { span: 3, opcoes: OPCOES.naoSim, se: temVenda }),
+          op('valor_imovel', '69. Se sim: até qual valor?', 'texto', { mask: 'moeda', se: d => temVenda(d) && sim('aceita_imovel')(d) }),
+          f('comissao', '70. Comissão fechada com os proprietários', 'cp-calc', {
             span: 2, calc: d => K.COMISSAO + '% (fixo)' + (comissaoEmReais(d) ? ' = ' + comissaoEmReais(d) : ''), se: temVenda
           }),
-          op('bonus', '78. Existe bônus de comissão?', 'area', { span: 3, linhas: 2, se: temVenda })
+          op('bonus', '71. Existe bônus de comissão?', 'area', { span: 3, linhas: 2, se: temVenda })
         ]),
         { ...sec('PARTE 3 · LOCAÇÃO', '', [
-          op('aluguel', '79. Aluguel pedido / mês', 'texto', { mask: 'moeda' }),
-          op('garantias', '80. Garantia aceita', 'multi', { span: 2, opcoes: OPCOES.garantias })
+          op('aluguel', '72. Aluguel pedido / mês', 'texto', { mask: 'moeda' }),
+          op('garantias', '73. Garantia aceita', 'multi', { span: 2, opcoes: OPCOES.garantias })
         ]), se: temLocacao },
-        sec('PARTE 4 · OBSERVAÇÕES', '', [op('obs', '81. Observações gerais', 'area', { span: 3, linhas: 5 })])
+        sec('PARTE 4 · OBSERVAÇÕES', '', [op('obs', '74. Observações gerais', 'area', { span: 3, linhas: 5 })])
       ]
+    },
+    {
+      slug: 'documentacao', nome: 'Documentação', titulo: 'Cadastro da documentação', sub: 'Situação legal do galpão',
+      secoes: [sec('PARTE 1 · DOCUMENTAÇÃO', 'Os documentos são anexados no cadastro 9.', [
+        f('tipo', '75. Tipo', 'chips', { span: 3, opcoes: OPCOES.documentacao }),
+        op('detalhes', '76. Detalhes', 'area', { span: 3, linhas: 2 }),
+        f('matricula', '77. Nº da matrícula', 'texto', { ph: 'Ex.: 6.959' }),
+        f('cartorio', '78. Cartório de Registro (CRI)', 'texto', { ph: 'Ex.: 2º CRI de Santos' }),
+        f('iptu', '79. Inscrição do IPTU', 'texto', { ph: 'Nº do carnê' }),
+        op('clausula', '80. Existe alguma cláusula proibitiva na matrícula?', 'area', { span: 3, linhas: 2 }),
+        op('obs', '81. Observações da documentação', 'area', { span: 3, linhas: 5 })
+      ])]
     },
     {
       slug: 'dividas', nome: 'Dívidas', titulo: 'Dívidas existentes', sub: 'Débitos que pesam sobre o galpão',
@@ -123,7 +123,7 @@
       secoes: [sec('ANÚNCIO EXTERNO', '', [op('link_anuncio', '🌐 Link do anúncio externo', 'cp-link')])]
     },
     {
-      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do galpão', sub: 'Documentos e observações gerais',
+      slug: 'anexos', nome: 'Anexos', titulo: 'Anexar documentos do galpão',
       secoes: [sec('OBSERVAÇÕES', '', [op('obs', '89. Observações gerais', 'area', { span: 3, linhas: 5 })])]
     },
     {
@@ -142,7 +142,7 @@
   }
 
   window.CaptacaoDados = Object.freeze({
-    MOD: { codigo: 'galpoes', nome: 'Galpões', um: 'galpão', plural: 'galpões', sigla: 'GLP', ns: 'ls-galpoes-v1' },
+    MOD: { codigo: 'galpoes', nome: 'Galpões', um: 'galpão', plural: 'galpões', sigla: 'GLP', ico: '🏭', ns: 'ls-galpoes-v1' },
     etapas,
     MENSAGENS: { ...K.mensagens72h({ um: 'galpão', cadFotos: 8, maisPrazo: '3 dias' }), ...K.mensagensDeLojas() },
     TERMOS: K.termos72h('galpão'),
