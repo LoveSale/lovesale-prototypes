@@ -144,7 +144,7 @@
   window.CaptacaoDados = Object.freeze({
     MOD: { codigo: 'galpoes', nome: 'Galpões', um: 'galpão', plural: 'galpões', sigla: 'GLP', ico: '🏭', ns: 'ls-galpoes-v1' },
     etapas,
-    MENSAGENS: { ...K.mensagens72h({ um: 'galpão', cadFotos: 8, maisPrazo: '3 dias' }), ...K.mensagensDeLojas() },
+    MENSAGENS: window.LS.mensagensPadrao.catalogar('galpoes', { ...K.mensagens72h({ um: 'galpão', cadFotos: 8, maisPrazo: '3 dias' }), ...K.mensagensDeLojas() }),
     TERMOS: K.termos72h('galpão'),
     ORDEM_MENSAGENS: [1, 24, 6, 2, 25, 7, 3, 4, 5, 9],
     CODS: { inicio: 1, duplicado: 6, pendencias: 0, enviado: 5, exclusividade: 2, prazo: 3, vencido: 4, documento: 0, autorizacao: 0, spc: 0, recusado: 9,

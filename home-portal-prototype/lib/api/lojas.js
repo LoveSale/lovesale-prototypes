@@ -300,8 +300,8 @@
         if (slug === 'especificacoes' && !l.prazoInicio) l.prazoInicio = iso();
         [4, 10, 11].filter(n => d['termo' + n]).forEach(n => aceitar(l, n, por || l.captador));
         if (querComprar(l) && !jaQueria) {
-          const texto = 'O proprietário do imóvel ' + l.id + ' quer comprar outro imóvel com o dinheiro da venda. É uma nova oportunidade de negócio.';
-          avisosNovos.push({ cod: 'OPORTUNIDADE', tag: 'AVISOS', titulo: 'Nova oportunidade de negócio', texto, para: 'corretor', reg: l.id });
+          const { codigo: cod, titulo, texto } = LS.mensagensPadrao.usar('avisos:oportunidade', { codigo: l.id });
+          avisosNovos.push({ cod, tag: 'AVISOS', titulo, texto, para: 'corretor', reg: l.id });
           hist(l, por || l.captador, 'Oportunidade: o proprietário quer comprar outro imóvel (avisados: corretor e ADM)');
         }
         hist(l, por || l.captador, 'Cadastro ' + (indice(slug) + 1) + ' salvo');
@@ -375,7 +375,7 @@
         c.resposta = resposta;
         c.respondidaEm = iso();
         if (resposta === 'NAO_PROPRIETARIO') l.exclusividadeTravada = true;
-        hist(l, c.proprietarioNome, 'Resposta à COD 15: ' + D.RESPOSTAS_COD15[resposta]);
+        hist(l, c.proprietarioNome, 'Resposta à ' + D.COD(15) + ': ' + D.RESPOSTAS_COD15[resposta]);
       });
     },
     reenviarConfirmacao(codigo, confirmacaoId) {
@@ -383,7 +383,7 @@
         const c = l.confirmacoes.find(x => x.id === confirmacaoId);
         if (!c || c.resposta) return;
         c.reenviadaEm = iso();
-        hist(l, D.ADM, 'COD 15 reenviada ao proprietário ' + c.proprietarioNome);
+        hist(l, D.ADM, D.COD(15) + ' reenviada ao proprietário ' + c.proprietarioNome);
       });
     },
     destravar(codigo) {
@@ -410,7 +410,7 @@
     avisarPrazo(codigo) {
       return atualizar(codigo, l => {
         aviso(l, 12, 'Faltam ' + (horasRestantes(l) ?? 0) + ' horas para completar 100% do cadastro do imóvel ' + l.id + '.');
-        hist(l, D.ADM, 'COD 12 enviada ao captador');
+        hist(l, D.ADM, D.COD(12) + ' enviada ao captador');
       });
     },
     pedir(codigo, tipo) {
@@ -431,7 +431,7 @@
       });
     },
     registrarListaDocumentos(codigo) {
-      return atualizar(codigo, l => hist(l, l.captador, 'Lista de documentações enviada ao vendedor (COD 10)'));
+      return atualizar(codigo, l => hist(l, l.captador, 'Lista de documentações enviada ao vendedor (' + D.COD(10) + ')'));
     },
     adiantarRelogio(horas) {
       st.gravar('relogio', deslocamento() + horas * HORA);

@@ -5,6 +5,7 @@
 LS_VOLTAR_NAVEGADOR({ semDados: (v) => v.t === 'form' && !S.rasc });
 (function iniciar() {
   gravarDB();
+  atualizarDaApi(); // edições feitas em outros computadores
   voltaDoControleDeTermos(); // volta do "Criar termo" (Controle de Termos): seleção de termos com o rascunho preservado
   const tela = new URLSearchParams(location.search).get('tela');
   if (entradaBloqueada()) {

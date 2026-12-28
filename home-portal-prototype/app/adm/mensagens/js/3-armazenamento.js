@@ -3,15 +3,17 @@
 const CHAVE_DB = 'lovesale_previa_msgadm_dados_v1';
 let DB = carregarDB();
 function carregarDB() {
-  try { const d = JSON.parse(localStorage.getItem(CHAVE_DB)); if (d && d.msgs) return juntarExemplos(d); } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem(CHAVE_DB)); if (d && d.msgs) { MensagensCodigos.arrumar(d); return juntarExemplos(d); } } catch (e) {}
   return { msgs: seedMensagens(), varsNovas: {} };
 }
 // As mensagens do portal se cadastram sozinhas aqui (LS.mensagensPadrao, lib/kit/ls-base.js), até com este módulo nunca aberto: nesse caso, os exemplos entram agora.
 function juntarExemplos(d) { if (d.semExemplos) { d.msgs = { ...seedMensagens(), ...d.msgs }; delete d.semExemplos; } return d; }
-function gravarDB() { try { localStorage.setItem(CHAVE_DB, JSON.stringify(DB)); return true; } catch (e) { toast('Não foi possível gravar neste navegador (armazenamento cheio ou bloqueado).'); return false; } }
+function gravarDB() { try { localStorage.setItem(CHAVE_DB, JSON.stringify(DB)); if (typeof compartilharMudancas === 'function') compartilharMudancas(); return true; } catch (e) { toast('Não foi possível gravar neste navegador (armazenamento cheio ou bloqueado).'); return false; } }
 function restaurarDemonstracao() {
   try { localStorage.removeItem(CHAVE_DB); localStorage.removeItem(CHAVE_TELA); localStorage.removeItem(CHAVE_SENHA); } catch (e) {}
+  RETRATO = null; localStorage.removeItem(SINC.CHAVE_SINCRONIA); // o que já vale para todos volta da API, sem ser trocado pelos exemplos
   DB = carregarDB(); S.view = { t: 'grid' }; S.rasc = null; S.destaque = ''; fecharModal(); gravarDB(); salvarTela(); render(); window.scrollTo(0, 0);
+  atualizarDaApi();
   toast('Dados de exemplo restaurados. Os testes do Armando não foram apagados.');
 }
 
@@ -19,8 +21,8 @@ const msgPorCod = (cod) => DB.msgs[cod] || null;
 const versaoAtual = (m) => m.versoes[m.versoes.length - 1];
 const dadosAtuais = (m) => versaoAtual(m).dados;
 const codigos = () => Object.keys(DB.msgs).sort((a, b) => b.localeCompare(a));
-// RM-07: código sequencial 0001, 0002... nunca reaproveitado nem alterado
-const proximoCodigo = () => String(Math.max(0, ...Object.keys(DB.msgs).map(Number)) + 1).padStart(4, '0');
+// RM-07: código sequencial, nunca reaproveitado. As criadas pela ADM começam em 5000; as do portal têm número fixo (lib/mensagens-codigos.js).
+const proximoCodigo = () => MensagensCodigos.proximoDaAdm(DB.msgs);
 
 // lista de variáveis conhecidas = sistema + novas cadastradas pela ADM (vão para o Cadastro das variáveis)
 function varConhecida(n) { return !!(VARIAVEIS_SISTEMA[n] || DB.varsNovas[n]); }

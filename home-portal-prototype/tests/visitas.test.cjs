@@ -693,7 +693,7 @@ test('corretor e proprietário confirmam: só com os dois a visita fica confirma
   });
   assert.equal(criado.erro, undefined);
   const id = criado.id;
-  const iniciais = w.ApiVisitas.mensagens().filter(m => m.cod === 'V02' && m.reg === id);
+  const iniciais = w.ApiVisitas.mensagens().filter(m => ['V02', 'pedido-proprietario'].includes(m.cod) && m.reg === id);
   assert.equal(iniciais.length, 2, 'V02 enviada ao corretor e ao proprietário');
   assert.ok(iniciais.some(m => m.para === 'Proprietário'), 'proprietário recebe o pedido junto');
 
@@ -709,7 +709,7 @@ test('corretor e proprietário confirmam: só com os dois a visita fica confirma
   const r = w.ApiVisitas.achar(id);
   assert.equal(r.confirmadoProprietario, true);
   assert.equal(r.status, 2, 'confirmação dos dois leva ao status 02');
-  const msgs = w.ApiVisitas.mensagens().filter(m => m.cod === 'V08' && m.reg === id);
+  const msgs = w.ApiVisitas.mensagens().filter(m => ['V08', 'confirmada-comprador'].includes(m.cod) && m.reg === id);
   assert.equal(msgs.length, 2, 'V08 enviada ao corretor e ao comprador');
   const aoComprador = msgs.find(m => m.para === 'Comprador');
   assert.ok(aoComprador, 'uma V08 é destinada ao comprador');

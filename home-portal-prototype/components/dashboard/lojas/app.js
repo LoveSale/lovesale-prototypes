@@ -16,6 +16,7 @@
   const st = API.st;
   const MOD = { codigo: 'lojas', nome: 'Lojas Comerciais', sigla: 'LJ' };
   const VIDEOS = window.CaptacaoVideos;
+  LS.termos.registrar('lojas', 'lgpd', { titulo: D.TERMOS[11].titulo, texto: D.TERMOS[11].texto });
   const N = D.etapas.length;
   const ULTIMA = D.etapas[N - 1].slug; // ao salvar este cadastro, o imóvel é enviado
   const ETAPA = Object.fromEntries(D.etapas.map((e, i) => [e.slug, { ...e, i }]));
@@ -233,7 +234,7 @@
     esc(t)
       .replace(/\[([^\]]+)\]/g, (x, k) => (v[k] ? '<b>' + esc(v[k]) + '</b>' : x))
       .replace(/~~(.+?)~~/g, '<span class="lj-alerta">$1</span>')
-      .replace(/\^\^(.+?)\^\^/g, '<b class="lj-azul">$1</b>')
+      .replace(/\^\^(.+?)\^\^/g, '<b class="lj-azul">$1</b>').replace(/\*([^*]+)\*/g, '<b>$1</b>')
       .replace(/__(.+?)__/g, '<u>$1</u>');
   // botoes: [[texto, fn(respostas), secundario, exige as escolhas obrigatórias (o clique diz o que falta)]]
   function cartaHTML(cod, valores, { botoes = [], extra = '', fechar = false, inerte = false, act = 'lj-carta' } = {}) {
@@ -242,7 +243,7 @@
       '<button type="button" class="lsm-carta-btn' + (b[2] ? ' lj-sec' : '') + '"' +
       (inerte ? ' tabindex="-1"' : ' data-act="' + act + '" data-i="' + i + '"') + (b[3] ? ' data-trava' : '') + '>👉 ' + esc(b[0]) + '</button>';
     return (
-      '<div class="lsmsg lsm-carta" role="' + (inerte ? 'figure' : 'dialog') + '" aria-label="' + esc(m.titulo) + '">' +
+      '<div class="lsmsg lsm-carta" data-cod="' + cod + '" role="' + (inerte ? 'figure' : 'dialog') + '" aria-label="' + esc(m.titulo) + '">' +
       (fechar ? '<button type="button" class="lsm-x" data-act="mfechar" aria-label="Fechar">✕</button>' : '') +
       '<div class="lsm-carta-conteudo"><div class="lsm-carta-tit">' + texto(m.titulo, valores) +
       '</div><span class="lsm-carta-traco" aria-hidden="true"></span>' +
@@ -251,7 +252,7 @@
       botoes.map(botao).join('') +
       '<div class="lsm-carta-att">' + texto(m.assinatura || 'Att: Equipe Love Sale', valores) + '</div>' +
       '<img class="lsm-carta-logo" src="' + LS.asset('logo-h.png') + '" alt="Love Sale – Rede de Negócios Imobiliários"></div>' +
-      '<div class="lsm-carta-pe"><span>MÓDULO LOJAS COMERCIAIS</span><span class="lsm-cod">CÓD <b>' + String(cod).padStart(4, '0') +
+      '<div class="lsm-carta-pe"><span>MÓDULO LOJAS COMERCIAIS</span><span class="lsm-cod">CÓD <b>' + m.codigo +
       '</b></span></div></div>'
     );
   }
@@ -381,10 +382,9 @@
       (faltam.length ? '<span>Faltam (obrigatórios *): ' + faltam.map(s => 'cadastro ' + (ETAPA[s].i + 1)).join(', ') + '</span>' : '') +
       (loja.recusadoEm ? '<div class="errbox" role="alert">Motivo da recusa: ' + esc(loja.motivoRecusa) + '</div>' : '') +
       (loja.exclusividadeTravada ? UI.selo('EXCLUSIVIDADE TRAVADA', 'vermelho') : '') +
-      (API.podeDefinirExclusividade(loja) && API.podeEditar(EU, loja) ? '<button type="button" class="link" data-act="lj-cod5">Definir exclusividade (COD ' +
-        '5)</button>' : '') +
+      (API.podeDefinirExclusividade(loja) && API.podeEditar(EU, loja) ? '<button type="button" class="link" data-act="lj-cod5">Definir exclusividade</button>' : '') +
       (loja.exclusividadeTravada
-        ? '<div class="errbox" role="alert">Um proprietário respondeu "Não sou proprietário" na confirmação por zap (COD 15). ' +
+        ? '<div class="errbox" role="alert">Um proprietário respondeu "Não sou proprietário" na confirmação por zap (' + D.COD(15) + '). ' +
           'A exclusividade está travada até a Rede Love ADM verificar e destravar.</div>'
         : '') +
       '</div>'
@@ -971,7 +971,7 @@
       if (API.acessivel(loja, s)) return LS.ir(rota(c, s));
       // só acontece com o cadastro dos proprietários no link do vendedor: os próximos abrem quando ele terminar
       if (!API.podeEditar(EU, loja)) return LS.toast('O captador ainda não chegou neste cadastro.');
-      LS.ir(listaDeVolta(), () => LS.toast('Cadastros salvos. Os próximos abrem quando o vendedor preencher o link (você recebe a COD 11).'));
+      LS.ir(listaDeVolta(), () => LS.toast('Cadastros salvos. Os próximos abrem quando o vendedor preencher o link (você recebe a ' + D.COD(11) + ').'));
     };
     const semExclusividade = API.podeDefinirExclusividade(loja); // cadastros 1, 2 e 3 salvos, falta a COD 5
     if (!salvou) {
@@ -980,7 +980,7 @@
     switch (slug) {
       case 'proprietarios':
       case 'inicial':
-        if (novas) LS.toast('Simulação: mensagem COD 15 enviada ao zap de ' + novas + ' proprietário(s). Responda pela ADM (grid 11).');
+        if (novas) LS.toast('Simulação: mensagem ' + D.COD(15) + ' enviada ao zap de ' + novas + ' proprietário(s). Responda pela ADM (grid 11).');
         if (slug === 'proprietarios') return ir('inicial');
         // com o link do vendedor, o cadastro 3 pode já estar salvo: nesse caso falta só a exclusividade
         return carta(2, loja, [semExclusividade
@@ -1105,7 +1105,7 @@
     LS.modal({
       titulo: '📲 Link para o vendedor preencher',
       corpo: '<p class="mp">Link dos cadastros 1 - 2 - 3 com o nome de <b>' + esc(loja.captador) + '</b>. O que o vendedor preencher volta para este ' +
-        'cadastro e você recebe a mensagem COD 11.</p>' +
+        'cadastro e você recebe a mensagem ' + D.COD(11) + '.</p>' +
         (preenchido ? '<div class="okbox">O vendedor já preencheu os cadastros 1 - 2 - 3.</div>' : '') + campoLink(link),
       botoes: [
         { txt: 'Copiar link', cls: 'azul', fn: () => { copiarLink(codigo); return false; } },
@@ -1237,7 +1237,7 @@
     const fase = mem.vendedor[token] ?? 'cod9';
     if (fase === 'fim') {
       return so('<div class="card"><div class="okbox">Obrigado! Seus cadastros foram enviados ao corretor ' + esc(loja.captador) +
-        '. Ele já recebeu o aviso (mensagem COD 11) e vai continuar o cadastro do imóvel.</div></div>');
+        '. Ele já recebeu o aviso (mensagem ' + D.COD(11) + ') e vai continuar o cadastro do imóvel.</div></div>');
     }
     if (loja.linkVendedor.situacao === 'PREENCHIDO') {
       return so('<div class="card"><div class="okbox">Este link já foi preenchido. Obrigado! Qualquer ajuste, fale com o corretor ' +
@@ -1337,7 +1337,7 @@
       categorias: ['AVISOS'],
       ativa: mem.msgCat,
       itens,
-      vazioTexto: 'Os avisos do módulo (COD 11, 12 e 13 e as oportunidades de negócio) aparecem aqui.'
+      vazioTexto: 'Os avisos do módulo (' + [11, 12, 13].map(D.COD).join(', ') + ' e as oportunidades de negócio) aparecem aqui.'
     }) + '</main>');
   }
   LS.acao('msg-cat', el => {
@@ -1348,7 +1348,7 @@
 
   // ---------- ADM interna: 14 grades, mensagens padrão e relógio da prévia ----------
   const ABAS = ['Captações', 'Prazo 72 h', 'Só equipe', 'Lojas na rede', 'Locação', 'SPC e Serasa', 'Contratos', 'Documentos', 'Links vendedor',
-    'Anúncios', 'Confirmações COD 15', 'Pendentes', 'Cadastrados', 'Recusados'];
+    'Anúncios', 'Confirmações dos proprietários', 'Pendentes', 'Cadastrados', 'Recusados'];
   const corPrazo = { NO_PRAZO: 'azul', VENCIDO: 'vermelho', COMPLETO: 'verde', LIBERADO: 'cinza', SEM_PRAZO: 'cinza' };
   // Aprovação da ADM: o que foi enviado, por situação. As três abas têm as mesmas colunas e os mesmos botões.
   function gradeAprovacao(n) {
@@ -1368,7 +1368,7 @@
           motivo: l.aprovado ? 'Este cadastro já foi aprovado.' : l.recusado ? 'Este cadastro foi recusado.' : 'Fica marcado depois de Quero aprovar.' })
       ])) });
   }
-  LS.acao('lj-aprovar', el => confirmar('Aprovar o cadastro', 'Aprovar ' + el.dataset.id + '? O imóvel entra na rede e os anúncios são liberados.',
+  LS.acao('lj-aprovar', el => confirmar('imovel-aprovar', { codigo: el.dataset.id },
     () => API.acoes.aprovar(el.dataset.id)));
   LS.acao('lj-recusar', el => LS.modal({
     titulo: 'Recusar o cadastro · ' + el.dataset.id,
@@ -1402,12 +1402,12 @@
             gb({ ico: '🔓', txt: 'Liberar', act: 'lj-liberar', id: l.codigo, motivo: l.situacao === 'VENCIDO' ? '' : 'Só depois que o prazo de 72 h vencer.' })
           ], l.situacao === 'VENCIDO')) });
       case 3:
-        return grade({ id: 'g3', titulo: 'GRID 3 · IMÓVEIS SÓ DA EQUIPE', origem: 'Mensagem COD 5 (equipe por 5 / 10 / 15 / 30 / 45 dias)',
+        return grade({ id: 'g3', titulo: 'GRID 3 · IMÓVEIS SÓ DA EQUIPE', origem: 'Mensagem ' + D.COD(5) + ' (equipe por 5 / 10 / 15 / 30 / 45 dias)',
           destino: 'Área de trabalho da equipe do captador · ???', colunas: ['Cód.', 'Captador', 'Prazo', 'Termina em', 'Ações'],
           linhas: G.soEquipe().map(l => linha([cel(esc(l.codigo)), cel(esc(l.captador)), cel(l.dias + ' dias'), cel(esc(API.quando(l.termina)))],
             [abrirBt(l.codigo), gb({ ico: '➜', txt: 'Enviar à rede', act: 'lj-rede', id: l.codigo })])) });
       case 4:
-        return grade({ id: 'g4', titulo: 'GRID 4 · LOJAS NA REDE', origem: 'Mensagem COD 5 (enviar agora para toda a rede) ou fim do prazo da equipe',
+        return grade({ id: 'g4', titulo: 'GRID 4 · LOJAS NA REDE', origem: 'Mensagem ' + D.COD(5) + ' (enviar agora para toda a rede) ou fim do prazo da equipe',
           destino: 'Área de trabalho de todos os usuários da rede (sem dados do proprietário)',
           colunas: ['Cód. · tipo', 'Bairro', 'Valor', 'Status', 'Captador', 'Ações'],
           linhas: G.naRede().map(l => linha([cel(esc(l.codigo), esc(l.tipo)), cel(esc(l.bairro)), cel(esc(l.valor)), cel(esc(l.status)), cel(esc(l.captador))],
@@ -1456,8 +1456,8 @@
               'Já publicado.' : '' })
           ])) });
       default:
-        return grade({ id: 'g11', titulo: 'GRID 11 · CONFIRMAÇÃO DOS PROPRIETÁRIOS (COD 15)',
-          origem: 'Respostas dos proprietários à mensagem COD 15 (zap) · "Não sou proprietário" entra com URGENTE',
+        return grade({ id: 'g11', titulo: 'GRID 11 · CONFIRMAÇÃO DOS PROPRIETÁRIOS',
+          origem: 'Respostas dos proprietários à mensagem ' + D.COD(15) + ' (zap) · "Não sou proprietário" entra com URGENTE',
           destino: 'Rede Love ADM · corretor captador · líder de vendas',
           colunas: ['Alerta', 'Cód.', 'Proprietário', 'Enviado em', 'Resposta', 'Captador', 'Ações'],
           linhas: G.confirmacoes().map(l => linha([
@@ -1498,13 +1498,13 @@
       (compradores.length ? '<div class="aviso azulbox" role="status">🏠 <b>Nova oportunidade de negócio:</b> o proprietário quer comprar outro imóvel com ' +
         'o dinheiro da venda. ' + compradores.map(l => esc(l.codigo) + ' (' + esc(l.proprietario) + ', corretor ' + esc(l.captador) + ')').join(' · ') +
         '.</div>' : '') +
-      '<div class="lj-ferramentas">' + botao('✉️ Mensagens padrão (COD 1 a 18)', 'ir', { v: 'adm/mensagens' }) + '</div>' +
+      '<div class="lj-ferramentas">' + botao('✉️ Mensagens padrão (18)', 'ir', { v: 'adm/mensagens' }) + '</div>' +
       '<div class="abas" role="tablist" aria-label="Grades do módulo">' + ABAS.map((txt, i) => '<button type="button" role="tab" aria-selected="' +
         (n === i + 1) + '" class="' + (n === i + 1 ? 'on' : '') + '" data-act="ir" data-v="adm/' + (i + 1) + '">' + (i + 1) + ' · ' + esc(txt) +
         ' <span>' + contagem(i + 1) + '</span></button>').join('') + '</div>' +
       gradeAdm(n) +
       '<section class="card"><h3>Ferramentas da prévia</h3><p class="mp">Relógio da prévia: <b>' + esc(API.quando(API.iso())) + '</b>' +
-      (horas > 0 ? ' (adiantado ' + horas + ' h)' : '') + '. Avance o relógio para testar o prazo de 72 h, o aviso COD 12 e o reenvio da COD 15 em 48 h ' +
+      (horas > 0 ? ' (adiantado ' + horas + ' h)' : '') + '. Avance o relógio para testar o prazo de 72 h, o aviso ' + D.COD(12) + ' e o reenvio da ' + D.COD(15) + ' em 48 h ' +
       'sem esperar.</p><div class="lj-ferramentas">' + [24, 48, 72].map(h => botao('⏩ +' + h + ' h', 'lj-relogio', { v: h })).join('') +
       botao('↺ Recomeçar prévia', 'lj-recomecar', { cls: 'verm' }) + '</div></section></div></main>');
   }
@@ -1518,18 +1518,18 @@
       botao('← Voltar às grades', 'lj-voltar') + '</div><div class="lj-previas">' +
       D.ORDEM_MENSAGENS.map(cod => {
         const m = D.MENSAGENS[cod];
-        return '<div><div class="lj-previa-meta"><b>COD ' + cod + '</b>' + (m.sugerida ? ' · ' + selo('sugerida', 'amarelo') : '') + ' · ' + esc(m.quando) +
+        return '<div><div class="lj-previa-meta"><b>CÓD ' + m.codigo + '</b>' + (m.sugerida ? ' · ' + selo('sugerida', 'amarelo') : '') + ' · ' + esc(m.quando) +
           '<br>De: ' + esc(m.de) + ' → Para: ' + esc(m.para) + '</div>' +
           cartaHTML(cod, valores, { botoes: m.botoes.map((b, i) => [b, null, i > 0]), inerte: true }) + '</div>';
       }).join('') + '</div></div></main>');
   }
-  const confirmar = (titulo, txt, fn) => LS.confirmar({ titulo, texto: esc(txt), sim: 'Confirmar', fn: () => { if (!fn()) LS.toast(SEM_ESPACO); LS.render(); } });
+  const confirmar = (id, valores, fn) => LS.confirmar({ ...LS.popup(id, valores), fn: () => { if (!fn()) LS.toast(SEM_ESPACO); LS.render(); } });
   LS.acao('lj-avisar', el => {
-    avisar(API.acoes.avisarPrazo(el.dataset.id), 'COD 12 enviada ao captador (simulação).');
+    avisar(API.acoes.avisarPrazo(el.dataset.id), D.COD(12) + ' enviada ao captador (simulação).');
     LS.render();
   });
-  LS.acao('lj-liberar', el => confirmar('Liberar exclusividade', 'Liberar a exclusividade de ' + el.dataset.id +
-    '? Outro corretor poderá cadastrar este imóvel.', () => API.acoes.liberar(el.dataset.id)));
+  LS.acao('lj-liberar', el => confirmar('imovel-liberar', { codigo: el.dataset.id },
+    () => API.acoes.liberar(el.dataset.id)));
   LS.acao('lj-rede', el => {
     avisar(API.acoes.enviarParaRede(el.dataset.id), 'Imóvel enviado à rede.');
     LS.render();
@@ -1548,11 +1548,11 @@
   LS.acao('lj-responder', el => LS.ir('confirmacao/' + el.dataset.id));
   LS.acao('lj-reenviar', el => {
     const [codigo, id] = el.dataset.id.split('|');
-    avisar(API.acoes.reenviarConfirmacao(codigo, id), 'COD 15 reenviada (simulação).');
+    avisar(API.acoes.reenviarConfirmacao(codigo, id), D.COD(15) + ' reenviada (simulação).');
     LS.render();
   });
-  LS.acao('lj-destravar', el => confirmar('Destravar exclusividade', 'Destravar a exclusividade de ' + el.dataset.id +
-    '? Fica registrado que a ADM destravou.', () => API.acoes.destravar(el.dataset.id)));
+  LS.acao('lj-destravar', el => confirmar('imovel-destravar', { codigo: el.dataset.id },
+    () => API.acoes.destravar(el.dataset.id)));
   LS.acao('lj-relogio', el => {
     API.acoes.adiantarRelogio(+el.dataset.v);
     LS.toast('Relógio adiantado ' + el.dataset.v + ' h.');
@@ -1583,13 +1583,11 @@
     if (!LS.captacao.ehCaptador(EU) || (p[0] === 'nova' && !EU.captar)) return semAcesso('Acesso à captação', LS.captacao.bloqueio(EU));
     const minhas = ['Minhas captações', '#/'];
     if (p[0] === 'adm') {
-      return semAcesso('Acesso da ADM', LS.captacao.cartao({ titulo: 'Grades só para a ADM', acao: minhas,
-        texto: 'Você está como ' + EU.papel + '. As grades com as captações de toda a rede são da ADM Love Sale.' }));
+      return semAcesso('Acesso da ADM', LS.captacao.cartao('grades-so-adm', { papel: EU.papel }, { acao: minhas }));
     }
     const loja = p[0] === 'imovel' && API.obter(p[1]);
     if (loja && !API.podeVer(EU, loja)) {
-      return semAcesso('Captação de outro corretor', LS.captacao.cartao({ titulo: 'Captação de outro corretor', acao: minhas,
-        texto: 'O imóvel ' + loja.id + ' foi captado por outra pessoa. Só o captador, o líder dele e a ADM abrem este cadastro.' }));
+      return semAcesso('Captação de outro corretor', LS.captacao.cartao('captacao-de-outro', { codigo: loja.id }, { acao: minhas }));
     }
     return null;
   }
@@ -1620,7 +1618,7 @@
       if (ETAPA[tela]) return ['cadastro-' + tela, 'Cadastro ' + (ETAPA[tela].i + 1) + ' · ' + loja.id, telaEtapa(loja, tela)];
     }
     if (p[0] === 'vendedor') return ['vendedor', 'Link do vendedor', telaVendedor(p[1])];
-    if (p[0] === 'confirmacao') return ['confirmacao', 'Confirmação COD 15', telaConfirmacao(p[1])];
+    if (p[0] === 'confirmacao') return ['confirmacao', 'Confirmação do proprietário', telaConfirmacao(p[1])];
     if (p[0] === 'mensagens') return ['mensagens', 'Mensagens', telaMensagens()];
     if (p[0] === 'adm' && p[1] === 'mensagens') return ['adm-mensagens', 'Mensagens padrão', telaAdmMensagens()];
     if (p[0] === 'adm') {

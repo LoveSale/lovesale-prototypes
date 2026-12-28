@@ -208,16 +208,16 @@
     const nome = dados.nome_convite || 'Colaborador';
     const cod = registro?.id || 'COL-0000';
     const canal = dados.canal_convite || 'Zap';
+    const m = LS.mensagensPadrao.usar('avisos:colaborador-convite', { nome: LS.primeiroNome(nome), codigo: cod });
     return '<div class="v4-card">' +
-      '<h3 class="v4-tit">PREENCHA O SEU CADASTRO</h3>' +
+      '<h3 class="v4-tit">' + esc(m.titulo) + '</h3>' +
       '<span class="v4-sep"></span>' +
       '<div class="v4-corpo">' +
-      '<p>Olá, <b>' + esc(LS.primeiroNome(nome)) + '</b>!</p>' +
-      '<p>A Rede Love Sale convidou você para preencher seu cadastro de colaborador (<b>' + esc(cod) + '</b>).</p>' +
+      '<p>' + LS.ui.formatar(m.texto) + '</p>' +
       '<p>Canal selecionado: <b>' + esc(canal) + '</b>.</p>' +
       '<p class="linha"><span class="btn azul">PREENCHER MEU CADASTRO</span></p>' +
       '</div>' +
-      '<div class="v4-pe"><span>MENSAGEM M1</span><span>' + esc(cod) + '</span></div>' +
+      '<div class="v4-pe"><span>CONVITE · ' + esc(cod) + '</span><span>CÓD <b>' + esc(m.codigo) + '</b></span></div>' +
       '</div>';
   }
   function telaEnviarCadastro() {
@@ -664,8 +664,7 @@
     const r = reg(el.dataset.id);
     if (bloqueado('contrato', r)) return;
     LS.confirmar({
-      titulo: 'Enviar para assinatura',
-      texto: 'Enviar o contrato para <b>' + esc(API.nome(r)) + '</b> assinar pelo e-mail <b>' + esc(r.d.email) + '</b>?',
+      ...LS.popup('adm-colaborador-contrato', { nome: API.nome(r), email: r.d.email }),
       sim: 'Enviar',
       cls: 'verde',
       fn: () => {
@@ -773,8 +772,7 @@
     };
     if (!pagar.length) return salvar();
     LS.confirmar({
-      titulo: 'Confirmar pagamento',
-      texto: 'Marcar como pago <b>' + esc(API.total(pagar)) + '</b> (' + pagar.map(item => esc(item.nome || 'sem nome')).join(', ') + ')? Depois de salvar, a linha não muda mais.',
+      ...LS.popup('adm-colaborador-pagamento', { total: API.total(pagar), itens: pagar.map(item => item.nome || 'sem nome').join(', ') }),
       sim: 'Confirmar e salvar',
       cls: 'verde',
       fn: salvar
@@ -786,8 +784,7 @@
     if (API.ehPendente(r)) {
       if (bloqueado('aprovar', r)) return;
       LS.confirmar({
-        titulo: 'Aprovar colaborador · ' + r.id,
-        texto: 'Aprovar <b>' + esc(API.nome(r)) + '</b> e mover para Cadastrados?',
+        ...LS.popup('adm-colaborador-aprovar', { codigo: r.id, nome: API.nome(r) }),
         sim: 'Aprovar',
         cls: 'verde',
         fn: () => responder(A.aprovar(r.id), 'Colaborador aprovado.')
@@ -858,8 +855,7 @@
     const r = reg(el.dataset.id);
     if (!r || bloqueado('renovar', r)) return;
     LS.confirmar({
-      titulo: 'Renovar contrato · ' + r.id,
-      texto: 'Reabrir <b>' + esc(API.nome(r)) + '</b> para renovar o contrato em Aprovação de contratação (P5)?',
+      ...LS.popup('adm-colaborador-renovar', { codigo: r.id, nome: API.nome(r) }),
       sim: 'Renovar',
       cls: 'verde',
       fn: () => {
@@ -935,8 +931,7 @@
   LS.acao(P + 'liberar', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Liberar acesso · ' + r.id,
-      texto: 'Liberar de novo o acesso de <b>' + esc(API.nome(r)) + '</b>?',
+      ...LS.popup('adm-colaborador-liberar', { codigo: r.id, nome: API.nome(r) }),
       sim: 'Liberar',
       cls: 'verde',
       fn: () => responder(A.liberar(r.id), 'Acesso liberado.')

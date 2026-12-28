@@ -44,7 +44,8 @@ function abrirTipo(t, codigo, { conta = 'CRT-0001', rota = '' } = {}) {
       el.dispatchEvent(new w.Event('input', { bubbles: true }));
       el.dispatchEvent(new w.Event('change', { bubbles: true }));
     },
-    carta: () => Number($('#modal:not([hidden]) .lsm-carta .lsm-cod b')?.textContent || 0),
+    // Chave da mensagem no documento (CODS); o número que aparece na carta é o de Mensagens ADM Interno.
+    carta: () => Number($('#modal:not([hidden]) .lsm-carta')?.dataset.cod || 0),
     rota: () => w.location.hash.slice(2),
     // Uma captação nova com todos os cadastros de exemplo salvos (endereço próprio, para não repetir o de outra).
     completa(n = 777) {

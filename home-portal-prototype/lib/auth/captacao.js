@@ -28,14 +28,16 @@
   const ehCaptador = eu => eu?.tipo === 'corretor' || eu?.tipo === 'lider';
 
   // Cartão padrão Love Sale (o mesmo da Área de trabalho) para quem não pode abrir a tela. acao: [texto, endereço].
-  function cartao({ titulo, texto, acao, criarConta = false }) {
+  // id: mensagem 'avisos:<id>' (lib/mensagens-popups.js). final: frase que só existe na prévia.
+  function cartao(id, valores, { acao, criarConta = false, final = '' } = {}) {
+    const { titulo, texto, codigo } = LS.mensagensPadrao.usar('avisos:' + id, valores);
     const bt = ([txt, href], cls) => '<a class="btn ' + cls + ' grande" href="' + LS.esc(href) + '">' + LS.esc(txt) + '</a>';
     return '<div class="area-acesso-moldura">' + LS.mensagemHTML({
-      titulo, texto, botao: false, tela: true,
+      titulo, texto: texto + final, codigo, botao: false, tela: true,
       acoesHTML: '<div class="area-acesso-acoes">' + (acao ? bt(acao, criarConta ? 'verm' : 'verm area-acesso-voltar') : '') +
         (criarConta ? '<button type="button" class="btn azul grande" data-act="escolher-cadastro" aria-haspopup="dialog">Criar conta</button>' : '') +
         '<a class="btn contorno area-acesso-voltar" href="' + LS.esc(LS.raiz + 'index.html') + '">← Voltar para a home</a></div>',
-      rodape: { esquerda: 'REDE LOVE SALE', direita: 'CAPTAÇÃO DE IMÓVEIS' }
+      rodape: { esquerda: 'CAPTAÇÃO DE IMÓVEIS' }
     }) + '</div>';
   }
   const ADM_CAPTACOES = LS.raiz + 'app/dashboard/lojas/index.html#/adm/1';
@@ -45,27 +47,15 @@
   function bloqueio(eu) {
     if (eu?.captar) return '';
     if (!eu) {
-      return cartao({
-        titulo: 'Entre para captar imóveis', criarConta: true, acao: ['Entrar', LS.raiz + 'app/login/index.html'],
-        texto: 'A captação de imóveis é para corretores e líderes de venda da Rede Love Sale. Entre com a sua conta para continuar.' + TROCAR
-      });
+      return cartao('captar-sem-conta', {}, { criarConta: true, acao: ['Entrar', LS.raiz + 'app/login/index.html'], final: TROCAR });
     }
     if (eu.adm) {
-      return cartao({
-        titulo: 'A ADM acompanha as captações', acao: ['Ver as captações', ADM_CAPTACOES],
-        texto: 'Quem capta o imóvel é o corretor ou o líder de vendas. A ADM vê e corrige todas as captações pelas grades.' + TROCAR
-      });
+      return cartao('captar-adm', {}, { acao: ['Ver as captações', ADM_CAPTACOES], final: TROCAR });
     }
     if (ehCaptador(eu)) {
-      return cartao({
-        titulo: 'Seu cadastro ainda não libera a captação', acao: ['Ver meu cadastro', LS.raiz + eu.caminho],
-        texto: 'Para captar imóveis, o seu cadastro de ' + eu.papel.toLowerCase() + ' precisa estar aprovado e ativo na rede.' + TROCAR
-      });
+      return cartao('captar-nao-liberado', { papel: eu.papel.toLowerCase() }, { acao: ['Ver meu cadastro', LS.raiz + eu.caminho], final: TROCAR });
     }
-    return cartao({
-      titulo: 'Captação só para corretores e líderes', acao: ['Minha área de trabalho', LS.raiz + 'app/area-trabalho/index.html'],
-      texto: 'Você está como ' + eu.papel + '. A captação de imóveis é para corretores e líderes de venda da Rede Love Sale.' + TROCAR
-    });
+    return cartao('captar-outro-papel', { papel: eu.papel }, { acao: ['Minha área de trabalho', LS.raiz + 'app/area-trabalho/index.html'], final: TROCAR });
   }
 
   // Outra aba entrou ou saiu de uma conta, ou o navegador voltou para esta página guardada.

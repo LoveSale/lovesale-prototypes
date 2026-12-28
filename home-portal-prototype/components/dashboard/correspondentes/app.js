@@ -483,8 +483,7 @@
     const r = meu();
     if (r?.status !== 'corrigir' || UI.correcaoPendencias(correcao(r)).length) return;
     LS.confirmar({
-      titulo: 'Reenviar cadastro',
-      texto: 'Reenviar o cadastro corrigido para a conferência da equipe Love Sale?',
+      ...LS.popup('reenviar-cadastro'),
       sim: 'Reenviar cadastro',
       cls: 'verm',
       fn: () => {

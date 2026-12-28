@@ -173,12 +173,10 @@ window.ApiColaboradores = (() => {
     return novo;
   };
   const mensagemM1 = r => ({
-    titulo: 'PREENCHA O SEU CADASTRO',
+    ...LS.mensagensPadrao.usar('avisos:colaborador-convite', { nome: LS.primeiroNome(nome(r)), codigo: r.id }),
     botao: 'PREENCHER MEU CADASTRO',
     canal: r.convite?.canal || 'Zap',
-    link: linkConvite(r),
-    texto: 'Olá, ' + LS.primeiroNome(nome(r)) + '! A Rede Love Sale convidou você para preencher seu cadastro de colaborador (' + r.id + '). ' +
-      'Clique no botão abaixo para informar seus dados, capacidades e perfil.'
+    link: linkConvite(r)
   });
   // Relatório P8: Pagamentos (valor mensal e quinzenal a partir das entregas).
   const resumoPagamentos = () => base.lista().filter(r => r.status === ST.ATIVO).map(r => {

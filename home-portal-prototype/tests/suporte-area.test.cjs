@@ -62,7 +62,7 @@ async function abrirAdm(estadoJson) {
   Object.defineProperty(w.document, 'currentScript', { configurable: true, get: () => ({ src: 'http://localhost/app/suporte/js/1-dados.js' }) });
   w.fetch = () => Promise.reject(new Error('sem rede'));
   // const/let de um eval não valem no outro: os arquivos rodam juntos, como no navegador (mesmo escopo global de scripts).
-  w.eval(['../../lib/api/suporte-area.js', 'js/1-dados.js', 'js/2-telas.js', 'js/3-adm.js', 'js/4-testes.js', 'js/5-app.js'].map(rel => fs.readFileSync(path.join(raiz, 'app/suporte', rel), 'utf8')).join(String.fromCharCode(10) + ';' + String.fromCharCode(10)) + ';window.__adm = { estado: () => S, pedido, rasc };');
+  w.eval(['../../lib/mensagens-codigos.js', '../../lib/api/suporte-area.js', 'js/mensagens.js', 'js/1-dados.js', 'js/2-telas.js', 'js/3-adm.js', 'js/4-testes.js', 'js/5-app.js'].map(rel => fs.readFileSync(path.join(raiz, 'app/suporte', rel), 'utf8')).join(String.fromCharCode(10) + ';' + String.fromCharCode(10)) + ';window.__adm = { estado: () => S, pedido, rasc };');
   await espera(30);
   return { w, erros };
 }

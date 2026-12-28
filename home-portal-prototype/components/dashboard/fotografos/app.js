@@ -679,8 +679,7 @@
     const r = meu();
     if (r?.status !== ST.PEND || UI.correcaoPendencias(correcao(r)).length) return;
     LS.confirmar({
-      titulo: 'Reenviar cadastro',
-      texto: 'Reenviar o cadastro corrigido para a análise da equipe Love Sale?',
+      ...LS.popup('reenviar-fotografo'),
       sim: 'Reenviar cadastro',
       cls: 'verm',
       fn: () => {

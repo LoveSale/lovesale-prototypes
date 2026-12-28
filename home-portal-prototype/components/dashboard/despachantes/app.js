@@ -195,8 +195,7 @@
   const avisarJaCadastrado = erros => {
     if (!Object.values(erros).some(texto => /já está cadastrado/.test(texto))) return;
     LS.modal({
-      titulo: 'Já tem cadastro na rede',
-      corpo: '<p class="mp">Estes dados já estão em um cadastro da Rede Love Sale. Se o cadastro é seu, entre com o seu e-mail e a sua senha.</p>',
+      ...LS.popup('ja-tem-cadastro'),
       botoes: [
         { txt: 'Fechar', cls: 'contorno' },
         { txt: 'Ir para o login', cls: 'azul', fn: () => location.assign(LS.raiz + 'app/login/index.html') }
@@ -360,8 +359,7 @@
     const r = meu();
     if (r?.status !== ST.PENDENTE || UI.correcaoPendencias(correcao(r)).length) return;
     LS.confirmar({
-      titulo: 'Reenviar cadastro',
-      texto: 'Reenviar o cadastro corrigido para a conferência da equipe Love Sale?',
+      ...LS.popup('reenviar-cadastro'),
       sim: 'Reenviar cadastro',
       cls: 'verm',
       fn: () => {
@@ -427,8 +425,7 @@
     const lider = API.contatoLider(r);
     if (!lider) {
       return LS.modal({
-        titulo: 'Quero falar com o líder',
-        corpo: '<p class="mp">O seu cadastro ainda não tem um líder responsável. Por enquanto, fale com a equipe pelo Suporte.</p>',
+        ...LS.popup('despachante-sem-lider'),
         botoes: [{ txt: 'Fechar', cls: 'contorno' }, { txt: 'Abrir o suporte', cls: 'azul', fn: () => LS.ir('suporte') }]
       });
     }
@@ -490,8 +487,7 @@
   LS.acao('des-u-atualizar', () => {
     if (meu().status === ST.PENDENTE) return LS.ir('correcao');
     LS.modal({
-      titulo: 'Atualizar perfil',
-      corpo: '<p class="mp">O seu cadastro já foi enviado e agora é só para consulta. Para mudar algum dado, peça ao Suporte.</p>',
+      ...LS.popup('despachante-atualizar'),
       botoes: [{ txt: 'Fechar', cls: 'contorno' }, { txt: 'Falar com o Suporte', cls: 'azul', fn: () => LS.ir('suporte') }]
     });
   });
@@ -558,8 +554,7 @@
     return telaInterna('Meu contrato', '<div class="card"><p class="mp">' + UI.selo(situacao.txt, situacao.cor) + ' ' + esc(situacao.desc) + '</p></div>' + texto + assinar + UI.voltarArea());
   }
   LS.acao('des-u-assinar', () => LS.confirmar({
-    titulo: 'Assinar contrato',
-    texto: 'Você leu o contrato e quer assinar? A assinatura digital é simulada neste protótipo.',
+    ...LS.popup('despachante-assinar'),
     sim: 'Assinar contrato',
     cls: 'verde',
     fn: () => {

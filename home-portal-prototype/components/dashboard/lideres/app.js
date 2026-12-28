@@ -750,8 +750,7 @@
     const r = meu();
     if (!emAjuste(r) || UI.correcaoPendencias(correcao(r)).length) return;
     LS.confirmar({
-      titulo: 'Reenviar cadastro',
-      texto: 'O cadastro corrigido volta para a análise da ADM Love Sale.',
+      ...LS.popup('lider-correcao'),
       sim: 'Reenviar cadastro',
       cls: 'azul',
       fn: () => {
@@ -773,8 +772,7 @@
     const x = doGrid5(el.dataset.id);
     if (!x) return LS.toast('Este corretor não está esperando o seu aceite.');
     LS.confirmar({
-      titulo: 'Aceitar na equipe',
-      texto: 'Aceitar <b>' + esc(x.CRS.nome(x.c)) + '</b> na sua equipe? Ele recebe a CR-09 (com o coração do fundador) e começa o Meu Perfil.',
+      ...LS.popup('lider-aceitar', { nome: x.CRS.nome(x.c) }),
       sim: 'Aceitar na equipe',
       cls: 'verde',
       fn: () => {

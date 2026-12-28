@@ -213,7 +213,7 @@
 
   window.CaptacaoDados = Object.freeze({
     ...base,
-    MENSAGENS: {
+    MENSAGENS: window.LS.mensagensPadrao.catalogar('casas', {
       ...base.MENSAGENS,
       // Impressa no documento como COD 3, que já é outra mensagem: fica com o número 17, na sequência.
       17: m('SEU IMÓVEL ESTÁ PARA VENDA E LOCAÇÃO', K.ADM, K.AO_CORRETOR, [
@@ -221,7 +221,7 @@
         '1. Esse imóvel será anunciado na rede com o status de vendas bem como o status de locação.',
         '2. Se você não deseja isso, favor retornar ao campo 59 e clicar na opção correta.'
       ], ['Rever cadastro de locação'], { quando: 'Ao clicar no botão Rever cadastro de locação (cadastro 6)', assinatura: 'Att. Equipe Love Sale.' })
-    },
+    }),
     ORDEM_MENSAGENS: [10, 24, 8, 6, 12, 25, 13, 16, 14, 15, 17, 3, 4, 5, 21, 19, 20, 23, 22],
     CODS: { ...base.CODS, locacao: 17 },
     FOTOS: {

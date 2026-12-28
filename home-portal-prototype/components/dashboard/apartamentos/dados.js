@@ -190,11 +190,11 @@
     K.ETAPA_ANUNCIOS
   ];
 
-  const MENSAGENS = {
+  const MENSAGENS = window.LS.mensagensPadrao.catalogar('apartamentos', {
     ...K.mensagens72h({ um: 'apartamento', cadFotos: 9, maisPrazo: '72 horas' }),
     8: K.MSG_DOCUMENTO,
     ...K.mensagensDeLojas()
-  };
+  });
 
   const area = r => K.m2(K.numero(r.dados.especificacoes.area_util));
   const dorm = r => (r.dados.especificacoes.dormitorios ? r.dados.especificacoes.dormitorios + ' dorm.' : '');

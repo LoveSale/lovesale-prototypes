@@ -183,8 +183,7 @@
 
   // Termo como caixa de aceite dentro do cadastro; o aceite fica registrado ao salvar.
   const declaracao = f('termo10', TERMOS[10].titulo, 'aceite', { span: 3, html: LS.esc(TERMOS[10].texto) });
-  // Mesmo aceite do cadastro de corretores: o texto do termo abre no VER TERMO.
-  LS.termos.registrar('lojas', 'lgpd', { titulo: TERMOS[11].titulo, texto: TERMOS[11].texto });
+  // Mesmo aceite do cadastro de corretores: o texto do termo abre no VER TERMO (registrado em app.js).
   const ACEITE_LGPD = 'Li e aceito a Política de Privacidade (LGPD)';
   const aceiteLgpd = f('termo11', ACEITE_LGPD, 'aceite', { span: 3, html: LS.termos.rotulo(ACEITE_LGPD, 'lojas', 'lgpd') });
 
@@ -346,14 +345,15 @@
   const cad = slug => etapas.findIndex(e => e.slug === slug) + 1; // número do cadastro na ordem atual
   const OBRIGATORIAS = etapas.filter(e => e.obrigatoria).map(e => e.slug);
 
-  // ---------- mensagens padrão (COD 1 a 17) ----------
+  // ---------- mensagens padrão ----------
+  // A chave (1, 14, 15...) é a do documento e só serve por dentro. Quem usa o app vê o número de Mensagens ADM Interno.
   // Marcadores do texto: [campo] preenchido pelo app (negrito), ~~alerta~~ em vermelho e __sublinhado__.
   const m = (titulo, de, para, linhas, botoes, extra = {}) => ({ titulo, de, para, linhas, botoes, ...extra });
   const DE_ADM = ADM;
   const AO_CORRETOR = 'Corretor captador';
   const DO_CORRETOR = 'Corretor captador – [nome do corretor]';
   const AO_VENDEDOR = 'Proprietário do imóvel (vendedor)';
-  const MENSAGENS = {
+  const MENSAGENS = LS.mensagensPadrao.catalogar('lojas', {
     1: m('Cadastro para um novo imóvel captado', DE_ADM, AO_CORRETOR, [
       '1… Faça pelo menos os cadastros 1, 2 e 3 para conseguir exclusividade.',
       '2… Você pode enviar o cadastro do imóvel para o vendedor preencher, economizando muito tempo.',
@@ -432,7 +432,7 @@
       'Imóvel: [endereço completo do imóvel].'
     ], ['ENVIAR MINHA RESPOSTA'], { quando: 'Ao concluir os cadastros 1 e 2 · vai ao zap de cada proprietário', assinatura: 'Att. Equipe Love Sale.' }),
     16: m('Seu prazo está correndo!', DE_ADM, AO_CORRETOR, ['Faltam [horas] horas para completar 100% do cadastro deste imóvel.'],
-      ['ENTENDI · CONTINUAR PARA O CADASTRO 4'], { quando: 'Depois de confirmar a COD 5', assinatura: 'Equipe Love Sale.' }),
+      ['ENTENDI · CONTINUAR PARA O CADASTRO 4'], { quando: 'Depois de definir a exclusividade', assinatura: 'Equipe Love Sale.' }),
     17: m('Comissão da Rede Love Sale', DE_ADM, AO_CORRETOR, [
       'A Rede Love Sale trabalha com o valor de ' + COMISSAO + '% sobre o valor da venda para fins de comissão geral.',
       'Entretanto, comissões acima dessa porcentagem poderão ser feitas entre corretores e vendedores, de comum acordo.',
@@ -441,7 +441,8 @@
       assinatura: 'Rede Love Sale' }),
     18: m('Cadastro recusado pela ADM', DE_ADM, AO_CORRETOR, ['A ADM recusou o cadastro do imóvel [código do imóvel].', 'Motivo: [motivo]'],
       ['ENTENDI'], { quando: 'Quando a ADM clica em Recusar', sugerida: true })
-  };
+  });
+  const COD = n => 'CÓD ' + MENSAGENS[n].codigo; // número em Mensagens ADM Interno
   const ORDEM_MENSAGENS = [1, 14, 15, 2, 5, 16, 7, 17, 8, 4, 3, 6, 9, 10, 11, 12, 13, 18];
 
   // ---------- MAIS INFORMAÇÕES (P12): todos os botões do imóvel em um só lugar ----------
@@ -474,8 +475,8 @@
     { titulo: 'Regras do módulo em resumo', itens: [
       'Os cadastros 1, 2 e 3 são obrigatórios (*) e garantem a exclusividade.',
       'Ao terminar o cadastro 3 começa o prazo de 72 horas para completar 100% do cadastro.',
-      'Depois do cadastro 3, a mensagem COD 5 pergunta se o imóvel fica só com a equipe (5 a 45 dias) ou vai para toda a rede.',
-      'O proprietário pode preencher os cadastros 1 - 2 - 3 pelo link 📲 (COD 9) e confirma a venda pelo zap (COD 15).',
+      'Depois do cadastro 3, uma mensagem pergunta se o imóvel fica só com a equipe (5 a 45 dias) ou vai para toda a rede.',
+      'O proprietário pode preencher os cadastros 1 - 2 - 3 pelo link 📲 e confirma a venda pelo zap.',
       'Se um proprietário responder "Não sou proprietário", a exclusividade trava até a ADM verificar.',
       'Os botões de SPC e contrato liberam depois de FINALIZAR CADASTRO.',
       'A ADM aprova ou recusa o cadastro enviado. Com a aprovação, o imóvel entra na rede e os anúncios liberam.'
@@ -487,7 +488,7 @@
     CORRETOR, CAPTADORES, ADM, PRAZO_HORAS, COMISSAO, DIAS_LINK, HORAS_REENVIO, HORAS_AVISO, DIAS_EQUIPE, DADOS_LIVRES,
     OUTROS, RUA, SHOPPING, POR_LINK, CASADOS, COMPRA_OUTRO, FIN, OPCOES, CATEGORIAS_FOTO,
     DOCUMENTOS_PROPRIETARIO, DOCUMENTOS_IMOVEL, CERTIDOES_PESSOAIS, CERTIDOES_IMOVEL,
-    RESPOSTAS_COD15, PEDIDOS, etapas, OBRIGATORIAS, proprietario, divida, TERMOS, MENSAGENS, ORDEM_MENSAGENS, MAIS_INFO, TUTORIAL,
+    RESPOSTAS_COD15, PEDIDOS, etapas, OBRIGATORIAS, proprietario, divida, TERMOS, MENSAGENS, ORDEM_MENSAGENS, COD, MAIS_INFO, TUTORIAL,
     temVenda, temLocacao, temVaga, metros, metrosQuadrados, cad
   });
 })();

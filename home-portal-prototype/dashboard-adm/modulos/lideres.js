@@ -715,8 +715,7 @@
     });
   });
   bind('aprovar', r => LS.confirmar({
-    titulo: 'Aprovar líder',
-    texto: 'Aprovar <b>' + esc(r.d.nome_completo) + '</b> como Líder de Vendas? Documentos conferidos e CRECI ATIVO.',
+    ...LS.popup('adm-lider-aprovar', { nome: r.d.nome_completo }),
     sim: 'Aprovar', cls: 'verde',
     fn: () => mover(A.aprovar(r.id), 'Líder verificado.', 'cadastrados')
   }));

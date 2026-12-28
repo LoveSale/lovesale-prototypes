@@ -165,6 +165,7 @@
 
   window.CaptacaoDados = Object.freeze({
     ...base,
+    MENSAGENS: window.LS.mensagensPadrao.catalogar('salas', base.MENSAGENS),
     REAPROVEITA: { slug: 'facilidades', campos: ['espacos', 'seguranca', 'avcb', 'servicos', 'horario', 'saude', 'proibidas'] },
     FOTOS: {
       ...K.MIDIA, max: 25,

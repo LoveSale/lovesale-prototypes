@@ -336,10 +336,10 @@ function modalBase(titulo, corpo, pe, { fechar = 'fechar-modal', fundo = 'fundo-
 function mensagemHTML(m) {
   return `<div id="modal"><div class="mfundo"></div><div class="lsmsg lsm-carta" role="dialog" aria-modal="true" aria-labelledby="modal-tit">
     <button type="button" class="lsm-x" data-act="msg-ok" aria-label="Fechar">✕</button>
-    <div class="lsm-carta-conteudo"><div class="lsm-carta-tit" id="modal-tit">${esc(MSG[m.codigo].titulo)}</div><span class="lsm-carta-traco" aria-hidden="true"></span>
+    <div class="lsm-carta-conteudo"><div class="lsm-carta-tit" id="modal-tit">${esc(MSG[m.codigo].atual.titulo)}</div><span class="lsm-carta-traco" aria-hidden="true"></span>
       ${m.texto.split('\n').filter(Boolean).map((t) => `<p class="lsm-carta-p">${esc(t)}</p>`).join('')}
       <button type="button" class="lsm-carta-btn" data-act="msg-ok">👉 ${esc(m.botao)}</button>
       <img class="lsm-carta-logo" src="${LOGO}" alt="Love Sale – Rede de Negócios Imobiliários">
       ${m.protocolo ? `<div class="lsm-carta-destaque lsm-carta-protocolo">PEDIDO ENVIADO · Protocolo ${esc(m.protocolo)}</div>` : ''}</div>
-    <div class="lsm-carta-pe"><span>MÓDULO SUPORTE</span><span class="lsm-cod">CÓD <b>${esc(m.codigo)}</b></span></div></div></div>`;
+    <div class="lsm-carta-pe"><span>MÓDULO SUPORTE</span><span class="lsm-cod">CÓD <b>${esc(MSG[m.codigo].atual.codigo)}</b></span></div></div></div>`;
 }

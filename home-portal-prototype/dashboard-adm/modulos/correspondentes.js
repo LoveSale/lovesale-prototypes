@@ -773,8 +773,7 @@
   LS.acao('cor-enviar-comprov', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Enviar comprovante bancário',
-      texto: 'Enviar o comprovante bancário de <b>' + esc(r.d.nome_completo) + '</b> para a conferência do financeiro?',
+      ...LS.popup('adm-correspondente-comprovante', { nome: r.d.nome_completo }),
       sim: 'Enviar comprovante',
       cls: 'azul',
       fn: () => {
@@ -890,10 +889,7 @@
   LS.acao('cor-aprovar', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Aprovar cadastro',
-      texto:
-        'Aprovar o cadastro de <b>' + esc(r.d.nome_completo) + '</b>? ' +
-        (r.contrato ? 'O termo já foi aceito: a área de serviço é liberada agora.' : 'O correspondente ainda precisa aceitar o termo de prestação de serviços.'),
+      ...LS.popup(r.contrato ? 'adm-correspondente-aprovar' : 'adm-correspondente-aprovar-sem-termo', { nome: r.d.nome_completo }),
       sim: 'Aprovar',
       cls: 'verde',
       fn: () => concluir(A.aprovar(r.id), 'Cadastro aprovado.')
@@ -913,8 +909,7 @@
   LS.acao('cor-reabrir', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Reabrir cadastro',
-      texto: 'Reabrir o cadastro de <b>' + esc(r.d.nome_completo) + '</b>? Ele volta para Pendentes, com um novo prazo de ' + D.PRAZO_ANALISE_H + ' horas.',
+      ...LS.popup('adm-correspondente-reabrir', { nome: r.d.nome_completo, horas: D.PRAZO_ANALISE_H }),
       sim: 'Reabrir cadastro',
       cls: 'azul',
       fn: () => concluir(A.reabrir(r.id), 'Cadastro reaberto em Pendentes.')
@@ -973,8 +968,7 @@
   LS.acao('cor-f-conferir', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Conferir dados bancários',
-      texto: 'Confirmar que a conta e o Pix de <b>' + esc(r.d.nome_completo) + '</b> estão no nome e no CPF/CNPJ do cadastro?',
+      ...LS.popup('adm-correspondente-bancarios', { nome: r.d.nome_completo }),
       sim: 'Dados conferidos',
       cls: 'verde',
       fn: () => {

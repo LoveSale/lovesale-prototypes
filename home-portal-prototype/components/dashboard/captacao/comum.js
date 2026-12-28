@@ -172,12 +172,12 @@ window.CaptacaoComum = (() => {
   };
   // As duas declarações do final do cadastro 3. O texto da LGPD fala do imóvel e abre no VER TERMO.
   const ACEITE_LGPD = 'Li e aceito a Política de Privacidade (LGPD)';
+  const TERMO_LGPD = {
+    titulo: 'Política de Privacidade (LGPD)',
+    texto: 'Estou de acordo com o uso dos dados pessoais deste cadastro pela Rede Love Sale somente para captar, anunciar e negociar este ' +
+      'imóvel, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), e confirmo que o proprietário autorizou esse uso.'
+  };
   function secaoDeclaracoes(parte, codigo) {
-    LS.termos.registrar(codigo, 'lgpd', {
-      titulo: 'Política de Privacidade (LGPD)',
-      texto: 'Estou de acordo com o uso dos dados pessoais deste cadastro pela Rede Love Sale somente para captar, anunciar e negociar este ' +
-        'imóvel, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), e confirmo que o proprietário autorizou esse uso.'
-    });
     return sec('PARTE ' + parte + ' · DECLARAÇÕES', '', [
       f('decl_verdade', 'Informações verdadeiras', 'aceite', {
         span: 3, html: 'Declaro que todas as informações preenchidas neste cadastro são verdadeiras e me responsabilizo por elas.'
@@ -341,7 +341,7 @@ window.CaptacaoComum = (() => {
       { id: 'spc', aba: 'SPC e Serasa', titulo: 'GRID 3 · SPC E SERASA DOS PROPRIETÁRIOS',
         origem: 'Botão 1 da tela final · QUERO SPC E SERASA DOS PROPRIETÁRIOS', destino: 'Área de trabalho do correspondente bancário' },
       { id: 'vencidos', aba: 'Prazos vencidos', titulo: 'GRID 4 · PRAZOS DE 72 HORAS VENCIDOS',
-        origem: 'Prazo de 72 horas encerrado sem cadastro 100% (mensagem COD 4)', destino: 'Área de trabalho da ADM' },
+        origem: 'Prazo de 72 horas encerrado sem cadastro 100%', destino: 'Área de trabalho da ADM' },
       ...gradesAprovacao(nome).map((g, i) => ({ ...g, titulo: 'GRID ' + (5 + i) + ' · ' + g.titulo }))
     ];
   };
@@ -624,7 +624,7 @@ window.CaptacaoComum = (() => {
     OPCOES, COMISSAO, DIAS_LINK: 7, numero, decimal, comUnidade, medida, porcento, inteiro, m2, centavos, moeda, metragem, contaMetragem, faixas,
     camposMedidas, camposEndereco, documento, blocoProprietario, secoesProprietarios, secoesDividas, listaDividas, mensagens72h,
     alertaDocumentacao, termos72h, acoes72h, grades72h, genero, temVenda, temLocacao, alugado, valor, TRANSACAO, FAIXAS, MENSAL, MSG_DOCUMENTO,
-    secoesFinanceiro, dividasComFixas, etapaChaves, ETAPA_ANUNCIOS, secaoDeclaracoes, confissaoDivida, secaoPermuta, DIAS_EQUIPE, TERMOS_EQUIPE,
+    secoesFinanceiro, dividasComFixas, etapaChaves, ETAPA_ANUNCIOS, secaoDeclaracoes, TERMO_LGPD, confissaoDivida, secaoPermuta, DIAS_EQUIPE, TERMOS_EQUIPE,
     mensagensDeLojas, FINALIDADES, transacaoInicial, finalidadeInicial, BOTAO_COMISSAO, A_COMBINAR,
     MIDIA, REGRAS_NOVAS, REGRAS_CAPTACAO, etapasNovas, mensagensNovas,
     termosNovos, acoesNovas, gradesAprovacao, gradesNovas, configNova

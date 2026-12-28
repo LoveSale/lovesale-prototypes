@@ -349,8 +349,7 @@
     const [papel, reg] = separar(el.dataset.id);
     const u = usuario(papel, reg);
     LS.confirmar({
-      titulo: 'Lembrete de termo pendente',
-      texto: 'Enviar para <b>' + esc(u?.nome || reg) + '</b> um lembrete dos termos que ainda esperam o aceite?',
+      ...LS.popup('adm-lembrete-termo', { nome: u?.nome || reg }),
       sim: '⏰ Enviar lembrete',
       cls: 'azul',
       fn: () => {

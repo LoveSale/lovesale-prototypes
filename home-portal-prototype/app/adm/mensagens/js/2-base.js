@@ -12,7 +12,7 @@ const mval = (id) => (document.getElementById(id) || {}).value || '';
 const copia = (o) => JSON.parse(JSON.stringify(o));
 
 // estado da tela (fica no navegador para a página voltar ao mesmo ponto depois de recarregar)
-const CHAVE_TELA = 'lovesale_previa_msgadm_tela_v1';
+const CHAVE_TELA = 'lovesale_previa_msgadm_tela_v2'; // v2: rascunho aberto antes dos números fixos apontaria para outra mensagem
 let S = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_TELA)) || null; } catch (e) { return null; } })() || { view: { t: 'grid' }, rasc: null };
 S.pop = null;
 function salvarTela() { try { localStorage.setItem(CHAVE_TELA, JSON.stringify({ view: S.view, rasc: S.rasc, destaque: S.destaque || '' })); } catch (e) {} }

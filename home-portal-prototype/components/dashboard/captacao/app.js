@@ -17,6 +17,7 @@
   const { esc } = LS;
   const { st } = API;
   const { MOD, CODS } = D;
+  LS.termos.registrar(MOD.codigo, 'lgpd', K.TERMO_LGPD);
   const UM = MOD.um.toUpperCase();
   const Um = MOD.um[0].toUpperCase() + MOD.um.slice(1);
   const G = K.genero(MOD.fem);
@@ -281,20 +282,20 @@
   // [campo] preenchido pelo app (negrito), ~~alerta~~ em vermelho e ^^destaque^^ em azul.
   const texto = (t, v = {}) => esc(t).replace(/\[([^\]]+)\]/g, (x, k) => (v[k] ? '<b>' + esc(v[k]) +
     '</b>' : x)).replace(/~~(.+?)~~/g, '<span class="lj-alerta">$1</span>')
-    .replace(/\^\^(.+?)\^\^/g, '<b class="lj-azul">$1</b>');
+    .replace(/\^\^(.+?)\^\^/g, '<b class="lj-azul">$1</b>').replace(/\*([^*]+)\*/g, '<b>$1</b>');
   // botoes: [[texto, fn(respostas), secundario, exige os termos obrigatórios (o clique diz o que falta)]]
   function cartaHTML(cod, valores, { botoes = [], extra = '', fechar = false, inerte = false, act = 'cp-carta' } = {}) {
     const m = D.MENSAGENS[cod];
     const bt = (b, i) => '<button type="button" class="lsm-carta-btn' + (b[2] ? ' lj-sec' : '') + '"' +
       (inerte ? ' tabindex="-1"' : ' data-act="' + act + '" data-i="' + i + '"') + (b[3] ? ' data-trava' : '') + '>👉 ' + esc(b[0]) + '</button>';
-    return '<div class="lsmsg lsm-carta" role="' + (inerte ? 'figure' : 'dialog') + '" aria-label="' + esc(m.titulo) + '">' +
+    return '<div class="lsmsg lsm-carta" data-cod="' + cod + '" role="' + (inerte ? 'figure' : 'dialog') + '" aria-label="' + esc(m.titulo) + '">' +
       (fechar ? '<button type="button" class="lsm-x" data-act="mfechar" aria-label="Fechar">✕</button>' : '') +
       '<div class="lsm-carta-conteudo"><div class="lsm-carta-tit">' + texto(m.titulo, valores) + '</div><span class="lsm-carta-traco" aria-hidden="true"></span>' +
       m.linhas.map(l => '<p class="lsm-carta-p">' + texto(l, valores) + '</p>').join('') +
       (extra ? '<div class="lj-carta-extra">' + extra + '</div>' : '') + botoes.map(bt).join('') +
       '<div class="lsm-carta-att">' + esc(m.assinatura || 'Att: Equipe Love Sale') + '</div>' +
       '<img class="lsm-carta-logo" src="' + LS.asset('logo-h.png') + '" alt="Love Sale – Rede de Negócios Imobiliários"></div>' +
-      '<div class="lsm-carta-pe"><span>MÓDULO ' + esc(MOD.nome.toUpperCase()) + '</span><span class="lsm-cod">CÓD <b>' + String(cod).padStart(4, '0') +
+      '<div class="lsm-carta-pe"><span>MÓDULO ' + esc(MOD.nome.toUpperCase()) + '</span><span class="lsm-cod">CÓD <b>' + m.codigo +
       '</b></span></div></div>';
   }
   function carta(cod, r, botoes, { extra = '' } = {}) {
@@ -608,7 +609,7 @@
   });
   LS.acao('cp-editar', el => LS.ir(rota(el.dataset.id, PRIMEIRA)));
   LS.acao('cp-ir', el => LS.ir(rota(el.dataset.id, el.dataset.v)));
-  LS.acao('cp-excluir', el => confirmar('Excluir captação', 'Excluir ' + el.dataset.id + ' e tudo o que foi preenchido? Não dá para desfazer.', () => {
+  LS.acao('cp-excluir', el => confirmar('imovel-excluir', { codigo: el.dataset.id }, () => {
     D.etapas.forEach(e => apagarRascunho(el.dataset.id + ':' + e.slug));
     return API.acoes.excluir(el.dataset.id);
   }));
@@ -1194,10 +1195,11 @@
     if (pend.length) {
       const completar = () => LS.ir(rota(codigo, pend[0].slug));
       if (CODS.pendencias) return carta(CODS.pendencias, r, [[D.MENSAGENS[CODS.pendencias].botoes[0], completar]]);
-      return LS.modal({ titulo: 'Cadastro com pendências', corpo: '<p class="mp">Complete o que falta para enviar o cadastro ' + G.do + ' ' +
-        MOD.um + ' ' + esc(codigo) +
-        '.</p>' +
-        pendenciasHTML(pend), botoes: [{ txt: 'Fechar', cls: 'contorno' }, { txt: 'Completar agora', cls: 'verm', fn: completar }] });
+      const aviso = LS.popup('imovel-pendencias', { imovel: G.do + ' ' + MOD.um + ' ' + codigo });
+      return LS.modal({
+        ...aviso, corpo: aviso.corpo + pendenciasHTML(pend),
+        botoes: [{ txt: 'Fechar', cls: 'contorno' }, { txt: 'Completar agora', cls: 'verm', fn: completar }]
+      });
     }
     const enviado = API.acoes.finalizar(codigo);
     if (!enviado) return LS.toast(SEM_ESPACO);
@@ -1290,8 +1292,7 @@
     if (!r || API.motivoAcao(r, v)) return;
     if (v === 'CONSTRUTORES') return modalConstrutores(r);
     if (v === 'SPC' && CODS.spc) {
-      return confirmar('Consulta SPC e Serasa', 'Enviar a mensagem COD ' + CODS.spc +
-        ' ao zap de cada proprietário? O pedido vai ao correspondente bancário depois do aceite.', () => {
+      return confirmar('imovel-spc', { mensagem: 'CÓD ' + D.MENSAGENS[CODS.spc].codigo }, () => {
         const feito = API.acoes.pedirAceiteSpc(codigo);
         if (feito) LS.ir(rota(codigo, 'final'), () => LS.toast('Simulação: mensagem enviada. Responda como proprietário na tela final.'));
         return feito;
@@ -1330,7 +1331,7 @@
       titulo: '🏗️ Enviar para meus construtores', largo: true,
       corpo: '<label class="campo"><div class="rot">Planilhas de construtores (até 3 · .csv, .xlsx ou .xls)</div>' +
         '<input type="file" class="inp" multiple accept=".csv,.xlsx,.xls" ' +
-        'data-cp-planilhas></label>' + termoCaixa(5, r) + '<p class="dica">Mensagem que cada construtor recebe (COD ' + CODS.construtor +
+        'data-cp-planilhas></label>' + termoCaixa(5, r) + '<p class="dica">Mensagem que cada construtor recebe (CÓD ' + D.MENSAGENS[CODS.construtor].codigo +
           '):</p><div class="lj-carta-pagina">' +
         cartaHTML(CODS.construtor, { ...API.valoresMensagem(r), 'nome do construtor': 'Construtora X' },
           { botoes: D.MENSAGENS[CODS.construtor].botoes.map(b => [b]), inerte: true }) + '</div>',
@@ -1361,7 +1362,7 @@
     LS.render();
   }
   // Aprovação da ADM (todos os tipos de imóvel).
-  LS.acao('cp-aprovar', el => confirmar('Aprovar o cadastro', 'Aprovar ' + el.dataset.id + '? O imóvel entra na rede e os anúncios são liberados.',
+  LS.acao('cp-aprovar', el => confirmar('imovel-aprovar', { codigo: el.dataset.id },
     () => API.acoes.aprovar(el.dataset.id)));
   LS.acao('cp-recusar', el => LS.modal({
     titulo: 'Recusar o cadastro · ' + el.dataset.id,
@@ -1395,8 +1396,7 @@
         '" target="_blank" rel="noopener">💬 Conversar no WhatsApp</a></div>'
     });
   });
-  LS.acao('cp-vendido', el => confirmar('Marcar como ' + G.vendido, 'Marcar ' + el.dataset.id +
-    ' como ' + G.vendido + '? O imóvel sai da rede e todos os anúncios devem ser retirados.', () => {
+  LS.acao('cp-vendido', el => confirmar('imovel-vendido', { codigo: el.dataset.id, vendido: G.vendido }, () => {
     const r = API.acoes.vender(el.dataset.id);
     if (r) setTimeout(() => carta(CODS.vendido, r, [[D.MENSAGENS[CODS.vendido].botoes[0]]]));
     return r;
@@ -1518,15 +1518,15 @@
       'aguardam o gestor.</div><div class="lj-ferramentas">' + botao('← Voltar às grades', 'cp-voltar') + '</div><div class="lj-previas">' +
         D.ORDEM_MENSAGENS.map(cod => {
       const m = D.MENSAGENS[cod];
-      return '<div><div class="lj-previa-meta"><b>COD ' + cod + '</b>' + (m.sugerida ? ' · ' + selo('sugerida', 'amarelo') : '') + ' · ' + esc(m.quando) +
+      return '<div><div class="lj-previa-meta"><b>CÓD ' + m.codigo + '</b>' + (m.sugerida ? ' · ' + selo('sugerida', 'amarelo') : '') + ' · ' + esc(m.quando) +
         '<br>De: ' + esc(m.de) +
         ' → Para: ' + esc(m.para) + '</div>' + cartaHTML(cod, valoresExemplo(modelo), { botoes: m.botoes.map((b, i) => [b, null, i > 0]), inerte: true }) +
           '</div>';
     }).join('') + '</div></div></main>');
   }
-  const confirmar = (titulo, txt, fn) => LS.confirmar({ titulo, texto: esc(txt), sim: 'Confirmar', fn: () => { if (!fn()) LS.toast(SEM_ESPACO); LS.render(); } });
-  LS.acao('cp-liberar', el => confirmar('Liberar para a rede', 'Liberar a exclusividade de ' + el.dataset.id +
-    '? Outro corretor poderá cadastrar este imóvel.', () => API.acoes.liberar(el.dataset.id)));
+  const confirmar = (id, valores, fn) => LS.confirmar({ ...LS.popup(id, valores), fn: () => { if (!fn()) LS.toast(SEM_ESPACO); LS.render(); } });
+  LS.acao('cp-liberar', el => confirmar('imovel-liberar-rede', { codigo: el.dataset.id },
+    () => API.acoes.liberar(el.dataset.id)));
   const doPedido = (resultado, txt) => el => {
     const [codigo, pedido] = el.dataset.id.split('|');
     avisar(API.acoes.concluirPedido(codigo, pedido, resultado), txt);
@@ -1578,13 +1578,11 @@
     if (!LS.captacao.ehCaptador(EU) || (p[0] === 'nova' && !EU.captar)) return semAcesso('Acesso à captação', LS.captacao.bloqueio(EU));
     const minhas = ['Minhas captações', '#/'];
     if (p[0] === 'adm') {
-      return semAcesso('Acesso da ADM', LS.captacao.cartao({ titulo: 'Grades só para a ADM', acao: minhas,
-        texto: 'Você está como ' + EU.papel + '. As grades com as captações de toda a rede são da ADM Love Sale.' }));
+      return semAcesso('Acesso da ADM', LS.captacao.cartao('grades-so-adm', { papel: EU.papel }, { acao: minhas }));
     }
     const r = ['imovel', 'ver'].includes(p[0]) && API.obter(p[1]);
     if (r && !(API.podeVer(EU, r) || (p[0] === 'ver' && API.naRede(r)))) {
-      return semAcesso('Captação de outro corretor', LS.captacao.cartao({ titulo: 'Captação de outro corretor', acao: minhas,
-        texto: 'O imóvel ' + r.id + ' foi captado por outra pessoa. Só o captador, o líder dele e a ADM abrem este cadastro.' }));
+      return semAcesso('Captação de outro corretor', LS.captacao.cartao('captacao-de-outro', { codigo: r.id }, { acao: minhas }));
     }
     return null;
   }

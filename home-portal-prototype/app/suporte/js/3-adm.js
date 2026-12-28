@@ -213,9 +213,9 @@ function avisosVisiveis() {
 }
 function telaAvisos() {
   const pa = perfil();
-  const linhas = avisosVisiveis().map((a) => `<tr><td>${dataHora(a.ts)}</td><td><b>${a.codigo}</b> · ${esc(a.titulo)}</td>
+  const linhas = avisosVisiveis().map((a) => `<tr><td>${dataHora(a.ts)}</td><td><b>CÓD ${esc(MSG[a.codigo] ? MSG[a.codigo].atual.codigo : a.codigo)}</b> · ${esc(a.titulo)}</td>
     <td>${esc(a.para)}</td><td>${esc(a.canal)} <small>(simulado)</small></td><td class="sup-quebras">${esc(a.texto)}</td></tr>`);
-  return cartao({ titulo: 'CAIXA DE AVISOS · SIMULAÇÃO', sub: `Suporte · mensagens SU vindas do módulo Mensagens ADM · perfil: ${esc(pa.nome)}`, largo: true, voltar: '#/adm',
+  return cartao({ titulo: 'CAIXA DE AVISOS · SIMULAÇÃO', sub: `Suporte · mensagens vindas do módulo Mensagens ADM · perfil: ${esc(pa.nome)}`, largo: true, voltar: '#/adm',
     corpo: `<div class="aviso">Nada foi enviado por WhatsApp, e-mail ou outro serviço. Aqui fica o que o módulo Mensagens ADM enviaria. ${pa.papel === 'principal' ? 'Você vê todos, inclusive os da ouvidoria.' : 'Os avisos da ouvidoria não aparecem para este perfil (regra 9).'}</div>
       ${tabela(['Quando', 'Mensagem', 'Para', 'Canal', 'Texto'], linhas, 'Nenhum aviso para este perfil.')}` });
 }

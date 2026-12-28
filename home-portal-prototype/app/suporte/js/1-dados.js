@@ -51,35 +51,12 @@ const TIPOS = {
 };
 
 // ---- mensagens: texto de referência do módulo Mensagens ADM (seção 6 do PDF). Aqui só simuladas. ----
-const MSG = {
-  'SU-01': { para: 'Corretor', titulo: 'SUPORTE DO LÍDER DE VENDAS', naTela: true, botao: 'ESCREVER MENSAGEM',
-    texto: 'Você poderá enviar uma mensagem ao seu líder de vendas e aguardar pelo seu retorno por e-mail ou pela área de trabalho.\nSeu líder: [nome do líder].' },
-  'SU-02': { para: 'Líder de vendas', titulo: 'NOVO PEDIDO DE SUPORTE', botao: 'RESPONDER',
-    texto: 'O corretor [nome], de [cidade], pediu suporte:\n"[texto do pedido]"\nResponda pela sua área de trabalho.' },
-  'SU-03': { para: 'Corretor', titulo: 'SUPORTE TÉCNICO', naTela: true, botao: 'CONTINUAR',
-    texto: 'Obrigado por ajudar nas melhorias da nossa rede de negócios.\nAtt. Equipe T.I.' },
-  'SU-04': { para: 'Corretor', titulo: 'PEDIDO TÉCNICO ENVIADO', naTela: true, botao: 'Acompanhar (Meus pedidos)',
-    texto: 'Obrigado pela sua colaboração. Daremos um retorno sobre dúvidas e melhorias em 48 horas na sua área de trabalho.\nProtocolo: [SUP-0000].\nAtt. Equipe T.I.' },
-  'SU-05': { para: 'T.I. (área de tecnologia)', titulo: 'NOVO PROTOCOLO TÉCNICO', botao: 'ABRIR PROTOCOLO',
-    texto: 'Protocolo [SUP-0000] · módulo [módulo].\nProblema: "[descrição]".\nCelular: [modelo] · app [versão] · [prints].' },
-  'SU-06': { para: 'Corretor', titulo: 'SUGESTÃO RECEBIDA', naTela: true, botao: 'OK',
-    texto: 'Obrigado pelas sugestões de melhorias.\nSeu pedido será encaminhado diretamente ao gestor para análise.' },
-  'SU-07': { para: 'Gestor', titulo: 'NOVA SUGESTÃO DE MELHORIA', botao: 'ANALISAR',
-    texto: 'O corretor [nome], de [cidade], enviou uma sugestão:\n"[texto da sugestão]"' },
-  'SU-08': { para: 'Corretor', titulo: 'OUVIDORIA', naTela: true, botao: 'ENVIAR COM SIGILO',
-    texto: 'Recebemos sua denúncia de conduta antiética. Ela será lida somente pelo principal gestor da rede, com total sigilo sobre sua identidade.\nVocê terá retorno pelo zap ou e-mail que escolher. Obrigado por ajudar a manter a Rede Love Sale séria e confiável.\nArmando Ferrari Neto · Gestor da Rede Love Sale.' },
-  'SU-09': { para: 'Principal gestor', titulo: 'NOVA OUVIDORIA · SIGILOSA', botao: 'ABRIR OUVIDORIA', sigilo: true,
-    texto: 'Novo pedido de ouvidoria de [nome do corretor].\n"[relato]"\nRetorno preferido: [zap ou e-mail].' },
-  'SU-10': { para: 'Corretor', titulo: 'SUA RESPOSTA CHEGOU', botao: 'VER RESPOSTA',
-    texto: 'Olá, [nome]! [Líder / T.I. / gestor] respondeu o seu pedido [protocolo, se houver]:\n"[resposta]"' },
-  'SU-11': { para: 'T.I. e ADM', titulo: 'PROTOCOLO COM MAIS DE 48 HORAS', botao: 'ABRIR PROTOCOLO',
-    texto: 'O protocolo [SUP-0000] do corretor [nome] está aberto há [horas] horas.\nResponda o quanto antes.' },
-  'SU-12': { para: 'Corretor', titulo: 'MENSAGEM ENVIADA COM SUCESSO!', naTela: true, botao: 'OK',
-    texto: 'Mensagem enviada com sucesso!\nVocê será avisado quando a resposta chegar.' },
-};
+// Textos em js/mensagens.js. Título, texto e número vêm de Mensagens ADM Interno, com a edição da ADM (lib/mensagens-codigos.js).
+const comEdicaoDaAdm = (codigo, m) => ({ ...m, get atual() { return MensagensCodigos.ler('suporte:' + codigo, m); } });
+const MSG = Object.fromEntries(Object.entries(SuporteMensagens).map(([codigo, m]) => [codigo, comEdicaoDaAdm(codigo, m)]));
 // texto com os colchetes preenchidos; o que não vier fica como está (como no módulo Mensagens)
 function msgTexto(codigo, v) {
-  return MSG[codigo].texto.replace(/\[([^\]]+)\]/g, (todo, nome) => (v && v[nome] != null && v[nome] !== '' ? v[nome] : todo));
+  return MSG[codigo].atual.texto.replace(/\[([^\]]+)\]/g, (todo, nome) => (v && v[nome] != null && v[nome] !== '' ? v[nome] : todo));
 }
 
 // ---- termos de aceite: PROPOSTAS (seção 10). "IREMOS USAR? ○SIM ○NÃO" ainda sem resposta → não obrigatórios ----
@@ -201,7 +178,7 @@ function aviso(codigo, p, extra = {}) {
   // canal: SU-10 vai pelo canal que o corretor escolheu (regra 10); os demais, área de trabalho (simulação)
   const canal = codigo === 'SU-10' ? (p.campos.resposta_por || p.campos.retorno || 'Área de trabalho') : 'Área de trabalho';
   const a = { id: 'A-' + (S.avisos.length + 1), codigo, ts: extra.ts || agora(), pedido_id: p.id, canal, lido: false,
-    titulo: MSG[codigo].titulo, texto: msgTexto(codigo, valores), sigilo: p.tipo === 'ouvidoria', ...destinos[codigo] };
+    titulo: MSG[codigo].atual.titulo, texto: msgTexto(codigo, valores), sigilo: p.tipo === 'ouvidoria', ...destinos[codigo] };
   if (extra.para) { a.para = extra.para; a.para_id = extra.para_id; if (codigo === 'SU-10') a.canal = 'Área de trabalho'; } // cópia ao líder: na área de trabalho dele
   S.avisos.push(a);
   return a;

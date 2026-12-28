@@ -16,27 +16,14 @@
   // handlers e verificam o perfil lá.
   const OPERAR = ["confirmar", "credito", "enviar-comprador"];
   const podeOperar = () => A.perfil === "corretor";
-  const semPermissao = () => LS.mensagem({
-    titulo: "AÇÃO NÃO POSSÍVEL",
-    texto: "Somente o corretor captador executa esta ação. Troque o cargo em \"Ver como\" para testar.",
-    codigo: "VISITA",
-    botao: "ok"
-  });
+  const semPermissao = () => LS.mensagem({ ...aviso("so-corretor"), botao: "ok" });
 
   // Avisos de ação também usam a mensagem padrão do kit (carta .lsm-carta),
   // com o mesmo desenho das mensagens padrão.
-  const NOTIFICACAO = {
-    confirmar: { titulo: "CONFIRMAÇÃO REGISTRADA", texto: "Sua confirmação foi registrada. A outra parte ainda precisa confirmar.", codigo: "V08" },
-    "enviar-comprador": { titulo: "DADOS ENVIADOS AO COMPRADOR", texto: "Os dados da visita foram enviados ao comprador (V01).", codigo: "V01" }
-  };
+  const aviso = (id, valores) => LS.mensagensPadrao.usar("visitas:" + id, valores);
 
   // Carta padrão do kit para ação de estado já executada ou não permitida.
-  const erroEstado = motivo => LS.mensagem({
-    titulo: "AÇÃO NÃO POSSÍVEL",
-    texto: motivo,
-    codigo: "VISITA",
-    botao: "ok"
-  });
+  const erroEstado = motivo => LS.mensagem({ ...aviso("acao-nao-possivel", { motivo }), botao: "ok" });
 
   function executar(nome, id, extra) {
     // Confirmar é de corretor e proprietário; os demais são só do corretor.
@@ -54,19 +41,12 @@
       return LS.toast(ret.erro);
     }
     LS.render();
-    if (NOTIFICACAO[nome]) {
-      LS.mensagem({
-        titulo: "✅ " + NOTIFICACAO[nome].titulo,
-        // Quando os dois confirmam, o sistema real envia V08 (corretor e
-        // comprador) e V09 (todos); aqui só se registra no histórico.
-        texto: ret.confirmada
-          ? "A visita está confirmada."
-          : NOTIFICACAO[nome].texto,
-        codigo: NOTIFICACAO[nome].codigo,
-        botao: "ok"
-      });
-    } else if (nome === "credito") A.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
-    else LS.mensagem({ titulo: "AÇÃO CONCLUÍDA", texto: ret.aviso, codigo: "VISITA", botao: "ok" });
+    if (nome === "credito") return A.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
+    // Quando os dois confirmam, o sistema real avisa o corretor, o comprador e
+    // todos os envolvidos; aqui só se registra no histórico.
+    const carta = nome === "confirmar" ? (ret.confirmada ? "confirmacao-completa" : "confirmacao-registrada") : "dados-enviados";
+    const m = aviso(carta);
+    LS.mensagem({ ...m, titulo: "✅ " + m.titulo, botao: "ok" });
   }
 
   // Helper do "Voltar": history.back() quando há página anterior de fora do
@@ -100,12 +80,7 @@
   LS.acao("fluxo-abrir-imovel", () =>
     window.open(LS.raiz + "app/dashboard/lojas/index.html#/imovel/LJ-0101/final", "_blank"));
   // Mensagem nova (V14): local das chaves no módulo do imóvel (simulado).
-  LS.acao("fluxo-chaves", () => LS.mensagem({
-    titulo: "CHAVES DO IMÓVEL · IM-0345",
-    texto: "Neste protótipo o módulo de chaves é simulado. No sistema, o corretor consulta aqui o local das chaves cadastrado no imóvel e combina a retirada com o comprador.",
-    codigo: "V14",
-    botao: "ok"
-  }));
+  LS.acao("fluxo-chaves", () => A.mostrarMensagem("V14"));
 
   LS.acao("fluxo-confirmar", el => {
     const quem = A.perfil === "proprietario" ? "Proprietário" : "Corretor captador";
@@ -137,8 +112,7 @@
       decisor: f.decisor, limpeza: Number(f.limpeza), objeto: f.objeto || ""
     });
     if (ret.erro) return erroEstado(ret.erro);
-    A.mostrarMensagem("V12", el.dataset.id, () => LS.ir("pedidos"),
-      { texto: ret.aviso + "\nAtt. Equipe Love Sale." });
+    A.mostrarMensagem(ret.reenvio ? "avaliacao-reenviada" : "avaliacao-enviada", el.dataset.id, () => LS.ir("pedidos"));
   });
 
   // Maps abre diretamente a localização do imóvel no Google Maps, sem carta.
@@ -196,12 +170,7 @@
     if (ret.erro) return erroEstado(ret.erro);
     const pedidoCancelado = r && [1, 4].includes(r.status);
     // A carta fica na tela até a pessoa clicar em "ok"; só então volta ao grid.
-    A.mostrarMensagem(pedidoCancelado ? "V07" : "V11", el.dataset.id,
-      irGridSemHistorico,
-      {
-        texto: (pedidoCancelado ? "Cancelamento do pedido registrado" : "Visita cancelada") +
-          " por " + quem + ".\nMotivo: " + motivo
-      });
+    A.mostrarMensagem(pedidoCancelado ? "pedido-cancelado" : "visita-cancelada", el.dataset.id, irGridSemHistorico);
   });
 
   LS.acao("tutorial", () => UI.tutorial({

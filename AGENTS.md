@@ -190,7 +190,7 @@ A peça só está pronta quando aparece no Design Kit. Outras coisas que também
 | O que é novo | Onde |
 | :--- | :--- |
 | Cor, medida ou sombra | `styles/kit/tokens.css` (só se acrescenta) |
-| Mensagem do portal | `LS.mensagensPadrao.catalogar`, em `dados.js`. O número é automático |
+| Mensagem do portal | `LS.mensagensPadrao.catalogar`, em `dados.js`; pop-up em `lib/mensagens-popups.js`. Depois, `npm run mensagens:numerar` |
 | Termo | `lib/termos-cadastros.js`. O texto é do Jurídico |
 | Balão que explica um botão | `lib/baloes-textos.js` |
 | Imagem ou logo | `public/assets/` e a lista de Logos e imagens do Design Kit |

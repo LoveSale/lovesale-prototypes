@@ -652,11 +652,7 @@
       const c = conferenciaAtual(r),
         total = (r.d.portfolio || []).length;
       if (c.vistas.portfolio.size < total) {
-        LS.modal({
-          titulo: 'Veja todas as fotos',
-          corpo:
-            '<p class="mp">Abra as <b>' + total + '</b> fotos do portfólio antes de confirmar. Faltam <b>' + (total - c.vistas.portfolio.size) + '</b>.</p>'
-        });
+        LS.modal(LS.popup('adm-fotografo-fotos', { total, faltam: total - c.vistas.portfolio.size }));
         return;
       }
     }
@@ -817,8 +813,7 @@
   LS.acao('fot-aprovar', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Aprovar cadastro',
-      texto: 'Aprovar <b>' + esc(r.d.nome_completo) + '</b>? O fotógrafo ficará ativo para receber indicações da rede.',
+      ...LS.popup('adm-fotografo-aprovar', { nome: r.d.nome_completo }),
       sim: 'Aprovar',
       cls: 'verde',
       fn: () => concluir(A.aprovar(r.id), 'Cadastro aprovado. O fotógrafo está em Cadastrados.')
@@ -885,8 +880,7 @@
   LS.acao('fot-retomar', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Retomar para a ADM',
-      texto: 'Puxar <b>' + esc(r.d.nome_completo) + '</b> de volta do líder ' + esc(r.lider || '') + ' para a estação Aprovar cadastro?',
+      ...LS.popup('adm-fotografo-retomar', { nome: r.d.nome_completo, lider: r.lider || '' }),
       sim: 'Retomar',
       cls: 'azul',
       fn: () => {

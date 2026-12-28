@@ -38,7 +38,8 @@ const moduloAdm = copiarDe => {
   const w = new JSDOM('<div id="app"></div><div id="modal"></div><div id="toast"></div>', { url: 'http://localhost/app/adm/mensagens/index.html', runScripts: 'outside-only' }).window;
   abertas.push(w);
   for (let i = 0; i < copiarDe.localStorage.length; i++) w.localStorage.setItem(copiarDe.localStorage.key(i), copiarDe.localStorage.getItem(copiarDe.localStorage.key(i)));
-  const js = ['1-dados', '2-base', '3-armazenamento'].map(n => fs.readFileSync(path.join(raiz, 'app/adm/mensagens/js', n + '.js'), 'utf8')).join('\n');
+  const base = ['mensagens-codigos', 'mensagens-sincronia'].map(n => fs.readFileSync(path.join(raiz, 'lib', n + '.js'), 'utf8'));
+  const js = [...base, ...['1-dados', '2-base', '3-armazenamento', '3b-compartilhar'].map(n => fs.readFileSync(path.join(raiz, 'app/adm/mensagens/js', n + '.js'), 'utf8'))].join('\n');
   Object.defineProperty(w.document, 'currentScript', { value: { src: 'http://localhost/app/adm/mensagens/js/2-base.js' } });
   w.eval(js + '\nwindow.LER = f => eval(f);\ngravarDB();');
   return w;
@@ -60,7 +61,7 @@ test('todas as mensagens entram sozinhas em Mensagens ADM Interno, com número e
   assert.equal(w.LS.mensagensPadrao.FAIXAS, undefined);
 });
 
-test('o módulo Mensagens ADM Interno mostra as do portal junto com os exemplos dele; a próxima dele segue a sequência', async () => {
+test('o módulo Mensagens ADM Interno mostra as do portal junto com os exemplos dele; as criadas pela ADM começam em 5000', async () => {
   const w = adm();
   await espera();
   const total = w.LS.mensagensPadrao.lista().length;
@@ -69,13 +70,13 @@ test('o módulo Mensagens ADM Interno mostra as do portal junto com os exemplos 
   assert.equal(cods.length, total + 5);
   assert.ok(cods.includes('0001') && cods.includes('0006'));
   const nova = m.LER("gravarMensagem({ dados: { modulo: 'Marketing', nome: 'Aviso', feito_por: 'ADM', destinatarios: [], conteudo: 'x', canais: ['area'], vars: {} } }).cod");
-  assert.equal(nova, String(total + 6).padStart(4, '0'));
-  // Mensagem nova no código, depois disso: pega o número seguinte e não mexe em nenhuma outra.
+  assert.equal(nova, '5000');
+  // Mensagem do código ainda fora da lista fixa: número provisório, e não mexe em nenhuma outra.
   const p = pagina('app/dashboard/compradores/index.html', m);
   const antes = banco(p).msgs;
   const [x] = p.LS.mensagensPadrao.catalogar('modulo-novo', [{ id: 'boas-vindas', para: 'Comprador', quando: 'Teste.', titulo: 'Nova', texto: 'Olá, [nome].' }]);
   await espera();
-  assert.equal(x.codigo, String(total + 7).padStart(4, '0'));
+  assert.equal(x.codigo, '4000');
   const { [x.codigo]: criada, ...resto } = banco(p).msgs;
   assert.equal(criada.versoes[0].dados.conteudo, 'Olá, [nome].');
   assert.deepEqual(resto, antes);

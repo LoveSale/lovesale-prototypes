@@ -25,9 +25,7 @@
       return comum.topo("Cancelamento da visita") + comum.barra() +
         '<main class="bv mensagem-cadastro">' +
         LS.mensagemHTML({
-          titulo: "Ação não possível",
-          texto: invalido,
-          codigo: "VISITA",
+          ...LS.mensagensPadrao.usar("visitas:acao-nao-possivel", { motivo: invalido }),
           tela: true,
           inerte: true,
           botao: ""

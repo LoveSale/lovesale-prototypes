@@ -418,8 +418,7 @@
   // O módulo de análise de crédito ainda não existe no portal: a prévia avisa e registra o movimento "Quer simulação".
   function abrirAnaliseCredito() {
     LS.modal({
-      titulo: 'Análise de crédito',
-      corpo: '<p class="mp">O seu pedido de análise foi registrado e o seu corretor já foi avisado. O módulo de análise de crédito entra no portal em breve.</p>',
+      ...LS.popup('comprador-analise'),
       botoes: [{ txt: 'Ok, entendi', cls: 'azul' }]
     });
   }

@@ -890,8 +890,7 @@
       return;
     }
     LS.confirmar({
-      titulo: 'Reenviar cadastro',
-      texto: 'O cadastro vai para a ADM Love Sale, que verifica o seu CPF (SPC/Serasa) e o seu CRECI e define a sua liderança.',
+      ...LS.popup('corretor-basico'),
       sim: 'Reenviar cadastro',
       cls: 'azul',
       fn: executar
@@ -911,8 +910,7 @@
     if (UI.correcaoPendencias(cfg).length) return;
     if (corrigindoBasico(r)) return enviarBasico();
     LS.confirmar({
-      titulo: 'Reenviar cadastro',
-      texto: 'O cadastro corrigido volta para a conferência da ADM Love Sale.',
+      ...LS.popup('corretor-correcao'),
       sim: 'Reenviar cadastro',
       cls: 'azul',
       fn: () => {

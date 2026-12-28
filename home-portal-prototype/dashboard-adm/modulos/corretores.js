@@ -698,8 +698,7 @@
   };
   bind('aprovar', r =>
     LS.confirmar({
-      titulo: 'Aprovar cadastro',
-      texto: 'Aprovar o cadastro de <b>' + esc(API.nome(r)) + '</b>? ' + esc(verificacoes(r)) + '. A liderança é escolhida na próxima estação.',
+      ...LS.popup('adm-corretor-aprovar', { nome: API.nome(r), verificacoes: verificacoes(r) }),
       sim: 'Aprovar',
       cls: 'verde',
       fn: () => irParaEstacao(A.aprovar(r.id), 'Cadastro aprovado. Falta escolher a liderança.', 'lideranca')
@@ -747,12 +746,7 @@
   // Via 2 da entrada de Líderes: promoção de Corretor ATIVO (regra em ApiLideres.acoes.promoverCorretor).
   bind('promover', r =>
     LS.confirmar({
-      titulo: 'Promover a Líder',
-      texto:
-        'Promover <b>' +
-        esc(API.nome(r)) +
-        '</b> a Líder de Vendas? O processo de líder reaproveita Básico, CRECI, endereço, atividade e dados bancários do corretor. ' +
-        'Ele completa só as etapas exclusivas de líder com a mesma conta e, depois da verificação, acumula CORRETOR + LÍDER.',
+      ...LS.popup('adm-corretor-promover', { nome: API.nome(r) }),
       sim: 'Promover a Líder',
       cls: 'azul',
       fn: () => {
@@ -856,11 +850,7 @@
   });
   bind('liberar', r =>
     LS.confirmar({
-      titulo: 'Liberar início dos trabalhos',
-      texto:
-        'Documentos conferidos. <b>' +
-        esc(API.nome(r)) +
-        '</b> ficará ativo. O sistema registra a data de ingresso e avisa o corretor e seu líder, quando houver.',
+      ...LS.popup('adm-corretor-inicio', { nome: API.nome(r) }),
       sim: 'Liberar',
       cls: 'verde',
       fn: () => executar(A.aprovarInicio(r.id), 'Corretor ativo e liberado para iniciar os trabalhos.')

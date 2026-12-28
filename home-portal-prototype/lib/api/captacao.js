@@ -342,7 +342,7 @@
       return atualizar(codigo, r => {
         const novos = proprietarios(r).filter(p => !r.confirmacoes.some(c => c.tipo === 'SPC' && c.donoId === p.uid && c.resposta !== 'NAO'));
         novos.forEach(p => r.confirmacoes.push(novaConfirmacao('SPC', p, CODS.spc)));
-        if (novos.length) hist(r, r.captador, 'COD ' + CODS.spc + ' enviada a ' + novos.map(p => p.nome).join(', '));
+        if (novos.length) hist(r, r.captador, 'CÓD ' + D.MENSAGENS[CODS.spc].codigo + ' enviada a ' + novos.map(p => p.nome).join(', '));
       });
     },
     responder(codigo, confirmacaoId, resposta) {
@@ -387,7 +387,7 @@
       return atualizar(codigo, r => {
         aceitar(r, 5, r.captador);
         r.envios.push(...nomes.map(nome => ({ id: id(), construtor: nome, em: iso(), abriu: false, interesse: '' })));
-        hist(r, r.captador, 'COD ' + CODS.construtor + ' enviada a ' + nomes.length + ' construtor(es) · ' + arquivos.join(', '));
+        hist(r, r.captador, 'CÓD ' + D.MENSAGENS[CODS.construtor].codigo + ' enviada a ' + nomes.length + ' construtor(es) · ' + arquivos.join(', '));
       });
     },
     responderConstrutor(codigo, envioId) {

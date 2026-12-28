@@ -38,6 +38,7 @@ function gridHTML() {
   <main class="adm-pag">
     <div class="pag-topo"><div><h2>1 · MENSAGENS</h2><p>Cadastro e edição das mensagens de todos os módulos. O programador liga cada código ao momento do envio uma única vez; depois a ADM muda o texto sozinha.</p></div>
       <div class="pag-bts"><button class="btn verm-cont" data-act="massa" title="Envia um aviso para grupos inteiros de usuários · nesta prévia o envio é só simulado">📣 Enviar para todos</button><button class="btn contorno" data-act="importar">⬆ Importar mensagem</button><button class="btn azul" data-act="nova">+ Nova mensagem</button></div></div>
+    ${faixaPendentesHTML()}
     <section class="g-box" aria-label="Grid de mensagens">
       ${buscaTopoHTML('GRID PADRÃO LOVE SALE · MENSAGENS DO APLICATIVO')}
       <div class="tabwrap"><table class="gadv g-tab"><thead><tr><th>CÓDIGO</th><th>MÓDULO</th><th>MENSAGEM</th><th>QUEM RECEBE</th><th>STATUS</th><th class="g-th-acoes">AÇÕES</th></tr></thead>

@@ -297,8 +297,7 @@
     fn: texto => concluir(A.inativar(r.id, texto), 'Despachante inativado.')
   }));
   acao('reativar', r => LS.confirmar({
-    titulo: 'Reativar · ' + r.id,
-    texto: 'Reativar <b>' + esc(r.d.nome_completo) + '</b>? O despachante volta para Cadastrados e é avisado.',
+    ...LS.popup('adm-despachante-reativar', { codigo: r.id, nome: r.d.nome_completo }),
     sim: 'Reativar',
     cls: 'verde',
     fn: () => concluir(A.reativar(r.id), 'Despachante reativado.')
@@ -355,8 +354,7 @@
     fn: texto => concluir(A.enviarEmail(r.id, texto), 'Mensagem enviada.')
   }));
   acao('lembrete', r => LS.confirmar({
-    titulo: 'Enviar lembrete · ' + r.id,
-    texto: 'Lembrar <b>' + esc(r.d.nome_completo) + '</b>: ' + esc(API.pendencia(r)),
+    ...LS.popup('adm-despachante-lembrete', { codigo: r.id, nome: r.d.nome_completo, pendencia: API.pendencia(r) }),
     sim: 'Enviar lembrete',
     cls: 'azul',
     fn: () => concluir(A.lembrete(r.id), 'Lembrete enviado.')
@@ -371,8 +369,7 @@
     fn: texto => concluir(A.nota(r.id, texto), 'Nota salva.')
   }));
   acao('contrato', r => LS.confirmar({
-    titulo: (r.contrato ? 'Reenviar contrato · ' : 'Enviar contrato · ') + r.id,
-    texto: 'Enviar o contrato para <b>' + esc(r.d.nome_completo) + '</b> assinar na área dele? A assinatura digital é simulada.',
+    ...LS.popup(r.contrato ? 'adm-despachante-recontrato' : 'adm-despachante-contrato', { codigo: r.id, nome: r.d.nome_completo }),
     sim: 'Enviar contrato',
     cls: 'azul',
     fn: () => concluir(A.enviarContrato(r.id), 'Contrato enviado para assinatura.')

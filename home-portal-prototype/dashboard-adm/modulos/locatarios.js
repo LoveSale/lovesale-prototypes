@@ -227,7 +227,7 @@
   const F = (id, l, tipo = 'texto', extra = {}) => ({ id, l, tipo, ...extra });
   acao('abrir', r => LS.ir(base + 'ficha/' + r.id));
   acao('abrir-corretor', r => LS.ir(base + 'corretor-ficha/' + r.id));
-  acao('aceitar', r => LS.confirmar({ titulo: 'Aceitar atendimento', texto: 'Aceitar o atendimento de <b>' + esc(r.d.nome_completo) + '</b>?',
+  acao('aceitar', r => LS.confirmar({ ...LS.popup('adm-locatario-aceitar', { nome: r.d.nome_completo }),
     sim: 'Aceitar', cls: 'verde', fn: () => tratar(A.aceitar(r.id)) }));
   acao('status', r => {
     const [em, evento] = r.hist.findLast(([, texto]) => texto.includes('→ ' + r.status) && !texto.includes(r.status + ' → ' + r.status)) || r.hist[0] || [];
@@ -305,8 +305,7 @@
     'A aprovação para locação será encerrada.'));
   acao('reabrir', r => form('Reabrir cadastro', [campoMotivo], d => A.reabrir(r.id, d.loc_motivo),
     'O cadastro volta para Pendentes com o status ' + API.destinoReabertura(r) + '.'));
-  acao('aprovar', r => LS.confirmar({ titulo: 'Aprovar cadastro', texto:
-    'Ao aprovar o cadastro, escolha o corretor de locação que dará continuidade ao atendimento.', sim: 'Aprovar', fn: () => tratar(A.aprovarBasico(
+  acao('aprovar', r => LS.confirmar({ ...LS.popup('adm-locatario-aprovar'), sim: 'Aprovar', fn: () => tratar(A.aprovarBasico(
     r.id)) }));
   const opcoesCorretor = { 'Corretor de locação da área': 'A', 'Corretor da rede': 'B', 'Rede Love Sale · Armando Ferrari Neto': 'C' };
   // A/B incluem Líderes VERIFICADOS/ATIVOS (Líder também é CORRETOR). O indicador do convite, se elegível, vem no topo.
@@ -326,8 +325,7 @@
   acao('garantia', r => form('Conferir garantia', [F('loc_confere', 'Garantia conferida', 'aceite', { span: 3 }),
     F('loc_fiador', 'Aceite próprio do fiador registrado', 'aceite', { span: 3, se: () => r.d.tipo_garantia === 'Fiador' })], d => A.conferirGarantia(r.id,
       !!d.loc_fiador)));
-  acao('liberar', r => LS.confirmar({ titulo: 'Aprovar para locação', texto:
-    'A aprovação terá validade de 90 dias para seleção de imóvel e proposta. A análise de crédito final ocorre depois da escolha.', sim: 'Aprovar', fn: (
+  acao('liberar', r => LS.confirmar({ ...LS.popup('adm-locatario-liberar'), sim: 'Aprovar', fn: (
     ) => tratar(encaminhar(A.liberar(r.id), 'usuario')) }));
   acao('prorrogar', r => tratar(A.prorrogar(r.id)));
   acao('visita', r => form('Agendar visita', [F('loc_imovel', 'Código do imóvel'), F('loc_dia', 'Data', 'texto', { mask: 'data' })], d => A.visita(r.id,

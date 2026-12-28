@@ -629,11 +629,11 @@ test('v4 integração: migração v2→v3, termo V2 sincroniza texto/aceite e le
       }
     }
   };
-  // 3) Controle de Mensagens: 0005 PAUSADA (deve ser ignorada) e 0006 ATIVA (deve ser usada).
+  // 3) Controle de Mensagens: 5000 PAUSADA (deve ser ignorada) e 5001 ATIVA (deve ser usada).
   const msgAdmDb = {
     msgs: {
-      '0005': { cod: '0005', status: 'PAUSADA', versoes: [{ versao: 1, dados: { nome: 'Lembrete de termo pausado', conteudo: 'NÃO USAR PAUSADA' } }] },
-      '0006': { cod: '0006', status: 'ATIVA', versoes: [{ versao: 1, dados: { nome: 'Lembrete · termo aguardando seu aceite', conteudo: 'TEXTO REAL DO CONTROLE 0006' } }] }
+      '5000': { cod: '5000', status: 'PAUSADA', versoes: [{ versao: 1, dados: { nome: 'Lembrete de termo pausado', conteudo: 'NÃO USAR PAUSADA' } }] },
+      '5001': { cod: '5001', status: 'ATIVA', versoes: [{ versao: 1, dados: { nome: 'Lembrete · termo aguardando seu aceite', conteudo: 'TEXTO REAL DO CONTROLE 5001' } }] }
     }
   };
   const w = pagina('app/dashboard/advogados/index.html', win => {
@@ -659,12 +659,12 @@ test('v4 integração: migração v2→v3, termo V2 sincroniza texto/aceite e le
   assert.equal(aceite.codigo, '0005');
   assert.equal(aceite.versao, 2);
   assert.equal(aceite.referencia, 'COD 0005 · V2');
-  // Lembrete usa somente o template ATIVO (0006), ignorando PAUSADA (0005).
+  // Lembrete usa somente o template ATIVO (5001), ignorando PAUSADA (5000).
   const lem = T.lembrarTermo('advogados', 'ADV-0105', 'Gestor (ADM)');
   const msgLem = T.listar('advogados', 'ADV-0105').todas.find(m => m.id === lem.id);
-  assert.match(msgLem.texto, /TEXTO REAL DO CONTROLE 0006/);
+  assert.match(msgLem.texto, /TEXTO REAL DO CONTROLE 5001/);
   assert.doesNotMatch(msgLem.texto, /NÃO USAR PAUSADA/);
-  assert.equal(msgLem.rodape.direita, 'P1 · COD 0006');
+  assert.equal(msgLem.rodape.direita, 'P1 · COD 5001');
   assert.equal(msgLem.acao.rotulo, 'ABRIR MINHAS MENSAGENS');
   assert.equal(JSON.parse(w.localStorage.getItem('ls-todas-mensagens-v1:base')).versao, 5);
 });

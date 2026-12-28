@@ -438,8 +438,7 @@
   LS.acao(P + 'convite', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Enviar convite (AI-00)',
-      texto: 'Enviar o link de convite para <b>' + esc(API.nome(r)) + '</b> (' + esc(r.d.ind_whatsapp) + ')? O status passa para CONVIDADA.',
+      ...LS.popup('adm-administradora-convite', { nome: API.nome(r), whatsapp: r.d.ind_whatsapp }),
       sim: 'Enviar convite',
       cls: 'azul',
       fn: () => {
@@ -498,13 +497,10 @@
       return;
     }
     const irregular = API.irregularidades(v);
-    const texto = irregular.length
-      ? 'Registro irregular: <b>' + esc(irregular.map(x => x.documento + ' ' + x.situacao).join(', ')) + '</b>. ' +
-        'Se a administradora já estiver ativa, ela é suspensa automaticamente (AI-20) e sai do Diretório.'
-      : 'Todos os registros estão regulares. Registrar a verificação?';
     LS.confirmar({
-      titulo: 'Registrar verificação (C11)',
-      texto,
+      ...LS.popup('adm-administradora-' + (irregular.length ? 'irregular' : 'regular'), {
+        registros: irregular.map(x => x.documento + ' ' + x.situacao).join(', ')
+      }),
       sim: 'Registrar',
       cls: irregular.length ? 'verm' : 'azul',
       fn: () => {
@@ -515,10 +511,7 @@
     });
   });
   LS.acao(P + 'aprovar', el => LS.confirmar({
-    titulo: 'Aprovar registros',
-    texto: API.obter(el.dataset.id)?.completo
-      ? 'Aprovar os registros de ' + esc(el.dataset.id) + '? O cadastro completo segue para a conferência dos 8 documentos.'
-      : 'Aprovar a primeira etapa de ' + esc(el.dataset.id) + '? A administradora recebe a AI-06 e tem 5 dias para completar o perfil.',
+    ...LS.popup(API.obter(el.dataset.id)?.completo ? 'adm-administradora-completo' : 'adm-administradora-etapa', { codigo: el.dataset.id }),
     sim: 'Aprovar registros',
     cls: 'verde',
     fn: () => concluir(A.aprovarPrimeiraEtapa(el.dataset.id), 'Registros aprovados.')
@@ -526,8 +519,7 @@
   LS.acao(P + 'pedir', el => pedirTexto('Falta informações (AI-04)', 'O que está faltando?', 'Pedir informações',
     itens => concluir(A.pedirInformacoes(el.dataset.id, itens), 'Pedido de informações enviado.')));
   LS.acao(P + 'prazo', el => LS.confirmar({
-    titulo: 'Dar mais 5 dias',
-    texto: 'Dar mais 5 dias para ' + esc(el.dataset.id) + ' completar o perfil? Os lembretes diários (AI-08) recomeçam.',
+    ...LS.popup('adm-administradora-prazo', { codigo: el.dataset.id }),
     sim: 'Dar mais 5 dias',
     cls: 'azul',
     fn: () => concluir(A.maisPrazo(el.dataset.id), 'Prazo estendido por 5 dias.')
@@ -556,8 +548,7 @@
     });
   });
   LS.acao(P + 'liberar', el => LS.confirmar({
-    titulo: 'Quero aprovar essa administradora',
-    texto: 'Liberar ' + esc(el.dataset.id) + '? Ela fica ATIVA no Diretório (AI-11) e a próxima revalidação é agendada.',
+    ...LS.popup('adm-administradora-liberar', { codigo: el.dataset.id }),
     sim: 'Liberar administradora',
     cls: 'verde',
     fn: () => concluir(A.liberar(el.dataset.id), 'Administradora ativa no Diretório.')

@@ -311,8 +311,7 @@
     mem.errosInd = {};
     LS.render();
     LS.modal({
-      titulo: 'Indicação enviada',
-      corpo: '<p class="mp">Obrigado! A indicação <b>' + esc(res.id) + '</b> foi enviada para a ADM Love Sale, que vai convidar a administradora.</p>',
+      ...LS.popup('indicacao-enviada', { codigo: res.id }),
       botoes: [
         { txt: 'Ver Diretório', cls: 'azul', fn: () => LS.ir('diretorio') },
         { txt: 'Fechar', cls: 'contorno' }
@@ -716,8 +715,7 @@
   LS.acao('reenviar', () => {
     const r = meu();
     LS.confirmar({
-      titulo: 'Reenviar cadastro',
-      texto: 'Reenviar o cadastro com as informações pedidas para a conferência da equipe Love Sale?',
+      ...LS.popup('reenviar-administradora'),
       sim: 'Reenviar cadastro',
       fn: () => {
         const res = API.acoes.reenviar(r.id, R.d);

@@ -28,9 +28,7 @@
       return comum.topo("Avaliar visita") + comum.barra() +
         '<main class="bv mensagem-cadastro">' +
         LS.mensagemHTML({
-          titulo: "Ação não possível",
-          texto: bloqueio,
-          codigo: "VISITA",
+          ...LS.mensagensPadrao.usar("visitas:acao-nao-possivel", { motivo: bloqueio }),
           tela: true,
           inerte: true,
           botao: ""

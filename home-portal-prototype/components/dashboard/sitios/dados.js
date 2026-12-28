@@ -223,6 +223,7 @@
 
   window.CaptacaoDados = Object.freeze({
     ...base,
+    MENSAGENS: window.LS.mensagensPadrao.catalogar('sitios', base.MENSAGENS),
     COMPARA_DOCUMENTO: true, // como em Terrenos: imóvel sem número também é comparado pela matrícula e pelo IPTU
     FOTOS: {
       ...K.MIDIA, max: 25,

@@ -519,8 +519,7 @@
       return;
     }
     LS.confirmar({
-      titulo: acao,
-      texto: 'Enviar os documentos para a conferência da equipe Love Sale?',
+      ...LS.popup('advogado-documentos', { acao }),
       sim: acao,
       cls: 'verm',
       fn: executar
@@ -578,8 +577,7 @@
       return;
     }
     LS.confirmar({
-      titulo: 'Reenviar cadastro',
-      texto: 'Reenviar o cadastro básico corrigido? Depois de salvar, você segue para o preenchimento do seu perfil.',
+      ...LS.popup('advogado-basico'),
       sim: 'Enviar',
       cls: 'verm',
       fn: executar

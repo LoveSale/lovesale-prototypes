@@ -85,11 +85,12 @@
     }
   };
   // Avisos que o módulo Mensagens ADM enviaria à ADM (simulados): mesmos códigos SU do módulo Suporte.
+  const titulo = (codigo, original) => window.MensagensCodigos?.ler('suporte:' + codigo, { titulo: original }).titulo || original;
   const AVISO = {
-    lider: { codigo: 'SU-02', titulo: 'NOVO PEDIDO DE SUPORTE', para: 'ADM (usuário sem líder)', para_id: 'adm' },
-    tecnico: { codigo: 'SU-05', titulo: 'NOVO PROTOCOLO TÉCNICO', para: 'T.I.', para_id: 'ti' },
-    sugestao: { codigo: 'SU-07', titulo: 'NOVA SUGESTÃO DE MELHORIA', para: 'Gestor', para_id: 'gestor' },
-    ouvidoria: { codigo: 'SU-09', titulo: 'NOVA OUVIDORIA · SIGILOSA', para: 'Principal gestor', para_id: 'principal' }
+    lider: { codigo: 'SU-02', get titulo() { return titulo('SU-02', 'NOVO PEDIDO DE SUPORTE'); }, para: 'ADM (usuário sem líder)', para_id: 'adm' },
+    tecnico: { codigo: 'SU-05', get titulo() { return titulo('SU-05', 'NOVO PROTOCOLO TÉCNICO'); }, para: 'T.I.', para_id: 'ti' },
+    sugestao: { codigo: 'SU-07', get titulo() { return titulo('SU-07', 'NOVA SUGESTÃO DE MELHORIA'); }, para: 'Gestor', para_id: 'gestor' },
+    ouvidoria: { codigo: 'SU-09', get titulo() { return titulo('SU-09', 'NOVA OUVIDORIA · SIGILOSA'); }, para: 'Principal gestor', para_id: 'principal' }
   };
 
   const dois = n => String(n).padStart(2, '0');

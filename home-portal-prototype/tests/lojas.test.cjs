@@ -155,9 +155,9 @@ test('COD 1 pede os cadastros 1, 2 e 3; salvar o 3 abre a COD 5 e a COD 16 leva 
   assert.match(D.MENSAGENS[1].linhas[0], /cadastros 1, 2 e 3 para conseguir exclusividade/);
   const doc = w.document;
   const clicar = sel => doc.querySelector(sel).click();
-  const cod = () => doc.querySelector('#modal:not([hidden]) .lsm-cod b')?.textContent;
+  const cod = () => doc.querySelector('#modal:not([hidden]) .lsm-carta')?.dataset.cod;
   const loja = api.acoes.criar();
-  for (const [slug, esperado] of [['proprietarios', undefined], ['inicial', '0002'], ['especificacoes', '0005']]) {
+  for (const [slug, esperado] of [['proprietarios', undefined], ['inicial', '2'], ['especificacoes', '5']]) {
     abrir('imovel/' + loja.id + '/' + slug);
     w.LS.app.preencher();
     clicar('[data-act="lj-salvar"]');
@@ -169,12 +169,12 @@ test('COD 1 pede os cadastros 1, 2 e 3; salvar o 3 abre a COD 5 e a COD 16 leva 
   assert.doesNotMatch(doc.getElementById('modal').textContent, /\^\^/);
   const confirmar = doc.querySelector('#modal .lsm-carta-btn');
   confirmar.click();
-  assert.equal(cod(), '0005', 'sem a escolha e os dois termos, continua na mensagem');
+  assert.equal(cod(), '5', 'sem a escolha e os dois termos, continua na mensagem');
   assert.match(doc.querySelector('.lj-carta-falta').textContent, /escolha uma opção e marque os 2 termos/);
   for (const sel of ['input[value="15"]', 'input[name="termo1"]', 'input[name="termo2"]']) clicar('#modal ' + sel);
   assert.equal(doc.querySelector('.lj-carta-falta'), null, 'o aviso some ao responder');
   confirmar.click();
-  assert.equal(cod(), '0016');
+  assert.equal(cod(), '16');
   assert.match(doc.querySelector('#modal .lsm-carta-btn').textContent, /CADASTRO 4/);
   assert.equal(api.obter(loja.id).exclusividade.dias, 15);
   assert.equal(api.obter(loja.id).aceites.filter(a => a.termo < 3).map(a => a.versao).join(), 'v1,v2', 'o termo 2 mudou de texto');
@@ -417,7 +417,7 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
   assert.equal(api.lista().length, total + 1);
   assert.equal(w.location.hash, '#/imovel/' + api.lista()[0].id + '/proprietarios');
   await new Promise(r => setTimeout(r, 20));
-  assert.equal(w.document.querySelector('#modal:not([hidden]) .lsm-cod b').textContent, '0014', 'a mensagem dos proprietários abre antes do cadastro 1');
+  assert.equal(w.document.querySelector('#modal:not([hidden]) .lsm-carta').dataset.cod, '14', 'a mensagem dos proprietários abre antes do cadastro 1');
 });
 
 // ---------- testes do gestor de 15/12/2026 ----------
@@ -487,7 +487,7 @@ test('cadastro 6: 6% calculado ao digitar e COD 17 antes do campo 62', t => {
   assert.equal(doc.getElementById('lj-comissao').textContent, '🔒 6% (fixo) = R$ 9.000,00');
   const bonus = doc.querySelector('[data-f="bonus"]');
   bonus.focus();
-  assert.equal(doc.querySelector('#modal .lsm-cod b').textContent, '0017');
+  assert.equal(doc.querySelector('#modal .lsm-carta').dataset.cod, '17');
   doc.querySelector('#modal .lsm-carta-btn').click();
   assert.ok(doc.getElementById('modal').hidden, 'a mensagem não volta na sequência');
   assert.equal(doc.activeElement, bonus);
@@ -615,7 +615,7 @@ test('compra de outro imóvel: marca a captação e avisa o corretor e a ADM uma
   const { api, abrir, D, w } = modulo(t);
   const { id } = api.acoes.criar();
   api.acoes.salvar(id, 'inicial', endereco(D));
-  const avisos = () => api.mensagens().filter(m => m.cod === 'OPORTUNIDADE' && m.reg === id);
+  const avisos = () => api.mensagens().filter(m => m.titulo === 'Nova oportunidade de negócio' && m.reg === id);
   api.acoes.salvar(id, 'proprietarios', { ...doisDonos(D, w), destino: ['Bolsa'] });
   assert.equal(avisos().length, 0);
   for (let i = 0; i < 2; i++) api.acoes.salvar(id, 'proprietarios', { ...doisDonos(D, w), destino: [D.COMPRA_OUTRO] });
@@ -795,12 +795,12 @@ test('cadastro 3: o fim do contrato de aluguel não pode ser antes de hoje', t =
 test('COD 17 abre pelo botão "Ver sobre comissões", também com o cadastro travado, e não repete no campo', t => {
   const { abrir, w } = modulo(t);
   const doc = w.document;
-  const cod = () => doc.querySelector('#modal:not([hidden]) .lsm-cod b')?.textContent;
+  const cod = () => doc.querySelector('#modal:not([hidden]) .lsm-carta')?.dataset.cod;
   abrir('imovel/LJ-0101/financeiro');
   assert.ok(doc.querySelector('fieldset.lj-trava'), 'cadastro salvo');
   // o .click() do jsdom ignora até links dentro de fieldset travado; no navegador o clique vale
   doc.querySelector('[data-act="lj-ver-comissoes"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
-  assert.equal(cod(), '0017');
+  assert.equal(cod(), '17');
   doc.querySelector('#modal .lsm-carta-btn').click();
   assert.equal(cod(), undefined);
   doc.querySelector('[data-act="lj-editar-etapa"]').click();
@@ -870,7 +870,7 @@ test('grade da ADM: "Venda exclusiva" abre o módulo Contratos Digitáveis; para
   assert.ok(doc.querySelector('tbody .lj-tipo'));
   abrir('');
   bt().click();
-  assert.equal(doc.querySelector('#modal .lsm-cod b').textContent, '0006');
+  assert.equal(doc.querySelector('#modal .lsm-carta').dataset.cod, '6');
   assert.equal(abertos.length, 1);
 });
 

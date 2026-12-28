@@ -80,7 +80,7 @@
       // assinatura e rodapé. O texto V já traz as variáveis preenchidas.
       LS.mensagem({
         titulo: "✅ " + m.titulo.replace(" (na tela)", ""),
-        texto: extras?.texto || m.texto,
+        texto: m.texto,
         codigo,
         botao: extras?.botao || "ok",
         depois

@@ -662,8 +662,7 @@
   LS.acao('adv-aprovar', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Liberar cadastro básico legado',
-      texto: 'Liberar <b>' + esc(r.d.nome) + '</b> para preencher o perfil? O cadastro básico novo já segue direto para o perfil.',
+      ...LS.popup('adm-advogado-liberar', { nome: r.d.nome }),
       sim: 'Liberar perfil',
       cls: 'verde',
       fn: () => sucesso(A.aprovar(r.id), 'Cadastro básico liberado. A linha passou para Preenchendo perfil.', r.id)
@@ -728,11 +727,7 @@
       return;
     }
     LS.confirmar({
-      titulo: 'Gerar contrato',
-      texto:
-        'Gerar o contrato de parceria de <b>' +
-        esc(r.d.nome) +
-        '</b>? O cadastro fica em <b>Contrato enviado</b> até a ADM registrar a assinatura.',
+      ...LS.popup('adm-advogado-contrato', { nome: r.d.nome }),
       sim: 'Gerar contrato',
       cls: 'azul',
       fn: () => {
@@ -746,8 +741,7 @@
   LS.acao('adv-contrato-assinar', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Registrar assinatura',
-      texto: 'Registrar que <b>' + esc(r.d.nome) + '</b> assinou o contrato de parceria? O advogado entra no Diretório Jurídico por seis meses.',
+      ...LS.popup('adm-advogado-assinatura', { nome: r.d.nome }),
       sim: 'Registrar assinatura',
       cls: 'verde',
       fn: () => {
@@ -772,8 +766,7 @@
   LS.acao('adv-renovar', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: 'Renovar parceria',
-      texto: 'Renovar <b>' + esc(r.d.nome) + '</b> por mais seis meses? Média: ' + esc(r.media || '—') + '.',
+      ...LS.popup('adm-advogado-renovar', { nome: r.d.nome, media: r.media || '—' }),
       sim: 'Renovar +6 meses',
       cls: 'verde',
       fn: () => sucesso(A.renovar(r.id), 'Parceria renovada.')

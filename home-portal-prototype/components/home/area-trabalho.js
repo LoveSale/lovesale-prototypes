@@ -56,13 +56,10 @@
     '</div>';
 
   alvo.innerHTML = LS.mensagemHTML({
-    titulo: 'Acesso à Área de Trabalho',
-    texto:
-      'Você precisa estar logado ou criar uma conta para usar os serviços da Área de Trabalho.\n\n' +
-      'Entre com sua conta Love Sale para acessar sua rotina, seus atalhos, mensagens e cadastros. Se ainda não tem conta, crie uma agora.',
+    ...LS.mensagensPadrao.usar('avisos:area-de-trabalho'),
     botao: false,
     acoesHTML: acoes,
-    rodape: { esquerda: 'REDE LOVE SALE', direita: 'ÁREA DE TRABALHO' },
+    rodape: { esquerda: 'ÁREA DE TRABALHO' },
     tela: true
   });
   LS.acao('escolher-cadastro', () => LS.escolherCadastro?.());

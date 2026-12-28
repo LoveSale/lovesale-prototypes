@@ -186,8 +186,7 @@
   LS.acao(P + 'link', el => {
     const r = reg(el.dataset.id);
     LS.confirmar({
-      titulo: r.status === D.ST.LINK ? 'Enviar o link de novo' : 'Enviar link do cadastro',
-      texto: 'Enviar o link do cadastro para <b>' + esc(API.nome(r)) + '</b> (' + esc(r.d.whatsapp) + ')?',
+      ...LS.popup(r.status === D.ST.LINK ? 'adm-escrevente-relink' : 'adm-escrevente-link', { nome: API.nome(r), whatsapp: r.d.whatsapp }),
       sim: 'Enviar link',
       cls: 'azul',
       fn: () => {

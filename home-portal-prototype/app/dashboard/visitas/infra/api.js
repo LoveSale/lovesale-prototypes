@@ -32,9 +32,6 @@
     const r = id ? achar(id) : null;
     const m = FD.mensagem(codigo, r ? FT_dados(r) : Object.assign(FD.dadosPadrao(), extras || {}));
     if (!m) return null;
-    // Extras de uma ação específica substituem o texto ou o destinatário padrão.
-    if (extras && extras.texto) m.texto = extras.texto;
-    if (extras && extras.para) m.para = extras.para;
     B.registrarMensagem({
       cod: codigo, tag: "VISITA", titulo: m.titulo, para: m.para, texto: m.texto,
       reg: id || "", visita: id || ""
@@ -46,7 +43,7 @@
       imovel: r.imovel, dia: r.dia, hora: Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora, comprador: r.comprador,
       corretor: FD.IMOVEL.corretor, maps: FD.IMOVEL.maps,
       link: "https://exemplo.invalid/analise-rapida-credito",
-      motivo: r.cancelamentoMotivo || "",
+      motivo: r.cancelamentoMotivo || "", quem: r.canceladoPor || "",
       lista: FD.similares().join("\n"), cidade: FD.IMOVEL.cidade,
       bairros: FD.IMOVEL.bairro, valor: "R$ 900.000", tipo: "Apartamento",
       quartos: FD.IMOVEL.quartos, "dormitórios": FD.IMOVEL.quartos,
@@ -81,7 +78,7 @@
       l.unshift(r);
       B.gravarLista(l);
       registrar("V02", r.id); // ao corretor
-      registrar("V02", r.id, { para: "Proprietário", texto: "Você recebeu um novo pedido de visita ao seu imóvel.\nImóvel: " + r.imovel + " · Dia: " + r.dia + " · Hora: " + (Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora) + "\nConfirme ou cancele a visita." });
+      registrar("pedido-proprietario", r.id);
       return { ok: true, id: r.id, aviso: "Pedido enviado ao corretor e ao proprietário." };
     },
 
@@ -99,10 +96,7 @@
       if (atual.confirmadoCorretor && atual.confirmadoProprietario) {
         mudar(id, 2, "Corretor e proprietário", "Visita confirmada pelos dois → status 02");
         registrar("V08", id); // ao corretor
-        registrar("V08", id, {
-          para: "Comprador",
-          texto: "Sua visita está confirmada.\nImóvel: " + r.imovel + " · Dia: " + r.dia + " · Hora: " + (Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora) + "\nAté logo!"
-        });
+        registrar("confirmada-comprador", id);
         registrar("V09", id); // confirmação a todos
         return { ok: true, confirmada: true, aviso: "Visita confirmada pelo corretor e pelo proprietário." };
       }
@@ -132,7 +126,7 @@
       if (!motivo) return { erro: "Informe o motivo do cancelamento." };
       B.atualizar(id, x => { x.cancelamentoMotivo = motivo; x.canceladoPor = quem; });
       if (r.status === 1) mudar(id, 4, quem, "Pedido cancelado pelo " + quem + " → status 04");
-      registrar("V07", id, { texto: "Pedido cancelado por " + quem + ".\nMotivo: " + motivo });
+      registrar("pedido-cancelado", id);
       return { ok: true, aviso: r.status === 4 ? "Cancelamento atualizado. Motivo e responsável registrados." : "Pedido cancelado. Motivo e responsável registrados." };
     },
 
@@ -144,7 +138,7 @@
       if (!motivo) return { erro: "Informe o motivo do cancelamento." };
       B.atualizar(id, x => { x.cancelamentoMotivo = motivo; x.canceladoPor = quem; });
       if (r.status === 2) mudar(id, 5, quem, "Visita cancelada pelo " + quem + " → status 05");
-      registrar("V11", id, { texto: "Visita cancelada por " + quem + ".\nMotivo: " + motivo });
+      registrar("visita-cancelada", id);
       return { ok: true, aviso: r.status === 5 ? "Cancelamento atualizado. Motivo e responsável registrados." : "Visita cancelada. Motivo e responsável registrados." };
     },
 
@@ -192,7 +186,7 @@
 
     "enviar-comprador"(id) {
       if (!achar(id)) return { erro: "Visita não encontrada." };
-      registrar("V01", id, { texto: "Dados da visita enviados ao comprador pelo corretor." });
+      registrar("dados-comprador", id);
       return { ok: true, aviso: "Dados da visita enviados ao comprador." };
     },
 
