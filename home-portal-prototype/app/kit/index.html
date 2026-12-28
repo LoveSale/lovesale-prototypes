@@ -1748,7 +1748,7 @@
           'e fica em lib/mensagens-codigos.js. As mensagens que a ADM cria começam em 5000. A ADM edita o texto só lá, e a edição vale para todos (api/mensagens.mjs). Não confunda com Mensagens de todos, que mostra o que cada usuário recebeu.' +
           ' Mensagem padrão é o aviso pronto do portal; Minhas Mensagens é a caixa de entrada da pessoa.',
           '<ol class="mp">' +
-            '<li>Não escolha número. Dê a cada mensagem um <code>id</code> que não se repete no seu módulo, como <code>cadastro-enviado</code>. Depois rode <code>npm run mensagens:numerar</code>, que dá o próximo número. Ele aparece em <code>codigo</code>.</li>' +
+            '<li>Não escolha número. Dê a cada mensagem um <code>id</code> que não se repete no seu módulo, como <code>cadastro-enviado</code>. O número vem sozinho cerca de um minuto depois do push na main e aparece em <code>codigo</code>. Até lá, a mensagem mostra um provisório, de 4000 em diante.</li>' +
             '<li>Envolva a lista do módulo com <code>LS.mensagensPadrao.catalogar</code>. Na próxima vez que a página abrir, a mensagem nova já está cadastrada. Id repetido dá erro na hora.</li>' +
             '<li>Nunca escreva o texto da mensagem dentro da tela. Use <code>LS.mensagensPadrao.usar(\'módulo:id\', valores)</code>: ele devolve o texto que a ADM editou.</li>' +
             '<li>Mensagem com tópicos: separe os blocos com uma linha em branco e comece cada um com o título numerado, como <code>*1. O que é o ITBI?*</code>. Cada bloco vira um quadro, e a linha que começa com <code>Exemplo:</code> ganha fundo azul.</li>' +
