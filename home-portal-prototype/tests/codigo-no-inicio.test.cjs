@@ -124,7 +124,7 @@ for (const papel of PAPEIS) {
       assert.ok(w.document.getElementById('modal').hidden, 'sem pop-up');
       assert.match(w.document.querySelector('.fc-res-txt').textContent, new RegExp(e.id));
       assert.equal(w.document.querySelectorAll('.fc-passo').length, e.total);
-      assert.ok(!w.document.querySelector('.adm-pagina').textContent.includes(e.email), 'e-mail mascarado também na ficha');
+      assert.ok(w.document.querySelector('.adm-pagina').textContent.includes(e.email), 'na ficha, o e-mail aparece inteiro (29/12/2026)');
       w.LS.ir(papel);
       await espera(20);
     }

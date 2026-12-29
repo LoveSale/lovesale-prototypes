@@ -27,6 +27,7 @@ window.PaginasKit = (() => {
       secoes: [['cabecalho', 'Cabeçalho e faixa'], ['home', 'Home'], ['media-kit', 'Logos e imagens']],
       regras: [
         'Toda tela usa `LS.ui.topo`, com o link ← Voltar e o coração do tutorial. O Voltar vai para a tela anterior, uma por vez, até a Home; não passe `voltar`.',
+        'O Voltar nunca reabre formulário já salvo nem mensagem padrão: use `LS.concluirTelas` ao salvar e `LS.telasDePassagem` para a mensagem aberta como tela.',
         'O tutorial explica a tela aberta. Tela nova da área de trabalho ganha o texto dela em `lib/kit/ls-tutoriais.js`; sem texto, abre em branco.',
         'Imagem fica em `public/assets/` e entra por `LS.asset`. Nunca em base64.'
       ]
@@ -116,7 +117,9 @@ window.PaginasKit = (() => {
       secoes: [['grade-unica', 'GRID único'], ['mais-acoes', 'Botão Mais...'], ['adm', 'Quadros da ADM'], ['links-adm', 'Links embaixo da logo'], ['menu-modulo', 'Menu do módulo'], ['pecas-adm', 'Ficha e outras peças']],
       guias: ['grade', 'menu-adm', 'regras-botoes'],
       regras: [
+        'Quadro (botão grande) da ADM sai de `ADM.quadros` e tem sempre 136 × 120 px, com ícone de 64 px, igual aos botões de Captar Imóvel. Não crie outro tamanho.',
         'GRID na área do usuário (ex.: Compradores do líder e do corretor) usa `LS.ui.grade`: mesmos campos e mesmo desenho do `ADM.grade`.',
+        'GRID na área do usuário fica sempre em tela cheia; com `LS.ui.grade` já é automático. O título não se repete: se a barra do alto já mostra o nome da tela, não passe `titulo`.',
         'O botão da grade que mostra o cadastro é `📂 Abrir` e leva para a ficha em página própria (`ADM.ficha` ou `LS.ui.ficha`), nunca para um pop-up. A ficha repete os botões da linha.',
         'GRID da ADM usa `ADM.grade` e `ADM.gbGrade`, sem pulso e sem cinza. O que não cabe na linha vai sozinho para Mais...',
         'O azul suave mostra o botão que o gestor já clicou. Abrir e Mais... têm cor fixa e nunca mudam.',

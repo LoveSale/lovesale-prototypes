@@ -1,0 +1,155 @@
+/* Love Sale · Design Kit · Minha Equipe (líder, corretor e ADM): tabela com uma opção por linha, folha da equipe com contador,
+   e quadros da área do corretor. Montado por components/dashboard/minha-equipe/telas.js. */
+/* Mensagem aberta como tela: no centro da janela. O espaço embaixo é igual à altura do cabeçalho com a linha do Voltar (35px). */
+.eq-carta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  --eq-topo: calc(var(--ls-topo-altura) + var(--ls-faixa-altura) + 36px);
+  min-height: calc(100vh - var(--eq-topo));
+  padding-top: 0;
+  padding-bottom: var(--eq-topo);
+}
+/* Tabela com opção (rádio) por linha. */
+.eq-c-radio {
+  width: 44px;
+  border-bottom: 1px solid var(--ls-borda);
+}
+.eq-c-radio input {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 0 auto;
+  accent-color: var(--ls-azul);
+  cursor: pointer;
+}
+.eq-c-radio input:disabled {
+  cursor: not-allowed;
+}
+.eq-linha {
+  cursor: pointer;
+}
+.eq-linha label {
+  display: block;
+  cursor: inherit;
+}
+.eq-linha:hover td {
+  background: var(--ls-fundo-2);
+}
+.eq-linha:has(input:checked) td {
+  background: var(--ls-azul-claro);
+}
+.eq-linha:has(input:disabled) {
+  cursor: default;
+}
+/* Folha da equipe: logo, título, contador e tabela. */
+.eq-folha {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-top: 4px solid var(--ls-azul);
+}
+.eq-folha-topo {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.eq-folha-topo img {
+  width: 170px;
+  height: auto;
+}
+.eq-folha-topo h2 {
+  margin: 0;
+  font-size: var(--ls-fonte-titulo-m);
+  color: var(--ls-azul);
+}
+.eq-folha-topo p {
+  margin: 2px 0 0;
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-texto-suave);
+}
+.eq-contador {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--ls-azul-claro);
+  border-radius: var(--ls-raio);
+  color: var(--ls-azul);
+  text-align: left;
+}
+.eq-contador b {
+  font-size: var(--ls-fonte-pagina);
+  line-height: 1;
+}
+.eq-contador span {
+  max-width: 80px;
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-forte);
+  line-height: 1.25;
+}
+.eq-pessoa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.eq-pessoa .av {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+}
+.eq-sim {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--ls-raio-circulo);
+  background: var(--ls-verde-claro);
+  color: var(--ls-verde-texto);
+  font-weight: var(--ls-peso-titulo);
+}
+.eq-nao {
+  display: inline-block;
+  width: 24px;
+  color: var(--ls-texto-apagado);
+  text-align: center;
+}
+/* Quadros da área do corretor. */
+.eq-quadros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.eq-quadro {
+  border-top: 4px solid var(--ls-azul);
+}
+.eq-quadro h2 {
+  margin: 0;
+  font-size: var(--ls-fonte-subtitulo);
+  color: var(--ls-azul);
+}
+.eq-quadro > p {
+  margin: 2px 0 12px;
+  font-size: var(--ls-fonte-compacta);
+  color: var(--ls-texto-suave);
+}
+/* Pop-up grande com o grid de quem vai receber (Selecionar Corretor e Selecionar Líder). */
+#modal.eq-modal-escolha .mcaixa {
+  width: min(1080px, 94vw);
+  max-height: 90vh;
+}
+.eq-modal-escolha .gadv {
+  --ls-acoes-max: 100px;
+}
+/* ADM › Todas equipes. À direita, espaço para os botões Quem sou eu e Testes não cobrirem o Abrir. */
+.eq-adm {
+  padding: 0 72px 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}

@@ -92,6 +92,11 @@
   padding-bottom: 14px;
   border-bottom: 1px solid var(--ls-azul-borda);
 }
+/* Aviso do item (ex.: Em construção) embaixo do nome. */
+.db-modulo .selo {
+  display: table;
+  margin-top: 2px;
+}
 /* Categorias do menu: <details> nativo, com seta que gira ao abrir. */
 .db-cat > summary {
   display: flex;
@@ -300,71 +305,26 @@
 .dbq-area {
   padding: 18px var(--lado) 20px;
 }
-/* Quatro cards por linha (como o mockup do gestor). A grade de 8 colunas permite centralizar
-   a última linha quando sobram 1, 2 ou 3 cards, sem esticar os cards. */
+/* Botões (quadros) da ADM com as medidas dos botões de Captar Imóvel (.captar-tipo): 136 x 120 px e ícone de 64 px (29/12/2026).
+   O tamanho sai só daqui. A Área de trabalho (.area-card) tem as próprias medidas e não muda.
+   Até seis por linha; a última linha fica centralizada, sem esticar os quadros. */
 .dbq-grade {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  grid-auto-rows: 190px;
-  gap: 60px calc(12px + (100vw - 1280px) * .0125);
-  max-width: 1160px;
+  --dbq-vao: clamp(12px, calc(12px + (100vw - 1280px) * .075), 24px);
+  --dbq-largura: 136px;
+  --dbq-altura: 120px;
+  --dbq-icone: var(--ls-icone-g);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 60px var(--dbq-vao);
+  max-width: calc(6 * var(--dbq-largura) + 5 * var(--dbq-vao));
   margin-inline: auto;
-  padding-top: 64px;
+  padding-top: 46px;
 }
 .dbq {
-  grid-column: span 2;
-}
-@media (min-width: 1101px) {
-  .dbq:nth-child(1):nth-last-child(4) {
-    grid-column: 1 / span 2;
-  }
-  .dbq:nth-child(1):nth-last-child(3) {
-    grid-column: 2 / span 2;
-  }
-  .dbq:nth-child(1):nth-last-child(2) {
-    grid-column: 3 / span 2;
-  }
-  .dbq:nth-child(1):nth-last-child(1) {
-    grid-column: 4 / span 2;
-  }
-}
-@media (max-width: 1100px) {
-  .dbq-grade {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  }
-  .dbq {
-    grid-column: auto;
-  }
-}
-/* Quadros compactos (Suporte): só ícone e título, com 60% da largura, da altura e dos espaços da grade acima. */
-.dbq-compacta .dbq-grade {
-  --vao: calc(12px + (100vw - 1280px) * .0125);
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-auto-rows: minmax(114px, auto);
-  gap: 36px calc(var(--vao) * .6);
-  width: calc(90% + var(--vao) * .3);
-  max-width: calc(1044px + var(--vao) * .3);
-  padding-top: 40px;
-}
-.dbq-compacta .dbq:nth-child(n) {
-  grid-column: auto;
-}
-.dbq-compacta .dbq-emoji {
-  top: -31px;
-  font-size: calc(var(--ls-icone-gg) * .6);
-}
-.dbq-compacta .dbq-corpo {
-  padding: 24px 8px 12px;
-}
-.dbq-compacta .dbq-tit {
-  font-size: var(--ls-fonte-compacta);
-}
-@media (max-width: 1100px) {
-  .dbq-compacta .dbq-grade {
-    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-    gap: 36px 12px;
-    width: 100%;
-  }
+  box-sizing: border-box;
+  flex: 0 0 var(--dbq-largura);
+  min-height: var(--dbq-altura);
 }
 #db-aviso {
   position: fixed;
@@ -466,10 +426,10 @@
 .dbq-emoji {
   position: absolute;
   z-index: 2;
-  top: -52px;
+  top: -38px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: var(--ls-icone-gg);
+  font-size: var(--dbq-icone);
   line-height: 1;
   filter: drop-shadow(0 8px 8px color-mix(in srgb, var(--ls-azul-escuro) 18%, transparent));
   transition: transform .2s;
@@ -478,8 +438,8 @@
 /* Logo oficial da rede social no card do Marketing. */
 .dbq-logo {
   display: block;
-  width: 82px;
-  height: 82px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
 }
 .dbq:hover .dbq-emoji {
@@ -488,16 +448,16 @@
 .dbq-num {
   position: absolute;
   z-index: 3;
-  top: 10px;
-  left: 10px;
+  top: 6px;
+  left: 6px;
   display: grid;
   place-items: center;
-  width: 27px;
-  height: 27px;
+  width: 20px;
+  height: 20px;
   border-radius: var(--ls-raio-circulo);
   background: var(--ls-azul);
   color: var(--ls-branco);
-  font-size: var(--ls-fonte-compacta);
+  font-size: var(--ls-fonte-legenda);
   font-weight: var(--ls-peso-extra);
   line-height: 1;
   box-shadow: 0 3px 8px color-mix(in srgb, var(--ls-azul) 28%, transparent);
@@ -505,20 +465,20 @@
 .dbq-topo {
   position: absolute;
   z-index: 3;
-  top: 10px;
-  right: 10px;
+  top: 6px;
+  right: 6px;
   display: flex;
   align-items: center;
   gap: 6px;
 }
 .dbq .adm-pendencias {
-  gap: 5px;
-  padding: 4px 10px;
+  gap: 3px;
+  padding: 2px 6px;
   border: 1.5px solid var(--ls-azul-borda);
   border-radius: var(--ls-raio-pilula);
   background: var(--ls-branco);
   color: var(--ls-azul-escuro);
-  font-size: var(--ls-fonte-compacta);
+  font-size: var(--ls-fonte-legenda);
   font-weight: var(--ls-peso-extra);
   line-height: 1.2;
   box-shadow: var(--ls-sombra-p);
@@ -549,14 +509,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 42px 14px 20px;
+  padding: 28px 4px 16px;
   text-align: center;
 }
 .dbq-abrir {
   display: grid;
   place-items: center;
   width: 100%;
-  min-height: 34px;
   padding: 0;
   border: 0;
   outline: 0;
@@ -565,18 +524,17 @@
   cursor: pointer;
 }
 .dbq-tit {
-  font-size: var(--ls-fonte-subtitulo-p);
+  font-size: var(--ls-fonte-corpo);
   font-weight: var(--ls-peso-titulo);
-  line-height: 1.2;
+  line-height: 1.25;
   color: var(--ls-azul-escuro);
 }
 .dbq-linha {
-  max-width: 94%;
-  margin-top: 6px;
-  font-size: var(--ls-fonte-corpo);
+  margin-top: 3px;
+  font-size: var(--ls-fonte-pequena);
   font-weight: var(--ls-peso-medio);
   text-wrap: balance;
-  line-height: 1.35;
+  line-height: 1.25;
   color: var(--ls-texto);
 }
 

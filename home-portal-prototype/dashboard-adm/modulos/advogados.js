@@ -374,8 +374,7 @@
           legendaBloq: lib ? '' : 'Liberada depois da aprovação',
           passos: D.etapas.map((e, i) => ({ nome: e.nome, estado: i > 0 && !lib ? 'bloq' : i === 0 || V.completa(i, d, () => false) ? 'ok' : 'falta' }))
         },
-        etapas,
-        historico: r.hist.slice().reverse()
+        etapas
       }),
       { act: 'ir', v: MOD.codigo + '/' + onde }
     );

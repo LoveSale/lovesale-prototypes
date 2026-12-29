@@ -338,16 +338,24 @@ async function main() {
   await tick();
   l.LS.ir('area');
   await tick(80);
-  assert.match(texto(l), /NOVOS CORRETORES PARA ACEITAR/);
+  assert.equal(l.document.querySelectorAll('.area-trabalho-pessoal .gpad').length, 0, 'área só com botões (29/12/2026)');
+  assert.equal(l.document.querySelector('.area-card[data-v="area-equipe"] .area-card-sino').textContent.trim(), '🔔 1', 'o botão Equipe avisa quem espera o aceite');
+  l.LS.ir('equipe/novos');
+  await tick(80);
+  assert.match(texto(l), /GRID PADRÃO LOVE SALE · NOVOS CORRETORES.*Código.*Nome.*Cidades.*Bairros.*Nota da ADM.*Prazo/s);
   assert.match(texto(l), /CRT-0025/);
   assert.match(texto(l), /PRAZO VENCIDO/, 'encaminhado há mais de 48 h');
   assert.match(texto(l), /Guilhermina/, 'nota da ADM no Grid 5');
-  assert.match(texto(l), /MINHA EQUIPE \(GRID 6\)/);
-  const link = l.document.querySelector('.gpad [data-act="copiar-link"]').dataset.id;
+  l.LS.ir('equipe/vinculados');
+  await tick(80);
+  assert.match(texto(l), /Corretores vinculados/);
+  const link = l.document.querySelector('.g-cartao [data-act="copiar-link"]').dataset.id;
   assert.match(link, /corretores\/index\.html\?ref=LID-0002$/);
   assert.doesNotMatch(link, /Renata/, 'link sem o nome do líder');
   assert.equal(L.reservadas(L.obter('LID-0002')), 1, 'CRT-0025 já reserva a vaga (RN-19)');
   // aceitar pela tela
+  l.LS.ir('equipe/novos');
+  await tick(80);
   click(l, 'lid-aceitar-cr', '[data-id="CRT-0025"]');
   click(l, 'mbotao', '[data-i="0"]');
   await tick();
@@ -376,7 +384,8 @@ async function main() {
   assert.equal(L.acoes.vincularCorretor('LID-0002', { id: 'CRT-0099', nome: 'Teste' }).ok, false, 'equipe no limite (RN-19)');
   assert.ok(!CR.lideresDisponiveis(CR.obter('CRT-0022')).find(o => o.id === 'LID-0002').livre, 'sem vaga para nova aprovação');
   // mural: observação sigilosa só para a ADM
-  l.LS.render();
+  l.LS.ir('area-mural');
+  await tick(80);
   assert.match(texto(l), /MURAL DA REDE/);
   click(l, 'lid-obs-cr', '[data-id="CRT-0025"]');
   l.document.getElementById('lid-obs-texto').value = 'Conheço o trabalho, recomendo (teste).';

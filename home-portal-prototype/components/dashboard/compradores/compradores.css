@@ -17,8 +17,16 @@
 }
 
 /* Ficha: "Imóveis compatíveis" e "Completar pelo telefone" cabem no botão. */
-.fc-acoes .gb:is([data-act="cmp-imoveis"], [data-acao="cmp-imoveis"], [data-act="cmp-completar"]) {
+.fc-acoes .gb:is([data-act="cmp-imoveis"], [data-acao="cmp-imoveis"], [data-act="cmp-completar"], [data-act="cmp-pedido"]) {
   --ls-gb-largura: 94px;
+}
+
+/* Grid: "Imóveis compatíveis" fica na linha; o botão e a coluna de ações ganham a largura da palavra. */
+tr[data-cmp] .gb:is([data-act="cmp-imoveis"], [data-acao="cmp-imoveis"]) {
+  --ls-gb-largura: 88px;
+}
+.gadv tr[data-cmp] td.acoes {
+  width: calc(var(--ls-acoes-max) + 16px);
 }
 
 /* Filtro do grid: um grupo de escolhas embaixo do outro. */
@@ -50,6 +58,56 @@
   border-radius: var(--ls-raio-m);
   box-shadow: var(--ls-sombra-p);
   background: var(--ls-branco);
+}
+
+/* Pop-ups do grid: lista do que foi pedido ou conversado, cada item na sua linha, com a ação à direita. */
+.cmp-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.cmp-lista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio-p);
+}
+.cmp-lista p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.cmp-lista .btn {
+  flex: none;
+}
+.cmp-sub {
+  margin: 20px 0 10px;
+}
+.cmp-visitas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+/* O nome inteiro numa linha só, nos três botões lado a lado. */
+.cmp-visitas .btn {
+  padding-inline: 8px;
+  white-space: nowrap;
+  justify-content: center;
+  text-align: center;
+}
+.cmp-previa {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Indicação no grid: parece um link e quebra de linha com o texto. */
+.cmp-indicou {
+  padding: 0;
 }
 
 /* WhatsApp do comprador na linha do grid: o número não quebra no meio. */

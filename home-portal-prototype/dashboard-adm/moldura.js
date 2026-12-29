@@ -8,12 +8,53 @@
   const svg = (...partes) => '<svg viewBox="0 0 24 24">' + partes.join('') + '</svg>';
   const SETORES = [
     { grupo: 'Clientes e negócios', emoji: '🏡' },
+    // Compradores e Locatários (29/12/2026): telas ainda vazias. O cadastro das duas roles continua em Pessoas & contratação › Cadastros.
+    {
+      nome: 'Compradores',
+      role: true,
+      icone: svg(
+        '<circle cx="9" cy="8" r="3.5"></circle>',
+        '<path d="M2.5 20a6.5 6.5 0 0 1 11-4.7"></path>',
+        '<path d="m14 16.5 4-3.5 4 3.5"></path>',
+        '<path d="M15.5 15.5V21h5v-5.5"></path>'
+      )
+    },
+    {
+      nome: 'Locatários',
+      role: true,
+      icone: svg(
+        '<circle cx="9" cy="8" r="3.5"></circle>',
+        '<path d="M2.5 20a6.5 6.5 0 0 1 11-4.7"></path>',
+        '<circle cx="16" cy="18.5" r="2.5"></circle>',
+        '<path d="m17.8 16.7 4-4M20 14.5l1.5 1.5"></path>'
+      )
+    },
+    // Distribuir Cliente (29/12/2026): a ADM passa o comprador ao líder. Tela em distribuir-cliente-adm.js.
+    {
+      nome: 'Distribuir Cliente',
+      role: true,
+      icone: svg(
+        '<circle cx="8" cy="8" r="3.5"></circle>',
+        '<path d="M2 20a6 6 0 0 1 12 0"></path>',
+        '<path d="M15 8h7M19 5l3 3-3 3"></path>'
+      )
+    },
     {
       nome: 'Captação de imóveis',
       icone: svg(
         '<path d="M3 10.5 12 3l9 7.5"></path>',
         '<path d="M5 9.5V21h9"></path>',
         '<path d="M18 14v7M14.5 17.5h7"></path>'
+      )
+    },
+    // Minha Equipe (29/12/2026): todos os líderes e os liderados de cada um. Telas em minha-equipe-adm.js.
+    {
+      nome: 'Todas equipes',
+      role: true,
+      icone: svg(
+        '<circle cx="9" cy="8" r="3.5"></circle>',
+        '<path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path>',
+        '<path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20"></path>'
       )
     },
     {
@@ -419,7 +460,7 @@
     .replace(/&/g, ' e ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   // Ícones 3D dos cards de setor (emoji do sistema; o mesmo desenho do mockup do gestor).
   const EMOJI_SETOR = {
-    'Vendas imóveis': '🏡', 'Visitas de Imóveis': '🏠', 'Locação': '🔑', 'Financeiro': '💰', 'Captação de imóveis': '🏠',
+    'Compradores': '🛍️', 'Locatários': '🗝️', 'Distribuir Cliente': '🔀', 'Todas equipes': '👥', 'Vendas imóveis': '🏡', 'Visitas de Imóveis': '🏠', 'Locação': '🔑', 'Financeiro': '💰', 'Captação de imóveis': '🏠',
     'Crédito imobiliário': '🏦', 'Documentação e cartório': '📄', 'Avaliação de imóveis': '📐',
     'Atendimento / SAC': '🎧', 'Pós-venda': '💙', 'Prestadores de serviços': '🤝',
     'Propostas': '📝', 'Escrituras e Registros': '📑', 'Imóveis de Leilão': '🔨',
@@ -454,6 +495,7 @@
     emoji: c.emoji,
     setores: c.setores.map(s => ({
       nome: s.nome,
+      role: s.role, // tela de uma role: a faixa azul mostra só o nome dela (ADM.caminho)
       chave: s.chave || chave(s.nome),
       icone: s.icone,
       emoji: EMOJI_SETOR[s.nome] || '🏢',
@@ -539,11 +581,11 @@
       ${itens.map(item => `<button type="button" class="db-setor${item.on ? ' on' : ''}" data-act="${esc(item.act || 'ir')}"
         data-v="${esc(item.v || '')}"${item.on ? ' aria-current="page"' : ''}>
         ${item.icone}
-        <span>${esc(item.nome)}</span>
+        <span>${esc(item.nome)}${item.selo ? `<small class="selo s-amarelo">${esc(item.selo)}</small>` : ''}</span>
       </button>`).join('')}
     </nav>`;
 
-  // menu (opcional): { titulo, itens: [{ nome, v (rota), icone (SVG), on, act }] }, desenhado acima dos setores.
+  // menu (opcional): { titulo, itens: [{ nome, v (rota), icone (SVG), on, act, selo }] }, desenhado acima dos setores.
   function adm({ conta, caminho, conteudo, grupo, setor, menu: doModulo = null }) {
     const menu = catalogo.map(cat => categoria(cat, grupo?.chave, setor?.chave)).join('');
     const agora = new Date();

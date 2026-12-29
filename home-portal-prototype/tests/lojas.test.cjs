@@ -394,8 +394,9 @@ test('acesso: Home › Captar Imóvel inicia o cadastro, a Área de trabalho mos
   adm.history.replaceState(null, '', '#/setor/clientes-e-negocios');
   adm.LS.render();
   const cards = [...adm.document.querySelectorAll('.qcard')];
-  assert.equal(cards[0].querySelector('.dbq-tit').textContent, 'Captação de imóveis', 'é o primeiro item do grupo');
-  cards[0].click();
+  const captacao = cards.findIndex(c => c.querySelector('.dbq-tit').textContent === 'Captação de imóveis');
+  assert.equal(captacao, 3, 'logo depois de Compradores, Locatários e Distribuir Cliente (29/12/2026)');
+  cards[captacao].click();
   assert.equal(adm.location.hash, '#/setor/clientes-e-negocios', 'não passa pela tela de tipos: sai direto para o módulo');
 
   // Área de trabalho única (19/12/2026): Minhas captações vive na área da role (corretores e líderes), coberta em contas-cadastro.test.cjs.

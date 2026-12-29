@@ -35,12 +35,13 @@
       return {};
     }
   };
-  const chaveClique = (act, id) => String(act) + '|' + String(id);
-  const registrarClique = (act, id) => {
+  // valor (data-v): botões com a mesma ação no mesmo registro (ex.: Movimentos de Compradores) marcam só o que foi clicado.
+  const chaveClique = (act, id, valor = '') => [act, id, valor].filter(Boolean).join('|');
+  const registrarClique = (act, id, valor) => {
     if (!act || !id) return;
     const cliques = lerCliques();
-    if (cliques[chaveClique(act, id)]) return;
-    cliques[chaveClique(act, id)] = Date.now();
+    if (cliques[chaveClique(act, id, valor)]) return;
+    cliques[chaveClique(act, id, valor)] = Date.now();
     try {
       localStorage.setItem(chaveCliques, JSON.stringify(cliques));
     } catch (e) {
@@ -49,7 +50,7 @@
   };
   LS.gradeCliques = Object.freeze({
     ativo: () => cliquesLigados,
-    foi: (act, id) => Boolean(lerCliques()[chaveClique(act, id)]),
+    foi: (act, id, valor) => Boolean(lerCliques()[chaveClique(act, id, valor)]),
     ligar() {
       if (cliquesLigados) return;
       cliquesLigados = true;
@@ -60,10 +61,11 @@
           const botao = ev.target.closest?.('button.gb[data-act][data-id]');
           if (!botao || botao.classList.contains('prim') || botao.classList.contains('mais')) return;
           if (botao.dataset.act === 'g-bloq' || !botao.dataset.id) return;
-          registrarClique(botao.dataset.act, botao.dataset.id);
+          const { act, id, v = '' } = botao.dataset;
+          registrarClique(act, id, v);
           // Abrir (prim) e Mais... têm cor fixa, mesmo que usem a mesma ação e o mesmo registro.
           document.querySelectorAll('button.gb[data-act][data-id]:not(.prim, .mais)').forEach(outro => {
-            if (outro.dataset.act === botao.dataset.act && outro.dataset.id === botao.dataset.id) outro.classList.add('feito');
+            if (outro.dataset.act === act && outro.dataset.id === id && (outro.dataset.v || '') === v) outro.classList.add('feito');
           });
         },
         true
@@ -75,7 +77,7 @@
   UI.gb = ({ ico, txt, act, id = '', prim = false, motivo = '', destaque = '', aviso = false, feito = false, valor = '', resto = false }) => {
     const extras = (valor ? ' data-v="' + esc(valor) + '"' : '') + (resto ? ' data-resto' : '');
     const icone = txt === 'Zap' ? UI.iconeZap : ico;
-    const marcado = !prim && (cliquesLigados ? LS.gradeCliques.foi(act, id) : feito);
+    const marcado = !prim && (cliquesLigados ? LS.gradeCliques.foi(act, id, valor) : feito);
     const base = 'gb' + (prim ? ' prim' : '') + (marcado ? ' feito' : '');
     const conteudo = '<span aria-hidden="true">' + icone + '</span>' + esc(txt);
     if (motivo)
@@ -105,6 +107,13 @@
   UI.gbGrade = ({ destaque, aviso, ...resto }) => UI.gb({ ...resto, aviso: true });
   UI.cel = (b, small = '') => '<td><b>' + b + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</td>';
 
+  // Lista separada por vírgula com dois itens por linha (coluna Bairros dos grids).
+  UI.pares = lista => {
+    const itens = String(lista ?? '').split(', ').filter(Boolean);
+    const linhas = itens.flatMap((_, i) => (i % 2 ? [] : [itens.slice(i, i + 2).join(', ') + (i + 2 < itens.length ? ',' : '')]));
+    return '<span class="g-pares">' + linhas.map(l => '<span>' + esc(l) + '</span>').join(' ') + '</span>';
+  };
+
   // Código e nome na mesma célula do GRID (ADM, líder e corretor).
   UI.codNome = ({ cod, nome, detalhe = '' }) =>
     '<td><b><span class="nm">' +
@@ -121,7 +130,8 @@
   // ADM: ADM.grade, dentro da moldura. Área do usuário (ex.: Compradores do líder e do corretor): LS.ui.grade, num cartão.
   // Busca sempre no topo; botão "+ Convidar" só nos módulos por convite (decisão 9).
   const gradeMiolo = ({
-    titulo,
+    // titulo: só quando diz algo que a barra do alto ainda não mostra (29/12/2026).
+    titulo = '',
     desc = 'Tudo que espera uma ação da ADM. A linha mais nova fica no topo.',
     busca = '',
     buscaPh = 'Buscar por nome ou código',
@@ -155,11 +165,9 @@
       esc(buscaPh) +
       '"></label>';
     const texto = [desc, dica].filter(Boolean).join(' ');
-    return '<div class="g-topo"><div><h2 class="g-titulo">' +
-    esc(titulo) +
-    '</h2>' +
-    (texto ? '<div class="g-desc">' + esc(texto) + '</div>' : '') +
-    '</div>' +
+    // Sem título e sem descrição, a busca e os botões começam à esquerda, no lugar deles.
+    const cabeca = (titulo ? '<h2 class="g-titulo">' + esc(titulo) + '</h2>' : '') + (texto ? '<div class="g-desc">' + esc(texto) + '</div>' : '');
+    return '<div class="g-topo">' + (cabeca ? '<div>' + cabeca + '</div>' : '') +
     '<div class="g-ferramentas' + (acaoDireita ? ' g-ferramentas-toda' : '') + '">' +
     filtro +
     (buscaAbaixo || semBusca ? '' : campoBusca) +
@@ -189,7 +197,7 @@
     '</div>';
   };
   UI.gradeMiolo = gradeMiolo;
-  UI.grade = opcoes => '<section class="card g-cartao' + (opcoes.semBusca ? ' g-uma-linha' : '') + '">' + gradeMiolo(opcoes) + '</section>';
+  UI.grade = opcoes => '<section class="card g-cartao' + (opcoes.semBusca ? ' g-uma-linha' : '') + '" aria-label="' + esc(opcoes.titulo || opcoes.gpadT) + '">' + gradeMiolo(opcoes) + '</section>';
   // A busca redesenha só a grade, sem perder o foco do campo.
   UI.ligarBusca = fn =>
     document.addEventListener('input', ev => {
@@ -197,7 +205,8 @@
     });
 
   // ---------- FICHA do cadastro (24/12/2026: saiu da ADM para o kit) ----------
-  // ADM: ADM.ficha, dentro da moldura, com Mostrar dados e Ver docs. Área do usuário (ex.: Compradores do líder e do corretor): LS.ui.ficha, num cartão.
+  // ADM: ADM.ficha, dentro da moldura, com Ver docs. Área do usuário (ex.: Compradores do líder e do corretor): LS.ui.ficha, num cartão.
+  // Sem histórico na página e com os dados à mostra (29/12/2026): o registro continua gravado no cadastro (r.hist).
   // O botão 📂 Abrir da grade leva sempre para esta página, nunca para um pop-up. As ações da linha aparecem também aqui.
   // Ficha só com blocos `avulsa` (ex.: quem ainda está preenchendo): os passos do progresso não são clicáveis.
   UI.tag = (txt, tipo = 'ok') => '<span class="fc-tag ' + tipo + '">' + esc(txt) + '</span>';
@@ -214,7 +223,7 @@
       }))
     }]
   });
-  UI.fichaMiolo = ({ nome, linha, selo, acoes = '', conferir = null, prog, etapas: etapasCadastro, aceites = null, historico = [] }) => {
+  UI.fichaMiolo = ({ nome, linha, selo, acoes = '', conferir = null, prog, etapas: etapasCadastro, aceites = null }) => {
     const etapas = aceites ? [...etapasCadastro, blocoAceites(aceites)] : etapasCadastro;
     // Bloco `avulsa` (ex.: roteamento) não é etapa do cadastro: fica sem número e fora da barra de progresso.
     const total = etapas.filter(e => !e.avulsa).length;
@@ -258,7 +267,8 @@
           esc(conferir.botao || 'Conferir documentos') +
           '</button></div>'
         : '') +
-      '<div class="fc-prog"><div class="fc-prog-t"><b>' +
+      // Sem prog: ficha que não tem etapas (ex.: Minha Equipe, na ADM).
+      (prog ? '<div class="fc-prog"><div class="fc-prog-t"><b>' +
       prog.passos.length +
       ' etapas do cadastro</b><span>' +
       prog.pct +
@@ -282,7 +292,7 @@
       '</div>' +
       '<div class="fc-leg"><span class="ok">✓ Completa</span><span class="falta">Falta preencher ou corrigir</span>' +
       (prog.legendaBloq ? '<span class="bloq">' + esc(prog.legendaBloq) + '</span>' : '') +
-      '</div></div>' +
+      '</div></div>' : '') +
       etapas
         .map(
           e =>
@@ -306,10 +316,7 @@
             (e.extra || '') +
             '</section>'
         )
-        .join('') +
-      '<section class="fc-etapa"><div class="fc-et-top"><div><small>REGISTRO</small><h3>Histórico do cadastro</h3></div></div><ul class="hist">' +
-      historico.map(h => '<li><b>' + esc(h[0]) + '</b> · ' + esc(h[1]) + '</li>').join('') +
-      '</ul></section>'
+        .join('')
     );
   };
   UI.ficha = opcoes => '<section class="card fc-cartao">' + UI.fichaMiolo(opcoes) + '</section>';
@@ -990,7 +997,10 @@
   const ENTRADA = /^(inicio|convite|convidado|criar-conta|entrar|login)$/;
   // Telas que, abertas direto, voltam para a Home e não para a Área de trabalho.
   const SEM_AREA = /^(|cadastro.*|perfil.*|resumo.*|correcao|corrigir|encerrado|recusado|bloqueado|area|nao-encontrado)$/;
+  // LS.telasDePassagem: funções rota => true para tela que é só uma mensagem com botão de seguir; o Voltar nunca para nela.
+  // LS.concluirTelas(rota => true): chame ao salvar ou enviar, antes do LS.ir; o Voltar não abre de novo o formulário concluído.
   LS.voltarDentro = [];
+  LS.telasDePassagem = [];
   let saiuDe = null;
   const lerCaminho = () => {
     try {
@@ -1010,8 +1020,10 @@
     url: location.href,
     pagina: location.pathname + (LS.app ? '' : location.search),
     rota: LS.rota(),
-    tela: LS.app?.tela?.()?.id || ''
+    tela: LS.app?.tela?.()?.id || '',
+    passagem: LS.telasDePassagem.some(fn => fn(LS.rota()))
   });
+  LS.concluirTelas = concluida => gravarCaminho(lerCaminho().filter(t => t.pagina !== telaAtual().pagina || !concluida(t.rota)));
   const naHome = () => location.pathname.replace(/index\.html$/, '') === new URL(LS.raiz, location.href).pathname;
   // Tela aberta direto (link, menu da Home): quem está logado passa pela Área de trabalho antes da Home.
   function areaDaConta() {
@@ -1032,7 +1044,7 @@
     // A tela anterior não existe mais e abriu esta de novo (ex.: correção já enviada): volta mais um passo.
     const parado = saiuDe && saiuDe.tela && saiuDe.pagina === aqui.pagina && saiuDe.tela === aqui.tela;
     saiuDe = null;
-    let caminho = antes.filter(t => t.pagina !== aqui.pagina || ENTRADA.test(aqui.tela) || !ENTRADA.test(t.tela));
+    let caminho = antes.filter(t => !t.passagem).filter(t => t.pagina !== aqui.pagina || ENTRADA.test(aqui.tela) || !ENTRADA.test(t.tela));
     const repetida = caminho.findIndex(t => t.pagina === aqui.pagina && t.rota === aqui.rota);
     const ultima = caminho.at(-1);
     if (document.querySelector('#app .area-trabalho-pessoal')) caminho = [];
@@ -2085,9 +2097,37 @@
     UI.cartaoMeusSuportes(papel, id, prefixo),
     [prefixo + 'suporte', 'SUPORTE', '🛟', window.ApiSuporteArea?.naoLidas(papel, id) || 0, { fim: true }]
   ];
+  // Seção de botões grandes: [rota, título, emoji, sino, { act, sub, fim }]. Usada na área de trabalho e nas telas divididas por botões (Equipe do líder).
+  const cartaoArea = ([rota, titulo, emoji, sino, { act = 'ir', sub = 'Abrir' } = {}]) =>
+    '<button type="button" class="qcard area-card" data-act="' + esc(act) + '" data-v="' + esc(rota) + '">' +
+    (sino > 0 ? '<span class="area-card-sino" aria-label="' + sino + (sino === 1 ? ' não lida' : ' não lidas') + '"><span aria-hidden="true">🔔</span> ' + sino + '</span>' : '') +
+    '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>' + esc(sub) + '</small></button>';
+  UI.areaSecao = ({ id, titulo, itens }) => (itens.length
+    ? '<section class="area-secao" aria-labelledby="' + esc(id) + '"><h2 class="area-secao-titulo" id="' + esc(id) + '">' + esc(titulo) + '</h2><div class="area-grade">' +
+      itens.map(cartaoArea).join('') + '</div></section>'
+    : '');
+  // Clientes e negócios (29/12/2026): primeira seção da área de Corretores e Líderes. negocios: chaves de NEGOCIOS, na ordem dos cartões.
+  // Compradores reúne os botões de comprador; Locatários ainda está vazio. Só do líder: Equipe e Distribuir Cliente (components/dashboard/minha-equipe) e Meus investidores. sinosNegocios: { chave: pendências }. O app da role chama UI.telaNegocio(rota, negocios) antes das próprias rotas.
+  const NEGOCIOS = {
+    compradores: ['Compradores', '🛍️'],
+    locatarios: ['Locatários', '🗝️'],
+    equipe: ['Equipe', '👥'],
+    'distribuir-cliente': ['Distribuir Cliente', '🔀'],
+    investidores: ['Meus investidores', '💼']
+  };
+  const PREFIXO_NEGOCIO = 'area-';
+  const secaoNegocios = (chaves, sinos) => UI.areaSecao({ id: 'area-negocios', titulo: 'Clientes e negócios', itens: chaves.map(k => [PREFIXO_NEGOCIO + k, ...NEGOCIOS[k], sinos[k]]) });
+  // Devolve { id, titulo, html } da tela do cartão (Compradores: os botões de UI.areaCompradores; Locatários: ainda vazia), ou null quando a rota não é de um deles.
+  UI.telaNegocio = (rota, chaves) => {
+    const k = chaves.find(x => rota === PREFIXO_NEGOCIO + x);
+    if (!k) return null;
+    const [titulo] = NEGOCIOS[k];
+    if (k === 'compradores') return { id: rota, titulo, html: '<main class="site area-conteudo">' + UI.areaCompradores() + '</main>' };
+    return { id: rota, titulo, html: '<main class="conteudo"><div class="card form"><h2>' + esc(titulo) + '</h2><p class="mp">Esta tela ainda está em preparação.</p></div></main>' };
+  };
   // 5º item (opcional): { act } troca a ação do clique; { fim: true } leva o cartão para a seção própria no fim da página (Suporte).
   // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
-  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true }) => {
+  UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true, negocios = [], sinosNegocios = {} }) => {
     const verFicha = ['acompanhar', 'acompanhamento'].includes(cadastro);
     const atalhos = [
       ...antes,
@@ -2095,16 +2135,9 @@
       ...(mensagens ? [['mensagens', 'Minhas mensagens', '💬']] : []),
       ...extras
     ];
-    const cartao = ([rota, titulo, emoji, sino, { act = 'ir' } = {}]) =>
-      '<button type="button" class="qcard area-card" data-act="' + esc(act) + '" data-v="' + esc(rota) + '">' +
-      (sino > 0 ? '<span class="area-card-sino" aria-label="' + sino + (sino === 1 ? ' não lida' : ' não lidas') + '"><span aria-hidden="true">🔔</span> ' + sino + '</span>' : '') +
-      '<span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>Abrir</small></button>';
     const noFim = atalhos.filter(item => item[4]?.fim);
-    const cards = atalhos.filter(item => !item[4]?.fim).map(cartao).join('');
-    const suporte = noFim.length
-      ? '<section class="area-secao" aria-labelledby="area-suporte"><h2 class="area-secao-titulo" id="area-suporte">Suporte</h2><div class="area-grade">' +
-        noFim.map(cartao).join('') + '</div></section>'
-      : '';
+    const cards = atalhos.filter(item => !item[4]?.fim).map(cartaoArea).join('');
+    const suporte = UI.areaSecao({ id: 'area-suporte', titulo: 'Suporte', itens: noFim });
     // Captação de imóveis é atalho de corretores e líderes de venda apenas.
     const captacao = /[/]dashboard[/](corretores|lideres)[/]/.test(location.pathname)
       ? '<section class="area-secao" aria-labelledby="area-captacao"><h2 class="area-secao-titulo" id="area-captacao">Captação de imóveis</h2><div class="area-grade">' +
@@ -2114,16 +2147,18 @@
       '<section class="area-hero" aria-labelledby="area-titulo"><p class="kicker">' + esc(cargo) + '</p>' +
       '<h1 id="area-titulo">Área de trabalho</h1><p>Olá, ' + esc(usuario) + '.</p></section>' +
       aviso +
+      secaoNegocios(negocios, sinosNegocios) +
       captacao +
       '<section class="area-secao" aria-labelledby="area-rotina"><h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>' +
       '<div class="area-grade rotina">' + cards + UI.rotinaCards() + '</div></section>' +
       UI.areaVisitas() +
-      UI.areaCompradores() +
+      (negocios.includes('compradores') ? '' : UI.areaCompradores()) +
       conteudo +
       suporte + '</main>';
   };
-  // Compradores (job v11, 20/12/2026): "Convidar comprador" e "Quero lembrar" na área de trabalho de todas as roles;
-  // o grid "Meus compradores" na do corretor e o da equipe na do líder. O convite leva o código de quem convidou (?por=modulo:REG).
+  // Compradores (job v11, 20/12/2026): "Convidar comprador" e "Quero lembrar" na área de trabalho de todas as roles.
+  // Corretores e Líderes têm o cartão Compradores em Clientes e negócios: neles, os botões ficam dentro dele (29/12/2026);
+  // o primeiro é o "Grid de compradores" (os dele, no corretor; os da equipe, no líder). O convite leva o código de quem convidou (?por=modulo:REG).
   UI.areaCompradores = () => {
     const codigo = /[/]dashboard[/]([a-z0-9]+)[/]/.exec(location.pathname)?.[1] || '';
     const modulo = LS.modulos?.obter(codigo);
@@ -2138,8 +2173,8 @@
       card(pagina + 'link' + por, '🔗', 'Convidar comprador', 'Enviar o link pelo zap'),
       card(pagina + 'lembrar' + por, '⏰', 'Quero lembrar', 'Data para iniciar com o comprador')
     ];
-    if (codigo === 'corretores') cards.push(card(pagina + 'meus', '👥', 'Meus compradores', 'Grid do corretor'));
-    if (codigo === 'lideres') cards.push(card(pagina + 'lider', '🧭', 'Compradores da equipe', 'Grid do líder'));
+    const grid = { corretores: 'meus', lideres: 'lider' }[codigo];
+    if (grid) cards.unshift(card(pagina + grid, '👥', 'Grid de compradores', 'Lista, zap, imóveis compatíveis...'));
     return '<section class="area-secao" aria-labelledby="area-compradores"><h2 class="area-secao-titulo" id="area-compradores">Compradores</h2>' +
       '<div class="area-grade">' + cards.join('') + '</div></section>';
   };

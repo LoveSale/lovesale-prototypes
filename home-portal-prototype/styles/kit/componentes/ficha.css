@@ -276,10 +276,6 @@
 .fc-conf-top {
   margin-top: 12px;
 }
-.fc-masc {
-  letter-spacing: 0.06em;
-  color: var(--ls-texto-suave);
-}
 /* Passo sem etapa para abrir (cadastro ainda em preenchimento): não é botão. */
 div.fc-passo {
   cursor: default;

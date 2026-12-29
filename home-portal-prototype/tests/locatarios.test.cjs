@@ -225,11 +225,8 @@ async function main() {
     assert.ok(a.document.querySelector('#app').textContent.trim(), rota);
     if (rota === 'locatarios/ficha/' + id) {
       const ficha = a.document.querySelector('#app');
-      const cpf = reg().d.cpf;
-      assert.ok(ficha.textContent.includes(a.LS.mascarar('cpf', cpf)));
-      assert.ok(!ficha.textContent.includes(cpf));
-      click(a, 'ficha-dados');
-      assert.ok(ficha.textContent.includes(cpf));
+      assert.ok(ficha.textContent.includes(reg().d.cpf), 'CPF à mostra (29/12/2026)');
+      assert.equal(ficha.querySelector('[data-act="ficha-dados"], .hist'), null);
     }
     if (rota.includes('corretor-ficha'))
       assert.doesNotMatch(a.document.querySelector('#app').textContent, /Renda do titular|Renda do cônjuge|CPF do fiador|Consulta SPC/);

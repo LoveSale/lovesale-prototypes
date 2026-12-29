@@ -13,10 +13,13 @@
   const SETA_VOLTAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
   // Na tela inicial, a casinha ocupa o lugar da seta: o título não muda de posição entre as telas.
   const ICONE_INICIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6 10v9h12v-9"/></svg>';
+  // Item com role: true (telas e fichas de um cadastro): a faixa azul mostra só a seta de voltar e o nome da role (29/12/2026).
   ADM.caminho = (trilha = [], voltar = null) => {
     const seta = voltar
       ? '<button type="button" class="db-voltar" aria-label="Voltar" title="Voltar" ' + alvoCaminho(voltar) + '>' + SETA_VOLTAR + '</button>'
       : '<span class="db-inicio">' + ICONE_INICIO + '</span>';
+    const role = trilha.find(t => t.role);
+    if (role) return '<h1 class="db-trilha">' + seta + '<b aria-current="page">' + esc(role.txt) + '</b></h1>';
     const itens = trilha.map((t, i) => {
       const atual = i === trilha.length - 1;
       // Nas telas internas, o título longo da raiz dá lugar ao nome curto para caber no banner.
@@ -80,9 +83,10 @@
   // Não há arquivo de imagem: no Windows 11 aparecem no desenho da Microsoft; no Mac/iPhone, no da Apple.
   ADM.emojisQuadro = Object.freeze({ ...EMOJI_QUADRO });
   const emojiQuadro = q => q.emoji || EMOJI_QUADRO[q.icone] || '📌';
-  // compacto: só ícone e título, com o cartão 40% menor (Suporte, 24/12/2026).
+  // Os quadros da ADM têm o tamanho dos botões de Captar Imóvel (29/12/2026); as medidas ficam em estilo-adm.css (.dbq-grade).
+  // compacto: só ícone e título, sem a linha de resumo (Suporte, 24/12/2026).
   ADM.quadros = ({ itens, numerar = true, compacto = false }) =>
-    '<div class="dbq-area' + (compacto ? ' dbq-compacta' : '') + '"><div class="dbq-grade">' +
+    '<div class="dbq-area"><div class="dbq-grade">' +
     itens
       .map((q, i) => {
         const estatico = !!q.estatico;
@@ -230,10 +234,10 @@
     const e = LS.preenchimento.lista(papel).find(x => x.id === id);
     if (!e) return null;
     const campo = (l, v, largo) => ({ l, v: esc(v), largo });
-    const nome = e.nome || LS.mascarar('email', e.email);
+    const nome = e.nome || e.email;
     return ADM.ficha({
       nome,
-      linha: e.id + (e.nome ? ' · ' + LS.mascarar('email', e.email) : ''),
+      linha: e.id + (e.nome ? ' · ' + e.email : ''),
       selo: LS.ui.selo(e.status, e.cor),
       prog: {
         pct: Math.round((e.etapa / e.total) * 100),
@@ -249,15 +253,14 @@
               ? 'Parado há mais de ' + LS.preenchimento.ARQUIVO_DIAS + ' dias. Nada foi apagado: ao entrar e continuar, a pessoa volta para PREENCHENDO CADASTRO.'
               : 'A pessoa criou a conta e ainda não enviou o cadastro. O código continua o mesmo depois do envio.', true),
             campo('Nome', e.nome || 'Ainda não informado'),
-            campo('E-mail', LS.mascarar('email', e.email)),
-            campo('WhatsApp', LS.mascarar('tel', e.whatsapp) || 'Ainda não informado'),
+            campo('E-mail', e.email),
+            campo('WhatsApp', e.whatsapp || 'Ainda não informado'),
             campo('Etapa em que parou', (e.etapa + 1) + ' de ' + e.total + ' · ' + e.nomeEtapa),
             campo('Conta criada em', e.criado),
             campo('Último avanço', e.avanco)
           ]
         }]
-      }],
-      historico: [[e.avanco, 'Parou na etapa ' + (e.etapa + 1) + ' · ' + e.nomeEtapa], [e.criado, 'Conta criada · código ' + e.id]]
+      }]
     });
   };
   // Cartão de ficha ou página que não existe, com o caminho de volta para a grade. texto: HTML.
@@ -458,33 +461,9 @@
     });
 
   // ---------- ficha do cadastro ----------
-  const mascarasFicha = {
-    cpf: 'cpf',
-    cpf_cnpj: 'doc',
-    rg: 'rg',
-    escritorio_cnpj: 'cnpj',
-    cnpj_empresa: 'cnpj',
-    cnpj: 'cnpj',
-    conta_pix_pj: 'conta',
-    imobiliaria_cnpj: 'cnpj',
-    fiador_cpf: 'cpf',
-    cpf_titular: 'cpf',
-    cpf_conjuge: 'cpf',
-    data_nascimento: 'data',
-    email: 'email',
-    email_financeiro: 'email',
-    whatsapp: 'tel',
-    celular: 'tel',
-    telefone: 'tel',
-    fiador_whatsapp: 'tel',
-    ref_pessoal_tel: 'tel',
-    ref1_zap: 'tel',
-    ref2_zap: 'tel',
-    decisor_whatsapp: 'tel'
-  };
-  let fichaRevelada = '';
+  // Dados sempre à mostra na ficha da ADM (29/12/2026): saiu o botão Mostrar/Ocultar dados. As grades continuam com o CPF e os contatos protegidos.
   let fichaAberta = '';
-  // Cada abertura da ficha (botão ou endereço) fica no histórico uma vez, mesmo que a tela seja redesenhada.
+  // Cada abertura da ficha (botão ou endereço) fica registrada no cadastro uma vez, mesmo que a tela seja redesenhada.
   const registrarAbertura = ({ api, id }) => {
     if (fichaAberta === LS.rota()) return;
     fichaAberta = LS.rota();
@@ -492,19 +471,12 @@
   };
   window.addEventListener('hashchange', () => {
     if (fichaAberta !== LS.rota()) fichaAberta = '';
-    if (fichaRevelada !== LS.rota()) fichaRevelada = '';
   });
-  const dadosRevelados = () => !!fichaRevelada && fichaRevelada === LS.rota();
-  ADM.identificacaoFicha = (id, valor) => {
-    if (!valor || dadosRevelados() || !Object.hasOwn(mascarasFicha, id)) return valor;
-    const mascarado = LS.mascarar(mascarasFicha[id], valor);
-    return mascarado && mascarado !== valor ? mascarado : '••••';
-  };
   // Anexo vazio na ficha: "Não enviado", para a ADM ver na seção de documentos o que ainda falta (16/12/2026).
   ADM.valorFicha = (campo, d) =>
     campo.tipo === 'upload' && !d[campo.id]
       ? '<span class="fc-opcional">Não enviado</span>'
-      : UI.valor(campo, ADM.identificacaoFicha(campo.id, d[campo.id]), d);
+      : UI.valor(campo, d[campo.id], d);
   // Leva à seção de documentos da ficha aberta (a etapa cujo título fala em documentos; senão, a última).
   // 17/12/2026: antes da etapa, procura a parte "DOCUMENTOS" dentro das etapas (ex.: Líderes, no Cadastro básico).
   ADM.irParaDocumentos = () => {
@@ -610,30 +582,17 @@
   const acoesConsultaFicha = ({ api, id, documentos }) => {
     const rota = LS.rota();
     const registrar = tipo => LS.rota() === rota && ADM.registrarConsultaFicha(api, id, tipo);
-    LS.acao('ficha-dados', () => {
-      if (LS.rota() !== rota) return;
-      if (dadosRevelados()) fichaRevelada = '';
-      else {
-        if (!registrar('dados')) return;
-        fichaRevelada = rota;
-        LS.toast('Consulta dos dados registrada no histórico.');
-      }
-      LS.render();
-    });
     LS.acao('ficha-documentos', () => {
       if (!registrar('comparacao')) return;
       const cadastro = api.obter(id);
       LS.render();
       modalDocumentosFicha(cadastro, documentos?.(cadastro) || [], registrar);
     });
-    return (
-      ADM.gb({ ico: '👁️', txt: dadosRevelados() ? 'Ocultar dados' : 'Mostrar dados', act: 'ficha-dados', id }) +
-      (documentos === false ? '' : ADM.gb({ ico: '📑', txt: 'Ver docs', act: 'ficha-documentos', id }))
-    );
+    return documentos === false ? '' : ADM.gb({ ico: '📑', txt: 'Ver docs', act: 'ficha-documentos', id });
   };
 
   // Ações em barra no topo (decisão 15); "ETAPA x DE n" (decisão 13); sem "Voltar" repetido dentro do cartão (decisão 17).
-  // O desenho é do kit (LS.ui.fichaMiolo, 24/12/2026). Aqui entram a moldura da ADM, Mostrar dados, Ver docs e o registro da abertura.
+  // O desenho é do kit (LS.ui.fichaMiolo, 24/12/2026). Aqui entram a moldura da ADM, Ver docs e o registro da abertura.
   ADM.ficha = ({ acoes = '', consulta, ...ficha }) => {
     if (consulta) registrarAbertura(consulta);
     return '<div class="adm-pagina"><div class="hub ct-hub"><div class="hub-card">' +

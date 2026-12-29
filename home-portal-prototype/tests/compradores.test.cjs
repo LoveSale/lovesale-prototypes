@@ -11,7 +11,7 @@ const RAIZ = path.resolve(__dirname, '..');
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
-function pagina(t, rel, { adm = false, antes } = {}) {
+function pagina(t, rel, { adm = false, antes, copia = false } = {}) {
   const arquivo = path.join(RAIZ, rel);
   const html = fs.readFileSync(arquivo, 'utf8');
   const erros = [];
@@ -22,6 +22,7 @@ function pagina(t, rel, { adm = false, antes } = {}) {
   const w = dom.window;
   if (adm) autenticarAdm(w);
   if (antes) antes(w);
+  if (copia) w.structuredClone = v => w.JSON.parse(JSON.stringify(v)); // o jsdom não tem structuredClone (cadastros de imóveis)
   w.scrollTo = () => {};
   w.HTMLElement.prototype.scrollIntoView = () => {};
   for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) w.eval(fs.readFileSync(path.resolve(path.dirname(arquivo), src), 'utf8'));
@@ -168,7 +169,7 @@ test('CONVIDAR COMPRADOR: imagem 1080 × 1080 com quem convida; o convite do cor
   assert.match(ret.r.hist.at(-1)[1], /convite enviado por/, 'grava dia, hora e quem indicou');
 });
 
-test('área de trabalho das roles: Convidar comprador em todas; Meus compradores no corretor e Compradores da equipe no líder', t => {
+test('área de trabalho das roles: Convidar comprador em todas; Grid de compradores primeiro no corretor e no líder', t => {
   const ROLES = ['advogados', 'correspondentes', 'fotografos', 'investidores', 'locatarios', 'lideres', 'corretores', 'administradoras'];
   for (const modulo of ROLES) {
     const { w } = pagina(t, 'app/dashboard/' + modulo + '/index.html');
@@ -176,8 +177,10 @@ test('área de trabalho das roles: Convidar comprador em todas; Meus compradores
     caixa.innerHTML = w.LS.ui.areaTrabalho({ usuario: 'Fulano', cargo: 'Cargo' });
     const cards = [...caixa.querySelectorAll('#area-compradores ~ .area-grade .area-card')];
     const titulos = cards.map(a => a.querySelector('strong').textContent);
-    const esperado = ['Convidar comprador', 'Quero lembrar', ...(modulo === 'corretores' ? ['Meus compradores'] : []), ...(modulo === 'lideres' ? ['Compradores da equipe'] : [])];
+    const esperado = [...(['corretores', 'lideres'].includes(modulo) ? ['Grid de compradores'] : []), 'Convidar comprador', 'Quero lembrar'];
     assert.deepEqual(titulos, esperado, modulo);
+    const grid = { corretores: /#\/meus$/, lideres: /#\/lider$/ }[modulo];
+    if (grid) assert.match(cards.shift().getAttribute('href'), grid, modulo);
     assert.match(cards[0].getAttribute('href'), /compradores\/index\.html#\/link/, modulo);
   }
 });
@@ -494,7 +497,7 @@ test('distribuição ADM → líder da cidade → liderado, com isolamento LGPD 
   assert.ok(API.grade({ papel: 'adm' }).some(x => x.id === r.id), 'a ADM vê todos');
 });
 
-test('grid (Tela 4): 7 ações na ordem do job, bloqueio explicado, movimentos com contorno amarelo e balões "como funciona"', t => {
+test('grid (Tela 4): 6 ações na ordem do job, bloqueio explicado, movimentos com contorno amarelo e balões "como funciona"', t => {
   const { w, API, D, abrir } = comprador(t);
   const lider = API.obter('CMP-0001').lider;
   // Cadastro antigo, de quando o CPF era opcional.
@@ -504,8 +507,10 @@ test('grid (Tela 4): 7 ações na ordem do job, bloqueio explicado, movimentos c
   const app = abrir('lider');
   const linha = app.querySelector('tr[data-cmp="CMP-0001"]');
   assert.ok(linha, 'o líder vê o comprador dele');
+  assert.equal(app.querySelector('.g-desc'), null, 'sem descrição: a busca e os botões ficam no lugar dela');
+  assert.equal(app.querySelector('.g-titulo'), null, 'o nome da tela só aparece na barra do alto');
   const acts = [...linha.querySelectorAll('.g-acoes .gb')].map(b => b.dataset.act === 'g-bloq' ? b.dataset.acao : b.dataset.act);
-  assert.deepEqual(acts, ['cmp-abrir', 'cmp-zap', 'cmp-analise', 'cmp-spc', 'cmp-contato', 'cmp-resumo-contato', 'cmp-imoveis']);
+  assert.deepEqual(acts, ['cmp-abrir', 'cmp-zap', 'cmp-imoveis', 'cmp-analise', 'cmp-spc', 'cmp-resumo-contato']);
   // SPC no líder: o botão abre o retorno da ADM, sem os detalhes que ficam com ela.
   const verSpc = () => {
     clicar(w, 'tr[data-cmp="CMP-0001"] [data-act="cmp-spc"]');
@@ -553,17 +558,17 @@ test('grid (Tela 4): 7 ações na ordem do job, bloqueio explicado, movimentos c
   assert.ok(w.document.getElementById('modal').hidden, 'sem pop-up');
   assert.equal(w.document.querySelectorAll('.fc-passo').length, 3, 'os 3 cadastros');
   assert.deepEqual([...w.document.querySelectorAll('.fc-acoes .gb')].map(b => b.dataset.acao || b.dataset.act),
-    ['cmp-liderado-de', 'cmp-zap', 'cmp-analise', 'cmp-spc', 'cmp-contato', 'cmp-resumo-contato', 'cmp-imoveis', 'cmp-completar']);
-  assert.doesNotMatch(w.document.querySelector('.hist').textContent, /SPC |abriu a ficha/, 'registro interno da ADM não aparece para o líder');
+    ['cmp-liderado-de', 'cmp-pedido', 'cmp-zap', 'cmp-imoveis', 'cmp-analise', 'cmp-spc', 'cmp-resumo-contato', 'cmp-completar']);
+  assert.equal(w.document.querySelector('.hist'), null, 'a ficha não mostra o histórico (29/12/2026)');
+  assert.match(w.document.getElementById('app').textContent, /Quem cuida e andamento/);
   abrir('lider/ficha/CMP-9999');
   assert.match(w.document.getElementById('app').textContent, /Não existe comprador com o código CMP-9999/);
   abrir('lider');
-  // Já fiz contato marca dia e hora; imóveis compatíveis entram nos recebidos.
-  API.acoes.jaFizContato('CMP-0002', 'Teste');
-  assert.equal(API.feito(API.obter('CMP-0002'), 'cmp-contato'), true);
-  const env = API.acoes.enviar('CMP-0002', 'cmp-imoveis', 'Teste');
-  assert.ok(env.ok && env.envio.imoveis.length, 'imóveis compatíveis com a cidade e o tipo');
-  assert.ok(API.obter('CMP-0002').recebidos.length >= env.envio.imoveis.length);
+  // Imóveis compatíveis enviados entram nos recebidos; sem imóvel na cidade, a ação explica.
+  const env = API.acoes.enviar('CMP-0001', 'cmp-imoveis', 'Teste');
+  assert.ok(env.ok && env.envio.imoveis.length, 'imóveis compatíveis com o pedido');
+  assert.match(API.acoes.enviar('CMP-0002', 'cmp-imoveis', 'Teste').erro, /Nenhum imóvel da rede/);
+  assert.ok(API.obter('CMP-0001').recebidos.length >= env.envio.imoveis.length);
   // Balões: cada botão do grid tem texto nas áreas do comprador e da ADM.
   const textos = require('../lib/baloes-textos.js').areas;
   for (const a of D.ACOES) {
@@ -579,9 +584,14 @@ test('ADM: Compradores é o primeiro quadro de Pessoas & contratação › Cadas
   const { w, API, erros } = pagina(t, 'dashboard-adm/index.html', { adm: true });
   await espera(20);
   const clientes = w.LS.moldura.catalogo.find(c => c.chave === 'clientes-e-negocios');
-  assert.ok(!clientes.setores.some(s => /compradores/.test(s.chave)), 'saiu de Clientes e negócios');
+  assert.deepEqual([...clientes.setores.slice(0, 2)].map(s => s.nome), ['Compradores', 'Locatários'], 'os dois botões novos no início (29/12/2026)');
+  assert.ok(!clientes.setores.some(s => /novos-compradores/.test(s.chave)), 'o grid continua em Cadastros');
+  w.LS.ir('setor/compradores');
+  await espera(30);
+  assert.equal(w.document.querySelector('.db-trilha').textContent.trim(), 'Compradores', 'faixa azul só com o Voltar e o nome');
   w.LS.ir('setor/cadastros');
   await espera(30);
+  assert.match(w.document.querySelector('.db-trilha').textContent, /Administração Interna.*Cadastros/, 'nas telas de menu a faixa continua completa');
   const quadros = [...w.document.querySelectorAll('.dbq .dbq-tit')].map(q => q.textContent);
   assert.equal(quadros[0], 'Compradores', 'primeiro quadro de Cadastros');
   w.document.querySelector('.dbq [data-act="ir"][data-v="compradores"]').click();
@@ -600,7 +610,7 @@ test('ADM: Compradores é o primeiro quadro de Pessoas & contratação › Cadas
   const cmp3 = API.obter('CMP-0003');
   const celula = app.querySelector('tr[data-cmp="CMP-0003"] td').textContent;
   assert.ok(celula.includes(API.nome(cmp3)) && celula.includes(cmp3.whatsapp), 'nome e WhatsApp no grid');
-  assert.ok(app.querySelector('.g-busca + [data-act="cmp-filtrar"] + [data-act="cmp-lider"]'), 'busca, Filtrar e Enviar ao líder, nesta ordem');
+  assert.ok(app.querySelector('.g-busca + [data-act="cmp-filtrar"] + [data-act="cmp-lider"] + [data-act="cmp-pedidos"]'), 'busca, Filtrar, Enviar ao líder e Enviar pedido, nesta ordem');
   assert.deepEqual([...app.querySelectorAll('.abas button')].map(b => b.firstChild.textContent.trim()),
     ['Todos', 'Só login', 'Básico', 'Básico + imóvel', 'Cadastro completo']);
   assert.match(app.textContent, /chegaram hoje/);
@@ -611,7 +621,8 @@ test('ADM: Compradores é o primeiro quadro de Pessoas & contratação › Cadas
   assert.equal(w.location.hash, '#/compradores/ficha/CMP-0003');
   assert.ok(w.document.querySelector('.fc-resumo'), 'ficha em página');
   assert.match(API.obter('CMP-0003').hist.at(-1)[1], /abriu a ficha do cadastro/);
-  assert.ok(w.document.querySelector('.fc-acoes [data-act="ficha-dados"]'), 'Mostrar dados');
+  assert.equal(w.document.querySelector('[data-act="ficha-dados"], .hist'), null, 'sem Mostrar dados e sem histórico (29/12/2026)');
+  assert.ok(w.document.getElementById('app').textContent.includes(API.obter('CMP-0003').d.cpf), 'CPF à mostra na ficha');
   clicar(w, '.fc-acoes [data-act="cmp-lider-de"][data-id="CMP-0003"]');
   await espera(5);
   const modal = w.document.getElementById('modal');
@@ -724,7 +735,7 @@ test('login rápido: cenários com todas as etapas, movimentos e ações para o 
   const movimentos = new Set(doCorretor.flatMap(r => API.movimentos(r).map(m => m.tipo)));
   for (const m of ['favoritou', 'visita', 'simulacao', 'vender', 'resumo']) assert.ok(movimentos.has(m), 'movimento ' + m);
   const completo = ret.comprador;
-  for (const act of ['cmp-zap', 'cmp-analise', 'cmp-spc', 'cmp-contato', 'cmp-resumo-contato', 'cmp-imoveis']) assert.ok(API.feito(completo, act), 'ação feita ' + act);
+  for (const act of ['cmp-zap', 'cmp-analise', 'cmp-spc', 'cmp-resumo-contato', 'cmp-imoveis']) assert.ok(API.feito(completo, act), 'ação feita ' + act);
   assert.equal(API.bloqueio(completo, 'cmp-spc'), '', 'com CPF: SPC liberado');
   const lider = API.lider(c.lider);
   assert.ok(API.grade({ papel: 'lider', id: lider.id }).some(r => !r.corretor), 'um comprador sem corretor para o botão LIDERADOS');
@@ -822,4 +833,128 @@ test('SPC do comprador: encaminhar avisa o correspondente escolhido e a resposta
   const segundo = API.obter('CMP-0001').spc.pedido;
   assert.equal(API.acoes.registrarSpc('CMP-0001', 'SEM_RESTRICOES').ok, true);
   assert.equal(Q.obter(segundo).status, 'respondida');
+});
+
+// ---------- ajustes de 29/12/2026 ----------
+test('imóveis de exemplo iguais aos exemplos aprovados de cada cadastro de imóvel', t => {
+  const { D } = comprador(t);
+  for (const fonte of D.FONTES_IMOVEIS) {
+    const { w } = pagina(t, 'app/dashboard/' + fonte.pagina + '/index.html', { copia: true });
+    const API = w.ApiCaptacao || w.ApiLojas;
+    const reais = API.lista().filter(r => r.aprovadoEm && r.finalizadoEm).map(r => {
+      const i = r.dados.inicial;
+      const loja = fonte.pagina === 'lojas' ? [/shopping/i.test(i.tipo_loja) ? 'Loja de shopping' : 'Loja de rua'] : [];
+      return [r.id, i.bairro, i.cidade_uf.split(' / ')[0], r.dados.financeiro.valor_venda,
+        String(r.dados.especificacoes?.dormitorios || r.dados.benfeitorias?.dormitorios || ''), ...loja];
+    });
+    const exemplos = D.EXEMPLOS_IMOVEIS[fonte.pagina].map(([id, b, c, v, q = '', ...loja]) => [id, b, c, v, q, ...loja]);
+    assert.deepEqual(JSON.parse(JSON.stringify(exemplos)), JSON.parse(JSON.stringify(reais)), fonte.pagina);
+  }
+});
+
+test('imóveis compatíveis: cidade, até 3 bairros e preço de 15% a menos a 15% a mais, só o que está na rede', t => {
+  const { w, API } = comprador(t);
+  const pedido = d => ({ d: { tipo_imovel: ['Apartamento'], cidades_interesse: 'Santos', ...d } });
+  const ids = d => JSON.parse(JSON.stringify(API.compativeis(pedido(d)).map(i => i.id)));
+  const c = API.criterios(pedido({ bairros: 'Gonzaga, Embaré, Aparecida, Centro', valor_de: 'R$ 400.000,00', valor_ate: 'R$ 800.000,00' }));
+  assert.equal(c.de, 34000000);
+  assert.equal(c.ate, 92000000);
+  assert.equal(c.bairros.length, 3, 'só os três primeiros bairros');
+  assert.deepEqual(ids({ bairros: 'Gonzaga', valor_de: 'R$ 400.000,00', valor_ate: 'R$ 800.000,00' }), ['APT-0002', 'SAL-0002', 'T-0002'], 'o tipo pedido vem primeiro');
+  assert.deepEqual(ids({ bairros: 'Gonzaga', valor_ate: 'R$ 739.000,00', valor_de: 'R$ 700.000,00' }), [], 'R$ 850 mil passa dos 15%');
+  assert.deepEqual(ids({ bairros: 'Gonzaga', valor_ate: 'R$ 740.000,00', valor_de: 'R$ 700.000,00' }), ['APT-0002']);
+  assert.deepEqual(ids({ cidades_interesse: 'Guarujá' }), []);
+  assert.equal(API.compativeis({ d: {} }).length, 0, 'sem cidade não traz a rede inteira');
+  // Cadastro de imóvel salvo neste navegador: vale o que está nele, só aprovado, à venda e fora do período da equipe.
+  const agora = new Date().toISOString();
+  const casa = (id, extra = {}, financeiro = {}) => ({
+    id, finalizadoEm: agora, aprovadoEm: agora, disponivel: { tipo: 'REDE', dias: 0, confirmadoEm: agora },
+    dados: { inicial: { bairro: 'Embaré', cidade_uf: 'Santos / SP' }, financeiro: { finalidade: 'Venda', valor_venda: 'R$ 500.000,00', ...financeiro }, especificacoes: { dormitorios: '4' } }, ...extra
+  });
+  w.LS.store('ls-casas-v2').gravar('cadastros', [
+    casa('CAS-0101'), casa('CAS-0102', { aprovadoEm: null }), casa('CAS-0103', { vendidoEm: agora }), casa('CAS-0104', { recusadoEm: agora }),
+    casa('CAS-0105', { disponivel: { tipo: 'EQUIPE', dias: 10, confirmadoEm: agora } }), casa('CAS-0106', {}, { finalidade: 'Locação' }), casa('CAS-0107', { liberadaEm: agora })
+  ]);
+  const [i, ...outros] = API.compativeis(pedido({ bairros: 'Embaré', valor_de: 'R$ 500.000,00', valor_ate: 'R$ 500.000,00' }));
+  assert.equal(outros.length, 0);
+  assert.deepEqual([i.id, i.tipo, i.cidade, i.bairro, i.valor, i.dormitorios], ['CAS-0101', 'Casa', 'Santos', 'Embaré', 'R$ 500.000,00', '4']);
+  assert.match(API.linkImovel(i), /app\/dashboard\/casas\/index\.html#\/ver\/CAS-0101$/);
+});
+
+test('ADM: imóveis compatíveis em página, com as colunas pedidas, Abrir e Voltar para a tela de onde veio', async t => {
+  const { w, API } = pagina(t, 'dashboard-adm/index.html', { adm: true });
+  await espera(20);
+  w.location.hash = '#/compradores';
+  await espera(20);
+  clicar(w, 'tr[data-cmp="CMP-0001"] [data-act="cmp-imoveis"]');
+  await espera(20);
+  assert.equal(w.location.hash, '#/compradores/imoveis/CMP-0001');
+  const app = w.document.getElementById('app');
+  assert.deepEqual([...app.querySelectorAll('.gadv th')].map(x => x.textContent), ['Tipo', 'Cidade', 'Bairro', 'Preço', 'Qt. dormitórios', 'Ações']);
+  assert.ok(app.querySelector('.gadv [data-act="cmp-imovel-abrir"][data-id="APT-0002"]'));
+  assert.equal(app.querySelector('.db-voltar').dataset.v, 'compradores');
+  assert.doesNotMatch(app.querySelector('.db-voltar').parentElement.textContent, /Pessoas|Cadastros/, 'na role, só o Voltar e o nome dela');
+  clicar(w, '[data-act="cmp-imoveis-enviar"]');
+  assert.ok(API.obter('CMP-0001').recebidos.includes('APT-0002'));
+  w.location.hash = '#/compradores/imoveis/CMP-0001/ficha';
+  await espera(20);
+  assert.equal(w.document.querySelector('#app .db-voltar').dataset.v, 'compradores/ficha/CMP-0001');
+});
+
+test('resumo do contato: lista dos salvos, nova mensagem e edição gravadas no cadastro', async t => {
+  const { w, API } = pagina(t, 'dashboard-adm/index.html', { adm: true });
+  await espera(20);
+  w.location.hash = '#/compradores/ficha/CMP-0003';
+  await espera(20);
+  const modal = w.document.getElementById('modal');
+  const botao = txt => [...modal.querySelectorAll('button')].find(b => b.textContent.includes(txt));
+  const escrever = async txt => {
+    modal.querySelector('textarea').value = txt;
+    botao('Salvar').click();
+    await espera(10);
+  };
+  clicar(w, '.fc-acoes [data-act="cmp-resumo-contato"]');
+  botao('Salvar').click();
+  assert.equal(modal.hidden, false, 'vazio não salva');
+  await escrever('Primeira conversa.');
+  assert.equal(modal.querySelectorAll('.cmp-lista li').length, 1, 'depois de salvar, mostra a lista');
+  botao('Nova mensagem').click();
+  await espera(10);
+  await escrever('Segunda conversa.');
+  modal.querySelector('[data-act="cmp-resumo-editar"][data-v="0"]').click();
+  assert.equal(modal.querySelector('textarea').value, 'Primeira conversa.');
+  await escrever('Primeira conversa, corrigida.');
+  const salvos = API.obter('CMP-0003').resumosContato;
+  assert.deepEqual([...salvos].map(c => c.texto), ['Primeira conversa, corrigida.', 'Segunda conversa.']);
+  assert.ok(salvos[0].editadoEm && salvos[0].editadoPor && !salvos[1].editadoEm);
+  assert.match(w.document.getElementById('app').textContent, /Primeira conversa, corrigida/);
+  assert.equal(API.acoes.editarResumoContato('CMP-0003', 9, 'x', 'ADM').ok, false);
+});
+
+test('pedido do comprador pelo WhatsApp, quem indicou no grid e só o botão clicado em azul', async t => {
+  const { w, API } = pagina(t, 'dashboard-adm/index.html', { adm: true });
+  await espera(20);
+  w.location.hash = '#/compradores';
+  await espera(20);
+  const modal = w.document.getElementById('modal');
+  const link = w.document.querySelector('tr[data-cmp="CMP-0002"] [data-act="cmp-indicou"]');
+  assert.equal(link.textContent, '(Indicado por corretor)');
+  assert.match(link.dataset.dica, /Mariana Alves Ribeiro · Santos/);
+  assert.doesNotMatch(w.document.querySelector('tr[data-cmp="CMP-0002"]').textContent, /Mariana Alves/);
+  link.click();
+  assert.match(modal.textContent, /Mariana Alves Ribeiro.*Santos/s);
+  w.LS.fecharModal();
+  clicar(w, 'tr[data-cmp="CMP-0001"] [data-act="cmp-mov"][data-v="visita"]');
+  assert.equal(modal.querySelectorAll('.cmp-visitas .btn').length, 3);
+  w.LS.fecharModal();
+  assert.deepEqual([...w.document.querySelectorAll('tr[data-cmp="CMP-0001"] .cmp-movs .gb.feito')].map(b => b.dataset.v), ['visita'], 'só o movimento clicado fica azul');
+  w.location.hash = '#/compradores/ficha/CMP-0001';
+  await espera(20);
+  assert.ok(w.document.querySelector('.fc-acoes [data-act="cmp-lider-de"] + [data-act="cmp-pedido"]'), 'logo depois de Enviar ao líder');
+  clicar(w, '.fc-acoes [data-act="cmp-pedido"]');
+  const zap = decodeURIComponent(modal.querySelector('a.btn.verde').href);
+  assert.match(zap, /wa\.me\/5513900001101/);
+  assert.match(zap, /formulário do seu pedido de compra: .*compradores\/index\.html#\//);
+  assert.doesNotMatch(modal.textContent, /\[(nome|quem|link)\]/);
+  assert.ok(API.feito(API.obter('CMP-0001'), 'cmp-pedido'));
 });

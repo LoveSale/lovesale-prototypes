@@ -329,7 +329,7 @@
       ADM.ficha({
         aceites: { campos: D.aceitesEnvio, d },
         nome: d.nome_completo,
-        linha: r.id + ' · ' + (ADM.identificacaoFicha('cpf_cnpj', D.documento(d)) || '—') + ' · ' + d.cidade_moradia + '/' + d.uf + ' · enviado em ' + r.criado,
+        linha: r.id + ' · ' + (D.documento(d) || '—') + ' · ' + d.cidade_moradia + '/' + d.uf + ' · enviado em ' + r.criado,
         selo: seloCadastro(r) + ' ' + seloComprovante(r),
         acoes: acoesFicha(r),
         consulta: { api: API, id: r.id, documentos: cadastro => ADM.documentosFicha(cadastro, docsDe(cadastro), prepararDocumento) },
@@ -337,8 +337,7 @@
           pct: 100,
           passos: D.etapas.map((e, i) => ({ nome: e.nome, estado: r.status === 'corrigir' && r.correcao?.etapas.includes(i) ? 'falta' : 'ok' }))
         },
-        etapas,
-        historico: r.hist.slice().reverse()
+        etapas
       }),
       { act: 'ir', v: MOD.codigo + '/' + onde }
     );

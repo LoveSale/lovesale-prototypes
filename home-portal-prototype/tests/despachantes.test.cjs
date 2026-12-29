@@ -307,7 +307,7 @@ test('Quero falar com o líder: WhatsApp, e-mail e mensagem pelo sistema; o Volt
   assert.deepEqual(w.erros, []);
 });
 
-test('ADM: grid com os 22 botões do documento, ficha mascarada e perfil', async t => {
+test('ADM: grid com os 22 botões do documento, ficha com os dados à mostra e perfil', async t => {
   const w = pagina(t, ADM, { adm: true, rota: '#/despachantes' });
   await espera();
   w.LS.render();
@@ -317,7 +317,7 @@ test('ADM: grid com os 22 botões do documento, ficha mascarada e perfil', async
   await ir(w, 'despachantes/ficha/DES-0001');
   const { d } = w.ApiDespachantes.obter('DES-0001');
   const ficha = w.document.getElementById('app').textContent;
-  for (const id of ['cpf', 'whatsapp', 'email', 'numero_conta', 'chave_pix']) assert.equal(ficha.includes(d[id]), false, id + ' mascarado');
+  for (const id of ['cpf', 'whatsapp', 'email', 'numero_conta', 'chave_pix']) assert.ok(ficha.includes(d[id]), id + ' à mostra');
   await ir(w, 'despachantes/perfil/DES-0001');
   assert.match(w.document.getElementById('app').textContent, /Preços e condições: direto com o profissional/);
   const [lider, outro] = w.ApiDespachantes.lideres();

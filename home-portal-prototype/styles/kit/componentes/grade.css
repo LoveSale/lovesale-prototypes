@@ -554,6 +554,48 @@
 .g-cartao .gpad {
   overflow-x: auto;
 }
+/* Código, data ou CRECI em uma linha só. */
+.gadv td.sem-quebra {
+  white-space: nowrap;
+}
+/* UI.pares: dois bairros por linha. Em tela estreita, a linha comprida pode quebrar para o grid caber. */
+.g-pares {
+  display: block;
+  min-width: 202px;
+}
+.g-pares > span {
+  display: block;
+}
+@media (min-width: 1400px) {
+  .g-pares > span {
+    white-space: nowrap;
+  }
+}
+/* GRID em tela cheia (29/12/2026): é o tamanho padrão. Vale sozinho para a página com LS.ui.grade; outra tabela usa .pagina-grade.
+   À direita, espaço para os botões Quem sou eu e Testes.
+   .g-1-botao e .g-3-botoes reservam só o espaço dos botões da linha. */
+.conteudo:is(.pagina-grade, :has(> .g-cartao .gpad, > .col-main > .g-cartao .gpad)) {
+  max-width: 1760px;
+  padding-right: 100px;
+}
+.pagina-grade.g-1-botao .g-cartao,
+.g-1-botao {
+  --ls-acoes-max: 100px;
+}
+.pagina-grade.g-3-botoes .g-cartao,
+.g-3-botoes {
+  --ls-acoes-max: 236px;
+}
+/* Situação com texto comprido: o selo quebra em duas linhas e não alarga a coluna. */
+.g-cartao .gadv td.selo-quebra {
+  min-width: 166px;
+}
+.g-cartao .gadv td.selo-quebra > :first-child {
+  display: inline-block;
+  max-width: 190px;
+  border-radius: var(--ls-raio-nav);
+  white-space: normal;
+}
 /* Grid de uma linha só (semBusca): poucas colunas, então cabem 7 botões e o Mais... na linha. */
 .g-uma-linha {
   --ls-acoes-max: 620px;

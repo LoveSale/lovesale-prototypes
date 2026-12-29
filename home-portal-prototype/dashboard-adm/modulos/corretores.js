@@ -276,11 +276,6 @@
       return x && (x.st === 'ok' || (x.st === 'erro' && x.motivo));
     }).length;
     const valorCampo = f => {
-      // Dados bancários sempre mascarados (o Setor Financeiro é de outra equipe · ROLES-E-INTEGRACOES §1).
-      if (f.id === 'agencia') return UI.valor(f, d.agencia ? '••••' : '', d);
-      if (f.id === 'conta') return d.conta ? esc(LS.mascarar('conta', d.conta)) : UI.valor(f, '', d);
-      if (f.id === 'cpf_cnpj_titular') return d[f.id] ? esc(LS.mascarar(d.titular_tipo === 'CNPJ' ? 'cnpj' : 'cpf', d[f.id])) : UI.valor(f, '', d);
-      if (f.id === 'pix') return d.pix ? '<span class="fc-opcional">Chave cadastrada (mascarada)</span>' : UI.valor(f, '', d);
       if (f.tipo === 'upload' && d[f.id] && D.DOCS.includes(f.id)) {
         const res = resultadoDoc(r, f.id);
         const tag = res?.st === 'ok' ? ADM.tag('Correto ✓')
@@ -335,7 +330,7 @@
         ) +
         '</div>',
       2:
-        '<div class="fc-sec"><div class="aviso">Dados bancários salvos e mascarados (LGPD). Não há conferência financeira neste módulo: ' +
+        '<div class="fc-sec"><div class="aviso">Dados bancários salvos. Não há conferência financeira neste módulo: ' +
         'o Setor Financeiro é feito por outra equipe.</div></div>'
     };
     const etapas = D.etapas.map((e, i) => ({
@@ -364,7 +359,7 @@
       bt(r, '🔒', 'Nota ADM', 'obs');
     return ADM.ficha({
       aceites: { campos: D.aceites, d },
-      nome: nome(r),
+      nome: r.d.nome_completo || r.d.email,
       linha: r.id + ' · CRECI ' + API.creci(d) + ' · ' + API.cidade(d) + ' · cadastro em ' + r.criado + (API.nomeLider(r) ? ' · ' + API.nomeLider(r) : ''),
       selo: selo(r) + (r.status === 'aprovado' ? ' ' + UI.selo('PERFIL ' + API.pct(d) + '%', 'azul') : ''),
       acoes: acoesCrt(r, true) + extras,
@@ -372,8 +367,7 @@
         D.DOCS.map(id => ({ id, l: API.nomeDoc(id) })), (cadastro, f) => carregarDoc(cadastro, f.id)) },
       conferir,
       prog: { pct: API.pct(d), passos: D.etapas.map((e, i) => ({ nome: e.nome, estado: ok(i) ? 'ok' : 'falta' })) },
-      etapas,
-      historico: r.hist.slice().reverse()
+      etapas
     });
   }
 

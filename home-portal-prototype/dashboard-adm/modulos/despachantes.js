@@ -102,15 +102,6 @@
   }
 
   // ---------- ficha ----------
-  // CPF, contatos e dados do Pix aparecem mascarados até a ADM clicar em Mostrar dados (o acesso fica no histórico).
-  const MASCARA_PIX = { CPF: 'cpf', CNPJ: 'cnpj', Telefone: 'whatsapp', 'E-mail': 'email' };
-  const valorCampo = (campo, d) => {
-    const v = d[campo.id];
-    if (campo.id === 'favorecido_cpf_cnpj') return UI.valor(campo, ADM.identificacaoFicha('cpf_cnpj', v), d);
-    if (campo.id === 'numero_conta') return UI.valor(campo, ADM.identificacaoFicha('conta_pix_pj', v), d);
-    if (campo.id === 'chave_pix') return UI.valor(campo, ADM.identificacaoFicha(MASCARA_PIX[d.tipo_chave_pix], v), d);
-    return ADM.valorFicha(campo, d);
-  };
   const vazio = txt => '<span class="fc-opcional">' + esc(txt) + '</span>';
   const linhaSpc = r => {
     if (!r.spc) return vazio('Não pedido');
@@ -144,7 +135,7 @@
         t: s.titulo,
         campos: s.campos.filter(campo => C.visivel(campo, d) && !['info', 'aceite'].includes(campo.tipo)).map(campo => ({
           l: campo.l,
-          v: valorCampo(campo, d),
+          v: ADM.valorFicha(campo, d),
           largo: (campo.span || 1) >= 2
         }))
       })).filter(s => s.campos.length)
@@ -159,8 +150,7 @@
       consulta: { api: API, id: r.id, documentos: false },
       prog: { passos: D.etapas.map((e, i) => ({ nome: e.nome, estado: pedida(i) ? 'falta' : 'ok' })), pct: 100 },
       etapas: [...etapas, blocoAcompanhamento(r)],
-      aceites: { campos: D.aceitesEnvio, d },
-      historico: r.hist
+      aceites: { campos: D.aceitesEnvio, d }
     }));
   }
 

@@ -1403,6 +1403,8 @@
           'O link ← Voltar fica em uma linha própria logo abaixo do cabeçalho, alinhado à logo; o conjunto cabeçalho + Voltar é fixo no topo (`.topo-fixo`) e o Voltar não some ao rolar. A linha interna tem altura mínima de 82 px (`--ls-topo-altura`), a mesma do tutorial, para a navbar sem coração ficar do mesmo tamanho. ' +
           'O Voltar vai para a tela anterior, uma por vez, até a Home (ex.: conversa → Minhas Mensagens → Área de trabalho → Home). Não passe `voltar` nem use history.back: o kit guarda o caminho. ' +
           'Tela que abre algo sem mudar de endereço acrescenta uma função em LS.voltarDentro (devolve true quando já voltou um passo). ' +
+          'O Voltar não é o do navegador: nunca reabre formulário já salvo nem mensagem padrão. Mensagem aberta como tela entra em LS.telasDePassagem.push(rota => rota === \'minha-mensagem\'); ' +
+          'ao salvar, chame LS.concluirTelas(rota => rota === \'meu-formulario\') antes do LS.ir. ' +
           'Para mandar mensagem a uma pessoa e já mostrar a conversa: ApiMensagensChat.escreverPara(eu, pessoa, texto) e depois LS.ir(\'todas-mensagens\', () => LS.ui.abrirConversa(id)). ' +
           'Use tutorial:false nas telas públicas (Login e Sobre Nós) para esconder o coração. ' +
           'O coração explica a tela aberta: os textos ficam em lib/kit/ls-tutoriais.js (TELAS), pelo id de LS.app.tela(). Nas telas do cadastro vale o tutorial do módulo; tela sem texto abre em branco. ' +
@@ -1615,6 +1617,8 @@
 
         sec('adm', 'Quadros da ADM (dashboard-adm/)',
           'Os quadros abrem o GRID de cada módulo; o sino mostra as pendências da ADM. ' +
+          '<b>Tamanho oficial (29/12/2026):</b> 136 × 120 px, igual ao dos botões de Captar Imóvel, com ícone de 64 px que sai 38 px para cima. São até seis por linha, com 60 px entre as linhas e a última centralizada. ' +
+          'Só cresce na altura quando o título passa de duas linhas. As medidas saem de <code>.dbq-grade</code> (dashboard-adm/estilo-adm.css); não crie outro tamanho no módulo. ' +
           '<b>De onde saem os ícones:</b> não são imagens nem arquivos do projeto. São emojis do padrão Unicode (texto), escolhidos pela chave ' +
           '<code>icone</code> de cada módulo (dashboard-adm/modulos/&lt;modulo&gt;.js) no mapa de dashboard-adm/componentes-adm.js. ' +
           'Quem desenha é a fonte de emoji do sistema operacional: no Windows 11, o desenho da Microsoft (o que aparece aqui); no Mac e no iPhone, o da Apple; ' +
@@ -1732,7 +1736,7 @@
             '<li>Na grade da ADM, acrescente o filtro <strong>Preenchendo</strong> com <code>ADM.preenchendo(\'&lt;módulo&gt;\', {...})</code>. ' +
               'Essas pessoas não entram em Pendentes.</li>' +
             '<li><strong>Código não é aprovação:</strong> quem está preenchendo não fica em <code>cadastros</code>; não aparece em vitrine, ' +
-              'não recebe clientes e não convida ninguém. Antes do aceite LGPD, a ADM vê só o e-mail mascarado.</li>' +
+              'não recebe clientes e não convida ninguém. Na grade, antes do aceite LGPD, a ADM vê só o e-mail mascarado.</li>' +
             '<li>Modelo de teste: <code>tests/codigo-no-inicio.test.cjs</code>. Acrescente a role em <code>PAPEIS</code>.</li>' +
           '</ol>',
           '// lib/api/<módulo>.js\n' +
@@ -1989,11 +1993,10 @@
                   ADM.gbGrade({ ico: '✅', txt: 'Aprovar', act: 'vt-exemplo', id: 'EXE-0004' }),
                 prog: { pct: 50, passos: [{ nome: 'Básico', estado: 'ok' }, { nome: 'Documentos', estado: 'falta' }] },
                 etapas: [{ titulo: 'Cadastro básico', tag: ADM.tag('Conferido'), secoes: [{ t: 'Dados pessoais', campos: [
-                  { l: 'Nome completo', v: 'Pessoa de Exemplo' }, { l: 'CPF', v: LS.exemplos.cpf }, { l: 'E-mail', v: 'exemplo@example.invalid', largo: true }] }] }],
-                historico: [['10/12/2026 09:12', 'Cadastro enviado'], ['10/12/2026 10:40', 'Armando (ADM) · consulta do CRECI: ATIVO']]
+                  { l: 'Nome completo', v: 'Pessoa de Exemplo' }, { l: 'CPF', v: LS.exemplos.cpf }, { l: 'E-mail', v: 'exemplo@example.invalid', largo: true }] }] }]
               }) + '</div>' +
             '</div>' +
-            '<div class="vt-peca"><small>Histórico do cadastro na ficha da ADM · grade.css (.hist)</small>' +
+            '<div class="vt-peca"><small>Histórico em pop-up, aberto por um botão próprio · grade.css (.hist). A ficha não mostra o histórico</small>' +
               '<ul class="hist"><li><b>10/12/2026 09:12</b> · Cadastro enviado</li><li><b>10/12/2026 10:40</b> · ADM: documentos conferidos</li><li><b>10/12/2026 11:05</b> · ADM: cadastro aprovado</li></ul>' +
             '</div>' +
             '<div class="vt-peca"><small>Mensagens padrão do módulo · LS.adm.mensagensPadrao + LS.adm.previaMensagem</small>' +
@@ -2016,7 +2019,7 @@
               '</tbody></table>' +
             '</div>' +
           '</div>',
-          "LS.adm.shell({ trilha, voltar, miolo })  ·  LS.adm.trilha(mod, ...itens)  ·  LS.adm.ficha({ nome, linha, selo, acoes, prog, etapas, historico })  ·  " +
+          "LS.adm.shell({ trilha, voltar, miolo })  ·  LS.adm.trilha(mod, ...itens)  ·  LS.adm.ficha({ nome, linha, selo, acoes, prog, etapas })  ·  " +
           "LS.adm.consultar({ titulo, topo, link, rotulo, opcoes, confirmar, detalhe, aoRegistrar })  ·  LS.adm.destino({ nome, detalhe, rota })  ·  " +
           "LS.adm.mensagensPadrao({ itens, sel, previa })  ·  LS.adm.resumoCadastro(API)  ·  LS.adm.tag(txt, tipo)"),
 

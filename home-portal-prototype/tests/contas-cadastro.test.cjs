@@ -195,3 +195,28 @@ test('modo protótipo: CPF, CNPJ e telefone aceitam quaisquer dígitos na quanti
   assert.equal(w.LS.validoOficial.cpf(w.LS.mascara('cpf', '52998224725')), true);
   assert.equal(w.LS.validoOficial.tel('(00) 0000-0000'), false);
 });
+
+test('Área de Corretores e Líderes: Clientes e negócios no início, Compradores com os botões de comprador e Locatários ainda vazio (29/12/2026)', () => {
+  const contas = [['corretores', 'ls-corretores-v1', 'CRT-0001', ['Compradores', 'Locatários']], ['lideres', 'ls-lideres-v1', 'LID-0001', ['Compradores', 'Locatários', 'Equipe', 'Distribuir Cliente', 'Meus investidores']]];
+  for (const [modulo, ns, reg, nomes] of contas) {
+    const { w } = pagina('app/dashboard/' + modulo + '/index.html');
+    const API = w.ApiCorretores && modulo === 'corretores' ? w.ApiCorretores : w.ApiLideres;
+    w.LS.store(ns).gravar('sessao', { email: API.obter(reg).d.email, reg });
+    const abrir = rota => {
+      w.history.replaceState(null, '', '#/' + rota);
+      w.LS.render();
+      w.LS.fecharModal();
+      return w.document.getElementById('app');
+    };
+    const secao = abrir('area').querySelector('.area-secao');
+    assert.equal(secao.querySelector('h2').textContent, 'Clientes e negócios', modulo + ': primeira seção');
+    assert.deepEqual([...secao.querySelectorAll('.area-card strong')].map(x => x.textContent), nomes);
+    assert.equal(w.document.querySelectorAll('.area-trabalho-pessoal #area-compradores').length, 0, 'os botões de comprador saíram da área');
+    assert.deepEqual([...abrir('area-compradores').querySelectorAll('.area-card strong')].map(x => x.textContent),
+      ['Grid de compradores', 'Convidar comprador', 'Quero lembrar']);
+    // Só Locatários está vazio; os outros botões do líder estão em tests/minha-equipe.test.cjs.
+    for (const botao of [...secao.querySelectorAll('.area-card')].map(b => b.dataset.v).slice(1, 2)) {
+      assert.match(abrir(botao).textContent, /Esta tela ainda está em preparação/, botao);
+    }
+  }
+});

@@ -783,7 +783,7 @@
     const MODULO_ADM = { investidores: 'Investidores', corretores: 'Corretores', lideres: 'Líder de vendas', correspondentes: 'Correspondente bancário', advogados: 'Advogados', visitas: 'Agendamento e visitações' };
     // Mensagens de fora do catálogo de cadastros (lib/modulos.js).
     const NOMES = { lojas: 'Lojas Comerciais', casas: 'Casas', apartamentos: 'Apartamentos', terrenos: 'Terrenos', galpoes: 'Galpões', salas: 'Salas Comerciais',
-      sitios: 'Sítios e Chácaras', visitas: 'Visitas', suporte: 'Suporte', popups: 'Pop-ups', avisos: 'Avisos' };
+      sitios: 'Sítios e Chácaras', visitas: 'Visitas', suporte: 'Suporte', 'minha-equipe': 'Minha Equipe', popups: 'Pop-ups', avisos: 'Avisos' };
     const IMOVEIS = ['lojas', 'casas', 'apartamentos', 'terrenos', 'galpoes', 'salas', 'sitios'];
     const DESTINOS = [[/adm|equipe|gestor/i, 'ADM interna'], [/l[ií]der/i, 'Líder de vendas'], [/corretor/i, 'Corretor de venda'], [/correspondente/i, 'Correspondente'],
       [/advogado/i, 'Advogado'], [/investidor/i, 'Investidor'], [/locat[aá]rio/i, 'Locatário'], [/administradora|imobili[aá]ria/i, 'Administradora'], [/comprador/i, 'Comprador'], [/fot[oó]grafo/i, 'Fotógrafo'], [/escrevente/i, 'Escrevente'], [/despachante/i, 'Despachante']];

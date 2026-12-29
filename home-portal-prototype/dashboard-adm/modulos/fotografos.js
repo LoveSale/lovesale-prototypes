@@ -178,7 +178,6 @@
   }
 
   // ---------- ficha ----------
-  const BANCO = ['agencia', 'numero_conta', 'favorecido_cpf_cnpj', 'chave_pix'];
   const docTag = (r, k) =>
     (r.docs || {})[k]?.st === 'ok'
       ? ADM.tag('Correto ✓')
@@ -288,8 +287,7 @@
   };
   function ficha(r) {
     const d = r.d,
-      onde = API.grupoCadastro(r),
-      revelar = E().revelar === r.id;
+      onde = API.grupoCadastro(r);
     const conferindo = podeConferir(r),
       revisados = revisadosDocs(r);
     const valor = f => {
@@ -311,7 +309,6 @@
             ? ' <button class="fc-abrir" data-act="fot-galeria" data-id="' + r.id + '">👁 Ver galeria</button> ' + docTag(r, 'portfolio')
             : '')
         );
-      if (BANCO.includes(f.id) && !revelar && d[f.id]) return '<span class="fc-masc">' + esc(String(d[f.id]).slice(0, 2)) + '••••</span>';
       return ADM.valorFicha(f, d);
     };
     const aviso = t => '<div class="fc-sec"><div class="aviso">' + t + '</div></div>';
@@ -321,14 +318,9 @@
       let extra = '';
       if (i === 2)
         extra =
-          '<div class="fc-conf"><span>🔒 Agência, conta, CPF/CNPJ do favorecido e chave Pix aparecem só para o perfil financeiro.</span><button class="btn contorno" data-act="fot-revelar" data-id="' +
-          r.id +
-          '">' +
-          (revelar ? 'Esconder dados bancários' : '🔓 Mostrar (perfil financeiro)') +
-          '</button></div>' +
-          (d.cpf_cnpj && d.favorecido_cpf_cnpj && LS.dig(d.cpf_cnpj) !== LS.dig(d.favorecido_cpf_cnpj)
+          d.cpf_cnpj && d.favorecido_cpf_cnpj && LS.dig(d.cpf_cnpj) !== LS.dig(d.favorecido_cpf_cnpj)
             ? aviso('CPF/CNPJ do favorecido diferente do cadastro: o financeiro precisa conferir e aprovar antes dos repasses.')
-            : '');
+            : '';
       if (i === 3 && API.droneSemSisant(d)) extra = aviso('⚠ Marcou drone sem o número do SISANT: peça o ajuste para receber o registro e o certificado.');
       if (i === D.CONTRATO_I) {
         const versaoContrato = (r.contrato || {}).versao || d.contrato_versao || '1.0';
@@ -401,8 +393,7 @@
             estado: r.status === ST.PEND && (r.blocos || []).includes(i) ? 'falta' : V.completa(i, d, () => false) ? 'ok' : 'falta'
           }))
         },
-        etapas,
-        historico: r.hist.slice().reverse()
+        etapas
       }),
       { act: 'ir', v: MOD.codigo + '/' + onde }
     );
@@ -525,19 +516,6 @@
         ['📍 Cidades', (r.d.cidades_atuacao || []).join(', ') || '—']
       ]
     });
-  });
-  window.addEventListener('hashchange', () => {
-    if (LS.rota() !== MOD.codigo + '/ficha/' + E().revelar) E().revelar = '';
-  });
-  LS.acao('fot-revelar', el => {
-    const id = el.dataset.id;
-    if (LS.rota() !== MOD.codigo + '/ficha/' + id) return;
-    if (E().revelar === id) E().revelar = '';
-    else {
-      if (!ADM.registrarConsultaFicha(API, id, 'financeiro')) return;
-      E().revelar = id;
-    }
-    LS.render();
   });
   LS.acao('fot-doc', async el => {
     const r = reg(el.dataset.id);

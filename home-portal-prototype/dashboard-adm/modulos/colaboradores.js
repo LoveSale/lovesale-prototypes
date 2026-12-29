@@ -302,9 +302,9 @@
       '<div class="linha">' + botoes.slice(1).map(b => acao(r, b)).join('') + '</div>';
     const b1 = bloco('DADOS BÁSICOS', '<div class="rs-grade">' +
       campoFicha('Nome completo', d.nome_completo) +
-      campoFicha('CPF', ADM.mascararDoc ? ADM.mascararDoc(d.cpf) : d.cpf ? '***.***.***-' + LS.dig(d.cpf).slice(-2) : '') +
-      campoFicha('WhatsApp', d.celular ? '(**) *****-' + LS.dig(d.celular).slice(-4) : '') +
-      campoFicha('E-mail', d.email ? '***@' + (String(d.email).split('@')[1] || '') : '') +
+      campoFicha('CPF', d.cpf) +
+      campoFicha('WhatsApp', d.celular) +
+      campoFicha('E-mail', d.email) +
       campoFicha('Como conheceu a rede', d.origem) +
       (d.corretor_indicacao ? campoFicha('Corretor que indicou', d.corretor_indicacao) : '') +
       (d.observacoes_basico ? campoFicha('Observações', d.observacoes_basico) : '') +
@@ -314,8 +314,8 @@
     const bEmpresa = bloco('EMPRESA (PJ)', '<div class="rs-grade">' +
       campoFicha('Endereço', d.endereco) +
       campoFicha('Razão social', d.razao_social) +
-      campoFicha('CNPJ', d.cnpj ? '**.***.***/****-' + LS.dig(d.cnpj).slice(-2) : '') +
-      campoFicha('Conta / Pix PJ', d.conta_pix_pj ? 'Protegido (LGPD)' : '') +
+      campoFicha('CNPJ', d.cnpj) +
+      campoFicha('Conta / Pix PJ', d.conta_pix_pj) +
       '</div>');
     const b2 = bloco('NA REDE', '<div class="rs-grade">' +
       campoFicha('Função', d.funcao) +
@@ -342,8 +342,7 @@
       campoFicha('Vigência', [c.data_inicio, c.data_termino].filter(Boolean).join(' a ')) +
       '</div><p class="linha sep-topo">' +
       '<button type="button" class="btn contorno" data-act="' + P + 'ver-contrato" data-id="' + esc(r.id) + '">👁 Abrir contrato</button></p>');
-    const bHist = bloco('HISTÓRICO', '<ul class="hist">' + r.hist.map(([q, t]) => '<li><b>' + esc(q) + '</b> · ' + esc(t) + '</li>').join('') + '</ul>');
-    return shell([{ txt: 'Ficha ' + r.id }], pagina(cab + b1 + bEmpresa + b2 + b3 + b4 + b5 + bHist + '<div class="rodape">' + VOLTAR + '<span></span></div></div>'));
+    return shell([{ txt: 'Ficha ' + r.id }], pagina(cab + b1 + bEmpresa + b2 + b3 + b4 + b5 + '<div class="rodape">' + VOLTAR + '<span></span></div></div>'));
   }
   const RECUSADOS_SET = new Set([ST.RECUSADO, ST.ENCERRADO]);
   LS.acao(P + 'abrir-doc', el => {

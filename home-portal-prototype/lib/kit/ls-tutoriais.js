@@ -23,6 +23,14 @@
 
   // ---------- Área de trabalho: explica só os cartões e blocos que estão na tela da pessoa ----------
   const CARTOES = {
+    compradores: 'reúne o convite, os lembretes e a lista dos seus compradores.',
+    locatarios: 'vai reunir os seus locatários. A tela ainda está em preparação.',
+    equipe: 'reúne tudo dos seus corretores: novos para aceitar, cadastro, minha equipe, vinculados e distribuição de captação. O sino mostra quantos esperam o seu aceite.',
+    'distribuir cliente': 'passa para um corretor da sua equipe o comprador que a ADM enviou para você.',
+    'meus investidores': 'mostra os investidores que estão com você.',
+    'mural da rede': 'mostra os corretores que acabaram de entrar.',
+    'links de convite': 'guarda os links que levam o seu código, para convidar pessoas.',
+    'correspondentes bancarios': 'mostra quem pode ajudar no financiamento do seu cliente.',
     'minhas captacoes': 'mostra os imóveis que você captou.',
     'minhas mensagens': 'conversas com pessoas da rede e avisos da Love Sale. O sino mostra quantas você ainda não leu.',
     suporte: 'fala com os gestores e com o suporte técnico. O sino mostra as respostas novas.',
@@ -37,8 +45,7 @@
     'visitas do dia': 'abre o módulo de visitas.',
     'convidar comprador': 'envia pelo WhatsApp o link do cadastro de comprador, já com o seu código.',
     'quero lembrar': 'guarda o nome do comprador e a data em que você quer começar com ele.',
-    'meus compradores': 'mostra os compradores que o líder enviou para você.',
-    'compradores da equipe': 'mostra os compradores que a ADM enviou para você distribuir na equipe.',
+    'grid de compradores': 'mostra a lista dos seus compradores, com Zap, Imóveis compatíveis e os outros botões.',
     'meus favoritos': 'mostra os imóveis que o seu corretor enviou.',
     'falar com meu corretor': 'mostra quem é o seu corretor.',
     'meus corretores': 'mostra os corretores que trabalham com você.',
@@ -89,14 +96,16 @@
     { titulo: 'Como mudar um dado', itens: ['Esta tela é só para consulta. Para corrigir alguma informação, fale com o suporte.'] }
   ];
   const fichaComprador = quem => [
-    { titulo: 'Para que serve', itens: ['Mostra tudo sobre este comprador: quem cuida, o que já aconteceu e o cadastro que ele preencheu.'] },
+    { titulo: 'Para que serve', itens: ['Mostra tudo sobre este comprador: quem cuida, o andamento e o cadastro que ele preencheu.'] },
     { titulo: 'Como usar', itens: [
-      'Os botões do alto são os mesmos da lista: Zap, SPC, Já fiz contato, Resumo do contato e os outros.',
+      'Os botões do alto são os mesmos da lista: Zap, SPC, Resumo do contato, Imóveis compatíveis e os outros.',
+      'Enviar pedido comprador manda pelo WhatsApp o formulário do pedido.',
+      'Resumo do contato guarda cada conversa. Dá para criar um novo e editar um já salvo.',
       ...(quem === 'lider' ? ['Enviar ao liderado passa o comprador para um corretor da sua equipe.'] : []),
       'Completar pelo telefone abre o cadastro para você preencher com o comprador na linha.',
       'Clique em uma etapa do quadro de progresso para ir direto até ela.'
     ] },
-    { titulo: 'Bom saber', itens: ['Etapa em amarelo ainda não foi preenchida.', 'O histórico, no fim da página, guarda cada passo com data e hora.'] }
+    { titulo: 'Bom saber', itens: ['Etapa em amarelo ainda não foi preenchida.'] }
   ];
   const grade = quem => [
     { titulo: 'Para que serve', itens: [quem === 'lider'
@@ -107,9 +116,9 @@
       'Abrir leva para a ficha do comprador, com todos os botões e o cadastro dele.',
       ...(quem === 'lider' ? ['Enviar ao liderado, no alto da tela, passa o comprador para um corretor da sua equipe.'] : []),
       'Zap abre a conversa no WhatsApp com uma mensagem pronta.',
-      'Depois de falar com o comprador, marque Já fiz contato e escreva o Resumo do contato.',
+      'Depois de falar com o comprador, escreva o Resumo do contato.',
       'SPC mostra o retorno da ADM: se o comprador possui restrições, não possui ou ainda está em consulta.',
-      'Imóveis compatíveis envia os imóveis da rede que combinam com o pedido.',
+      'Imóveis compatíveis busca na rede pela cidade, pelos bairros e pelo preço do pedido.',
       'O que não couber na linha fica em Mais...'
     ] },
     { titulo: 'Bom saber', itens: ['Quando o comprador favorita um imóvel ou pede visita, aparece um botão novo na linha dele.', 'As abas separam por etapa do cadastro. Filtrar separa por cidade e origem.'] }
@@ -124,8 +133,83 @@
     { titulo: 'Bom saber', itens: ['A escolha da análise de crédito do comprador ainda está em construção.'] }
   ];
 
+  const emPreparacao = [{ titulo: 'Para que serve', itens: ['Esta tela ainda está em preparação. Use Voltar para retornar à área de trabalho.'] }];
   const TELAS = {
     area,
+    'area-compradores': () => [
+      { titulo: 'Para que serve', itens: ['Reúne tudo dos seus compradores.'] },
+      { titulo: 'O que cada botão faz', itens: textos('.area-card strong').map(t => t + ': ' + CARTOES[chaveDe(t)]) }
+    ],
+    'area-locatarios': emPreparacao,
+    // Minha Equipe (29/12/2026)
+    'area-equipe': [
+      { titulo: 'Para que serve', itens: ['Reúne tudo da sua equipe. Cada botão abre uma parte.'] },
+      { titulo: 'O que cada botão faz', itens: [
+        'Novos corretores: aceite ou devolva quem a ADM encaminhou. O prazo é de 48 horas.',
+        'Cadastro do corretor: guarda o que você sabe sobre cada corretor. Só você e o gestor da rede veem.',
+        'Minha equipe: mostra quem já tem cadastro, até o limite de 10.',
+        'Corretores vinculados: mostra todos os ligados a você e o link para convidar.',
+        'Distribuir captação: passa para um corretor o imóvel que a ADM enviou.',
+        'Ver regras de comissão ainda está em construção.'
+      ] },
+      { titulo: 'Bom saber', itens: ['Para passar um comprador a um corretor, use Distribuir Cliente, na área de trabalho.'] }
+    ],
+    'equipe-novos': [
+      { titulo: 'Para que serve', itens: ['Mostra os corretores que a ADM encaminhou para você.'] },
+      { titulo: 'Como usar', itens: ['Aceitar coloca o corretor na sua equipe.', 'Devolver manda de volta para a ADM, com o motivo.', 'Zap abre a conversa com o corretor.'] },
+      { titulo: 'Bom saber', itens: ['O prazo para responder é de 48 horas.'] }
+    ],
+    'equipe-vinculados': [
+      { titulo: 'Para que serve', itens: ['Mostra todos os corretores ligados a você, com cadastro na equipe ou não.'] },
+      { titulo: 'Como usar', itens: ['Abrir mostra a ficha do corretor.', 'Convidar corretor copia o link com o seu código.'] }
+    ],
+    'equipe-ficha': [
+      { titulo: 'Para que serve', itens: ['Mostra os dados de trabalho deste corretor. CPF completo, conta bancária e documentos ficam só com a ADM.'] }
+    ],
+    'area-investidores': [{ titulo: 'Para que serve', itens: ['Mostra os investidores que se cadastraram pelo seu link de convite.'] }],
+    'area-mural': [
+      { titulo: 'Para que serve', itens: ['Mostra os corretores que acabaram de entrar na rede.'] },
+      { titulo: 'Como usar', itens: ['Observação à ADM envia um comentário sobre o corretor. Só a ADM vê.'] }
+    ],
+    'area-convites': [{ titulo: 'Para que serve', itens: ['Cada link leva o seu código. Copie e envie: quem se cadastra por ele chega como sua indicação.'] }],
+    'area-correspondentes': [{ titulo: 'Para que serve', itens: ['Mostra os correspondentes verificados da rede, com bancos, cidades e serviços.'] }],
+    'equipe-atencao': [
+      { titulo: 'Para que serve', itens: ['Aqui começa o cadastro da sua equipe. Só você e o gestor da rede veem o que você escrever.'] },
+      { titulo: 'Como usar', itens: ['Leia a mensagem e clique em Fazer o cadastro.', 'Na próxima tela, escolha o corretor.'] }
+    ],
+    'equipe-corretores': [
+      { titulo: 'Para que serve', itens: ['Mostra todos os corretores ligados a você.'] },
+      { titulo: 'Como usar', itens: ['Marque um corretor.', 'Clique em Abrir cadastro.'] }
+    ],
+    'equipe-cadastro': [
+      { titulo: 'Para que serve', itens: ['Guarda o que você sabe sobre cada corretor, para ajudar no trabalho com ele. O corretor não vê este cadastro.'] },
+      { titulo: 'Como preencher', itens: [
+        'Escolha o corretor. Nome, cidade e bairros aparecem sozinhos.',
+        'Responda às perguntas de 5 a 12.',
+        'Marque os três termos e clique em Salvar.'
+      ] },
+      { titulo: 'Bom saber', itens: ['O limite é de 10 corretores. Com 10, você ainda pode abrir e editar os que já estão na equipe.'] }
+    ],
+    'equipe-minha-equipe': [
+      { titulo: 'Para que serve', itens: ['Mostra os corretores que você já cadastrou e quantos dos 10 lugares estão ocupados.'] },
+      { titulo: 'Como usar', itens: ['O ✓ mostra se o corretor trabalha com venda, locação ou ambos.', 'Abrir leva para o cadastro dele, onde você pode mudar as respostas.'] }
+    ],
+    'area-distribuir-cliente': [
+      { titulo: 'Para que serve', itens: ['Mostra como dividir os compradores com a sua equipe. Leia e clique em Ver novos compradores.'] }
+    ],
+    'distribuir-cliente-compradores': [
+      { titulo: 'Para que serve', itens: ['Passa para um corretor da sua equipe o comprador que a ADM enviou para você.'] },
+      { titulo: 'Como usar', itens: ['Na linha do comprador, clique em Selecionar Corretor.', 'Escolha o corretor na lista que abre.', 'Confirme o envio.'] },
+      { titulo: 'Bom saber', itens: ['Comprador já enviado fica verde, com o nome do corretor. Só corretor ativo aparece na lista.'] }
+    ],
+    'equipe-distribuir-captacao': [
+      { titulo: 'Para que serve', itens: ['Mostra como dividir as captações com a sua equipe. Leia e clique em Ver novas captações.'] }
+    ],
+    'equipe-nova-captacao': [
+      { titulo: 'Para que serve', itens: ['Passa para um corretor da sua equipe a captação que a ADM enviou para você.'] },
+      { titulo: 'Como usar', itens: ['Na linha da captação, clique em Selecionar Corretor.', 'Escolha o corretor na lista que abre.', 'Confirme o envio.'] },
+      { titulo: 'Bom saber', itens: ['Captação já enviada fica verde, com o nome do corretor. Só corretor ativo aparece na lista.'] }
+    ],
     'todas-mensagens': [
       { titulo: 'Para que serve', itens: ['Reúne em um só lugar as suas conversas e os avisos da Rede Love Sale.'] },
       { titulo: 'Os dois botões do alto', itens: [

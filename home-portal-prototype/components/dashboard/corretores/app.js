@@ -105,6 +105,7 @@
   const mensagens = r => API.mensagens().filter(m => m.para === 'Corretor' && m.reg === r.id);
   // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'corretores', nome: r => API.nome(r), mensagens: mensagens, semArea: r => r.status === 'convidado' });
+  const NEGOCIOS = ['compradores', 'locatarios'];
   const cargo = r => (API.roles(r).includes('LIDER') ? 'Corretor de imóveis + Líder de vendas' : 'Corretor de imóveis');
   const topo = (titulo, rota) => {
     const r = meu();
@@ -412,9 +413,11 @@
       rotulo: r.status === 'completo' ? 'Acompanhar cadastro' : fasePerfil(r) ? 'Meu cadastro' : 'Meus dados',
       antes: TM.cartoes(r),
       mensagens: false,
+      negocios: NEGOCIOS,
       conteudo: avisoPerfil +
         promo +
         minhaLinha(r) +
+        window.MinhaEquipe.quadrosCorretor(r.id) +
         (ativo ? window.GradeInvestidores.meus(r.id) : '') +
         (ativo ? UI.linksConvite(r.id) + mural(r) : '') +
         window.VitrineCorrespondentes()
@@ -499,6 +502,8 @@
       return ['ver-cadastro', 'Meu cadastro', pagina('Meu cadastro', main(statusbox(r) + UI.fichaCadastro({ codigo: r.id, corpo: resumo(r.d), atalhos: D.ATALHOS, etapas: D.etapas })), 'area')];
     if (r && liberado(r)) {
       boasVindasAprovado(r);
+      const negocio = UI.telaNegocio(rota, NEGOCIOS);
+      if (negocio) return [negocio.id, negocio.titulo, pagina(negocio.titulo, negocio.html, 'area')];
       if (r.status === 'completo' && rota === 'acompanhar') {
         return ['acompanhar', 'Acompanhar cadastro', pagina('Acompanhar cadastro', espera(r), rota)];
       }

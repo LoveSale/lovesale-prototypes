@@ -298,17 +298,6 @@
       linhas, rodape: pag
     }) + '</div>', rota ? MOD.codigo : '');
   }
-  // Bancários sempre mascarados (Setor Financeiro fora de escopo · ROLES §1).
-  const valorFicha = (f, d) => {
-    if (f.id === 'conta') return d.conta ? esc(LS.mascarar('conta', d.conta)) : UI.valor(f, '', d);
-    if (f.id === 'agencia') return UI.valor(f, d[f.id] ? '••••' : '', d);
-    if (f.id === 'cpf_cnpj_favorecido') {
-      const mascara = LS.mascarar('doc', d[f.id]);
-      return UI.valor(f, mascara === d[f.id] && mascara ? '••••' : mascara, d);
-    }
-    if (f.id === 'pix') return d.pix ? '<span class="fc-opcional">Chave cadastrada (mascarada)</span>' : UI.valor(f, '', d);
-    return ADM.valorFicha(f, d);
-  };
   // restrita = visão do responsável (sem CPF, sem bancários e sem dados de crédito).
   function ficha(r, restrita = false) {
     const d = r.d;
@@ -316,13 +305,13 @@
       .map((e, i) => ({
         titulo: e.titulo + (i === D.OPCIONAL ? ' (opcional)' : ''),
         tag: ADM.tag(i === D.OPCIONAL && d.bancarios_opcao !== 'preencher' ? 'Não informado (opcional)' : 'Completa ✓'),
-        restrito: i === D.OPCIONAL ? 'Dados bancários salvos e mascarados (LGPD). Não há fluxo do Setor Financeiro neste módulo.' : '',
+        restrito: i === D.OPCIONAL && d.bancarios_opcao !== 'preencher' ? 'O investidor não informou os dados bancários (etapa opcional).' : '',
         secoes: e.secoes.map(s => ({
           t: s.titulo,
           campos: s.campos
             .filter(f => LS.campos.visivel(f, d) && f.resumo !== false && f.tipo !== 'info' && (i !== D.OPCIONAL || d.bancarios_opcao === 'preencher'))
             .filter(f => !restrita || !['cpf', 'data_nascimento'].includes(f.id))
-            .map(f => ({ l: f.l, v: valorFicha(f, d), largo: (f.span || 1) > 1 }))
+            .map(f => ({ l: f.l, v: ADM.valorFicha(f, d), largo: (f.span || 1) > 1 }))
         }))
       }))
       .filter((_, i) => !restrita || i !== D.OPCIONAL);
@@ -371,14 +360,13 @@
     return ADM.ficha({
       aceites: restrita ? null : { campos: D.aceites, d },
       nome: d.nome_completo,
-      linha: r.id + (restrita ? '' : ' · ' + ADM.identificacaoFicha('cpf', d.cpf)) +
+      linha: r.id + (restrita ? '' : ' · ' + d.cpf) +
         ' · ' + resumoLista(D.regioesCompra(d)) + ' · responsável ' + resp.nome,
       selo: restrita ? selo(D.STATUS, r.status) : seloClicavel(r),
       acoes: (restrita ? acoes(r, 'responsavel', true) : acoesInvestidor(r, true)) + extras(),
       consulta: restrita ? null : { api: API, id: r.id, documentos: false },
       prog: { pct: 100, passos: D.etapas.filter((_, i) => !restrita || i !== D.OPCIONAL).map(e => ({ nome: e.nome, estado: 'ok' })) },
-      etapas,
-      historico: restrita ? [] : r.hist.slice().reverse()
+      etapas
     });
   }
   const lembrete = () => {

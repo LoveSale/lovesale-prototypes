@@ -340,6 +340,7 @@
     imoveis: { para: 'Comprador', quando: 'Quando a equipe envia imóveis compatíveis.', titulo: 'Imóveis do seu perfil', texto: '[nome], separamos [total] para a sua análise.\nVeja os imóveis na sua área de trabalho.' },
     lider: { para: 'Líder', quando: 'Quando a ADM envia o comprador a um líder.', titulo: 'Novo comprador para a sua equipe', texto: 'A ADM enviou para você o comprador [nome] ([codigo]).\nEscolha o corretor da sua equipe que vai atender.' },
     corretor: { para: 'Corretor', quando: 'Quando o líder envia o comprador a um corretor.', titulo: 'Novo comprador para você atender', texto: 'Seu líder enviou para você o comprador [nome] ([codigo]).\nAbra a ficha dele no grid de compradores e faça o primeiro contato.' },
+    'pedido-zap': { para: 'Comprador', quando: 'No WhatsApp, quando a equipe usa o botão Enviar pedido comprador.', titulo: 'Pedido do comprador', texto: 'Olá, [nome]! Aqui é [quem].\nPara encontrarmos o seu imóvel, preencha o formulário do seu pedido de compra: [link]\nEntre com este mesmo WhatsApp. O que você preencher fica salvo e dá para continuar depois.' },
     // Mensagem da tela, ao enviar o cadastro.
     enviado: { para: 'Comprador', quando: 'Na tela, ao enviar o cadastro.', titulo: 'Parabéns! Cadastro concluído', texto: '[nome], recebemos o seu cadastro de comprador na Rede Love Sale.\n\nPróximos passos. O sistema separa os imóveis do seu perfil e o seu corretor fala com você pelo [canal].' },
     spc: { para: 'Correspondente', quando: 'Quando a ADM encaminha a consulta de SPC.', titulo: 'Nova consulta de SPC para você', texto: 'A ADM enviou para você a consulta de SPC do comprador [nome] ([codigo]).\nPedido [pedido]: responda em até 24 horas.' }
@@ -400,8 +401,9 @@
 
   // ---------- ações do grid (mesmas para ADM, líder e corretor; no SPC a ADM consulta e o líder e o corretor veem o retorno; texto do balão "como funciona") ----------
   const ACOES = [
-    { act: 'cmp-abrir', ico: '📂', txt: 'Abrir', balao: 'Abre a ficha do comprador em uma página: atendimento, cadastros e histórico.' },
+    { act: 'cmp-abrir', ico: '📂', txt: 'Abrir', balao: 'Abre a ficha do comprador em uma página: atendimento e cadastros.' },
     { act: 'cmp-zap', ico: '💬', txt: 'Zap', balao: 'Abre o WhatsApp do comprador com uma mensagem pronta da Love Sale.' },
+    { act: 'cmp-imoveis', ico: '🏠', txt: 'Imóveis compatíveis', balao: 'Busca na rede os imóveis da cidade e dos bairros do pedido, com preço de 15% a menos até 15% a mais.' },
     {
       act: 'cmp-analise',
       ico: '🔍',
@@ -409,12 +411,37 @@
       balao: 'Envia ao comprador o cadastro da análise de crédito (módulo de compradores · análise de crédito financeira).'
     },
     { act: 'cmp-spc', ico: '📄', txt: 'SPC', balao: 'A ADM consulta o SPC ou encaminha a um correspondente. O líder e o corretor veem o retorno: sem restrições, com restrições ou em consulta.' },
-    { act: 'cmp-contato', ico: '☑', txt: 'Já fiz contato', balao: 'Marca que o corretor falou com o comprador (dia e hora).' },
-    { act: 'cmp-resumo-contato', ico: '📝', txt: 'Resumo do contato', balao: 'Campo para escrever o que foi conversado.' },
-    { act: 'cmp-imoveis', ico: '🏠', txt: 'Imóveis compatíveis', balao: 'Manda pelo WhatsApp os imóveis da rede que combinam com o cadastro do comprador.' }
+    { act: 'cmp-resumo-contato', ico: '📝', txt: 'Resumo do contato', balao: 'Guarda o que foi conversado. Dá para escrever um novo resumo e editar um já salvo.' }
   ];
 
-  // ---------- imóveis da rede (fictícios) para o envio de imóveis compatíveis ----------
+  // Pedido do comprador (29/12/2026): fica logo depois de Enviar ao líder, no grid e na ficha.
+  const PEDIDO = { act: 'cmp-pedido', ico: '📨', txt: 'Enviar pedido comprador' };
+
+  // ---------- imóveis da rede ----------
+  // Imóveis compatíveis (29/12/2026): vêm dos cadastros de imóveis deste navegador. pagina: pasta em app/dashboard.
+  const FONTES_IMOVEIS = [
+    { ns: 'ls-apartamentos-v1', pagina: 'apartamentos', tipo: 'Apartamento' },
+    { ns: 'ls-casas-v2', pagina: 'casas', tipo: 'Casa' },
+    { ns: 'ls-terrenos-v2', pagina: 'terrenos', tipo: 'Terreno' },
+    { ns: 'ls-galpoes-v1', pagina: 'galpoes', tipo: 'Galpão' },
+    { ns: 'ls-salas-v2', pagina: 'salas', tipo: 'Sala comercial' },
+    { ns: 'ls-sitios-v2', pagina: 'sitios', tipo: 'Sítio ou chácara' },
+    { ns: 'ls-lojas-v1', pagina: 'lojas', tipo: 'Loja' }
+  ];
+  // Enquanto um cadastro de imóvel ainda não foi aberto neste navegador, a base dele está vazia: valem os exemplos aprovados dele, com os mesmos códigos.
+  // Colunas: id, bairro, cidade, valor de venda, dormitórios, tipo de loja. O teste confere com os exemplos de cada módulo.
+  const EXEMPLOS_IMOVEIS = {
+    apartamentos: [['APT-0004', 'Aparecida', 'Santos', 'R$ 850.000,00', '3'], ['APT-0002', 'Gonzaga', 'Santos', 'R$ 850.000,00', '3']],
+    casas: [['CAS-0004', 'Aparecida', 'Santos', 'R$ 950.000,00', '3'], ['CAS-0002', 'Gonzaga', 'Santos', 'R$ 950.000,00', '3']],
+    terrenos: [['T-0004', 'Aparecida', 'Santos', 'R$ 450.000,00'], ['T-0002', 'Gonzaga', 'Santos', 'R$ 450.000,00']],
+    galpoes: [['GLP-0004', 'Aparecida', 'Santos', 'R$ 2.900.000,00'], ['GLP-0002', 'Gonzaga', 'Santos', 'R$ 2.900.000,00']],
+    salas: [['SAL-0004', 'Aparecida', 'Santos', 'R$ 380.000,00'], ['SAL-0002', 'Gonzaga', 'Santos', 'R$ 380.000,00']],
+    sitios: [['SIT-0004', 'Represa', 'Mongaguá', 'R$ 680.000,00', '3'], ['SIT-0002', 'Rio Preto', 'Itanhaém', 'R$ 680.000,00', '3']],
+    lojas: [['LJ-0101', 'Gonzaga', 'Santos', 'R$ 1.200.000,00', '', 'Loja de rua'], ['LJ-0095', 'Aparecida', 'Santos', 'R$ 650.000,00', '', 'Loja de shopping']]
+  };
+  // Nome do tipo no cadastro de imóvel → opções equivalentes do pedido do comprador (as outras têm o mesmo nome).
+  const TIPO_NO_PEDIDO = { 'Casa': ['Casa', 'Sobrado', 'Casas sobrepostas'], 'Loja de shopping': ['Loja em shopping'], 'Galpão': ['Galpão comercial / industrial'] };
+  // Imóveis de exemplo já enviados aos compradores fictícios (Meus favoritos e movimentos).
   const IMOVEIS = [
     { id: 'IM-2101', titulo: 'Apartamento 2 dormitórios · Gonzaga', cidade: 'Santos', tipo: 'Apartamento', valor: 'R$ 640.000,00' },
     { id: 'IM-2102', titulo: 'Apartamento 3 dormitórios · Embaré', cidade: 'Santos', tipo: 'Apartamento', valor: 'R$ 890.000,00' },
@@ -477,6 +504,10 @@
     MOVIMENTOS,
     ACOES,
     IMOVEIS,
+    FONTES_IMOVEIS,
+    EXEMPLOS_IMOVEIS,
+    TIPO_NO_PEDIDO,
+    PEDIDO,
     TUTORIAL,
     TEXTO_LGPD,
     TEXTO_DECLARACAO

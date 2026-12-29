@@ -221,7 +221,7 @@ test('v8 telas novas: P12 (Modelo), P8 (Pagamentos), P15 (Ficha completa) e moda
   assert.match(docPg.body.textContent, /Dia do pagamento/);
   assert.match(docPg.body.textContent, /Valor quinzenal/);
 
-  // P15: Ficha completa com as 5 seções e LGPD mascarada
+  // P15: Ficha completa com as 5 seções e dados à mostra (29/12/2026)
   const docFicha = ir(w, 'ficha/COL-0001');
   const txtFicha = docFicha.getElementById('app').textContent;
   for (const sec of ['DADOS BÁSICOS', 'EMPRESA (PJ)', 'NA REDE', 'CAPACIDADES TÉCNICAS', 'PERFIL DE CONHECIMENTO', 'CONTRATO']) {
@@ -229,7 +229,7 @@ test('v8 telas novas: P12 (Modelo), P8 (Pagamentos), P15 (Ficha completa) e moda
   }
   const { d } = API.obter('COL-0001');
   for (const dado of [d.cpf, d.celular, d.email, d.cnpj, d.conta_pix_pj]) {
-    assert.equal(txtFicha.includes(dado), false, 'mascarado LGPD: ' + dado);
+    assert.ok(txtFicha.includes(dado), 'à mostra na ficha: ' + dado);
   }
   assert.ok(docFicha.querySelector('[data-act="col-abrir-doc"][data-f="curriculo"]'));
   assert.ok(docFicha.querySelector('[data-act="col-ver-contrato"]'));

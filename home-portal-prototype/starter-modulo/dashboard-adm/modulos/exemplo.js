@@ -116,7 +116,7 @@
       linha: r.id + ' · ' + d.cidade + '/' + d.uf + (motivo ? ' · Motivo: ' + motivo : ''),
       selo: selo(r),
       acoes: acoesLinha(r, true),
-      // Mostrar dados e Ver docs registram a consulta no histórico (LGPD). Sem arquivo real, o kit mostra a prévia fictícia.
+      // Abrir a ficha e Ver docs registram a consulta no cadastro (LGPD). Sem arquivo real, o kit mostra a prévia fictícia.
       consulta: {
         api: API,
         id: r.id,
@@ -127,8 +127,7 @@
         }] : [])
       },
       prog: { passos: D.etapas.map((e, i) => ({ nome: e.nome, estado: pedida(i) ? 'falta' : 'ok' })), pct: 100 },
-      etapas,
-      historico: r.hist
+      etapas
     }));
   }
 

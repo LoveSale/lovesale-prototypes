@@ -287,8 +287,7 @@
         pct: temPerfil ? API.percentual(r) : Math.round(passos.filter(p => p.estado === 'ok').length / passos.length * 100),
         legendaBloq: '🔒 Liberado depois da aprovação da 1ª etapa'
       },
-      etapas,
-      historico: r.hist
+      etapas
     }));
   }
 

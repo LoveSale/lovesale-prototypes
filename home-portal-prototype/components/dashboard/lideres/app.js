@@ -52,11 +52,14 @@
     d.email = sessao().email || d.email;
   };
   const dadosAbertos = () => (RV && LS.rota() === 'reavaliacao' ? RV : R.d);
-  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceites));
+  // Minha Equipe (29/12/2026): telas P1 a P4, P6, P7, P9 e P10 em components/dashboard/minha-equipe/telas.js.
+  // Equipe e Distribuir Cliente (29/12/2026). As tabelas de novos e de vinculados são deste módulo.
+  const EQ = window.MinhaEquipe.lider({ meu, novos: r => aceiteCard(r), vinculados: r => equipeCard(r), quantosNovos: r => novosCorretores(r) });
+  C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceites, EQ.campos));
   // Conta bancária depois do envio (kit).
   const conta = UI.contaDepois({ meu, conta: D.CONTA, bloqueio: API.bloqueioConta, validar: V.conta, salvar: A.cadastrarConta });
   const mudou = (id, redesenhar, preenchidos = []) => {
-    if (conta.mudou(id, redesenhar, preenchidos)) return;
+    if (EQ.mudou(id, redesenhar) || conta.mudou(id, redesenhar, preenchidos)) return;
     const erros = RV && LS.rota() === 'reavaliacao' ? RV.erros : R.erros;
     if (id) delete erros[id];
     for (const campo of preenchidos) delete erros[campo];
@@ -72,7 +75,7 @@
     }
     if (redesenhar) LS.render();
   };
-  C.ligar(() => conta.dados(RV && LS.rota() === 'reavaliacao' ? RV.d : R.d), mudou);
+  C.ligar(() => (EQ.aberta() ? EQ.dados() : conta.dados(RV && LS.rota() === 'reavaliacao' ? RV.d : R.d)), mudou);
   K.ligar(() => (RV && LS.rota() === 'reavaliacao' ? RV.d : R.d), mudou);
 
   // ---------- peças de tela ----------
@@ -97,12 +100,14 @@
     );
   // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'lideres', nome: r => r.d.nome_completo, mensagens: mensagens });
-  const topo = (titulo, rota) => {
+  const NEGOCIOS = ['compradores', 'locatarios', 'equipe', 'distribuir-cliente', 'investidores'];
+  const novosCorretores = r => CR()?.paraAceitar(r.id).length || 0;
+  const topo = (titulo, rota, trilha = 'Rede Love Sale · Líderes de Vendas') => {
     const r = meu();
     const naoLidas = TM.naoLidas(r);
     return UI.topo({
       titulo,
-      trilha: 'Rede Love Sale · Líderes de Vendas',
+      trilha,
       conta: liberado(r)
         ? UI.menuConta({
             nome: r.d.nome_completo,
@@ -119,7 +124,7 @@
           : TM.contaPreenchendo(rota || 'cadastro')
     });
   };
-  const pagina = (titulo, miolo, rota = '') => '<div class="principal cheia">' + topo(titulo, rota) + miolo + '</div>';
+  const pagina = (titulo, miolo, rota = '', trilha = undefined) => '<div class="principal cheia">' + topo(titulo, rota, trilha) + miolo + '</div>';
   const main = h => '<main class="conteudo"><div class="col-main conteudo-centro">' + h + '</div></main>';
   const usadoPorOutro = (c, v) => API.usado(c, v, meu()?.id);
   // Etapa opcional (Bancários) só ganha o ✓ depois de salva ou quando o cadastro já foi enviado.
@@ -212,111 +217,62 @@
       : '';
   const termoSecao = () =>
     C.secao({ titulo: 'TERMOS E AUTORIZAÇÕES', campos: D.aceites }, R.d, R.erros);
-  // A própria linha do grid (o líder vê só a dele · RN-29).
-  const minhaLinha = r =>
-    '<div class="gpad"><div class="gpad-t">MEU CADASTRO DE LÍDER · ' +
-    esc(r.id) +
-    '</div><table class="gadv"><thead><tr><th>Líder</th><th>Nome do líder</th><th>Especialidades</th><th>Equipe</th><th>Status</th><th>Ações</th></tr>' +
-    '</thead><tbody><tr>' +
-    UI.cel('<span class="cod">' + esc(r.id) + '</span>', 'CRECI ' + esc(r.d.creci_fisico + '-F')) +
-    UI.cel('<span class="nm">' + esc(r.d.nome_completo) + '</span>', esc(r.d.cidade_atuacao + '/' + r.d.uf_atuacao)) +
-    UI.cel(esc(API.prefVendas(r.d).join(' · ')), esc(API.prefLocacao(r.d).join(' · '))) +
-    UI.cel(esc('até ' + API.capacidade(r)), esc(API.equipe(r).length + ' na equipe')) +
-    '<td>' +
-    UI.selo(D.ST[r.status].txt, D.ST[r.status].cor) +
-    '</td><td class="acoes">' +
-    UI.gb({ ico: '📂', txt: 'Abrir', act: 'lid-meus-dados', prim: true }) +
-    UI.gb({ ico: '🕘', txt: 'Histórico', act: 'lid-meu-hist' }) +
-    '</td></tr></tbody></table></div>';
   const selos = r =>
     '<div class="linha espaco-v">' +
     (['verificado', 'ativo'].includes(r.status) ? UI.selo('✓ LÍDER VERIFICADO', 'verde') : '') +
     (r.nivel ? UI.selo('NÍVEL ' + r.nivel.toUpperCase(), 'azul') : UI.selo('NÍVEL A DEFINIR PELA ADM', 'cinza')) +
     '</div>';
-  // Grid 5 · Novos corretores para aceitar (48 h): nota da ADM, bairros, Aceitar na equipe, Zap e Devolver à ADM (com motivo).
-  const aceiteCard = r => {
-    const CRS = CR();
-    if (!CRS) return '';
-    const l = CRS.paraAceitar(r.id);
-    const linhas = l.map(
-      c =>
-        '<tr>' +
-        UI.cel('<span class="cod">' + esc(c.id) + '</span>', esc(c.cidade || '')) +
-        UI.cel('<span class="nm">' + esc(c.nome) + '</span>', esc(c.bairros)) +
-        UI.cel(esc(c.nota_adm || 'Sem nota da ADM'), '') +
-        '<td>' +
-        (c.prazo.atrasado ? UI.selo('PRAZO VENCIDO', 'vermelho') : UI.selo('RESTAM ' + Math.ceil(c.prazo.resta) + ' H', 'amarelo')) +
-        '</td><td class="acoes">' +
-        UI.gb({
-          ico: '✅',
-          txt: 'Aceitar',
-          act: 'lid-aceitar-cr',
-          id: c.id,
-          destaque: 'Esta ação é sua, líder: aceite o corretor na equipe ou devolva à ADM em até 48 h.'
-        }) +
-        UI.gb({ ico: '💬', txt: 'Zap', act: 'lid-zap-cr', id: c.id }) +
-        UI.gb({ ico: '↩️', txt: 'Devolver', act: 'lid-devolver-cr', id: c.id }) +
-        '</td></tr>'
-    );
-    return (
-      '<div class="gpad"><div class="gpad-t">NOVOS CORRETORES PARA ACEITAR · PRAZO DE 48 H (GRID 5)</div><div class="tabwrap"><table class="gadv"><thead><tr>' +
-      '<th>Corretor</th><th>Nome e bairros</th><th>Nota da ADM</th><th>Prazo</th><th class="acoes">Ações</th></tr></thead><tbody>' +
-      (linhas.length
-        ? linhas.join('')
-        : '<tr><td colspan="5"><div class="tc-vazio"><b>Nenhum corretor esperando o seu aceite.</b><span>A ADM encaminha os corretores aprovados da ' +
-          'sua região. A vaga fica reservada já no encaminhamento.</span></div></td></tr>') +
-      '</tbody></table></div></div>'
-    );
-  };
-  // Grid 6 · Minha equipe: corretores reais do módulo Corretores (só os da própria equipe · ficha sem CPF, banco, SPC ou documentos).
+  // Equipe › Novos corretores (Grid 5) · Novos corretores para aceitar (48 h): nota da ADM, bairros, Aceitar na equipe, Zap e Devolver à ADM (com motivo).
+  const aceiteCard = r => UI.grade({
+    desc: 'Aceite ou devolva em até 48 horas. A vaga já fica reservada.',
+    dica: '',
+    semBusca: true,
+    gpadT: 'NOVOS CORRETORES',
+    colunas: ['Código', 'Nome', 'Cidades', 'Bairros', 'Nota da ADM', 'Prazo', 'Ações'],
+    linhas: (CR()?.paraAceitar(r.id) || []).map(c =>
+      '<tr><td><span class="cod">' + esc(c.id) + '</span></td><td><span class="nm">' + esc(c.nome) + '</span></td>' +
+      '<td>' + esc(c.cidade || '—') + '</td><td>' + UI.pares(c.bairros || '—') + '</td><td>' + esc(c.nota_adm || 'Sem nota da ADM') + '</td>' +
+      '<td>' + (c.prazo.atrasado ? UI.selo('PRAZO VENCIDO', 'vermelho') : UI.selo('RESTAM ' + Math.ceil(c.prazo.resta) + ' H', 'amarelo')) + '</td><td class="acoes">' +
+      UI.gb({ ico: '✅', txt: 'Aceitar', act: 'lid-aceitar-cr', id: c.id, destaque: 'Esta ação é sua, líder: aceite o corretor na equipe ou devolva à ADM em até 48 h.' }) +
+      UI.gb({ ico: '💬', txt: 'Zap', act: 'lid-zap-cr', id: c.id }) +
+      UI.gb({ ico: '↩️', txt: 'Devolver', act: 'lid-devolver-cr', id: c.id }) +
+      '</td></tr>'),
+    vazio: 'Nenhum corretor esperando o seu aceite.'
+  });
+  // Equipe › Corretores vinculados (Grid 6): corretores reais do módulo Corretores (só os da própria equipe · ficha sem CPF, banco, SPC ou documentos).
+  let buscaVinculados = '';
   const equipeCard = r => {
-    const eq = API.equipe(r),
-      CRS = CR();
-    const ativos = eq.filter(c => c.status === 'ativo').length,
-      reservadas = API.reservadas(r),
-      link = ['verificado', 'ativo'].includes(r.status) ? LS.convite.link(r.id, 'corretores') : '';
-    const linhas = eq.map(c => {
-      const x = CRS ? CRS.obter(c.id) : null,
-        st = x ? CRS.fichaComercial(x) : null;
-      return (
-        '<tr>' +
-        UI.cel('<span class="cod">' + esc(c.id) + '</span>', esc(st ? st.creci : '')) +
-        UI.cel('<span class="nm">' + esc(c.nome) + '</span>', esc(c.cidade + (c.entrou ? ' · entrou em ' + c.entrou : ''))) +
-        UI.cel(esc(st ? st.especialidades : '—'), esc('Perfil ' + c.pct + '%')) +
-        '<td>' +
-        (window.CorretoresDados ? UI.selo(window.CorretoresDados.ST[c.status].txt, window.CorretoresDados.ST[c.status].cor) : esc(c.status)) +
-        '</td><td class="acoes">' +
-        UI.gb({ ico: '📂', txt: 'Abrir', act: 'lid-abrir-corretor', id: c.id, prim: true }) +
-        '</td></tr>'
-      );
+    const semAcento = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const todos = API.equipe(r);
+    const ativos = todos.filter(c => c.status === 'ativo').length;
+    const linhas = todos.map(c => ({ ...c, f: CR().fichaComercial(CR().obter(c.id)) }))
+      .filter(c => semAcento([c.id, c.nome, c.f.cidade, c.f.bairros, c.f.especialidades].join(' ')).includes(semAcento(buscaVinculados.trim())));
+    const status = c => window.CorretoresDados.ST[c.status];
+    return UI.grade({
+      desc: todos.length + (todos.length === 1 ? ' corretor ligado' : ' corretores ligados') + ' a você, ' + ativos + (ativos === 1 ? ' ativo.' : ' ativos.') + ' O link de convite leva só o seu código, nunca o seu nome.',
+      dica: '',
+      busca: buscaVinculados,
+      buscaPh: 'Buscar por nome, código, cidade ou bairro',
+      acaoExtra: '<button type="button" class="btn azul" data-act="copiar-link" data-id="' + esc(LS.convite.link(r.id, 'corretores')) + '">🔗 Convidar corretor</button>',
+      gpadT: 'CORRETORES VINCULADOS',
+      colunas: ['Corretor', 'CRECI', 'Cidades', 'Bairros', 'Especialidades', 'Entrou em', 'Status', 'Ações'],
+      linhas: linhas.map(c => '<tr>' + UI.codNome({ cod: c.id, nome: c.nome }) +
+        '<td class="sem-quebra">' + esc(c.f.creci) + '</td><td>' + esc(c.f.cidade) + '</td><td>' + UI.pares(c.f.bairros) + '</td><td>' + esc(c.f.especialidades) + '</td>' +
+        '<td class="sem-quebra">' + esc(c.entrou || '—') + '</td><td class="selo-quebra">' + UI.selo(status(c).txt, status(c).cor) + '<small>Perfil ' + c.pct + '%</small></td><td class="acoes">' +
+        UI.gb({ ico: '📂', txt: 'Abrir', act: 'lid-abrir-corretor', id: c.id, prim: true }) + '</td></tr>'),
+      vazio: todos.length ? 'Nenhum corretor com essa busca.' : 'Sua equipe ainda não tem corretores. Os encaminhados pela ADM chegam em Novos corretores.'
     });
-    return (
-      '<div class="gpad"><div class="gpad-t">MINHA EQUIPE (GRID 6) · ' +
-      ativos +
-      ' ATIVO(S) · ' +
-      reservadas +
-      ' DE ATÉ ' +
-      API.capacidade(r) +
-      ' VAGAS RESERVADAS</div>' +
-      (link
-        ? '<div class="linha espaco-v">' +
-          UI.gb({ ico: '🔗', txt: 'Convidar corretor', act: 'copiar-link', id: link }) +
-          '<small class="quebra-tudo">' +
-          esc(link) +
-          '</small></div>'
-        : '') +
-      '<div class="tabwrap"><table class="gadv"><thead><tr><th>Corretor</th><th>Nome do corretor</th><th>Especialidades</th><th>Status</th>' +
-      '<th class="acoes">Ações</th></tr></thead><tbody>' +
-      (linhas.length
-        ? linhas.join('')
-        : '<tr><td colspan="5"><div class="tc-vazio"><b>Sua equipe ainda não tem corretores.</b><span>A ADM encaminha os corretores aprovados ' +
-          'da sua região (Grid 5). Com o primeiro corretor ATIVO você fica ATIVO COM EQUIPE (RN-20).</span></div></td></tr>') +
-      '</tbody></table></div><small class="up-dica">O link leva só o seu código (?ref=' +
-      esc(r.id) +
-      '), nunca o seu nome. Quem entra pelo link é indicação sua; a liderança é definida pela ADM.</small></div>'
-    );
   };
-  // Mural da rede (CR-11): novos corretores aprovados; observação sigilosa só para a ADM (CR-16).
+  // A busca redesenha o grid sem tirar o cursor do campo.
+  UI.ligarBusca(texto => {
+    const pos = document.activeElement?.selectionStart;
+    buscaVinculados = texto;
+    LS.render();
+    const campo = document.querySelector('[data-gbusca]');
+    campo?.focus();
+    campo?.setSelectionRange(pos, pos);
+  });
+  // Rede Love Sale › Mural da rede (CR-11): novos corretores aprovados; observação sigilosa só para a ADM (CR-16).
   const muralCard = r => {
     const CRS = CR();
     if (!CRS) return '';
@@ -327,7 +283,7 @@
       .map(m => CRS.obter(m.reg))
       .filter(Boolean);
     return (
-      '<div class="gpad"><div class="gpad-t">MURAL DA REDE · NOVOS CORRETORES (CR-11)</div><div class="tabwrap"><table class="gadv"><thead><tr>' +
+      '<div class="gpad"><div class="gpad-t">MURAL DA REDE · NOVOS CORRETORES</div><div class="tabwrap"><table class="gadv"><thead><tr>' +
       '<th>Corretor</th><th>Nome</th><th>Atuação</th><th class="acoes">Ações</th></tr></thead><tbody>' +
       (l.length
         ? l
@@ -346,14 +302,54 @@
       '</tbody></table></div></div>'
     );
   };
-  const reavaliacaoCard = r =>
-    r.reavaliar
-      ? '<div class="card form"><div class="aviso"><b>Cód. 12 · Hora da reavaliação</b><br>Atualize sua experiência e suas competências.' +
-        ' As notas anteriores ficam guardadas.</div><button class="btn azul grande" data-act="lid-reavaliar">ATUALIZAR MINHA AVALIAÇÃO</button></div>'
-      : window.LS_PROTOTIPO && ['verificado', 'ativo'].includes(r.status)
-        ? '<div class="espera-teste"><small>Simulação da passagem do tempo · somente para testes deste protótipo</small>' +
-          '<button type="button" class="btn azul grande" data-act="lid-sim-6meses">Simular 6 meses (reavaliação)</button></div>'
-        : '';
+  // A pendência aparece no alto da área; a simulação de testes fica em Meus dados.
+  const reavaliacaoCard = r => (r.reavaliar
+    ? '<div class="card form"><div class="aviso"><b>Cód. 12 · Hora da reavaliação</b><br>Atualize sua experiência e suas competências.' +
+      ' As notas anteriores ficam guardadas.</div><button class="btn azul grande" data-act="lid-reavaliar">ATUALIZAR MINHA AVALIAÇÃO</button></div>'
+    : '');
+  const simulacaoReavaliacao = r => (window.LS_PROTOTIPO && !r.reavaliar
+    ? '<div class="espera-teste"><small>Simulação da passagem do tempo · somente para testes deste protótipo</small>' +
+      '<button type="button" class="btn azul grande" data-act="lid-sim-6meses">Simular 6 meses (reavaliação)</button></div>'
+    : '');
+  // Área do líder só com botões (29/12/2026): cada bloco que ficava solto na página tem a própria tela.
+  const REDE = [
+    ['area-mural', 'Mural da rede', '📣', 0, { sub: 'Novos corretores' }],
+    ['area-convites', 'Links de convite', '🔗', 0, { sub: 'Convidar com o seu código' }],
+    ['area-correspondentes', 'Correspondentes bancários', '🏦', 0, { sub: 'Verificados da rede' }]
+  ];
+  const BLOCOS = {
+    'area-investidores': ['Meus investidores', r => window.GradeInvestidores.meus(r.id)],
+    'area-mural': ['Mural da rede', r => muralCard(r)],
+    // Líder (CORRETOR + LIDER) convida Corretores, Locatários e Investidores (?ref=LID-0000).
+    'area-convites': ['Links de convite', r => UI.linksConvite(r.id)],
+    'area-correspondentes': ['Correspondentes bancários', () => window.VitrineCorrespondentes()]
+  };
+  const telaBloco = (rota, r) => {
+    if (!Object.hasOwn(BLOCOS, rota)) return null;
+    const [titulo, html] = BLOCOS[rota];
+    return [rota, titulo, pagina(titulo, '<main class="conteudo pagina-grade">' + html(r) + '</main>', 'area', 'Área de Trabalho · ' + titulo)];
+  };
+  // Equipe › Corretores vinculados › 📂 Abrir: ficha em página própria, sem CPF completo, dados bancários ou documentos (LGPD).
+  const FICHA_CORRETOR = 'equipe/vinculados/';
+  const telaCorretor = (rota, r) => {
+    if (!rota.startsWith(FICHA_CORRETOR)) return null;
+    const c = CR()?.obter(rota.slice(FICHA_CORRETOR.length));
+    const titulo = 'Ficha do corretor';
+    if (!c || c.lider_id !== r.id) return ['equipe-ficha', titulo, pagina(titulo, main('<div class="card form"><p class="mp">Este corretor não é da sua equipe.</p></div>'), 'area')];
+    const f = CR().fichaComercial(c);
+    const campos = [
+      ['CPF', f.cpf], ['Celular', f.celular], ['CRECI', f.creci], ['Cidade de atuação', f.cidade], ['Especialidades', f.especialidades], ['Bairros de atuação', f.bairros],
+      ['Tempo de profissão', f.tempo], ['Perfil preenchido', f.pct + '%'], ['Nota da ADM', f.nota_adm || 'Sem nota']
+    ].map(([l, v]) => ({ l, v: esc(v) }));
+    const miolo = UI.fichaMiolo({
+      nome: f.nome,
+      linha: f.id,
+      selo: UI.selo(f.status),
+      prog: null,
+      etapas: [{ avulsa: 'VISÃO DO LÍDER', titulo: 'Dados do corretor', secoes: [{ t: 'SEM CPF COMPLETO, DADOS BANCÁRIOS OU DOCUMENTOS (LGPD)', campos }] }]
+    });
+    return ['equipe-ficha', titulo, pagina(titulo, '<main class="site area-conteudo">' + miolo + '</main>', 'area', 'Área de Trabalho · Equipe · Corretores vinculados')];
+  };
 
   function espera(r) {
     const ST = D.ST[r.status];
@@ -468,6 +464,12 @@
     const tm = r?.status !== 'promocao' && TM.tela(rota, r);
     if (tm) return [tm.id, tm.titulo, pagina(tm.titulo, tm.html, tm.id)];
     if (r && liberado(r)) {
+      const bloco = r.status !== 'bloqueado' && (telaBloco(rota, r) || telaCorretor(rota, r));
+      if (bloco) return bloco;
+      const equipe = r.status !== 'bloqueado' && EQ.tela(rota, r);
+      if (equipe) return [equipe.id, equipe.titulo, pagina(equipe.titulo, equipe.html, 'area', equipe.trilha)];
+      const negocio = UI.telaNegocio(rota, NEGOCIOS);
+      if (negocio) return [negocio.id, negocio.titulo, pagina(negocio.titulo, negocio.html, 'area')];
       if (rota === 'meus-dados')
         return [
           'meus-dados',
@@ -475,8 +477,9 @@
           pagina(
             'Meus dados',
             main(
-              statusbox(r) + conta.aviso(r) +
-                UI.fichaCadastro({ codigo: r.id, titulo: 'Meus dados', texto: 'Somente consulta. Para alterações, fale com o suporte.', corpo: resumo(r.d, false), atalhos: D.ATALHOS, etapas: D.etapas })
+              statusbox(r) + conta.aviso(r) + selos(r) +
+                UI.fichaCadastro({ codigo: r.id, titulo: 'Meus dados', texto: 'Somente consulta. Para alterações, fale com o suporte.', corpo: resumo(r.d, false), atalhos: D.ATALHOS, etapas: D.etapas }) +
+                simulacaoReavaliacao(r)
             ),
             rota
           )
@@ -526,17 +529,10 @@
             rotulo: 'Meus dados',
             antes: TM.cartoes(r),
             mensagens: false,
-            aviso: conta.aviso(r),
-            conteudo: selos(r) +
-              minhaLinha(r) +
-              reavaliacaoCard(r) +
-              (['verificado', 'ativo'].includes(r.status) ? aceiteCard(r) : '') +
-              equipeCard(r) +
-              (['verificado', 'ativo'].includes(r.status) ? window.GradeInvestidores.meus(r.id) : '') +
-              (['verificado', 'ativo'].includes(r.status) ? muralCard(r) : '') +
-              // Líder (CORRETOR + LIDER) convida Corretores, Locatários e Investidores (?ref=LID-0000).
-              (['verificado', 'ativo'].includes(r.status) ? UI.linksConvite(r.id) : '') +
-              (['verificado', 'ativo'].includes(r.status) ? window.VitrineCorrespondentes() : '')
+            negocios: NEGOCIOS,
+            sinosNegocios: { equipe: novosCorretores(r) },
+            aviso: conta.aviso(r) + reavaliacaoCard(r),
+            conteudo: UI.areaSecao({ id: 'area-rede', titulo: 'Rede Love Sale', itens: REDE })
           }),
           'area'
         )
@@ -632,7 +628,6 @@
   LS.acao('bv-criar', () => LS.ir('criar-conta'));
   LS.acao('entrar', () => LS.ir('entrar'));
   LS.acao('ir', el => LS.ir(el.dataset.v));
-  LS.acao('lid-meus-dados', () => LS.ir('meus-dados'));
   LS.acao('aceitar-convite', async () => {
     const email = document.getElementById('c_email').value.trim().toLowerCase(),
       s1 = document.getElementById('c_senha').value,
@@ -860,32 +855,7 @@
       ]
     });
   });
-  LS.acao('lid-abrir-corretor', el => {
-    const r = meu(),
-      CRS = CR(),
-      c = CRS && CRS.obter(el.dataset.id);
-    if (!r || !c || c.lider_id !== r.id) return LS.toast('Este corretor não é da sua equipe.');
-    const f = CRS.fichaComercial(c);
-    const linhas = [
-      ['Código', f.id],
-      ['CPF', f.cpf],
-      ['Celular', f.celular],
-      ['CRECI', f.creci],
-      ['Cidade de atuação', f.cidade],
-      ['Especialidades', f.especialidades],
-      ['Bairros de atuação', f.bairros],
-      ['Nota da ADM', f.nota_adm || 'Sem nota'],
-      ['Tempo de profissão', f.tempo],
-      ['Status', f.status],
-      ['Perfil preenchido', f.pct + '%']
-    ];
-    LS.modal({
-      titulo: 'Ficha do corretor · ' + f.nome,
-      corpo:
-        linhas.map(([l, v]) => '<p><b>' + esc(l) + ':</b> ' + esc(v) + '</p>').join('') +
-        '<p class="aviso">Visão do líder: sem CPF completo, dados bancários ou documentos anexos (LGPD).</p>'
-    });
-  });
+  LS.acao('lid-abrir-corretor', el => LS.ir(FICHA_CORRETOR + el.dataset.id));
   LS.acao('lid-meu-hist', () => {
     const r = meu();
     if (!r) return;
@@ -942,6 +912,7 @@
       return;
     }
     if (conta.aberta()) return conta.preencher();
+    if (EQ.aberta()) return EQ.preencher();
     if (LS.app.tela().id === 'correcao') {
       UI.correcaoPreencher(correcao(meu()));
       salvar();
@@ -992,6 +963,7 @@
     podePreencher: () =>
       LS.rota() === 'criar-conta' ||
       conta.aberta() ||
+      (EQ.aberta() && LS.app.tela().id === 'equipe-cadastro') ||
       LS.app.tela().id === 'correcao' ||
       (!!sessao().email && editavel(meu()) && (LS.rota().startsWith('cadastro/') || (LS.rota() === 'resumo' && !emAjuste(meu())))) ||
       (LS.rota() === 'reavaliacao' && !!RV),

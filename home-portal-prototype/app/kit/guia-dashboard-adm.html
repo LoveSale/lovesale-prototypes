@@ -250,12 +250,12 @@ UI.selo('AGUARDANDO APROVAÇÃO', 'amarelo')</code></pre>
             <h3>O que a ficha precisa ter</h3>
             <ul class="guia-lista">
               <li>
-                <strong>Cabeçalho azul:</strong> caminho da ADM no título (<code>← Cadastros ❤ Módulo › Tela</code>), só com a seta
-                para voltar; só o Tutorial do módulo fica na ponta direita.
+                <strong>Cabeçalho azul:</strong> caminho da ADM no título (<code>← Módulo</code>). Dentro de uma role, só a seta para voltar
+                e o nome dela; só o Tutorial do módulo fica na ponta direita.
               </li>
               <li>
-                <strong>Ações no topo:</strong> mesmos botões da grade, sem pulso, chamando a API; “Mostrar dados”/“Ver docs”
-                registram o acesso no histórico (LGPD).
+                <strong>Ações no topo:</strong> mesmos botões da grade, sem pulso, chamando a API. Os dados aparecem à
+                mostra; abrir a ficha e “Ver docs” registram o acesso no cadastro (LGPD).
               </li>
               <li>
                 <strong>Progresso e etapas:</strong> barra clicável, “ETAPA x DE n”, campos vazios em vermelho, tags
@@ -266,7 +266,7 @@ UI.selo('AGUARDANDO APROVAÇÃO', 'amarelo')</code></pre>
                 conferir”. Conferência só conclui com todos marcados; erro gera mensagem ao usuário.
               </li>
               <li>
-                <strong>Histórico</strong> no fim, com data, hora e autor de cada ação.
+                <strong>Sem histórico na página:</strong> cada ação continua gravada em <code>r.hist</code>, com data, hora e autor.
               </li>
             </ul>
           </div>
@@ -280,8 +280,7 @@ UI.selo('AGUARDANDO APROVAÇÃO', 'amarelo')</code></pre>
   acoes: acoesLinha(r, true),
   consulta: { api: API, id: r.id, documentos },
   prog: { passos, pct: 100 },
-  etapas,
-  historico: r.hist
+  etapas
 })
 // a ação do botão chama a regra e só depois redesenha
 LS.acao('cor-verificar', el =&gt; {

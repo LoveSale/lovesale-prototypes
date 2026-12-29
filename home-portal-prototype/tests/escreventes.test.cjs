@@ -144,12 +144,12 @@ test('dados públicos: só escrevente aprovado e sem CPF, WhatsApp, casa ou banc
   assert.deepEqual(w.erros, []);
 });
 
-test('ficha da ADM: CPF, conta do titular e telefones das referências aparecem protegidos', async t => {
+test('ficha da ADM: CPF, conta do titular e telefones das referências aparecem à mostra (29/12/2026)', async t => {
   const w = pagina(t, 'dashboard-adm/index.html', { adm: true });
   const d = w.ApiEscreventes.obter('ESC-0003').d;
   await abrir();
   const valor = (id, rotulo) => w.LS.adm.valorFicha({ id, l: rotulo, tipo: 'texto' }, d);
-  for (const id of ['cpf', 'cpf_titular', 'ref1_zap', 'ref2_zap', 'whatsapp', 'telefone']) assert.equal(valor(id, id).includes(d[id]), false, id);
+  for (const id of ['cpf', 'cpf_titular', 'ref1_zap', 'ref2_zap', 'whatsapp', 'telefone']) assert.ok(valor(id, id).includes(w.LS.esc(d[id])), id);
   assert.equal(w.LS.mascarar('tel', '3300-4003'), '••••-4003', 'telefone sem DDD não inventa DDD');
 });
 

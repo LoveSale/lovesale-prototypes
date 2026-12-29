@@ -182,7 +182,6 @@
   const CAMPO_LINK = { id: 'link_whatsapp', l: 'WhatsApp do comprador', tipo: 'texto', mask: 'tel', span: 1 };
   const assinatura = quem => (quem ? 'Enviado por ' + quem.nome + ' · ' + quem.papel + ' Love Sale' : 'Enviado pela Rede Love Sale');
   // Volta para a área de trabalho de quem convidou (a mesma do botão Convidar comprador).
-  const areaDe = quem => (quem && LS.modulos.obter(quem.modulo) ? LS.raiz + LS.modulos.obter(quem.modulo).caminho + '#/area' : AREA);
   function telaLink() {
     const quem = API.convidante(porDoLink());
     F = { id: '', slug: 'link', d: envio, erros: F?.slug === 'link' ? F.erros : {} };
@@ -205,8 +204,7 @@
     const topo = UI.topo({
       titulo: 'Convidar comprador',
       trilha: 'Início › Área de trabalho › Convidar comprador',
-      voltar: areaDe(quem),
-      rotuloVoltar: 'Área de trabalho'
+      voltar: quem ? undefined : AREA
     });
     return pagina(topo, conteudo);
   }
@@ -234,8 +232,7 @@
     const topo = UI.topo({
       titulo: 'Quero lembrar',
       trilha: 'Início › Área de trabalho › Quero lembrar',
-      voltar: areaDe(quem),
-      rotuloVoltar: 'Área de trabalho'
+      voltar: quem ? undefined : AREA
     });
     return pagina(topo, conteudo);
   }
@@ -364,9 +361,12 @@
       F.erros = ret.erros || {};
       return LS.render();
     }
+    LS.concluirTelas(rota => rota === 'c/' + F.id + '/resumo');
     LS.ir('c/' + F.id + '/enviado');
   });
   const telaEnviado = () => carta('P1.3', { act: 'cmp-p13' });
+  // Mensagens padrão antes das etapas: o Voltar pula.
+  LS.telasDePassagem.push(rota => /^c\/[^/]+\/(enviado|detalhar|vender)$/.test(rota));
   // O resumo não encerra o cadastro: o OK segue para a etapa 2. Quem quiser parar volta depois pela área de trabalho.
   LS.acao('cmp-p13', () => LS.ir('c/' + atual().id + '/' + API.proximaTela(atual())));
   const telaDetalhar = r =>
@@ -575,7 +575,7 @@
   });
   LS.acao('cmp-im-abrir', el => {
     const i = API.imovel(el.dataset.id);
-    if (!i) return;
+    if (!i) return LS.toast('Este imóvel não está mais na rede.');
     LS.modal({
       titulo: i.titulo,
       corpo: '<p class="mp"><b>Código:</b> ' + esc(i.id) + '</p><p class="mp"><b>Cidade:</b> ' + esc(i.cidade) + '</p><p class="mp"><b>Tipo:</b> ' + esc(i.tipo) +
@@ -600,17 +600,18 @@
   // ---------- grids do corretor e do líder (Tela 4) ----------
   // Abre na área de trabalho do corretor (Meus compradores) e do líder (Compradores da equipe), com a conta logada no cadastro.
   // ficha: código do comprador aberto pelo 📂 Abrir (#/lider/ficha/CMP-0000 e #/meus/ficha/CMP-0000).
-  function telaGrade(papel, ficha = '') {
+  // imoveis: { daFicha } nos Imóveis compatíveis (#/lider/imoveis/CMP-0000 e #/meus/imoveis/CMP-0000).
+  function telaGrade(papel, ficha = '', imoveis = null) {
     const p = papel === 'lider' ? API.liderLogado() : API.corretorLogado();
     const modulo = LS.modulos.obter(papel === 'lider' ? 'lideres' : 'corretores');
     const area = LS.raiz + modulo.caminho + '#/area';
     const rotulo = papel === 'lider' ? 'líder de vendas' : 'corretor de vendas';
     const titulo = papel === 'lider' ? 'Compradores da equipe' : 'Meus compradores';
     const topo = UI.topo({
-      titulo: ficha ? 'Ficha do comprador' : titulo,
+      titulo: imoveis ? 'Imóveis compatíveis' : ficha ? 'Ficha do comprador' : titulo,
       trilha: 'Início › Área de trabalho › ' + (ficha ? titulo + ' › ' + ficha : p ? p.nome + ' · ' + rotulo : rotulo),
-      voltar: ficha ? '#/' + (papel === 'lider' ? 'lider' : 'meus') : area,
-      rotuloVoltar: ficha ? titulo : 'Área de trabalho'
+      voltar: ficha ? '#/' + (papel === 'lider' ? 'lider' : 'meus') + (imoveis?.daFicha ? '/ficha/' + ficha : '') : undefined,
+      rotuloVoltar: imoveis?.daFicha ? 'Ficha' : ficha ? titulo : undefined
     });
     if (!p) {
       return pagina(topo, '<div class="card"><div class="aviso azulbox" role="note">Entre na sua conta de ' + rotulo + ' para ver os seus compradores.</div>' +
@@ -618,7 +619,7 @@
     }
     const perfil = { papel, id: p.id, nome: p.nome };
     if (!ficha) return pagina(topo, G.tela({ perfil }));
-    return pagina(topo, G.telaFicha({ perfil, id: ficha }) ||
+    return pagina(topo, (imoveis ? G.telaImoveis({ perfil, id: ficha }) : G.telaFicha({ perfil, id: ficha })) ||
       '<div class="card"><div class="errbox" role="alert">Não existe comprador com o código ' + esc(ficha) + ' entre os seus.</div></div>');
   }
   LS.acao('cmp-spc', G.verSpc);
@@ -663,6 +664,7 @@
     if (['meus', 'lider'].includes(p[0])) {
       const papel = p[0] === 'lider' ? 'lider' : 'corretor';
       if (p[1] === 'ficha') return [p[0] + '-ficha', 'Ficha do comprador · ' + (p[2] || ''), telaGrade(papel, p[2] || '?')];
+      if (p[1] === 'imoveis') return [p[0] + '-imoveis', 'Imóveis compatíveis · ' + (p[2] || ''), telaGrade(papel, p[2] || '?', { daFicha: p[3] === 'ficha' })];
       return [p[0], papel === 'lider' ? 'Compradores da equipe' : 'Meus compradores', telaGrade(papel)];
     }
     if (p[0] === 'link') return ['link', 'Convidar comprador', telaLink()];

@@ -411,8 +411,7 @@
         pct: Math.round((D.etapas.filter((_, i) => okEtapa(i)).length / D.etapas.length) * 100),
         passos: D.etapas.map((e, i) => ({ nome: e.nome, estado: okEtapa(i) ? 'ok' : 'falta' }))
       },
-      etapas,
-      historico: r.hist.slice().reverse()
+      etapas
     });
   }
 

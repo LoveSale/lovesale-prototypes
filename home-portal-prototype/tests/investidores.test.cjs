@@ -535,7 +535,7 @@ async function main() {
   botaoResp('ofertar').click();
   assert.match(a.document.querySelector('#modal').textContent, /Imóveis já ofertados \(1\).*IMV-R1/);
   clicar(a, 'mfechar');
-  // ficha restrita (sem CPF) e ficha da ADM (bancários mascarados)
+  // ficha restrita (sem CPF) e ficha da ADM (dados à mostra, 29/12/2026)
   a.LS.ir('investidores/resp-ficha/' + capInv.id);
   await tick();
   assert.equal(a.document.body.textContent.includes(w.LS.mascarar('cpf', capInv.d.cpf)), false);
@@ -544,12 +544,10 @@ async function main() {
   await tick();
   assert.match(a.document.body.textContent, /Roteamento e responsável/);
   assert.match(a.document.body.textContent, /CRT-0001 · /, 'tela interna resolve o código do indicador');
-  assert.equal(a.document.body.textContent.includes(comBanco.d.conta), false, 'conta mascarada na ficha');
+  assert.ok(a.document.body.textContent.includes(comBanco.d.conta), 'conta à mostra na ficha');
   assert.equal(a.document.querySelector('[data-act="inv-fin-dados"]'), null, 'sem fluxo do Setor Financeiro');
-  clicar(a, 'ficha-dados');
+  assert.equal(a.document.querySelector('[data-act="ficha-dados"]'), null, 'sem Mostrar dados');
   assert.ok(a.document.body.textContent.includes(comBanco.d.cpf));
-  assert.equal(a.document.body.textContent.includes(comBanco.d.conta), false);
-  assert.match(a.ApiInvestidores.obter(comBanco.id).hist.at(-1)[1], /consultou dados pessoais/i);
   // financiamentos mostram a fila
   a.LS.ir('investidores/financiamentos');
   await tick();

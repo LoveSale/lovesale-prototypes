@@ -162,7 +162,7 @@
           .map(f => ({ l: f.l, v: ADM.valorFicha(f, d), largo: (f.span || 1) > 1 })) })) }));
     return ADM.ficha({ aceites: corretor ? null : { campos: D.aceitesResumo, d }, nome: d.nome_completo,
       linha: (corretor ? [r.id, d.cidade_busca] :
-        [r.id, ADM.identificacaoFicha('cpf', d.cpf), d.cidade_busca, r.corretor?.nome, ...(r.corretor ? aceite(r) : [])]
+        [r.id, d.cpf, d.cidade_busca, r.corretor?.nome, ...(r.corretor ? aceite(r) : [])]
       ).filter(Boolean).join(' · '),
       // Locatários não enviam comprovantes (decisão D2, 07/12/2026): não há Ver docs.
       consulta: corretor ? null : { api: API, id: r.id, documentos: false },
@@ -171,7 +171,7 @@
         (API.prazoAtrasado(r) ? botao(r, '🕘', 'Mais 4 h', 'prorrogar') : ''),
       prog: { pct: Math.round(D.etapas.filter((_, i) => V.completa(i, d)).length / 6 * 100), passos: D.etapas.map((e, i) => ({ nome: e.nome, estado:
         V.completa(i, d) ? 'ok' : '' })) },
-      etapas: corretor ? etapas.filter(e => e.secoes.some(s => s.campos.length)) : etapas, historico: corretor ? [] : r.hist.slice().reverse() });
+      etapas: corretor ? etapas.filter(e => e.secoes.some(s => s.campos.length)) : etapas });
   }
   const tratar = ret => {
     if (!ret.ok) {

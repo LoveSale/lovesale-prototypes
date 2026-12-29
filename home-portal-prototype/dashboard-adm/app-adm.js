@@ -65,6 +65,8 @@
   // Depois de uma ação da ADM (aprovar, pedir ajuste…), a ADM continua no grid. O antigo pop-up "Retorno do usuário"
   // saiu em 10/12/2026 e a função vazia ADM.retornoUsuario foi removida em 11/12/2026.
 
+  // Item da role na trilha: a faixa azul mostra só ele, com a seta de voltar (ADM.caminho).
+  const nomeRole = mod => ({ txt: mod.nome, act: 'ir', v: mod.codigo, role: true });
   ADM.trilha = (mod, ...resto) => {
     const rota = LS.rota().split('/')[1];
     const registro = modulos.find(m => m.codigo === mod.codigo);
@@ -74,8 +76,8 @@
       if (dep.ficha === rota) trilha.push(...resto);
       return trilha;
     }
-    if (mod.codigo === 'colaboradores') return [{ txt: grupoCadastros.nome, act: 'adm-setor', v: grupoCadastros.chave }, { txt: mod.nome, act: 'ir', v: mod.codigo }, ...resto];
-    return [inicio, { txt: mod.nome, act: 'ir', v: mod.codigo }, ...resto];
+    if (mod.codigo === 'colaboradores') return [{ txt: grupoCadastros.nome, act: 'adm-setor', v: grupoCadastros.chave }, nomeRole(mod), ...resto];
+    return [inicio, nomeRole(mod), ...resto];
   };
 
   const ehRotaPublica = rota => /^colaboradores\/convite\/[^/?#]+/.test(String(rota || '').replace(/^#?\//, ''));
@@ -134,7 +136,7 @@
   function telaPreenchendo(mod, id) {
     const miolo = ADM.fichaPreenchendo(mod.codigo, id);
     if (!miolo) return null;
-    const voltar = { txt: mod.nome, act: 'ir', v: mod.codigo };
+    const voltar = nomeRole(mod);
     return ['adm-preenchendo-ficha', 'ADM · Cadastro em preenchimento ' + id, ADM.shell({ trilha: [inicio, voltar, { txt: 'Ficha ' + id }], voltar, miolo })];
   }
 
@@ -151,7 +153,7 @@
         '<main class="conteudo"><div class="card form"><h2>' + LS.esc(titulo) + '</h2><p class="mp">' + texto + '</p></div></main>'];
     }
     return ['adm-nao-encontrado', 'ADM · ' + titulo, ADM.shell({
-      trilha: [inicio, { txt: mod.nome, act: 'ir', v: mod.codigo }, { txt: titulo }],
+      trilha: [inicio, nomeRole(mod), { txt: titulo }],
       voltar: { act: 'ir', v: mod.codigo },
       miolo: ADM.naoEncontrado({ titulo, texto, rota: mod.codigo, nome: mod.nome })
     })];
@@ -199,7 +201,7 @@
     const trilha = [raiz];
     if (perdido) trilha.push({ txt: 'Setor não encontrado' });
     if (grupo) trilha.push({ txt: grupo.nome, act: 'adm-setor', v: grupo.chave });
-    if (setor) trilha.push({ txt: setor.nome });
+    if (setor) trilha.push({ txt: setor.nome, role: setor.role });
 
     const voltar = trilha.at(-2);
     const caminho = LS.adm.caminho(trilha, voltar);
