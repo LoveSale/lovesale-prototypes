@@ -447,7 +447,12 @@
     'suporte:SU-10': 443,
     'suporte:SU-11': 444,
     'suporte:SU-12': 445,
-    'popups:suporte-limpar': 446
+    'popups:suporte-limpar': 446,
+    'compradores:pedido-zap': 447,
+    'minha-equipe:P1': 448,
+    'minha-equipe:P6': 449,
+    'minha-equipe:P9': 450,
+    'minha-equipe:nova-captacao': 451
   };
   const EXEMPLOS = 5;
   const PROVISORIO = 4000;
