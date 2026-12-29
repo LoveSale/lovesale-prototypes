@@ -83,20 +83,21 @@ test('rascunho do Financeiro acompanha a finalidade salva no cadastro 1', t => {
   assert.equal(p.$('.chip.on[data-f="finalidade"]').dataset.v, 'Locação');
 });
 
-test('o tipo do imóvel aparece no cabeçalho e na faixa de todos os cadastros', t => {
+test('o tipo do imóvel aparece no cabeçalho de todos os cadastros, sem faixa no topo', t => {
   for (const tipo of TIPOS) {
     const p = abrirTipo(t, tipo);
     const { id } = p.completa();
     for (const s of [...p.api.SLUGS, 'final']) {
       p.ir('imovel/' + id + '/' + s);
-      assert.match(p.$('.lj-tipo-imovel b').textContent, new RegExp(p.D.MOD.nome), tipo + ' ' + s);
+      assert.equal(p.$('.lj-tipo-imovel'), null, tipo + ' ' + s);
       assert.match(p.$('#app header, #app .topo').textContent, new RegExp(p.D.MOD.nome.toUpperCase()), tipo + ' ' + s);
     }
   }
   const l = abrirLojas(t);
   for (const s of [...l.D.etapas.map(e => e.slug), 'final']) {
     l.ir('imovel/LJ-0101/' + s);
-    assert.match(l.$('.lj-tipo-imovel b').textContent, /Lojas Comerciais/, s);
+    assert.equal(l.$('.lj-tipo-imovel'), null, s);
+    assert.match(l.$('#app header, #app .topo').textContent, /LOJAS COMERCIAIS/, s);
   }
 });
 

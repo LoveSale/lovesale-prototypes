@@ -6,7 +6,7 @@
 
   const K = window.CaptacaoComum;
   const { f, op, sec, OPCOES, NAO_SEI, FAIXAS, MENSAL } = K;
-  const MOD = { codigo: 'salas', nome: 'Salas Comerciais', um: 'sala comercial', plural: 'salas comerciais', fem: true, sigla: 'SAL', ico: '💼', ns: 'ls-salas-v2' };
+  const MOD = { codigo: 'salas', nome: 'Salas Comerciais', um: 'sala comercial', plural: 'salas comerciais', fem: true, sigla: 'SAL', ns: 'ls-salas-v2' };
   const NAO_TEM = 'Não tem';
   const temVenda = d => /^Venda/.test(d.transacao || '');
   const temLocacao = d => /loca/i.test(d.transacao || '');

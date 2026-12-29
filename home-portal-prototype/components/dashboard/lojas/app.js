@@ -391,9 +391,8 @@
     );
   }
   function cascaImovel(loja, titulo, trilha, miolo, { comSituacao = true } = {}) {
-    // O tipo do imóvel fica no cabeçalho, que não sai da tela ao rolar, e na faixa acima das etapas (pedido de 28/12/2026).
-    const tipo = '<div class="lj-tipo-imovel"><span>Tipo do imóvel</span><b>🏪 ' + esc(MOD.nome) + '</b><span>' + esc(loja.id) + '</span></div>';
-    return pagina(topoCorretor(MOD.nome.toUpperCase() + ' · ' + titulo, trilha), colMain(tipo + (comSituacao ? situacao(loja) : '') + miolo));
+    // O tipo do imóvel fica no cabeçalho, que não sai da tela ao rolar.
+    return pagina(topoCorretor(MOD.nome.toUpperCase() + ' · ' + titulo, trilha), colMain((comSituacao ? situacao(loja) : '') + miolo));
   }
 
   // ---------- início do módulo (corretor) ----------

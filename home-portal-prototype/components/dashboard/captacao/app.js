@@ -434,10 +434,9 @@
       (API.podeEditar(EU, r) && API.podeEscolherEquipe(r) ? botao('Escolher equipe ou rede', 'cp-equipe', { cls: 'azul mini', id: r.id }) : '') + '</div>';
   }
   // O cartão de situação aparece só na tela final: nos formulários ele não entra.
-  // O tipo do imóvel fica no cabeçalho, que não sai da tela ao rolar, e na faixa acima das etapas (pedido de 28/12/2026).
-  const faixaTipo = r => '<div class="lj-tipo-imovel"><span>Tipo do imóvel</span><b>' + MOD.ico + ' ' + esc(MOD.nome) + '</b><span>' + esc(r.id) + '</span></div>';
+  // O tipo do imóvel fica no cabeçalho, que não sai da tela ao rolar.
   const casca = (r, titulo, trilha, miolo) => pagina(topoCorretor(MOD.nome.toUpperCase() + ' · ' + titulo, MOD.nome + ' · ' + r.id + ' · ' + trilha),
-    colMain(faixaTipo(r) + miolo));
+    colMain(miolo));
 
   // ---------- grades ----------
   const cel = UI.cel;

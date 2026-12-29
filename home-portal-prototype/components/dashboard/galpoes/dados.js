@@ -142,7 +142,7 @@
   }
 
   window.CaptacaoDados = Object.freeze({
-    MOD: { codigo: 'galpoes', nome: 'Galpões', um: 'galpão', plural: 'galpões', sigla: 'GLP', ico: '🏭', ns: 'ls-galpoes-v1' },
+    MOD: { codigo: 'galpoes', nome: 'Galpões', um: 'galpão', plural: 'galpões', sigla: 'GLP', ns: 'ls-galpoes-v1' },
     etapas,
     MENSAGENS: window.LS.mensagensPadrao.catalogar('galpoes', { ...K.mensagens72h({ um: 'galpão', cadFotos: 8, maisPrazo: '3 dias' }), ...K.mensagensDeLojas() }),
     TERMOS: K.termos72h('galpão'),

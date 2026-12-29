@@ -208,7 +208,7 @@
   }
 
   window.CaptacaoDados = Object.freeze({
-    MOD: { codigo: 'apartamentos', nome: 'Apartamentos', um: 'apartamento', plural: 'apartamentos', sigla: 'APT', ico: '🏢', ns: 'ls-apartamentos-v1' },
+    MOD: { codigo: 'apartamentos', nome: 'Apartamentos', um: 'apartamento', plural: 'apartamentos', sigla: 'APT', ns: 'ls-apartamentos-v1' },
     etapas, MENSAGENS,
     TERMOS: K.termos72h('apartamento'),
     ORDEM_MENSAGENS: [1, 24, 8, 6, 2, 25, 7, 3, 4, 5, 9],

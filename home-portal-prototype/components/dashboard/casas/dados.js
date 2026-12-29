@@ -6,7 +6,7 @@
 
   const K = window.CaptacaoComum;
   const { f, op, sec, m, OPCOES, NAO_SEI } = K;
-  const MOD = { codigo: 'casas', nome: 'Casas', um: 'casa', plural: 'casas', fem: true, sigla: 'CAS', ico: '🏡', ns: 'ls-casas-v2' };
+  const MOD = { codigo: 'casas', nome: 'Casas', um: 'casa', plural: 'casas', fem: true, sigla: 'CAS', ns: 'ls-casas-v2' };
   const VENDA_OU_LOCACAO = 'Venda ou locação, o que acontecer primeiro';
   const FINALIDADES = ['Venda', 'Locação', VENDA_OU_LOCACAO];
   const VILA = 'Vila fechada';

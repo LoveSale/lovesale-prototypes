@@ -7,7 +7,7 @@
 
   const K = window.CaptacaoComum;
   const { f, op, sec, OPCOES, NAO_SEI, SO_POSSE, TRANSACAO, FAIXAS } = K;
-  const MOD = { codigo: 'sitios', nome: 'Sítios e Chácaras', um: 'sítio/chácara', plural: 'sítios e chácaras', sigla: 'SIT', ico: '🌾', ns: 'ls-sitios-v2' };
+  const MOD = { codigo: 'sitios', nome: 'Sítios e Chácaras', um: 'sítio/chácara', plural: 'sítios e chácaras', sigla: 'SIT', ns: 'ls-sitios-v2' };
   const CONDOMINIO = 'Chácara em condomínio';
   const RURAL = 'Rural';
   const URBANA = 'Urbana';
