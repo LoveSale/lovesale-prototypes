@@ -157,7 +157,8 @@ function cvImpVars() {
   const todas = Object.keys(r.det.detectadas);
   const base = (n) => cvBaseCalculada(n, todas, r.dados.conteudo);
   const ordem = cvOrdemVars(todas.filter((n) => !base(n)), r.det, vals);
-  const cartao = (n) => `<div class="cv-var"><b>[${esc(n)}]</b><label class="cv-var-val"><span>Valor</span><input class="inp ok" data-cvimpval="${esc(n)}" value="${esc(vals[n] || '')}" maxlength="200" autocomplete="off" placeholder="vazio" aria-label="${esc(cvRotuloClaro(n, todas))}"></label></div>`;
+  const ruim = (n) => cvImpRuim(n, vals[n], r.dados.conteudo);
+  const cartao = (n) => `<div class="cv-var${ruim(n) ? ' email-ruim' : ''}"><b>[${esc(n)}]</b>${cvAvisoHTML(n, r.dados.conteudo, ruim(n))}<label class="cv-var-val"><span>Valor</span><input class="inp ok" data-cvimpval="${esc(n)}" value="${esc(vals[n] || '')}" maxlength="200" autocomplete="off" placeholder="vazio" aria-label="${esc(cvRotuloClaro(n, todas))}"${ruim(n) ? ' aria-invalid="true"' : ''}></label></div>`;
   const calculada = (n) => `<div class="cv-var calc"><b>[${esc(n)}]</b><label class="cv-var-val"><span>Valor</span><input class="inp ok" data-cvimpcalc="${esc(n)}" value="${esc(cvImpExtenso(n))}" placeholder="preenchido pelo sistema" readonly></label></div>`;
   S.pop = { t: 'cv-imp-vars' };
   popup(cvCaixa('🔤 VARIÁVEIS DO CONTRATO', 'azul', `<p><b>${todas.length === 1 ? '1 campo' : todas.length + ' campos'} neste arquivo.</b> O que você preencher aqui é salvo junto com o contrato.</p>

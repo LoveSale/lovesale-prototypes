@@ -314,11 +314,12 @@ const cvBaseCalculada = (n, todas, conteudo) => { const x = cvExtensos(conteudo)
 // texto do campo calculado; vazio enquanto o número não foi preenchido ou não é um número
 function cvExtensoTxt(n, conteudo, vals) {
   const x = cvExtensos(conteudo)[n]; if (!x) return '';
+  if (cvNaoSeAplica(vals[x.base])) return String(vals[x.base]).trim(); // N/A não vira valor por extenso: o espaço leva o mesmo que foi digitado
   return (x.tipo === 'reais' ? cvExtensoReais(vals[x.base]) : cvExtensoNumero(vals[x.base], x.tipo === 'porcento')) || '';
 }
 // valores do documento com os campos calculados sempre de acordo com o número
 function cvComExtenso(conteudo, vals) {
-  const v = { ...(vals || {}) };
+  const v = Object.fromEntries(Object.entries(vals || {}).filter(([n, valor]) => !cvValorRuim(n, valor, conteudo))); // valor inválido não entra
   Object.keys(cvExtensos(conteudo)).forEach((n) => { const e = cvExtensoTxt(n, conteudo, v); if (e) v[n] = e; else delete v[n]; });
   return v;
 }
@@ -326,12 +327,15 @@ function cvComExtenso(conteudo, vals) {
 const cvTodasVars = (d) => [...new Set(varsDoTexto(d.conteudo))];
 const cvVarsDe = (d) => { const t = cvTodasVars(d); return t.filter((n) => !cvBaseCalculada(n, t, d.conteudo)); };
 const cvCalculadas = (d) => { const t = cvTodasVars(d); return t.map((n) => [n, cvBaseCalculada(n, t, d.conteudo)]).filter(([, b]) => b); };
+// 29/12/2026 · o modelo prevê campo que não se aplica (ex.: segundo proprietário)
+const cvNaoSeAplica = (v) => /^(n\/?a|n[ãa]o se aplica)$/i.test(String(v || '').normalize('NFC').trim().replace(/\s+/g, ' '));
 // valor em reais por extenso: aceita "750", "750,00", "1.234,56", "R$ 1234.5"; null se não for um número
+// 29/12/2026 · ponto separa milhar de três em três e vírgula separa centavos: "2,500.00" e "1.5,00" não passam
 function cvNumeroReais(txt) {
   let s = String(txt || '').replace(/R\$|\s/g, '');
-  if (!s) return null;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
-  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replace(/\./g, '');
+  if (!/^\d+([.,]\d{1,2})?$/.test(s)) return null;
+  s = s.replace(',', '.');
   const v = Math.round(Number(s) * 100); return Number.isFinite(v) && v < 1e15 ? v : null;
 }
 function cvExtensoInteiro(n) {
@@ -406,6 +410,43 @@ function cvEmailRuim(n, valor) {
   if (!v) return 'falta preencher';
   return CV_RX_EMAIL.test(v) ? '' : 'e-mail inválido';
 }
+// 29/12/2026 · CPF, CNPJ e dinheiro são conferidos só pelo formato e pela quantidade de números (sem dígito verificador: os exemplos são fictícios).
+// O valor errado fica no campo, em vermelho, e não entra no contrato. Na dúvida sobre o tipo do campo, não há conferência.
+const CV_NAO_E_SO_CPF = /(^| )(NOME|RG|E|DATA|PIX|CHAVE|CONTA|BANCO|TIPO|QUALIFICACAO|TELEFONE|ENDERECO)( |$)/;
+let CV_TIPO_ULT = { txt: null, tipos: {} }; // o mesmo documento é consultado muitas vezes enquanto se digita
+function cvTipoValor(n, conteudo) {
+  const txt = conteudo || '';
+  if (CV_TIPO_ULT.txt !== txt) CV_TIPO_ULT = { txt, tipos: {} };
+  if (!Object.hasOwn(CV_TIPO_ULT.tipos, n)) CV_TIPO_ULT.tipos[n] = cvAcharTipo(n, txt);
+  return CV_TIPO_ULT.tipos[n];
+}
+function cvAcharTipo(n, txt) {
+  const nome = cvNorm(n);
+  const antes = txt.split('[' + n + ']').slice(0, -1).map((t) => t.slice(-40).replace(/^.*[\]\n]/s, '')); // o que está escrito logo antes de cada marcador
+  if (/(^| )(CPF|CNPJ)( |$)/.test(nome)) {
+    if (CV_NAO_E_SO_CPF.test(nome)) return '';
+    const onde = ` ${nome} ${antes.map(cvNorm).join(' ')} `; // "CNPJ/CPF nº [CPF DO CORRETOR]" aceita os dois
+    return (onde.includes(' CPF ') ? 'cpf' : '') + (onde.includes(' CNPJ ') ? 'cnpj' : '');
+  }
+  if (!antes.length || /%|EXTENSO/i.test(n) || /(^| )(INSCRICAO|MATRICULA|NUMERO|DATA|PRAZO)( |$)/.test(nome)) return '';
+  const chamaValor = /^(VALOR|PRECO)( |$)/.test(nome);
+  return antes.every((t) => /R\$\s*$/.test(t) || (chamaValor && /(valor|pre[çc]o|quantia) de\s*$/i.test(t))) ? 'dinheiro' : '';
+}
+// frase que ensina a preencher; vazia quando o valor serve, o campo está vazio ou o tipo não é conferido
+function cvValorRuim(n, valor, conteudo) {
+  const v = String(valor || '').trim(); const tipo = v && cvTipoValor(n, conteudo);
+  if (!tipo || cvNaoSeAplica(v)) return '';
+  if (tipo === 'dinheiro') return cvNumeroReais(v) === null ? 'Digite só o valor em números, como 2.500,00.' : '';
+  const numeros = /^[\d.\-/\s]+$/.test(v) ? v.replace(/\D/g, '').length : 0;
+  if ((tipo.includes('cpf') && numeros === 11) || (tipo.includes('cnpj') && numeros === 14)) return '';
+  if (tipo === 'cpf') return 'Digite os 11 números do CPF, como 000.000.001-00.';
+  if (tipo === 'cnpj') return 'Digite os 14 números do CNPJ, como 00.000.000/0001-00.';
+  return 'Digite os 11 números do CPF ou os 14 números do CNPJ.';
+}
+// aviso do campo antes de salvar o contrato: o e-mail vazio ainda não é erro nessa hora
+const cvImpRuim = (n, valor, conteudo) => (cvEhEmail(n) ? (String(valor || '').trim() ? cvEmailRuim(n, valor) : '') : cvValorRuim(n, valor, conteudo));
+const cvTemAviso = (n, conteudo) => cvEhEmail(n) || !!cvTipoValor(n, conteudo);
+const cvAvisoHTML = (n, conteudo, aviso) => (cvTemAviso(n, conteudo) ? `<small class="cv-email-st" role="status">${aviso}</small>` : '');
 function cvDescVar(n, modulo) {
   if (cvEhEmail(n)) return 'obrigatório · envio D4Sign';
   const t = cvTabela(modulo).find((x) => cvNorm(x[0]) === cvNorm(n)); if (t) return t[1];
@@ -594,8 +635,8 @@ function cvRevisaoHTML(r) {
       ${v.contexto ? `<div class="cv-rev-c"><small>trecho</small>…${esc(cvTrecho(n, v.contexto))}</div>` : ''}${v.nota ? `<div class="cv-rev-c"><small>observação</small>${esc(v.nota)}</div>` : ''}
       <label class="cv-rev-n"><small>nome da variável no sistema · mude só se estiver errado</small><input class="inp" data-cvren="${esc(n)}" value="${esc(n)}" maxlength="40"></label></details>`;
   const campo = (n, v) => { if (calc(n)) return `<p class="cv-mini cv-rev-calc">Calculado automaticamente a partir de ${esc(cvRotuloClaro(calc(n), nomes))}.</p>`;
-    const val = vals[n] || ''; const mail = cvEhEmail(n);
-    return `<label class="cv-rev-campo"><input class="inp" ${mail ? 'type="email" inputmode="email"' : 'type="text"'} autocomplete="off" data-cvimpval="${esc(n)}" value="${esc(val)}" placeholder="${v.opcoes ? 'escolha acima ou digite' : 'vazio · preencha aqui'}" maxlength="200" aria-label="${esc(cvRotuloClaro(n, nomes))}"${mail && val && !CV_RX_EMAIL.test(val.trim()) ? ' aria-invalid="true"' : ''}></label>`; };
+    const val = vals[n] || ''; const mail = cvEhEmail(n); const ruim = cvImpRuim(n, val, r.dados.conteudo);
+    return `<label class="cv-rev-campo"><input class="inp" ${mail ? 'type="email" inputmode="email"' : 'type="text"'} autocomplete="off" data-cvimpval="${esc(n)}" value="${esc(val)}" placeholder="${v.opcoes ? 'escolha acima ou digite' : 'vazio · preencha aqui'}" maxlength="200" aria-label="${esc(cvRotuloClaro(n, nomes))}"${ruim ? ' aria-invalid="true"' : ''}>${cvAvisoHTML(n, r.dados.conteudo, ruim)}</label>`; };
   // nenhuma opção vem marcada: clicar em qualquer uma já responde
   const opcoes = (n, v) => `<fieldset class="cv-esc"><legend>Qual valor vale para este campo?</legend>${v.opcoes.map((o) => `<label class="cv-esc-op"><input type="radio" name="op-${esc(n)}" data-cvop="${esc(n)}" value="${esc(o)}"><span><b>${esc(o)}</b></span></label>`).join('')}</fieldset>`;
   const selo = (n, v) => v.conferir ? ' <span class="cv-st conf">⚠ Precisa de confirmação</span>' : v.confirmado ? ' <span class="cv-st ok">✔ confirmado</span>'
@@ -628,7 +669,11 @@ function cvImpOpcao(n, valor) {
 function cvImpValor(n, valor, el) {
   const r = S.rasc; if (!r || !r.det) return; r.det.valores = r.det.valores || {};
   if (String(valor).trim()) r.det.valores[n] = valor; else delete r.det.valores[n];
-  if (el) el.setAttribute('aria-invalid', cvEhEmail(n) && String(valor).trim() && !CV_RX_EMAIL.test(String(valor).trim()) ? 'true' : 'false');
+  if (el) {
+    const ruim = cvImpRuim(n, valor, r.dados.conteudo); el.setAttribute('aria-invalid', ruim ? 'true' : 'false');
+    el.closest('.cv-var')?.classList.toggle('email-ruim', !!ruim);
+    const aviso = el.closest('.cv-var, .cv-rev-campo')?.querySelector('.cv-email-st'); if (aviso) aviso.textContent = ruim;
+  }
   salvarTela();
   if (S.pop && S.pop.t === 'cv-imp-vars') cvImpVarsMudou();
 }
@@ -1031,10 +1076,12 @@ function cvVarsHTML() {
   S.view.cod = cod; const d = dadosAtuais(ctrPorCod(cod)); const vs = cvVarsDe(d); const partes = cvPartes(d);
   const semCampo = partes.filter((p) => !p.email); // e-mail fora do documento: preenchido na Assinatura digital
   const vals = cvValores(cod); const trava = cvTravaTxt(cod);
+  const soLeitura = trava && !cvRegAtual(cod).digitados; // envio antigo: o que está na tela é o que foi no documento
   const doc = cvValoresAtuais(cod); const calculadas = cvCalculadas(d);
   const cards = cvOrdemVars(vs, d, vals).map((n) => { const dt = cvDet(d, n);
-    return `<div class="cv-var ${cvEmailRuim(n, vals[n]) ? 'email-ruim' : ''} ${dt && dt.conferir ? 'conf' : ''}"><b>[${esc(n)}]</b>${cvEhEmail(n) ? `<small class="cv-email-st" role="status">${cvEmailRuim(n, vals[n])}</small>` : ''}
-      <label class="cv-var-val"><span>Valor</span><input class="inp" data-cvval="${esc(n)}" data-cod="${cod}" value="${esc(vals[n] || '')}" maxlength="200" placeholder="vazio · o documento mostra o marcador"${trava ? ' readonly' : ''}></label>
+    const errado = soLeitura ? '' : cvValorRuim(n, vals[n], d.conteudo); const aviso = cvEmailRuim(n, vals[n]) || errado;
+    return `<div class="cv-var ${aviso ? 'email-ruim' : ''} ${dt && dt.conferir ? 'conf' : ''}"><b>[${esc(n)}]</b>${cvAvisoHTML(n, d.conteudo, aviso)}
+      <label class="cv-var-val"><span>Valor</span><input class="inp" data-cvval="${esc(n)}" data-cod="${cod}" value="${esc(vals[n] || '')}" maxlength="200" placeholder="vazio · o documento mostra o marcador"${errado ? ' aria-invalid="true"' : ''}${trava ? ' readonly' : ''}></label>
       ${dt && dt.conferir && !trava ? `<span class="cv-var-st"><span class="cv-st conf">⚠ conferir · ${esc(dt.conferir)}</span><button type="button" class="g-bt" data-act="cv-var-conf" data-cod="${cod}" data-n="${esc(n)}">✔ Confirmar</button></span>` : ''}
       ${cvVarDetalhes(n, [cvDescVar(n, d.modulo), dt ? `no documento: ${dt.originais.map((x) => cvOrigTxt(dt, x)).join(' ')}${dt.vezes > 1 ? ` · ${dt.vezes}×` : ''}` : '', dt && dt.contexto ? `trecho: …${cvTrecho(n, dt.contexto)}` : ''])}</div>`
       + calculadas.filter(([, b]) => b === n).map(([x]) => `<div class="cv-var calc"><b>[${esc(x)}]</b><label class="cv-var-val"><span>Valor</span><input class="inp" data-cvcalc="${esc(n)}" data-cvext="${esc(x)}" value="${esc(doc[x] || '')}" placeholder="preenchido pelo sistema" readonly></label>
@@ -1050,7 +1097,8 @@ function cvVarsHTML() {
 }
 // valores digitados em VARIÁVEIS: ficam no rascunho do contrato (DB.cv.valores[cod]); vazio = o documento volta a mostrar o marcador
 // 24/12/2026 · versão enviada ou assinada: valem os valores registrados no envio, só para leitura, até existir uma versão nova
-const cvValores = (cod) => { DB.cv.valores = DB.cv.valores || {}; const r = cvRegAtual(cod); return (r && r.valores) || DB.cv.valores[cod] || {}; };
+// 29/12/2026 · o envio guarda também o que foi digitado (digitados): o valor inválido não vai no documento, mas continua aqui, em vermelho
+const cvValores = (cod) => { DB.cv.valores = DB.cv.valores || {}; const r = cvRegAtual(cod); return (r && (r.digitados || r.valores)) || DB.cv.valores[cod] || {}; };
 const cvTravaTxt = (cod) => { const r = cvRegAtual(cod); return r ? `${r.cancelado ? `O envio da versão ${r.versao} foi cancelado` : `A versão ${r.versao} já foi ${cvRegAssinado(r) ? 'assinada' : 'enviada para assinatura'}`}. Os valores ficam só para leitura até existir uma nova versão do contrato.` : ''; };
 function cvRecusaEdicao(cod) { const t = cvTravaTxt(cod); if (!t) return false; render(); toast(t); return true; }
 // campo digitado em Editar variáveis: confere o envio no navegador antes de gravar (a tela pode estar aberta desde antes dele)
@@ -1071,9 +1119,11 @@ function cvGuardarValor(cod, nome, valor) {
   DB.cv.valoresEm[cod] = agoraTxt(); gravarDB();
   const campo = document.querySelector(`[data-cvval="${CSS.escape(nome)}"]`);
   document.querySelectorAll(`[data-cvcalc="${CSS.escape(nome)}"]`).forEach((x) => { x.value = cvExtensoTxt(x.dataset.cvext, dadosAtuais(ctrPorCod(cod)).conteudo, vals); });
-  const cartao = campo && cvEhEmail(nome) && campo.closest('.cv-var');
-  if (cartao) { const falta = cvEmailRuim(nome, valor); cartao.classList.toggle('email-ruim', !!falta); cartao.querySelector('.cv-email-st').textContent = falta; }
+  const texto = dadosAtuais(ctrPorCod(cod)).conteudo; const errado = cvValorRuim(nome, valor, texto);
+  const cartao = campo && cvTemAviso(nome, texto) && campo.closest('.cv-var');
+  if (cartao) { const falta = cvEmailRuim(nome, valor) || errado; cartao.classList.toggle('email-ruim', !!falta); cartao.querySelector('.cv-email-st').textContent = falta; }
   if (campo && cvEhEmail(nome)) { const ruim = !!String(valor).trim() && !CV_RX_EMAIL.test(String(valor).trim()); campo.setAttribute('aria-invalid', ruim ? 'true' : 'false'); campo.title = ruim ? 'E-mail inválido: o envio para assinatura fica bloqueado' : ''; }
+  else if (cartao) campo.setAttribute('aria-invalid', errado ? 'true' : 'false');
   const s = document.getElementById('cv-val-salvo'); if (s) s.innerHTML = cvSalvoTxt(cod);
 }
 // resumo da importação: o que foi detectado, ignorado e o que falta para sair do rascunho
@@ -1198,7 +1248,7 @@ function cvAssHTML() {
 // 26/12/2026 · campos sem valor: o envio não é bloqueado (há linha que se preenche à mão), mas a pessoa vê quais são antes de enviar.
 // As lacunas sem nome são contadas à parte: muitas são só a linha da assinatura
 function cvVaziosTxt(cod, d) {
-  const vals = cvValores(cod); const vazios = [...cvVarsDe(d).filter((n) => !String(vals[n] || '').trim()),
+  const vals = cvValores(cod); const vazios = [...cvVarsDe(d).filter((n) => !String(vals[n] || '').trim() || cvValorRuim(n, vals[n], d.conteudo)),
     ...cvCalculadas(d).filter(([n, b]) => String(vals[b] || '').trim() && !cvExtensoTxt(n, d.conteudo, vals)).map(([n]) => n)]; // o valor digitado não é um número
   const lac = vazios.filter((n) => /^LACUNA\b/.test(n)).length; const nomes = vazios.filter((n) => !/^LACUNA\b/.test(n));
   if (!vazios.length) return '';
@@ -1231,7 +1281,7 @@ function cvAssConfirmar(cod) {
   cvSignatarios(cod, dadosAtuais(c)).forEach((p) => { partes[p.chave] = cvAssinou(cod, p.chave) || { status: 'ENVIADO · AGUARDANDO', parte: p.parte, email: p.valor, em }; }); // no reenvio, quem já assinou continua assinado
   const ant = DB.cv.assin[cod];
   if (ant && ant.versao !== versaoAtual(c).versao) { DB.cv.assinAnt = DB.cv.assinAnt || {}; DB.cv.assinAnt[cod] = [ant, ...(DB.cv.assinAnt[cod] || [])]; }
-  DB.cv.assin[cod] = { em, por: ADM_NOME, versao: versaoAtual(c).versao, partes, valores: copia(cvValoresAtuais(cod)), extenso: true }; // valores do documento enviado
+  DB.cv.assin[cod] = { em, por: ADM_NOME, versao: versaoAtual(c).versao, partes, valores: copia(cvValoresAtuais(cod)), digitados: copia(cvValores(cod)), extenso: true }; // valores do documento enviado e o que foi digitado
   c.eventos.push({ em, por: ADM_NOME + ' (simulação)', txt: `Enviado para assinatura digital (D4Sign simulado) · versão ${versaoAtual(c).versao} · ${Object.values(partes).filter((p) => p.status !== 'ASSINADO').map((p) => p.email).join(', ')}.` });
   gravarDB(); fecharModal(); render(); toast('Envio para assinatura simulado. Status: ENVIADO · AGUARDANDO.');
 }
@@ -1266,7 +1316,7 @@ function cvCriarCorrigida(cod, versao) {
   lerDeOutraAba();
   if (!cvEnvioCancelado(cod) || cvRegAtual(cod).versao !== versao) { fecharModal(); render(); toast('A versão corrigida já foi criada.'); return; }
   const r = cvRegAtual(cod); const c = ctrPorCod(cod);
-  if (r.valores) DB.cv.valores = { ...DB.cv.valores, [cod]: copia(r.valores) }; // parte dos valores que foram enviados
+  if (r.valores) DB.cv.valores = { ...DB.cv.valores, [cod]: copia(r.digitados || r.valores) }; // parte do que estava digitado no envio
   gravarContrato({ cod, dados: copia(dadosAtuais(c)), motivo: `Versão corrigida · envio da versão ${r.versao} cancelado` });
   fecharModal(); cvIr('s-vars', cod); toast(`Versão ${versaoAtual(c).versao} criada, Não enviada. Corrija os campos e envie em Assinatura digital.`);
 }

@@ -237,7 +237,7 @@
       const s = itensSetor(gridKey);
       const gridItem = { txt: GRIDS_SUP[gridKey].nome, href: '#/adm/' + gridKey };
       itens = [...s.base, gridItem, { txt: tit }];
-      // t7 volta para a t6 do mesmo pedido (fluxo do módulo); os demais, para o grid
+      // a seta repete o "‹ VOLTAR" do cartão; sem ele, volta para o grid
       voltar = cartaoVolta && !doCartao ? { txt: '', href: cartaoVolta.getAttribute('href') } : gridItem;
     } else { itens = [RAIZ, SUPORTE, HUB, { txt: tit }]; voltar = HUB; }
     // o "‹ VOLTAR" do cartão vai para o mesmo lugar que a seta da trilha (hub e grids)
@@ -361,6 +361,7 @@
   const sobra = (tabela, caixa) => tabela.getBoundingClientRect().right - caixa.getBoundingClientRect().right > 1 || caixa.scrollWidth > caixa.clientWidth + 1;
   function agrupar() {
     fecharBalao();
+    precisaAgrupar = false;
     const tabelas = new Set([...app.querySelectorAll('.g-acoes')].map(l => l.closest('table') || l.parentElement));
     tabelas.forEach(tabela => {
       const linhas = [...tabela.querySelectorAll('.g-acoes')];
@@ -379,6 +380,40 @@
       // tela estreita (celular): nem com 1 botão a tabela cabe; como no kit, fica a ação principal + "Mais..." e a tabela
       // rola dentro do próprio grid (a página não ganha rolagem lateral)
     });
+    vigiarLargura(tabelas);
+  }
+  // 29/12/2026 · ao abrir ou recarregar, a caixa do grid ainda muda de largura depois do primeiro cálculo (botões de teste, fonte,
+  // barra de rolagem) e cortava o último botão. A conta é refeita quando a largura da caixa ou da tabela muda, antes de a tela ser pintada.
+  // Teto de contas seguidas: se refazer a conta mudar a própria largura (barra de rolagem que vai e volta), ela não se repete sem fim.
+  const TETO_SEGUIDAS = 8;
+  let seguidas = 0;
+  let zerarSeguidas = 0;
+  let medidas = new Map();
+  let agrupadas = [];
+  const larguraDe = el => Math.round(el.getBoundingClientRect().width);
+  const vigia = window.ResizeObserver ? new ResizeObserver(() => {
+    if (![...medidas].some(([el, largura]) => el.isConnected && larguraDe(el) !== largura)) return;
+    refazer();
+  }) : null;
+  function vigiarLargura(tabelas) {
+    vigia?.disconnect();
+    medidas = new Map();
+    agrupadas = [...tabelas];
+    agrupadas.forEach(tabela => [tabela, area(tabela)].forEach(el => medidas.set(el, larguraDe(el))));
+    medidas.forEach((largura, el) => vigia?.observe(el));
+  }
+  function refazer() {
+    if (seguidas >= TETO_SEGUIDAS) return;
+    seguidas++;
+    clearTimeout(zerarSeguidas);
+    zerarSeguidas = setTimeout(() => { seguidas = 0; }, 500);
+    precisaAgrupar = true;
+    processar();
+  }
+  // Fonte que chega depois muda a largura dos botões sem mudar a da caixa. Com o balão "Mais..." aberto e tudo cabendo, ele fica aberto.
+  function fonteChegou() {
+    if (balao && !agrupadas.some(t => t.isConnected && sobra(t, area(t)))) return;
+    refazer();
   }
 
   // ---------- redesenho do módulo: cabeçalho e "Mais..." de novo ----------
@@ -388,7 +423,7 @@
     obs.disconnect();
     try {
       cabecalhos();
-      if (precisaAgrupar) { precisaAgrupar = false; agrupar(); }
+      if (precisaAgrupar) agrupar();
     } finally { obs.observe(app, { childList: true, subtree: true }); }
   }
   const agendar = () => { cancelAnimationFrame(agendado); agendado = requestAnimationFrame(processar); };
@@ -397,7 +432,16 @@
     if (muts.some(m => [...m.addedNodes].some(n => n.nodeType === 1))) agendar();
   });
   obs.observe(app, { childList: true, subtree: true });
-  window.addEventListener('resize', () => { precisaAgrupar = true; agendar(); });
+  // só a altura mudou (barra do navegador no celular): o grid é o mesmo e o balão fica aberto
+  let larguraJanela = innerWidth;
+  window.addEventListener('resize', () => {
+    if (innerWidth === larguraJanela) return;
+    larguraJanela = innerWidth;
+    seguidas = 0;
+    precisaAgrupar = true;
+    agendar();
+  });
+  document.fonts?.addEventListener?.('loadingdone', fonteChegou);
   window.addEventListener('hashchange', agendar);
   precisaAgrupar = true;
   processar();

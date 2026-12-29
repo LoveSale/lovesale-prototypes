@@ -412,7 +412,7 @@ test('Assinatura: versão assinada por todos não é reenviada; a versão nova �
     ctrPorCod: () => ctr, versaoAtual: (x) => x.versoes.at(-1), dadosAtuais: (x) => x.versoes.at(-1).dados,
     cvSignatarios: () => [{ chave: 'LIDER', valor: 'a@example.invalid' }, { chave: 'VENDEDOR', valor: 'b@example.invalid' }],
     gravarDB: () => true, render() {}, fecharModal() {}, toast: (t) => avisos.push(t),
-    copia: (x) => JSON.parse(JSON.stringify(x)), cvValoresAtuais: () => valores, lerDeOutraAba() {}, cvEnviadoAssinatura: () => null
+    copia: (x) => JSON.parse(JSON.stringify(x)), cvValores: () => ({}), cvValoresAtuais: () => valores, lerDeOutraAba() {}, cvEnviadoAssinatura: () => null
   });
   vm.runInContext(src.slice(src.indexOf('const CV_MAIL = {}'), src.indexOf('const cvMailCampo =')) + src.slice(src.indexOf('function cvAssConfirmar('), src.indexOf('// ----- 6 ·'))
     + ';this.enviar = cvAssConfirmar; this.assinada = (cod) => cvRegAssinado(cvRegAtual(cod)); this.selo = cvSeloAssinada; this.reg = cvRegDaVersao;', c);
@@ -440,7 +440,7 @@ test('Editar variáveis: versão enviada ou assinada fica só para leitura, tamb
   const ctr = { versoes: [{ versao: 1 }] }; const avisos = []; let gravado = null;
   const c = vm.createContext({
     DB: { cv: { assin: {}, valores: { '0011': { NOME: 'Antigo' } } } }, CV_ST: {}, S: { view: {} }, CHAVE_DB: 'x', window: { addEventListener() {} },
-    document: { querySelector: () => null, querySelectorAll: () => [], getElementById: () => null }, CSS: { escape: String }, esc: String, agoraTxt: () => 'agora', cvEhEmail: () => false,
+    document: { querySelector: () => null, querySelectorAll: () => [], getElementById: () => null }, CSS: { escape: String }, esc: String, agoraTxt: () => 'agora', cvEhEmail: () => false, cvValorRuim: () => '', cvTemAviso: () => false, dadosAtuais: () => ({ conteudo: '' }),
     ctrPorCod: () => ctr, versaoAtual: (x) => x.versoes.at(-1), render() {}, gravarDB: () => true, toast: (t) => avisos.push(t),
     lerDeOutraAba: () => { if (gravado) c.DB = gravado; }
   });
@@ -564,11 +564,12 @@ test('Assinatura digital segue com o contrato em uso: o que veio da tela anterio
 
 test('Enviar: campos vazios aparecem na confirmação, com as lacunas à parte; tudo preenchido não mostra aviso', () => {
   const src = js('11-site-v3.js'); const vals = {};
-  const c = vm.createContext({ esc: (x) => String(x), cvValores: () => vals, cvVarsDe: () => ['NOME', 'CPF', 'VALOR', 'LACUNA 1', 'LACUNA 2'], cvCalculadas: () => [['VALOR POR EXTENSO', 'VALOR']], cvExtensoTxt: (n, t, v) => (v.VALOR === 'dez' ? '' : 'um real') });
+  const c = vm.createContext({ esc: (x) => String(x), cvValores: () => vals, cvVarsDe: () => ['NOME', 'CPF', 'VALOR', 'LACUNA 1', 'LACUNA 2'], cvCalculadas: () => [['VALOR POR EXTENSO', 'VALOR']], cvExtensoTxt: (n, t, v) => (v.VALOR === 'dez' ? '' : 'um real'), cvValorRuim: (n, v) => (v === 'abc' ? 'Digite os 11 números do CPF.' : '') });
   vm.runInContext(src.slice(src.indexOf('function cvVaziosTxt('), src.indexOf('function cvAssEnviar(')) + ';this.f = cvVaziosTxt;', c);
   vals.NOME = 'Ana Exemplo'; vals.VALOR = '  ';
   const t = c.f('0026', {}); assert.match(t, /Falta preencher 2 campos/); assert.match(t, /<li>CPF<\/li><li>VALOR<\/li>/); assert.match(t, /2 espaços sem nome/); assert.doesNotMatch(t, /<li>(NOME|LACUNA)/);
   vals.CPF = 'x'; vals.VALOR = '1'; assert.match(c.f('0026', {}), /Há espaço em branco/);
+  vals.CPF = 'abc'; assert.match(c.f('0026', {}), /<li>CPF<\/li>/); vals.CPF = 'x'; // CPF errado não entra no contrato: conta como campo em branco
   vals['LACUNA 1'] = 'a'; vals['LACUNA 2'] = 'b'; assert.equal(c.f('0026', {}), '');
   vals.VALOR = 'dez'; assert.match(c.f('0026', {}), /<li>VALOR POR EXTENSO<\/li>/); // não é um número: o extenso fica sem valor
   const env = src.slice(src.indexOf('function cvAssEnviar('), src.indexOf('function cvAssConfirmar('));
@@ -600,10 +601,12 @@ test('assinaturas lado a lado: nome, CPF e e-mail ficam no bloco da própria pes
   }
 });
 
+// conferência de CPF, CNPJ e dinheiro (29/12/2026)
+const trechoConferencia = (src) => src.slice(src.indexOf('const CV_NAO_E_SO_CPF ='), src.indexOf('// aviso do campo antes de salvar'));
 function extensos() {
   const src = js('11-site-v3.js'); const c = vm.createContext({});
-  vm.runInContext(js('3-armazenamento.js').match(/const RX_VAR =[^\n]*\n/)[0] + js('3-armazenamento.js').match(/const varsDoTexto =[\s\S]*?;\n/)[0] + src.slice(src.indexOf('const cvNorm ='), src.indexOf('const cvTabela = (modulo)'))
-    + ';this.E = { calc: cvComExtenso, vars: cvVarsDe, numero: cvExtensoNumero };', c);
+  vm.runInContext(js('3-armazenamento.js').match(/const RX_VAR =[^\n]*\n/)[0] + js('3-armazenamento.js').match(/const varsDoTexto =[\s\S]*?;\n/)[0] + src.slice(src.indexOf('const cvNorm ='), src.indexOf('const cvTabela = (modulo)')) + trechoConferencia(src)
+    + ';this.E = { calc: cvComExtenso, vars: cvVarsDe, numero: cvExtensoNumero, ruim: cvValorRuim };', c);
   return c.E;
 }
 test('valor por extenso acompanha o número: reais, porcentagem e dias; a origem é o campo escrito antes dele', () => {
@@ -622,6 +625,71 @@ test('valor por extenso acompanha o número: reais, porcentagem e dias; a origem
   assert.equal(E.vars({ conteudo: 'R$ [A] ([X (EXTENSO)]) e R$ [B] ([X (EXTENSO)])' }).length, 3);
   assert.deepEqual(['6', '6,00', '5,05', 'x', ''].map((x) => E.numero(x, true)), ['seis por cento', 'seis por cento', 'cinco vírgula zero cinco por cento', null, null]);
 });
+test('CPF, CNPJ e dinheiro: valor fora do formato ganha uma frase e não entra no contrato', () => {
+  const E = extensos();
+  const t = 'CPF nº [CPF DO LOCADOR], CNPJ nº [CNPJ DA IMOBILIÁRIA], CNPJ/CPF nº [CPF DO CORRETOR], CPF/CNPJ: [CPF/CNPJ DO LOCATÁRIO]. Aluguel de R$ [ALUGUEL] ([ALUGUEL (EXTENSO)]), pelo valor de [VALOR DA VENDA].';
+  const ok = (n, ...vs) => vs.forEach((v) => assert.equal(E.ruim(n, v, t), '', `${n} aceita "${v}"`));
+  const ruim = (n, frase, ...vs) => vs.forEach((v) => assert.match(E.ruim(n, v, t), frase, `${n} recusa "${v}"`));
+  ok('CPF DO LOCADOR', '', '  ', '000.000.001-00', '00000000100', ' 000 000 001 00 ');
+  ruim('CPF DO LOCADOR', /11 números do CPF/, 'abc', '000.000.001-0', '000.000.001-000', '00.000.000/0001-00', 'CPF 000.000.001-00');
+  ok('CNPJ DA IMOBILIÁRIA', '00.000.000/0001-00', '00000000000100'); ruim('CNPJ DA IMOBILIÁRIA', /14 números do CNPJ/, '000.000.001-00', 'xyz');
+  ['CPF DO CORRETOR', 'CPF/CNPJ DO LOCATÁRIO'].forEach((n) => { ok(n, '000.000.001-00', '00.000.000/0001-00'); ruim(n, /CPF ou os 14 números do CNPJ/, 'abc', '123'); });
+  ['ALUGUEL', 'VALOR DA VENDA'].forEach((n) => { ok(n, '', '2.500,00', '2500', 'R$ 2.500,00', '0,00'); ruim(n, /só o valor em números/, 'xyz', '2.500,00 por mês', '-'); });
+  const v = E.calc(t, { 'CPF DO LOCADOR': 'abc', 'CNPJ DA IMOBILIÁRIA': '00.000.000/0001-00', ALUGUEL: 'xyz', 'VALOR DA VENDA': '10,00' });
+  assert.deepEqual({ ...v }, { 'CNPJ DA IMOBILIÁRIA': '00.000.000/0001-00', 'VALOR DA VENDA': '10,00' }); // o espaço continua como não preenchido
+});
+test('dinheiro com a pontuação trocada fica em vermelho, fora do contrato e sem valor por extenso', () => {
+  const E = extensos(); const t = 'Aluguel de R$ [ALUGUEL] ([ALUGUEL (EXTENSO)]).';
+  ['2,500.00', '1.5,00', '25.00,00', '2.5000,00', '2,500', '.500', '2.500,', '1.250.00,00'].forEach((v) => {
+    assert.match(E.ruim('ALUGUEL', v, t), /só o valor em números/, v); assert.deepEqual({ ...E.calc(t, { ALUGUEL: v }) }, {}, v); });
+  Object.entries({ 2500: 'dois mil e quinhentos reais', '2500,00': 'dois mil e quinhentos reais', '2.500': 'dois mil e quinhentos reais', '2.500,00': 'dois mil e quinhentos reais', '2500.00': 'dois mil e quinhentos reais',
+    '320.000,00': 'trezentos e vinte mil reais', '1.250.000,50': 'um milhão, duzentos e cinquenta mil reais e cinquenta centavos' })
+    .forEach(([v, e]) => [v, 'R$ ' + v, 'R$' + v].forEach((x) => { assert.equal(E.ruim('ALUGUEL', x, t), '', x); assert.equal(E.calc(t, { ALUGUEL: x })['ALUGUEL (EXTENSO)'], e, x); }));
+});
+test('N/A é aceito em CPF, CNPJ e dinheiro, vai como foi digitado e não conta como campo vazio', () => {
+  const E = extensos(); const t = 'CPF nº [CPF DO LOCADOR], CNPJ nº [CNPJ DA IMOBILIÁRIA]. Aluguel de R$ [ALUGUEL] ([ALUGUEL (EXTENSO)]).';
+  ['N/A', 'n/a', 'NA', 'não se aplica', 'Não se aplica', ' N/A '].forEach((v) => {
+    ['CPF DO LOCADOR', 'CNPJ DA IMOBILIÁRIA', 'ALUGUEL'].forEach((n) => assert.equal(E.ruim(n, v, t), '', n + ' ' + v));
+    const r = E.calc(t, { 'CPF DO LOCADOR': v, ALUGUEL: v }); assert.equal(r['CPF DO LOCADOR'], v); assert.equal(r.ALUGUEL, v);
+    assert.equal(r['ALUGUEL (EXTENSO)'], v.trim(), 'o espaço do extenso repete o que foi digitado, sem valor por extenso'); });
+  ['N/B', 'nada', 'NA 123'].forEach((v) => assert.ok(E.ruim('ALUGUEL', v, t) && E.ruim('CPF DO LOCADOR', v, t), v));
+  const src = js('11-site-v3.js');
+  const c = vm.createContext({ esc: (x) => x, vals: {}, cvValores: () => c.vals });
+  vm.runInContext(js('3-armazenamento.js').match(/const RX_VAR =[^\n]*\n/)[0] + js('3-armazenamento.js').match(/const varsDoTexto =[\s\S]*?;\n/)[0] + src.slice(src.indexOf('const cvNorm ='), src.indexOf('const cvTabela = (modulo)')) + trechoConferencia(src) + src.slice(src.indexOf('function cvVaziosTxt('), src.indexOf('function cvAssEnviar(')) + ';this.f = cvVaziosTxt;', c);
+  c.vals = { 'CPF DO LOCADOR': 'N/A', 'CNPJ DA IMOBILIÁRIA': 'n/a', ALUGUEL: 'NA' }; assert.equal(c.f('1', { conteudo: t }), '');
+  c.vals = { 'CPF DO LOCADOR': 'N/A', 'CNPJ DA IMOBILIÁRIA': 'n/a', ALUGUEL: '2,500.00' }; assert.match(c.f('1', { conteudo: t }), /Falta preencher 2 campos/);
+});
+test('valor inválido não vai no documento enviado, mas continua em Variáveis e na versão corrigida', () => {
+  const src = js('11-site-v3.js'); const conteudo = 'CPF nº [CPF DO LOCADOR], R$ [ALUGUEL] ([ALUGUEL (EXTENSO)])';
+  const contrato = { eventos: [], versoes: [{ versao: 1, dados: { conteudo } }] };
+  const c = vm.createContext({ DB: { cv: { assin: {}, valores: { '0001': { 'CPF DO LOCADOR': '123', ALUGUEL: '2.500,00' } } } }, CV_MAIL: {}, S: {}, ADM_NOME: 'ADM', ctrPorCod: () => contrato, versaoAtual: (x) => x.versoes.at(-1), dadosAtuais: (x) => x.versoes.at(-1).dados,
+    copia: (x) => JSON.parse(JSON.stringify(x)), agoraTxt: () => '29/12/2026 10:00', lerDeOutraAba() {}, cvRecusaReenvio: () => false, cvSignatarios: () => [{ chave: 'LOCADOR', parte: 'Locador', valor: 'a@example.invalid' }], cvAssinou: () => null, cvIr() {},
+    gravarDB: () => true, fecharModal() {}, render() {}, toast() {}, gravarContrato: () => contrato.versoes.push({ versao: 2, dados: { conteudo } }), cvEnvioCancelado: () => true });
+  const corte = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
+  vm.runInContext(js('3-armazenamento.js').match(/const RX_VAR =[^\n]*\n/)[0] + js('3-armazenamento.js').match(/const varsDoTexto =[\s\S]*?;\n/)[0] + corte('const cvNorm =', 'const cvTabela = (modulo)') + trechoConferencia(src) + corte('function cvValoresDaVersao(', '// campos preenchidos com outro valor')
+    + corte('const cvValores = (cod)', 'const cvTravaTxt') + corte('const cvRegAtual =', 'const cvRegAssinado') + corte('const cvRegDaVersao =', '\n') + ';\n' + corte('function cvAssConfirmar(', '// 24/12/2026 · CANCELAR ENVIO') + corte('function cvCriarCorrigida(', '// ----- 6 ·')
+    + ';this.E = { enviar: cvAssConfirmar, corrigir: cvCriarCorrigida, tela: cvValores, doc: cvValoresAtuais };', c);
+  c.E.enviar('0001');
+  assert.equal('CPF DO LOCADOR' in c.E.doc('0001'), false); assert.equal(c.E.doc('0001')['ALUGUEL (EXTENSO)'], 'dois mil e quinhentos reais');
+  assert.equal(c.E.tela('0001')['CPF DO LOCADOR'], '123');
+  c.DB.cv.valores['0001'] = {}; c.E.corrigir('0001', 1); assert.equal(contrato.versoes.length, 2);
+  assert.deepEqual({ ...c.E.tela('0001') }, { 'CPF DO LOCADOR': '123', ALUGUEL: '2.500,00' }); assert.equal('CPF DO LOCADOR' in c.E.doc('0001'), false);
+  assert.match(src, /const errado = soLeitura \? '' : cvValorRuim/); // enviado: o vermelho continua à vista
+});
+test('na dúvida sobre o tipo do campo, nada é bloqueado', () => {
+  const E = extensos();
+  [['CPF E RG DO CÔNJUGE', 'CPF e RG nº [CPF E RG DO CÔNJUGE]'], ['CHAVE PIX (CPF)', 'Pix: [CHAVE PIX (CPF)]'], ['COMISSÃO (%)', 'R$ [COMISSÃO (%)]'],
+    ['SALDO FINANCIADO', 'R$ [SALDO FINANCIADO], junto ao [SALDO FINANCIADO]'], ['INSCRIÇÃO IPTU DO IMÓVEL', 'R$ [INSCRIÇÃO IPTU DO IMÓVEL]'], ['VALOR DA MULTA', 'multa: [VALOR DA MULTA]'], ['NOME', 'Nome: [NOME]']]
+    .forEach(([n, t]) => assert.equal(E.ruim(n, 'texto livre', t), '', n));
+});
+test('o aviso aparece em Editar variáveis, no VARIÁVEIS do cadastro e na revisão do arquivo, sem apagar o que foi digitado', () => {
+  const src = js('11-site-v3.js'); const jan = js('20-consulta-e-envio.js');
+  const vars = src.slice(src.indexOf('function cvVarsHTML('), src.indexOf('// valores digitados em VARIÁVEIS'));
+  assert.match(vars, /cvValorRuim\(n, vals\[n\], d\.conteudo\)/); assert.match(vars, /value="\$\{esc\(vals\[n\] \|\| ''\)\}"/);
+  assert.match(jan.slice(jan.indexOf('function cvImpVars('), jan.indexOf('function cvImpVarsMudou(')), /email-ruim[\s\S]*cvAvisoHTML[\s\S]*aria-invalid="true"/);
+  const guardar = src.slice(src.indexOf('function cvGuardarValor('), src.indexOf('// resumo da importação'));
+  assert.ok(guardar.indexOf('vals[nome] = valor') < guardar.indexOf('cvValorRuim('), 'guarda o que foi digitado, mesmo errado');
+});
 test('nos contratos da planilha, todo campo por extenso é calculado', () => {
   const E = extensos(); let n = 0;
   const l = vm.createContext({ module: { exports: {} } }); vm.runInContext(js('12-variaveis-contexto.js') + ';this.f = cvDetectarVariaveis;', l);
@@ -632,7 +700,7 @@ test('nos contratos da planilha, todo campo por extenso é calculado', () => {
 test('versão já enviada continua com o texto do envio; a versão em edição é recalculada', () => {
   const src = js('11-site-v3.js'); const conteudo = 'R$ [A] ([A (EXTENSO)]) e R$ [B] ([B POR EXTENSO])';
   const c = vm.createContext({ reg: null, cvValores: () => ({ A: '10', 'A (EXTENSO)': 'cinco reais', B: '3' }), cvRegDaVersao: () => c.reg, versaoAtual: () => c.v, ctrPorCod: () => ({}), v: { versao: 1, dados: { conteudo } } });
-  vm.runInContext(js('3-armazenamento.js').match(/const RX_VAR =[^\n]*\n/)[0] + js('3-armazenamento.js').match(/const varsDoTexto =[\s\S]*?;\n/)[0] + src.slice(src.indexOf('const cvNorm ='), src.indexOf('const cvTabela = (modulo)')) + src.slice(src.indexOf('function cvValoresDaVersao('), src.indexOf('// campos preenchidos com outro valor')) + ';this.f = cvValoresAtuais;', c);
+  vm.runInContext(js('3-armazenamento.js').match(/const RX_VAR =[^\n]*\n/)[0] + js('3-armazenamento.js').match(/const varsDoTexto =[\s\S]*?;\n/)[0] + src.slice(src.indexOf('const cvNorm ='), src.indexOf('const cvTabela = (modulo)')) + trechoConferencia(src) + src.slice(src.indexOf('function cvValoresDaVersao('), src.indexOf('// campos preenchidos com outro valor')) + ';this.f = cvValoresAtuais;', c);
   const ver = () => { const r = c.f('0001'); return [r['A (EXTENSO)'], r['B POR EXTENSO']]; };
   assert.deepEqual(ver(), ['dez reais', 'três reais']);
   c.reg = { valores: { A: '10', 'A (EXTENSO)': 'cinco reais', B: '3' } }; assert.deepEqual(ver(), ['cinco reais', 'três reais']); // envio antigo
