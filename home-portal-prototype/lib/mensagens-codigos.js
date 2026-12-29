@@ -446,7 +446,8 @@
     'suporte:SU-09': 442,
     'suporte:SU-10': 443,
     'suporte:SU-11': 444,
-    'suporte:SU-12': 445
+    'suporte:SU-12': 445,
+    'popups:suporte-limpar': 446
   };
   const EXEMPLOS = 5;
   const PROVISORIO = 4000;
