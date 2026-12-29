@@ -61,11 +61,11 @@ function tabela(cab, linhas, vazio) {
 function telaHub() {
   const ouv = pode('grid4');
   const cards = [
+    ['grid6', '#/adm/atrasados', 'Protocolos atrasados', 'ADM interna · menu: Suporte › Protocolos atrasados (+48 h)', S.pedidos.filter(atrasado).length],
     ['grid1', '#/adm/lider', 'Pedidos da minha equipe', 'Líder de vendas · menu: Suporte › Falar com o líder', S.pedidos.filter((p) => p.tipo === 'lider' && /ABERTO/.test(p.status) && (perfil().papel !== 'lider' || p.lider_id === perfil().lider)).length],
     ['grid2', '#/adm/ti', 'Suporte técnico', 'T.I. · menu: Suporte › Problema técnico', S.pedidos.filter(tecnicoEmAberto).length],
     ['grid3', '#/adm/sugestoes', 'Sugestões de melhoria', 'Gestor (e T.I. ???) · menu: Suporte › Sugestões de melhorias', S.pedidos.filter((p) => p.tipo === 'sugestao' && /NOVA|ANÁLISE/.test(p.status)).length],
     ['grid4', '#/adm/ouvidoria', 'Ouvidoria sigilosa', 'Só o principal gestor · menu: Suporte › Denúncias de condutas', ouv ? S.pedidos.filter((p) => p.tipo === 'ouvidoria' && /NOVA|ANÁLISE/.test(p.status)).length : '🔒'],
-    ['grid6', '#/adm/atrasados', 'Protocolos atrasados', 'ADM interna · menu: Suporte › Protocolos atrasados (+48 h)', S.pedidos.filter(atrasado).length],
   ];
   return cartao({ titulo: 'SUPORTE · RESPOSTAS NA ADM', sub: `Suporte · áreas de trabalho · perfil: ${esc(perfil().nome)}`, largo: true, voltar: RAIZ_PORTAL + 'dashboard-adm/index.html#/setor/suporte',
     corpo: `<div class="sup-barra"><span class="sa-nota sup-origem">Os grids ficam no grupo Suporte do menu ADM, logo abaixo de Marketing (reunião de 14/12/2026). Esta página reúne os atalhos. Números = pedidos em aberto.</span>${relogioBarra()}</div>
@@ -84,7 +84,7 @@ function grid1() {
   const linhas = itens.map((p) => { const c = corretor(p.corretor_id); const aberto = /ABERTO/.test(p.status);
     return `<tr><td>${dataCurta(p.criado_ts)}</td><td>${esc(c.nome)}</td><td>${esc(c.cidade)}</td>
       <td>${esc(resumo(p.campos.pedido))}</td><td>${pill(p.status, p)}${p.encaminhado_para ? ` <small>${esc(pedido(p.encaminhado_para).protocolo)}</small>` : ''}</td>
-      <td class="acoes"><div class="g-acoes">${aberto ? `<a class="gb prim" href="#/adm/t6/${p.id}"><span aria-hidden="true">✉️</span>Responder</a><a class="gb" href="#/adm/t7/${p.id}"><span aria-hidden="true">🛠️</span>Enviar à T.I.</a>` : `<a class="gb" href="#/adm/t6/${p.id}"><span aria-hidden="true">👁️</span>Ver</a>`}</div></td></tr>`; });
+      <td class="acoes"><div class="g-acoes">${aberto ? `<a class="gb prim" href="#/adm/t6/${p.id}"><span aria-hidden="true">✉️</span>Responder</a>` : `<a class="gb" href="#/adm/t6/${p.id}"><span aria-hidden="true">👁️</span>Ver</a>${p.status === 'RESPONDIDO' ? `<a class="gb prim" href="#/adm/t7/${p.id}" data-balao="enviar-suporte-tecnico"><span aria-hidden="true">🛠️</span>Enviar ao suporte técnico</a>` : ''}`}</div></td></tr>`; });
   return cartao({ titulo: 'PEDIDOS DE SUPORTE DA MINHA EQUIPE', sub: `Suporte · grid 1 · ${esc(perfil().nome)}`, largo: true, voltar: '#/adm',
     corpo: `<div class="sup-barra">${origemGrid('Opção 1 (tela 2)', 'Área de trabalho do líder de vendas')}</div>
       ${tabela(['Data', 'Corretor', 'Cidade', 'Pedido', 'Status', 'Ações'], linhas, 'Nenhum pedido da equipe.')}` });
@@ -101,19 +101,18 @@ function tela6(id) {
       ${p.respostas.length ? `${bloco('Respostas já enviadas', blocoRespostas(p))}` : ''}
       ${aberto ? `${campoTexto(k, 'resposta', 'Resposta ao corretor', { obrig: true })}
       <p class="sa-nota">O corretor recebe aviso de que a resposta chegou.</p>
-      <div class="sa-acoes"><a class="btn contorno" href="#/adm/t7/${p.id}">🛠️ Enviar ao suporte técnico</a><button type="button" class="btn azul grande" data-act="enviar-t6" data-id="${p.id}">📨 Enviar resposta</button></div>
-      <p class="sa-nota">Enviar ao suporte técnico: quando o líder não souber resolver.</p>`
+      <div class="sa-acoes sup-fim"><button type="button" class="btn azul grande" data-act="enviar-t6" data-id="${p.id}">📨 Enviar resposta</button></div>`
       : `<div class="aviso">Pedido ${esc(p.status)}. ${p.status === 'ENCAMINHADO À T.I.' ? 'A T.I. responde pelo protocolo.' : 'Se o corretor responder NÃO em "Resolveu?", ele volta aberto para você.'}</div>`}
       ${bloco('Histórico', blocoHistorico(p))}` });
 }
-// ---- TELA 7 · líder envia ao suporte técnico ----
+// ---- TELA 7 · líder envia ao suporte técnico (29/12/2026: só o pedido RESPONDIDO, pelo botão ao lado do Ver no grid) ----
 function tela7(id) {
   const p = pedido(id);
   if (!pode('grid1')) return negado('grid1');
   if (!p || !doLider(p)) return restrito('Pedido fora da sua equipe', 'O líder só encaminha pedidos dos corretores da própria equipe.', '#/adm/lider');
-  if (!/ABERTO/.test(p.status)) return restrito('Este pedido não está aberto', `Status atual: ${p.status}.`, '#/adm/t6/' + p.id);
+  if (p.status !== 'RESPONDIDO') return restrito('Este pedido não pode ser enviado agora', `Só o pedido respondido vai ao suporte técnico. Status atual: ${p.status}.`, '#/adm/lider');
   const k = 't7-' + p.id;
-  return cartao({ titulo: 'LÍDER ENVIA AO SUPORTE TÉCNICO', sub: 'Suporte · tela 7 de 8 · Abre quando o líder clica ENVIAR AO SUPORTE TÉCNICO', voltar: '#/adm/t6/' + p.id,
+  return cartao({ titulo: 'LÍDER ENVIA AO SUPORTE TÉCNICO', sub: 'Suporte · tela 7 de 8 · Abre quando o líder clica ENVIAR AO SUPORTE TÉCNICO', voltar: '#/adm/lider',
     corpo: `${info()}${trava('Pedido do corretor', `${esc(corretor(p.corretor_id).nome)} · ${esc(resumo(p.campos.pedido, 90))}`)}
       ${campoOpcoes(k, 'modulo', 'Qual módulo?', atendimento('tecnico').opcoes, { obrig: true, outro: atendimento('tecnico').outro, emColunas: true })}
       ${campoTexto(k, 'problema', 'Qual o problema?', { obrig: true, linhas: 2, max: LIM.linhas2 })}
@@ -235,21 +234,28 @@ function telaAvisos() {
 }
 
 // ---- envios da ADM ----
+// Clique duplo: o segundo clique no mesmo botão, logo depois do envio, é ignorado e o aviso de sucesso continua na tela.
+// Aba antiga ou pedido já respondido por outra pessoa continuam mostrando a recusa.
+let ULTIMO_ENVIO = { chave: '', em: 0 };
+function envioFeito(acao, id) {
+  ULTIMO_ENVIO = { chave: acao + '|' + id, em: Date.now() };
+  ApiSuporteArea.ignorarSegundoClique();
+}
 function enviarADM(acao, id) {
-  if (ENVIANDO) return;
+  if (ENVIANDO || (ULTIMO_ENVIO.chave === acao + '|' + id && Date.now() - ULTIMO_ENVIO.em < 1500)) return;
   const p = pedido(id); if (!p) return;
   if (acao === 'enviar-t6') {
     const k = 't6-' + p.id;
     if (!/ABERTO/.test(p.status)) { toast('Este pedido já foi respondido ou encaminhado.'); render(); return; }
     if (!validar(k, [['resposta', 'Escreva a resposta ao corretor.']])) { render(); focarErro(); return; }
-    ENVIANDO = true; responder(p, 'Líder', nomeQuem(), rasc(k).resposta.trim(), 'RESPONDIDO'); delete S.rascunhos[k]; salvar(); ENVIANDO = false;
+    ENVIANDO = true; responder(p, 'Líder', nomeQuem(), rasc(k).resposta.trim(), 'RESPONDIDO'); delete S.rascunhos[k]; salvar(); ENVIANDO = false; envioFeito(acao, id);
     toast('Resposta enviada. SU-10 ao corretor (simulação).'); location.hash = '#/adm/lider';
   }
   if (acao === 'enviar-t7') {
     const k = 't7-' + p.id;
-    if (!/ABERTO/.test(p.status)) { toast('Este pedido já foi respondido ou encaminhado.'); location.hash = '#/adm/lider'; return; }
+    if (p.status !== 'RESPONDIDO') { toast('Só o pedido respondido vai ao suporte técnico.'); location.hash = '#/adm/lider'; return; }
     if (!validar(k, [['modulo', 'Escolha o módulo.'], ...regraOutro(rasc(k), 'modulo', atendimento('tecnico').outro), ['problema', 'Escreva qual é o problema.']])) { render(); focarErro(); return; }
-    ENVIANDO = true; const r = rasc(k); const t = encaminharTI(p, { modulo: valorOpcao(r, 'modulo', atendimento('tecnico').outro), problema: r.problema.trim(), obs: (r.obs || '').trim() }, nomeQuem()); delete S.rascunhos[k]; salvar(); ENVIANDO = false;
+    ENVIANDO = true; const r = rasc(k); const t = encaminharTI(p, { modulo: valorOpcao(r, 'modulo', atendimento('tecnico').outro), problema: r.problema.trim(), obs: (r.obs || '').trim() }, nomeQuem()); delete S.rascunhos[k]; salvar(); ENVIANDO = false; envioFeito(acao, id);
     toast(`Protocolo ${t.protocolo} aberto no grid padrão da T.I. (SU-05, simulação).`); location.hash = '#/adm/lider';
   }
   if (acao === 'enviar-t8') {
@@ -257,21 +263,21 @@ function enviarADM(acao, id) {
     if (!tecnicoEmAberto(p)) { toast('Este protocolo já foi respondido.'); location.hash = '#/adm/ti'; return; }
     if (!validar(k, [['status', 'Escolha o status.'], ['resposta', 'Escreva a resposta ao corretor.']])) { render(); focarErro(); return; }
     ENVIANDO = true; const r = rasc(k); const st = { 'Aberto': 'ABERTO', 'Em atendimento': 'EM ATENDIMENTO', 'Respondido': 'RESPONDIDO' }[r.status];
-    responder(p, 'T.I.', nomeQuem(), r.resposta.trim(), st); delete S.rascunhos[k]; salvar(); ENVIANDO = false;
+    responder(p, 'T.I.', nomeQuem(), r.resposta.trim(), st); delete S.rascunhos[k]; salvar(); ENVIANDO = false; envioFeito(acao, id);
     toast(`Resposta enviada · ${p.protocolo} ${st}. SU-10 ao corretor${p.origem_id ? ' e ao líder' : ''} (simulação).`); location.hash = '#/adm/ti';
   }
   if (acao === 'enviar-rs') {
     const k = 'rs-' + p.id;
     if (p.tipo !== 'sugestao' || p.status !== 'RESPONDIDA') { toast('Esta sugestão já foi enviada ou mudou de situação.'); location.hash = '#/adm/sugestoes'; return; }
     if (!validar(k, [['obs', 'Escreva a observação para o setor técnico.']])) { render(); focarErro(); return; }
-    ENVIANDO = true; const t = sugestaoParaTI(p, rasc(k).obs.trim(), nomeQuem()); delete S.rascunhos[k]; salvar(); ENVIANDO = false;
+    ENVIANDO = true; const t = sugestaoParaTI(p, rasc(k).obs.trim(), nomeQuem()); delete S.rascunhos[k]; salvar(); ENVIANDO = false; envioFeito(acao, id);
     toast(`Enviada ao setor técnico · protocolo ${t.protocolo} (simulação).`); location.hash = '#/adm/sugestoes';
   }
   if (acao === 'enviar-rg') {
     const k = 'rg-' + p.id;
     if (!/NOVA|ANÁLISE/.test(p.status)) { toast('Este pedido já foi respondido.'); render(); return; }
     if (!validar(k, [['resposta', 'Escreva a resposta ao corretor.']])) { render(); focarErro(); return; }
-    ENVIANDO = true; responder(p, papelResposta(), nomeQuem(), rasc(k).resposta.trim(), 'RESPONDIDA'); delete S.rascunhos[k]; salvar(); ENVIANDO = false;
+    ENVIANDO = true; responder(p, papelResposta(), nomeQuem(), rasc(k).resposta.trim(), 'RESPONDIDA'); delete S.rascunhos[k]; salvar(); ENVIANDO = false; envioFeito(acao, id);
     toast('Resposta enviada. SU-10 ao corretor (simulação).'); location.hash = p.tipo === 'sugestao' ? '#/adm/sugestoes' : '#/adm/ouvidoria';
   }
 }

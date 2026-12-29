@@ -60,13 +60,10 @@ a.btn, a.gb, .tm-pills a.sa-pill-bt, a.tm-lado-bt { text-decoration: none; }
 .bt-grupo h3 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; color: var(--ls-azul); font-size: var(--ls-fonte-corpo); }
 
 @media (max-width: 860px) {
-  .sa-layout { grid-template-columns: minmax(0, 1fr); }
-  .sa-layout > .tm-lado { position: static; }
   .topo-fixo { position: static; }
   .sup-pagina { padding: 16px 14px 110px; }
-  .conteudo.tm { padding: 16px 14px 110px; }
   .sup-sim { width: 100%; }
   .sup-sim .inp { flex: 1; min-width: 0; max-width: none; }
-  .sa-acoes { flex-wrap: wrap; }
-  .gadv.sa-grade { min-width: 720px; }
 }
+/* "Enviar ao suporte técnico" cabe em duas linhas ao lado do Ver */
+a.gb[data-balao="enviar-suporte-tecnico"] { width: 108px; flex: 0 0 108px; }

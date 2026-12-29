@@ -267,3 +267,48 @@
 .sa-grade .tc-vazio {
   padding: 14px 0;
 }
+/* Celular e tablet estreito (29/12/2026): menu em cima e formulário embaixo, na largura da tela.
+   Vale para todas as contas e para app/suporte/. A folga embaixo deixa o último botão acima dos botões flutuantes. */
+@media (max-width: 860px) {
+  /* o cabeçalho ocupa quase metade do celular: aqui ele rola junto e não cobre o formulário */
+  .principal:has(.sa-layout) > .topo-fixo {
+    position: static;
+  }
+  .tm-layout.sa-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sa-layout > .tm-lado {
+    position: static;
+  }
+  .conteudo.tm:has(.sa-layout) {
+    padding: 16px 14px 230px;
+  }
+  .sa-acoes {
+    flex-wrap: wrap;
+  }
+}
+/* Meus pedidos no celular: cada pedido vira um cartão, com o status e os botões à vista. */
+@media (max-width: 640px) {
+  .gadv.sa-grade,
+  .sa-grade tbody,
+  .sa-grade tr,
+  .gadv.sa-grade td {
+    display: block;
+    width: auto;
+    min-width: 0;
+  }
+  .sa-grade thead {
+    display: none;
+  }
+  .sa-grade tr {
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--ls-borda);
+  }
+  .gadv.sa-grade td {
+    padding: 5px 10px;
+    border: 0;
+  }
+  .sa-det-topo {
+    flex-wrap: wrap;
+  }
+}

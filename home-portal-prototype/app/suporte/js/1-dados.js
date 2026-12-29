@@ -116,7 +116,7 @@ function exemplo() {
   return S;
 }
 function carregar() {
-  try { const st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (st && st.v === VERSAO_DADOS && Array.isArray(st.pedidos)) { S = st; regularizarStatusExternos(); limparRascunhos(); return; } } catch (e) {}
+  try { const st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (st && st.v === VERSAO_DADOS && Array.isArray(st.pedidos)) { S = st; regularizarStatusExternos(); apagarRascunhosAntigos(); return; } } catch (e) {}
   exemplo(); salvar();
 }
 // Pedidos vindos da área de trabalho (corretor_id "papel:reg") que ficaram como ABERTO em sugestão ou denúncia viram NOVA:
@@ -128,13 +128,17 @@ function regularizarStatusExternos() {
   });
   if (mudou) salvar();
 }
-// Rascunho com opção que saiu da tela (ex.: Zap no pedido ao líder): a pessoa escolhe de novo.
-function limparRascunhos() {
-  const regras = window.ApiSuporteArea && S.rascunhos && { t2: 'lider', t3: 'tecnico', t4: 'sugestao', t5: 'ouvidoria' };
-  Object.entries(regras || {}).forEach(([k, tipo]) => {
-    const r = S.rascunhos[k]; const a = atendimento(tipo);
-    if (r && r[a.campo] && !a.opcoes.includes(r[a.campo])) delete r[a.campo];
+// 29/12/2026: o rascunho do pedido saiu daqui (ver formSite, em 2-telas.js). O que tinha ficado guardado, igual para todas as contas,
+// é apagado sem ser mostrado. Pedidos enviados e rascunhos das respostas da ADM não mudam.
+function apagarRascunhosAntigos() {
+  const velhos = ['t1', 't2', 't3', 't4', 't5'].filter((k) => S.rascunhos && S.rascunhos[k]);
+  if (!velhos.length) return;
+  const enviados = S.pedidos.flatMap((p) => p.anexos || []).map((a) => a.ref);
+  velhos.forEach((k) => {
+    (S.rascunhos[k].anexos || []).filter((a) => a.ref && !enviados.includes(a.ref)).forEach((a) => window.ApiSuporteArea && window.ApiSuporteArea.apagarAnexo(a.ref));
+    delete S.rascunhos[k];
   });
+  salvar();
 }
 let AVISO_COTA = false;
 function salvar() {
@@ -230,7 +234,7 @@ function responder(p, papel, quem, texto, novoStatus) {
 function encaminharTI(origem, campos, quem) {
   const p = { id: novoId(), tipo: 'tecnico', origem_id: origem.id, corretor_id: origem.corretor_id, criado_ts: agora(),
     protocolo: novoProtocolo(), status: 'ABERTO', anexos: [], termos: {}, respostas: [], historico: [], resolvido: '',
-    campos: { modulo: campos.modulo, problema: campos.problema, obs: campos.obs, descricao: campos.problema, aparelho: '', resposta_por: origem.campos.resposta_por, pedido_original: origem.campos.pedido } };
+    campos: { assunto: origem.campos.assunto, modulo: campos.modulo, problema: campos.problema, obs: campos.obs, descricao: campos.problema, aparelho: '', resposta_por: origem.campos.resposta_por, pedido_original: origem.campos.pedido } };
   p.prazo_desde = p.criado_ts;
   p.historico.push({ ts: p.criado_ts, quem, acao: `Protocolo ${p.protocolo} aberto pelo líder a partir do pedido ${origem.id} (SU-05 à T.I.)` });
   aviso('SU-05', p);

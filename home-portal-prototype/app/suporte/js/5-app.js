@@ -20,8 +20,8 @@ function telaSite(r) {
     case 'pedido': return telaPedido(r.p[1]);
     case 'tutorial': return telaTutorial();
     // PRÉVIA UNIFICADA (12/12/2026): o "‹ VOLTAR" da tela 1 aponta para #/cancelar, que não tinha rota e ficava na tela 1.
-    // Agora faz o mesmo que o botão 6 (cancelar): volta à área do site de onde o corretor veio (a Home, pelo botão SUPORTE).
-    case 'cancelar': setTimeout(cancelar, 0); return tela1('lider');
+    // Agora volta à área do site de onde o corretor veio (a Home, pelo botão SUPORTE).
+    case 'cancelar': setTimeout(sair, 0); return tela1('lider');
     default: return tela1('lider');
   }
 }
@@ -58,9 +58,17 @@ function toast(t) {
   const e = document.getElementById('toast'); e.textContent = t; e.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { e.hidden = true; }, 3800);
 }
-function cancelar() { // botão 6: volta à área do site de onde o corretor veio
-  delete S.rascunhos.t1; salvar();
-  location.href = origemSite();
+const sair = () => { location.href = origemSite(); }; // volta à área do site de onde o corretor veio
+// Limpar (e Cancelar, que limpa e sai) pergunta antes, se houver algo escrito
+function limpar(depois) {
+  if (temAlgoEscrito()) { MODAL = { tipo: 'limpar', depois }; render(); return; }
+  limparOk(depois);
+}
+function limparOk(depois) {
+  apagarForm();
+  ERROS = {};
+  MODAL = null;
+  if (depois) depois(); else render();
 }
 
 // ---- cliques ----
@@ -71,7 +79,9 @@ document.addEventListener('click', (ev) => {
   const act = el.dataset.act;
   if (act.startsWith('bt-')) { if (act === 'bt-ir') { BT.painel = false; return; } if (btAcao(act, el, ev.target)) ev.preventDefault(); return; }
   switch (act) {
-    case 'cancelar': ev.preventDefault(); cancelar(); return;
+    case 'cancelar': ev.preventDefault(); limpar(sair); return;
+    case 'limpar': limpar(); return;
+    case 'limpar-ok': if (MODAL && MODAL.tipo === 'limpar') limparOk(MODAL.depois); return;
     case 'sobre': MODAL = { tipo: 'sobre' }; render(); return;
     case 'notas': { const pg = btPagina(); MODAL = { tipo: 'notas', chave: pg.chave, rotulo: `${pg.area} · ${pg.rotulo}` }; render(); setTimeout(() => document.getElementById('nota-nova')?.focus(), 0); return; }
     case 'tutorial': location.hash = '#/tutorial'; return;
@@ -81,16 +91,16 @@ document.addEventListener('click', (ev) => {
     case 'msg-ok': { const ir = MODAL && MODAL.ir; MODAL = null; if (ir && ir !== location.hash) location.hash = ir; else render(); return; }
     case 'nota-add': { const i = document.getElementById('nota-nova'); const t = (i?.value || '').trim(); if (!t) { i?.focus(); toast('Escreva a nota antes de adicionar.'); return; }
       (S.notas[MODAL.chave] = S.notas[MODAL.chave] || []).push({ texto: t, feito: false, ts: Date.now() }); salvar(); render(); setTimeout(() => document.getElementById('nota-nova')?.focus(), 0); return; }
-    case 'destino': location.hash = DESTINOS[el.dataset.d].rota; return; // o texto e o anexo já escritos continuam na tela
-    case 'opcao': { rasc(el.dataset.k)[el.dataset.nome] = el.dataset.v; delete ERROS[el.dataset.nome]; salvar(); render();
+    case 'destino': location.hash = DESTINOS[el.dataset.d].rota; return; // cada destino tem o seu rascunho
+    case 'opcao': { rasc(el.dataset.k)[el.dataset.nome] = el.dataset.v; delete ERROS[el.dataset.nome]; guardarRasc(el.dataset.k); render();
       [...document.querySelectorAll('.chip')].find((b) => b.dataset.f === el.dataset.f && b.dataset.v === el.dataset.v)?.focus({ preventScroll: true });
       document.getElementById(`f-${el.dataset.f}_outro`)?.focus({ preventScroll: true }); return; } // "Outro" e "Outra": já pode escrever
     case 'enviar-destino': return enviarDestino(el.dataset.d);
     case 'enviar-t6': case 'enviar-t7': case 'enviar-t8': case 'enviar-rg': case 'enviar-rs': return enviarADM(act, el.dataset.id);
     case 'ver-anexo': ApiSuporteArea.abrirAnexo(el.dataset.ref, el.dataset.tipo).then((ok) => { if (!ok) toast('Este arquivo não está guardado neste navegador.'); }); return;
-    case 'tirar-anexo': { const r = rasc(el.dataset.k); const [fora] = (r.anexos || []).splice(Number(el.dataset.i), 1); ApiSuporteArea.apagarAnexo(fora && fora.ref); salvar(); render(); toast('Anexo retirado do pedido (ainda não enviado).'); return; }
+    case 'tirar-anexo': { const r = rasc(el.dataset.k); const [fora] = (r.anexos || []).splice(Number(el.dataset.i), 1); ApiSuporteArea.apagarAnexo(fora && fora.ref); formSite().tinhaAnexo = false; guardarRasc(el.dataset.k); render(); toast('Anexo retirado do pedido (ainda não enviado).'); return; }
     case 'resolveu': { const p = pedido(el.dataset.id); if (!p || !podeResolver(p) || p.corretor_id !== S.corretor_id) return; const sim = el.dataset.sim === '1';
-      resolveu(p, sim); toast(sim ? 'Obrigado! Pedido fechado.' : 'Pedido reaberto. Quem respondeu vai ver de novo.'); render(); return; }
+      resolveu(p, sim); ApiSuporteArea.ignorarSegundoClique(); toast(sim ? 'Obrigado! Pedido fechado.' : 'Pedido reaberto. Quem respondeu vai ver de novo.'); render(); return; }
     case 'pin-ok': return pinConferir();
     case 'pin-olho': { const i = document.getElementById('pin'); if (i) { const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; el.setAttribute('aria-label', ver ? 'Esconder senha' : 'Mostrar senha'); i.focus(); } return; }
     case 'mais24': S.horas_extra = (S.horas_extra || 0) + 24; salvar(); render(); toast('Relógio da prévia adiantado 24 h (só nesta simulação).'); return;
@@ -107,7 +117,8 @@ document.addEventListener('input', (ev) => {
   if (el.dataset.r && el.type !== 'radio' && el.type !== 'checkbox') {
     rasc(el.dataset.r)[el.name] = el.value;
     if (ERROS[el.name]) { delete ERROS[el.name]; const c = el.closest('.campo'); c?.classList.remove('tem-erro'); c?.querySelector('.erro')?.remove(); el.removeAttribute('aria-invalid'); }
-    clearTimeout(salvarTimer); salvarTimer = setTimeout(salvar, 250); // rascunho: nada se perde ao sair
+    if (doSite(el.dataset.r)) guardarForm();
+    else { clearTimeout(salvarTimer); salvarTimer = setTimeout(salvar, 250); } // rascunho: nada se perde ao sair
   }
   if (el.dataset.btTexto) btMudar(el.dataset.btTexto, (t) => { t.linha_1 = el.value; });
   const conta = el.id && document.querySelector(`[data-conta="${el.id}"]`);
@@ -115,10 +126,10 @@ document.addEventListener('input', (ev) => {
 });
 document.addEventListener('change', (ev) => {
   const el = ev.target;
-  if (el.dataset.r && (el.type === 'radio' || el.type === 'checkbox')) { rasc(el.dataset.r)[el.name] = el.type === 'checkbox' ? el.checked : el.value; salvar(); if (ERROS[el.name]) { delete ERROS[el.name]; render(); } return; }
+  if (el.dataset.r && (el.type === 'radio' || el.type === 'checkbox')) { rasc(el.dataset.r)[el.name] = el.type === 'checkbox' ? el.checked : el.value; guardarRasc(el.dataset.r); if (ERROS[el.name]) { delete ERROS[el.name]; render(); } return; }
   if (el.dataset.anexo) { const fs = [...el.files]; el.value = ''; if (fs.length) adicionarAnexos(el.dataset.anexo, el.dataset.tipo, fs); return; }
   const act = el.dataset.act;
-  if (act === 'trocar-corretor') { S.corretor_id = el.value; salvar(); render(); toast('Agora você vê o site como ' + corretor(el.value).nome + ' (simulação).'); }
+  if (act === 'trocar-corretor') { S.corretor_id = el.value; ERROS = {}; salvar(); render(); toast('Agora você vê o site como ' + corretor(el.value).nome + ' (simulação).'); }
   if (act === 'trocar-perfil') { S.perfil_adm = el.value; salvar(); render(); toast('Perfil da ADM: ' + perfil().nome + ' (simulação).'); }
   if (act === 'nota-feita') { const n = S.notas[MODAL.chave][Number(el.dataset.i)]; n.feito = el.checked; salvar(); render(); }
   if (act === 'bt-filtro-area') { BT.filtroArea = el.value; render(); }

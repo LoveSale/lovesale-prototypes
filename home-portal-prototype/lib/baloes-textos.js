@@ -1391,6 +1391,7 @@ const areas = {
       "tutorial": "Abre o tutorial do Suporte.",
       "enviar-t6": "Envia a resposta do líder ao corretor.",
       "enviar-t7": "Encaminha o pedido para a T.I.",
+      "enviar-suporte-tecnico": "Abre o envio deste pedido respondido ao suporte técnico.",
       "enviar-t8": "Envia a resposta da T.I. ao corretor.",
       "enviar-rg": "Envia a resposta do gestor.",
       "mais24": "Simula a passagem de 24 horas para testar os prazos.",

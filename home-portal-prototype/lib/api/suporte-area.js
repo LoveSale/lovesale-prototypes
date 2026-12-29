@@ -402,7 +402,82 @@
     return { pedido: p };
   }
 
+  // Protocolo aberto pelo líder ou pelo gestor antes de 29/12/2026 ficou sem assunto: vale o do pedido de origem.
+  function assunto(p) {
+    if (p.campos.assunto) return p.campos.assunto;
+    const origem = ler().pedidos.find(x => x.id === (p.origem_id || p.sugestao_id));
+    return origem?.campos.assunto || p.campos.pedido_original || p.campos.descricao || '';
+  }
+
+  // ---------- rascunho (29/12/2026): só enquanto a aba está aberta, separado por conta e por tipo de pedido ----------
+  // sessionStorage de propósito: a denúncia é sigilosa e o computador pode ser dividido. O arquivo do anexo não é guardado.
+  const CHAVE_RASCUNHO = 'ls-suporte-rascunho:';
+  const CAMPOS_RASCUNHO = ['opcao', 'outro', 'assunto', 'texto'];
+  function lerRascunhos(papel, reg) {
+    try {
+      const g = JSON.parse(sessionStorage.getItem(CHAVE_RASCUNHO + uid(papel, reg)) || 'null');
+      if (g && g.tipos) return g;
+    } catch (e) {
+      /* rascunho ilegível: começa limpo */
+    }
+    return { ultimo: '', tipos: {} };
+  }
+  function guardarRascunho(papel, reg, tipo, campos) {
+    if (!reg || !ATENDIMENTOS[tipo]) return; // sem conta identificada não há de quem guardar
+    const g = lerRascunhos(papel, reg);
+    const r = Object.fromEntries(CAMPOS_RASCUNHO.map(c => [c, String(campos[c] || '')]));
+    r.tinhaAnexo = !!campos.tinhaAnexo;
+    if (Object.values(r).some(Boolean)) g.tipos[tipo] = r;
+    else delete g.tipos[tipo];
+    g.ultimo = tipo;
+    try {
+      if (Object.keys(g.tipos).length) sessionStorage.setItem(CHAVE_RASCUNHO + uid(papel, reg), JSON.stringify(g));
+      else sessionStorage.removeItem(CHAVE_RASCUNHO + uid(papel, reg));
+    } catch (e) {
+      /* sem espaço ou bloqueado: o texto continua na tela */
+    }
+  }
+  const rascunho = (papel, reg, tipo) => (reg && lerRascunhos(papel, reg).tipos[tipo]) || null;
+  const apagarRascunho = (papel, reg, tipo) => guardarRascunho(papel, reg, tipo, {});
+  // Onde a pessoa parou de escrever; sem rascunho, o primeiro atendimento.
+  function tipoDoRascunho(papel, reg) {
+    const g = lerRascunhos(papel, reg);
+    return reg && g.tipos[g.ultimo] ? g.ultimo : 'lider';
+  }
+
+  // ---------- peças de tela usadas aqui e em app/suporte/ ----------
+  // Leva ao campo com erro: o foco vai para ele e o campo inteiro aparece abaixo do cabeçalho fixo.
+  function levarAoCampo(alvo) {
+    if (!alvo) return;
+    alvo.focus({ preventScroll: true });
+    const topo = document.querySelector('.topo-fixo');
+    const preso = topo && /fixed|sticky/.test(getComputedStyle(topo).position) ? topo.getBoundingClientRect().height : 0;
+    const campo = (alvo.closest('.campo') || alvo).getBoundingClientRect();
+    if (campo.top >= preso + 16 && campo.bottom <= window.innerHeight - 16) return;
+    window.scrollTo({ top: Math.max(0, window.scrollY + campo.top - preso - 16) });
+  }
+  // Clique duplo no enviar: o segundo clique cairia no que apareceu no lugar do botão (fechava a mensagem de enviado).
+  const TEMPO_CLIQUE_DUPLO = 700;
+  let enviadoEm = 0;
+  let ponto = { x: 0, y: 0 }; // onde foi o último clique: só o mesmo ponto conta como clique duplo
+  window.addEventListener('click', ev => {
+    if (!ev.detail) return; // teclado
+    const perto = Math.abs(ev.clientX - ponto.x) < 12 && Math.abs(ev.clientY - ponto.y) < 12;
+    ponto = { x: ev.clientX, y: ev.clientY };
+    if (!perto || Date.now() - enviadoEm > TEMPO_CLIQUE_DUPLO) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+  }, true);
+  const ignorarSegundoClique = () => { enviadoEm = Date.now(); };
+
   window.ApiSuporteArea = Object.freeze({
+    assunto,
+    rascunho,
+    guardarRascunho,
+    apagarRascunho,
+    tipoDoRascunho,
+    levarAoCampo,
+    ignorarSegundoClique,
     ATENDIMENTOS,
     MODULOS_HOME,
     MAX_ASSUNTO,

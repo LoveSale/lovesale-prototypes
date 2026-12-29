@@ -652,3 +652,246 @@ test('Sugestão respondida: RESOLVER leva a observação ao setor técnico, uma 
   adm.location.hash = '#/adm'; await espera(30);
   assert.doesNotMatch([...adm.document.querySelectorAll('.sup-card h3')].map(x => x.textContent).join('|'), /grid|simula/i);
 });
+
+test('Pedido ao líder: o envio ao suporte técnico fica ao lado do Ver, só depois de respondido (29/12/2026)', async () => {
+  const w = await abrirSuporte();
+  const pl = w.ApiSuporteArea.enviar('advogados', 'ADV-0105', { tipo: 'lider', opcao: 'E-mail', assunto: 'Dúvida', texto: 'Texto do pedido', nome: 'Helena' }).pedido;
+  const { w: adm } = await abrirAdm(w.localStorage.getItem(CHAVE));
+  const $ = s => adm.document.querySelector(s);
+  const ir = async h => { adm.location.hash = h; await espera(30); };
+  const envio = 'a[href="#/adm/t7/' + pl.id + '"]';
+  const ver = 'a[href="#/adm/t6/' + pl.id + '"]';
+  await ir('#/adm/lider');
+  assert.match($(ver).textContent, /Responder/);
+  assert.ok(!$(envio), 'em aberto não há envio no grid');
+  await ir('#/adm/t6/' + pl.id);
+  assert.ok($('[data-act="enviar-t6"]') && !$(envio), 'nem dentro do Responder');
+  await ir('#/adm/t7/' + pl.id);
+  assert.ok(!$('[data-act="enviar-t7"]'), 'nem pelo endereço direto');
+  await admResponde(adm, '#/adm/t6/' + pl.id, 't6-' + pl.id, 'Resposta do líder.', 'enviar-t6', pl.id);
+  await ir('#/adm/lider');
+  assert.match($(ver).textContent, /Ver/);
+  assert.equal($(ver).nextElementSibling, $(envio), 'ao lado do Ver');
+  await ir('#/adm/t7/' + pl.id);
+  Object.assign(adm.__adm.rasc('t7-' + pl.id), { modulo: 'ITBI', problema: 'Não abre.' });
+  $('[data-act="enviar-t7"]').click(); await espera(30);
+  const novo = adm.__adm.estado().pedidos.at(-1);
+  assert.deepEqual([novo.tipo, novo.origem_id, novo.status], ['tecnico', pl.id, 'ABERTO']);
+  assert.equal(adm.__adm.pedido(pl.id).status, 'ENCAMINHADO À T.I.');
+  await ir('#/adm/lider');
+  assert.ok($(ver) && !$(envio), 'enviado uma vez só');
+});
+
+// ---------- correções de 29/12/2026 ----------
+const valores = w => ['sa-assunto', 'sa-texto'].map(id => w.document.getElementById(id).value);
+const tipo = (w, t) => clicar(w, '[data-act="sa-tipo"][data-v="' + t + '"]');
+
+test('Rascunho: volta ao trocar de tipo, sair e recarregar; separado por conta e apagado depois de enviar', async () => {
+  const w = await abrirSuporte();
+  digitar(w, 'sa-assunto', 'Tema do líder');
+  digitar(w, 'sa-texto', 'Texto do líder');
+  tipo(w, 'ouvidoria');
+  assert.deepEqual(valores(w), ['', ''], 'cada tipo tem o seu');
+  digitar(w, 'sa-texto', 'Relato sigiloso');
+  tipo(w, 'lider');
+  assert.deepEqual(valores(w), ['Tema do líder', 'Texto do líder']);
+  tipo(w, 'ouvidoria');
+  w.LS.ir('area');
+  await espera(20);
+  w.LS.ir('suporte');
+  await espera(20);
+  assert.deepEqual(valores(w), ['', 'Relato sigiloso'], 'volta no tipo em que a pessoa parou');
+  assert.ok(!JSON.stringify({ ...w.localStorage }).includes('Relato sigiloso'), 'nada de rascunho fora da aba');
+  const A = w.ApiSuporteArea;
+  assert.equal(A.rascunho('advogados', 'ADV-0101', 'ouvidoria'), null, 'outra conta não vê');
+  assert.equal(A.rascunho('corretores', 'ADV-0105', 'ouvidoria'), null, 'nem outro papel');
+  clicar(w, '[data-act="sa-opcao"]');
+  digitar(w, 'sa-assunto', 'Denúncia');
+  clicar(w, '[data-act="sa-enviar"]');
+  assert.equal(A.rascunho('advogados', 'ADV-0105', 'ouvidoria'), null, 'apagado depois do envio');
+  assert.equal(A.rascunho('advogados', 'ADV-0105', 'lider').texto, 'Texto do líder', 'os outros tipos continuam');
+  w.close();
+});
+
+test('Rascunho: o anexo não fica guardado e a tela diz isso em vez de mostrar o arquivo', async () => {
+  const w = await abrirSuporte();
+  w.ApiSuporteArea.guardarRascunho('advogados', 'ADV-0105', 'tecnico', { texto: 'Trava ao abrir', tinhaAnexo: true });
+  tipo(w, 'tecnico');
+  assert.equal(w.document.querySelector('.sa-anexos'), null);
+  assert.match(w.document.querySelector('.sa-anexar').textContent, /não ficou guardado no rascunho/);
+  w.close();
+});
+
+test('Limpar: só pergunta quando há algo escrito e apaga apenas depois de confirmar', async () => {
+  const w = await abrirSuporte();
+  const modal = () => w.document.getElementById('modal');
+  clicar(w, '[data-act="sa-limpar"]');
+  assert.ok(modal().hidden, 'nada escrito: não pergunta');
+  digitar(w, 'sa-texto', 'Texto');
+  clicar(w, '[data-act="sa-limpar"]');
+  assert.match(modal().textContent, /Limpar o pedido\?/);
+  const botao = txt => [...modal().querySelectorAll('.mpe button')].find(b => b.textContent.includes(txt));
+  botao('Cancelar').click();
+  assert.equal(valores(w)[1], 'Texto');
+  clicar(w, '[data-act="sa-limpar"]');
+  botao('Limpar').click();
+  assert.deepEqual(valores(w), ['', '']);
+  assert.equal(w.ApiSuporteArea.rascunho('advogados', 'ADV-0105', 'lider'), null);
+  w.close();
+});
+
+test('Enviar com erro: o foco vai para o primeiro campo com erro, nos 4 tipos', async () => {
+  const w = await abrirSuporte();
+  for (const t of ['tecnico', 'sugestao', 'ouvidoria', 'lider']) {
+    tipo(w, t);
+    digitar(w, 'sa-assunto', 'A');
+    digitar(w, 'sa-texto', 'B');
+    clicar(w, '[data-act="sa-enviar"]');
+    const campo = w.document.querySelector('.sa-main .erro').closest('.campo');
+    assert.equal(w.document.activeElement, campo.querySelector('.chip'), t);
+    clicar(w, '[data-act="sa-opcao"]');
+    digitar(w, 'sa-assunto', '');
+    clicar(w, '[data-act="sa-enviar"]');
+    assert.equal(w.document.activeElement.id, 'sa-assunto', t);
+  }
+  w.close();
+});
+
+test('Clique duplo: o segundo clique no mesmo ponto não fecha a mensagem de enviado', async () => {
+  const w = await abrirSuporte();
+  const clique = (el, x) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: 300 }));
+  clicar(w, '[data-act="sa-opcao"]');
+  digitar(w, 'sa-assunto', 'A');
+  digitar(w, 'sa-texto', 'B');
+  clique(w.document.querySelector('[data-act="sa-enviar"]'), 100);
+  const ok = w.document.querySelector('.lsm-carta-btn');
+  clique(ok, 102);
+  assert.ok(!w.document.getElementById('modal').hidden, 'a mensagem continua');
+  assert.equal(w.ApiSuporteArea.listar('advogados', 'ADV-0105').length, 1);
+  clique(ok, 160);
+  assert.ok(w.document.getElementById('modal').hidden, 'clique de propósito fecha');
+  w.close();
+});
+
+test('ADM: assunto do pedido vai no protocolo técnico, clique duplo não vira recusa e a aba antiga continua recusada', async () => {
+  const w = await abrirSuporte();
+  const A = w.ApiSuporteArea;
+  const pl = A.enviar('advogados', 'ADV-0105', { tipo: 'lider', opcao: 'E-mail', assunto: 'Comissão', texto: 'Texto', nome: 'Helena' }).pedido;
+  const { w: adm } = await abrirAdm(w.localStorage.getItem(CHAVE));
+  const $ = s => adm.document.querySelector(s);
+  const aviso = () => $('#toast').textContent;
+  const ir = async h => { adm.location.hash = h; await espera(30); };
+  const duplo = async s => { const b = $(s); b.click(); b.click(); await espera(30); };
+  await ir('#/adm/t6/' + pl.id);
+  adm.__adm.rasc('t6-' + pl.id).resposta = 'Resposta';
+  await duplo('[data-act="enviar-t6"]');
+  assert.match(aviso(), /^Resposta enviada/);
+  await ir('#/adm/t7/' + pl.id);
+  Object.assign(adm.__adm.rasc('t7-' + pl.id), { modulo: 'ITBI', problema: 'Não abre.' });
+  const antigo = $('[data-act="enviar-t7"]').cloneNode(true);
+  await duplo('[data-act="enviar-t7"]');
+  assert.match(aviso(), /^Protocolo SUP-/);
+  const novos = adm.__adm.estado().pedidos.filter(p => p.origem_id === pl.id);
+  assert.equal(novos.length, 1, 'sem duplicar');
+  assert.equal(novos[0].campos.assunto, 'Comissão');
+  // tela que ficou aberta desde antes do envio: depois do tempo do clique duplo, a recusa aparece
+  await espera(1600);
+  $('#app').append(antigo);
+  antigo.click();
+  assert.match(aviso(), /Só o pedido respondido vai ao suporte técnico/);
+  // protocolo antigo, gravado sem assunto
+  const estado = JSON.parse(adm.localStorage.getItem(CHAVE));
+  delete estado.pedidos.find(p => p.origem_id === pl.id).campos.assunto;
+  w.localStorage.setItem(CHAVE, JSON.stringify(estado));
+  assert.equal(A.assunto(A.obter('advogados', 'ADV-0105', novos[0].id)), 'Comissão');
+  clicar(w, '.tm-lado [data-act="sa-meus"]');
+  assert.ok([...w.document.querySelectorAll('.sa-c-assunto')].filter(x => x.textContent === 'Comissão').length >= 2);
+  clicar(w, '[data-act="sa-abrir"][data-id="' + novos[0].id + '"]');
+  assert.equal(w.document.querySelector('.sa-det-topo h2').textContent, 'Comissão');
+  w.close();
+});
+
+test('Visão geral do Suporte: Protocolos atrasados é o primeiro cartão', async () => {
+  const w = await abrirSuporte();
+  const { w: adm } = await abrirAdm(w.localStorage.getItem(CHAVE) || JSON.stringify({ v: 1, pedidos: [], avisos: [], usuarios: {}, rascunhos: {}, notas: {}, seq_sup: 0, seq_id: 0, corretor_id: 'c1', perfil_adm: 'principal' }));
+  const cartoes = [...adm.document.querySelectorAll('#app a[href^="#/adm/"]')].map(a => a.getAttribute('href')).filter(h => /atrasados|lider|\/ti$|sugestoes|ouvidoria/.test(h));
+  assert.equal(cartoes[0], '#/adm/atrasados');
+  w.close();
+});
+
+test('Celular: uma coluna, cabeçalho solto e Meus pedidos em cartões ficam no CSS do kit, que todas as contas carregam', () => {
+  const css = ler('styles/kit/componentes/suporte-area.css');
+  assert.match(css, /@media \(max-width: 860px\)[\s\S]*\.tm-layout\.sa-layout \{\s*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(css, /\.principal:has\(\.sa-layout\) > \.topo-fixo \{\s*position: static/);
+  assert.doesNotMatch(ler('app/suporte/css/suporte.css'), /\.sa-grade \{ min-width/);
+});
+
+test('Página pública do Suporte: rascunho separado por conta e por tipo, só enquanto a aba está aberta (29/12/2026)', async () => {
+  const velho = JSON.stringify({ v: 1, corretor_id: 'c1', perfil_adm: 'principal', seq_sup: 0, seq_id: 1, horas_extra: 0, avisos: [], notas: {}, usuarios: {},
+    pedidos: [{ id: 'P-0001', tipo: 'lider', corretor_id: 'c1', criado_ts: Date.now(), status: 'ABERTO', campos: { assunto: 'Já enviado', pedido: 'Texto enviado' }, anexos: [{ nome: 'a.pdf', ref: 'r1' }], termos: {}, respostas: [], historico: [] }],
+    rascunhos: { t1: { assunto: 'Antigo', pedido: 'Relato antigo', anexos: [{ nome: 'a.pdf', ref: 'r1' }] }, t5: { retorno: 'Zap' }, 't6-P-0001': { resposta: 'Resposta da ADM' }, 'rg-P-0001': { resposta: 'Outra' } } });
+  const { w, erros } = await abrirAdm(velho);
+  const S = () => w.__adm.estado();
+  const local = () => w.localStorage.getItem(CHAVE);
+  const campos = () => [w.document.getElementById('f-t1-assunto').value, w.document.getElementById('f-t1-pedido').value];
+  const ir = async rota => {
+    w.location.hash = rota;
+    await espera(30);
+  };
+  const conta = async id => {
+    const s = w.document.querySelector('[data-act="trocar-corretor"]');
+    s.value = id;
+    s.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await espera(10);
+  };
+  // o que tinha ficado guardado some sem aparecer; o pedido enviado e as respostas da ADM ficam
+  assert.doesNotMatch(local(), /Relato antigo/);
+  assert.deepEqual(Object.keys(S().rascunhos), ['t6-P-0001', 'rg-P-0001']);
+  assert.equal(JSON.parse(local()).pedidos[0].anexos[0].ref, 'r1');
+  await ir('#/t1');
+  assert.deepEqual(campos(), ['', '']);
+  // denúncia escrita na conta c1
+  await ir('#/t5');
+  digitar(w, 'f-t1-assunto', 'Conduta');
+  digitar(w, 'f-t1-pedido', 'Relato sigiloso');
+  clicar(w, '[data-act="opcao"][data-v="E-mail"]');
+  await espera(300);
+  assert.doesNotMatch(local(), /Relato sigiloso/);
+  assert.match(w.sessionStorage.getItem('ls-suporte-rascunho:site:c1'), /Relato sigiloso/);
+  await ir('#/t1');
+  assert.deepEqual(campos(), ['', ''], 'outro tipo');
+  await conta('c2');
+  assert.deepEqual(campos(), ['', ''], 'outra conta');
+  await ir('#/t5');
+  assert.deepEqual(campos(), ['', ''], 'outra conta, mesmo tipo');
+  await conta('c1');
+  assert.deepEqual(campos(), ['Conduta', 'Relato sigiloso'], 'volta para quem escreveu');
+  assert.ok(w.document.querySelector('.chip.on[data-v="E-mail"]'));
+  // Limpar pergunta antes, com o mesmo texto das áreas dos usuários
+  clicar(w, '[data-act="limpar"]');
+  const janela = w.document.getElementById('modal').textContent;
+  assert.match(janela, /Limpar o pedido\?/);
+  assert.match(janela, /O que você escreveu neste pedido será apagado\. Quer limpar mesmo assim\?/);
+  assert.match(ler('lib/mensagens-popups.js'), /'Limpar o pedido\?',\s*'O que você escreveu neste pedido será apagado\. Quer limpar mesmo assim\?'/);
+  clicar(w, '#modal [data-act="fechar-modal"]');
+  assert.deepEqual(campos(), ['Conduta', 'Relato sigiloso']);
+  clicar(w, '[data-act="limpar"]');
+  clicar(w, '[data-act="limpar-ok"]');
+  assert.deepEqual(campos(), ['', '']);
+  assert.equal(w.sessionStorage.getItem('ls-suporte-rascunho:site:c1'), null);
+  // enviar apaga o rascunho daquele tipo e mantém o dos outros
+  digitar(w, 'f-t1-assunto', 'Conduta');
+  digitar(w, 'f-t1-pedido', 'Relato para enviar');
+  clicar(w, '[data-act="opcao"][data-v="Zap"]');
+  await ir('#/t4');
+  digitar(w, 'f-t1-assunto', 'Ideia');
+  await ir('#/t5');
+  clicar(w, '[data-act="enviar-destino"]');
+  await espera(30);
+  assert.equal(S().pedidos.at(-1).campos.relato, 'Relato para enviar');
+  const guardado = w.sessionStorage.getItem('ls-suporte-rascunho:site:c1');
+  assert.doesNotMatch(guardado, /Relato para enviar/);
+  assert.match(guardado, /Ideia/);
+  assert.equal(S().rascunhos['t6-P-0001'].resposta, 'Resposta da ADM');
+  assert.deepEqual(erros, []);
+});

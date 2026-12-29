@@ -4,7 +4,7 @@
 'use strict';
 
 let ERROS = {};          // erros da tela atual: { campo: mensagem }
-let MODAL = null;        // { tipo: 'sobre' | 'notas' | 'msg' | 'restaurar', ... }
+let MODAL = null;        // { tipo: 'sobre' | 'notas' | 'msg' | 'restaurar' | 'limpar', ... }
 let ENVIANDO = false;    // trava contra clique duplo nos botões de envio
 
 const LOGO = RAIZ_PORTAL + 'public/assets/logo-h.png';
@@ -28,7 +28,46 @@ function cartao({ titulo, sub, corpo, voltar, largo, semDuo, semPerfil }) {
 const info = () => `<p class="mp">${TXT_INFO}</p>`;
 const trava = (rot, valor) => `<div class="sa-meta sup-meta"><small>${rot}</small><div>${valor}</div></div>`;
 const travado = (rot, valor) => `<div class="campo trav"><label>${rot}</label><div class="inp-trav">🔒 ${valor}</div></div>`;
-const rasc = (k) => (S.rascunhos[k] = S.rascunhos[k] || {});
+// 29/12/2026 · o pedido que o corretor está escrevendo: separado por conta e por destino e só enquanto a aba está aberta, com as mesmas
+// funções das áreas dos usuários (lib/api/suporte-area.js). O arquivo do anexo não fica no rascunho; a tela avisa quando o texto volta.
+const PAPEL_SITE = 'site';
+let FORM = null; // { conta, tipo, campo, opcoes, texto: { assunto, pedido, anexos }, tinhaAnexo }
+function formSite() {
+  const conta = S.corretor_id;
+  const tipo = DESTINO_DA_ROTA[rota().p[0]] || 'lider';
+  if (FORM && FORM.conta === conta && FORM.tipo === tipo) return FORM;
+  soltarAnexos();
+  const g = ApiSuporteArea.rascunho(PAPEL_SITE, conta, tipo) || {};
+  const a = atendimento(tipo);
+  const opcao = a.opcoes.includes(g.opcao) ? g.opcao : ''; // opção que saiu da tela: a pessoa escolhe de novo
+  FORM = { conta, tipo, campo: a.campo, opcoes: { [a.campo]: opcao, [a.campo + '_outro']: g.outro || '' }, texto: { assunto: g.assunto || '', pedido: g.texto || '', anexos: [] }, tinhaAnexo: !!g.tinhaAnexo };
+  return FORM;
+}
+// menos: anexos que foram no pedido enviado e continuam guardados
+function soltarAnexos(menos = []) {
+  if (FORM) FORM.texto.anexos.filter((a) => !menos.includes(a)).forEach((a) => ApiSuporteArea.apagarAnexo(a.ref));
+}
+function guardarForm() {
+  const f = formSite();
+  ApiSuporteArea.guardarRascunho(PAPEL_SITE, f.conta, f.tipo, { opcao: f.opcoes[f.campo], outro: f.opcoes[f.campo + '_outro'], assunto: f.texto.assunto, texto: f.texto.pedido, tinhaAnexo: f.tinhaAnexo || f.texto.anexos.length > 0 });
+}
+function apagarForm(enviados) {
+  const f = formSite();
+  soltarAnexos(enviados);
+  ApiSuporteArea.apagarRascunho(PAPEL_SITE, f.conta, f.tipo);
+  FORM = null;
+}
+function temAlgoEscrito() {
+  const f = formSite();
+  return [f.opcoes[f.campo + '_outro'], f.texto.assunto, f.texto.pedido].some((x) => x.trim()) || f.texto.anexos.length > 0;
+}
+const doSite = (k) => /^t[1-5]$/.test(k);
+// t1 a t5 = pedido do corretor; os demais = respostas da ADM, que continuam em S.rascunhos
+function rasc(k) {
+  if (doSite(k)) return k === 't1' ? formSite().texto : formSite().opcoes;
+  return (S.rascunhos[k] = S.rascunhos[k] || {});
+}
+const guardarRasc = (k) => (doSite(k) ? guardarForm() : salvar());
 const ast = (obrig) => (obrig ? ' <span class="ast">*</span>' : '');
 const erroHTML = (nome, id) => (ERROS[nome] ? `<div class="erro"${id ? ` id="${id}-e"` : ''} role="alert">${esc(ERROS[nome])}</div>` : '');
 const ariaErro = (nome, id, obrig) => `${obrig ? ' aria-required="true"' : ''}${ERROS[nome] ? ` aria-invalid="true" aria-describedby="${id}-e"` : ''}`;
@@ -58,7 +97,7 @@ const listaAnexos = (anexos) => (anexos && anexos.length ? `<div class="sa-anexo
 // SITE DO CORRETOR · SUPORTE v5 (PDF "MÓDULO SUPORTE – MÓDULO COMPLETO – LOVE SALE (v5)", páginas 2 e 3)
 // À esquerda, ENVIAR PARA com os 4 destinos e MEUS PEDIDOS. No centro, tudo na mesma tela, sem janela por cima:
 // Passo 1 · Opções (só o que o destino escolhido pede) e Passo 2 · Pedido (Assunto, Descreva seu pedido, Anexar documento).
-// Dá para escrever antes e escolher o destino depois: trocar de destino (#/t2 a #/t5) não apaga o texto nem o anexo.
+// Cada destino (#/t2 a #/t5) guarda o seu texto: trocar de destino não leva o que foi escrito para outro pedido.
 // Protocolos SUP, filas da ADM, respostas, prazo de 48 h, "Resolveu?" e o sigilo das denúncias continuam os mesmos.
 // ===================================================================================================================
 const DESTINOS = {
@@ -131,25 +170,24 @@ function tela1(d) {
         ${campoTexto('t1', 'pedido', 'Descreva seu pedido', { obrig: true, linhas: 7, ph: 'Escreva aqui os detalhes do seu pedido...' })}
         ${anexoTela1(d)}
         ${d === 'tecnico' ? travado('Modelo do celular e versão do app', esc(aparelho() + ' · ' + VERSAO_APP)) : ''}
-        <div class="sa-acoes"><button type="button" class="btn contorno" data-act="cancelar">✕ Cancelar</button><button type="button" class="btn azul grande" data-act="enviar-destino" data-d="${d}">📨 Enviar mensagem</button></div>
-        <p class="sa-nota">Nada se perde se você sair antes de enviar: o texto fica guardado neste navegador.</p>
+        <div class="sa-acoes"><div class="sup-barra"><button type="button" class="btn contorno" data-act="cancelar">✕ Cancelar</button><button type="button" class="btn contorno" data-act="limpar">Limpar</button></div><button type="button" class="btn azul grande" data-act="enviar-destino" data-d="${d}">📨 Enviar mensagem</button></div>
+        <p class="sa-nota">Se você sair antes de enviar, o texto fica guardado só enquanto esta aba estiver aberta.</p>
       </div></section>` });
 }
 
 // ---- "Anexar documento" (um único botão logo abaixo da descrição) ----
-// O anexo fica no rascunho da tela e vale para o destino escolhido, conforme a regra de cada um (anexosDoDestino).
+// O anexo vale só para o destino e a conta em que foi escolhido, conforme a regra de cada um (anexosDoDestino).
 function anexoTela1(d) {
-  const { vai, fica, motivo, pendente } = anexosDoDestino(d);
-  if (pendente && !fica.length) return '';
+  const { vai, pendente } = anexosDoDestino(d);
+  if (pendente) return '';
   const todos = rasc('t1').anexos || [];
   const id = 'f-t1-anexos'; const print = d === 'tecnico';
   const chip = (a) => anexoHTML(a, `<button type="button" class="sa-tirar" data-act="tirar-anexo" data-k="t1" data-i="${todos.indexOf(a)}" aria-label="Tirar ${esc(a.nome)} do pedido">✕</button>`);
-  return `<div class="sa-anexar">${pendente ? '' : `<label class="btn contorno" for="${id}" tabindex="0" role="button" data-alvo="${id}" data-balao="anexar-documento">📎 Anexar documento</label>
+  return `<div class="sa-anexar"><label class="btn contorno" for="${id}" tabindex="0" role="button" data-alvo="${id}" data-balao="anexar-documento">📎 Anexar documento</label>
     <input class="sa-arquivo" type="file" id="${id}" data-anexo="t1" data-tipo="${print ? 'print' : 'documento'}" accept="${print ? 'image/*' : 'image/*,.pdf,.doc,.docx,.txt'}" multiple tabindex="-1">
-    <small>${print ? `Opcional · só imagem (print da tela) · até ${LIM.prints} arquivos · até ${LIM.printMB} MB cada` : `Opcional · imagem, PDF, Word ou texto · até ${LIM.provas} arquivos · até ${LIM.provaMB} MB cada`}</small>`}
+    <small>${print ? `Opcional · só imagem (print da tela) · até ${LIM.prints} arquivos · até ${LIM.printMB} MB cada` : `Opcional · imagem, PDF, Word ou texto · até ${LIM.provas} arquivos · até ${LIM.provaMB} MB cada`}</small>
     ${erroHTML('anexos')}
-    ${vai.length ? `<div class="sa-anexos">${vai.map(chip).join('')}</div>` : ''}
-    ${fica.length ? `<small>Não segue para este destino (${esc(motivo)}). Continua guardado no rascunho:</small><div class="sa-anexos">${fica.map(chip).join('')}</div>` : ''}</div>`;
+    ${vai.length ? `<div class="sa-anexos">${vai.map(chip).join('')}</div>` : formSite().tinhaAnexo ? '<small role="status"><b>O anexo não ficou guardado no rascunho.</b> Se ele ainda for necessário, anexe de novo.</small>' : ''}</div>`;
 }
 // regras de anexo de cada destino (v5): suporte técnico só print (imagem até 5 MB, até 3); líder e denúncia
 // aceitam print, foto ou documento (até 3; na denúncia, sigiloso); sugestões: sem anexo até o PDF definir.
@@ -187,7 +225,7 @@ function enviarDestino(d) {
   if (k === 't3') p = criarPedido('tecnico', { assunto, modulo: valorOpcao(r, 'modulo', atendimento('tecnico').outro), descricao: texto, aparelho: aparelho(), versao: VERSAO_APP }, anexosDoDestino('tecnico').vai, {});
   if (k === 't4') p = criarPedido('sugestao', { assunto, parte: valorOpcao(r, 'parte', atendimento('sugestao').outro), sugestao: texto }, [], {});
   if (k === 't5') p = criarPedido('ouvidoria', { assunto, relato: texto, retorno: r.retorno }, anexosDoDestino('ouvidoria').vai, {});
-  delete S.rascunhos[k]; delete S.rascunhos.t1; salvar();
+  apagarForm(p.anexos);
   if (AVISO_COTA) toast('Atenção: o navegador ficou sem espaço para guardar os anexos desta prévia.');
   const msg = k === 't3'
     ? { tipo: 'msg', codigo: 'SU-04', texto: msgTexto('SU-04', { 'SUP-0000': p.protocolo }), botao: MSG['SU-04'].botao, ir: '#/meus?p=' + p.id }
@@ -195,13 +233,14 @@ function enviarDestino(d) {
     : { tipo: 'msg', codigo: 'SU-12', texto: msgTexto('SU-12'), botao: 'OK', ir: '#/meus?p=' + p.id };
   msg.protocolo = p.protocolo || p.id;
   ENVIANDO = false;
+  ApiSuporteArea.ignorarSegundoClique();
   MODAL = msg; location.hash = '#/meus?p=' + p.id; render(); // Meus pedidos com a mensagem de enviado por cima
 }
-function focarErro() { setTimeout(() => { const e = document.querySelector('.campo.tem-erro .inp, .campo.tem-erro .chip'); if (e) e.focus(); }, 0); }
+function focarErro() { setTimeout(() => ApiSuporteArea.levarAoCampo(document.querySelector('.campo.tem-erro .inp, .campo.tem-erro .chip')), 0); }
 
 // anexos: valida tipo, tamanho e quantidade; o pedido leva nome, tamanho e miniatura, e o arquivo fica no guardador do Kit (ls-anexos)
 async function adicionarAnexos(k, tipo, arquivos) {
-  const r = rasc(k); r.anexos = r.anexos || []; ERROS = {};
+  const form = formSite(); const r = rasc(k); ERROS = {};
   const print = tipo === 'print';
   const max = print ? LIM.prints : LIM.provas, maxMB = print ? LIM.printMB : LIM.provaMB;
   const recusados = [];
@@ -214,8 +253,10 @@ async function adicionarAnexos(k, tipo, arquivos) {
     if (f.size === 0) { recusados.push(`${f.name}: arquivo vazio`); continue; }
     r.anexos.push({ nome: f.name, tam: f.size, tipo: f.type || 'arquivo', mini: ehImagem ? await miniatura(f) : '', ref: window.indexedDB ? await ApiSuporteArea.guardarAnexo(f) : '' });
   }
+  if (form !== FORM) { r.anexos.forEach((a) => ApiSuporteArea.apagarAnexo(a.ref)); return; } // trocou de conta ou de destino enquanto o arquivo era lido
+  if (r.anexos.length) form.tinhaAnexo = false;
   if (recusados.length) ERROS.anexos = 'Não anexado: ' + recusados.join(' · ');
-  salvar(); render();
+  guardarRasc(k); render();
   toast(recusados.length ? 'Alguns arquivos não foram anexados.' : 'Anexo incluído (fica só neste navegador).');
 }
 function miniatura(f) {
@@ -239,7 +280,9 @@ function podeResolver(p) { return (p.status === 'RESPONDIDO' || p.status === 'RE
 const botaoResolveu = (p, sim) => `<button type="button" class="gb" data-act="resolveu" data-id="${p.id}" data-sim="${sim}"><span aria-hidden="true">${sim ? '✓' : '↺'}</span>${sim ? 'SIM' : 'NÃO'}</button>`;
 const botoesResolveu = (p) => (podeResolver(p) ? `<div class="sa-resolveu"><small>Resolveu?</small><div class="sup-sim-nao">${botaoResolveu(p, 1)}${botaoResolveu(p, 0)}</div></div>` : '');
 const textoDoPedido = (p) => p.campos.pedido || p.campos.descricao || p.campos.problema || p.campos.sugestao || p.campos.relato || '';
-const assuntoDe = (p) => p.campos.assunto || resumo(textoDoPedido(p), 44);
+// protocolo antigo, aberto pelo líder sem assunto: vale o do pedido de origem
+const assuntoGravado = (p) => p.campos.assunto || pedido(p.origem_id || p.sugestao_id)?.campos.assunto || '';
+const assuntoDe = (p) => assuntoGravado(p) || resumo(textoDoPedido(p), 44);
 function grid5(destaque) {
   const c = corretor(S.corretor_id);
   const meus = S.pedidos.filter((p) => p.corretor_id === c.id).sort((a, b) => b.criado_ts - a.criado_ts);
@@ -268,7 +311,7 @@ function blocoRespostas(p) {
 const blocoHistorico = (p) => `<ul class="sa-hist">${p.historico.map((h) => `<li><b>${dataHora(h.ts)}</b> · ${esc(h.quem)} · ${esc(h.acao)}</li>`).join('')}</ul>`;
 function camposDoPedido(p) {
   const c = p.campos; const linhas = [];
-  if (c.assunto) linhas.push(['Assunto', c.assunto]);
+  if (assuntoGravado(p)) linhas.push(['Assunto', assuntoGravado(p)]);
   if (p.tipo === 'lider') linhas.push(['Pedido', c.pedido], ['Resposta por', c.resposta_por]);
   if (p.tipo === 'tecnico') { linhas.push(['Módulo', c.modulo], ['Problema', c.problema || c.descricao]); if (c.obs && !p.sugestao_id) linhas.push(['Mais observações', c.obs]); /* a observação do gestor é só para o setor técnico */ if (c.pedido_original) linhas.push(['Pedido original ao líder', c.pedido_original]); linhas.push(['Celular e versão do app', c.aparelho ? c.aparelho + ' · ' + c.versao : `não informado (aberto pelo ${p.sugestao_id ? 'gestor' : 'líder'})`]); }
   if (p.tipo === 'sugestao') linhas.push(['Parte da rede', c.parte || 'não informada'], ['Sugestão', c.sugestao]);
@@ -301,7 +344,7 @@ function restrito(titulo, texto, voltar) {
 function telaTutorial() {
   const passos = [
     ['1 · Onde fica o botão SUPORTE', 'No topo de todas as áreas de serviço do site e, na Home, em Mais informações › Suporte.'],
-    ['2 · Qual das 4 opções escolher', 'Escolha à esquerda para quem enviar: Líder de vendas (dúvidas do dia a dia), Suporte técnico do app (problema no aplicativo), Sugestões de melhorias (ideias para a rede) ou Denúncia de condutas (sigilosa). Depois marque as opções, escreva o assunto e o pedido e envie. Trocar o destino não apaga o texto.'],
+    ['2 · Qual das 4 opções escolher', 'Escolha à esquerda para quem enviar: Líder de vendas (dúvidas do dia a dia), Suporte técnico do app (problema no aplicativo), Sugestões de melhorias (ideias para a rede) ou Denúncia de condutas (sigilosa). Depois marque as opções, escreva o assunto e o pedido e envie. Cada opção guarda o seu próprio texto enquanto a aba estiver aberta.'],
     ['3 · Como mandar um print do erro', 'No Suporte técnico, use 📎 Anexar documento: até 3 imagens. No pedido ao líder e na denúncia, você pode anexar print, foto ou documento. Na denúncia, vai em sigilo.'],
     ['4 · Como acompanhar o protocolo', 'O suporte técnico gera um protocolo SUP e a T.I. responde em até 48 horas. Em 📋 Meus pedidos você vê o status e as respostas e diz se resolveu: SIM fecha, NÃO reabre.'],
     ['5 · Como funciona o sigilo da denúncia', 'Só o principal gestor da rede lê a denúncia e os anexos. O retorno vem pelo Zap ou e-mail que você escolher.'],
@@ -316,6 +359,8 @@ function modalHTML() {
   if (!MODAL) return '';
   if (MODAL.tipo === 'sobre') return modalBase('ℹ️ Sobre o módulo', `<p class="mp sup-quebras">${esc(TXT_SOBRE)}</p>`, `<button type="button" class="btn azul" data-act="fechar-modal">OK</button>`);
   if (MODAL.tipo === 'msg') return mensagemHTML(MODAL);
+  if (MODAL.tipo === 'limpar') return modalBase('Limpar o pedido?', '<p class="mp">O que você escreveu neste pedido será apagado. Quer limpar mesmo assim?</p>',
+    `<button type="button" class="btn contorno" data-act="fechar-modal">Cancelar</button><button type="button" class="btn verm" data-act="limpar-ok">Limpar</button>`);
   if (MODAL.tipo === 'restaurar') return modalBase('Voltar aos pedidos de exemplo?', '<p class="mp">Os pedidos criados nesta prévia (só neste navegador) saem. Os Testes do Armando não mudam.</p>',
     `<button type="button" class="btn contorno" data-act="fechar-modal">Cancelar</button><button type="button" class="btn verm" data-act="restaurar-ok">Restaurar exemplos</button>`);
   if (MODAL.tipo === 'notas') {

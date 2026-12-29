@@ -141,7 +141,10 @@
     p('adm-correspondente-reabrir', CORRESPONDENTES, 'Ao reabrir o cadastro.', 'Reabrir cadastro',
       'Reabrir o cadastro de *[nome]*? Ele volta para Pendentes, com um novo prazo de [horas] horas.', ADM),
     p('adm-correspondente-bancarios', CORRESPONDENTES, 'Ao conferir a conta e o Pix.', 'Conferir dados bancários',
-      'Confirmar que a conta e o Pix de *[nome]* estão no nome e no CPF/CNPJ do cadastro?', ADM)
+      'Confirmar que a conta e o Pix de *[nome]* estão no nome e no CPF/CNPJ do cadastro?', ADM),
+    // ---------- suporte ----------
+    p('suporte-limpar', CADASTROS, 'Ao limpar um pedido de suporte que já tem algo escrito.', 'Limpar o pedido?',
+      'O que você escreveu neste pedido será apagado. Quer limpar mesmo assim?', 'Todos os cadastros')
   ]);
 
   window.LS.mensagensPadrao.catalogar('avisos', [
