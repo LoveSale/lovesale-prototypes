@@ -98,7 +98,7 @@ body.com-quem-sou-eu.com-calculadora .pt-pilha {
 }
 .calc-teclas {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
 .calc-teclas button {
@@ -123,10 +123,13 @@ body.com-quem-sou-eu.com-calculadora .pt-pilha {
 .calc-teclas .calc-op:hover {
   background: var(--ls-azul-escuro);
 }
-.calc-teclas .calc-igual {
+.calc-teclas .calc-verde {
   background: var(--ls-verde);
   color: var(--ls-branco);
 }
-.calc-teclas .calc-zero {
+.calc-teclas .calc-verde:hover {
+  background: var(--ls-verde-texto);
+}
+.calc-teclas .calc-largo {
   grid-column: span 2;
 }

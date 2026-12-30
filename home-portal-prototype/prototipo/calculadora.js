@@ -5,6 +5,10 @@
 (() => {
   'use strict';
 
+  // Armando pediu para tirar do site por enquanto (30/12/2026). Para reativar, troque para true.
+  const ATIVA = false;
+  if (!ATIVA) return;
+
   const LS = window.LS;
   if (!LS || document.getElementById('prototipo-calculadora')) return;
   const esc = LS.esc;
@@ -72,6 +76,12 @@
     if (display !== '0') display = display.startsWith('-') ? display.slice(1) : '-' + display;
     desenhar();
   }
+  // ponytail: % simples (valor ÷ 100), sem % contextual sobre o acumulado da conta (ex.: 200+10%).
+  function porcento() {
+    display = formatar(parseFloat(display) / 100);
+    limpaProximo = true;
+    desenhar();
+  }
   function limpar() {
     display = '0';
     acumulado = null;
@@ -87,25 +97,26 @@
         ? '<div class="calc-painel" role="dialog" aria-label="Calculadora">' +
           '<div class="calc-visor">' + esc(display) + '</div>' +
           '<div class="calc-teclas">' +
-          '<button type="button" data-calc="limpar">C</button>' +
-          '<button type="button" data-calc="apagar">⌫</button>' +
+          '<button type="button" class="calc-verde" data-calc="limpar">C</button>' +
+          '<button type="button" class="calc-verde" data-calc="apagar">⌫</button>' +
           '<button type="button" data-calc="sinal">±</button>' +
+          '<button type="button" data-calc="porcento">%</button>' +
           '<button type="button" class="calc-op" data-calc="op" data-v="÷">÷</button>' +
           '<button type="button" data-calc="num" data-v="7">7</button>' +
           '<button type="button" data-calc="num" data-v="8">8</button>' +
           '<button type="button" data-calc="num" data-v="9">9</button>' +
-          '<button type="button" class="calc-op" data-calc="op" data-v="×">×</button>' +
+          '<button type="button" class="calc-op calc-largo" data-calc="op" data-v="×">×</button>' +
           '<button type="button" data-calc="num" data-v="4">4</button>' +
           '<button type="button" data-calc="num" data-v="5">5</button>' +
           '<button type="button" data-calc="num" data-v="6">6</button>' +
-          '<button type="button" class="calc-op" data-calc="op" data-v="-">−</button>' +
+          '<button type="button" class="calc-op calc-largo" data-calc="op" data-v="-">−</button>' +
           '<button type="button" data-calc="num" data-v="1">1</button>' +
           '<button type="button" data-calc="num" data-v="2">2</button>' +
           '<button type="button" data-calc="num" data-v="3">3</button>' +
-          '<button type="button" class="calc-op" data-calc="op" data-v="+">+</button>' +
-          '<button type="button" class="calc-zero" data-calc="num" data-v="0">0</button>' +
+          '<button type="button" class="calc-op calc-largo" data-calc="op" data-v="+">+</button>' +
+          '<button type="button" class="calc-largo" data-calc="num" data-v="0">0</button>' +
           '<button type="button" data-calc="ponto">.</button>' +
-          '<button type="button" class="calc-igual" data-calc="igual">=</button>' +
+          '<button type="button" class="calc-verde calc-largo" data-calc="igual">=</button>' +
           '</div></div>'
         : '');
   }
@@ -126,6 +137,7 @@
     else if (acao === 'igual') igual();
     else if (acao === 'apagar') apagar();
     else if (acao === 'sinal') sinal();
+    else if (acao === 'porcento') porcento();
     else if (acao === 'ponto') ponto();
     else if (acao === 'limpar') limpar();
   });
