@@ -44,7 +44,7 @@
   // Gravado: [{ id, pessoas: ['role|código', 'role|código'], nomes: { 'role|código': nome }, mensagens: [{ id, de, ts, texto, lida }] }]. lida: a outra pessoa leu.
   const chave = p => p.papel + '|' + p.reg;
   const pessoaDe = k => {
-    const [papel, reg] = k.split('|');
+    const [papel = '', reg = ''] = String(k || '').split('|');
     return { papel, reg };
   };
   const normal = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -79,7 +79,7 @@
   // Conversas de quem está logado, no formato da tela. Só entra quem participa.
   function pessoas(eu) {
     return ler().filter(c => c.pessoas.includes(chave(eu)) && (c.mensagens.length || c.nomes)).map(c => {
-      const outra = c.pessoas.find(k => k !== chave(eu));
+      const outra = c.pessoas.find(k => k !== chave(eu)) || c.pessoas[c.pessoas.length - 1];
       const pessoa = pessoaDe(outra);
       const mensagens = c.mensagens.map(m => ({ ...m, minha: m.de === chave(eu), vista: m.lida, lida: m.de === chave(eu) || m.lida }));
       return { ...montar(c.id, mensagens), nome: c.nomes?.[outra] || (c.id === EXEMPLO.id && EXEMPLO.nomes[outra]) || pessoa.reg, pessoa };

@@ -109,19 +109,26 @@
     const modulo = LS.modulos?.obter?.(codigo);
     const relativo = modulo?.caminho?.split("#")[0] || "app/dashboard/" + (codigo || "corretores") + "/index.html";
     const caminho = new URL(relativo, raizSite).href;
-    return { papel: codigo, reg: eu.reg || eu.id || "", nome: eu.nome || "", pagina: caminho };
+    const reg = eu.reg || eu.id || "";
+    const prefixo = codigo === "compradores" ? "c/" + encodeURIComponent(reg) + "/" : "";
+    return { papel: codigo, reg, nome: eu.nome || "", pagina: caminho, prefixo };
   };
 
   LS.acao("fluxo-mensagem", el => {
     const r = API.achar(el.dataset.id);
     if (!r) return erroEstado("Visita não encontrada.");
+    const euAtual = contaAtiva();
+    const mesmoUsuario = d => euAtual && euAtual.papel === d.papel && euAtual.reg === d.reg;
     const botoes = DESTINOS_MENSAGEM.map(d => ({
       txt: d.txt,
       cls: "azul",
+      desligado: mesmoUsuario(d),
       fn: () => {
         const nome = d.nome(r);
         const pessoa = { papel: d.papel, reg: d.reg, nome };
         const abrir = eu => {
+          if (eu.papel === pessoa.papel && eu.reg === pessoa.reg)
+            return LS.toast("Você não pode mandar mensagem para si mesmo.");
           // Só registra a conversa (sem mandar mensagem automática) e abre o
           // chat existente da conta logada já nessa conversa.
           const chave = p => p.papel + "|" + p.reg;
@@ -134,7 +141,7 @@
             window.ApiMensagensChat.st.gravar("conversas", [...lista,
               { id, pessoas: [chave(eu), chave(pessoa)], nomes, mensagens: [] }]);
           }
-          window.location.href = eu.pagina + "#/todas-mensagens?conversa=" + encodeURIComponent(id);
+          window.location.href = eu.pagina + "#/" + (eu.prefixo || "") + "todas-mensagens?conversa=" + encodeURIComponent(id);
         };
         const eu = contaAtiva();
         if (eu) return abrir(eu);
@@ -146,9 +153,11 @@
         });
       }
     }));
+    const bloqueadas = DESTINOS_MENSAGEM.some(mesmoUsuario);
     LS.modal({
       titulo: "Com quem deseja mandar mensagens?",
-      corpo: '<p class="mp">Escolha a pessoa para abrir a conversa no módulo de mensagens.</p>',
+      corpo: '<p class="mp">Escolha a pessoa para abrir a conversa no módulo de mensagens.</p>' +
+        (bloqueadas ? '<p class="mp">Você é o vendedor/captador desta visita: não é possível abrir conversa consigo mesmo.</p>' : ''),
       botoes
     });
   });
