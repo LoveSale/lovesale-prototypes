@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="../../styles/kit/kit.css" />
 <link rel="stylesheet" href="css/suporte.css" />
 <link rel="stylesheet" href="../../styles/modulos-adm/senha-master.css" />
+<!-- botão Testes comum da pasta prototipo -->
+<link rel="stylesheet" href="../../prototipo/testes.css">
 <!-- PRÉVIA UNIFICADA (12/12/2026): Design Kit e moldura do Dashboard ADM do Roberto (só apresentação) -->
 <link rel="stylesheet" href="../../styles/modulos-adm/kit-modulos.css">
 <!-- Balões dos botões (padrão de Lojas Comerciais): desenho do kit e modo "Editar balões" do menu Testes -->
@@ -23,12 +25,16 @@
 </head>
 <body data-moldura-setor="suporte-visao-geral" data-moldura-so-adm data-testes="suporte">
 <div id="app"></div>
+<div id="modal" hidden></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <!-- regras e listas comuns com o Suporte da área de trabalho -->
 <script src="../../lib/api/suporte-area.js"></script>
 <script src="../../lib/mensagens-codigos.js"></script>
 <script src="../../lib/mensagens-sincronia.js"></script>
 <script src="js/mensagens.js"></script>
+<!-- núcleo do Design Kit: os pop-ups do módulo são LS.modal -->
+<script src="../../lib/kit/ls-base.js"></script>
+<script src="../../lib/mensagens-popups.js"></script>
 <script src="js/1-dados.js"></script>
 <script src="js/2-telas.js"></script>
 <script src="js/3-adm.js"></script>

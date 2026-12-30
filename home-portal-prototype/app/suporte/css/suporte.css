@@ -3,15 +3,14 @@
    Aqui fica só o que é do módulo. Cores, fontes e cantos só por tokens (tokens.css). */
 #app { align-content: flex-start; }
 #app > * { flex: 1 1 100%; min-width: 0; }
-#app > .bt-area { flex: none; }
 a.btn, a.gb, .tm-pills a.sa-pill-bt, a.tm-lado-bt { text-decoration: none; }
 .sup-coracao { fill: var(--ls-vermelho); }
 
 /* páginas da ADM e de testes */
 .sup-pagina { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 860px; margin: 0 auto; padding: 24px 28px 110px; }
 .sup-pagina.largo { max-width: 1320px; }
-.sup-pagina .cab h1 { margin: 0; color: var(--ls-azul-escuro); font-size: var(--ls-fonte-subtitulo); }
-.sup-pagina .cab .sub { margin: 2px 0 0; color: var(--ls-texto-suave); font-size: var(--ls-fonte-pequena); }
+.sup-pagina.sup-chamado { max-width: 1000px; }
+.sa-det-topo.cab h1 { margin: 0; color: var(--ls-azul-escuro); font-size: var(--ls-fonte-subtitulo); }
 .sup-barra, .sup-barra-bts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .sup-barra-bts { margin-left: auto; }
 .sup-origem { flex: 1 1 320px; }
@@ -29,7 +28,7 @@ a.btn, a.gb, .tm-pills a.sa-pill-bt, a.tm-lado-bt { text-decoration: none; }
 /* visão geral */
 .sup-hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .sup-card { gap: 8px; align-items: flex-start; }
-.sup-card h3 { margin: 0; color: var(--ls-azul); font-size: calc(var(--ls-fonte-corpo) * 1.4); }
+.sup-card h3 { margin: 0; color: var(--ls-azul); font-size: var(--ls-fonte-subtitulo); }
 .sup-card .mp { font-size: var(--ls-fonte-pequena); }
 .sup-card .btn { margin-top: auto; }
 .sup-card.restrito { opacity: .6; border-style: dashed; }
@@ -39,17 +38,20 @@ a.btn, a.gb, .tm-pills a.sa-pill-bt, a.tm-lado-bt { text-decoration: none; }
 .sup-anexo { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
 .sup-anexo img { width: 36px; height: 36px; object-fit: cover; border-radius: var(--ls-raio-pp); }
 .sup-anexo .nome { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
-.sup-sim-nao { display: flex; gap: 6px; }
+.sup-acoes { flex-wrap: wrap; }
 .sup-nota.feito span { color: var(--ls-verde-texto); text-decoration: line-through; }
 
-/* botão Testes (o desenho do botão está em styles/modulos-adm/kit-modulos.css) */
-.bt-area { position: fixed; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.bt-testes { display: flex; align-items: center; cursor: pointer; }
-.bt-testes .badge { padding: 0 7px; border-radius: var(--ls-raio-pilula); background: var(--ls-vermelho); color: var(--ls-branco); }
-.bt-menu-t { min-width: 230px; overflow: hidden; background: var(--ls-branco); box-shadow: var(--ls-sombra-menu); }
-.bt-menu-t button { display: flex; justify-content: space-between; width: 100%; padding: 11px 14px; border: 0; background: var(--ls-branco); font-weight: var(--ls-peso-forte); text-align: left; cursor: pointer; }
-.bt-menu-t button:hover { background: var(--ls-azul-claro); }
-.bt-menu-t button[disabled] { opacity: .5; cursor: not-allowed; }
+/* aviso da prévia com o restaurar discreto, igual ao de Mensagens e Termos */
+.sup-previa { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Página pública: Quem sou eu e Testes no mesmo lugar e tamanho de Visitas e da área do usuário. As telas da ADM continuam como
+   nos outros módulos com moldura (Contratos, Mensagens e Termos). */
+.testes-proprio:has(#app > .principal.cheia) .qse-fab { right: 8px; bottom: 85px; }
+.testes-proprio:has(#app > .principal.cheia) .qse-menu { right: 72px; bottom: 85px; }
+body:has(#app > .principal.cheia) .pt-fab.testes-fab { right: 8px; bottom: 22px; width: 56px; }
+
+/* Testes: o botão e o menu são os da pasta prototipo (testes.css); aqui só o painel e a página de testes do módulo */
+.bt-area { display: contents; }
 .bt-cont { display: flex; flex-wrap: wrap; gap: 10px; color: var(--ls-texto-suave); font-size: var(--ls-fonte-pequena); }
 #bt-status { color: var(--ls-azul); font-weight: var(--ls-peso-forte); }
 .bt-item, .bt-ov-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--ls-borda); }
@@ -65,5 +67,5 @@ a.btn, a.gb, .tm-pills a.sa-pill-bt, a.tm-lado-bt { text-decoration: none; }
   .sup-sim { width: 100%; }
   .sup-sim .inp { flex: 1; min-width: 0; max-width: none; }
 }
-/* "Enviar ao suporte técnico" cabe em duas linhas ao lado do Ver */
+/* "Enviar ao suporte técnico" cabe em duas linhas na lista */
 a.gb[data-balao="enviar-suporte-tecnico"] { width: 108px; flex: 0 0 108px; }

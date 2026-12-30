@@ -1427,9 +1427,6 @@ const areas = {
   },
   "suporte": {
     "travado": false,
-    "porTexto": [
-      "resolveu"
-    ],
     "semBalao": [
       "bt-menu",
       "bt-painel",
@@ -1471,6 +1468,12 @@ const areas = {
       "enviar-suporte-tecnico": "Abre o envio deste pedido respondido ao suporte técnico.",
       "enviar-t8": "Envia a resposta da T.I. ao corretor.",
       "enviar-rg": "Envia a resposta do gestor.",
+      "responder-site": "Envia a sua resposta e devolve o chamado para a equipe.",
+      "concluir": "Fecha o chamado. Pede confirmação, e depois ninguém responde mais.",
+      "concluir-ok": "Confirma: o chamado fica concluído e não reabre.",
+      "falar-lider": "Abre um campo para escrever ao líder responsável. O corretor não vê.",
+      "enviar-lider": "Envia a mensagem só ao líder. O corretor não vê.",
+      "cancelar-lider": "Fecha o campo sem enviar a mensagem ao líder.",
       "mais24": "Simula a passagem de 24 horas para testar os prazos.",
       "zerar-relogio": "Volta o relógio da simulação para a hora real.",
       "restaurar": "Desfaz as mudanças desta prévia e volta aos pedidos de exemplo.",
@@ -1482,9 +1485,8 @@ const areas = {
       "msg-ok": "Fecha a mensagem e segue.",
       "abrir-grid": "Abre este grid do Suporte com os pedidos em aberto.",
       "abrir-avisos": "Abre a caixa de avisos simulados do Suporte.",
-      "abrir-pedido": "Abre o pedido para ver o relato, os anexos e o histórico.",
-      "abrir-denuncia": "Abre a denúncia sigilosa para ver o relato e o histórico.",
-      "analisar-sugestao": "Abre a sugestão para analisar e responder.",
+      "abrir-pedido": "Abre o chamado com a conversa. Dá para responder no fim dela.",
+      "responder-pedido": "Abre o chamado já no campo de resposta.",
       "resolver-sugestao": "Abre a observação para enviar esta sugestão ao setor técnico.",
       "enviar-rs": "Envia a sugestão e a observação ao setor técnico, com protocolo.",
       "voltar": "Volta para a tela anterior do Suporte."

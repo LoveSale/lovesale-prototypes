@@ -243,7 +243,7 @@
         'Marque a opção, escreva o assunto e conte o que aconteceu.',
         'Clique em Enviar mensagem e guarde o protocolo.'
       ] },
-      { titulo: 'Depois de enviar', itens: ['A resposta aparece em Meus pedidos.', 'Se resolveu, clique em SIM. Se não, clique em NÃO e o pedido volta para a equipe.'] }
+      { titulo: 'Depois de enviar', itens: ['A resposta aparece em Meus pedidos.', 'Abra o pedido para ver a conversa e responder quantas vezes precisar.', 'Quando a equipe conclui o chamado, ninguém responde mais. Se precisar, envie um novo pedido.'] }
     ],
     'ver-cadastro': verCadastro,
     'meus-dados': verCadastro,

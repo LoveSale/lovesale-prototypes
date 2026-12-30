@@ -1,7 +1,7 @@
 /* Love Sale · Suporte na área de trabalho (lib/api/suporte-area.js).
    Pedido de 19/12/2026: o botão SUPORTE de Minhas Mensagens abre uma página dentro da área de trabalho
    do usuário. Fluxo todo na tela: escolhe o atendimento, marca as opções (em cima), escreve assunto e mensagem (embaixo),
-   envia, vê Meus pedidos, abre o detalhe com RESPOSTAS e HISTÓRICO e responde "Resolveu? SIM / NÃO".
+   envia, vê Meus pedidos e abre o pedido, com a CONVERSA (fórum, 29/12/2026) e o HISTÓRICO. Os dois lados respondem até a ADM concluir.
    Integração com a ADM: grava no MESMO estado do módulo app/suporte/ (chave lovesale_previa_suporte_v1, mesmo formato).
    Assim os pedidos aparecem nos grids da ADM (líder, T.I., gestor, ouvidoria), a ADM responde e a resposta volta para Meus pedidos.
    O usuário é registrado em S.usuarios (ex.: advogados:ADV-0105). Regras do módulo: protocolo SUP sequencial no suporte técnico,
@@ -30,6 +30,7 @@
 
   // Atendimentos: cada um pergunta uma coisa curta (opções em cima) antes do campo da mensagem.
   // outro: a opção que abre um campo de uma linha logo abaixo, para a pessoa escrever o nome.
+  // falta: a frase do erro quando nenhuma opção foi escolhida, igual na área do usuário e na página pública.
   const ATENDIMENTOS = {
     lider: {
       nome: 'Líder de vendas',
@@ -38,6 +39,7 @@
       longo: 'Suporte do líder de vendas',
       pergunta: 'Quero a resposta por',
       opcoes: ['E-mail', 'Área de trabalho'],
+      falta: 'Escolha como quer receber a resposta.',
       campo: 'resposta_por',
       textoCampo: 'pedido',
       status: 'ABERTO',
@@ -50,6 +52,7 @@
       longo: 'Suporte técnico do aplicativo',
       pergunta: 'Nome do módulo com problemas técnicos',
       opcoes: [...MODULOS_HOME, 'Outro'],
+      falta: 'Escolha o módulo com problema.',
       outro: { opcao: 'Outro', rotulo: 'Qual módulo?', dica: 'Escreva o nome do módulo' },
       emColunas: true,
       campo: 'modulo',
@@ -77,6 +80,7 @@
       longo: 'Denúncia de condutas · sigilosa',
       pergunta: 'Prefiro o retorno por',
       opcoes: ['Zap', 'E-mail'],
+      falta: 'Escolha como prefere o retorno: Zap ou E-mail.',
       campo: 'retorno',
       textoCampo: 'relato',
       status: 'NOVA',
@@ -109,6 +113,7 @@
   const comOutro = (opcao, outro) => opcao + ' · ' + String(outro).trim().slice(0, MAX_OUTRO);
   const uid = (papel, reg) => papel + ':' + reg;
   const ERRO_GRAVAR = 'Não foi possível gravar o pedido neste navegador (sem espaço ou bloqueado). Nada foi enviado. O seu texto continua na tela: tente de novo.';
+  const ERRO_ANEXO = 'não foi possível guardar neste navegador (sem espaço ou bloqueado)';
 
   // ---------- estado compartilhado com app/suporte/ ----------
   function vazio() {
@@ -231,7 +236,7 @@
         };
       };
     });
-  // Sem espaço ou sem suporte no navegador: devolve '' e o pedido segue só com o nome do arquivo.
+  // Sem espaço ou bloqueado: devolve '' e a tela recusa o arquivo (ERRO_ANEXO).
   async function guardarAnexo(file) {
     try {
       const ref = crypto.randomUUID();
@@ -305,17 +310,26 @@
       para_id: a.para_id
     });
   }
-  // Valida e grava. Devolve { erro, campo } quando falta algo ou a gravação falha, ou { pedido }.
-  function enviar(papel, reg, { tipo, opcao, outro = '', assunto, texto, nome = '', anexos = [] }) {
+  // Tudo o que falta no pedido, na ordem da tela: { campo: frase }.
+  function errosDoPedido({ tipo, opcao, outro = '', assunto, texto }) {
     const a = ATENDIMENTOS[tipo];
-    if (!a) return { erro: 'Escolha o atendimento.', campo: 'tipo' };
-    if (!a.opcoes.includes(opcao)) return { erro: 'Escolha uma opção.', campo: 'opcao' };
+    if (!a) return { tipo: 'Escolha o atendimento.' };
+    const erros = {};
+    if (!a.opcoes.includes(opcao)) erros.opcao = a.falta || 'Escolha uma opção.';
+    else if (a.outro?.opcao === opcao && !String(outro).trim()) erros.outro = a.outro.dica + '.';
+    if (!String(assunto || '').trim()) erros.assunto = 'Escreva o assunto.';
+    if (!String(texto || '').trim()) erros.texto = 'Descreva o seu pedido.';
+    return erros;
+  }
+  // Valida e grava. Devolve { erro, campo, erros } quando falta algo ou a gravação falha (erro e campo são o primeiro), ou { pedido }.
+  function enviar(papel, reg, { tipo, opcao, outro = '', assunto, texto, nome = '', anexos = [] }) {
+    const erros = errosDoPedido({ tipo, opcao, outro, assunto, texto });
+    const [campo] = Object.keys(erros);
+    if (campo) return { erro: erros[campo], campo, erros };
+    const a = ATENDIMENTOS[tipo];
     const abreCampo = a.outro?.opcao === opcao;
-    if (abreCampo && !String(outro).trim()) return { erro: a.outro.dica + '.', campo: 'outro' };
-    const t = String(assunto || '').trim();
-    const m = String(texto || '').trim();
-    if (!t) return { erro: 'Escreva o assunto.', campo: 'assunto' };
-    if (!m) return { erro: 'Escreva a descrição do pedido.', campo: 'texto' };
+    const t = assunto.trim();
+    const m = texto.trim();
     const S = ler();
     const id = uid(papel, reg);
     const nomeUsuario = nome || reg;
@@ -353,17 +367,26 @@
     if (tipo === 'ouvidoria') p.historico.push({ ts, quem, acao: 'Ouvidoria enviada ao principal gestor (SU-09)' });
     S.pedidos.push(p);
     aviso(S, tipo, p, nomeUsuario);
-    if (!gravar(S)) return { erro: ERRO_GRAVAR, campo: 'gravar' };
+    if (!gravar(S)) return { erro: ERRO_GRAVAR, campo: 'gravar', erros: { gravar: ERRO_GRAVAR } };
     return { pedido: p };
   }
 
   // ---------- consulta ----------
-  const listar = (papel, reg) => ler().pedidos.filter(p => dono(p, papel, reg)).sort((a, b) => b.criado_ts - a.criado_ts);
+  // Histórico já gravado com "(grid 6)" ou com a pergunta antiga "Resolveu?": muda só o que aparece, sem mexer no dado (29/12/2026).
+  const acaoVisivel = acao => String(acao || '')
+    .replace(/(SU-11 à T\.I\. e ADM) \(grid 6\)$/, '$1')
+    .replace(/^Resolveu\? (?:SIM|NÃO) · pedido/, 'Pedido');
+  // O que é só da equipe fica no pedido, mas nunca sai daqui para quem pediu: as mensagens do ADMIN ao líder e as observações
+  // do líder ou do gestor para a T.I. (campos.obs).
+  const semOQueEDaEquipe = ({ mensagens_lider, ...p }) => {
+    const { obs, ...campos } = p.campos;
+    return { ...p, campos };
+  };
+  const listar = (papel, reg) => ler().pedidos.filter(p => dono(p, papel, reg)).map(semOQueEDaEquipe).sort((a, b) => b.criado_ts - a.criado_ts);
   const obter = (papel, reg, id) => listar(papel, reg).find(p => p.id === id) || null;
   const naoLidos = (S, papel, reg) => S.avisos.filter(a => a.codigo === 'SU-10' && a.para_id === uid(papel, reg) && !a.lido);
   const idsComRespostaNova = (papel, reg) => new Set(naoLidos(ler(), papel, reg).map(a => a.pedido_id));
   const naoLidas = (papel, reg) => naoLidos(ler(), papel, reg).length;
-  const podeResolver = p => (p.status === 'RESPONDIDO' || p.status === 'RESPONDIDA') && p.respostas.length > 0;
   function marcarLidos(papel, reg, id) {
     const S = ler();
     let mudou = false;
@@ -375,31 +398,81 @@
     });
     if (mudou) gravar(S);
   }
-  // Resolveu? SIM fecha; NÃO reabre (o prazo de 48 h do técnico recomeça).
-  function resolveu(papel, reg, id, sim) {
-    const S = ler();
-    const p = S.pedidos.find(x => x.id === id && dono(x, papel, reg));
-    if (!p) return { erro: 'Pedido não encontrado.' };
-    if (!podeResolver(p)) return { erro: 'Este pedido ainda não tem resposta.' };
-    const quem = p.tipo === 'ouvidoria' ? '(sigiloso)' : (S.usuarios[p.corretor_id] || {}).nome || reg;
-    const ts = agora(S);
+
+  // ---------- conversa do chamado (29/12/2026): a mesma regra vale aqui e em app/suporte/ ----------
+  const CONCLUIDO = 'CONCLUÍDO';
+  const ERRO_CONCLUIDO = 'Este chamado foi concluído e não recebe mais respostas.';
+  // Os pedidos fechados antes (FECHADO e FECHADA) valem como concluídos, sem mudar o que está gravado.
+  const concluido = p => /^(FECHAD[OA]|CONCLUÍDO)$/.test(p.status);
+  const statusVisivel = p => (concluido(p) ? CONCLUIDO : p.status);
+  // Cor do selo: uma regra só para a ADM, a página pública e a área do usuário.
+  const corStatus = st => (/RESPOND/.test(st) ? 's-verde' : st === CONCLUIDO ? 's-cinza' : /ATENDIMENTO|ANÁLISE|ENCAMINHADO|ENVIADA/.test(st) ? 's-amarelo' : 's-azul');
+  const daEquipe = r => r.de !== 'pedinte';
+  const temResposta = p => p.respostas.some(daEquipe);
+  // Relógio da prévia adiantado e depois zerado: a mensagem nova continua no fim da conversa.
+  const horaNaConversa = (p, ts) => Math.max(ts, p.criado_ts, ...p.respostas.map(r => r.ts), ...(p.mensagens_lider || []).map(r => r.ts));
+  const NOMES_PAPEL = {
+    advogados: 'Advogado',
+    correspondentes: 'Correspondente',
+    fotografos: 'Fotógrafo',
+    investidores: 'Investidor',
+    locatarios: 'Locatário',
+    compradores: 'Comprador',
+    lideres: 'Líder de vendas',
+    administradoras: 'Administradora',
+    escreventes: 'Escrevente',
+    despachantes: 'Despachante'
+  };
+  const papelDoPedinte = p => NOMES_PAPEL[String(p.corretor_id).split(':')[0]] || 'Corretor';
+  // Mensagens na ordem: o pedido e depois as respostas. nome: de quem pediu; origem: o pedido que gerou este protocolo.
+  // paraEquipe: só as telas da ADM pedem; mostra também as observações do líder para a T.I., que quem pediu não vê.
+  function conversa(p, nome, origem = null, paraEquipe = false) {
+    const c = p.campos;
+    const pedinte = { quem: nome, papel: papelDoPedinte(p), equipe: false };
+    const lista = [];
+    if (p.origem_id) {
+      const quem = p.historico[0]?.quem || 'Líder';
+      if (c.pedido_original) lista.push({ ...pedinte, ts: origem?.criado_ts || p.criado_ts, texto: c.pedido_original });
+      const texto = (c.problema || c.descricao || '') + (paraEquipe && c.obs ? '\nMais observações: ' + c.obs : '');
+      lista.push({ quem, papel: /^Líder/.test(quem) ? 'Líder' : 'Gestor', equipe: true, ts: p.criado_ts, texto });
+    } else lista.push({ ...pedinte, ts: p.criado_ts, texto: c.pedido || c.descricao || c.problema || c.sugestao || c.relato || '' });
+    lista[0].inicio = true;
+    const respostas = p.respostas.map(r => (daEquipe(r) ? { ...r, equipe: true } : { ...r, ...pedinte }));
+    return lista.concat(respostas.sort((a, b) => a.ts - b.ts));
+  }
+  // Resposta de quem pediu, no estado S: o pedido volta para a equipe. No suporte técnico, as 48 h só recomeçam
+  // se a última mensagem era da equipe: cobrar de novo, sem ninguém ter respondido, não tira o protocolo do atraso.
+  function receberResposta(S, p, texto, nome, agoraTs) {
+    if (concluido(p)) return { erro: ERRO_CONCLUIDO };
+    const t = String(texto || '').trim();
+    if (!t) return { erro: 'Escreva a sua resposta.', campo: 'resposta' };
+    const ts = horaNaConversa(p, agoraTs);
+    const quem = p.tipo === 'ouvidoria' ? '(sigiloso)' : nome;
+    const ultima = p.respostas.at(-1);
+    const recomeca = p.tipo === 'tecnico' && !!ultima && daEquipe(ultima);
+    p.respostas.push({ ts, quem, papel: papelDoPedinte(p), de: 'pedinte', texto: t.slice(0, MAX_TEXTO) });
+    p.status = ATENDIMENTOS[p.tipo].status;
+    p.resolvido = '';
+    if (recomeca) p.prazo_desde = agoraTs;
+    p.historico.push({ ts, quem, acao: 'Resposta de quem pediu · status ' + p.status + (recomeca ? ' (prazo de 48 h recomeça)' : '') });
     S.avisos.forEach(a => {
       if (a.pedido_id === p.id && a.codigo === 'SU-10' && a.para_id === p.corretor_id) a.lido = true;
     });
-    const dePedido = p.tipo === 'sugestao' || p.tipo === 'ouvidoria';
-    if (sim) {
-      p.status = dePedido ? 'FECHADA' : 'FECHADO';
-      p.resolvido = 'sim';
-      p.historico.push({ ts, quem, acao: 'Resolveu? SIM · pedido fechado pelo usuário' });
-    } else {
-      p.resolvido = 'nao';
-      p.status = dePedido ? 'NOVA' : 'ABERTO';
-      if (p.tipo === 'tecnico') p.prazo_desde = ts;
-      p.reaberto = (p.reaberto || 0) + 1;
-      p.historico.push({ ts, quem, acao: 'Resolveu? NÃO · pedido reaberto pelo usuário' + (p.tipo === 'tecnico' ? ' (prazo de 48 h recomeça)' : '') });
-    }
-    if (!gravar(S)) return { erro: ERRO_GRAVAR };
     return { pedido: p };
+  }
+  function responder(papel, reg, id, texto) {
+    const S = ler();
+    const p = S.pedidos.find(x => x.id === id && dono(x, papel, reg));
+    if (!p) return { erro: 'Pedido não encontrado.' };
+    const r = receberResposta(S, p, texto, (S.usuarios[p.corretor_id] || {}).nome || reg, agora(S));
+    if (r.erro) return r;
+    if (!gravar(S)) return { erro: ERRO_GRAVAR, campo: 'resposta' };
+    return { pedido: semOQueEDaEquipe(p) };
+  }
+  // Conversa desta conta, pronta para a tela.
+  function conversaDe(papel, reg, p) {
+    const S = ler();
+    return conversa(p, (S.usuarios[p.corretor_id] || {}).nome || reg, S.pedidos.find(x => x.id === p.origem_id));
   }
 
   // Protocolo aberto pelo líder ou pelo gestor antes de 29/12/2026 ficou sem assunto: vale o do pedido de origem.
@@ -437,6 +510,23 @@
       /* sem espaço ou bloqueado: o texto continua na tela */
     }
   }
+  // Resposta que a pessoa está escrevendo num pedido: por conta e por pedido, com o mesmo cuidado.
+  const chaveResposta = (papel, reg, id) => 'ls-suporte-resposta:' + uid(papel, reg) + ':' + id;
+  function rascunhoResposta(papel, reg, id) {
+    try {
+      return sessionStorage.getItem(chaveResposta(papel, reg, id)) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+  function guardarRascunhoResposta(papel, reg, id, texto) {
+    try {
+      if (texto) sessionStorage.setItem(chaveResposta(papel, reg, id), texto);
+      else sessionStorage.removeItem(chaveResposta(papel, reg, id));
+    } catch (e) {
+      /* sem espaço ou bloqueado: o texto continua na tela */
+    }
+  }
   const rascunho = (papel, reg, tipo) => (reg && lerRascunhos(papel, reg).tipos[tipo]) || null;
   const apagarRascunho = (papel, reg, tipo) => guardarRascunho(papel, reg, tipo, {});
   // Onde a pessoa parou de escrever; sem rascunho, o primeiro atendimento.
@@ -446,6 +536,13 @@
   }
 
   // ---------- peças de tela usadas aqui e em app/suporte/ ----------
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  // Conversa de cima para baixo: quem pediu em branco, à esquerda; a equipe em azul, à direita.
+  const mensagemHTML = m =>
+    '<li class="sa-resposta ' + (m.equipe ? 'sa-equipe' : 'sa-pedinte') + '"><div><span class="sa-autor"><b>' + esc(String(m.quem).replace(/^Líder (?=\S)/, '')) + '</b>' +
+    '<span class="selo ' + (m.equipe ? 's-azul' : 's-cinza') + '">' + esc(m.papel) + '</span>' + (m.inicio ? '<span class="sa-inicio">Pedido original</span>' : '') + '</span>' +
+    '<small>' + esc(dataHora(m.ts)) + '</small></div><p>' + esc(m.texto) + '</p></li>';
+  const conversaHTML = (mensagens, rotulo = 'Conversa do chamado') => '<ol class="sa-conversa" aria-label="' + esc(rotulo) + '">' + mensagens.map(mensagemHTML).join('') + '</ol>';
   // Leva ao campo com erro: o foco vai para ele e o campo inteiro aparece abaixo do cabeçalho fixo.
   function levarAoCampo(alvo) {
     if (!alvo) return;
@@ -455,6 +552,20 @@
     const campo = (alvo.closest('.campo') || alvo).getBoundingClientRect();
     if (campo.top >= preso + 16 && campo.bottom <= window.innerHeight - 16) return;
     window.scrollTo({ top: Math.max(0, window.scrollY + campo.top - preso - 16) });
+  }
+  // Depois de responder ou concluir: a última mensagem da conversa fica à vista, no meio da tela.
+  function mostrarMensagemNova() {
+    setTimeout(() => {
+      const ultima = document.querySelector('.sa-conversa')?.lastElementChild;
+      if (!ultima) return;
+      const { top, height } = ultima.getBoundingClientRect();
+      window.scrollTo({ top: Math.max(0, window.scrollY + top - Math.max(140, (window.innerHeight - height) / 2)) });
+    }, 0);
+  }
+  // No celular o menu fica em cima do conteúdo: ao tocar num item dele, a tela desce até o que abriu (29/12/2026).
+  function mostrarConteudo() {
+    const alvo = window.innerWidth <= 860 && document.querySelector('.sa-main');
+    if (alvo) window.scrollTo({ top: Math.max(0, window.scrollY + alvo.getBoundingClientRect().top - 12) });
   }
   // Clique duplo no enviar: o segundo clique cairia no que apareceu no lugar do botão (fechava a mensagem de enviado).
   const TEMPO_CLIQUE_DUPLO = 700;
@@ -472,11 +583,30 @@
 
   window.ApiSuporteArea = Object.freeze({
     assunto,
+    acaoVisivel,
+    CONCLUIDO,
+    ERRO_CONCLUIDO,
+    concluido,
+    statusVisivel,
+    corStatus,
+    temResposta,
+    horaNaConversa,
+    conversa,
+    conversaDe,
+    conversaHTML,
+    receberResposta,
+    responder,
+    rascunhoResposta,
+    ERRO_GRAVAR,
+    ERRO_ANEXO,
+    guardarRascunhoResposta,
     rascunho,
     guardarRascunho,
     apagarRascunho,
     tipoDoRascunho,
     levarAoCampo,
+    mostrarMensagemNova,
+    mostrarConteudo,
     ignorarSegundoClique,
     ATENDIMENTOS,
     MODULOS_HOME,
@@ -492,9 +622,7 @@
     obter,
     naoLidas,
     idsComRespostaNova,
-    podeResolver,
     marcarLidos,
-    resolveu,
     validarAnexos,
     guardarAnexo,
     apagarAnexo,

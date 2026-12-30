@@ -5,8 +5,14 @@
 //                    #/meus (grid 5, Meus pedidos) · #/pedido/<id> · #/tutorial
 //   ADM (PIN):       #/adm · #/adm/lider (grid 1) · #/adm/t6/<id> · #/adm/t7/<id> · #/adm/ti (grid 2) · #/adm/t8/<id>
 //                    #/adm/sugestoes (grid 3) · #/adm/ouvidoria (grid 4) · #/adm/resp/<id> · #/adm/resolver/<id> · #/adm/atrasados (grid 6) · #/adm/avisos
+//                    t6, t8 e resp = o chamado aberto. ?responder=1 abre no campo; no resp, ?ver=1 e ?responder=1 marcam EM ANÁLISE (o t6 e o t8 marcam EM ATENDIMENTO sempre); ?de=atrasados define o Voltar
 //   Testes:          #/testes (página com todos os testes do Suporte)
 'use strict';
+
+// A seta da categoria do menu (dashboard-adm/moldura.js) usa LS.rota e LS.ir para trocar de setor. Aqui as rotas são do módulo:
+// a seta só abre e fecha a lista, como antes de o núcleo do kit entrar na página.
+LS.rota = () => '';
+LS.ir = () => {};
 
 function rota() {
   const [caminho, busca] = location.hash.replace(/^#\/?/, '').split('?');
@@ -26,17 +32,17 @@ function telaSite(r) {
   }
 }
 function telaAdm(r) {
-  const ver = r.q.get('ver') === '1';
+  const abriu = r.q.get('ver') === '1' || r.q.get('responder') === '1'; // botões Abrir e Responder das listas
   switch (r.p[1] || '') {
     case '': return telaHub();
     case 'lider': return grid1();
-    case 't6': return tela6(r.p[2]);
+    case 't6': marcarEmAtendimento(pedido(r.p[2])); return tela6(r.p[2]);
     case 't7': return tela7(r.p[2]);
     case 'ti': return grid2();
-    case 't8': return tela8(r.p[2], ver);
+    case 't8': marcarEmAtendimento(pedido(r.p[2])); return tela8(r.p[2]);
     case 'sugestoes': return grid34('sugestao');
     case 'ouvidoria': return grid34('ouvidoria');
-    case 'resp': if (ver) marcarEmAnalise(pedido(r.p[2])); return telaRespGestor(r.p[2], ver);
+    case 'resp': if (abriu) marcarEmAnalise(pedido(r.p[2])); return telaRespGestor(r.p[2]);
     case 'resolver': return telaResolver(r.p[2]);
     case 'atrasados': return grid6();
     case 'avisos': return telaAvisos();
@@ -50,8 +56,9 @@ function render() {
   if (r.area === 'ADM') html = pinValido() ? (pinRenovar(), telaAdm(r)) : telaPin();
   else if (r.area === 'TESTES') html = `<div class="principal cheia">${siteTopo()}${btTodosHTML()}</div>`;
   else html = telaSite(r);
-  document.getElementById('app').innerHTML = html + modalHTML() + btHTML();
-  document.title = (document.querySelector('.cab h1')?.textContent || document.querySelector('[data-tela]')?.dataset.tela || 'Suporte') + ' · Suporte · Love Sale';
+  document.getElementById('app').innerHTML = html + btHTML();
+  desenharModal(MODAL ? mensagemHTML(MODAL) : r.p[0] === 'testes' ? '' : btPainelHTML(btPagina()));
+  document.title = (document.querySelector('.cab h1')?.dataset.trilha || document.querySelector('.cab h1')?.textContent || document.querySelector('[data-tela]')?.dataset.tela || 'Suporte') + ' · Suporte · Love Sale';
   if (r.area === 'ADM' && !pinValido()) setTimeout(() => document.getElementById('pin')?.focus(), 0);
 }
 function toast(t) {
@@ -59,55 +66,47 @@ function toast(t) {
   clearTimeout(toast._t); toast._t = setTimeout(() => { e.hidden = true; }, 3800);
 }
 const sair = () => { location.href = origemSite(); }; // volta à área do site de onde o corretor veio
-// Limpar (e Cancelar, que limpa e sai) pergunta antes, se houver algo escrito
-function limpar(depois) {
-  if (temAlgoEscrito()) { MODAL = { tipo: 'limpar', depois }; render(); return; }
-  limparOk(depois);
-}
-function limparOk(depois) {
+// Limpar pergunta antes, se houver algo escrito
+function limparOk() {
   apagarForm();
   ERROS = {};
-  MODAL = null;
-  if (depois) depois(); else render();
+  render();
 }
 
 // ---- cliques ----
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]');
   if (BT.menu && !ev.target.closest('.bt-area')) { BT.menu = false; if (!el) { render(); return; } }
+  const atual = ev.target.closest('.sa-layout a[href^="#"], .tm-pills a[href^="#"]');
+  if (atual && atual.getAttribute('href') === location.hash) ApiSuporteArea.mostrarConteudo(); // já está nela: o endereço não muda
   if (!el) return;
   const act = el.dataset.act;
   if (act.startsWith('bt-')) { if (act === 'bt-ir') { BT.painel = false; return; } if (btAcao(act, el, ev.target)) ev.preventDefault(); return; }
   switch (act) {
-    case 'cancelar': ev.preventDefault(); limpar(sair); return;
-    case 'limpar': limpar(); return;
-    case 'limpar-ok': if (MODAL && MODAL.tipo === 'limpar') limparOk(MODAL.depois); return;
-    case 'sobre': MODAL = { tipo: 'sobre' }; render(); return;
-    case 'notas': { const pg = btPagina(); MODAL = { tipo: 'notas', chave: pg.chave, rotulo: `${pg.area} · ${pg.rotulo}` }; render(); setTimeout(() => document.getElementById('nota-nova')?.focus(), 0); return; }
+    case 'limpar': if (temAlgoEscrito()) janelaLimpar(); else limparOk(); return;
+    case 'sobre': janelaSobre(); return;
+    case 'notas': janelaNotas(); return;
     case 'tutorial': location.hash = '#/tutorial'; return;
-    case 'fechar-modal': MODAL = null; render(); return;
     // a mensagem SU-04/SU-08/SU-12 só fecha pelo próprio botão (um clique duplo no ENVIAR não a fecha antes de ser lida)
-    case 'fundo-modal': if (ev.target === el && MODAL && MODAL.tipo !== 'msg') { MODAL = null; render(); } return;
     case 'msg-ok': { const ir = MODAL && MODAL.ir; MODAL = null; if (ir && ir !== location.hash) location.hash = ir; else render(); return; }
-    case 'nota-add': { const i = document.getElementById('nota-nova'); const t = (i?.value || '').trim(); if (!t) { i?.focus(); toast('Escreva a nota antes de adicionar.'); return; }
-      (S.notas[MODAL.chave] = S.notas[MODAL.chave] || []).push({ texto: t, feito: false, ts: Date.now() }); salvar(); render(); setTimeout(() => document.getElementById('nota-nova')?.focus(), 0); return; }
-    case 'destino': location.hash = DESTINOS[el.dataset.d].rota; return; // cada destino tem o seu rascunho
+    case 'destino': if (location.hash === DESTINOS[el.dataset.d].rota) ApiSuporteArea.mostrarConteudo(); else location.hash = DESTINOS[el.dataset.d].rota; return; // cada destino tem o seu rascunho
     case 'opcao': { rasc(el.dataset.k)[el.dataset.nome] = el.dataset.v; delete ERROS[el.dataset.nome]; guardarRasc(el.dataset.k); render();
       [...document.querySelectorAll('.chip')].find((b) => b.dataset.f === el.dataset.f && b.dataset.v === el.dataset.v)?.focus({ preventScroll: true });
       document.getElementById(`f-${el.dataset.f}_outro`)?.focus({ preventScroll: true }); return; } // "Outro" e "Outra": já pode escrever
     case 'enviar-destino': return enviarDestino(el.dataset.d);
-    case 'enviar-t6': case 'enviar-t7': case 'enviar-t8': case 'enviar-rg': case 'enviar-rs': return enviarADM(act, el.dataset.id);
+    case 'enviar-t6': case 'enviar-t7': case 'enviar-t8': case 'enviar-rg': case 'enviar-rs': case 'enviar-lider': return enviarADM(act, el.dataset.id);
     case 'ver-anexo': ApiSuporteArea.abrirAnexo(el.dataset.ref, el.dataset.tipo).then((ok) => { if (!ok) toast('Este arquivo não está guardado neste navegador.'); }); return;
     case 'tirar-anexo': { const r = rasc(el.dataset.k); const [fora] = (r.anexos || []).splice(Number(el.dataset.i), 1); ApiSuporteArea.apagarAnexo(fora && fora.ref); formSite().tinhaAnexo = false; guardarRasc(el.dataset.k); render(); toast('Anexo retirado do pedido (ainda não enviado).'); return; }
-    case 'resolveu': { const p = pedido(el.dataset.id); if (!p || !podeResolver(p) || p.corretor_id !== S.corretor_id) return; const sim = el.dataset.sim === '1';
-      resolveu(p, sim); ApiSuporteArea.ignorarSegundoClique(); toast(sim ? 'Obrigado! Pedido fechado.' : 'Pedido reaberto. Quem respondeu vai ver de novo.'); render(); return; }
+    case 'responder-site': return responderSite(el.dataset.id);
+    case 'concluir': return janelaConcluir(el.dataset.id);
+    case 'falar-lider': return abrirFalaLider(el.dataset.id);
+    case 'cancelar-lider': FALA_LIDER = ''; ERROS = {}; render(); return;
     case 'pin-ok': return pinConferir();
     case 'pin-olho': { const i = document.getElementById('pin'); if (i) { const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; el.setAttribute('aria-label', ver ? 'Esconder senha' : 'Mostrar senha'); i.focus(); } return; }
-    case 'mais24': S.horas_extra = (S.horas_extra || 0) + 24; salvar(); render(); toast('Relógio da prévia adiantado 24 h (só nesta simulação).'); return;
-    case 'zerar-relogio': S.horas_extra = 0; salvar(); render(); return;
+    case 'mais24': if (gravarOuAvisar('O relógio não mudou.', () => { S.horas_extra = (S.horas_extra || 0) + 24; })) toast('Relógio da prévia adiantado 24 h (só nesta simulação).'); render(); return;
+    case 'zerar-relogio': gravarOuAvisar('O relógio não mudou.', () => { S.horas_extra = 0; }); render(); return;
     case 'cobrar': return cobrar(el.dataset.id);
-    case 'restaurar': MODAL = { tipo: 'restaurar' }; render(); return;
-    case 'restaurar-ok': MODAL = null; restaurarExemplos(); render(); toast('Exemplos restaurados.'); return;
+    case 'restaurar': janelaRestaurar(); return;
   }
 });
 // ---- campos ----
@@ -117,7 +116,7 @@ document.addEventListener('input', (ev) => {
   if (el.dataset.r && el.type !== 'radio' && el.type !== 'checkbox') {
     rasc(el.dataset.r)[el.name] = el.value;
     if (ERROS[el.name]) { delete ERROS[el.name]; const c = el.closest('.campo'); c?.classList.remove('tem-erro'); c?.querySelector('.erro')?.remove(); el.removeAttribute('aria-invalid'); }
-    if (doSite(el.dataset.r)) guardarForm();
+    if (doSite(el.dataset.r)) guardarRasc(el.dataset.r);
     else { clearTimeout(salvarTimer); salvarTimer = setTimeout(salvar, 250); } // rascunho: nada se perde ao sair
   }
   if (el.dataset.btTexto) btMudar(el.dataset.btTexto, (t) => { t.linha_1 = el.value; });
@@ -129,9 +128,18 @@ document.addEventListener('change', (ev) => {
   if (el.dataset.r && (el.type === 'radio' || el.type === 'checkbox')) { rasc(el.dataset.r)[el.name] = el.type === 'checkbox' ? el.checked : el.value; guardarRasc(el.dataset.r); if (ERROS[el.name]) { delete ERROS[el.name]; render(); } return; }
   if (el.dataset.anexo) { const fs = [...el.files]; el.value = ''; if (fs.length) adicionarAnexos(el.dataset.anexo, el.dataset.tipo, fs); return; }
   const act = el.dataset.act;
-  if (act === 'trocar-corretor') { S.corretor_id = el.value; ERROS = {}; salvar(); render(); toast('Agora você vê o site como ' + corretor(el.value).nome + ' (simulação).'); }
-  if (act === 'trocar-perfil') { S.perfil_adm = el.value; salvar(); render(); toast('Perfil da ADM: ' + perfil().nome + ' (simulação).'); }
-  if (act === 'nota-feita') { const n = S.notas[MODAL.chave][Number(el.dataset.i)]; n.feito = el.checked; salvar(); render(); }
+  if (act === 'trocar-corretor') {
+    if (gravarOuAvisar('O corretor não foi trocado.', () => { S.corretor_id = el.value; })) { ERROS = {}; toast('Agora você vê o site como ' + corretor(S.corretor_id).nome + ' (simulação).'); }
+    render();
+  }
+  if (act === 'trocar-perfil') {
+    if (gravarOuAvisar('O perfil não foi trocado.', () => { S.perfil_adm = el.value; })) { clearTimeout(salvarTimer); ERROS = {}; FALA_LIDER = ''; toast('Perfil da ADM: ' + perfil().nome + ' (simulação).'); }
+    render();
+  }
+  if (act === 'nota-feita') {
+    if (!gravarOuAvisar('A nota não mudou.', () => { S.notas[el.dataset.chave][Number(el.dataset.i)].feito = el.checked; })) el.checked = !el.checked;
+    el.closest('.sup-nota').classList.toggle('feito', el.checked);
+  }
   if (act === 'bt-filtro-area') { BT.filtroArea = el.value; render(); }
   if (act === 'bt-filtro-sit') { BT.filtroSit = el.value; render(); }
 });
@@ -139,10 +147,9 @@ document.addEventListener('keydown', (ev) => {
   const alvo = ev.target.closest && ev.target.closest('[data-alvo]');
   if (alvo && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); document.getElementById(alvo.dataset.alvo)?.click(); }
   if (ev.key === 'Enter' && ev.target.id === 'pin') pinConferir();
-  if (ev.key === 'Escape') { if (MODAL && MODAL.tipo !== 'msg') { MODAL = null; render(); } else if (BT.painel) btAcao('bt-fechar', ev.target); else if (BT.menu) { BT.menu = false; render(); } }
+  if (ev.key === 'Escape') { if (MODAL) render(); else if (BT.painel) btAcao('bt-fechar', ev.target); else if (BT.menu) { BT.menu = false; render(); } }
 });
-window.addEventListener('hashchange', () => { ERROS = {}; if (MODAL && MODAL.tipo !== 'msg') MODAL = null; BT.menu = false; BT.painel = false; BT.popup = false; render(); window.scrollTo(0, 0);
-});
+window.addEventListener('hashchange', () => { ERROS = {}; FALA_LIDER = ''; ANALISE_AVISADA = ''; ABERTURA = ''; BT.menu = false; BT.painel = false; BT.popup = false; render(); window.scrollTo(0, 0); if (rota().area === 'SITE') ApiSuporteArea.mostrarConteudo(); irAoCampoDaResposta(); });
 // outra aba (portal, ADM) mudou os dados: recarrega para não gravar por cima com uma cópia velha
 window.addEventListener('storage', (ev) => { if (ev.key === CHAVE) { carregar(); render(); } });
 window.addEventListener('pageshow', (ev) => { if (ev.persisted) { carregar(); render(); } });
@@ -157,5 +164,6 @@ setInterval(() => { if (!document.hidden && !document.querySelector('textarea:fo
   carregar();
   try { BT.cache = JSON.parse(localStorage.getItem(BT_LOCAL) || '[]'); } catch (e) {}
   render();
+  irAoCampoDaResposta();
   btCarregar().then(render);
 })();

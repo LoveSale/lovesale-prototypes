@@ -2104,8 +2104,13 @@
 
         sec('suporte-tela', 'Suporte dentro da área',
           'A pessoa escolhe o atendimento, descreve e acompanha em Meus pedidos. Já vem pronto com Minhas Mensagens.',
-          '<div class="vt-caixa vt-limpa" inert>' + semMain(UI.suporteArea({ papel: 'corretores', reg: 'CRT-0000', usuario: 'Pessoa de Exemplo' })) + '</div>',
-          'LS.ui.suporteArea({ papel, reg, usuario, voltar })'),
+          '<div class="vt-caixa vt-limpa" inert>' + semMain(UI.suporteArea({ papel: 'corretores', reg: 'CRT-0000', usuario: 'Pessoa de Exemplo' })) + '</div>' +
+          '<div class="vt-peca"><small>Conversa do chamado · quem pediu em branco e a equipe em azul</small>' +
+          ApiSuporteArea.conversaHTML([
+            { quem: 'Pessoa de Exemplo', papel: 'Corretor', equipe: false, inicio: true, ts: Date.now() - 7200000, texto: 'O aviso de mensagem nova não aparece.' },
+            { quem: 'T.I.', papel: 'T.I.', equipe: true, ts: Date.now() - 3600000, texto: 'Corrigido. Atualize o aplicativo e confira.' }
+          ]) + '</div>',
+          'LS.ui.suporteArea({ papel, reg, usuario, voltar })  ·  ApiSuporteArea.conversaHTML(mensagens)'),
 
         sec('cartas', 'Cartas e mensagens',
           'Mensagem importante chega como carta: título azul, traço vermelho, botão, logo e código no rodapé.',

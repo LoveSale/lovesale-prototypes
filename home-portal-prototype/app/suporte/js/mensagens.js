@@ -32,6 +32,8 @@
       texto: 'O protocolo [SUP-0000] do corretor [nome] está aberto há [horas] horas.\nResponda o quanto antes.' },
     'SU-12': { quando: 'Na tela, ao enviar o pedido ao líder ou a sugestão.', para: 'Corretor', titulo: 'MENSAGEM ENVIADA COM SUCESSO!', naTela: true, botao: 'OK',
       texto: 'Mensagem enviada com sucesso!\nVocê será avisado quando a resposta chegar.' },
+    'SU-13': { quando: 'Na tela, antes de concluir um chamado.', para: 'ADMIN e T.I.', titulo: 'Concluir o chamado?', naTela: true, botao: 'CONCLUIR',
+      texto: 'Depois de concluído, ninguém responde mais e o chamado não reabre.\nA conversa e o histórico continuam guardados.' },
   };
   window.SuporteMensagens = window.LS?.mensagensPadrao ? window.LS.mensagensPadrao.catalogar('suporte', MENSAGENS) : MENSAGENS;
 })();

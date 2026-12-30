@@ -2,7 +2,7 @@
    Página do botão SUPORTE de Minhas Mensagens. Tudo na tela, sem pop-up de opções:
    1) clica no atendimento (coluna ENVIAR PARA); 2) PASSO 1 · marca as opções, em cima; 3) PASSO 2 · assunto e descrição, embaixo;
    4) ENVIAR MENSAGEM abre o pop-up padrão de mensagem enviada, com o protocolo abaixo da logo.
-   MEUS PEDIDOS: um bloco por atendimento, cada um em linha própria. Clicar num pedido abre o detalhe (RESPOSTAS e HISTÓRICO).
+   MEUS PEDIDOS: um bloco por atendimento, cada um em linha própria. Clicar num pedido abre a CONVERSA (fórum), com o campo de resposta no fim, e o HISTÓRICO.
    Montada só com peças do kit (.tm-*, .chip, .inp, .btn, .gadv, .selo, LS.mensagem) e tokens --ls-*.
    As regras ficam em lib/api/suporte-area.js (window.ApiSuporteArea), carregado antes deste arquivo.
    Para plugar numa role: UI.suporteArea({ papel, reg, usuario, voltar }) na rota 'suporte' do módulo.
@@ -15,7 +15,7 @@
   const API = () => window.ApiSuporteArea;
 
   // ---------- estado da tela (na memória; o que foi escrito volta do rascunho da aba, em lib/api/suporte-area.js) ----------
-  const vazio = () => ({ aba: 'novo', tipo: 'lider', opcao: '', outro: '', assunto: '', texto: '', anexos: [], tinhaAnexo: false, pedido: '', erro: '', campo: '' });
+  const vazio = () => ({ aba: 'novo', tipo: 'lider', opcao: '', outro: '', assunto: '', texto: '', anexos: [], tinhaAnexo: false, pedido: '', resposta: '', erros: {} });
   let estado = vazio();
   let ctx = null;
   let naTela = false;
@@ -32,12 +32,32 @@
   const guardar = () => API().guardarRascunho(ctx.papel, ctx.reg, estado.tipo, { ...estado, tinhaAnexo: estado.tinhaAnexo || estado.anexos.length > 0 });
   // O arquivo anexado não fica no rascunho: ao trocar de tipo ou sair, ele é solto e a tela avisa quando o texto volta.
   const soltarAnexos = () => estado.anexos.forEach(x => API().apagarAnexo(x.ref));
-  const limparErro = () => Object.assign(estado, { erro: '', campo: '' });
+  const limparErro = () => { estado.erros = {}; };
+  // Endereço (29/12/2026): a aba e o chamado aberto ficam no link (#/suporte?aba=meus, ?pedido=P-0007). F5 e o Voltar do navegador
+  // mantêm a pessoa onde estava. O chamado continua passando por API().obter, que só entrega o que é da conta.
+  const enderecoDe = ({ aba, pedido }) => (aba === 'detalhe' ? '?pedido=' + encodeURIComponent(pedido) : aba === ctx.inicio ? '' : '?aba=' + aba);
+  function doEndereco(inicio) {
+    const q = new URLSearchParams(location.hash.split('?')[1] || '');
+    if (q.get('pedido')) return { aba: 'detalhe', pedido: q.get('pedido') };
+    return { aba: /^(novo|meus)$/.test(q.get('aba')) ? q.get('aba') : inicio, pedido: '' };
+  }
+  function mostrar(aba, pedido = '') {
+    Object.assign(estado, { aba, pedido, resposta: aba === 'detalhe' ? API().rascunhoResposta(ctx.papel, ctx.reg, pedido) : '' });
+    limparErro();
+    const novo = '#/' + LS.rota() + enderecoDe(estado);
+    if (location.hash !== novo) history.pushState(null, '', novo);
+    LS.render();
+  }
 
   // ---------- peças ----------
-  const corStatus = st => (/RESPOND/.test(st) ? 's-verde' : /FECHAD/.test(st) ? 's-cinza' : 's-azul');
-  const seloStatus = (st, p) => '<span class="selo ' + corStatus(st) + '">' + esc(st) + '</span>' + (p && p.reaberto && !/FECHAD/.test(st) ? ' <span class="selo s-amarelo">reaberto</span>' : '');
-  const erroDe = campo => (estado.campo === campo ? '<div class="erro" role="alert">' + esc(estado.erro) + '</div>' : '');
+  function seloStatus(p) {
+    const st = API().statusVisivel(p);
+    return '<span class="selo ' + API().corStatus(st) + '">' + esc(st) + '</span>' + (p.reaberto && !API().concluido(p) ? ' <span class="selo s-amarelo">reaberto</span>' : '');
+  }
+  // Erro no padrão do kit: contorno vermelho no campo (.tem-erro) e a frase embaixo, em todos os campos errados.
+  const classeDe = campo => 'campo' + (estado.erros[campo] ? ' tem-erro' : '');
+  const ariaDe = campo => (estado.erros[campo] ? ' aria-invalid="true" aria-describedby="sa-erro-' + campo + '"' : '');
+  const erroDe = campo => (estado.erros[campo] ? '<div class="erro" id="sa-erro-' + campo + '" role="alert">' + esc(estado.erros[campo]) + '</div>' : '');
 
   function passoOpcoes(a) {
     const chips = a.opcoes
@@ -47,10 +67,10 @@
       ? '<div class="campo trav"><label>Seu líder de vendas</label><div class="inp-trav">🔒 Sem líder cadastrado: o pedido vai à ADM</div></div>'
       : '';
     const outro = a.outro && estado.opcao === a.outro.opcao
-      ? '<div class="campo"><label for="sa-outro">' + esc(a.outro.rotulo) + ' <span class="ast">*</span></label>' +
-        '<input class="inp" id="sa-outro" data-sa-campo="outro" maxlength="' + API().MAX_OUTRO + '" autocomplete="off" placeholder="' + esc(a.outro.dica) + '" value="' + esc(estado.outro) + '">' + erroDe('outro') + '</div>'
+      ? '<div class="' + classeDe('outro') + '"><label for="sa-outro">' + esc(a.outro.rotulo) + ' <span class="ast">*</span></label>' +
+        '<input class="inp" id="sa-outro" data-sa-campo="outro" maxlength="' + API().MAX_OUTRO + '" autocomplete="off" placeholder="' + esc(a.outro.dica) + '" value="' + esc(estado.outro) + '"' + ariaDe('outro') + '>' + erroDe('outro') + '</div>'
       : '';
-    return lider + '<div class="campo"><label>' + esc(a.pergunta) + ' <span class="ast">*</span></label>' + erroDe('opcao') + '<div class="chips' + (a.emColunas ? ' sa-chips-5' : '') + '">' + chips + '</div></div>' + outro;
+    return lider + '<div class="' + classeDe('opcao') + '"><label id="sa-pergunta">' + esc(a.pergunta) + ' <span class="ast">*</span></label><div class="chips' + (a.emColunas ? ' sa-chips-5' : '') + '" role="group" aria-labelledby="sa-pergunta"' + (estado.erros.opcao ? ' aria-describedby="sa-erro-opcao"' : '') + '>' + chips + '</div>' + erroDe('opcao') + '</div>' + outro;
   }
   // Nome do anexo: com o arquivo guardado neste navegador, é um botão que abre.
   const nomeAnexo = x =>
@@ -76,14 +96,14 @@
       '<div class="sa-cartao-corpo">' + passoOpcoes(a) + '</div>' +
       '<header class="sa-cartao-cab sa-cab-2"><h2>Escreva sua mensagem</h2><span class="pill">Passo 2 · Pedido</span></header>' +
       '<div class="sa-cartao-corpo">' +
-      '<div class="campo"><label for="sa-assunto">Assunto <span class="ast">*</span></label>' +
-      '<input class="inp" id="sa-assunto" data-sa-campo="assunto" maxlength="' + A.MAX_ASSUNTO + '" autocomplete="off" placeholder="Ex.: Dúvida sobre comissão ou erro no aplicativo" value="' + esc(estado.assunto) + '">' + erroDe('assunto') + '</div>' +
-      '<div class="campo"><label for="sa-texto">Descreva seu pedido <span class="ast">*</span></label>' +
-      '<textarea class="inp" id="sa-texto" data-sa-campo="texto" rows="7" maxlength="' + A.MAX_TEXTO + '" placeholder="Escreva aqui os detalhes do seu pedido...">' + esc(estado.texto) + '</textarea>' +
+      '<div class="' + classeDe('assunto') + '"><label for="sa-assunto">Assunto <span class="ast">*</span></label>' +
+      '<input class="inp" id="sa-assunto" data-sa-campo="assunto" maxlength="' + A.MAX_ASSUNTO + '" autocomplete="off" placeholder="Ex.: Dúvida sobre comissão ou erro no aplicativo" value="' + esc(estado.assunto) + '"' + ariaDe('assunto') + '>' + erroDe('assunto') + '</div>' +
+      '<div class="' + classeDe('texto') + '"><label for="sa-texto">Descreva seu pedido <span class="ast">*</span></label>' +
+      '<textarea class="inp" id="sa-texto" data-sa-campo="texto" rows="7" maxlength="' + A.MAX_TEXTO + '" placeholder="Escreva aqui os detalhes do seu pedido..."' + ariaDe('texto') + '>' + esc(estado.texto) + '</textarea>' +
       '<small class="sa-conta" id="sa-conta">' + estado.texto.length + '/' + A.MAX_TEXTO + '</small>' + erroDe('texto') + '</div>' +
       anexoHTML(a) +
       (estado.tipo === 'tecnico' ? '<div class="campo trav"><label>Modelo do celular e versão do app</label><div class="inp-trav">🔒 ' + esc(A.aparelho() + ' · ' + A.VERSAO_APP) + '</div></div>' : '') +
-      (estado.campo === 'gravar' ? '<div class="erro" role="alert">' + esc(estado.erro) + '</div>' : '') +
+      erroDe('gravar') +
       '<div class="sa-acoes"><button type="button" class="btn contorno" data-act="sa-limpar">✕ Limpar</button>' +
       '<button type="button" class="btn azul grande" data-act="sa-enviar">📨 Enviar mensagem</button></div>' +
       '<p class="sa-nota">Protótipo: o pedido fica só neste navegador (simulação)' + (a.sigilo ? '. Na denúncia, só o principal gestor vê quem enviou.' : '.') + '</p>' +
@@ -98,17 +118,13 @@
     const tecnico = tipo === 'tecnico';
     const corpo = lista.length
       ? lista.map(p => {
-          const resolver = A.podeResolver(p)
-            ? '<div class="sa-resolveu"><small>Resolveu?</small><div class="g-acoes">' +
-              UI.gbGrade({ ico: '✓', txt: 'SIM', act: 'sa-resolveu', id: p.id + '|1' }) +
-              UI.gbGrade({ ico: '↺', txt: 'NÃO', act: 'sa-resolveu', id: p.id + '|0' }) + '</div></div>'
-            : '';
+          const respondido = A.temResposta(p);
           const nova = novas.has(p.id);
           // "Resposta nova" fica na coluna Status, embaixo do status, e a linha inteira ganha destaque (assunto livre).
           return '<tr' + (nova ? ' class="sa-nova"' : '') + '><td class="sa-c-data">' + esc(tecnico ? p.protocolo : p.quando || A.dataHora(p.criado_ts)) + '</td>' +
             '<td class="sa-c-assunto">' + esc(A.assunto(p)) + '</td>' +
-            '<td class="sa-c-status"><div class="sa-status">' + seloStatus(p.status, p) + (nova ? '<span class="selo s-vermelho sa-selo-nova">🔔 Resposta nova</span>' : '') + '</div></td>' +
-            '<td class="acoes sa-c-acao"><div class="sa-acao">' + UI.gbGrade({ ico: p.respostas.length ? '✉' : '📂', txt: p.respostas.length ? 'Ver resposta' : 'Abrir', act: 'sa-abrir', id: p.id, prim: true }) + resolver + '</div></td></tr>';
+            '<td class="sa-c-status"><div class="sa-status">' + seloStatus(p) + (nova ? '<span class="selo s-vermelho sa-selo-nova">🔔 Resposta nova</span>' : '') + '</div></td>' +
+            '<td class="acoes sa-c-acao"><div class="sa-acao">' + UI.gbGrade({ ico: respondido ? '✉' : '📂', txt: respondido ? 'Ver resposta' : 'Abrir', act: 'sa-abrir', id: p.id, prim: true }) + '</div></td></tr>';
         }).join('')
       : '<tr><td colspan="4"><div class="tc-vazio"><b>Nenhum pedido enviado ainda.</b></div></td></tr>';
     return '<section class="sa-bloco"><h3>' + a.ico + ' ' + esc(a.nome.toUpperCase()) + '</h3><div class="tabwrap"><table class="gadv sa-grade"><thead><tr><th class="sa-c-data">' + (tecnico ? 'Protocolo' : 'Data') +
@@ -119,7 +135,7 @@
   function telaDetalhe() {
     const A = API();
     const p = A.obter(ctx.papel, ctx.reg, estado.pedido);
-    if (!p) return '<p class="mp">Pedido não encontrado.</p><button type="button" class="btn azul" data-act="sa-meus">← Voltar a Meus Pedidos</button>';
+    if (!p) return '<p class="mp">Pedido não encontrado.</p><div><button type="button" class="btn contorno" data-act="sa-meus">← Voltar a Meus pedidos</button></div>';
     A.marcarLidos(ctx.papel, ctx.reg, p.id);
     const a = A.atendimento(p.tipo);
     const c = p.campos;
@@ -128,21 +144,20 @@
     const anexos = a.anexo
       ? '<div class="sa-meta"><small>' + (p.tipo === 'ouvidoria' ? 'Anexos (sigilosos)' : 'Anexos') + '</small><b>' + (p.anexos.map(nomeAnexo).join(', ') || 'Sem anexos') + '</b></div>'
       : '';
-    const rotuloTexto = { lider: 'Pedido', tecnico: 'Descrição do problema', sugestao: 'Sugestão', ouvidoria: 'Relato' }[p.tipo];
-    const respostas = p.respostas.length
-      ? p.respostas.map(r => '<div class="sa-resposta"><div><b>' + esc(r.papel) + ' · ' + esc(r.quem) + '</b><small>' + esc(A.dataHora(r.ts)) + '</small></div><p>' + esc(r.texto) + '</p></div>').join('')
-      : '<p class="mp">Ainda sem resposta. Quando a ADM responder, ela aparece aqui.</p>';
-    const resolver = A.podeResolver(p)
-      ? '<div class="sa-resolveu"><b>Resolveu?</b><button type="button" class="btn contorno" data-act="sa-resolveu" data-id="' + esc(p.id) + '" data-sim="1">SIM</button>' +
-        '<button type="button" class="btn contorno" data-act="sa-resolveu" data-id="' + esc(p.id) + '" data-sim="0">NÃO</button></div>'
-      : '';
-    const hist = p.historico.map(h => '<li><b>' + esc(A.dataHora(h.ts)) + '</b> · ' + esc(h.quem) + ' · ' + esc(h.acao) + '</li>').join('');
-    return '<section class="sa-cartao"><div class="sa-det-topo"><div><h2>' + esc(A.assunto(p)) + '</h2><p>' + esc(p.protocolo || p.id) + ' · ' + esc(a.longo) + ' · Aberto em ' + esc(A.dataHora(p.criado_ts)) + '</p></div>' + seloStatus(p.status, p) + '</div>' +
-      '<div class="sa-cartao-corpo"><div class="sa-metas">' + metas.map(([r, v]) => cartao(r, v)).join('') + anexos + '</div>' +
-      '<div class="sa-meta sa-meta-texto"><small>' + esc(rotuloTexto) + '</small><b>' + esc(c[a.textoCampo]) + '</b></div></div></section>' +
-      '<section class="sa-cartao"><header class="sa-cartao-cab"><h2>✉ Respostas</h2></header><div class="sa-cartao-corpo">' + respostas + resolver + '</div></section>' +
+    const responder = A.concluido(p)
+      ? '<div class="aviso">' + esc(A.ERRO_CONCLUIDO) + '</div>'
+      : '<div class="' + classeDe('resposta') + '"><label for="sa-resposta">Sua resposta <span class="ast">*</span></label>' +
+        '<textarea class="inp" id="sa-resposta" data-sa-campo="resposta" rows="4" maxlength="' + A.MAX_TEXTO + '" placeholder="Escreva aqui a sua resposta..."' + ariaDe('resposta') + '>' + esc(estado.resposta) + '</textarea>' +
+        '<small class="sa-conta" id="sa-conta">' + estado.resposta.length + '/' + A.MAX_TEXTO + '</small>' + erroDe('resposta') + '</div>' +
+        '<div class="sa-acoes sa-fim"><button type="button" class="btn azul grande" data-act="sa-responder">📨 Enviar resposta</button></div>';
+    const espera = A.temResposta(p) || A.concluido(p) ? '' : '<p class="mp">Ainda sem resposta. Quando a equipe responder, ela aparece aqui.</p>';
+    const hist = p.historico.map(h => '<li><b>' + esc(A.dataHora(h.ts)) + '</b> · ' + esc(h.quem) + ' · ' + esc(A.acaoVisivel(h.acao)) + '</li>').join('');
+    return '<section class="sa-cartao"><div class="sa-det-topo"><div><h2>' + a.ico + ' ' + esc(A.assunto(p)) + '</h2><p>' + esc(p.protocolo || p.id) + ' · ' + esc(a.longo) + ' · Aberto em ' + esc(A.dataHora(p.criado_ts)) + '</p></div>' + seloStatus(p) + '</div>' +
+      '<div class="sa-cartao-corpo"><div class="sa-metas">' + metas.map(([r, v]) => cartao(r, v)).join('') + anexos + '</div></div></section>' +
+      '<section class="sa-cartao"><header class="sa-cartao-cab"><h2>💬 Conversa</h2></header><div class="sa-cartao-corpo">' +
+      A.conversaHTML(A.conversaDe(ctx.papel, ctx.reg, p)) + espera + responder + '</div></section>' +
       '<section class="sa-cartao"><header class="sa-cartao-cab"><h2>🕘 Histórico</h2></header><div class="sa-cartao-corpo"><ul class="sa-hist">' + hist + '</ul></div></section>' +
-      '<div><button type="button" class="btn contorno" data-act="sa-meus">← Voltar a Meus Pedidos</button></div>';
+      '<div><button type="button" class="btn contorno" data-act="sa-meus">← Voltar a Meus pedidos</button></div>';
   }
 
   // ---------- tela ----------
@@ -153,6 +168,11 @@
     naTela = true;
     const A = API();
     estado = estado || { ...abrirTipo(A.tipoDoRascunho(papel, reg)), aba: inicio };
+    // O endereço manda: F5, link direto e Voltar ou Avançar do navegador.
+    const pedida = doEndereco(inicio);
+    if (pedida.aba !== estado.aba || pedida.pedido !== estado.pedido) {
+      Object.assign(estado, pedida, { erros: {}, resposta: pedida.pedido ? A.rascunhoResposta(papel, reg, pedida.pedido) : '' });
+    }
     const novas = A.naoLidas(papel, reg);
     const noNovo = estado.aba === 'novo';
     const botoes = Object.entries(A.ATENDIMENTOS).map(([tipo, a]) =>
@@ -174,42 +194,37 @@
 
   // ---------- ações ----------
   LS.acao('sa-tipo', el => {
-    if (estado.aba === 'novo' && estado.tipo === el.dataset.v) return;
+    if (estado.aba === 'novo' && estado.tipo === el.dataset.v) return API().mostrarConteudo();
     if (estado.tipo !== el.dataset.v) {
       soltarAnexos();
       estado = abrirTipo(el.dataset.v);
     }
-    estado.aba = 'novo';
-    limparErro();
-    LS.render();
+    mostrar('novo');
+    API().mostrarConteudo();
   });
   LS.acao('sa-novo', () => {
-    estado.aba = 'novo';
-    limparErro();
-    LS.render();
+    mostrar('novo');
+    API().mostrarConteudo();
   });
   LS.acao('sa-meus', () => {
-    estado.aba = 'meus';
-    limparErro();
-    LS.render();
+    mostrar('meus');
+    API().mostrarConteudo();
   });
   // Voltar do topo: do detalhe para Meus pedidos e da aba inicial para a tela anterior.
   LS.voltarDentro?.push(() => {
     if (!document.querySelector('#app .sa-layout') || estado.aba === ctx.inicio) return false;
-    estado.aba = estado.aba === 'detalhe' ? 'meus' : ctx.inicio;
-    limparErro();
-    LS.render();
+    mostrar(estado.aba === 'detalhe' ? 'meus' : ctx.inicio);
     return true;
   });
   LS.acao('sa-abrir', el => {
-    estado.aba = 'detalhe';
-    estado.pedido = el.dataset.id;
-    LS.render();
+    mostrar('detalhe', el.dataset.id);
+    API().mostrarConteudo();
   });
   LS.acao('sa-opcao', el => {
     estado.opcao = el.dataset.v;
     guardar();
-    limparErro();
+    delete estado.erros.opcao;
+    delete estado.erros.outro;
     LS.render();
     document.getElementById('sa-outro')?.focus();
   });
@@ -236,27 +251,42 @@
     if (!(await API().abrirAnexo(el.dataset.ref, el.dataset.tipo))) LS.toast('Este arquivo não está guardado neste navegador.');
   });
   LS.acao('sa-voltar', el => LS.ir(el.dataset.v || ''));
-  LS.acao('sa-resolveu', el => {
-    const [id, simGrade] = String(el.dataset.id || '').split('|');
-    const sim = (el.dataset.sim ?? simGrade) === '1';
-    const r = API().resolveu(ctx.papel, ctx.reg, id, sim);
-    if (!r.erro) API().ignorarSegundoClique();
-    LS.toast(r.erro || (sim ? 'Obrigado! Pedido fechado.' : 'Pedido reaberto. A ADM vai ver de novo.'));
+  LS.acao('sa-responder', () => {
+    const r = API().responder(ctx.papel, ctx.reg, estado.pedido, estado.resposta);
+    if (r.erro) {
+      estado.erros = r.campo ? { [r.campo]: r.erro } : {};
+      if (!r.campo) LS.toast(r.erro);
+      API().ignorarSegundoClique();
+      LS.render();
+      API().levarAoCampo(document.getElementById('sa-resposta'));
+      return;
+    }
+    API().ignorarSegundoClique();
+    API().guardarRascunhoResposta(ctx.papel, ctx.reg, estado.pedido, '');
+    estado.resposta = '';
+    limparErro();
+    LS.toast('Resposta enviada. A equipe vai ver no chamado.');
     LS.render();
+    API().mostrarMensagemNova();
   });
   // Guarda o que a pessoa digita sem redesenhar a tela (o foco não se perde).
   document.addEventListener('input', ev => {
     const nome = ev.target.dataset?.saCampo;
     if (!nome) return;
     estado[nome] = ev.target.value;
-    guardar();
-    if (nome === 'texto') {
+    if (nome === 'resposta') API().guardarRascunhoResposta(ctx.papel, ctx.reg, estado.pedido, estado.resposta);
+    else guardar();
+    if (nome === 'texto' || nome === 'resposta') {
       const conta = document.getElementById('sa-conta');
-      if (conta) conta.textContent = estado.texto.length + '/' + API().MAX_TEXTO;
+      if (conta) conta.textContent = estado[nome].length + '/' + API().MAX_TEXTO;
     }
-    if (estado.campo === nome) {
-      limparErro();
-      ev.target.closest('.campo')?.querySelector('.erro')?.remove();
+    if (estado.erros[nome]) {
+      delete estado.erros[nome];
+      ev.target.removeAttribute('aria-invalid');
+      ev.target.removeAttribute('aria-describedby');
+      const campo = ev.target.closest('.campo');
+      campo?.classList.remove('tem-erro');
+      campo?.querySelector('.erro')?.remove();
     }
   });
   document.addEventListener('change', async ev => {
@@ -266,7 +296,11 @@
     if (!arquivos.length) return;
     const pedido = estado;
     const r = API().validarAnexos(estado.tipo, arquivos, estado.anexos);
-    if (window.indexedDB) for (const x of r.aceitos) x.ref = await API().guardarAnexo(arquivos.find(f => f.name === x.nome && f.size === x.tam));
+    if (window.indexedDB) {
+      for (const x of r.aceitos) x.ref = await API().guardarAnexo(arquivos.find(f => f.name === x.nome && f.size === x.tam));
+      r.recusados.push(...r.aceitos.filter(x => !x.ref).map(x => x.nome + ': ' + API().ERRO_ANEXO));
+      r.aceitos = r.aceitos.filter(x => x.ref);
+    }
     // trocou de tipo ou saiu enquanto o arquivo era guardado: ele não entra no outro pedido
     if (estado !== pedido) {
       r.aceitos.forEach(x => API().apagarAnexo(x.ref));
@@ -275,16 +309,19 @@
     estado.anexos.push(...r.aceitos);
     if (r.aceitos.length) estado.tinhaAnexo = false;
     guardar();
-    if (r.recusados.length) Object.assign(estado, { campo: 'anexos', erro: 'Não anexado: ' + r.recusados.join(' · ') });
-    else limparErro();
+    delete estado.erros.anexos;
+    if (r.recusados.length) estado.erros.anexos = 'Não anexado: ' + r.recusados.join(' · ');
     LS.render();
   });
   LS.acao('sa-enviar', () => {
     const r = API().enviar(ctx.papel, ctx.reg, { tipo: estado.tipo, opcao: estado.opcao, outro: estado.outro, assunto: estado.assunto, texto: estado.texto, nome: ctx.usuario, anexos: estado.anexos });
     if (r.erro) {
       // Falha (campo vazio ou gravação): nada de "enviada"; o texto digitado continua na tela.
-      Object.assign(estado, { erro: r.erro, campo: r.campo });
+      estado.erros = r.erros;
+      // Clique duplo: o segundo clique cairia no que subiu para o lugar do botão e marcava um módulo sem querer.
+      API().ignorarSegundoClique();
       LS.render();
+      if (!r.erros.gravar) LS.toast('Confira os campos marcados em vermelho.');
       const alvo = { opcao: '[data-act="sa-opcao"]', outro: '#sa-outro', assunto: '#sa-assunto', texto: '#sa-texto' }[r.campo] || '[data-act="sa-enviar"]';
       API().levarAoCampo(document.querySelector('.sa-main ' + alvo));
       return;
@@ -293,8 +330,8 @@
     API().apagarRascunho(ctx.papel, ctx.reg, estado.tipo);
     const a = API().atendimento(r.pedido.tipo);
     const padrao = a.sigilo ? 'ouvidoria-enviada' : a === API().atendimento('lider') ? 'suporte-sem-lider' : 'suporte-enviado';
-    estado = { ...abrirTipo('lider'), aba: 'meus' };
-    LS.render();
+    estado = abrirTipo('lider');
+    mostrar('meus');
     LS.mensagem({ ...LS.mensagensPadrao.usar(padrao), destaque: 'PEDIDO ENVIADO · Protocolo ' + (r.pedido.protocolo || r.pedido.id) });
   });
 })();

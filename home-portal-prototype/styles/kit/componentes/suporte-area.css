@@ -184,20 +184,6 @@
 .sa-selo-nova {
   white-space: nowrap;
 }
-.sa-resolveu {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.sa-resolveu small {
-  font-weight: var(--ls-peso-forte);
-  color: var(--ls-azul-escuro);
-}
-.sa-resolveu .g-acoes {
-  display: flex;
-  gap: 6px;
-}
 .sa-det-topo {
   display: flex;
   align-items: center;
@@ -235,27 +221,64 @@
   font-weight: var(--ls-peso-forte);
   text-transform: uppercase;
 }
-.sa-meta-texto b {
-  font-weight: var(--ls-peso-normal);
-  white-space: pre-wrap;
+/* Conversa do chamado (29/12/2026): as mensagens descem por data. Quem pediu em branco, à esquerda; a equipe em azul, à direita. */
+.sa-conversa {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
 }
 .sa-resposta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 12px 14px;
   border: 1px solid var(--ls-borda);
   border-radius: var(--ls-raio);
+}
+.sa-pedinte {
+  margin-right: 48px;
+  border-left: 4px solid var(--ls-borda-2);
+  background: var(--ls-branco);
+}
+.sa-equipe {
+  margin-left: 48px;
+  border-left: 4px solid var(--ls-azul);
   background: var(--ls-azul-claro);
+}
+/* selo de quem responde (Gestor, T.I., Líder): sobre o balão azul-claro ele fica branco com contorno azul, para aparecer */
+.sa-equipe .selo {
+  border: 1px solid var(--ls-azul);
+  background: var(--ls-branco);
+  color: var(--ls-azul);
 }
 .sa-resposta > div {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
+}
+.sa-resposta small,
+.sa-inicio {
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-legenda);
+}
+.sa-autor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }
 .sa-resposta p {
   margin: 0;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+.sa-fim {
+  justify-content: flex-end;
 }
 .sa-hist {
   margin: 0;
@@ -308,7 +331,27 @@
     padding: 5px 10px;
     border: 0;
   }
+  /* sem as larguras de coluna do computador: cada linha do cartão ocupa a largura toda */
+  .gadv.sa-grade :is(.sa-c-data, .sa-c-status, .sa-c-acao) {
+    width: auto;
+  }
+  /* "Resposta nova": o cartão inteiro em rosa, com uma faixa vermelha só, de cima a baixo */
+  .sa-grade tr.sa-nova {
+    background: var(--ls-vermelho-claro);
+    box-shadow: inset 4px 0 0 var(--ls-vermelho);
+  }
+  .gadv.sa-grade tr.sa-nova td,
+  .gadv.sa-grade tr.sa-nova td:first-child {
+    background: transparent;
+    box-shadow: none;
+  }
   .sa-det-topo {
     flex-wrap: wrap;
+  }
+  .sa-pedinte {
+    margin-right: 14px;
+  }
+  .sa-equipe {
+    margin-left: 14px;
   }
 }

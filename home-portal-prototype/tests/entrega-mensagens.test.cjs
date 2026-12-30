@@ -197,7 +197,7 @@ test('Suporte: as 9 roles enviam, a resposta da ADM volta só para quem pediu', 
     a.localStorage.setItem(CHAVE, w.localStorage.getItem(CHAVE));
     Object.defineProperty(a.document, 'currentScript', { get: () => ({ src: 'http://localhost/app/suporte/js/1-dados.js' }) });
     const ler = rel => fs.readFileSync(path.join(raiz, rel), 'utf8');
-    a.eval(['lib/mensagens-codigos.js', 'app/suporte/js/mensagens.js', 'app/suporte/js/1-dados.js'].map(ler).join(';\n') + ';carregar(); window.__s = { S, responder };');
+    a.eval(['lib/mensagens-codigos.js', 'lib/api/suporte-area.js', 'app/suporte/js/mensagens.js', 'app/suporte/js/1-dados.js'].map(ler).join(';\n') + ';carregar(); window.__s = { S, responder };');
     for (const p of pedidos) {
       const x = a.__s.S.pedidos.find(y => y.id === p.id);
       assert.ok(x, papel + ': a ADM recebe ' + p.tipo);

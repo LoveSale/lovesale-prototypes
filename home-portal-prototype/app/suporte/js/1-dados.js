@@ -70,7 +70,8 @@ const TERMOS = {
 const H = 3600000;
 const agora = () => Date.now() + (S.horas_extra || 0) * H;
 function horasAberto(p) { return Math.max(0, Math.floor((agora() - (p.prazo_desde || p.criado_ts)) / H)); }
-const tecnicoEmAberto = (p) => p.tipo === 'tecnico' && (p.status === 'ABERTO' || p.status === 'EM ATENDIMENTO');
+const emAberto = (p) => p.status === 'ABERTO' || p.status === 'EM ATENDIMENTO';
+const tecnicoEmAberto = (p) => p.tipo === 'tecnico' && emAberto(p);
 const atrasado = (p) => tecnicoEmAberto(p) && horasAberto(p) > PRAZO_TI_H;
 
 // ---- estado ----
@@ -86,7 +87,7 @@ function exemplo() {
         historico: [{ ts: t - 3 * H, quem: 'Ana Ribeiro', acao: 'Pedido enviado ao líder (SU-02)' }] },
       { ...base, id: 'P-0002', tipo: 'tecnico', protocolo: 'SUP-0001', corretor_id: 'c2', criado_ts: t - 5 * H, prazo_desde: t - 5 * H, status: 'EM ATENDIMENTO',
         campos: { assunto: 'Erro ao salvar o comprador', modulo: 'Cadastros', descricao: 'Ao salvar o cadastro do comprador aparece uma mensagem de erro e os dados digitados somem.', aparelho: 'Android 14 · Samsung A54', versao: VERSAO_APP },
-        historico: [{ ts: t - 5 * H, quem: 'Paulo Souza', acao: 'Protocolo SUP-0001 aberto (SU-05 à T.I.)' }, { ts: t - 4 * H, quem: 'T.I.', acao: 'Status: EM ATENDIMENTO' }] },
+        historico: [{ ts: t - 5 * H, quem: 'Paulo Souza', acao: 'Protocolo SUP-0001 aberto (SU-05 à T.I.)' }, { ts: t - 4 * H, quem: 'T.I.', acao: 'Aberto para atendimento · EM ATENDIMENTO' }] },
       { ...base, id: 'P-0003', tipo: 'tecnico', protocolo: 'SUP-0002', corretor_id: 'c1', criado_ts: t - 30 * H, prazo_desde: t - 30 * H, status: 'RESPONDIDO',
         campos: { assunto: 'Aviso de mensagem não chega', modulo: 'Mensagens', descricao: 'O aviso de nova mensagem não aparece no celular, só quando abro o app.', aparelho: 'iOS 18 · iPhone 13', versao: VERSAO_APP },
         respostas: [{ ts: t - 6 * H, quem: 'T.I.', papel: 'T.I.', texto: 'Corrigimos o envio das notificações no iPhone. Atualize o app e confira se o aviso chega.' }],
@@ -140,12 +141,36 @@ function apagarRascunhosAntigos() {
   });
   salvar();
 }
-let AVISO_COTA = false;
 function salvar() {
-  try { localStorage.setItem(CHAVE, JSON.stringify(S)); AVISO_COTA = false; return true; }
-  catch (e) { AVISO_COTA = true; return false; }
+  try { localStorage.setItem(CHAVE, JSON.stringify(S)); return true; } catch (e) { return false; }
 }
-function restaurarExemplos() { exemplo(); salvar(); }
+const NAO_GRAVOU = 'Não foi possível gravar neste navegador (sem espaço ou bloqueado).';
+// Ação que só vale se o navegador gravar (enviar, responder, concluir, cobrar...). fazer() muda S e devolve o resultado.
+// Devolve esse resultado; false quando a ação foi recusada; null quando não gravou. Nos dois últimos, tudo volta a ser como era
+// antes, inclusive o texto digitado. Uma dentro da outra: só a de fora grava.
+let GRAVANDO = false;
+function gravarOuDesfazer(fazer) {
+  if (GRAVANDO) return fazer();
+  const antes = JSON.stringify(S);
+  let feito = false;
+  let gravou = false;
+  GRAVANDO = true;
+  try {
+    feito = fazer();
+    gravou = !!feito && salvar();
+  } finally {
+    GRAVANDO = false;
+    if (!gravou) S = JSON.parse(antes);
+  }
+  return gravou ? feito : feito ? null : false;
+}
+// Ação sem campo na tela: se não gravar, desfaz e avisa. oQue: a frase do que não aconteceu.
+function gravarOuAvisar(oQue, fazer) {
+  const feito = gravarOuDesfazer(() => { fazer(); return true; });
+  if (!feito) toast(`${NAO_GRAVOU} ${oQue}`);
+  return !!feito;
+}
+const restaurarExemplos = () => gravarOuAvisar('Os exemplos não foram restaurados.', exemplo);
 
 // ---- utilidades ----
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -194,7 +219,7 @@ function conferirPrazos() {
   S.pedidos.filter(atrasado).forEach((p) => {
     if (!p.su11_ts || p.su11_ts < (p.prazo_desde || p.criado_ts)) {
       aviso('SU-11', p); p.su11_ts = agora();
-      p.historico.push({ ts: agora(), quem: 'Sistema', acao: `Passou de ${PRAZO_TI_H} h · SU-11 à T.I. e ADM (grid 6)` });
+      p.historico.push({ ts: agora(), quem: 'Sistema', acao: `Passou de ${PRAZO_TI_H} h · SU-11 à T.I. e ADM` });
       mudou = true;
     }
   });
@@ -202,7 +227,7 @@ function conferirPrazos() {
 }
 
 // ---- ações (cada uma grava histórico; nada se apaga) ----
-function criarPedido(tipo, campos, anexos, termos) {
+const criarPedido = (tipo, campos, anexos, termos) => gravarOuDesfazer(() => {
   const c = corretor(S.corretor_id);
   const p = { id: novoId(), tipo, corretor_id: c.id, criado_ts: agora(), campos, anexos: anexos || [], termos: termos || {},
     respostas: [], historico: [], resolvido: '' };
@@ -213,25 +238,29 @@ function criarPedido(tipo, campos, anexos, termos) {
   if (tipo === 'ouvidoria') { p.status = 'NOVA'; aviso('SU-09', p); p.historico.push({ ts: p.criado_ts, quem, acao: 'Ouvidoria enviada ao principal gestor (SU-09)' }); }
   Object.keys(p.termos).forEach((k) => p.historico.push({ ts: p.criado_ts, quem, acao: `${TERMOS[k].nome}: aceito (proposta, ainda não definitiva)` }));
   S.pedidos.push(p);
-  salvar();
   return p;
-}
-// resposta de líder (tela 6), T.I. (tela 8) ou gestor (grids 3 e 4) · regra 10: SU-10 ao corretor
-function responder(p, papel, quem, texto, novoStatus) {
-  const r = { ts: agora(), quem, papel, texto };
+});
+// resposta de líder (tela 6), T.I. (tela 8) ou gestor (sugestões e denúncias) · regra 10: SU-10 ao corretor
+// 29/12/2026: a equipe responde quantas vezes precisar; chamado concluído não recebe resposta (devolve false)
+// Não gravou no navegador: devolve null e nada muda (gravarOuDesfazer). O mesmo vale para as outras ações abaixo.
+// O status depois da resposta é sempre este, por tipo: quem chama não escolhe.
+const statusRespondido = (p) => (p.tipo === 'sugestao' || p.tipo === 'ouvidoria' ? 'RESPONDIDA' : 'RESPONDIDO');
+const responder = (p, papel, quem, texto) => gravarOuDesfazer(() => {
+  if (ApiSuporteArea.concluido(p)) return false;
+  const r = { ts: ApiSuporteArea.horaNaConversa(p, agora()), quem, papel, texto };
   p.respostas.push(r);
-  p.status = novoStatus;
+  p.status = statusRespondido(p);
   p.resolvido = '';
-  p.historico.push({ ts: r.ts, quem, acao: `Resposta enviada · status ${novoStatus} (SU-10 ao corretor pelo ${p.campos.resposta_por || p.campos.retorno || 'canal escolhido'})` });
+  p.historico.push({ ts: r.ts, quem, acao: `Resposta enviada · status ${p.status} (SU-10 ao corretor pelo ${p.campos.resposta_por || p.campos.retorno || 'canal escolhido'})` });
   aviso('SU-10', p, { resposta: r });
   if (p.origem_id) { // regra 7: protocolo que veio do líder · a resposta também vai ao líder (tela 8)
     const lid = liderDe(p.corretor_id);
     if (lid) { aviso('SU-10', p, { resposta: r, para: 'Líder ' + lid.nome + ' (cópia)', para_id: lid.id }); }
   }
-  salvar();
-}
+  return true;
+});
 // regra 7: líder encaminha à T.I. (tela 7) → gera protocolo e vai ao grid 2
-function encaminharTI(origem, campos, quem) {
+const encaminharTI = (origem, campos, quem) => gravarOuDesfazer(() => {
   const p = { id: novoId(), tipo: 'tecnico', origem_id: origem.id, corretor_id: origem.corretor_id, criado_ts: agora(),
     protocolo: novoProtocolo(), status: 'ABERTO', anexos: [], termos: {}, respostas: [], historico: [], resolvido: '',
     campos: { assunto: origem.campos.assunto, modulo: campos.modulo, problema: campos.problema, obs: campos.obs, descricao: campos.problema, aparelho: '', resposta_por: origem.campos.resposta_por, pedido_original: origem.campos.pedido } };
@@ -242,11 +271,10 @@ function encaminharTI(origem, campos, quem) {
   origem.status = 'ENCAMINHADO À T.I.';
   origem.encaminhado_para = p.id;
   origem.historico.push({ ts: p.criado_ts, quem, acao: `Encaminhado à T.I. · protocolo ${p.protocolo}` });
-  salvar();
   return p;
-}
+});
 // RESOLVER: a sugestão respondida vira protocolo do setor técnico (grid 2), aberto pelo gestor
-function sugestaoParaTI(origem, obs, quem) {
+const sugestaoParaTI = (origem, obs, quem) => gravarOuDesfazer(() => {
   const p = { id: novoId(), tipo: 'tecnico', sugestao_id: origem.id, corretor_id: origem.corretor_id, criado_ts: agora(),
     protocolo: novoProtocolo(), status: 'ABERTO', anexos: (origem.anexos || []).slice(), termos: {}, respostas: [], historico: [], resolvido: '',
     campos: { assunto: origem.campos.assunto, modulo: origem.campos.parte || 'Sugestão', problema: origem.campos.sugestao, descricao: origem.campos.sugestao, obs, aparelho: '', resposta_por: origem.campos.resposta_por } };
@@ -257,30 +285,14 @@ function sugestaoParaTI(origem, obs, quem) {
   origem.status = 'ENVIADA AO SETOR TÉCNICO';
   origem.encaminhado_para = p.id;
   origem.historico.push({ ts: p.criado_ts, quem, acao: `Enviada ao setor técnico · protocolo ${p.protocolo}` });
-  salvar();
   return p;
-}
-// regra 11: corretor fecha (SIM) ou reabre (NÃO)
-function resolveu(p, sim) {
-  marcarLidos(p); // quem responde "Resolveu?" já viu a resposta
-  const c = corretor(p.corretor_id);
-  const quem = p.tipo === 'ouvidoria' ? '(sigiloso)' : c.nome;
-  if (sim) { p.status = p.tipo === 'sugestao' || p.tipo === 'ouvidoria' ? 'FECHADA' : 'FECHADO'; p.resolvido = 'sim'; p.historico.push({ ts: agora(), quem, acao: 'Resolveu? SIM · pedido fechado pelo corretor' }); }
-  else {
-    p.resolvido = 'nao';
-    p.status = p.tipo === 'sugestao' || p.tipo === 'ouvidoria' ? 'NOVA' : 'ABERTO';
-    if (p.tipo === 'tecnico') p.prazo_desde = agora(); // o prazo de 48 h recomeça
-    p.reaberto = (p.reaberto || 0) + 1;
-    p.historico.push({ ts: agora(), quem, acao: 'Resolveu? NÃO · pedido reaberto pelo corretor' + (p.tipo === 'tecnico' ? ` (prazo de ${PRAZO_TI_H} h recomeça)` : '') });
-  }
-  salvar();
-}
+});
+// um protocolo técnico por vez: enquanto o que saiu deste pedido não for concluído, ele não vai de novo à T.I.
+const podeIrTI = (p) => /^RESPONDID[OA]$/.test(p.status) && !(p.encaminhado_para && pedido(p.encaminhado_para) && !ApiSuporteArea.concluido(pedido(p.encaminhado_para)));
 function marcarLidos(p) {
   let mudou = false;
   S.avisos.forEach((a) => { if (a.pedido_id === p.id && a.codigo === 'SU-10' && a.para_id === p.corretor_id && !a.lido) { a.lido = true; mudou = true; } });
   if (mudou) salvar();
 }
 const naoLidosDoCorretor = (cid) => S.avisos.filter((a) => a.codigo === 'SU-10' && a.para_id === cid && !a.lido);
-// cores dos selos do Design Kit (mesma leitura do Suporte da área de trabalho)
-const classePill = (st) => (/RESPOND/.test(st) ? 's-verde' : /FECHAD/.test(st) ? 's-cinza' : /ATENDIMENTO|ANÁLISE|ENCAMINHADO|ENVIADA/.test(st) ? 's-amarelo' : 's-azul');
-const pill = (st, p) => `<span class="selo ${classePill(st)}">${esc(st)}</span>${p && p.reaberto && !/FECHAD/.test(st) ? ' <span class="selo s-amarelo">reaberto</span>' : ''}`;
+const pill = (p) => { const st = ApiSuporteArea.statusVisivel(p); return `<span class="selo ${ApiSuporteArea.corStatus(st)}">${esc(st)}</span>${p.reaberto && !ApiSuporteArea.concluido(p) ? ' <span class="selo s-amarelo">reaberto</span>' : ''}`; };

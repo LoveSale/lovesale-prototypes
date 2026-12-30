@@ -17,14 +17,14 @@ function btPagina() {
   const r = rota();
   const m = {
     t1: ['sup-tela1', 'Tela 1 · Escolha o tipo'], t2: ['sup-tela2', 'Tela 2 · Líder de vendas'], t3: ['sup-tela3', 'Tela 3 · Suporte técnico'],
-    t4: ['sup-tela4', 'Tela 4 · Sugestões'], t5: ['sup-tela5', 'Tela 5 · Ouvidoria'], meus: ['sup-grid5', 'Grid 5 · Meus pedidos'],
+    t4: ['sup-tela4', 'Tela 4 · Sugestões'], t5: ['sup-tela5', 'Tela 5 · Ouvidoria'], meus: ['sup-grid5', 'Meus pedidos'],
     pedido: ['sup-pedido', 'Meus pedidos · ver pedido'], tutorial: ['sup-tutorial', 'Tutorial'],
   };
   const a = {
-    '': ['sup-adm', 'Visão geral ADM'], lider: ['sup-grid1', 'Grid 1 · Pedidos da equipe (líder)'], t6: ['sup-tela6', 'Tela 6 · Resposta do líder'],
-    t7: ['sup-tela7', 'Tela 7 · Líder envia à T.I.'], ti: ['sup-grid2', 'Grid 2 · Suporte técnico (padrão)'], t8: ['sup-tela8', 'Tela 8 · Resposta da T.I.'],
-    sugestoes: ['sup-grid3', 'Grid 3 · Sugestões'], ouvidoria: ['sup-grid4', 'Grid 4 · Ouvidoria'], atrasados: ['sup-grid6', 'Grid 6 · Protocolos atrasados'],
-    resp: ['sup-resp-gestor', 'Resposta do gestor'], avisos: ['sup-avisos', 'Caixa de avisos'], resolver: ['sup-resolver', 'Resolver sugestão'],
+    '': ['sup-adm', 'Visão geral'], lider: ['sup-grid1', 'Falar com o líder'], t6: ['sup-tela6', 'Chamado · pedido ao líder'],
+    t7: ['sup-tela7', 'Enviar ao suporte técnico'], ti: ['sup-grid2', 'Problema técnico'], t8: ['sup-tela8', 'Chamado · suporte técnico'],
+    sugestoes: ['sup-grid3', 'Sugestões de melhorias'], ouvidoria: ['sup-grid4', 'Denúncias de condutas'], atrasados: ['sup-grid6', 'Protocolos atrasados (+48 h)'],
+    resp: ['sup-resp-gestor', 'Chamado · sugestão ou denúncia'], avisos: ['sup-avisos', 'Caixa de avisos'], resolver: ['sup-resolver', 'Resolver sugestão'],
   };
   const adm = r.area === 'ADM';
   const [chave, rotulo] = (adm ? a[r.p[1] || ''] : m[r.p[0]]) || (adm ? a[''] : m.t1);
@@ -32,9 +32,12 @@ function btPagina() {
   return { chave, rotulo, area: adm ? 'ADM' : 'SITE', url: '/suporte/' + (location.hash.split('?')[0] || '#/t1') };
 }
 const btGerarId = () => 't-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const btSalvarLocal = () => { try { localStorage.setItem(BT_LOCAL, JSON.stringify(BT.cache)); } catch (e) {} };
+const btSalvarLocal = () => { try { localStorage.setItem(BT_LOCAL, JSON.stringify(BT.cache)); return true; } catch (e) { return false; } };
 const btDaPagina = (chave) => BT.cache.filter((t) => t.tela_id === chave && !t.apagado).sort((a, b) => (a.concluido - b.concluido) || (a.criado_ts - b.criado_ts));
 const btAbertos = (chave) => btDaPagina(chave).filter((t) => !t.concluido && t.linha_1.trim());
+
+// testes já gravados guardam o nome antigo da tela ("Grid 2 · ..."): muda só o que aparece, o teste fica como está
+const btNomeTela = (tela) => String(tela || '').replace(/Grid [1-6] · /, '').replace('Suporte técnico (padrão)', 'Suporte técnico');
 
 function btMesclar(doServidor) {
   const porId = new Map(BT.cache.map((t) => [t.id, t]));
@@ -45,7 +48,7 @@ async function btCarregar() {
   try { BT.cache = JSON.parse(localStorage.getItem(BT_LOCAL) || '[]'); } catch (e) { BT.cache = []; }
   try { const r = await fetch(BT_API, { cache: 'no-store' }); if (r.ok) { btMesclar((await r.json()).testes || []); btSalvarLocal(); } } catch (e) {}
 }
-function btStatus(s) { BT.status = s; const el = document.getElementById('bt-status'); if (el) el.textContent = { salvando: 'Salvando…', offline: 'Sem conexão: fica guardado aqui e tenta de novo', salvo: 'Salvo ✓', erro: 'O servidor recusou: confira o texto' }[s] || ''; }
+function btStatus(s) { BT.status = s; const el = document.getElementById('bt-status'); if (el) el.textContent = { salvando: 'Salvando…', offline: 'Sem conexão: fica guardado aqui e tenta de novo', semlocal: 'Sem conexão e não ficou guardado neste navegador', salvo: 'Salvo ✓', erro: 'O servidor recusou: confira o texto' }[s] || ''; }
 async function btEnviar(t) {
   btStatus('salvando');
   try {
@@ -54,13 +57,14 @@ async function btEnviar(t) {
     if (r.status === 400) { btStatus('erro'); return; } // texto acima do limite etc.: não fica tentando para sempre
     if (!r.ok) throw new Error('falhou');
     t.sincronizado = true; btStatus('salvo');
-  } catch (e) { t.sincronizado = false; btStatus('offline'); }
+  } catch (e) { t.sincronizado = false; btStatus(btSalvarLocal() ? 'offline' : 'semlocal'); return; }
   btSalvarLocal();
 }
 const btPendentes = () => BT.cache.filter((t) => t.sincronizado === false);
 function btAgendar(t) {
-  t.sincronizado = false; btSalvarLocal(); btStatus('salvando');
+  t.sincronizado = false; const guardou = btSalvarLocal(); btStatus('salvando');
   clearTimeout(BT.timer); BT.timer = setTimeout(() => btPendentes().forEach(btEnviar), 1500);
+  return guardou;
 }
 setInterval(() => btPendentes().forEach(btEnviar), 30000);
 window.addEventListener('pagehide', () => btPendentes().forEach((t) => {
@@ -68,21 +72,25 @@ window.addEventListener('pagehide', () => btPendentes().forEach((t) => {
   try { fetch(BT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: true }); } catch (e) {}
 }));
 
+// null: o navegador não guardou; o teste não entra na lista nem é enviado
 function btCriar(texto) {
   const pg = btPagina(); const t0 = Date.now();
   const t = { id: btGerarId(), pagina_url: pg.url, modulo: 'Suporte', area: pg.area, tela: `${pg.area} · ${pg.rotulo}`, tela_id: pg.chave,
     linha_1: texto.trim(), linha_2: '', concluido: false, criado_em: new Date(t0).toISOString(), criado_ts: t0, criado_por: BT_QUEM,
     concluido_em: '', concluido_ts: 0, concluido_por: '', apagado: false, ts: t0, alterado_por: BT_QUEM };
-  BT.cache.push(t); btAgendar(t); return t;
+  BT.cache.push(t);
+  if (!btSalvarLocal()) { BT.cache.pop(); return null; }
+  btAgendar(t); return t;
 }
-function btMudar(id, fn) { const t = BT.cache.find((x) => x.id === id); if (!t) return; fn(t); t.ts = Date.now(); t.alterado_por = BT_QUEM; btAgendar(t); }
+function btMudar(id, fn) { const t = BT.cache.find((x) => x.id === id); if (!t) return false; fn(t); t.ts = Date.now(); t.alterado_por = BT_QUEM; return btAgendar(t); }
 
-// PRÉVIA UNIFICADA (12/12/2026): mesmo botão, no desenho do Botão Testes do Roberto (compartilhado/kit-modulos.css): ícone e "Testes SITE/ADM" em duas linhas
+// Botão e menu: a mesma marcação e o mesmo CSS do botão Testes comum (prototipo/botao-testes.js e testes.css). Os testes já
+// gravados do Suporte ficam no arquivo próprio dele, por isso as ações continuam aqui.
 // Balões dos botões (padrão de Lojas Comerciais · components/modulos-adm/baloes-shim.js): "Editar balões" no menu Testes,
 // na área do corretor e na da ADM, enquanto a área "suporte" não estiver travada. fecharMenuTestes() é a ação "ts-menu" do kit.
 function baloesMenuHTML() {
   const B = window.LS && window.LS.edicaoBaloes;
-  return B ? `<button type="button" role="menuitem" data-act="bl-modo">💬 ${B.ativo() ? 'Parar de editar balões' : 'Editar balões'}</button>` : '';
+  return B ? `<button type="button" role="menuitem" data-act="bl-modo">💬 ${B.ativo() ? 'Parar de editar balões' : 'Editar balões'} <span>Textos que explicam os botões</span></button>` : '';
 }
 function fecharMenuTestes() { if (BT.menu) { BT.menu = false; render(); } }
 function btHTML() {
@@ -90,12 +98,12 @@ function btHTML() {
   if (r.p[0] === 'testes') return '';
   const pg = btPagina(); const n = btAbertos(pg.chave).length; const cheio = n >= BT_LIMITE_ABERTOS;
   return `<div class="bt-area">
-    ${BT.menu ? `<div class="bt-menu-t" role="menu">
-      <button type="button" role="menuitem" data-act="bt-painel">☑ Testes desta página <span>${n}</span></button>
-      <button type="button" role="menuitem" data-act="bt-criar" ${cheio ? 'disabled' : ''}>＋ Criar teste</button>
-      <button type="button" role="menuitem" data-act="bt-todos">☰ Ver página de testes</button>${baloesMenuHTML()}</div>` : ''}
-    <button type="button" class="bt-testes ${pg.area === 'ADM' ? 'adm' : 'site'}" data-act="bt-menu" aria-expanded="${BT.menu}" title="Testes ${pg.area}"><span class="bt-ico" aria-hidden="true">🗒</span><span>Testes<br>${pg.area}</span>${n ? ` <span class="badge">${n}</span>` : ''}</button>
-  </div>${btPainelHTML(pg)}`;
+    ${BT.menu ? `<div class="testes-menu" role="menu">
+      <button type="button" role="menuitem" data-act="bt-painel">☑ Testes desta página <span>${n} ${n === 1 ? 'aberto' : 'abertos'}</span></button>
+      <button type="button" role="menuitem" data-act="bt-criar" ${cheio ? 'disabled' : ''}>＋ Criar teste <span>Nesta página</span></button>
+      ${baloesMenuHTML()}<button type="button" role="menuitem" data-act="bt-todos">☰ Ver página de testes</button></div>` : ''}
+    <button type="button" class="pt-fab testes-fab" data-act="bt-menu" aria-expanded="${BT.menu}" title="Testes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v3h8V3M8 12l2 2 4-4M8 17h8"/></svg><small>Testes</small>${n ? `<span class="tf-n">${n}</span>` : ''}</button>
+  </div>`;
 }
 function btItem(t) {
   return `<div class="bt-item ${t.concluido ? 'concluido' : ''}">
@@ -130,7 +138,7 @@ function btTodosHTML() {
         <label class="sup-sim">Área<select class="inp" data-act="bt-filtro-area">${[['todas', 'SITE e ADM'], ['SITE', 'Testes SITE'], ['ADM', 'Testes ADM']].map(([v, l]) => `<option value="${v}" ${BT.filtroArea === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="sup-sim">Situação<select class="inp" data-act="bt-filtro-sit">${[['abertos', 'Abertos'], ['concluidos', 'Concluídos'], ['todos', 'Todos']].map(([v, l]) => `<option value="${v}" ${BT.filtroSit === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <button type="button" class="btn contorno" data-act="bt-copiar">Copiar abertos</button><button type="button" class="btn contorno" data-act="bt-atualizar">Atualizar</button></div>
-      ${[...grupos.values()].map((g) => `<div class="bt-grupo"><h3><span><span class="selo ${g.area === 'ADM' ? 's-amarelo' : 's-verde'}">${esc(g.area)}</span> Suporte · ${esc(g.tela)}</span>
+      ${[...grupos.values()].map((g) => `<div class="bt-grupo"><h3><span><span class="selo ${g.area === 'ADM' ? 's-amarelo' : 's-verde'}">${esc(g.area)}</span> Suporte · ${esc(btNomeTela(g.tela))}</span>
           <a class="btn azul" href="${esc(g.url)}" data-act="bt-ir">Ir para esta página →</a></h3>
           ${g.itens.map((t) => `<div class="bt-ov-item ${t.concluido ? 'concluido' : ''}"><input type="checkbox" data-act="bt-check" data-id="${t.id}" ${t.concluido ? 'checked' : ''} aria-label="Concluído"><span>${esc(t.linha_1)}</span></div>`).join('')}</div>`).join('') || '<p class="mp">Nenhum teste com esse filtro.</p>'}` });
 }
@@ -144,17 +152,22 @@ function btAcao(act, el, alvo) {
   if (act === 'bt-salvar') {
     const campo = document.getElementById('bt-novo'); const txt = campo.value.trim();
     if (txt.length < BT_MIN) { document.getElementById('bt-aviso').textContent = 'Escreva o teste antes de salvar (mínimo 3 caracteres).'; campo.classList.remove('treme'); void campo.offsetWidth; campo.classList.add('treme'); campo.focus(); return true; }
-    btCriar(txt); BT.popup = false; render(); toast('Teste salvo ✓'); return true;
+    if (!btCriar(txt)) { document.getElementById('bt-aviso').textContent = `${NAO_GRAVOU} O teste não foi salvo. O seu texto continua na tela: tente de novo.`; campo.focus(); return true; }
+    BT.popup = false; render(); toast('Teste salvo ✓'); return true;
   }
   if (act === 'bt-fechar' || (act === 'bt-fundo' && alvo === el)) {
     const vazio = btDaPagina(btPagina().chave).find((t) => !t.concluido && !t.linha_1.trim());
-    if (vazio) { toast('Escreva o teste antes de fechar, ou apague-o.'); return true; }
+    if (vazio) { render(); toast('Escreva o teste antes de fechar, ou apague-o.'); return true; }
     BT.painel = false; BT.popup = false; render(); return true;
   }
   if (act === 'bt-check') { btMudar(el.dataset.id, (t) => { t.concluido = !t.concluido; t.concluido_ts = t.concluido ? Date.now() : 0; t.concluido_em = t.concluido ? new Date().toISOString() : ''; t.concluido_por = t.concluido ? BT_QUEM : ''; }); render(); return true; }
-  if (act === 'bt-apagar') { btMudar(el.dataset.id, (t) => { t.apagado = true; }); render(); toast('Teste apagado da tela (continua guardado no servidor).'); return true; }
+  if (act === 'bt-apagar') {
+    const feito = btMudar(el.dataset.id, (t) => { t.apagado = true; });
+    if (!feito) btMudar(el.dataset.id, (t) => { t.apagado = false; });
+    render(); toast(feito ? 'Teste apagado da tela (continua guardado no servidor).' : `${NAO_GRAVOU} O teste não foi apagado.`); return true;
+  }
   if (act === 'bt-copiar') {
-    const txt = BT.cache.filter((t) => !t.apagado && !t.concluido && t.linha_1.trim()).map((t) => `- [${t.area} · Suporte · ${t.tela}] ${t.linha_1}`).join('\n');
+    const txt = BT.cache.filter((t) => !t.apagado && !t.concluido && t.linha_1.trim()).map((t) => `- [${t.area} · Suporte · ${btNomeTela(t.tela)}] ${t.linha_1}`).join('\n');
     navigator.clipboard?.writeText(txt).then(() => toast('Testes abertos copiados.'), () => toast('Não foi possível copiar.')); return true;
   }
   if (act === 'bt-atualizar') { btCarregar().then(() => { render(); toast('Lista atualizada.'); }); return true; }

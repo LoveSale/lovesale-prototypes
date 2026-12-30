@@ -26,37 +26,22 @@
     return { grupo, setor: grupo?.setores.find(s => s.chave === chave) };
   };
 
-  // Suporte: de onde o grid da ADM foi aberto (sessionStorage, vale depois de recarregar):
-  // 'setor' = quadro de um setor da ADM ou link direto · 'hub' = visão geral do Suporte · 'grupo' = grupo Suporte do menu (?o=menu)
-  const GRIDS_SUP_CHAVES = ['lider', 'ti', 'sugestoes', 'ouvidoria', 'atrasados'];
   const partesHash = h => h.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
-  const chaveOrigem = g => 'previa_suporte_origem_' + g;
-  const lerOrigem = g => { try { return sessionStorage.getItem(chaveOrigem(g)) || 'setor'; } catch (e) { return 'setor'; } };
-  const gravarOrigem = (g, v) => { try { sessionStorage.setItem(chaveOrigem(g), v); } catch (e) { /* sem armazenamento */ } };
-  if (soAdm) {
-    // entrada vinda de fora do Suporte (Dashboard ADM, link direto): origem = setor, ou grupo Suporte com ?o=menu;
-    // recarregar mantém a origem gravada
-    const nav = performance.getEntriesByType?.('navigation')?.[0];
-    const p = partesHash(location.hash);
-    if (p[0] === 'adm' && GRIDS_SUP_CHAVES.includes(p[1]) && !p[2] && nav?.type !== 'reload' && nav?.type !== 'back_forward') {
-      gravarOrigem(p[1], /[?&]o=menu\b/.test(location.hash) ? 'grupo' : 'setor');
-    }
-  }
 
   // ---------- menu lateral (HTML do Roberto) ----------
-  // Suporte: o item marcado acompanha o grid aberto. Aberto por um quadro de setor da ADM (Tecnologia › Help desk, Vendas
-  // imóveis, Diretoria), marca esse setor; aberto pelo grupo Suporte do menu ou pela visão geral, marca o item do grupo Suporte.
-  const SETOR_DO_SUPORTE = [[/^#\/adm\/(ti|t8)(\/|$|\?)/, 'suporte-tecnico-help-desk', 'suporte-ti'], [/^#\/adm\/atrasados(\/|$|\?)/, 'suporte-tecnico-help-desk', 'suporte-atrasados'],
-    [/^#\/adm\/(lider|t6|t7)(\/|$|\?)/, 'vendas-imoveis', 'suporte-lider'], [/^#\/adm\/(sugestoes|resolver)(\/|$|\?)/, 'diretoria-presidencia', 'suporte-sugestoes'],
-    [/^#\/adm\/(ouvidoria|resp)(\/|$|\?)/, 'diretoria-presidencia', 'suporte-denuncias']];
-  const GRID_DA_ROTA = { ti: 'ti', t8: 'ti', atrasados: 'atrasados', lider: 'lider', t6: 'lider', t7: 'lider', sugestoes: 'sugestoes', resolver: 'sugestoes', ouvidoria: 'ouvidoria', resp: 'ouvidoria' };
-  function chaveDaTela() {
-    if (!soAdm) return chaveAtual;
-    const achado = SETOR_DO_SUPORTE.find(([re]) => re.test(location.hash));
-    if (!achado) return chaveAtual;
-    const g = GRID_DA_ROTA[partesHash(location.hash)[1]];
-    return g && lerOrigem(g) === 'setor' ? achado[1] : achado[2];
+  // Suporte: a lista aberta marca o próprio item, sempre no grupo Suporte, também por endereço direto e ao atualizar (29/12/2026).
+  // O chamado e as telas abertas a partir de uma lista marcam a mesma lista.
+  const LISTA_DA_ROTA = { ti: 'ti', t8: 'ti', atrasados: 'atrasados', lider: 'lider', t6: 'lider', t7: 'lider', sugestoes: 'sugestoes', resolver: 'sugestoes', ouvidoria: 'ouvidoria' };
+  const ITEM_DA_LISTA = { ti: 'suporte-ti', atrasados: 'suporte-atrasados', lider: 'suporte-lider', sugestoes: 'suporte-sugestoes', ouvidoria: 'suporte-denuncias' };
+  function listaDaTela() {
+    const [area, tela] = partesHash(location.hash);
+    if (area !== 'adm') return '';
+    // chamado de sugestão ou de denúncia, e protocolo aberto pelos atrasados: vale a lista do botão Voltar da tela
+    const volta = /^#\/adm\/([a-z]+)$/.exec(app.querySelector('main.pagina [data-voltar]')?.getAttribute('href') || '')?.[1];
+    if ((tela === 'resp' || tela === 't8') && ITEM_DA_LISTA[volta]) return volta;
+    return LISTA_DA_ROTA[tela] || '';
   }
+  const chaveDaTela = () => (soAdm && ITEM_DA_LISTA[listaDaTela()]) || chaveAtual;
   function montarLateral() {
     const { grupo, setor } = achar(chaveDaTela());
     const molde = document.createElement('template');
@@ -119,24 +104,7 @@
   let mexeu = false;
   ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(tipo => lateral.addEventListener(tipo, () => { mexeu = true; }, { once: true, passive: true }));
   window.addEventListener('load', () => { if (!mexeu) voltarRolagem(); }, { once: true });
-  // Navegação dentro do Suporte: a origem é gravada ANTES de redesenhar o menu. Gravada depois, o menu era desenhado com a
-  // origem antiga e o grupo Suporte sumia, trocado por outro grupo (corrigido em 26/12/2026).
-  function anotarOrigem(urlAnterior) {
-    const de = partesHash(new URL(urlAnterior, location.href).hash);
-    const para = partesHash(location.hash);
-    const g = GRID_DA_ROTA[para[1]];
-    if (para[0] !== 'adm' || !g) return;
-    const grid = GRIDS_SUP_CHAVES.includes(para[1]) && !para[2];
-    if (grid && /[?&]o=menu\b/.test(location.hash)) gravarOrigem(g, 'grupo');
-    else if (grid && de[0] === 'adm' && (!de[1] || de[1] === 'avisos')) gravarOrigem(g, 'hub');
-    else if (de[0] !== 'adm') { if (grid) gravarOrigem(g, 'setor'); }
-    // link de uma tela do Suporte para outra (ex.: Atrasados → protocolo do T.I.): com o grupo Suporte aberto, ele continua aberto
-    else if (lerOrigem(g) === 'setor' && PM.grupoSuporte.setores.some(s => s.chave === chaveMarcada)) gravarOrigem(g, 'grupo');
-  }
-  window.addEventListener('hashchange', ev => {
-    if (soAdm) anotarOrigem(ev.oldURL);
-    aplicar();
-  });
+  window.addEventListener('hashchange', aplicar);
 
   // Cliques do menu: setores vão para o Dashboard ADM; itens dos módulos, para a página do módulo; "Encerrar a sessão (PIN)", para #/sair.
   casca.addEventListener('click', ev => {
@@ -204,44 +172,24 @@
   }
 
   // Suporte (só as telas da ADM; as do corretor seguem o cartão do PDF): cabeçalho com a trilha acima do cartão.
-  // Voltar conforme a origem: grid aberto pelo setor da ADM → o setor; aberto pela visão geral do Suporte → a visão geral.
-  const GRIDS_SUP = {
-    lider: { setor: 'vendas-imoveis', nome: 'Grid 1 · Pedidos da equipe' },
-    ti: { setor: 'suporte-tecnico-help-desk', nome: 'Grid 2 · T.I.' },
-    sugestoes: { setor: 'diretoria-presidencia', nome: 'Grid 3 · Sugestões' },
-    ouvidoria: { setor: 'diretoria-presidencia', nome: 'Grid 4 · Ouvidoria' },
-    atrasados: { setor: 'suporte-tecnico-help-desk', nome: 'Grid 6 · Atrasados (+48 h)' }
-  };
-  const GRID_DO_DETALHE = { t6: 'lider', t7: 'lider', t8: 'ti', resolver: 'sugestoes' };
-  const HUB = { txt: 'Visão geral', href: '#/adm' };
-  function itensSetor(gridKey) {
-    const g = GRIDS_SUP[gridKey];
-    const origem = lerOrigem(gridKey);
-    if (origem === 'hub') return { base: [RAIZ, SUPORTE, HUB], volta: HUB };
-    if (origem === 'grupo') return { base: [RAIZ, SUPORTE], volta: SUPORTE };
-    const { grupo, setor } = achar(g.setor);
-    const setorItem = { txt: setor?.nome || g.setor, href: LS.raiz + 'dashboard-adm/index.html#/setor/' + g.setor };
-    return { base: [RAIZ, { txt: grupo?.nome || '', href: LS.raiz + 'dashboard-adm/index.html#/setor/' + (grupo?.chave || '') }, setorItem], volta: setorItem };
-  }
+  // Lista: Administração Interna › Suporte › nome do menu. Tela aberta a partir da lista: mais um passo, e a seta volta para a lista.
   function cabSuporte() {
-    const p = partesHash(location.hash);
-    const sub = p[1] || '';
-    const tit = (app.querySelector('.cab h1')?.textContent || 'Suporte').trim();
+    const [, sub, id] = partesHash(location.hash);
+    const h1 = app.querySelector('.cab h1');
+    const tit = (h1?.dataset.trilha || h1?.textContent || 'Suporte').trim();
     const cartaoVolta = app.querySelector('main.pagina [data-voltar]');
+    const lista = listaDaTela();
+    const HUB = { txt: PM.porChave['suporte-visao-geral'].nome, href: '#/adm' };
     let itens, voltar;
     if (!sub) { itens = [RAIZ, SUPORTE, { txt: HUB.txt }]; voltar = SUPORTE; }
-    else if (GRIDS_SUP[sub] && !p[2]) { const s = itensSetor(sub); itens = [...s.base, { txt: GRIDS_SUP[sub].nome }]; voltar = s.volta; }
-    else if (GRID_DO_DETALHE[sub] || sub === 'resp') {
-      const doCartao = /^#\/adm\/([a-z]+)$/.exec(cartaoVolta?.getAttribute('href') || '');
-      const gridKey = doCartao && GRIDS_SUP[doCartao[1]] ? doCartao[1] : GRID_DO_DETALHE[sub] || 'ti';
-      const s = itensSetor(gridKey);
-      const gridItem = { txt: GRIDS_SUP[gridKey].nome, href: '#/adm/' + gridKey };
-      itens = [...s.base, gridItem, { txt: tit }];
-      // a seta repete o "‹ VOLTAR" do cartão; sem ele, volta para o grid
-      voltar = cartaoVolta && !doCartao ? { txt: '', href: cartaoVolta.getAttribute('href') } : gridItem;
-    } else { itens = [RAIZ, SUPORTE, HUB, { txt: tit }]; voltar = HUB; }
-    // o "‹ VOLTAR" do cartão vai para o mesmo lugar que a seta da trilha (hub e grids)
-    if (cartaoVolta && voltar.href && (!sub || (GRIDS_SUP[sub] && !p[2]))) cartaoVolta.setAttribute('href', voltar.href);
+    else if (!lista) { itens = [RAIZ, SUPORTE, HUB, { txt: tit }]; voltar = HUB; }
+    else {
+      const item = { txt: PM.porChave[ITEM_DA_LISTA[lista]].nome, href: '#/adm/' + lista };
+      itens = id ? [RAIZ, SUPORTE, item, { txt: tit }] : [RAIZ, SUPORTE, { txt: item.txt }];
+      voltar = id ? item : SUPORTE;
+    }
+    // o "← Voltar" da página vai para o mesmo lugar que a seta da trilha
+    if (cartaoVolta && !id) cartaoVolta.setAttribute('href', voltar.href);
     const cab = document.createElement('header');
     cab.className = 'previa-cab previa-cab-suporte';
     cab.innerHTML = cabHTML(itens, voltar, 'Armando Ferrari Neto', 'ADM · Suporte (prévia simulada)');
@@ -423,6 +371,8 @@
     obs.disconnect();
     try {
       cabecalhos();
+      // a tela mudou sem trocar de endereço (senha digitada, perfil trocado): o item do menu acompanha
+      if (soAdm && chaveDaTela() !== chaveMarcada) aplicar();
       if (precisaAgrupar) agrupar();
     } finally { obs.observe(app, { childList: true, subtree: true }); }
   }
