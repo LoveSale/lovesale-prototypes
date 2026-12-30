@@ -120,6 +120,12 @@
       sigla: 'COL',
       ns: 'ls-colaboradores-v1',
       scripts: ['contrato']
+    },
+    {
+      codigo: 'visitas',
+      nome: 'Visitas',
+      sigla: 'VIS',
+      ns: 'ls-visitas-v1'
     }
   ];
   const completar = (itens, caminho) => Object.freeze(itens.map(item => Object.freeze({

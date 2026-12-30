@@ -108,16 +108,14 @@
     LS.acao("fluxo-confirmar-" + c.id, el => executar(CONFIRMAR_POR_PERFIL[c.perfil], el.dataset.id, A.perfil));
   });
   LS.acao("fluxo-credito", el => executar("credito", el.dataset.id));
-  // Avaliar visita: navega para a página #/avaliar/V-XXXX (só corretor).
+  // Avaliar visita: ação da ADM no módulo de mensagens. Agenda o envio do link
+  // para a área de serviço do corretor no horário marcado (ou no dia da visita).
   LS.acao("fluxo-avaliar-visita", el => {
-    const r = API.achar(el.dataset.id);
-    if (!r) return erroEstado("Visita não encontrada.");
-    if (r.status === 2) {
-      const ret = API.acoes.realizar(el.dataset.id);
-      if (ret.erro) return erroEstado(ret.erro);
-      LS.render();
-    }
-    LS.ir("avaliar/" + el.dataset.id);
+    if (A.perfil !== "adm") return LS.toast("Somente a ADM aciona a avaliação da visita.");
+    const ret = API.acoes.avaliarVisita(el.dataset.id, A.perfil);
+    if (ret.erro) return erroEstado(ret.erro);
+    LS.render();
+    return LS.toast(ret.aviso);
   });
   LS.acao("fluxo-enviar-avaliacao", el => {
     if (A.perfil !== "corretor") return semPermissao();

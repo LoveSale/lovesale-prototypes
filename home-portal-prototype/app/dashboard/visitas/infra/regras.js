@@ -31,7 +31,7 @@
     if (!ehHora(hhmm)) return false;
     const [d, m, a] = String(dia).split("/").map(Number);
     if (new Date(a, m - 1, d).toDateString() !== new Date().toDateString()) return false;
-    const agora = new Date();
+    const agora = AGORA();
     return emMinutos(hhmm) <= agora.getHours() * 60 + agora.getMinutes();
   }
 
@@ -51,6 +51,9 @@
     }
     return lista.filter(Boolean);
   }
+
+  // Agora consultável (permite simular o relógio do protótipo nos testes).
+  const AGORA = () => new Date(Date.now());
 
   // Horários do pedido (multi, até 3): não podem ser passados hoje.
   // Recebe o rascunho inteiro (d) para conferir "Outros" e horaOutros.
@@ -79,7 +82,7 @@
     const horas = (Array.isArray(r.hora) ? r.hora : [r.hora]).filter(ehHora).sort();
     const ultima = horas.pop() || "23:59";
     const fim = new Date(a, m - 1, d, ...ultima.split(":").map(Number));
-    return fim > new Date()
+    return fim > AGORA()
       ? "A visita ainda não aconteceu; a avaliação será liberada após " + r.dia + " às " + ultima + "."
       : "";
   }
@@ -105,7 +108,7 @@
   };
 
   window.RegrasVisitas = {
-    HOJE, emMinutos, ehHora, erroData, horarioPassado, normalizarHorarios,
+    HOJE, AGORA, emMinutos, ehHora, erroData, horarioPassado, normalizarHorarios,
     erroHoras, visitaAindaNaoAconteceu,
     ajusteCaret, digitosAte, posAposDigito, definirCaret
   };
