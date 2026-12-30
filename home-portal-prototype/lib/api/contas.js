@@ -582,9 +582,9 @@
     for (const a of novos) {
       if (dono()?.chave !== d.chave) return enviados;
       const vencimentoDoDia = a.tipo === 'vencimento';
-      const m = vencimentoDoDia ? D.LADOS[a.lado].alerta : D.TRES_ANOS;
+      const m = vencimentoDoDia ? D.LADOS[a.lado].alerta : D.MENSAGENS['tres-anos'];
       const r = TM.enviar({
-        papel: d.papel, reg: d.reg, setor: 'Financeiro', ref: 'Contas', titulo: m.titulo,
+        papel: d.papel, reg: d.reg, setor: 'Financeiro', ref: 'Contas', cod: m.codigo, titulo: m.titulo,
         texto: (vencimentoDoDia ? '' : 'Conta: ' + (a.referencia || 'sem referência') + '\n\n') + m.texto + '\n\nAtt: Equipe Love Sale',
         acao: {
           rotulo: vencimentoDoDia ? 'IR PARA CONTAS?' : 'CADASTRAR NOVAMENTE',

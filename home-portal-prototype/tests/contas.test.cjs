@@ -958,7 +958,8 @@ test('15 · digitar e apagar não deixa conta vazia na lista', async t => {
 });
 
 test('16 · Reiniciar não repete as mensagens já entregues', async t => {
-  const contar = x => (JSON.stringify(x.guardado()).match(/NÃO PAGUE MULTAS/g) || []).length;
+  // O banco de Mensagens ADM guarda o texto cadastrado: aqui contam só as mensagens entregues.
+  const contar = x => (JSON.stringify({ ...x.guardado(), lovesale_previa_msgadm_dados_v1: '' }).match(/NÃO PAGUE MULTAS/g) || []).length;
   const a = await abrir(t);
   assert.equal(contar(a), 1);
   a.w.LS.app.reiniciar();

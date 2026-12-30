@@ -13,6 +13,8 @@
   const LIDERES = 'Líder de vendas';
   const CORRESPONDENTES = 'Correspondente bancário';
   const ADM = 'ADM';
+  const FINANCEIRO = 'Financeiro';
+  const CONTAS = 'Usuário das contas';
 
   window.LS.mensagensPadrao.catalogar('popups', [
     // ---------- cadastro da pessoa ----------
@@ -142,6 +144,26 @@
       'Reabrir o cadastro de *[nome]*? Ele volta para Pendentes, com um novo prazo de [horas] horas.', ADM),
     p('adm-correspondente-bancarios', CORRESPONDENTES, 'Ao conferir a conta e o Pix.', 'Conferir dados bancários',
       'Confirmar que a conta e o Pix de *[nome]* estão no nome e no CPF/CNPJ do cadastro?', ADM),
+    // ---------- contas a pagar e a receber (nome, vencimento e valor da conta aparecem antes do texto) ----------
+    p('contas-paguei', FINANCEIRO, 'Ao clicar em Pagar.', 'Você já pagou esta conta?', 'Este botão só registra o pagamento. Ele não movimenta dinheiro.', CONTAS),
+    p('contas-recebi', FINANCEIRO, 'Ao clicar em Receber.', 'Você já recebeu esta conta?', 'Este botão só registra o recebimento. Ele não movimenta dinheiro.', CONTAS),
+    p('contas-desfazer', FINANCEIRO, 'Ao desfazer um pagamento ou recebimento.', 'Desfazer [registro]', 'A conta volta para as listas em aberto e sai do resumo anual. Quer desfazer?', CONTAS),
+    p('contas-desfazer-cancelada', FINANCEIRO, 'Ao desfazer um pagamento ou recebimento de conta cancelada.', 'Desfazer [registro]',
+      '*Esta conta foi cancelada.* Ao desfazer, o cancelamento também é desfeito: a conta volta para as listas em aberto e sai do resumo anual. Quer desfazer?', CONTAS),
+    p('contas-cancelar', FINANCEIRO, 'Ao cancelar uma conta sem repetição.', 'Cancelar conta a [tipo]?', 'A conta sai das listas e dos totais. Quer cancelar esta conta?', CONTAS),
+    p('contas-cancelar-registrada', FINANCEIRO, 'Ao cancelar uma conta sem repetição que já foi paga ou recebida.', 'Cancelar conta a [tipo]?',
+      'A conta sai das listas e dos totais. O que já foi registrado como [situacao] continua no resumo anual. Quer cancelar esta conta?', CONTAS),
+    p('contas-cancelar-recorrente', FINANCEIRO, 'Ao cancelar uma conta que se repete.', 'Cancelar conta a [tipo]?',
+      'A conta sai das listas e dos totais, com todos os próximos vencimentos. Quer cancelar esta conta?', CONTAS),
+    p('contas-cancelar-recorrente-registrada', FINANCEIRO, 'Ao cancelar uma conta que se repete e já teve pagamento ou recebimento.', 'Cancelar conta a [tipo]?',
+      'A conta sai das listas e dos totais, com todos os próximos vencimentos. O que já foi registrado como [situacao] continua no resumo anual. ' +
+      'Quer cancelar esta conta?', CONTAS),
+    p('contas-tirar-documento', FINANCEIRO, 'Ao tirar um documento da conta.', 'Tirar documento', 'O documento [numero] sai desta conta. Quer tirar?', CONTAS),
+    p('contas-site-de-fora', FINANCEIRO, 'Ao abrir um link da conta. O endereço aparece depois do texto.', 'Abrir site de fora',
+      'Este link não é da Rede Love Sale. Abra só se você conhece o endereço e nunca informe senhas.', CONTAS),
+    p('contas-copiar', FINANCEIRO, 'Quando o navegador não copia a mensagem do Pix sozinho.', 'Copie a mensagem',
+      'O navegador não deixou copiar sozinho. Selecione o texto e copie.', CONTAS),
+    p('contas-termo', FINANCEIRO, 'Ao clicar em Ver termo.', 'Termos de aceite', 'Termo em construção. O texto oficial será publicado pela Rede Love Sale.', CONTAS),
     // ---------- suporte ----------
     p('suporte-limpar', CADASTROS, 'Ao limpar um pedido de suporte que já tem algo escrito.', 'Limpar o pedido?',
       'O que você escreveu neste pedido será apagado. Quer limpar mesmo assim?', 'Todos os cadastros')

@@ -43,7 +43,8 @@
     '<button type="button" class="' + cls + '" data-act="ct-ir" data-v="' + esc(rota) + '"' + (balao ? ' data-balao="' + balao + '"' : '') + '>' +
       txt + '</button>';
   const voltar = rota => irPara(rota, 'Voltar', 'btn contorno', 'ct-voltar');
-  const cuidado = '<p class="aviso ct-cuidado"><b>Cuidado!</b> ' + esc(D.CUIDADO) + '</p>';
+  const M = D.MENSAGENS; // textos que a ADM edita: lidos na hora de desenhar
+  const cuidado = () => '<p class="aviso ct-cuidado"><b>' + UI.formatar(M.cuidado.titulo) + '</b> ' + UI.formatar(M.cuidado.texto) + '</p>';
   const cartao = (titulo, miolo, extra = '') => '<section class="card form ct-card"><div class="ct-card-topo"><h2>' + esc(titulo) + '</h2>' + extra +
     '</div>' + miolo + '</section>';
 
@@ -63,12 +64,13 @@
       '<main class="conteudo">' + miolo + (nota ? '<p class="ct-nota ct-nota-pagina">' + NOTA + '</p>' : '') + '</main></div>';
   };
   // Mensagem em carta, com assinatura, logo da rede e a linha De / Para embaixo, como no PDF.
-  const carta = ({ titulo, corpo, att, de, para }) =>
+  const carta = ({ titulo, corpo, att, de, para, codigo }) =>
     '<div class="ct-carta">' + LS.mensagemHTML({
-      titulo, texto: '', botao: false, tela: true, rodape: { esquerda: 'CONTAS' }, acoesHTML: corpo + '<p class="lsm-carta-att">Att: ' + esc(att) + '</p>'
+      titulo, texto: '', codigo, botao: false, tela: true, rodape: { esquerda: 'CONTAS' }, acoesHTML: corpo + '<p class="lsm-carta-att">Att: ' + esc(att) + '</p>'
     }).replace('logo-h.png', 'logo-q.png') +
     '<p class="ct-depara"><span><b>De:</b> ' + esc(de) + '</span> <span><b>Para:</b> ' + esc(para) + '</span></p></div>';
   const paragrafo = html => '<p class="lsm-carta-p">' + html + '</p>';
+  const textoCarta = m => m.texto.split(/\n+/).map(linha => paragrafo(UI.formatar(linha))).join('');
   const botaoCarta = (txt, act, v = '') => '<button type="button" class="lsm-carta-btn" data-balao="' + act + '" data-act="' + act + '" data-v="' + esc(v) + '">' + esc(txt) +
     '</button>';
   const REDE = 'REDE LOVE SALE (automático)';
@@ -76,18 +78,14 @@
 
   const naoAchou = lado => pagina({
     titulo: 'CONTA NÃO ENCONTRADA', trilha: 'Contas', nota: false,
-    miolo: cartao('Conta não encontrada',
-      '<p class="mp">Esta conta não existe ou não é sua. Cada usuário só abre as próprias contas.</p><div class="rodape">' +
+    miolo: cartao(M['nao-encontrada'].titulo,
+      '<p class="mp">' + UI.formatar(M['nao-encontrada'].texto) + '</p><p class="mcodigo">CÓD <b>' + M['nao-encontrada'].codigo + '</b></p><div class="rodape">' +
       voltar(lado ? lado + '/periodo/mes' : '') + '</div>')
   });
   const semSessao = () => pagina({
     titulo: 'CONTAS', trilha: 'Contas', nota: false,
     miolo: '<div class="ct-carta">' + LS.mensagemHTML({
-      titulo: API.duvida() ? 'Entre de novo na sua conta' : 'Entre na sua conta',
-      texto: API.duvida()
-        ? 'Não deu para confirmar de quem são as contas neste navegador. Para proteger os seus dados, entre de novo na sua conta. ' +
-          'O botão abaixo encerra as contas abertas neste navegador.'
-        : 'Cada usuário tem o seu próprio módulo de contas. Entre para ver as suas.',
+      ...LS.mensagensPadrao.usar('contas:' + (API.duvida() ? 'entrar-de-novo' : 'entrar')),
       botao: false, tela: true,
       rodape: { esquerda: 'CONTAS' }, acoesHTML: API.duvida() ? botaoCarta('Sair e entrar de novo', 'ct-entrar-de-novo')
         : '<a class="lsm-carta-btn" href="' + esc(LS.raiz + 'app/login/index.html') + '">Entrar</a>'
@@ -112,8 +110,8 @@
   const telaTermo = lado => pagina({
     titulo: 'TERMOS DE ACEITE', trilha: 'Contas › ' + D.LADOS[lado].nome + ' › Termos de aceite', nota: false,
     miolo: carta({
-      titulo: 'TERMOS DE ACEITE', att: 'Equipe Love Sale', de: REDE, para: paraUsuario(),
-      corpo: paragrafo('Antes de fazer o seu primeiro cadastro, leia e aceite os termos.') +
+      titulo: M.termo.titulo, codigo: M.termo.codigo, att: 'Equipe Love Sale', de: REDE, para: paraUsuario(),
+      corpo: textoCarta(M.termo) +
         '<p class="ct-termo-link"><button type="button" class="link" data-act="ct-ver-termo">Ver termo</button> ' + UI.selo('Em construção',
           'amarelo') + '</p>' +
         '<label class="ct-op ct-aceite"><input type="checkbox" id="ct-aceite"><span>Li e aceito os termos</span></label>' +
@@ -209,7 +207,7 @@
       campo('forma', rotulo(8, L.como + '?', 'forma'), opcoes('forma', Object.entries(D.FORMAS), c.forma)) +
       campo('docs', rotulo(9, 'Anexar documento?', 'docs', 'Pode anexar até 2 documentos'), documentos(c)) +
       campo('links', rotulo(10, 'Anexar link de empresa ou app?', 'links', 'Até 2 anexos'), linkCampo(c, 0), linkCampo(c, 1)) +
-      campo('obs', rotulo(11, 'Observações', 'obs'), cuidado, '<textarea class="inp ct-linhas ' + (c.obs ? 'ok' : 'vazio') +
+      campo('obs', rotulo(11, 'Observações', 'obs'), cuidado(), '<textarea class="inp ct-linhas ' + (c.obs ? 'ok' : 'vazio') +
         '" rows="5" maxlength="1000" data-ct-campo="obs" aria-labelledby="ct-r-obs">' + esc(c.obs) + '</textarea>') +
       '<div class="rodape ct-rodape">' + voltar(id && listaDe(lado) ? listaDe(lado) : '') +
       '<button type="button" class="btn verm-cont" data-act="ct-cancelar" data-balao="ct-cancelar-' + lado + '">' + L.cancelar + '</button>' +
@@ -383,7 +381,7 @@
         'ct-pix-cel') + '</tr>').join('');
     return pagina({
       titulo: 'MINHAS CONTAS BANCÁRIAS', trilha: 'Contas › ' + L.nome + ' › Minhas contas bancárias', nota: false,
-      miolo: cartao(editando ? 'Corrigir conta bancária' : 'Cadastro da conta bancária', cuidado + CAMPOS_BANCO.map(x => texto(x)).join('') +
+      miolo: cartao(editando ? 'Corrigir conta bancária' : 'Cadastro da conta bancária', cuidado() + CAMPOS_BANCO.map(x => texto(x)).join('') +
         '<div class="campo ct-campo"><span class="rot" id="ct-r-tipo">5. Tipo de conta</span>' +
           '<div class="ct-ops" role="radiogroup" aria-labelledby="ct-r-tipo">' +
         Object.entries(D.TIPOS_CONTA).map(([v, txt]) => '<label class="ct-op"><input type="radio" name="ct-tipo" data-ct-banco="tipo" value="' + v +
@@ -430,11 +428,11 @@
         ? 'O alerta do dia também chega em Minhas Mensagens, na sua área de trabalho.'
         : 'Este tipo de conta ainda não recebe avisos em Minhas Mensagens: a prévia aparece só aqui.') +
           '</p><div class="ct-grade-2 ct-avisos"><section><h2>No dia do vencimento</h2>' +
-        carta({ titulo: L.alerta.titulo, att: 'Equipe Love Sale', de: REDE, para: paraUsuario(),
-          corpo: paragrafo(L.alerta.texto) + botaoCarta('IR PARA CONTAS?', 'ct-ir', lado + '/periodo/hoje') }) +
+        carta({ titulo: L.alerta.titulo, codigo: L.alerta.codigo, att: 'Equipe Love Sale', de: REDE, para: paraUsuario(),
+          corpo: textoCarta(L.alerta) + botaoCarta('IR PARA CONTAS?', 'ct-ir', lado + '/periodo/hoje') }) +
         '</section><section><h2>Quando a conta chega em 3 anos</h2>' +
-        carta({ titulo: D.TRES_ANOS.titulo, att: 'Equipe Love Sale', de: REDE, para: paraUsuario(),
-          corpo: paragrafo('Conta: ' + esc(antiga?.referencia || L.referenciaExemplo)) + paragrafo(D.TRES_ANOS.texto) +
+        carta({ titulo: M['tres-anos'].titulo, codigo: M['tres-anos'].codigo, att: 'Equipe Love Sale', de: REDE, para: paraUsuario(),
+          corpo: paragrafo('Conta: ' + esc(antiga?.referencia || L.referenciaExemplo)) + textoCarta(M['tres-anos']) +
             botaoCarta('CADASTRAR NOVAMENTE', 'ct-ir', lado + '/cadastro') }) +
         '</section></div><div>' + voltar('') + '</div>'
     });
@@ -621,8 +619,7 @@
     location.href = LS.raiz + 'app/login/index.html';
   });
   LS.acao('tutorial', () => UI.tutorial({ subtitulo: 'Contas a pagar e a receber', chave: 'ls-tutorial-contas', secoes: D.TUTORIAL }));
-  LS.acao('ct-ver-termo', () => LS.modal({ titulo: 'Termos de aceite',
-    corpo: '<p class="mp">Termo em construção. O texto oficial será publicado pela Rede Love Sale.</p>' }));
+  LS.acao('ct-ver-termo', () => LS.modal(LS.popup('contas-termo')));
   LS.acao('ct-aceitar', () => {
     const r = API.aceitarTermo(document.getElementById('ct-aceite').checked);
     if (r.erro) {
@@ -650,11 +647,12 @@
     if (!venc || c.baixas[venc]) return LS.toast('Esta conta já foi registrada como ' + L.feita + '.');
     const v = API.vencimento(c, venc);
     let clicou = false;
+    const pergunta = LS.popup(L.pergunta);
     LS.modal({
-      titulo: L.pergunta,
+      ...pergunta,
       corpo: '<p class="mp"><b>' + nomeOu(v.quem) + '</b> · ' + nomeOu(v.referencia) + '</p><p class="mp">Vencimento: ' + (data(venc) || 'sem data') +
         '<br>Valor: <b>' + moeda(v.total) + '</b>' +
-        (v.multa ? ' (' + moeda(v.principal) + ' + multa ' + moeda(v.multa) + ')' : '') + '</p><p class="mp">' + L.explica + '</p>',
+        (v.multa ? ' (' + moeda(v.principal) + ' + multa ' + moeda(v.multa) + ')' : '') + '</p>' + pergunta.corpo,
       botoes: [{ txt: 'Voltar', cls: 'contorno' }, { txt: L.sim, cls: 'azul', fn: caixa => {
         if (clicou) return false;
         clicou = true;
@@ -671,10 +669,7 @@
     const { lado, id, venc } = form();
     const L = D.LADOS[lado];
     LS.modal({
-      titulo: L.desfazer,
-      corpo: '<p class="mp">' + (API.cancelada(lado, id)
-        ? '<b>Esta conta foi cancelada.</b> Ao desfazer, o cancelamento também é desfeito: a conta volta para as listas em aberto e sai do resumo anual.'
-        : 'A conta volta para as listas em aberto e sai do resumo anual.') + ' Quer desfazer?</p>',
+      ...LS.popup(API.cancelada(lado, id) ? 'contas-desfazer-cancelada' : 'contas-desfazer', { registro: lado === 'pagar' ? 'pagamento' : 'recebimento' }),
       botoes: [{ txt: 'Voltar', cls: 'contorno' }, { txt: 'Desfazer', cls: 'verm', fn: () => {
         const r = API.desfazer(lado, id, venc);
         if (r.erro) return LS.toast(r.erro);
@@ -689,9 +684,8 @@
     const c = API.obter(lado, id);
     if (!c) return LS.render();
     LS.modal({
-      titulo: L.cancelar,
-      corpo: '<p class="mp">A conta sai das listas e dos totais' + (API.recorrente(c) ? ', com todos os próximos vencimentos' : '') + '.' +
-        (API.travada(c) ? ' O que já foi registrado como ' + L.feito + ' continua no resumo anual.' : '') + ' Quer cancelar esta conta?</p>',
+      ...LS.popup('contas-cancelar' + (API.recorrente(c) ? '-recorrente' : '') + (API.travada(c) ? '-registrada' : ''),
+        { tipo: lado, situacao: L.feito }),
       botoes: [{ txt: 'Voltar', cls: 'contorno' }, { txt: 'Sim, cancelar conta', cls: 'verm', fn: () => {
         const r = API.cancelar(lado, id);
         if (r.erro) return LS.toast(r.erro);
@@ -740,7 +734,7 @@
     const { lado, id } = form();
     const i = Number(el.dataset.i);
     LS.modal({
-      titulo: 'Tirar documento', corpo: '<p class="mp">O documento ' + (i + 1) + ' sai desta conta. Quer tirar?</p>',
+      ...LS.popup('contas-tirar-documento', { numero: i + 1 }),
       botoes: [{ txt: 'Voltar', cls: 'contorno' }, { txt: 'Tirar', cls: 'verm', fn: () => {
         const r = API.salvarDocumento(lado, id, i, null);
         LS.render();
@@ -751,10 +745,10 @@
   LS.acao('ct-link-abrir', el => {
     const r = API.linkDe(document.querySelector('[data-ct-campo="link' + el.dataset.i + '"]').value);
     if (!r.ok) return LS.toast(r.erro || 'Informe o endereço.');
+    const aviso = LS.popup('contas-site-de-fora');
     LS.modal({
-      titulo: 'Abrir site de fora',
-      corpo: '<p class="mp">Este link não é da Rede Love Sale. Abra só se você conhece o endereço e nunca informe senhas.</p>' +
-        '<p class="mp quebra-tudo"><b>' + esc(r.site) + '</b><br>' + esc(r.url) + '</p>',
+      ...aviso,
+      corpo: aviso.corpo + '<p class="mp quebra-tudo"><b>' + esc(r.site) + '</b><br>' + esc(r.url) + '</p>',
       botoes: [{ txt: 'Voltar', cls: 'contorno' }, { txt: 'Abrir site', cls: 'azul', fn: () => {
         window.open(r.url, '_blank', 'noopener,noreferrer');
       } }]
@@ -802,8 +796,8 @@
       await navigator.clipboard.writeText(API.textoPix(b));
       LS.toast('Mensagem copiada. Titular: ' + (b.titular || 'não informado') + '.');
     } catch {
-      LS.modal({ titulo: 'Copie a mensagem',
-        corpo: '<p class="mp">O navegador não deixou copiar sozinho. Selecione o texto e copie.</p><textarea class="inp" rows="12" readonly>' +
+      const aviso = LS.popup('contas-copiar');
+      LS.modal({ ...aviso, corpo: aviso.corpo + '<textarea class="inp" rows="12" readonly>' +
         esc(API.textoPix(b)) + '</textarea>' });
     }
   });

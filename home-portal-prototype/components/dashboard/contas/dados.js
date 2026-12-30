@@ -6,7 +6,26 @@
 
   // Dia fixo da prévia. No sistema real fica vazio e vale a data do servidor, no horário de Brasília.
   const HOJE_EXEMPLO = '2027-01-12';
-  const CUIDADO = 'Nunca colocar sua senha financeira no sistema, mantenha somente em sua posse.';
+
+  // Textos que a ADM edita em Mensagens ADM Interno (dashboard-adm/index.html também carrega este arquivo).
+  // Os pop-ups do módulo ficam em lib/mensagens-popups.js (contas-...).
+  const USUARIO = 'Usuário das contas';
+  const m = (quando, titulo, texto) => ({ setor: 'Financeiro', para: USUARIO, quando, titulo, texto });
+  const MENSAGENS = window.LS.mensagensPadrao.catalogar('contas', {
+    'vence-pagar': m('No dia do vencimento de uma conta a pagar.', 'ATENÇÃO! NÃO PAGUE MULTAS', 'Você tem uma conta a pagar em aberto hoje.'),
+    'vence-receber': m('No dia do vencimento de uma conta a receber.', 'ATENÇÃO! CONTA A RECEBER HOJE', 'Você tem uma conta a receber em aberto hoje.'),
+    'tres-anos': m('Quando a conta completa 3 anos. A linha com o nome da conta vem antes do texto.', 'CONTA COM 3 ANOS NO SISTEMA',
+      'Favor efetuar o cadastro dessa conta novamente, que já tem 3 anos no sistema.'),
+    termo: m('Antes do primeiro cadastro de conta.', 'TERMOS DE ACEITE', 'Antes de fazer o seu primeiro cadastro, leia e aceite os termos.'),
+    cuidado: m('No cadastro da conta e da conta bancária, e no tutorial.', 'Cuidado!',
+      'Nunca colocar sua senha financeira no sistema, mantenha somente em sua posse.'),
+    'nao-encontrada': m('Ao abrir uma conta que não existe ou que é de outra pessoa.', 'Conta não encontrada',
+      'Esta conta não existe ou não é sua. Cada usuário só abre as próprias contas.'),
+    entrar: m('Ao abrir Contas sem entrar no portal.', 'Entre na sua conta', 'Cada usuário tem o seu próprio módulo de contas. Entre para ver as suas.'),
+    'entrar-de-novo': m('Quando não dá para confirmar de quem são as contas neste navegador.', 'Entre de novo na sua conta',
+      'Não deu para confirmar de quem são as contas neste navegador. Para proteger os seus dados, entre de novo na sua conta. ' +
+      'O botão abaixo encerra as contas abertas neste navegador.')
+  });
 
   const LADOS = {
     pagar: {
@@ -21,9 +40,8 @@
       referencias: null,
       cancelar: 'Cancelar conta a pagar?',
       confirmar: 'Pagar',
-      pergunta: 'Você já pagou esta conta?',
+      pergunta: 'contas-paguei',
       sim: 'Sim, já paguei',
-      explica: 'Este botão só registra o pagamento. Ele não movimenta dinheiro.',
       feita: 'paga',
       feitas: 'pagas',
       feito: 'pago',
@@ -33,7 +51,7 @@
       desfazer: 'Desfazer pagamento',
       data: 'Data do pagamento',
       balaoAnual: 'ct-anual-pagar',
-      alerta: { titulo: 'ATENÇÃO! NÃO PAGUE MULTAS', texto: 'Você tem uma conta a pagar em aberto hoje.' },
+      alerta: MENSAGENS['vence-pagar'],
       referenciaExemplo: 'Aluguel do escritório'
     },
     receber: {
@@ -48,9 +66,8 @@
       referencias: ['Comissões', 'Outros'],
       cancelar: 'Cancelar conta a receber?',
       confirmar: 'Receber',
-      pergunta: 'Você já recebeu esta conta?',
+      pergunta: 'contas-recebi',
       sim: 'Sim, já recebi',
-      explica: 'Este botão só registra o recebimento. Ele não movimenta dinheiro.',
       feita: 'recebida',
       feitas: 'recebidas',
       feito: 'recebido',
@@ -60,7 +77,7 @@
       desfazer: 'Desfazer recebimento',
       data: 'Data do recebimento',
       balaoAnual: 'ct-anual-receber',
-      alerta: { titulo: 'ATENÇÃO! CONTA A RECEBER HOJE', texto: 'Você tem uma conta a receber em aberto hoje.' },
+      alerta: MENSAGENS['vence-receber'],
       referenciaExemplo: 'Aluguel do imóvel'
     }
   };
@@ -69,10 +86,6 @@
   const RECORRENCIAS = { quinzenal: 'Quinzenal', mensal: 'Mensal', trimestral: 'Trimestral', unico: '' };
   const TIPOS_CONTA = { corrente: 'Conta corrente', poupanca: 'Conta poupança' };
   const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-  const TRES_ANOS = {
-    titulo: 'CONTA COM 3 ANOS NO SISTEMA',
-    texto: 'Favor efetuar o cadastro dessa conta novamente, que já tem 3 anos no sistema.'
-  };
 
   // ---------- contas de exemplo do PDF ----------
   // [letra, referência, valor em centavos, recorrência, vencimento, forma, documento, link, observação]
@@ -135,13 +148,15 @@
       'Vencidas: valor principal, multa e valor com multa.',
       'Resumo das contas anual: clique em um mês para ver as contas dele.'
     ] },
-    { titulo: 'Contas bancárias e Pix', itens: [
-      'Cuidado! ' + CUIDADO,
-      'Selecione a conta, clique em "Copiar Pix para envio" e confira o titular antes de copiar.'
-    ] }
+    { titulo: 'Contas bancárias e Pix', get itens() {
+      return [
+        (MENSAGENS.cuidado.titulo + ' ' + MENSAGENS.cuidado.texto).replace(/\*/g, ''),
+        'Selecione a conta, clique em "Copiar Pix para envio" e confira o titular antes de copiar.'
+      ];
+    } }
   ];
 
   window.ContasDados = Object.freeze({
-    HOJE_EXEMPLO, CUIDADO, LADOS, FORMAS, RECORRENCIAS, TIPOS_CONTA, MESES, TRES_ANOS, EXEMPLOS, PESSOA, ANO_EXEMPLO, BANCOS, TUTORIAL
+    HOJE_EXEMPLO, MENSAGENS, LADOS, FORMAS, RECORRENCIAS, TIPOS_CONTA, MESES, EXEMPLOS, PESSOA, ANO_EXEMPLO, BANCOS, TUTORIAL
   });
 })();
