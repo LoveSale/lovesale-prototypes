@@ -1,5 +1,6 @@
 /* Love Sale · Botão e painel de testes do gestor. Carregue styles/kit/kit.css antes desta folha. */
 @import url("quem-sou-eu.css");
+@import url("calculadora.css");
 
 #prototipo-testes,
 #modal.modal-teste {

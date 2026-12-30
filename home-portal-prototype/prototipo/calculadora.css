@@ -1,0 +1,132 @@
+/* Love Sale · Botão flutuante "Calculadora", acima do Quem sou eu (29/12/2026).
+   Importado por testes.css. Nos módulos com botão Testes próprio (sem testes.css),
+   o calculadora.js e este arquivo são carregados à parte pelo edicao-baloes.js. */
+
+/* Visual próprio (não depende de .pt-fab): nos módulos com Testes próprio, testes.css
+   não é carregado, só quem-sou-eu.css. Mesma receita visual do .qse-fab. */
+.calc-fab {
+  position: fixed;
+  right: 8px;
+  bottom: 155px;
+  z-index: 58;
+  box-sizing: border-box;
+  width: 56px;
+  height: 58px;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid var(--ls-azul);
+  border-radius: var(--ls-raio);
+  background: var(--ls-branco);
+  color: var(--ls-azul);
+  box-shadow: var(--ls-sombra-flutuante);
+  font-family: var(--ls-fonte);
+  cursor: pointer;
+}
+.calc-fab:hover,
+.calc-fab:focus-visible {
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+}
+.calc-fab > svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.calc-fab small {
+  font-size: var(--ls-fonte-micro);
+  font-weight: var(--ls-peso-titulo);
+  line-height: 1.1;
+  text-align: center;
+}
+body.com-quem-sou-eu.com-calculadora .pt-pilha {
+  bottom: 225px;
+}
+.testes-proprio .calc-fab {
+  right: 24px;
+  bottom: 225px;
+}
+@media (min-width: 621px) {
+  body:has(:is(.testes-painel, .baloes-editor)):not(.testes-proprio) .calc-fab {
+    right: 388px;
+  }
+}
+
+.calc-painel {
+  position: fixed;
+  right: 72px;
+  bottom: 155px;
+  z-index: 58;
+  box-sizing: border-box;
+  width: 240px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1.5px solid var(--ls-azul);
+  border-radius: var(--ls-raio-m);
+  background: var(--ls-branco);
+  box-shadow: var(--ls-sombra-flutuante);
+  font-family: var(--ls-fonte);
+}
+.testes-proprio .calc-painel {
+  right: 88px;
+  bottom: 225px;
+}
+@media (min-width: 621px) {
+  body:has(:is(.testes-painel, .baloes-editor)):not(.testes-proprio) .calc-painel {
+    right: 452px;
+  }
+}
+.calc-visor {
+  padding: 10px 12px;
+  border-radius: var(--ls-raio);
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-grande);
+  font-weight: var(--ls-peso-titulo);
+  text-align: right;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.calc-teclas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.calc-teclas button {
+  padding: 10px 0;
+  border: none;
+  border-radius: var(--ls-raio);
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul-escuro);
+  font-family: var(--ls-fonte);
+  font-size: var(--ls-fonte-corpo);
+  font-weight: var(--ls-peso-titulo);
+  cursor: pointer;
+}
+.calc-teclas button:hover {
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+}
+.calc-teclas .calc-op {
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+}
+.calc-teclas .calc-op:hover {
+  background: var(--ls-azul-escuro);
+}
+.calc-teclas .calc-igual {
+  background: var(--ls-verde);
+  color: var(--ls-branco);
+}
+.calc-teclas .calc-zero {
+  grid-column: span 2;
+}

@@ -240,12 +240,14 @@
   LS.edicaoBaloes.pronto = consultar();
 
   function carregarQuemSouEu() {
-    const estilo = document.createElement('link');
-    estilo.rel = 'stylesheet';
-    estilo.href = new URL('prototipo/quem-sou-eu.css', LS.raiz).href;
-    document.head.append(estilo);
+    for (const nome of ['prototipo/quem-sou-eu.css', 'prototipo/calculadora.css']) {
+      const estilo = document.createElement('link');
+      estilo.rel = 'stylesheet';
+      estilo.href = new URL(nome, LS.raiz).href;
+      document.head.append(estilo);
+    }
     document.body.classList.add('testes-proprio');
-    for (const caminho of ['lib/modulos.js', 'prototipo/contas-demo.js', 'prototipo/quem-sou-eu.js']) {
+    for (const caminho of ['lib/modulos.js', 'prototipo/contas-demo.js', 'prototipo/quem-sou-eu.js', 'prototipo/calculadora.js']) {
       const s = document.createElement('script');
       s.src = new URL(caminho, LS.raiz).href;
       s.async = false;
