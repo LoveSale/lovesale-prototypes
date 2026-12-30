@@ -550,7 +550,7 @@ test('Destinatário que o documento não identifica: fica só no envio, sem vari
 test('Assinatura digital segue com o contrato em uso: o que veio da tela anterior ou foi aberto na lista vence o padrão', () => {
   const src = js('11-site-v3.js');
   const c = vm.createContext({ S: { view: { t: 's-vars', cod: '0009' }, destaque: '' }, DB: { ctrs: { '0007': {}, '0009': {}, '0014': { retirado: {} } } }, cvCodPadrao: () => '0007',
-    CHAVE: '', fecharModal() {}, salvarTela() {}, render() {}, cvMudou: () => false, window: { scrollTo() {} } });
+    CHAVE: '', fecharModal() {}, salvarTela() {}, render() {}, cvMudou: () => false, cveSemGuardar: () => false, window: { scrollTo() {} } });
   const linha = (i) => src.slice(src.indexOf(i), src.indexOf('\n', src.indexOf(i)));
   const telas = js('5-telas.js');
   vm.runInContext(linha('const cvValido =') + '\n' + linha('const cvCodDaTela =') + '\n' + telas.slice(telas.indexOf('function ir('), telas.indexOf("document.addEventListener('click'")) + ';this.tela = cvCodDaTela; this.ir = ir;', c);
@@ -755,10 +755,24 @@ test('Histórico de versões consulta também por data, e o padrão de formataç
   assert.match(js('15-padrao-formatacao.js'), /COPIAR SCRIPT/);
 });
 
-test('Cadastro: ENVIAR ARQUIVO DO CONTRATO passa pela mensagem e VARIÁVEIS fica ao lado, desligado sem arquivo', () => {
+test('Cadastro: ENVIAR ARQUIVO DO CONTRATO abre direto a escolha do arquivo e VARIÁVEIS fica ao lado, desligado sem arquivo', () => {
   const src = js('11-site-v3.js');
   assert.match(src, /ENVIAR ARQUIVO DO CONTRATO/); assert.match(src, /data-act="cv-imp-vars" \$\{r\.det && !cvImpZero\(r\) \? '' : 'disabled'\}/);
-  assert.match(src, /S\.rasc\.modo === 'nova'[^\n]*cvMsgEnvio\(\)/); assert.match(src, /Excluir definitivamente/);
+  assert.match(src, /Excluir definitivamente/);
+  // o clique no botão segue para o seletor do navegador; só a troca de um arquivo já revisado pede confirmação antes
+  const ini = src.indexOf('  // trocar o arquivo depois de editar/revisar'); const fim = src.indexOf("  const el = ev.target.closest('[data-act]')", ini);
+  assert.ok(ini > 0 && fim > ini);
+  const clique = (alterado) => {
+    const r = { parado: false, aviso: false };
+    const ev = { target: { closest: (s) => (s === '.cv-imp-arq' ? {} : null) }, preventDefault: () => { r.parado = true; } };
+    new Function('ev', 'CV_TROCA_OK', 'S', 'cvImpAlterado', 'cvAvisoTroca', src.slice(ini, fim))(ev, false, { rasc: { modo: 'nova' } }, () => alterado, () => { r.aviso = true; });
+    return r;
+  };
+  assert.deepEqual(clique(false), { parado: false, aviso: false }); assert.deepEqual(clique(true), { parado: true, aviso: true });
+  const pasta = fs.readdirSync(path.join(base, 'js')).map(js).join('\n') + fs.readFileSync(path.join(base, 'css/14-site-v3.css'), 'utf8');
+  assert.doesNotMatch(pasta, /EDITAR MENSAGEM|cvMsg|CV_MSG|cv-msg-(texto|campo|editar|salvar|arquivo)/);
+  const baloes = require('../lib/baloes-textos.js');
+  assert.ok(!Object.values(baloes.areas).some((a) => Object.keys(a.textos).some((k) => k.startsWith('cv-msg-'))));
   const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');
   assert.ok(html.indexOf('20-consulta-e-envio.js') > 0 && html.indexOf('20-consulta-e-envio.js') < html.indexOf('11-site-v3.js'));
 });

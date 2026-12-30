@@ -126,11 +126,11 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 @media (max-width:760px){
   .cv-rev-l{grid-template-columns:1fr}
 }
-@media (max-width:620px){.cv-imp-bts .btn{flex:1 1 calc(50% - 8px);justify-content:center;text-align:center;font-size:12.5px;line-height:1.25;min-height:48px;padding:6px 8px;gap:6px}.cv-imp-bts .btn.navy{flex-basis:100%}}
+@media (max-width:620px){.cv-imp-bts .btn{flex:1 1 calc(50% - 8px);justify-content:center;text-align:center;font-size:12.5px;line-height:1.25;min-height:48px;padding:6px 8px;gap:6px}.cv-imp-bts .btn.ct-file{flex-basis:100%}}
 /* 22/12/2026 · um botão ENVIAR ARQUIVO com a indicação dos formatos aceitos logo abaixo */
-.cv-imp-arq{display:inline-flex;flex-direction:column;gap:3px}
+.cv-imp-arq{display:inline-flex;flex-direction:column;gap:3px}.cv-imp-arq .btn{gap:8px}
 .cv-imp-aceita{font-size:11.5px;color:#5B6478;text-align:center}
-@media (max-width:620px){.cv-imp-arq{flex:1 1 100%}.cv-imp-arq .btn{width:100%}.cv-imp-bts .btn.navy{flex-basis:100%}.cv-imp-bts>.btn{flex:1 1 calc(50% - 8px)}}
+@media (max-width:620px){.cv-imp-arq{flex:1 1 100%}.cv-imp-arq .btn{width:100%}.cv-imp-bts .btn.ct-file{flex-basis:100%}.cv-imp-bts>.btn{flex:1 1 calc(50% - 8px)}}
 /* 22/12/2026 · correções do QA de primeiro acesso */
 /* pop-ups: botões do rodapé sempre visíveis (zoom 200%, telas baixas); o conteúdo rola entre o topo e o rodapé */
 .cv-caixa-pe{position:sticky;bottom:0;background:#fff;padding-top:12px;border-top:1px solid #E2E8F0;z-index:1}
@@ -323,7 +323,7 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-dest .cv-sub,.cv-dest-bts{grid-column:1 / -1;margin:0}.cv-dest-bts{display:flex;gap:8px}.cv-dest .inp[aria-invalid="true"]{border-color:var(--ls-vermelho);background:var(--ls-apoio-vermelho-fundo-2)}
 .cv-dest-bt{margin:12px 0}.cv-dest-x{display:block;margin-top:6px}
 @media (max-width:760px){.cv-dest{grid-template-columns:1fr}}
-/* consulta de contratos (Assinatura digital e Histórico) e mensagem antes do arquivo · 28/12/2026 */
+/* consulta de contratos (Assinatura digital e Histórico) · 28/12/2026 */
 .cv-q{border:1px solid var(--borda);border-radius:12px;padding:14px;background:#F7F9FD}
 .cv-q-t{margin:0 0 10px;font-size:15px;font-weight:800;color:var(--navy)}
 .cv-q-campos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}
@@ -331,8 +331,34 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-q-limpar{height:46px;font-weight:800}
 .cv-q-res{display:flex;flex-direction:column;gap:12px}
 .cv-q-gente{display:block;margin-top:3px;overflow-wrap:anywhere}
-.cv-msg-texto{min-height:180px;padding:14px;border:1px solid var(--borda);border-radius:10px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere}
-.f-campo textarea.cv-msg-campo{min-height:180px;line-height:1.55;resize:vertical}
 @media (max-width:980px){.cv-q-campos{grid-template-columns:1fr 1fr}}
 /* "Excluir definitivamente" em duas linhas: mais largo que os outros, a coluna AÇÕES já conta com ele */
 button.gb[data-act="cv-sair"]{width:112px;flex:0 0 112px;padding-left:6px;padding-right:6px;white-space:normal}
+
+/* Editor do contrato */
+#cve-acoes {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding-block: var(--ls-raio);
+  background: var(--ls-branco);
+  border-bottom: 1px solid var(--ls-borda);
+}
+#cve-acoes .btn { flex: 1 1 auto; }
+#cve-estado {
+  max-height: 18vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#cve-estado > * { display: block; }
+#cve-lista .f-campo {
+  padding-block: var(--ls-raio-g);
+  border-bottom: 1px solid var(--ls-borda);
+  overflow-wrap: anywhere;
+}
+#cve-lista textarea { scroll-margin-top: 32vh; }
+#cve-lista .cv-tag-rasc { white-space: normal; }
+@media (max-width: 620px) {
+  #cve-acoes .cv-bts { gap: var(--ls-raio-micro); }
+  #cve-acoes .btn { padding-inline: var(--ls-raio-micro); font-size: var(--ls-fonte-pequena); }
+}

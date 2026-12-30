@@ -22,7 +22,7 @@ function importarHTML() {
       <div class="aviso azulbox">Escreva o contrato na IA com as variáveis entre colchetes: <b>[nome]</b>, <b>[imovel]</b>, <b>[valor]</b>… Depois cole aqui ou envie o arquivo.</div></div>
     <div class="f-form">
       <div class="f-campo"><div class="f-rot"><label for="imp-texto">13. Colar o texto do contrato</label></div>
-        <textarea id="imp-texto" class="inp ${IMP.texto ? 'ok' : 'vazio'} ct-area" rows="8" placeholder="6 linhas para escrever">${esc(IMP.texto)}</textarea>
+        <textarea id="imp-texto" class="inp ${IMP.texto ? 'ok' : 'vazio'} ct-area" rows="8" placeholder="Escreva aqui o texto do contrato...">${esc(IMP.texto)}</textarea>
         <div class="f-ajuda">${IMP.arquivo ? `📁 Arquivo lido: <b>${esc(IMP.arquivo)}</b> · ` : ''}Asteriscos, títulos com # e espaços duplos da IA são limpos sozinhos ao importar. <button class="lp-link" data-act="imp-exemplo">Colar um texto de exemplo feito numa IA</button></div></div>
       <div class="f-campo"><div class="f-rot">Botões de arquivo</div>
         <div class="ct-anexo"><button class="btn contorno" data-act="imp-ler">📥 IMPORTAR CONTRATO</button>

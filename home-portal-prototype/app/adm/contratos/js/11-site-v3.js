@@ -577,7 +577,7 @@ function cvCadHTML() {
     <label class="f-campo ${r.erros.resumo ? 'tem-erro' : ''}"><span class="f-rot">4. Resumo do assunto do contrato <span class="ast">*</span> <small>· 3 linhas</small></span>
       <textarea class="inp cv-resumo" id="cv-res" rows="3" maxlength="400" placeholder="Em poucas palavras, do que trata o contrato">${esc(d.resumo)}</textarea>${cvErro('resumo')}</label>
     ${ed ? cvTrocaHTML(r) : cvImpHTML(r)}
-    <div class="cv-bts cv-bts-fixa">${cvVoltar()}${ed ? `<button class="btn contorno" data-act="cv-ir" data-v="s-vars" data-cod="${r.cod}"><span aria-hidden="true">🔤</span> VARIÁVEIS</button>` : ''}<button class="btn contorno cv-bt-previa" data-act="cv-previa"><span aria-hidden="true">👁️</span> <span class="cv-so-largo">PRÉ-VISUALIZAR</span><span class="cv-so-estreito">PRÉVIA</span></button><button class="btn navy" data-act="cv-salvar" ${ed ? '' : 'title="Salva o modelo com status CADASTRADO. As variáveis de cada cliente podem ficar em branco."'}><span aria-hidden="true">💾</span> <span class="cv-so-largo">SALVAR CONTRATO</span><span class="cv-so-estreito">SALVAR</span></button></div>`;
+    <div class="cv-bts cv-bts-fixa">${cvVoltar()}${ed ? `<button class="btn contorno" data-act="cv-ir" data-v="s-vars" data-cod="${r.cod}"><span aria-hidden="true">🔤</span> VARIÁVEIS</button>` : ''}<button class="btn contorno cv-bt-previa" data-act="cv-previa"><span aria-hidden="true">👁️</span> <span class="cv-so-largo">PRÉ-VISUALIZAR</span><span class="cv-so-estreito">PRÉVIA</span></button><button class="btn azul" data-act="cv-salvar" ${ed ? '' : 'title="Salva o modelo com status CADASTRADO. As variáveis de cada cliente podem ficar em branco."'}><span aria-hidden="true">💾</span> <span class="cv-so-largo">SALVAR CONTRATO</span><span class="cv-so-estreito">SALVAR</span></button></div>`;
   return cvPagina(ed ? 's-edit' : 's-cad', ed ? '✏️' : '📄', ed ? `EDITAR CONTRATO Nº ${r.cod}` : 'CONTRATOS DIGITÁVEIS · CADASTRAR CONTRATO',
     'ADM · todos os contratos da rede num só lugar', corpo);
 }
@@ -586,7 +586,7 @@ function cvCadHTML() {
 const CV_IMP_ACEITA = '.pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain';
 function cvImpHTML(r) {
   return `<div class="f-campo cv-imp ${r.erros.conteudo ? 'tem-erro' : ''}"><span class="f-rot">5. Arquivo do contrato <span class="ast">*</span> <small>· os dados que mudam ficam entre [colchetes]</small></span>
-    <div class="cv-imp-bts"><span class="cv-imp-arq"><label class="btn navy ct-file"><span aria-hidden="true">📁</span> ENVIAR ARQUIVO DO CONTRATO<input type="file" id="cv-imp-arq" data-cvimp="arquivo" accept="${CV_IMP_ACEITA}" aria-describedby="cv-imp-aceita"></label>
+    <div class="cv-imp-bts"><span class="cv-imp-arq"><label class="btn azul ct-file"><span aria-hidden="true">📁</span> ENVIAR ARQUIVO DO CONTRATO<input type="file" id="cv-imp-arq" data-cvimp="arquivo" accept="${CV_IMP_ACEITA}" aria-describedby="cv-imp-aceita"></label>
       <small class="cv-imp-aceita" id="cv-imp-aceita">Aceita PDF, Word (.docx) e TXT</small></span>
       <button type="button" class="btn contorno cv-imp-limpar" data-act="cv-imp-limpar" ${r.det || r.erros.imp ? '' : 'disabled'} title="Remove o arquivo e as sugestões desta importação. Os campos 1 a 4 ficam como estão."><span aria-hidden="true">🧹</span> LIMPAR IMPORTAÇÃO</button>
       <button type="button" class="btn contorno cv-imp-vars" data-act="cv-imp-vars" ${r.det && !cvImpZero(r) ? '' : 'disabled'}><span aria-hidden="true">🔤</span> VARIÁVEIS</button></div>
@@ -897,6 +897,13 @@ async function cvAcharModelo(d) {
 // acha o que mostrar: { pdf, b, pronto (valores já escritos), fora (símbolos trocados) }
 async function cvPdfAchar(x) {
   const ler = async (pdf) => { try { return pdf && !pdf.texto ? await cvPdfBytes(pdf) : null; } catch (e) { return null; } };
+  if (x.prontoEditor) return { pdf: x.pdf, b: x.prontoEditor, pronto: true, editado: true, fora: [] };
+  if (x.dados.anexo?.editado) {
+    const b = await cvPdfBytes(x.pdf);
+    if (!b) throw new Error('O PDF desta versão não está disponível.');
+    const r = await cvePreencher(b, x.dados, x.vals);
+    return { pdf: x.pdf, b: r.bytes, pronto: true, editado: true, fora: [], remontado: r.remontado };
+  }
   let b = await ler(x.pdf); if (b) return { pdf: x.pdf, b };
   const m = await cvPdfModelo(x.dados); b = await ler(m); if (b) return { pdf: m, b };
   const pdf = cvPdfTexto(x.dados); return { pdf, pronto: true, ...(await cvPdfDoTexto(pdf.texto, cvCheios(x.vals || {}))) };
@@ -923,7 +930,7 @@ async function cvPdfBytes(pdf) {
 // celular: os contratos da planilha usam a imagem pronta de cada página, mais leve
 const cvPdfCelular = () => matchMedia('(pointer: coarse), (max-width: 760px)').matches;
 const cvPdfCaminho = (pdf) => 'arquivos/planilha/' + encodeURIComponent(pdf.arquivo);
-const cvPdfQuadro = (pdf) => `<div class="cv-pdf-info"><span class="cv-mini">📄 <span class="cv-pdf-nome">${esc(pdf.arquivo.replace(/^\d+-/, ''))}</span><span class="cv-pdf-obs"></span></span><a class="btn contorno cv-pdf-abrir" target="_blank" rel="noopener" hidden>Abrir em nova aba</a></div>
+const cvPdfQuadro = (pdf) => `<div class="cv-pdf-info"><span class="cv-mini">📄 <span class="cv-pdf-nome">${esc(pdf.arquivo.replace(/^\d+-/, ''))}</span><span class="cv-pdf-obs"></span></span><a class="btn contorno cv-pdf-abrir" target="_blank" rel="noopener" hidden>Abrir em nova aba</a><a class="btn contorno cv-baixar" hidden>Baixar PDF</a></div>
     <div class="cv-pdf-q" aria-live="polite"><p class="cv-vazio">Carregando o PDF…</p></div>`;
 // x: { pdf, dados, conteudo, detectadas, vals, titulo }
 async function cvMostrarPdf(x) {
@@ -934,12 +941,16 @@ async function cvMostrarPdf(x) {
   if (vez !== CV_PDF_VEZ || !q.isConnected) return;
   if (!a0) { erro('Não foi possível carregar as páginas do contrato. Recarregue a página.'); return; }
   const b = a0.b; x = { ...x, pdf: a0.pdf };
-  const nome = q.parentElement.querySelector('.cv-pdf-nome'); if (nome) nome.textContent = x.pdf.arquivo.replace(/^\d+-/, '') + (a0.pronto ? ' · páginas montadas com o texto do contrato' : '');
+  const nome = q.parentElement.querySelector('.cv-pdf-nome'); if (nome) nome.textContent = x.pdf.arquivo.replace(/^\d+-/, '') + (a0.editado ? (a0.remontado ? ' · visual adaptado aos valores' : '') : a0.pronto ? ' · páginas montadas com o texto do contrato' : '');
   const vals = cvCheios(x.vals || {}); const tem = !a0.pronto && Object.keys(vals).length; let res = null, falhou = false;
   if (tem) try { res = await cvPdfValores(b, x.conteudo, vals, x.detectadas); } catch (e) { falhou = true; console.warn('Contratos: valores no PDF', e); }
   if (vez !== CV_PDF_VEZ || !q.isConnected) return;
   const bytes = res ? res.bytes : b; const novo = (u) => URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); const url = novo(bytes); const velhos = CV_PDF_ULT; if (velhos.length) setTimeout(() => velhos.forEach((u) => URL.revokeObjectURL(u)), 60000); CV_PDF_ULT = [url];
   const caixa = q.parentElement; const a = caixa.querySelector('.cv-pdf-abrir'); if (a) { a.href = url; a.hidden = false; }
+  const baixar = caixa.querySelector('.cv-baixar');
+  baixar.href = url;
+  baixar.download = x.pdf.arquivo;
+  baixar.hidden = false;
   const obs = caixa.querySelector('.cv-pdf-obs'); if (obs) obs.innerHTML = falhou ? ' · <b class="cv-falta-txt">Não foi possível escrever os valores neste PDF: este é o arquivo original.</b>' : res && res.faltaram.length ? ` · <b class="cv-falta-txt">Sem lugar achado no PDF: ${esc(res.faltaram.map((n) => cvRotuloClaro(n)).join(', '))}</b>` : a0.fora && a0.fora.length ? ` · <b class="cv-falta-txt">A letra do PDF não tem ${esc(a0.fora.join(' '))}: aparece como “?”.</b>` : '';
   // 28/12/2026 · as páginas são desenhadas aqui, sempre uma embaixo da outra. O leitor do navegador guarda a opção "duas páginas"
   // e a aplica em todo PDF: sobrava uma área cinza ao lado de cada página.
@@ -1041,6 +1052,7 @@ function cvPedirEdicao(cod) {
 
 // ----- seletor módulo · título · número (Variáveis e Assinatura digital) -----
 // mesma ordem de TODOS OS CONTRATOS: os de cima da lista (mais completos ou recém-criados) aparecem primeiro nos três campos
+const cveBotaoPdf = cod => `<div><button type="button" class="btn contorno" data-act="cv-abrir" data-cod="${esc(cod)}">Abrir PDF</button></div>`;
 function cvSeletor(cod) {
   const d = dadosAtuais(ctrPorCod(cod)); const lista = cvCodsRecentes();
   const mods = [...new Set(lista.map((k) => dadosAtuais(DB.ctrs[k]).modulo || '—'))];
@@ -1087,7 +1099,7 @@ function cvVarsHTML() {
       + calculadas.filter(([, b]) => b === n).map(([x]) => `<div class="cv-var calc"><b>[${esc(x)}]</b><label class="cv-var-val"><span>Valor</span><input class="inp" data-cvcalc="${esc(n)}" data-cvext="${esc(x)}" value="${esc(doc[x] || '')}" placeholder="preenchido pelo sistema" readonly></label>
       ${cvVarDetalhes(x, [`calculada automaticamente a partir de [${n}] · não precisa preencher`])}</div>`).join(''); }).join('');
   return cvPagina('s-vars', '🔤', 'VARIÁVEIS DO CONTRATO', 'Escolha módulo, título e número · aparecem só os campos do documento',
-    `${cvSeletor(cod)}
+    `${cvSeletor(cod)}${cveBotaoPdf(cod)}
     <p class="cv-sub"><b>${vs.length === 1 ? '1 variável' : vs.length + ' variáveis'} deste contrato</b>${partes.length ? ` · partes: ${partes.map((p) => esc(p.parte)).join(', ')}` : ''}</p>
     ${trava ? `<div class="cv-det" role="status"><p>🔒 <b>Somente leitura.</b> ${esc(trava)}</p></div>` : cvDetResumoHTML(d, vs)}
     ${!partes.length || semCampo.length ? `<p class="cv-mini">${partes.length ? `O documento não tem campo de e-mail para: <b>${semCampo.map((p) => esc(p.parte)).join(', ')}</b>. O endereço é preenchido` : 'O documento não identifica quem vai assinar. O destinatário é informado'} na <button type="button" class="link" data-act="cv-ir" data-v="s-ass" data-cod="${cod}">Assinatura digital</button>.</p>` : ''}
@@ -1234,7 +1246,7 @@ function cvAssHTML() {
   const mudou = reg && !regAtual;
   const todas = cvRegAssinado(reg);
   return cvPagina('s-ass', '✍️', 'ASSINATURA DIGITAL · D4SIGN', 'O contrato é enviado pelo e-mail das partes · conexão com a API D4Sign',
-    `${cvContratoLinha(cod)}
+    `${cvContratoLinha(cod)}${cveBotaoPdf(cod)}
     <p class="cv-sub"><b>Partes que vão assinar</b> · o e-mail vem das variáveis ou, se o documento não tiver o campo, é preenchido aqui</p>
     <div class="tabwrap"><table class="g-tab cv-tab cv-ass"><thead><tr><th>PARTE</th><th>NOME</th><th>E-MAIL</th><th>STATUS D4SIGN</th><th><span class="sr">Simulação</span></th></tr></thead>
     <tbody>${linhas || '<tr><td colspan="5" class="vazio-t">O documento não identifica quem vai assinar.</td></tr>'}</tbody></table></div>
@@ -1341,7 +1353,7 @@ function cvVerHTML() {
 function cvRender(t) {
   if (t === 's-cad') { if (!S.rasc || !S.rasc.v3) S.rasc = cvNovoRasc('nova', '', {});
     if (S.rasc.modo === 'editar' && S.rasc.det && !S.rasc.det.diferentes) S.rasc.det = null; // rascunho de edição aberto antes de 22/12, com importação na tela
-    return cvCadHTML(); }
+    return S.view.texto && S.rasc.cod ? cveTela() : cvCadHTML(); }
   if (t === 's-todos') return cvTodosHTML();
   if (t === 's-mod') return cvModHTML();
   if (t === 's-vars') return cvVarsHTML();
@@ -1363,8 +1375,6 @@ juntarEnvios(); cvMigrarTudo(DB); cvNumerarTela(); cvExemplosTela(); if (gravarD
 document.addEventListener('click', (ev) => {
   // trocar o arquivo depois de editar/revisar: avisa antes de abrir a escolha do arquivo
   if (!CV_TROCA_OK && ev.target.closest && ev.target.closest('.cv-imp-arq') && cvImpAlterado(S.rasc)) { ev.preventDefault(); cvAvisoTroca(); return; }
-  // CRIAR CONTRATO: antes do arquivo, a mensagem do Armando (js/20-consulta-e-envio.js)
-  if (!CV_TROCA_OK && ev.target.closest && ev.target.closest('.cv-imp-arq') && S.rasc && S.rasc.modo === 'nova') { ev.preventDefault(); cvMsgEnvio(); return; }
   const el = ev.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act; const cod = el.dataset.cod;
   switch (a) {
@@ -1373,6 +1383,7 @@ document.addEventListener('click', (ev) => {
     case 'cv-previa': cvPrevia(); break;
     case 'cv-imp-outro': cvEscolherArquivo(); break;
     case 'cv-imp-limpar': cvLimparImportacao(); break;
+    case 'cv-editar-trechos': cveEntrar(); break;
     case 'cv-troca-bloq': cvTrocaBloqueada(cod); break;
     case 'cv-rev-ok': cvConfirmarSug(el.dataset.n); break;
     case 'cv-var-conf': cvConfirmarSalva(cod, el.dataset.n); break;

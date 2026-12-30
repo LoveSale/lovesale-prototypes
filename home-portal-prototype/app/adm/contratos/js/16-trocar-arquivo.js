@@ -90,7 +90,8 @@ function cvTrocaHTML(r) {
   return `<div class="f-campo cv-imp"><span class="f-rot">5. Arquivo do contrato</span>
     <span class="cv-mini cv-imp-res-arq">Atual: <b>${esc(atual || 'texto escrito no sistema, sem arquivo')}</b></span>
     <div class="cv-imp-bts"><span class="cv-imp-arq">${botao}
-      <small class="cv-imp-aceita" id="cv-imp-aceita">Aceita PDF, Word (.docx) e TXT</small></span>${desfazer}</div>
+      <small class="cv-imp-aceita" id="cv-imp-aceita">Aceita PDF, Word (.docx) e TXT</small></span><button type="button" class="btn azul" data-act="cv-editar-trechos">Editar texto do contrato</button>${desfazer}</div>
+    ${cveAvisoRascunho(r)}
     ${r.det ? `<span class="cv-mini cv-imp-res-arq" id="cv-imp-res">Novo: ${cvImpResumo(r)}</span>` : ''}
     ${erro}
     ${cvWordHTML(r)}
@@ -98,10 +99,10 @@ function cvTrocaHTML(r) {
     <div id="cv-imp-rev">${cvRevisaoHTML(r)}</div></div>`;
 }
 
-function cvTrocaBloqueada(cod) {
+function cvTrocaBloqueada(cod, editando) {
   const reg = cvEnviadoAssinatura(cod);
   if (!reg) return;
   modal('Este contrato já foi para assinatura', `<p class="mp">O contrato <b>${esc(cod)}</b> foi enviado para assinatura em ${esc(reg.em)}.</p>
-    <p class="mp">Trocar o arquivo agora mudaria o texto que as partes estão assinando. Por isso, o arquivo só pode ser trocado depois que todos assinarem ou o envio for cancelado.</p>`,
+    <p class="mp">${editando ? 'Editar o texto agora mudaria o que as partes estão assinando. Por isso, o texto só pode ser editado' : 'Trocar o arquivo agora mudaria o texto que as partes estão assinando. Por isso, o arquivo só pode ser trocado'} depois que todos assinarem ou o envio for cancelado.</p>`,
   [{ n: 'Ver assinatura', cls: 'contorno', fn: () => { setTimeout(() => cvIr('s-ass', cod), 0); } }], 'Entendi');
 }

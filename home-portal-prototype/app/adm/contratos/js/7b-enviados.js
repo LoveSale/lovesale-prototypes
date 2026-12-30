@@ -59,7 +59,7 @@ function enviadosHTML() {
 const envPorId = (id) => DB.enviados.find((e) => e.id === id);
 // texto exato enviado: a versão do contrato com os dados de quem recebeu (fictícios)
 function dadosDoEnvio(e) {
-  const c = ctrPorCod(e.cod); const v = c && (c.versoes.find((x) => x.versao === e.versao) || versaoAtual(c));
+  const c = ctrPorCod(e.cod); const v = c && (c.versoes.find((x) => x.versao === Number(e.versao)));
   const d = v ? copia(v.dados) : { conteudo: '(contrato não encontrado)', escolhidas: [], vars: {}, destinatarios: [] };
   ['nome_cliente', 'nome_completo'].forEach((n) => { if (d.vars[n]) d.vars[n].exemplo = e.nome; });
   if (d.vars.cpf_cliente) d.vars.cpf_cliente.exemplo = e.doc; if (d.vars.cod_usuario) d.vars.cod_usuario.exemplo = e.cod_usuario;
@@ -70,13 +70,18 @@ function dadosDoEnvio(e) {
 function eventosHTML(e) { return `<ol class="ct-linha-tempo">${SITUACOES.map((s) => { const x = e.eventos.find((y) => y.s === s); return `<li class="${x ? 'ok' : ''}"><b>${esc(s)}</b>${x ? `<small>${esc(x.em)} · IP ${esc(x.ip)} · ${esc(x.aparelho)}</small>` : '<small>—</small>'}</li>`; }).join('')}</ol>`; }
 function abrirEnvio(id) {
   const e = envPorId(id); if (!e) return; S.pop = { t: 'envio-ver', id };
+  const dados = dadosDoEnvio(e);
   const prox = SITUACOES[SITUACOES.indexOf(e.situacao) + 1];
   popup(`<div class="pop-caixa larga" role="dialog" aria-modal="true" aria-label="Contrato enviado ${esc(e.id)}">
     <div class="pop-top"><div><small>BOTÃO 2 · VER · TEXTO EXATO ENVIADO (SOMENTE LEITURA)</small><b>${esc(e.cod)} · ${esc(e.titulo)} · v${esc(e.versao)} → ${esc(e.nome)}</b></div><button class="ed-x" data-act="pop-fechar" aria-label="Fechar">✕</button></div>
     <div class="pop-corpo"><div class="pv-info"><span>📤 ${esc(CANAIS_CURTO[e.canal] || e.canal)} · ${esc(e.contato)}</span><span>🕘 ${esc(e.data)} ${esc(e.hora)}</span><span>${situacaoSelo(e.situacao)}</span><span class="pv-nada">Registro fictício · nada foi enviado</span></div>
-      ${eventosHTML(e)}${previaContrato(dadosDoEnvio(e), e.cod)}
+      ${eventosHTML(e)}${dados.anexo?.editado ? cvPdfQuadro(cvPdfTela(dados)) : previaContrato(dados, e.cod)}
       ${prox ? `<div class="sim-box"><b>SIMULAÇÃO · só nesta prévia</b><span>Evento que o aplicativo gravaria (tabela só de inclusão: nada é editado nem apagado).</span><div class="sim-bts"><button class="btn-sim2" data-act="env-evento" data-id="${esc(e.id)}">▶ Simular: ${esc(prox)}${prox === 'ASSINADO' ? ' no D4Sign' : ''}</button></div></div>` : ''}</div>
     <div class="pop-pe"><button class="btn contorno" data-act="env-comp" data-id="${esc(e.id)}">📄 Comprovante</button><button class="btn contorno" data-act="pop-fechar">Fechar</button></div></div>`);
+  if (dados.anexo?.editado) {
+    const v = ctrPorCod(e.cod).versoes.find(x => x.versao === Number(e.versao));
+    cvMostrarPdf(cvPdfDados(dados, e.valores || cvValoresDaVersao(e.cod, v)));
+  }
 }
 async function codigoConferencia(e) {
   const txt = JSON.stringify([e.id, e.cod, e.versao, e.nome, e.canal, e.data, e.hora, e.eventos]);
@@ -119,7 +124,7 @@ function simularEnvio(cod) {
   const p = PESSOAS_FICTICIAS[DB.enviados.filter((e) => e.simulado).length % PESSOAS_FICTICIAS.length];
   const n = DB.enviados.length + 1; const agoraD = new Date(); const hora = agoraD.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const canal = d.canais.includes('whatsapp') ? 'whatsapp' : d.canais[0] || 'app';
-  const e = { id: 'E-' + String(n).padStart(4, '0'), cod, titulo: d.titulo, versao: versaoAtual(c).versao, modulo: d.modulo, canal, ...p, data: hojeTxt(), hora, situacao: 'ENVIADA', simulado: true,
+  const e = { id: 'E-' + String(n).padStart(4, '0'), cod, titulo: d.titulo, versao: versaoAtual(c).versao, modulo: d.modulo, canal, ...p, data: hojeTxt(), hora, situacao: 'ENVIADA', simulado: true, valores: copia(cvValoresAtuais(cod)),
     eventos: [{ s: 'ENVIADA', em: hojeTxt() + ' ' + hora, ip: 'servidor', aparelho: 'servidor Love Sale' }] };
   DB.enviados.push(e); c.eventos.push({ em: agoraTxt(), por: 'aplicativo (simulação)', txt: `Envio simulado ${e.id} para ${p.nome} por ${CANAIS_CURTO[canal]}.` }); gravarDB();
   modal('Envio simulado', `<p class="mp">O contrato <b>${esc(cod)}</b> foi “enviado” para <b>${esc(p.nome)}</b> (${esc(p.tipo)}, fictício) por ${esc(CANAIS_CURTO[canal])}. Nada foi disparado. A linha <b>${esc(e.id)}</b> entrou no Botão 2 · Contratos enviados.</p>`,

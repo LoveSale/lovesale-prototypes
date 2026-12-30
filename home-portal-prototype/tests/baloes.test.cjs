@@ -106,7 +106,7 @@ test('todo botão das telas tem balão, e o mesmo texto vale para botões iguais
   for (const { textos } of Object.values(baloes.areas)) {
     for (const [chave, texto] of Object.entries(textos)) {
       assert.ok(baloes.chaveValida(chave), chave);
-      assert.ok((texto || chave === 'mensagem-enviar-arquivo') && texto.length <= baloes.limiteDe(chave), chave); // a mensagem pode ficar em branco
+      assert.ok(texto && texto.length <= baloes.LIMITE_TEXTO, chave);
     }
   }
 });
@@ -258,10 +258,7 @@ test('API: recusa área, chave e texto inválidos, outra origem e área travada'
   } finally {
     baloes.areas.lojas.travado = false;
   }
-  const mensagem = { ...ok, chave: 'mensagem-enviar-arquivo' }; // a mensagem do envio de arquivo é maior que um balão
-  assert.equal((await pedir(api, { ...mensagem, texto: 'x'.repeat(1501) })).status, 400);
   assert.equal(blob.gravacoes, 0);
-  assert.equal((await (await pedir(api, { ...mensagem, texto: 'x'.repeat(1500) })).json()).estado, 'salvo');
   assert.equal((await (await pedir(api, ok)).json()).estado, 'salvo');
 });
 
@@ -283,4 +280,75 @@ test('travado: sem opção de editar, vale o texto do código, e o script leva o
   assert.equal(lojas.textos['lj-abrir'], baloes.areas.lojas.textos['lj-abrir']);
   assert.equal(captar.travado, false);
   assert.throws(() => travar(baloes.areas, 'nada', {}), /Área desconhecida/);
+});
+
+test('Contratos: com a edição ligada, o botão de arquivo e os botões sem ação própria abrem o editor, sem abrir nada (29/12/2026)', async t => {
+  const rel = 'app/adm/contratos/index.html';
+  const arquivo = path.join(RAIZ, rel);
+  const html = fs.readFileSync(arquivo, 'utf8');
+  const dom = new JSDOM(html, { url: 'http://localhost/' + rel, runScripts: 'outside-only', virtualConsole: new VirtualConsole(), pretendToBeVisual: true });
+  t.after(() => dom.window.close());
+  const w = dom.window;
+  w.scrollTo = () => {};
+  w.fetch = async () => new Response('', { status: 404 });
+  w.localStorage.setItem('lovesale_previa_adm_entrada_v1', JSON.stringify({ ate: Date.now() + 600000, erros: 0 }));
+  let src = '';
+  Object.defineProperty(w.document, 'currentScript', { configurable: true, get: () => ({ src: new URL(src, w.location.href).href }) });
+  // const/let valem entre os arquivos do módulo: eles rodam juntos, como no navegador
+  const caminhos = [...html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)].map(x => x[1]);
+  const ler = c => fs.readFileSync(path.resolve(path.dirname(arquivo), c), 'utf8');
+  const doModulo = caminhos.filter(c => /^js\/|voltar-navegador/.test(c));
+  src = doModulo[0];
+  w.eval(doModulo.map(ler).join('\n;\n') + '\n;Object.assign(window, { paginaAtual, irParaPagina, render, toast });');
+  for (src of caminhos.filter(c => /baloes|moldura-shim/.test(c))) w.eval(ler(src));
+  w.irParaPagina('cv-cadastrar');
+  w.render();
+
+  const $ = s => w.document.querySelector(s);
+  let abriu = 0; // cliques que chegam ao campo de arquivo e o navegador atenderia abrindo o seletor
+  w.addEventListener('click', ev => { if (ev.target.type === 'file' && !ev.defaultPrevented) abriu++; });
+  const passar = el => {
+    el.dispatchEvent(new w.MouseEvent('mouseover', { bubbles: true }));
+    return $('#ls-dica')?.hidden === false ? $('#ls-dica').textContent : null;
+  };
+  const botao = $('.cv-imp-arq label');
+  botao.click();
+  assert.equal(abriu, 1, 'com a edição desligada, o clique abre os arquivos');
+  assert.match(passar(botao), /Abre os arquivos do computador/);
+
+  w.LS.acoes['bl-modo']();
+  const editor = () => $('.baloes-editor');
+  for (const alvo of [botao, botao.querySelector('span'), $('#cv-imp-arq')]) { // o último é o Enter ou o Espaço
+    alvo.click();
+    assert.match(editor().textContent, /Botão: ENVIAR ARQUIVO DO CONTRATO/);
+    $('[data-bl="fechar"]').click();
+  }
+  assert.equal(abriu, 1, 'com a edição ligada, nada abre');
+
+  botao.click();
+  $('[data-bl="usar"]').click();
+  assert.equal(abriu, 2, '"Usar este botão" abre os arquivos');
+
+  botao.click();
+  const entrada = $('.baloes-editor textarea');
+  entrada.value = 'Balão novo de teste.';
+  entrada.dispatchEvent(new w.Event('input', { bubbles: true }));
+  $('[data-bl="salvar"]').click();
+  await tick(80);
+  assert.equal(editor(), null);
+  w.LS.acoes['bl-modo']();
+  botao.dispatchEvent(new w.MouseEvent('mouseout', { bubbles: true }));
+  assert.equal(passar(botao), 'Balão novo de teste.');
+  botao.click();
+  assert.equal(abriu, 3, 'fora da edição, volta a abrir os arquivos');
+
+  // link com cara de botão, sem data-act
+  w.LS.acoes['bl-modo']();
+  w.irParaPagina('cv-formatacao');
+  w.render();
+  const logo = [...w.document.querySelectorAll('a.btn')].find(a => /BAIXAR LOGO/.test(a.textContent));
+  const clique = new w.MouseEvent('click', { bubbles: true, cancelable: true });
+  logo.dispatchEvent(clique);
+  assert.ok(clique.defaultPrevented);
+  assert.match(editor().textContent, /Botão: BAIXAR LOGO/);
 });

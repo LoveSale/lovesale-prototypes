@@ -22,7 +22,9 @@ const CVF_WIN = Object.fromEntries(Object.entries({ 0x80: '€', 0x85: '…', 0x
 const cvfWin = (s) => [...s].map((c) => String.fromCharCode(CVF_WIN[c] || (c.charCodeAt(0) < 256 ? c.charCodeAt(0) : 63))).join('');
 
 // ---------- 1 · parágrafos de uma página ----------
-function cvfParagrafos(pag) {
+// marcas: linhas que o editor de texto escreveu nesta página, cada uma com o número do parágrafo dela: [[n, x0, x1, y]] (js/21 ·
+// cveTrechos). Linha marcada fica no parágrafo da marca; só as outras são juntadas pela posição.
+function cvfParagrafos(pag, marcas) {
   const { glifos, tracos } = pag;
   const gl = glifos.map((g, i) => ({ ...g, i })).filter((g) => Math.abs(g.m[1]) < 0.01 && Math.abs(g.m[2]) < 0.01 && g.m[0] > 0 && g.m[3] > 0); // texto girado fica como está
   const linhas = [];
@@ -42,11 +44,13 @@ function cvfParagrafos(pag) {
     l.g.sort((a, b) => a.x - b.x);
     const ds = div.filter((d) => d.y0 <= l.y + 1 && d.y1 >= l.y + 1).map((d) => d.x);
     let s = null;
+    const ms = (marcas || []).filter((m) => Math.abs(m[3] - l.y) <= 1);
     l.g.forEach((g) => {
-      if (s && (g.x - s.x2 > g.tam * 2.2 || ds.some((x) => x >= s.x2 - 1 && x <= g.x + 1))) s = null;
+      const m = ms.find((q) => g.x >= q[1] - 1 && g.x <= q[2] + 0.5);
+      if (s && (m || s.m ? g.ch !== ' ' && m !== s.m : g.x - s.x2 > g.tam * 2.2 || ds.some((x) => x >= s.x2 - 1 && x <= g.x + 1))) s = null;
       if (!s) {
         if (g.ch === ' ') return;
-        s = { y: l.y, x: g.x, x2: g.x2, tam: g.tam, g: [], ds };
+        s = { y: l.y, x: g.x, x2: g.x2, tam: g.tam, g: [], ds, m };
         segs.push(s);
       }
       s.g.push(g);
@@ -73,6 +77,7 @@ function cvfParagrafos(pag) {
   const pars = [];
   segs.sort((a, b) => b.y - a.y || a.x - b.x).forEach((s) => {
     const p = pars.find((q) => {
+      if (s.m || q.n !== undefined) return !!s.m && s.m[0] === q.n;
       const u = q.l[q.l.length - 1];
       const dy = u.y - s.y;
       if (dy < u.tam * 0.8 || dy > u.tam * 2 || Math.abs(q.l[0].x - s.x) > 1.5 || Math.abs(u.tam - s.tam) > 0.6 || (u.cel && s.cel && Math.abs(u.cel[0] - s.cel[0]) > 2) || !!u.cel !== !!s.cel) return false;
@@ -83,7 +88,7 @@ function cvfParagrafos(pag) {
       const pal = k < 0 ? s.g : s.g.slice(0, k);
       return u.x2 + u.tam * 0.25 + (pal[pal.length - 1].x2 - s.x) > Math.min(u.lim, s.cel ? u.lim : margem) - 1;
     });
-    if (p) p.l.push(s); else pars.push({ l: [s], cel: s.cel });
+    if (p) p.l.push(s); else pars.push({ l: [s], cel: s.cel, n: s.m ? s.m[0] : undefined });
   });
   pars.forEach((p) => {
     p.pag = pag;
@@ -96,7 +101,17 @@ function cvfParagrafos(pag) {
     const o = segs.filter((s) => s.y < u.y - 1 && s.x < p.lim && s.x2 > u.x).map((s) => s.y + s.tam * 1.05);
     p.folga = Math.max(0, u.y - Math.max(p.cel && b.length ? Math.max(...b) : -1e9, o.length ? Math.max(...o) : u.y - u.tam * 1.3));
   });
-  return pars.sort((a, b) => a.ini - b.ini);
+  pars.sort((a, b) => a.ini - b.ini);
+  return pars;
+}
+
+// parágrafos do documento todo. Os marcados seguem a ordem do contrato, que nas assinaturas lado a lado não é a do desenho. O que sobra
+// sem marca numa página marcada é cabeçalho ou rodapé: vai para o fim, para não separar um campo do vizinho dele na página seguinte
+function cvfEmOrdem(pars) {
+  const daMarca = pars.filter((p) => p.n !== undefined).sort((a, b) => a.n - b.n);
+  const marcadas = new Set(daMarca.map((p) => p.pag));
+  const pe = pars.filter((p) => p.n === undefined && marcadas.has(p.pag));
+  return pars.filter((p) => !pe.includes(p)).map((p) => (p.n === undefined ? p : daMarca.shift())).concat(pe).map((p, i) => Object.assign(p, { ord: i }));
 }
 
 // ---------- 2 · quais caracteres são cada variável ----------
@@ -389,7 +404,8 @@ const cvfMiolo = (d) => {
   return s.startsWith('<<') ? s.slice(2, s.lastIndexOf('>>')) : '';
 };
 // valores: { NOME: texto já pronto }. Devolve { bytes, postos, faltaram, paginas: [{ apagar, escrever }] }
-async function cvPdfValores(buf, conteudo, valores, detectadas) {
+// trechos: marcas do editor, por página (cvfParagrafos)
+async function cvPdfValores(buf, conteudo, valores, detectadas, conferir = false, trechos = null) {
   const pdf = await cvpAbrir(buf);
   const { bin, lat, objs } = pdf;
   const pags = [];
@@ -413,7 +429,7 @@ async function cvPdfValores(buf, conteudo, valores, detectadas) {
     const l = letras[g.ref] = letras[g.ref] || {};
     if (g.ch.length === 1 && !l[g.ch]) l[g.ch] = { cod: g.cod, w: g.w };
   }));
-  const pars = pags.flatMap((pg) => cvfParagrafos(pg));
+  const pars = cvfEmOrdem(pags.flatMap((pg, i) => cvfParagrafos(pg, trechos && trechos[i])));
   const { achados, vagas } = cvfCasar(pars, conteudo, detectadas);
   const trocas = achados.filter((a) => String(valores[a.nome] || '').trim()).map((a) => ({ ...a, valor: valores[a.nome] })).filter((a) => a.us.map((u) => u.t).join(' ').replace(/\s/g, '') !== String(a.valor).replace(/\s/g, ''))
     .filter((a) => a.us.some((u) => u.vaga) || !cvfNorm(a.gl.map((g) => g.ch).join('')).includes(cvfNorm(a.valor))); // o valor já está escrito no arquivo: o trecho fica como veio
@@ -449,6 +465,11 @@ async function cvPdfValores(buf, conteudo, valores, detectadas) {
       });
     });
     // tira os caracteres refeitos: no lugar entra só o avanço, para o resto do comando não sair da posição
+    if (conferir) {
+      saida.paginas[ip].esperado = pg.glifos.filter((g, i) => !some.has(i)).map(g => g.ch).join('') +
+        saida.paginas[ip].escrever.map(g => g.txt).join('');
+      saida.paginas[ip].sobre = cveSobrepoe(pg.glifos.filter(g => g.ch.trim()));
+    }
     let c = '', pos = 0;
     pg.ops.forEach((o) => {
       if (!o.partes.some((q) => some.has(q.g))) return;

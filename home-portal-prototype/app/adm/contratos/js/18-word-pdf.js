@@ -113,13 +113,14 @@ function cvpClassificar(blocos) {
 // ---------- desenho ----------
 function cvpMontador() {
   const pags = [];
-  let y = 0, pg = null;
+  let y = 0, pg = null, par = 0;
   const n = (v) => String(Math.round(v * 100) / 100);
   const api = {
     pags,
     get y() { return y; },
     set y(v) { y = v; },
-    nova() { pg = { ops: '', ordem: '' }; pags.push(pg); y = CVP_PAG.topo; },
+    par() { return ++par; }, // número do parágrafo que as linhas seguintes escrevem (o.par)
+    nova() { pg = { ops: '', ordem: '', trechos: [] }; pags.push(pg); y = CVP_PAG.topo; },
     cabe(alt) { if (y - alt < CVP_PAG.pe) api.nova(); },
     ret(x, y0, w, h, cor) { pg.ops += `${cor} rg ${n(x)} ${n(y0)} ${n(w)} ${n(h)} re f\n`; },
     risco(x0, y0, x1, y1, cor, esp = 0.75) { pg.ops += `${cor} RG ${esp} w ${n(x0)} ${n(y0)} m ${n(x1)} ${n(y1)} l S\n`; },
@@ -129,6 +130,7 @@ function cvpMontador() {
       const vaos = pal.length - 1;
       const just = o.jc === 'just' && !l.fim && vaos > 0 && !pal.some((p) => p.vao) ? (larg - l.w) / vaos : 0;
       const x0 = o.jc === 'center' ? x + (larg - l.w) / 2 : o.jc === 'right' ? x + larg - l.w : x;
+      if (o.par) pg.trechos.push([o.par, x0, x0 + l.w + just * vaos, yb].map((v) => Math.round(v * 10) / 10));
       let s = `BT ${o.cor} rg ${n(just)} Tw ${n(x0)} ${n(yb)} Td`;
       let fonte = '', buf = '';
       const solta = () => { if (buf) s += ` (${cvpCod(buf).replace(/[\\()]/g, '\\$&')}) Tj`; buf = ''; };
@@ -164,8 +166,9 @@ function cvpDesenhar(blocos, bordas, troca = (b) => b) {
   const altT = Math.max(36.5, lt.length * 17 + ls.length * 12);
   m.logo(esq, m.y - (altT + 36.5) / 2, 54.75, 36.5);
   let yt = m.y - (altT - lt.length * 17 - ls.length * 12) / 2;
-  lt.forEach((l) => { m.linha(l, esq + 60, yt - 13.5, L - 60, { tam: 14, cor: CVP_COR.azul, jc: 'center' }); yt -= 17; });
-  ls.forEach((l) => { m.linha(l, esq + 60, yt - 9.5, L - 60, { tam: 9, cor: CVP_COR.verm, jc: 'center' }); yt -= 12; });
+  const pTit = m.par(), pSub = m.par();
+  lt.forEach((l) => { m.linha(l, esq + 60, yt - 13.5, L - 60, { par: pTit, tam: 14, cor: CVP_COR.azul, jc: 'center' }); yt -= 17; });
+  ls.forEach((l) => { m.linha(l, esq + 60, yt - 9.5, L - 60, { par: pSub, tam: 9, cor: CVP_COR.verm, jc: 'center' }); yt -= 12; });
   m.y -= altT + 6;
   m.risco(esq, m.y, dir, m.y, CVP_COR.azul, 1.5);
   m.y -= 10;
@@ -174,11 +177,12 @@ function cvpDesenhar(blocos, bordas, troca = (b) => b) {
     const x = esq + (o.rec || 0);
     const w = dir - x;
     const li = cvpQuebrar(o.runs || runs(b), w, o.tam, o.forca);
+    o = { ...o, par: m.par() };
     // nunca deixa só uma linha do parágrafo no fim ou no começo da página
     li.forEach((l, i) => {
       const junto = i === 0 && li.length > 1 ? (li.length === 3 ? 3 : 2) : i === li.length - 2 && li.length > 2 ? 2 : 1;
       m.cabe(o.passo * junto + (i === 0 ? o.depois || 0 : 0));
-      if (i === 0 && b.rot && b.rot.marcador) m.linha({ pal: [{ pc: [{ t: '•', b: false }], w: 3 }], w: 3, fim: true }, x - 11, m.y - o.tam, 10, { ...o, jc: 'left' });
+      if (i === 0 && b.rot && b.rot.marcador) m.linha({ pal: [{ pc: [{ t: '•', b: false }], w: 3 }], w: 3, fim: true }, x - 11, m.y - o.tam, 10, { ...o, jc: 'left', par: 0 });
       m.linha(l, x, m.y - o.tam, w, o);
       m.y -= o.passo;
     });
@@ -192,7 +196,8 @@ function cvpDesenhar(blocos, bordas, troca = (b) => b) {
       m.cabe(60);
       const h = li.length * 12 + 5;
       m.ret(esq, m.y - h, L, h, CVP_COR.azul);
-      li.forEach((l, i) => m.linha(l, esq + 6, m.y - 12 - i * 12, L - 12, { tam: 9, cor: CVP_COR.branco, jc: 'left' }));
+      const par = m.par();
+      li.forEach((l, i) => m.linha(l, esq + 6, m.y - 12 - i * 12, L - 12, { par, tam: 9, cor: CVP_COR.branco, jc: 'left' }));
       m.y -= h + 10;
       return;
     }
@@ -200,7 +205,8 @@ function cvpDesenhar(blocos, bordas, troca = (b) => b) {
       const li = cvpQuebrar(runs(b), L, 10, { b: true });
       m.y -= m.y < CVP_PAG.topo ? 9 : 0;
       m.cabe(li.length * 12 + 42);
-      li.forEach((l) => { m.linha(l, esq, m.y - 9.5, L, { tam: 10, cor: CVP_COR.azul, jc: jc === 'center' ? 'center' : 'left' }); m.y -= 12; });
+      const par = m.par();
+      li.forEach((l) => { m.linha(l, esq, m.y - 9.5, L, { par, tam: 10, cor: CVP_COR.azul, jc: jc === 'center' ? 'center' : 'left' }); m.y -= 12; });
       m.y -= 2;
       m.risco(esq, m.y, dir, m.y, CVP_COR.risco);
       m.y -= 5;
@@ -288,8 +294,8 @@ function cvpTabela(m, t) {
       c0 += c.span;
       const vazia = cvpCelVazia(l, k);
       const pars = vazia ? [{ r: [{ t: vazia, b: false }] }] : c.pars;
-      const lin = pars.flatMap((p) => cvpQuebrar((p.rot ? [{ t: p.rot.txt + ' ', b: cvpNeg(p) }] : []).concat(p.r), fim - x - pad * 2, tam, grupo || rotulo || cab ? { b: true } : {})
-        .map((y) => ({ y, jc: num || p.jc === 'center' ? 'center' : /^(right|end)$/.test(p.jc || '') ? 'right' : 'left' })));
+      const lin = pars.map((p) => [p, m.par()]).flatMap(([p, par]) => cvpQuebrar((p.rot ? [{ t: p.rot.txt + ' ', b: cvpNeg(p) }] : []).concat(p.r), fim - x - pad * 2, tam, grupo || rotulo || cab ? { b: true } : {})
+        .map((y) => ({ y, par, jc: num || p.jc === 'center' ? 'center' : /^(right|end)$/.test(p.jc || '') ? 'right' : 'left' })));
       return { x, fim, lin, cont: c.cont, fundo: grupo || cab ? CVP_COR.fundo2 : rotulo ? CVP_COR.fundo : '', cor: grupo || cab ? CVP_COR.grupo : CVP_COR.forte };
     });
     return { cels, grupo, alt: Math.max(1, ...cels.map((c) => c.lin.length)) * passo + (t.semBorda ? 2 : 8) };
@@ -298,7 +304,7 @@ function cvpTabela(m, t) {
   const pintar = (cels, alt) => {
     const y0 = m.y - alt;
     if (!t.semBorda) cels.forEach((c) => c.fundo && m.ret(c.x, y0, c.fim - c.x, alt, c.fundo));
-    cels.forEach((c) => c.lin.forEach((l, i) => m.linha(l.y, c.x + pad, m.y - (t.semBorda ? 1 : 4) - tam * 0.86 - i * passo, c.fim - c.x - pad * 2, { tam, cor: c.cor, jc: l.jc })));
+    cels.forEach((c) => c.lin.forEach((l, i) => m.linha(l.y, c.x + pad, m.y - (t.semBorda ? 1 : 4) - tam * 0.86 - i * passo, c.fim - c.x - pad * 2, { par: l.par, tam, cor: c.cor, jc: l.jc })));
     if (!t.semBorda) {
       cels.forEach((c) => { if (!c.cont) m.risco(c.x, m.y, c.fim, m.y, CVP_COR.borda); m.risco(c.x, y0, c.x, m.y, CVP_COR.borda); });
       m.risco(dir, y0, dir, m.y, CVP_COR.borda);
@@ -499,7 +505,8 @@ async function cvTextoParaPdf(texto, vals, logo) {
   const { pags, blocos: prontos } = cvpDesenhar(blocos, [], troca);
   const bytes = await cvpArquivo(pags, logo);
   await cvpConferirPdf(bytes, pags, prontos, []);
-  return { bytes, fora: [...fora] };
+  // trechos: linhas de cada parágrafo, por página, para o editor e os valores não juntarem dois parágrafos (js/14 · cvfParagrafos)
+  return { bytes, fora: [...fora], trechos: pags.map((p) => p.trechos) };
 }
 
 if (typeof module !== 'undefined') module.exports = { cvWordParaPdf, cvTextoParaPdf };

@@ -6,7 +6,7 @@ import baloes from '../lib/baloes-textos.js';
 
 const ARQUIVO = 'homepage-prototype/baloes-v1.json';
 const LIMITE_POR_AREA = 500;
-const { areas, limiteDe, chaveValida } = baloes;
+const { areas, LIMITE_TEXTO, chaveValida } = baloes;
 
 const responder = (dados, status = 200) => new Response(dados === null ? null : JSON.stringify(dados), {
   status,
@@ -70,7 +70,7 @@ export default {
       if (!request.headers.get('content-type')?.startsWith('application/json')) return responder({ erro: 'Formato inválido.' }, 415);
       const { area, chave, base, texto } = (await request.json().catch(() => null))?.edicao || {};
       if (typeof area !== 'string' || !Object.hasOwn(areas, area) || !chaveValida(chave) || typeof base !== 'string' || base.length > 40 ||
-        typeof texto !== 'string' || texto.length > limiteDe(chave)) return responder({ erro: 'Edição inválida.' }, 400);
+        typeof texto !== 'string' || texto.length > LIMITE_TEXTO) return responder({ erro: 'Edição inválida.' }, 400);
       if (areas[area].travado) return responder({ erro: 'Os balões desta área estão travados.' }, 423);
       const resultado = await editar({ area, chave, base, texto });
       if (resultado?.estado === 'limite') return responder({ erro: 'Limite de balões atingido.' }, 400);

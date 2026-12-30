@@ -167,6 +167,7 @@ function render() {
 function ir(view, depois) {
   const ant = S.view;
   const vai = () => { if (S.view.t === 'form' || S.view.t === 's-cad') S.rasc = null; if (S.view.t === 'importar') IMP = null; fecharModal(); if (cvValido(ant.cod)) S.destaque = ant.cod; if (/^s-/.test(ant.t)) S.cvAnt = ant; if (depois) { depois(); return; } S.view = view; if (cvValido(view.cod)) S.destaque = view.cod; salvarTela(); render(); window.scrollTo(0, 0); };
+  if (cveSemGuardar()) { cvePerguntarSaida(vai); return; }
   if ((S.view.t === 's-cad' && cvMudou()) || (S.view.t === 'form' && formMudou()) || (S.view.t === 'importar' && importarMudou()) || (S.view.t === 'vars' && varsMudou())) {
     modal('Sair sem salvar?', '<p class="mp">Você preencheu ou mudou o cadastro e ainda não salvou. Se sair agora, o que foi feito nesta tela será perdido.</p>',
       [{ n: 'Sair sem salvar', cls: 'verm', fn: () => { setTimeout(vai, 0); } }], 'Continuar no cadastro');
@@ -214,7 +215,7 @@ function paginaAtual() {
   if (p === 'envio-hist') return ['pop-envio-historico', 'Pop-up · Botão 2 · Histórico da pessoa'];
   const CV_POPS = { 'cv-previa': 'Pop-up · Pré-visualizar contrato', 'cv-abrir': 'Pop-up · Abrir contrato', 'cv-editar': 'Pop-up · Editar contrato · Atenção',
     'cv-sem-email-envio': 'Pop-up · Contrato sem e-mail das partes (assinatura)',
-    'cv-enviar': 'Pop-up · Enviar para assinatura', 'cv-msg-envio': 'Pop-up · Enviar arquivo do contrato', 'cv-imp-vars': 'Pop-up · Variáveis do arquivo' };
+    'cv-enviar': 'Pop-up · Enviar para assinatura', 'cv-imp-vars': 'Pop-up · Variáveis do arquivo' };
   if (CV_POPS[p]) return ['pop-' + p, CV_POPS[p]];
   const v = S.view;
   const CV_TELAS = { 's-todos': ['cv-todos', '1 · Todos os contratos'], 's-mod': ['cv-por-modulo', '2 · Contratos por módulo'], 's-vars': ['cv-variaveis', 'Variáveis do contrato'],
@@ -246,7 +247,7 @@ function irParaPagina(k) {
     if (p === 'cv-previa') { // cadastro novo com um exemplo curto (sem e-mail das partes)
       cvNova(); Object.assign(S.rasc.dados, { modulo: 'Love Repasse de Imóveis', titulo: 'Contrato de exemplo', resumo: 'Exemplo para conferir a tela.', conteudo: 'Contrato entre [NOME DO VENDEDOR] e [NOME DO COMPRADOR].' });
       salvarTela(); render(); cvPrevia(); return; }
-    if (p === 'cv-msg-envio' || p === 'cv-imp-vars') { cvNova(); render(); if (p === 'cv-msg-envio') cvMsgEnvio(); return; } // VARIÁVEIS só abre depois de escolher um arquivo
+    if (p === 'cv-imp-vars' || p === 'cv-msg-envio') { cvNova(); render(); return; } // VARIÁVEIS só abre depois de escolher um arquivo; cv-msg-envio é janela retirada em 29/12/2026: testes antigos abrem o cadastro
     if (p === 'cv-nova-var') { S.view = { t: 's-vars', cod: c0 }; salvarTela(); render(); return; } // janela retirada em 23/12/2026: testes antigos abrem VARIÁVEIS
     if (p === 'cv-sem-email-envio') { S.view = { t: 's-ass', cod }; salvarTela(); render(); cvAssEnviar(cod); return; }
     if (p === 'cv-enviar') { S.view = { t: 's-ass', cod: c0 }; salvarTela(); render(); cvAssEnviar(c0); return; }

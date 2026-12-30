@@ -1,4 +1,4 @@
-/* Contratos Digitáveis · consulta de contratos, mensagem antes do arquivo e VARIÁVEIS do arquivo lido (28/12/2026).
+/* Contratos Digitáveis · consulta de contratos e VARIÁVEIS do arquivo lido (28/12/2026).
    A consulta serve à Assinatura digital (abre vazia) e ao Histórico de versões (abre com tudo e também filtra por data). */
 
 // ----- consulta -----
@@ -111,43 +111,6 @@ function cvQMudou(el) {
   document.getElementById('cv-q-res').innerHTML = tela === 'ver' ? cvVerLinhas() : cvConsultaLinhas();
 }
 
-// ----- mensagem antes de ENVIAR ARQUIVO DO CONTRATO: começa em branco e o gestor escreve -----
-// O texto é guardado junto com os balões (prototipo/edicao-baloes.js), por isso aparece para todos.
-const CV_MSG_CHAVE = 'mensagem-enviar-arquivo';
-let CV_MSG = null; // rascunho enquanto edita
-const cvMsgTexto = () => (window.LS && LS.baloes ? LS.baloes.texto(CV_MSG_CHAVE) : '');
-const cvMsgPodeEditar = () => !!(window.LS && LS.edicaoBaloes && LS.edicaoBaloes.gravar);
-function cvMsgEnvio(editando, erro) {
-  const texto = cvMsgTexto();
-  if (editando && CV_MSG === null) CV_MSG = texto;
-  S.pop = { t: 'cv-msg-envio' };
-  const corpo = editando
-    ? `<label class="f-campo"><span class="f-rot">Mensagem</span><textarea class="inp cv-msg-campo" id="cv-msg-campo" rows="8" maxlength="${LS.baloesTextos.limiteDe(CV_MSG_CHAVE)}">${esc(CV_MSG)}</textarea></label>${erro ? `<div class="erro" role="alert">${esc(erro)}</div>` : ''}`
-    : `<div class="cv-msg-texto">${esc(texto)}</div>`;
-  const botoes = editando
-    ? '<button type="button" class="btn contorno" data-act="cv-msg-cancelar">CANCELAR</button><button type="button" class="btn navy" data-act="cv-msg-salvar">SALVAR MENSAGEM</button>'
-    : `${cvMsgPodeEditar() ? '<button type="button" class="btn contorno" data-act="cv-msg-editar"><span aria-hidden="true">✏️</span> EDITAR MENSAGEM</button>' : ''}<button type="button" class="btn navy" data-act="cv-msg-arquivo"><span aria-hidden="true">📁</span> ESCOLHER ARQUIVO</button>`;
-  popup(cvCaixa('ENVIAR ARQUIVO DO CONTRATO', 'azul', corpo, botoes), 'cv-pop');
-  const foco = document.querySelector(editando ? '#cv-msg-campo' : '[data-act="cv-msg-arquivo"]');
-  if (foco) foco.focus();
-}
-async function cvMsgSalvar(botao) {
-  botao.disabled = true;
-  document.getElementById('cv-msg-campo').readOnly = true; // o que for digitado durante a gravação se perderia
-  const texto = CV_MSG.trim();
-  const naJanela = () => S.pop && S.pop.t === 'cv-msg-envio';
-  try {
-    const { estado, item } = await LS.edicaoBaloes.gravar(CV_MSG_CHAVE, texto);
-    if (estado === 'conflito') { if (naJanela()) cvMsgEnvio(true, `Outra pessoa mudou esta mensagem para: “${(item && item.texto) || 'em branco'}”. Salve de novo para trocar pela sua.`); return; }
-    if (estado === 'travado') { if (naJanela()) cvMsgEnvio(true, 'A edição desta página está bloqueada. A mensagem não foi salva.'); return; }
-    CV_MSG = null;
-    if (naJanela()) cvMsgEnvio();
-    toast(estado === 'local' ? 'Mensagem salva só neste navegador.' : 'Mensagem salva.');
-  } catch (e) {
-    if (naJanela()) cvMsgEnvio(true, 'Não foi possível salvar. Seu texto continua aqui: tente de novo.');
-  }
-}
-
 // ----- VARIÁVEIS do arquivo lido, antes de salvar: os mesmos campos de Editar variáveis -----
 const cvImpExtenso = (n) => { const r = S.rasc; return cvExtensoTxt(n, r.dados.conteudo, r.det.valores || {}) || ''; };
 function cvImpVars() {
@@ -175,7 +138,6 @@ function cvImpVarsMudou() {
 // ----- eventos -----
 document.addEventListener('input', (ev) => {
   if (ev.target.dataset && ev.target.dataset.cvq) cvQMudou(ev.target);
-  if (ev.target.id === 'cv-msg-campo') CV_MSG = ev.target.value;
 });
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]');
@@ -183,10 +145,6 @@ document.addEventListener('click', (ev) => {
   switch (el.dataset.act) {
     case 'cv-q-limpar': S.cvQ[el.dataset.tela] = { ...CV_Q_VAZIA }; render(); break;
     case 'cv-q-voltar': ir({ t: 's-ass' }); break;
-    case 'cv-msg-editar': cvMsgEnvio(true); break;
-    case 'cv-msg-cancelar': CV_MSG = null; cvMsgEnvio(); break;
-    case 'cv-msg-salvar': cvMsgSalvar(el); break;
-    case 'cv-msg-arquivo': fecharModal(); cvEscolherArquivo(); break;
     case 'cv-imp-vars': cvImpVars(); break;
   }
 });

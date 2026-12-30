@@ -1400,16 +1400,23 @@ const areas = {
       "cv-ir-s-todos": "Mostra todos os contratos cadastrados.",
       "cv-ir-s-mod": "Mostra os contratos separados por módulo.",
       "cv-ir-s-vars": "Editar as variaveis desse contrato. Ao salvar as variaveis o sistema ira produzir o contrato novo apartir desse salvar Apos voce podera enviar para assinaturas digitais no d4sign app.",
+      "arquivo-enviar-arquivo-do-contrato": "Abre os arquivos do computador para escolher o contrato.",
+      "arquivo-trocar-arquivo": "Troca o arquivo do contrato. O número e os valores preenchidos continuam.",
+      "arquivo-trocar-arquivo-e-criar-nova-versao": "Troca o arquivo e cria uma nova versão deste contrato.",
       "cv-imp-vars": "Abre todos os campos do arquivo para preencher antes de salvar.",
-      "cv-msg-editar": "Abre o texto desta mensagem para escrever ou mudar.",
-      "cv-msg-salvar": "Salva a mensagem para todos.",
-      "cv-msg-arquivo": "Abre os arquivos do computador para escolher o contrato.",
       "cv-q-limpar": "Limpa os campos da consulta.",
       "cv-q-voltar": "Volta para a consulta de contratos.",
       "cv-ir-s-ass": "Mostra o envio para assinatura digital e o status de cada contrato.",
       "cv-ir-s-ver": "Mostra quem alterou cada contrato e quando.",
       "cv-ir-s-fmt": "Mostra o texto para o Claude formatar um contrato e um exemplo pronto.",
       "cv-fmt-copiar": "Copia o texto para colar no Claude.",
+      "cv-editar-trechos": "Altere cláusulas e parágrafos. Confira o PDF antes de salvar uma nova versão.",
+      "cv-txt-voltar": "Volta ao cadastro. O rascunho fica guardado neste navegador.",
+      "cv-txt-mais": "Inclui um parágrafo logo abaixo.",
+      "cv-txt-menos": "Retira este trecho da próxima versão.",
+      "cv-txt-desfazer": "Restaura o texto deste trecho.",
+      "cv-txt-previa": "Veja como o contrato ficará com os valores preenchidos.",
+      "cv-txt-salvar": "Cria uma versão e mantém a anterior no Histórico.",
       "cv-troca-bloq": "Troca o arquivo do contrato. O número e os valores preenchidos continuam.",
       "cv-voltar": "Volta para a tela anterior."
     },
@@ -2566,12 +2573,9 @@ const areas = {
 };
 
 const LIMITE_TEXTO = 200;
-// Mensagens que o gestor escreve numa janela, guardadas junto com os balões: cabem mais letras (28/12/2026).
-const LIMITE_POR_CHAVE = { "mensagem-enviar-arquivo": 1500 };
-const limiteDe = chave => (Object.hasOwn(LIMITE_POR_CHAVE, chave) ? LIMITE_POR_CHAVE[chave] : LIMITE_TEXTO);
 const chaveValida = chave => typeof chave === 'string' && chave.length <= 80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(chave);
 
-const api = { areas, LIMITE_TEXTO, limiteDe, chaveValida };
+const api = { areas, LIMITE_TEXTO, chaveValida };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else {
   window.LS = window.LS || {};
