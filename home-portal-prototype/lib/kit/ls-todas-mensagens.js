@@ -103,6 +103,18 @@
     if (ctx && (ctx.papel !== papel || ctx.reg !== reg)) filtro = filtroInicial(); // outra conta: recomeça
     ctx = { papel, reg, usuario, somenteLeitura };
     naTela = true;
+    // Conversa pedida por outra tela (#/todas-mensagens?conversa=<id>).
+    const conversa = (() => {
+      try {
+        const h = String(location.hash || '');
+        const q = h.includes('?') ? h.slice(h.indexOf('?') + 1) : '';
+        return new URLSearchParams(q).get('conversa') || '';
+      } catch (_) { return ''; }
+    })();
+    if (conversa && !somenteLeitura) {
+      filtro.grupo = 'pessoas';
+      UI.mensagensChat.abrir(conversa);
+    }
     filtro.grupo ||= somenteLeitura ? 'rede' : window.ApiMensagensChat.grupoInicial(ctx, API().naoLidas(papel, reg));
     const l = API().listar(papel, reg, { ...filtro, limite: Infinity });
     const chat = UI.mensagensChat.corpo(l, { ...filtro }, { papel, reg, nome: usuario, somenteLeitura, suporteRota });

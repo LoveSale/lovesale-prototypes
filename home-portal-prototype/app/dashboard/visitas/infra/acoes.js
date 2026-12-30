@@ -113,6 +113,9 @@
         const texto = "Olá, " + LS.primeiroNome(nome) + "! Aqui é da equipe Love Sale, sobre a visita " + r.id + ".";
         const ret = window.ApiMensagensChat?.escreverPara(eu, pessoa, texto);
         const conversa = ret?.id || (eu.papel + "|" + eu.reg + "~" + d.papel + "|" + d.reg);
+        // Entrar na conta demo do corretor (mesma do "Quem sou eu", dados
+        // fictícios) para que o módulo de mensagens existente abra a conversa.
+        LS.store("ls-corretores-v1").gravar("sessao", { email: "crt@lovesale.com", reg: "CRT-0001" });
         window.location.href = LS.raiz + "app/dashboard/corretores/index.html#/todas-mensagens?conversa=" +
           encodeURIComponent(conversa);
       }

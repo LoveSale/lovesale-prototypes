@@ -12,10 +12,14 @@
   const T = () => window.ApiTodasMensagens;
   const C = () => window.ApiMensagensChat;
   const ICONES = { 'Jurídico': '⚖️', Contratos: '📄', 'ADM Rede': '🏢', Financeiro: '💰', Tecnologia: '💻', Suporte: '🛟' };
-  const CORES = { corretores: 'azul', lideres: 'roxo', correspondentes: 'verde', advogados: 'cinza', fotografos: 'vermelho', investidores: 'verde', locatarios: 'roxo', administradoras: 'azul', compradores: 'amarelo' };
+  const CORES = { corretores: 'azul', lideres: 'roxo', correspondentes: 'verde', advogados: 'cinza', fotografos: 'vermelho', investidores: 'verde', locatarios: 'roxo', administradoras: 'azul', compradores: 'amarelo', proprietario: 'amarelo' };
   // Cadastro novo: a cor vem de `mensagens.cor` no catálogo (lib/modulos.js); sem ela, azul.
   for (const m of LS.modulos?.lista || []) if (m.mensagens) CORES[m.codigo] ||= m.mensagens.cor || 'azul';
-  const papelDe = papel => T().PAPEIS[papel].nome.replace('(a)', '');
+  const papelDe = papel => {
+    const p = T().PAPEIS[papel];
+    if (p) return p.nome.replace('(a)', '');
+    return { proprietario: 'Proprietário', comprador: 'Comprador' }[papel] || papel;
+  };
 
   // ---------- estado da tela (só na memória: ao sair ou trocar de conta, recomeça) ----------
   // eu: { papel, reg, nome, somenteLeitura, suporteRota } de quem é a caixa de mensagens aberta.
