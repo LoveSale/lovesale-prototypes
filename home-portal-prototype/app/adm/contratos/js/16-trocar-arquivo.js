@@ -102,7 +102,7 @@ function cvTrocaHTML(r) {
 function cvTrocaBloqueada(cod, editando) {
   const reg = cvEnviadoAssinatura(cod);
   if (!reg) return;
-  modal('Este contrato já foi para assinatura', `<p class="mp">O contrato <b>${esc(cod)}</b> foi enviado para assinatura em ${esc(reg.em)}.</p>
-    <p class="mp">${editando ? 'Editar o texto agora mudaria o que as partes estão assinando. Por isso, o texto só pode ser editado' : 'Trocar o arquivo agora mudaria o texto que as partes estão assinando. Por isso, o arquivo só pode ser trocado'} depois que todos assinarem ou o envio for cancelado.</p>`,
+  const m = ctMsg(editando ? 'bloqueado-editar' : 'bloqueado-trocar', { numero: cod, data: reg.em }, { classe: 'mp' });
+  modal(m.titulo, m.corpo + m.cod,
   [{ n: 'Ver assinatura', cls: 'contorno', fn: () => { setTimeout(() => cvIr('s-ass', cod), 0); } }], 'Entendi');
 }

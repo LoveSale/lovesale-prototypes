@@ -148,10 +148,10 @@ async function cvePerguntarRascunho(s) {
     textos = mudou.map(b => (b.apagado ? 'Trecho apagado: ' : b.novo ? 'Parágrafo incluído: ' : 'Trecho alterado: ') + b.txt);
   } catch { textos = []; }
   if (!textos.length || !cveAtivo(s)) return;
-  modal('Há um rascunho de outra versão', `<p class="mp">O rascunho do texto foi feito na versão ${Number(r.v.versao)}. O texto do contrato mudou depois, e o rascunho não vale para a versão ${Number(s.versao)}.</p>
-    <p class="mp">Copie o que quiser aproveitar. O rascunho só some se você descartar.</p>
+  const m = ctMsg('rascunho-outra-versao', { versao_do_rascunho: Number(r.v.versao), versao_atual: Number(s.versao) }, { classe: 'mp' });
+  modal(m.titulo, `${m.corpo}
     <label class="f-rot" for="cve-antigo">O que estava no rascunho</label>
-    <textarea id="cve-antigo" class="inp ct-area" rows="8" readonly>${esc(textos.join('\n\n'))}</textarea>`,
+    <textarea id="cve-antigo" class="inp ct-area" rows="8" readonly>${esc(textos.join('\n\n'))}</textarea>${m.cod}`,
   [{ n: 'Descartar rascunho', cls: 'verm', fn: () => { try { localStorage.removeItem(r.chave); } catch { /* continua guardado */ } toast('Rascunho da versão ' + r.v.versao + ' descartado.'); } }], 'Manter e decidir depois');
 }
 // no cadastro, ao lado de Editar texto do contrato
@@ -166,7 +166,8 @@ function cveAvisoRascunho(r) {
 // o navegador não guardou o rascunho: sair do editor perderia o texto
 const cveSemGuardar = () => !!(cveSessao && cveSessao.falha && cveSessao.lista && cveAtivo(cveSessao) && cveResumo(cveSessao).length);
 function cvePerguntarSaida(vai) {
-  modal('Sair e perder o texto?', '<p class="mp">O navegador não conseguiu guardar o rascunho. Se sair agora, o que você escreveu nesta tela será perdido.</p><p class="mp">Para não perder, continue no editor e copie o texto.</p>',
+  const m = ctMsg('sair-perder-texto', {}, { classe: 'mp' });
+  modal(m.titulo, m.corpo + m.cod,
     [{ n: 'Sair e perder o texto', cls: 'verm', fn: () => { setTimeout(() => { cveSessao = null; vai(); }, 0); } }], 'Continuar no editor');
 }
 // mensagem simples: as do próprio módulo passam; a do navegador, em inglês, não

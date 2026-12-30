@@ -326,7 +326,7 @@ test('importação sem campos mostra o aviso; com campo no texto, não', () => {
   const s = js('11-site-v3.js'); const a = js('3-armazenamento.js');
   const tre = s.slice(s.indexOf('const cvImpZero'), s.indexOf('function cvConfirmarSemCampos'));
   const M = vm.createContext({ esc: (t) => String(t).replace(/</g, '&lt;') });
-  vm.runInContext(a.match(/const RX_VAR = .*/)[0] + '\n' + a.slice(a.indexOf('const varsDoTexto'), a.indexOf('const varConhecida')) + tre + '\n;this.sem = cvImpSemCampos; this.html = cvSemCamposHTML;', M);
+  vm.runInContext(a.match(/const RX_VAR = .*/)[0] + '\n' + a.slice(a.indexOf('const varsDoTexto'), a.indexOf('const varConhecida')) + js('mensagens.js') + tre + '\n;this.sem = cvImpSemCampos; this.html = cvSemCamposHTML;', M);
   const r = (nome, conteudo, detectadas = {}) => ({ det: { detectadas, arquivo: { nome } }, dados: { conteudo } });
   assert.equal(M.sem(r('termo.pdf', 'Texto sem campos.')), true);
   assert.equal(M.sem(r('termo.pdf', 'Nome: [NOME DO CLIENTE]')), false);              // campo escrito depois

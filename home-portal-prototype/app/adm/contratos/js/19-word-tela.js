@@ -28,10 +28,10 @@ function cvWordHTML(r) {
   if (!w) return '';
   const qtd = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
   if (!r.det.arquivo.pdf) {
+    const m = ctMsg(w.simples ? 'word-sem-pdf-simples' : 'word-sem-pdf', { motivo: w.motivo });
     return `<section class="cv-aviso-zero" role="alert"><span class="cv-aviso-zero-i" aria-hidden="true">⚠️</span><div>
-      <h3>Este Word não virou PDF</h3>
-      <p>Motivo: o arquivo ${esc(w.motivo)}.</p>
-      <p>O contrato entrou só como texto${w.simples ? '. <b>Confira se a numeração das cláusulas e todos os trechos estão aqui</b>' : ''}. Para manter o visual, abra o arquivo no Word, use <b>Salvar como PDF</b> e envie o PDF.</p></div></section>`;
+      <h3>${esc(m.titulo)}</h3>
+      ${m.corpo}${m.cod}</div></section>`;
   }
   const a = w.avisos || {};
   const obs = [

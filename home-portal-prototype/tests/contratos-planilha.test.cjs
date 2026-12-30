@@ -472,7 +472,7 @@ test('Cancelar envio: guarda destinatários, valores e assinaturas; não vale co
     cvValores: () => c.DB.cv.valores['0008'], cvValoresAtuais: () => c.DB.cv.valores['0008'], cvPdfDe: () => null, lerDeOutraAba() {}, gravarDB: () => true, render() {}, fecharModal() {}, cvIr() {}, cvCaixa: (t) => t, popup: (t) => { janela = t; }, toast: (t) => avisos.push(t),
     gravarContrato: ({ dados, motivo }) => ctr.versoes.push({ versao: ctr.versoes.length + 1, dados, motivo })
   });
-  vm.runInContext(src.slice(src.indexOf('const cvRegAtual ='), src.indexOf('const cvMailCampo =')) + src.slice(src.indexOf('function cvAssConfirmar('), src.indexOf('// ----- 6 ·')) + js('16-trocar-arquivo.js')
+  vm.runInContext(js('mensagens.js') + src.slice(src.indexOf('const cvRegAtual ='), src.indexOf('const cvMailCampo =')) + src.slice(src.indexOf('function cvAssConfirmar('), src.indexOf('// ----- 6 ·')) + js('16-trocar-arquivo.js')
     + ';this.enviar = cvAssConfirmar; this.cancelar = cvAssCancelar; this.corrigir = cvCriarCorrigida; this.selo = cvSeloAssinada; this.txt = cvAssinaturasTxt;', c);
   const reg = () => c.DB.cv.assin['0008'];
   c.enviar('0008'); reg().partes.VENDEDOR.status = 'ASSINADO'; reg().partes.VENDEDOR.em = 'ontem';

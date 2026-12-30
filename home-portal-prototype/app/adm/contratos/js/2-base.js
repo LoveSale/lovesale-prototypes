@@ -18,6 +18,13 @@ let S = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_TELA)) || nu
 S.pop = null;
 function salvarTela() { try { localStorage.setItem(CHAVE_TELA, JSON.stringify({ view: S.view, rasc: S.rasc, destaque: S.destaque || '', numeros: !!S.numeros, exemplos: !!S.exemplos })); } catch (e) {} }
 
+// lib/kit/ls-base.js está na página só pelo cadastro das mensagens (js/mensagens.js). Pop-up, aviso, Esc e menu continuam os deste módulo:
+// sem isto, o clique num botão do pop-up seria tratado duas vezes.
+if (window.LS && window.LS.acoes) {
+  delete window.LS.acoes.mfechar; delete window.LS.acoes.mbotao; delete window.LS.toast;
+  Object.assign(window.LS, { fecharModal() {}, ir() {}, rota: () => '' });
+}
+
 // modal genérico (mesmo do protótipo)
 function modal(titulo, corpo, botoes, fecharTxt, classe) {
   S._modal = { botoes };

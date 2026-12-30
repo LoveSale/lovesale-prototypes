@@ -162,6 +162,9 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .g-tab.cv-ass{min-width:0}.g-tab.cv-ass td[data-r="E-mail"]{max-width:320px}
 @media (min-width:761px){.cv-pag{padding-bottom:84px}}
 .cv-aviso-verm > .cv-mini{display:block;margin-top:8px}
+.cv-aviso-verm > p{margin:0}.cv-aviso-verm > b + p{display:inline}.cv-aviso-verm > .btn{margin-top:8px}
+/* número da mensagem em Mensagens ADM Interno, como no pop-up do Design Kit */
+.mcodigo{margin:0;font-size:11px;text-align:right;color:var(--ls-texto-suave)}
 @media (max-height:560px){.cv-caixa-pe .btn{white-space:nowrap;font-size:13px;padding:0 10px;min-width:0}}
 /* 23/12/2026 · revisão padronizada: nome claro, detalhes recolhidos e decisão com opções */
 .cv-rev-tit{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px;color:var(--texto)}
@@ -233,7 +236,7 @@ mark.cv-v.cheio{background:#DCFCE7;outline:1px solid #86EFAC}
 .cv-tab tr.nova td{background:var(--ls-amarelo-claro)}.cv-tab tr.nova td:first-child{box-shadow:inset 5px 0 0 var(--amarelo)}
 #modal.cv-pop-pdf .cv-caixa{width:min(1180px,calc(100vw - 24px))}
 .cv-pdf-info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}.cv-pdf-info .cv-mini{flex:1 1 320px;overflow-wrap:anywhere}
-.cv-pdf-abrir{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.cv-pdf-abrir[hidden]{display:none}
+.cv-pdf-abrir,.cv-baixar{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.cv-pdf-abrir[hidden],.cv-baixar[hidden]{display:none}
 .cv-pdf-pags>*{flex:0 0 auto}
 @media (min-width:761px){.cv-pop-pdf .cv-pdf-pags{max-height:calc(100vh - 300px);min-height:360px;overflow-y:auto}}
 .cv-pdf-pags{display:flex;flex-direction:column;gap:10px;background:var(--ls-borda);border-radius:8px;padding:8px}
