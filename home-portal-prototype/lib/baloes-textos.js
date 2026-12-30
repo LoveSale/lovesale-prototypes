@@ -2467,6 +2467,40 @@ const areas = {
       "cf-etapa": "Abre o cadastro que precisa de correção.",
       "cf-reenviar": "Envia a correção para a equipe conferir."
     }
+  },
+  "proposta-rapida": {
+    "travado": false,
+    "textos": {
+      "pr-item1-ver": "Abre o cadastro do imóvel selecionado.",
+      "pr-item3-ver": "Abre o cadastro do comprador.",
+      "pr-item26": "Deve ser transferido ao vendedor no dia da escritura.",
+      "pr-item28": "Pode ser que faltem recursos ao comprador. Nesse caso, os vendedores podem ou não aceitar pagamentos externos à compra, através de uma confissão de dívidas.",
+      "pr-lado-minhas": "Abre o grid com as propostas rápidas do corretor de vendas e do captador.",
+      "pr-lado-todas": "Abre o grid com todas as propostas rápidas da rede.",
+      "pr-lado-correspondente": "Abre a seleção do correspondente. Após a seleção, traz nome, zap e e-mail.",
+      "pr-lado-tecnicas": "EM CONSTRUÇÃO",
+      "pr-lado-confissao": "EM CONSTRUÇÃO",
+      "pr-lado-juros": "Abre os dados da confissão e o script para calcular a parcela mensal na sua IA.",
+      "pr-lado-link": "Abre a escolha de quem recebe o link da proposta: comprador, corretor da venda, captador, líder de vendas e vendedor. Somente para o líder de vendas.",
+      "pr-lado-comissoes": "Abre a seleção: regras de comissão ou comissão da proposta.",
+      "pr-lado-aumentar-comissao": "Abre a mensagem ao líder de vendas sobre a comissão de 6%.",
+      "pr-final-anexar": "Anexa o print da aprovação bancária na proposta.",
+      "pr-final-ver-proposta": "Abre a planilha pronta, tópico 8.",
+      "pr-planilha-enviar": "Depois de aceitar os termos, envia a proposta para aprovação do líder de vendas e da ADM.",
+      "pr-abrir-planilha": "Abre a planilha pronta da proposta.",
+      "pr-editar-proposta": "Abre a proposta completa para o líder editar.",
+      "pr-ir-aprovar": "Abre a tela de quem recebe a proposta.",
+      "pr-abrir-msg": "Abre a mensagem.",
+      "pr-fazer-contratual": "Após a aprovação do líder e da ADM, termina a proposta escrita no módulo de contratos.",
+      "pr-grid-nao-aprovou": "Abre o motivo de quem não aprovou.",
+      "pr-area-aprovo": "Aprova a proposta na área de serviço.",
+      "pr-ir-cancelar": "Abre o motivo do cancelamento para escrever.",
+      "pr-termo-ver": "EM CONSTRUÇÃO",
+      "pr-ir-propostas-adm": "Abre as propostas de todos os líderes.",
+      "pr-adm-abertas": "Mostra as propostas abertas.",
+      "pr-adm-fechadas": "Mostra as propostas fechadas.",
+      "pr-adm-aceita": "EM CONSTRUÇÃO"
+    }
   }
 };
 

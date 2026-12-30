@@ -74,9 +74,17 @@
     { tit: 'Visitações', emoji: '🗂', href: VISITAS_BASE + '#/pedidos', linha: 'Grid de visitações' },
     { tit: 'Avaliações', emoji: '📝', href: VISITAS_BASE + '#/avaliacoes', linha: 'Avaliações e respostas enviadas pelo corretor' }
   ];
+  const PROPOSTA_BASE = LS.raiz + 'app/adm/proposta-rapida/index.html';
+  const CARDS_PROPOSTAS = [
+    { tit: 'Proposta rápida?', emoji: '⚡', href: PROPOSTA_BASE + '#/mensagem-inicial', linha: 'Mensagem inicial e cadastro rápido' },
+    { tit: 'Propostas', emoji: '📋', href: PROPOSTA_BASE + '#/propostas-adm', linha: 'Propostas de todos os líderes' },
+    { tit: 'Propostas para aprovação', emoji: '✅', href: PROPOSTA_BASE + '#/aprovacao', linha: 'Grid do líder de vendas e ADM' },
+    { tit: 'Aprovar proposta (Área de serviço)', emoji: '👤', href: PROPOSTA_BASE + '#/aprovo', linha: 'Aprovação de comprador, corretor e captador' }
+  ];
   const CARDS_NOS_SETORES = {
     'vendas-imoveis': CARDS_VISITAS,
-    'visitas-de-imoveis': CARDS_VISITAS
+    'visitas-de-imoveis': CARDS_VISITAS,
+    'propostas': CARDS_PROPOSTAS
   };
 
   // ---------- telas próprias da prévia, dentro da moldura do Roberto ----------
