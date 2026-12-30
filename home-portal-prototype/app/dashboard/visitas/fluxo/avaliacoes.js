@@ -51,7 +51,7 @@
   const linha = r => {
     const sit = situacao(r);
     return "<tr>" +
-      ADM.codNome({ cod: r.id, nome: r.comprador, detalhe: esc("Imóvel " + r.imovel) }) +
+      ADM.codNome({ cod: r.id, nome: r.comprador, detalhe: esc(r.imovel) }) +
       UI.cel(esc(FD.nomeCaptador(r))) +
       UI.cel(esc(r.dia)) +
       UI.cel(esc(horas(r))) +
@@ -59,9 +59,7 @@
       '<td class="acoes">' +
       ADM.gbGrade({ ico: "📂", txt: "Abrir", act: "fluxo-abrir-visita", id: r.id, prim: true }) +
       botaoEnviar(r) +
-      (r.resultadoCorretorEnviado
-        ? ADM.gbGrade({ ico: "👁", txt: "Visualizar Avaliação", act: "fluxo-ver-avaliacao", id: r.id })
-        : "") +
+      ADM.gbGrade({ ico: "👁", txt: "Visualizar Avaliação", act: "fluxo-ver-avaliacao", id: r.id }) +
       "</td></tr>";
   };
 
@@ -92,21 +90,27 @@
     LS.render();
   });
 
-  // Visualizar Avaliação: mostra as respostas do corretor num modal, dentro de #/avaliacoes.
+  // Visualizar Avaliação: mostra as respostas do corretor, ou o motivo de ainda
+  // não haver resposta, num modal dentro de #/avaliacoes.
   LS.acao("fluxo-ver-avaliacao", el => {
     const r = API.achar(el.dataset.id);
-    if (!r || !r.resultadoCorretorEnviado) return;
+    if (!r) return;
     const d = r.relatorioCorretor || {};
     const item = (rot, val) => `<p class="mp"><b>${esc(rot)}:</b> ${esc(Array.isArray(val) ? val.join(", ") : (val || "—"))}</p>`;
+    const corpo = !r.avaliacaoEnviadaEm
+      ? '<p class="mp">Link ainda não enviado.</p>'
+      : !r.resultadoCorretorEnviado
+        ? '<p class="mp">Ainda não foi respondido.</p>'
+        : '<p class="mp">' + esc(r.comprador) + ' · ' + esc(r.dia) + '</p>' +
+          item("Nota do imóvel", d.nota) + item("Aparência / limpeza", d.limpeza) +
+          item("Gostou", d.gostou) + item("Não gostou", d.naoGostou) +
+          item("Interesse", d.interesse) + item("Preço", d.preco) +
+          item("Sugestão de preço", d.sugestaoPreco) +
+          item("Comprador esteve na visita", d.decisor) +
+          item("Objetos / observações", d.objeto);
     LS.modal({
       titulo: "Avaliação · " + r.id,
-      corpo: '<p class="mp">' + esc(r.comprador) + ' · ' + esc(r.dia) + '</p>' +
-        item("Nota do imóvel", d.nota) + item("Aparência / limpeza", d.limpeza) +
-        item("Gostou", d.gostou) + item("Não gostou", d.naoGostou) +
-        item("Interesse", d.interesse) + item("Preço", d.preco) +
-        item("Sugestão de preço", d.sugestaoPreco) +
-        item("Comprador esteve na visita", d.decisor) +
-        item("Objetos / observações", d.objeto),
+      corpo,
       botoes: [{ txt: "Fechar", cls: "contorno" }]
     });
   });

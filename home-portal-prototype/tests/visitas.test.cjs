@@ -96,15 +96,22 @@ test('Avaliações: GRID adapter com Data e Hora separadas, Enviar link e Visual
   assert.equal(w.ApiVisitas.momentoAvaliacao, undefined, 'sem agendamento na API');
 });
 
-test('Visualizar Avaliação abre as respostas em modal dentro de #/avaliacoes', t => {
+test('Visualizar Avaliação em todas as linhas: respostas, nao respondido ou link nao enviado', t => {
   const { w, abrir } = modulo(t, 'adm');
-  abrir('avaliacoes', 'adm');
+  const html = abrir('avaliacoes', 'adm');
+  assert.equal((html.match(/Visualizar Avaliação<\/button>/g) || []).length, 8);
+  assert.doesNotMatch(html, /Imóvel IM-0345/);
+
   w.LS.acoes['fluxo-ver-avaliacao']({ dataset: { id: 'V-0003' } });
-  const modal = w.document.getElementById('modal');
-  assert.equal(modal.hidden, false);
-  assert.match(modal.innerHTML, /Avaliação · V-0003/);
-  assert.match(modal.innerHTML, /Nota do imóvel/);
-  assert.match(modal.innerHTML, /Fazer proposta/);
+  assert.match(w.document.getElementById('modal').innerHTML, /Nota do imóvel/);
+  w.LS.fecharModal();
+
+  w.LS.acoes['fluxo-ver-avaliacao']({ dataset: { id: 'V-0007' } });
+  assert.match(w.document.getElementById('modal').innerHTML, /Ainda não foi respondido/);
+  w.LS.fecharModal();
+
+  w.LS.acoes['fluxo-ver-avaliacao']({ dataset: { id: 'V-0004' } });
+  assert.match(w.document.getElementById('modal').innerHTML, /Link ainda não enviado/);
 });
 
 test('relatório e cancelamento voltam de onde vieram', t => {
