@@ -656,6 +656,16 @@
   function entregar() {
     const b = base();
     let mudou = false;
+    // Mensagens de visitas apontam para um código de visita: se a visita foi
+    // substituída pelo reset da seed, a mensagem antiga não pode abrir link quebrado.
+    const visitasValidas = new Set((LS.store(NS_VISITAS).ler('cadastros', []) || []).map(v => v.id));
+    const antes = b.mensagens.length;
+    b.mensagens = b.mensagens.filter(m => {
+      if (m.cod !== '0453' && m.cod !== '0455' && m.cod !== 'avaliar-visita' && m.cod !== 'avaliacao-conclusao') return true;
+      const ref = String(m.acao?.url || m.texto || '').match(/avaliar\/([A-Z]-\d+)/);
+      return !ref || visitasValidas.has(ref[1]);
+    });
+    if (b.mensagens.length !== antes) mudou = true;
     for (const origem of [...Object.keys(PAPEIS), 'visitas']) {
       const loja = LS.store(nsDe(origem));
       LS.preenchimento.avisar(origem);

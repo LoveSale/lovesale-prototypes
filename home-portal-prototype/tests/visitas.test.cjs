@@ -54,7 +54,7 @@ test('rotas abrem sem erro e situação é derivada dos dados', t => {
     assert.doesNotMatch(html, /undefined|NaN|\[object Object\]/, rota);
     assert.match(html, esperado, rota);
   }
-  assert.equal(w.ApiVisitas.lista().length, 8, 'seed enxuta');
+  assert.equal(w.ApiVisitas.lista().length, 10, 'seed enxuta');
   for (const r of w.ApiVisitas.lista()) {
     assert.equal('status' in r, false, r.id);
     assert.equal('avaliacaoAgendada' in r, false, r.id);
@@ -99,7 +99,7 @@ test('Avaliações: GRID adapter com Data e Hora separadas, Enviar link e Visual
 test('Visualizar Avaliação em todas as linhas: respostas, nao respondido ou link nao enviado', t => {
   const { w, abrir } = modulo(t, 'adm');
   const html = abrir('avaliacoes', 'adm');
-  assert.equal((html.match(/Visualizar Avaliação<\/button>/g) || []).length, 8);
+  assert.equal((html.match(/Visualizar Avaliação<\/button>/g) || []).length, 10);
   assert.doesNotMatch(html, /Imóvel IM-0345/);
 
   w.LS.acoes['fluxo-ver-avaliacao']({ dataset: { id: 'V-0003' } });
@@ -195,6 +195,22 @@ test('botão Mensagens abre modal com as 4 pessoas e leva ao módulo de mensagen
   // Sem mensagem automática: o fluxo só abre a conversa para a pessoa escrever.
   const antes = w.ApiMensagensChat.st.ler('conversas', []).length;
   assert.equal(antes, 0, 'nenhuma mensagem automática');
+});
+
+test('reset da seed limpa mensagens de avaliação de visitas que não existem mais', t => {
+  const { w } = modulo(t, 'adm');
+  const chave = 'ls-todas-mensagens-v1';
+  const caixa = JSON.parse(w.localStorage.getItem(chave) || '{}');
+  caixa.mensagens = [{ id: 'orfao', cod: '0453', ts: Date.now(), setor: 'ADM Rede',
+    titulo: 'AVALIAR VISITA', texto: '#/avaliar/V-0018',
+    para: { papel: 'corretores', reg: 'CRT-0001' },
+    acao: { rotulo: 'Avaliar visita', url: 'app/dashboard/visitas/index.html#/avaliar/V-0018' } }];
+  w.localStorage.setItem(chave, JSON.stringify(caixa));
+  w.RepoPedidos.resetar();
+  const depois = JSON.parse(w.localStorage.getItem(chave) || '{}');
+  assert.equal((depois.mensagens || []).filter(m => /V-0018/.test(m.acao?.url || '')).length, 0,
+    'link de visita inexistente é removido do histórico');
+  assert.equal(w.ApiVisitas.lista().length, 10);
 });
 
 test('catálogo de mensagens padrão de visitas entra em Mensagens ADM Interno', t => {
