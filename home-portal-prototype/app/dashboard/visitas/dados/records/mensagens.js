@@ -190,7 +190,7 @@
       para: "ADM Love Sale",
       texto: "A avaliação da visita [id] foi agendada para [quando].\n" +
         "No horário marcado, o link de avaliação será enviado à área de serviço do corretor e via zap para o captador.\n" +
-        "A conclusão ficará em Visitas na ADM."
+        "A conclusão ficará em Avaliações."
     },
     "avaliacao-conclusao": {
       quando: "Quando o corretor envia a avaliação da visita",

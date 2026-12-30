@@ -72,7 +72,7 @@
     { tit: 'Nova Visitação', emoji: '＋', href: VISITAS_BASE, linha: 'Visitação de imóvel' },
     { tit: 'Minhas Visitações', emoji: '📋', href: VISITAS_BASE + '#/meus-pedidos', linha: 'Visitações do usuário logado' },
     { tit: 'Visitações', emoji: '🗂', href: VISITAS_BASE + '#/pedidos', linha: 'Grid de visitações' },
-    { tit: 'Resultados das visitações', emoji: '📝', href: LS.raiz + 'dashboard-adm/index.html#/visitas', linha: 'Avaliações agendadas e respostas na ADM' }
+    { tit: 'Avaliações', emoji: '📝', href: VISITAS_BASE + '#/avaliacoes', linha: 'Avaliações e respostas enviadas pelo corretor' }
   ];
   const CARDS_NOS_SETORES = {
     'vendas-imoveis': CARDS_VISITAS,

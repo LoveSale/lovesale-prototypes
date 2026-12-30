@@ -35,13 +35,13 @@
       pedidos = pedidos.filter(r => {
         const texto = [
           r.id, r.comprador, r.dia, Array.isArray(r.hora) ? r.hora.join(" ") : r.hora,
-          r.motivo, r.credito, FD.status(r.status).nome, r.observacao
+          r.motivo, r.credito, FD.status(r).nome, r.observacao
         ].filter(Boolean).join(" ").toLowerCase();
         return termos.every(t => texto.includes(t));
       });
     }
     const seloStatus = (r) => {
-      const st = FD.status(r.status);
+      const st = FD.status(r);
       return UI.selo(st.nome, st.cor.replace(/^s-/, ""));
     };
     const linhas = pedidos.map(r =>

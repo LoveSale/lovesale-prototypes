@@ -10,10 +10,10 @@
   const extra = id => V.EXTRAS.find(f => f.id === id);
 
   // Quem decide se o cancelamento é possível é a página, não o botão.
-  // Pedidos já cancelados (04/05) continuam abertos para editar as respostas,
-  // como em #/avaliar. Só visita realizada (03) não pode mais ser cancelada.
+  // Pedidos já cancelados continuam abertos para editar as respostas.
+  // Só visita com avaliação enviada (realizada) não pode mais ser cancelada.
   const motivoInvalido = r =>
-    r.status === 3 ? "A visita já foi realizada e não pode mais ser cancelada." : "";
+    r.resultadoCorretorEnviado ? "A visita já foi realizada e não pode mais ser cancelada." : "";
 
   P.cancelamento = function cancelamento(id) {
     const comum = window.AppVisitas.comum;

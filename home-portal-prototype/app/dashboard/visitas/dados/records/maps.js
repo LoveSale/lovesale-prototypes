@@ -8,14 +8,13 @@
     // Data usada nos pedidos de exemplo (viable date, próxima do protótipo).
     dataTeste: "20/12/2026",
 
-    // Status do fluxo (5 estados). Pedido chega ao corretor e ao proprietário
-    // ao mesmo tempo; só quando os dois confirmam a visita fica confirmada.
+    // Situação derivada dos dados (não é estado escrito): pendente, confirmado,
+    // realizado (tem avaliação) ou cancelado.
     STATUS: [
-      { n: 1, nome: "PEDIDO PENDENTE", cor: "s-amarelo" },
-      { n: 2, nome: "VISITA CONFIRMADA", cor: "s-verde" },
-      { n: 3, nome: "VISITA REALIZADA", cor: "s-azul" },
-      { n: 4, nome: "PEDIDO CANCELADO", cor: "s-vermelho" },
-      { n: 5, nome: "VISITA CANCELADA", cor: "s-vermelho" }
+      { n: "pendente", codigo: "pendente", nome: "PEDIDO PENDENTE", cor: "s-amarelo" },
+      { n: "confirmado", codigo: "confirmado", nome: "VISITA CONFIRMADA", cor: "s-verde" },
+      { n: "realizado", codigo: "realizado", nome: "VISITA REALIZADA", cor: "s-azul" },
+      { n: "cancelado", codigo: "cancelado", nome: "VISITA CANCELADA", cor: "s-vermelho" }
     ],
 
     // Opções dos formulários (textos atuais, sem as versões antigas).

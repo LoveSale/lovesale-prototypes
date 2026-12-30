@@ -18,7 +18,6 @@
     return new Date(a, m - 1, d + offset).toLocaleDateString("pt-BR");
   };
   const STATUS = MAPS.STATUS;
-  const status = (n) => STATUS.find((s) => s.n === n) || STATUS[0];
 
   // Imóvel de exemplo, usado na ficha e nos pedidos (dados fictícios).
   const IMOVEL = {
@@ -58,6 +57,17 @@
     { id: "proprietario", perfil: "proprietario", nome: "Confirmar Proprietário", rotulo: "Proprietário confirmado" }
   ];
   const confirmacoes = (r) => Object.fromEntries(CONFIRMACOES.map(c => [c.id, Boolean(r && r.confirmacoes && r.confirmacoes[c.id])]));
+  // Situação derivada dos dados — não há mais campo de status escrito.
+  // Cancelada > Realizada (tem avaliação) > Confirmada (os 3 confirmaram) > Pendente.
+  const situacao = (r) => {
+    if (!r) return STATUS[0];
+    if (r.cancelamentoMotivo) return STATUS.find(s => s.n === "cancelado");
+    if (r.resultadoCorretorEnviado) return STATUS.find(s => s.n === "realizado");
+    const feitas = confirmacoes(r);
+    return CONFIRMACOES.every(c => feitas[c.id])
+      ? STATUS.find(s => s.n === "confirmado") : STATUS.find(s => s.n === "pendente");
+  };
+  const status = situacao;
   const podeConfirmar = (r, perfil) => {
     const c = CONFIRMACOES.find(x => x.perfil === perfil);
     return Boolean(c && r && !confirmacoes(r)[c.id]);
@@ -127,19 +137,17 @@
       captador: IMOVEL.captador,
       dia: diaTeste(3), hora: "16:00", pessoas: 2, acompanhantes: "",
       motivo: MAPS.opcoes?.motivos?.[1], credito: MAPS.opcoes?.credito?.[1],
-      maps: false, observacao: "",
-      status: 1, confirmadoCorretor: false, confirmadoProprietario: false, confirmacoes: { usuario: false, captador: false, proprietario: false },
-      historico: [["18/12/2026 09:12", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"]]
+      maps: false, observacao: "", confirmacoes: { usuario: false, captador: false, proprietario: false },
+      historico: [["18/12/2026 09:12", "Sistema · Pedido enviado ao corretor e ao proprietário"]]
     },
     {
       id: "V-0005", imovel: "IM-0345", comprador: "Fernanda Rocha Martins",
       captador: IMOVEL.captador,
       dia: diaTeste(2), hora: "10:00", pessoas: 2, acompanhantes: "Marido",
       motivo: MAPS.opcoes?.motivos?.[0], credito: MAPS.opcoes?.credito?.[1],
-      maps: false, observacao: "Chegar 10 minutos antes.",
-      status: 1, confirmadoCorretor: true, confirmadoProprietario: false, confirmacoes: { usuario: false, captador: true, proprietario: false },
+      maps: false, observacao: "Chegar 10 minutos antes.", confirmacoes: { usuario: false, captador: true, proprietario: false },
       historico: [
-        ["18/12/2026 09:12", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["18/12/2026 09:12", "Sistema · Pedido enviado ao corretor e ao proprietário"],
         ["18/12/2026 10:20", "Corretor captador · Confirmou o pedido de visita"]
       ]
     },
@@ -148,12 +156,11 @@
       captador: IMOVEL.captador,
       dia: diaTeste(1), hora: "14:00", pessoas: 1, acompanhantes: "",
       motivo: MAPS.opcoes?.motivos?.[2], credito: MAPS.opcoes?.credito?.[2],
-      maps: false, observacao: "",
-      status: 2, confirmadoCorretor: true, confirmadoProprietario: true, confirmacoes: { captador: true, proprietario: true },
+      maps: false, observacao: "", confirmacoes: { captador: true, proprietario: true },
       historico: [
-        ["17/12/2026 16:40", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+        ["17/12/2026 16:40", "Sistema · Pedido enviado ao corretor e ao proprietário"],
         ["17/12/2026 17:05", "Corretor captador · Confirmou o pedido de visita"],
-        ["17/12/2026 17:40", "Proprietário · Confirmou o pedido de visita → status 02"]
+        ["17/12/2026 17:40", "Proprietário · Confirmou o pedido de visita"]
       ]
     },
     {
@@ -161,12 +168,11 @@
       captador: IMOVEL.captador,
       dia: diaTeste(0), hora: "11:00", pessoas: 3, acompanhantes: "Filha e mãe",
       motivo: MAPS.opcoes?.motivos?.[0], credito: MAPS.opcoes?.credito?.[0],
-      maps: false, observacao: "Visitou e gostou do imóvel.",
-      status: 3, confirmadoCorretor: true, confirmadoProprietario: true, confirmacoes: { captador: true, proprietario: true },
+      maps: false, observacao: "Visitou e gostou do imóvel.", confirmacoes: { captador: true, proprietario: true },
       historico: [
-        ["16/12/2026 11:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
-        ["16/12/2026 12:10", "Corretor e proprietário · Visita confirmada → status 02"],
-        ["17/12/2026 15:30", "Corretor captador · Visita realizada → status 03"]
+        ["16/12/2026 11:00", "Sistema · Pedido enviado ao corretor e ao proprietário"],
+        ["16/12/2026 12:10", "Corretor e proprietário · Visita confirmada"],
+        ["17/12/2026 15:30", "Corretor captador · Visita realizada"]
       ]
     },
     {
@@ -174,12 +180,11 @@
       captador: IMOVEL.captador,
       dia: diaTeste(-1), hora: "15:00", pessoas: 2, acompanhantes: "Esposa",
       motivo: MAPS.opcoes?.motivos?.[0], credito: MAPS.opcoes?.credito?.[0],
-      maps: true, observacao: "",
-      status: 4, confirmadoCorretor: false, confirmadoProprietario: false, confirmacoes: { captador: false, proprietario: false },
+      maps: true, observacao: "", confirmacoes: { captador: false, proprietario: false },
       cancelamentoMotivo: "Dia ocupado", canceladoPor: "Proprietário",
       historico: [
-        ["15/12/2026 08:30", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
-        ["15/12/2026 10:00", "Proprietário · Pedido cancelado (Dia ocupado) → status 04"]
+        ["15/12/2026 08:30", "Sistema · Pedido enviado ao corretor e ao proprietário"],
+        ["15/12/2026 10:00", "Proprietário · Pedido cancelado (Dia ocupado)"]
       ]
     },
     {
@@ -187,13 +192,12 @@
       captador: IMOVEL.captador,
       dia: diaTeste(-8), hora: "09:00", pessoas: 2, acompanhantes: "Irmã",
       motivo: MAPS.opcoes?.motivos?.[0], credito: MAPS.opcoes?.credito?.[2],
-      maps: true, observacao: "",
-      status: 5, confirmadoCorretor: true, confirmadoProprietario: true, confirmacoes: { captador: true, proprietario: true },
+      maps: true, observacao: "", confirmacoes: { captador: true, proprietario: true },
       cancelamentoMotivo: "Imóvel em reforma", canceladoPor: "Corretor captador",
       historico: [
-        ["10/12/2026 13:20", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
-        ["11/12/2026 11:30", "Corretor e proprietário · Visita confirmada → status 02"],
-        ["12/12/2026 11:30", "Corretor captador · Visita cancelada (Imóvel em reforma) → status 05"]
+        ["10/12/2026 13:20", "Sistema · Pedido enviado ao corretor e ao proprietário"],
+        ["11/12/2026 11:30", "Corretor e proprietário · Visita confirmada"],
+        ["12/12/2026 11:30", "Corretor captador · Visita cancelada (Imóvel em reforma)"]
       ]
     },
     // Pedidos de teste adicionais: confirmados em data/hora passada para testar
@@ -203,79 +207,71 @@
       captador: IMOVEL.captador,
       dia: diaTeste(-2), hora: ["09:00", "10:00"], pessoas: 2, acompanhantes: "Esposo",
       motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[1],
-      maps: true, observacao: "",
-      status: 2, confirmadoCorretor: true, confirmadoProprietario: true, confirmacoes: { captador: true, proprietario: true },
-      historico: [["18/12/2026 09:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
-        ["18/12/2026 10:00", "Corretor e proprietário · Visita confirmada → status 02"]]
+      maps: true, observacao: "", confirmacoes: { captador: true, proprietario: true },
+      historico: [["18/12/2026 09:00", "Sistema · Pedido enviado ao corretor e ao proprietário"],
+        ["18/12/2026 10:00", "Corretor e proprietário · Visita confirmada"]]
     },
     {
       id: "V-0008", imovel: "IM-0345", comprador: "Bruno Almeida Santos",
       captador: IMOVEL.captador,
       dia: diaTeste(-2), hora: ["14:00", "15:00"], pessoas: 1, acompanhantes: "",
       motivo: MAPS.opcoes.motivos[2], credito: MAPS.opcoes.credito[2],
-      maps: false, observacao: "Interesse em financiamento.",
-      status: 2, confirmadoCorretor: true, confirmadoProprietario: true, confirmacoes: { captador: true, proprietario: true },
-      historico: [["18/12/2026 09:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
-        ["18/12/2026 10:00", "Corretor e proprietário · Visita confirmada → status 02"]]
+      maps: false, observacao: "Interesse em financiamento.", confirmacoes: { captador: true, proprietario: true },
+      historico: [["18/12/2026 09:00", "Sistema · Pedido enviado ao corretor e ao proprietário"],
+        ["18/12/2026 10:00", "Corretor e proprietário · Visita confirmada"]]
     },
     {
       id: "V-0009", imovel: "IM-0345", comprador: "Carla Mendes Ribeiro",
       captador: IMOVEL.captador,
       dia: diaTeste(-1), hora: ["11:00"], pessoas: 3, acompanhantes: "Mãe e irmã",
       motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[0],
-      maps: true, observacao: "",
-      status: 2, confirmadoCorretor: true, confirmadoProprietario: true, confirmacoes: { captador: true, proprietario: true },
-      historico: [["19/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
-        ["19/12/2026 09:00", "Corretor e proprietário · Visita confirmada → status 02"]]
+      maps: true, observacao: "", confirmacoes: { captador: true, proprietario: true },
+      historico: [["19/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário"],
+        ["19/12/2026 09:00", "Corretor e proprietário · Visita confirmada"]]
     },
     {
       id: "V-0010", imovel: "IM-0345", comprador: "Daniel Souza Lima",
       captador: IMOVEL.captador,
       dia: diaTeste(-1), hora: ["16:00"], pessoas: 2, acompanhantes: "Companheira",
       motivo: MAPS.opcoes.motivos[1], credito: MAPS.opcoes.credito[1],
-      maps: false, observacao: "",
-      status: 2, confirmadoCorretor: true, confirmadoProprietario: true, confirmacoes: { captador: true, proprietario: true },
-      historico: [["19/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
-        ["19/12/2026 09:00", "Corretor e proprietário · Visita confirmada → status 02"]]
+      maps: false, observacao: "", confirmacoes: { captador: true, proprietario: true },
+      historico: [["19/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário"],
+        ["19/12/2026 09:00", "Corretor e proprietário · Visita confirmada"]]
     },
     {
       id: "V-0011", imovel: "IM-0345", comprador: "Elisa Martins Prado",
       captador: IMOVEL.captador,
       dia: diaTeste(-3), hora: ["10:00", "11:00"], pessoas: 2, acompanhantes: "Pai",
       motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[2],
-      maps: true, observacao: "Comprando à vista.",
-      status: 2, confirmadoCorretor: true, confirmadoProprietario: true, confirmacoes: { captador: true, proprietario: true },
-      historico: [["17/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
-        ["17/12/2026 09:00", "Corretor e proprietário · Visita confirmada → status 02"]]
+      maps: true, observacao: "Comprando à vista.", confirmacoes: { captador: true, proprietario: true },
+      historico: [["17/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário"],
+        ["17/12/2026 09:00", "Corretor e proprietário · Visita confirmada"]]
     },
     {
       id: "V-0012", imovel: "IM-0345", comprador: "Felipe Rocha Nogueira",
       captador: IMOVEL.captador,
       dia: diaTeste(-2), hora: ["15:00"], pessoas: 1, acompanhantes: "",
       motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[0],
-      maps: false, observacao: "Visitou e gostou muito.",
-      status: 3, confirmadoCorretor: true, confirmadoProprietario: true, confirmacoes: { captador: true, proprietario: true },
-      historico: [["18/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
-        ["18/12/2026 09:00", "Corretor e proprietário · Visita confirmada → status 02"],
-        ["18/12/2026 16:00", "Corretor captador · Visita realizada → status 03"]]
+      maps: false, observacao: "Visitou e gostou muito.", confirmacoes: { captador: true, proprietario: true },
+      historico: [["18/12/2026 08:00", "Sistema · Pedido enviado ao corretor e ao proprietário"],
+        ["18/12/2026 09:00", "Corretor e proprietário · Visita confirmada"],
+        ["18/12/2026 16:00", "Corretor captador · Visita realizada"]]
     },
     {
       id: "V-0013", imovel: "IM-0345", comprador: "Gabriela Costa Dias",
       captador: IMOVEL.captador,
       dia: diaTeste(1), hora: ["09:00", "10:00"], pessoas: 2, acompanhantes: "Marido",
       motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[1],
-      maps: false, observacao: "",
-      status: 1, confirmadoCorretor: false, confirmadoProprietario: false, confirmacoes: { captador: false, proprietario: false },
-      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"]]
+      maps: false, observacao: "", confirmacoes: { captador: false, proprietario: false },
+      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário"]]
     },
     {
       id: "V-0014", imovel: "IM-0345", comprador: "Henrique Barbosa Neto",
       captador: IMOVEL.captador,
       dia: diaTeste(2), hora: ["14:00"], pessoas: 3, acompanhantes: "Filhos",
       motivo: MAPS.opcoes.motivos[2], credito: MAPS.opcoes.credito[2],
-      maps: true, observacao: "",
-      status: 1, confirmadoCorretor: true, confirmadoProprietario: false, confirmacoes: { captador: true, proprietario: false },
-      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+      maps: true, observacao: "", confirmacoes: { captador: true, proprietario: false },
+      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário"],
         ["21/12/2026 11:00", "Corretor captador · Confirmou o pedido de visita"]]
     },
     {
@@ -283,54 +279,47 @@
       captador: IMOVEL.captador,
       dia: diaTeste(3), hora: ["11:00", "16:00"], pessoas: 2, acompanhantes: "Amiga",
       motivo: MAPS.opcoes.motivos[1], credito: MAPS.opcoes.credito[1],
-      maps: false, observacao: "",
-      status: 1, confirmadoCorretor: false, confirmadoProprietario: false, confirmacoes: { captador: false, proprietario: false },
-      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"]]
+      maps: false, observacao: "", confirmacoes: { captador: false, proprietario: false },
+      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário"]]
     },
     {
       id: "V-0016", imovel: "IM-0345", comprador: "João Pedro Carvalho",
       captador: IMOVEL.captador,
       dia: diaTeste(4), hora: ["09:00"], pessoas: 1, acompanhantes: "",
       motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[0],
-      maps: true, observacao: "",
-      status: 1, confirmadoCorretor: false, confirmadoProprietario: true, confirmacoes: { captador: false, proprietario: true },
-      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
+      maps: true, observacao: "", confirmacoes: { captador: false, proprietario: true },
+      historico: [["21/12/2026 10:00", "Sistema · Pedido enviado ao corretor e ao proprietário"],
         ["21/12/2026 11:00", "Proprietário · Confirmou o pedido de visita"]]
     }
   ];
 
-  // Regra das 3 confirmações: "Visita confirmada" (02) só existe quando
-  // comprador, captador e proprietário confirmaram. Todo registro da seed com
-  // status >= 2 tem as 3 chaves marcadas, para os botões aparecerem como feitos.
-  // "Realizada" (03) só aparece depois que o corretor recebeu a mensagem de
-  // avaliação e enviou o resultado; os registros de exemplo com status 3 já
-  // trazem o resultado preenchido.
+  // Situação derivada dos dados: "Confirmada" exige as 3 confirmações e
+  // "Realizada" exige resultadoCorretorEnviado (após mensagem ao corretor).
+  // Os exemplos concluídos/cancelados depois de confirmados já nascem com as
+  // 3 chaves marcadas, para os botões aparecerem como feitos.
   const RELATORIO_EXEMPLO = {
     nota: 5, limpeza: 4, gostou: ["Localização", "Iluminação"], naoGostou: [],
     interesse: "Fazer proposta", preco: "Justo para o mercado", sugestaoPreco: "",
     decisor: "Sim", objeto: ""
   };
+  ["V-0003", "V-0012"].forEach(id => {
+    const r = SEED.find(x => x.id === id);
+    if (!r) return;
+    r.resultadoCorretorEnviado = true;
+    r.avaliacaoEnviadaEm = "18/12/2026 16:00";
+    r.relatorioCorretor = Object.assign({}, RELATORIO_EXEMPLO);
+    r.avaliacaoConcluidaEm = "18/12/2026 16:30";
+    r.confirmacoes = { usuario: true, captador: true, proprietario: true };
+  });
+  // Todo exemplo que já passou pela confirmação tem as 3 chaves marcadas.
   SEED.forEach(r => {
-    const feitas = r.status >= 2;
-    r.confirmacoes = {
-      usuario: feitas || Boolean(r.confirmacoes?.usuario),
-      captador: feitas || Boolean(r.confirmacoes?.captador),
-      proprietario: feitas || Boolean(r.confirmacoes?.proprietario)
-    };
-    if (feitas) {
-      r.confirmadoCorretor = true;
-      r.confirmadoProprietario = true;
-    }
-    if (r.status === 3) {
-      r.avaliacaoEnviadaEm = r.avaliacaoEnviadaEm || "18/12/2026 16:00";
-      r.relatorioCorretor = r.relatorioCorretor || Object.assign({}, RELATORIO_EXEMPLO);
-      r.resultadoCorretorEnviado = true;
-      r.avaliacaoConcluidaEm = r.avaliacaoConcluidaEm || "18/12/2026 16:30";
+    if (r.resultadoCorretorEnviado || r.id === "V-0001" || r.confirmacoes.captador && r.confirmacoes.proprietario) {
+      r.confirmacoes = { usuario: true, captador: true, proprietario: true };
     }
   });
 
   window.FluxoDados = {
-    html, status, IMOVEL, PESSOAS, CONFIRMACOES, confirmacoes, podeConfirmar, nomeCaptador, destinatarios,
+    html, status, situacao, IMOVEL, PESSOAS, CONFIRMACOES, confirmacoes, podeConfirmar, nomeCaptador, destinatarios,
     similares, MENSAGENS, mensagem, dadosPadrao, GRIDS, SEED
   };
 })();

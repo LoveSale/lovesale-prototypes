@@ -39,6 +39,7 @@
     if (rota === "") return "pedido";
     if (rota === "pedidos" || rota === "corretor" || rota === "meus-pedidos") return "pedidos";
     if (rota === "mensagens" || rota.startsWith("mensagens/")) return "mensagens";
+    if (rota === "avaliacoes") return "avaliacoes";
     // Alias antigo: #/detalhes/V-... abre a mesma tela de visitação (#/visita).
     if (rota.startsWith("detalhes/") || rota.startsWith("visita/") || rota.startsWith("proprietario/")) return "visita";
     if (rota.startsWith("cancelamento/") || rota.startsWith("recusa/")) return "cancelamento";
@@ -52,6 +53,7 @@
     visita: "Visita ao imóvel",
     cancelamento: "Cancelamento da visita",
     avaliar: "Avaliar visita",
+    avaliacoes: "Avaliações",
     mensagens: "Mensagens"
   };
 
@@ -74,6 +76,7 @@
         visita: () => P.visita && P.visita(rota.split("/")[1]),
         cancelamento: () => P.cancelamento && P.cancelamento(rota.split("/")[1]),
         avaliar: () => P.avaliar && P.avaliar(rota.split("/")[1]),
+        avaliacoes: () => P.avaliacoes && P.avaliacoes(),
         mensagens: () => P.mensagens && P.mensagens(rota.split("/")[1])
       }[id];
       const html = (pagina && pagina()) || '<main class="conteudo"><div class="card"><p>Tela não encontrada.</p></div></main>';

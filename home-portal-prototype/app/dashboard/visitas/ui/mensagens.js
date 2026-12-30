@@ -35,31 +35,7 @@
       tag: m.tag || "VISITA", cod: m.cod, titulo: m.titulo, texto: m.texto,
       quando: m.quando, lida: m.lida
     }));
-    // Ações de avaliação: só a ADM vê e aciona; as visitas agendadas e o link
-    // enviado ao corretor ficam visíveis aqui e a conclusão na ADM em Visitas.
-    const perfil = window.FluxoApp.perfil;
-    const avaliacoes = API.lista().filter(x => x.avaliacaoAgendada);
-    const painelAdm = perfil === "adm"
-      ? `<div class="card"><div class="form-top"><h2>📝 AVALIAR VISITA</h2></div>
-          <p class="mp">No horário marcado da visita, o link de avaliação é enviado à área de serviço do corretor e uma linha avisa que também vai via zap para o captador. Sem horário definido ("Outros"), o envio acontece no dia da visitação. A conclusão fica na ADM, em Visitas.</p>
-          ${avaliacoes.length ? `<table class="grade"><thead><tr><th>Visita</th><th>Quando</th><th>Envio</th><th>Ação</th></tr></thead><tbody>${avaliacoes.map(x => {
-            const enviada = !!x.avaliacaoEnviadaEm;
-            const concluida = !!x.resultadoCorretorEnviado;
-            return `<tr><td><span class="cod">${esc(x.id)}</span> · ${esc(x.comprador)} · ${esc(x.dia)}</td>
-              <td>${esc(x.avaliacaoQuando || "—")}</td>
-              <td>${concluida ? "Concluída" : enviada ? "Link enviado ao corretor" : "Aguardando horário"}</td>
-              <td>${enviada
-                ? `<a class="btn contorno" href="${esc(API.linkAvaliacao(x.id))}">Abrir avaliação</a>`
-                : `<button type="button" class="btn azul" data-act="fluxo-avaliar-visita" data-id="${esc(x.id)}">Avaliar visita</button>`}</td></tr>`;
-          }).join("")}</tbody></table>` : ""}
-          <div class="sec-t">Agendar avaliação</div>
-          <div class="linha">${API.lista().filter(x => x.status < 4 && !x.avaliacaoAgendada && !x.resultadoCorretorEnviado).map(x =>
-            `<button type="button" class="btn azul" data-act="fluxo-avaliar-visita" data-id="${esc(x.id)}">📝 Avaliar visita · ${esc(x.id)}</button>`
-          ).join("")}</div>
-        </div>`
-      : "";
     return comum().topo("Mensagens") + comum().barra() + `<main class="conteudo">
-      ${painelAdm}
       ${parecer}
       ${contatos}
       <div class="card"><h2>Visão geral</h2><p class="mp">Mensagens padrão enviadas neste protótipo.</p></div>

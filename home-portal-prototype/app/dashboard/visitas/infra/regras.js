@@ -68,12 +68,9 @@
       : "";
   }
 
-  // Trava da avaliação: só depois de confirmada E realizada (status 3) e
-  // depois da data/hora da visita (último horário).
+  // Trava da avaliação: sem cancelamento e depois da data/hora (último horário).
   function visitaAindaNaoAconteceu(r) {
-    if (r.status === 4) return "Este pedido foi cancelado e não pode ser avaliado.";
-    if (r.status === 5) return "Esta visita foi cancelada e não pode ser avaliada.";
-    if (r.status < 3) return "Uma visita só pode ser avaliada depois de ser confirmada e realizada.";
+    if (r.cancelamentoMotivo) return "Esta visita foi cancelada e não pode ser avaliada.";
     if (!/^\d{2}\/\d{2}\/\d{4}$/.test(String(r.dia || ""))) return "Data da visita inválida.";
     const [d, m, a] = String(r.dia).split("/").map(Number);
     const data = new Date(a, m - 1, d);

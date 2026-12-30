@@ -1,7 +1,7 @@
 /* Love Sale · Visitas · catálogo único de ações e botões.
    Uma só fonte para o grid (#/pedidos) e para a tela de visitação (#/visita).
    Cada ação: chave, rótulo, ícone, data-act e chave do balão editável.
-   As regras de disponibilidade por perfil/status vivem aqui (sem HTML). */
+   As regras de disponibilidade por perfil e situação vivem aqui (sem HTML). */
 (() => {
   "use strict";
   const FD = window.FluxoDados;
@@ -44,7 +44,7 @@
   // (cancelados ou realizados) ficam somente leitura.
   function confirmacoesVisita(perfil, r) {
     const conf = FD.confirmacoes(r);
-    const encerrado = r && r.status >= 4;
+    const encerrado = r && (r.cancelamentoMotivo || r.resultadoCorretorEnviado);
     const ordem = [...FD.CONFIRMACOES].sort((a, b) =>
       (b.perfil === perfil ? 1 : 0) - (a.perfil === perfil ? 1 : 0));
     return ordem.map(c => {
@@ -59,7 +59,7 @@
   }
 
   function pedidos(perfil, r) {
-    const encerrado = r && r.status >= 4;
+    const encerrado = r && (r.cancelamentoMotivo || r.resultadoCorretorEnviado);
     const botoes = confirmacoesVisita(perfil, r);
     const podeCancelar = !encerrado && (perfil === "corretor" || perfil === "proprietario");
     const bloqueioCancelar = encerrado
@@ -73,7 +73,7 @@
     );
     // "Avaliar visita" saiu dos grids e de #/visita/<id>: agora é ação só da
     // ADM, no módulo de mensagens (e na ADM em Visitas).
-    if (perfil === "comprador" && r.status >= 1 && r.status <= 3) botoes.push(ACAO.similares);
+    if (perfil === "comprador" && !encerrado) botoes.push(ACAO.similares);
     return botoes;
   }
 
@@ -89,7 +89,7 @@
   // C02 (perfil corretor), com o mesmo catálogo e estado .feito do kit.
   function enviarComprador(perfil, r) {
     if (perfil !== "corretor") return null;
-    const encerrado = r && r.status >= 4;
+    const encerrado = r && (r.cancelamentoMotivo || r.resultadoCorretorEnviado);
     return { ...ACAO.enviarComprador,
       feito: Boolean(r && r.parecerEnviadoAoComprador),
       rotulo: "Parecer enviado ao comprador",

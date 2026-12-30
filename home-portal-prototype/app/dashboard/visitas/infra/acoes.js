@@ -171,7 +171,7 @@
       return erroEstado("Confira os campos destacados no formulário antes de enviar o pedido.");
     }
     A.erros = {};
-    // ENVIAR PEDIDO sempre cria um pedido NOVO (status 01), nunca reaproveita
+    // ENVIAR PEDIDO sempre cria um pedido NOVO, nunca reaproveita
     // um antigo: cada envio é um pedido distante com seu próprio código.
     const ret = window.RepoPedidos.criar(A.formState);
     if (ret.erro) return erroEstado(ret.erro);
@@ -186,11 +186,13 @@
     const r = API.achar(el.dataset.id);
     // Pedido pendente (01) ou já cancelado (04) → cancelarPedido;
     // visita confirmada (02) ou já cancelada (05) → cancelar.
-    const ret = r && [1, 4].includes(r.status)
+    const pedidoPendente = r && FD.confirmacoes(r) &&
+      !FD.CONFIRMACOES.every(c => FD.confirmacoes(r)[c.id]);
+    const ret = pedidoPendente
       ? API.acoes.cancelarPedido(el.dataset.id, motivo, quem)
       : API.acoes.cancelar(el.dataset.id, motivo, quem);
     if (ret.erro) return erroEstado(ret.erro);
-    const pedidoCancelado = r && [1, 4].includes(r.status);
+    const pedidoCancelado = pedidoPendente;
     // A carta fica na tela até a pessoa clicar em "ok"; só então volta ao grid.
     A.mostrarMensagem(pedidoCancelado ? "pedido-cancelado" : "visita-cancelada", el.dataset.id, irGridSemHistorico);
   });

@@ -18,7 +18,7 @@
     if (!r) return comum.topo("Visita não encontrada") + comum.barra() + '<main class="conteudo"><div class="card"><p>Visita não encontrada.</p></div></main>';
     const perfil = a.perfil;
     const podeEditar = perfil === "corretor";
-    const st = FD.status(r.status);
+    const st = FD.status(r);
 
     if (a.formStateVisitaId !== r.id) {
       a.formStateVisita = {

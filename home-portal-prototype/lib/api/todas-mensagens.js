@@ -574,8 +574,11 @@
       if (!m) {
         const ts = +x.ts || Date.now();
         const destaque = x.destaque && !String(x.texto || '').includes(x.destaque) ? '\n\n' + x.destaque : '';
+        const acao = x.acao || (cod === 'avaliar-visita' && x.reg
+          ? { rotulo: 'Avaliar visita', url: 'app/dashboard/visitas/index.html#/avaliar/' + encodeURIComponent(x.reg) }
+          : null);
         m = { id: novoId() + '-' + novas, origem, cod, ts, quando: x.quando || dataHora(ts), setor: 'ADM Rede', ref: 'Cadastro',
-          titulo: x.titulo || 'Mensagem do cadastro', texto: (x.texto || '') + destaque, para: { papel, reg }, ...(x.acao ? { acao: x.acao } : {}) };
+          titulo: x.titulo || 'Mensagem do cadastro', texto: (x.texto || '') + destaque, para: { papel, reg }, ...(acao ? { acao } : {}) };
         b.mensagens.push(m);
         ja.set(origem, m);
         novas++;
@@ -603,13 +606,22 @@
     locatarios: 'Locatário', administradoras: 'usuario', compradores: 'Comprador' };
   for (const m of NOVOS) DONO[m.codigo] = m.mensagens.dono;
   const NS_COMPRADORES = 'ls-compradores-v1'; // Compradores fica fora de lib/modulos.js
-  const nsDe = papel => LS.modulos?.obter(papel)?.ns || (papel === 'compradores' ? NS_COMPRADORES : '');
+  const NS_VISITAS = 'ls-visitas-v1'; // módulo de visitas, fora do catálogo de cadastros
+  const nsDe = papel => LS.modulos?.obter(papel)?.ns ||
+    (papel === 'compradores' ? NS_COMPRADORES : papel === 'visitas' ? NS_VISITAS : '');
   const papelDoCodigo = reg => {
     const sigla = String(reg).split('-')[0];
     return Object.keys(PAPEIS).find(p => (LS.modulos?.obter(p)?.sigla || (p === 'compradores' ? 'CMP' : '')) === sigla) || '';
   };
   // Quem recebe. Outra role: a mensagem leva os códigos em destinos (ou lider, correspondente e resp, nos módulos mais antigos).
   function destinatarios(origem, m, cadastro) {
+    // Visitas: a mensagem de avaliação vai para a área de serviço do corretor
+    // no módulo de mensagens, com o botão "Avaliar visita" dentro dela.
+    if (origem === 'visitas') {
+      if (m.cod !== 'avaliar-visita') return [];
+      const reg = m.destinos?.[0] || 'CRT-0001';
+      return [{ papel: 'corretores', reg }];
+    }
     if (m.para === DONO[origem] && !m.lider && !m.correspondente) return m.reg ? [{ papel: origem, reg: m.reg }] : [];
     let codigos = m.destinos || [m.lider || m.correspondente || m.resp];
     // Mensagens gravadas antes dos destinos: usa o vínculo atual do cadastro.
@@ -644,7 +656,7 @@
   function entregar() {
     const b = base();
     let mudou = false;
-    for (const origem of Object.keys(PAPEIS)) {
+    for (const origem of [...Object.keys(PAPEIS), 'visitas']) {
       const loja = LS.store(nsDe(origem));
       LS.preenchimento.avisar(origem);
       let cadastros = null;
