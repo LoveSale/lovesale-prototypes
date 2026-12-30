@@ -176,21 +176,13 @@
         "Uma conversa foi aberta no módulo de mensagens para você. Favor confirmar o recebimento e o parecer."
     },
     "avaliar-visita": {
-      quando: "No horário marcado da visita (ou no dia da visitação, quando não há horário), após a ADM acionar Avaliar visita",
+      quando: "Quando a ADM envia o link de avaliação ao corretor",
       titulo: "AVALIAR VISITA",
       para: "Corretor captador",
-      texto: "Chegou a hora da visita ao imóvel [imovel] com [comprador].\n" +
+      texto: "Segue o link para avaliar a visita ao imóvel [imovel] com [comprador].\n" +
         "Avalie a visita pelo link: [link]\n" +
-        "Este aviso também será enviado via zap para o captador [captador].\n" +
-        "Sua conclusão ficará registrada na ADM, em Visitas."
-    },
-    "avaliacao-agendada": {
-      quando: "Quando a ADM aciona Avaliar visita e o horário da visita ainda não chegou",
-      titulo: "AVALIAÇÃO DE VISITA AGENDADA",
-      para: "ADM Love Sale",
-      texto: "A avaliação da visita [id] foi agendada para [quando].\n" +
-        "No horário marcado, o link de avaliação será enviado à área de serviço do corretor e via zap para o captador.\n" +
-        "A conclusão ficará em Avaliações."
+        "Este aviso também foi enviado via zap para o captador [captador].\n" +
+        "Sua resposta ficará registrada em Avaliações."
     },
     "avaliacao-conclusao": {
       quando: "Quando o corretor envia a avaliação da visita",
@@ -198,7 +190,7 @@
       para: "ADM Love Sale",
       texto: "Visita [id] · Imóvel [imovel] · Comprador [comprador].\n" +
         "[resumo]\n" +
-        "Conclusão registrada em Visitas na ADM."
+        "Conclusão registrada em Avaliações."
     },
     "so-corretor": {
       quando: "Quando outro cargo tenta uma ação do corretor",

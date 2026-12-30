@@ -92,27 +92,12 @@
     };
   }
 
-  // Momento do disparo: no horário marcado da visita (último horário, se houver
-  // vários); sem horário ("Outros" sem hora válida), no dia da visitação.
-  // Devolve { ts, quando, comHorario }.
-  const momentoAvaliacao = r => {
-    const [d, m, a] = String(r.dia || "").split("/").map(Number);
-    if (!d || !m || !a) return null;
-    const horas = (Array.isArray(r.hora) ? r.hora : [r.hora]).filter(R().ehHora).sort();
-    const comHorario = horas.length > 0;
-    const hora = comHorario ? horas[horas.length - 1] : "08:00";
-    const [hh, mm] = hora.split(":").map(Number);
-    const ts = new Date(a, m - 1, d, hh, mm).getTime();
-    const quando = comHorario ? r.dia + " às " + hora : "no dia " + r.dia;
-    return { ts, quando, comHorario };
-  };
-
-  // Entrega a mensagem de avaliação ao corretor na área de serviço. A linha do
-  // zap ao captador vai no próprio texto da mensagem padrão.
+  // Envia o link de avaliação ao corretor na área de serviço, na hora.
+  // A linha do zap ao captador vai no próprio texto da mensagem padrão.
   function entregarAvaliacao(id) {
     const r = achar(id);
-    if (!r || !r.avaliacaoAgendada) return false;
-    B.atualizar(id, x => { x.avaliacaoEnviadaEm = LS.agora(); delete x.avaliacaoPendente; });
+    if (!r || r.avaliacaoEnviadaEm) return false;
+    B.atualizar(id, x => { x.avaliacaoEnviadaEm = LS.agora(); });
     const m = FD().mensagem("avaliar-visita", FT_dados(r));
     if (!m) return false;
     B.registrarMensagem({
@@ -121,37 +106,10 @@
       destinos: ["CRT-0001"],
       acao: { rotulo: "Avaliar visita", url: "app/dashboard/visitas/index.html#/avaliar/" + encodeURIComponent(id) }
     });
-    registrarHistorico(id, "ADM", "Avaliação enviada ao corretor na área de serviço; zap ao captador no mesmo horário");
+    registrarHistorico(id, "ADM", "Link de avaliação enviado ao corretor; zap ao captador");
     return true;
   }
 
-  // Relógio simulado do protótipo: confere os agendamentos pendentes a cada
-  // minuto e entrega quando o horário da visita é atingido. Sem backend.
-  let temporizadorAvaliacao = null;
-  function conferirAgendamentos() {
-    const agora = Date.now();
-    let entregues = 0;
-    for (const r of B.lista()) {
-      if (!r.avaliacaoAgendada || r.avaliacaoEnviadaEm) continue;
-      const momento = momentoAvaliacao(r);
-      if (momento && agora >= momento.ts && entregarAvaliacao(r.id)) entregues++;
-    }
-    if (typeof window !== "undefined" && entregues && typeof window.LS?.render === "function") {
-      // Só redesenha se a tela aberta mostrar mensagens/visitas, sem atrapalhar formulários.
-      const tela = window.LS.app?.tela?.()?.id;
-      if (["mensagens", "pedidos", "visita"].includes(tela)) window.LS.render();
-    }
-    return entregues;
-  }
-  function iniciarAgendamentos() {
-    if (temporizadorAvaliacao || typeof window === "undefined") return;
-    conferirAgendamentos();
-    temporizadorAvaliacao = window.setInterval(conferirAgendamentos, 60000);
-  }
-  if (typeof document !== "undefined") {
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarAgendamentos, { once: true });
-    else iniciarAgendamentos();
-  }
   const resumoAvaliacao = d => [
     "Nota do imóvel: " + (d.nota ?? "—"),
     "Aparência / limpeza: " + (d.limpeza ?? "—"),
@@ -266,34 +224,22 @@
       return { ok: true, aviso: "Visita realizada. V09 enviada a todos." };
     },
 
-    // ADM aciona "Avaliar visita" no módulo de mensagens: agenda o envio do link
-    // para a área de serviço do corretor no horário marcado (ou no dia da
-    // visitação quando não há horário) e registra o aviso de agendamento.
+    // ADM aciona "Enviar link": manda o link de avaliação ao corretor na hora.
     avaliarVisita(id, perfilChamador) {
       if (perfilChamador && perfilChamador !== "adm")
-        return { erro: "Somente a ADM aciona a avaliação da visita." };
+        return { erro: "Somente a ADM envia o link de avaliação." };
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      if (r.cancelamentoMotivo) return { erro: "Não é possível avaliar uma visita encerrada." };
-      if (r.avaliacaoAgendada) return { erro: "A avaliação desta visita já foi agendada." };
-      if (r.resultadoCorretorEnviado) return { erro: "A avaliação desta visita já foi concluída." };
-      const momento = momentoAvaliacao(r);
-      if (!momento) return { erro: "Data da visita inválida para agendar a avaliação." };
-      B.atualizar(id, x => {
-        x.avaliacaoAgendada = true;
-        x.avaliacaoQuando = momento.quando;
-        x.avaliacaoTs = momento.ts;
-        x.avaliacaoComHorario = momento.comHorario;
-      });
-      registrarHistorico(id, "ADM", "Avaliação agendada para " + momento.quando +
-        " (link ao corretor e zap ao captador)");
-        // Se o horário já passou, entrega na hora; se não, fica no relógio simulado.
-      const enviada = momento.ts <= Date.now() ? entregarAvaliacao(id) : (conferirAgendamentos(), false);
+      if (r.cancelamentoMotivo) return { erro: "Não é possível enviar link de uma visita encerrada." };
+      if (r.resultadoCorretorEnviado) return { erro: "O corretor já respondeu a esta avaliação." };
+      if (r.avaliacaoEnviadaEm) return { erro: "O link já foi enviado ao corretor." };
+      const feitas = FD().confirmacoes(r);
+      if (!FD().CONFIRMACOES.every(c => feitas[c.id]))
+        return { erro: "Só é possível enviar o link depois que os três perfis confirmarem." };
+      entregarAvaliacao(id);
       return {
-        ok: true, enviada, quando: momento.quando, link: linkAvaliacao(id),
-        aviso: enviada
-          ? "Link de avaliação enviado ao corretor e aviso de zap ao captador."
-          : "Avaliação agendada para " + momento.quando + ". O link será enviado ao corretor e via zap ao captador."
+        ok: true, link: linkAvaliacao(id),
+        aviso: "Link enviado ao corretor. Também enviado via zap para o captador."
       };
     },
 
@@ -402,7 +348,7 @@
 
   window.ApiVisitas = Object.assign({}, B, {
     acoes, achar, dados: FT_dados, estadoConfirmacoes,
-    momentoAvaliacao, entregarAvaliacao, conferirAgendamentos, linkAvaliacao, resumoAvaliacao,
+    entregarAvaliacao, linkAvaliacao, resumoAvaliacao,
     confirmacoes: (...a) => FD().confirmacoes(...a),
     podeConfirmar: (...a) => FD().podeConfirmar(...a),
     nomeCaptador: (...a) => FD().nomeCaptador(...a)
