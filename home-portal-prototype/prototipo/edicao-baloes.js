@@ -177,7 +177,7 @@
   function usar() {
     const { el, chave } = aberto;
     fechar();
-    const botao = el.isConnected ? el : [...document.querySelectorAll('button, a, [role="button"]')].find(x => baloes.chave(x) === chave);
+    const botao = el.isConnected ? el : [...document.querySelectorAll('button, a, [role="button"], label.btn')].find(x => baloes.chave(x) === chave);
     if (!botao) return LS.toast('Este botão não está mais na tela.');
     executar(botao);
   }
@@ -211,7 +211,7 @@
     ev.stopPropagation(); // não fecha a mensagem que está por baixo
     const { el } = aberto;
     fechar();
-    el.focus();
+    (el.control || el).focus(); // o foco do <label> é o do campo de arquivo dele
   });
   window.addEventListener('hashchange', fechar);
   document.addEventListener('visibilitychange', () => {

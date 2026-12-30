@@ -16,6 +16,7 @@
   const FERRAMENTA = /^(pt|ts|bl|tut)-/;
   const semMouse = () => Boolean(window.matchMedia?.('(hover: none)').matches);
   let salvos = {};
+  const CLICAVEL = 'button, a, [role="button"], [data-act], label.btn';
 
   // "imovel/LJ-0101/inicial" → "imovel-inicial": o código do imóvel não entra, para o texto valer em todos.
   const slug = v => String(v ?? '').replace(/\b[A-Z]{2,4}-\d{4}\b/g, '').normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -30,8 +31,17 @@
     return act === 'dd' || VALOR_LIVRE.has(f) ? campo : juntar(campo, act === 'chip' ? slug(v) : 'todas');
   }
 
+  // Texto do botão sem os ícones, para quem não tem data-act.
+  function rotulo(el) {
+    const copia = el.cloneNode(true);
+    copia.querySelectorAll('[aria-hidden]').forEach(icone => icone.remove());
+    return slug(copia.textContent);
+  }
+
   function chave(el) {
     if (el.dataset.balao) return el.dataset.balao;
+    // Botão de arquivo: é um <label>, sem data-act, e o navegador abre os arquivos sozinho.
+    if (el.matches('label.btn') && !el.dataset.act) return juntar('arquivo', rotulo(el));
     const carta = el.matches('.lsm-carta-btn') && el.closest('.lsm-carta');
     if (carta) {
       // data-cod: chave do documento dos imóveis (1, 14...), que não muda com o número da ADM.
@@ -44,11 +54,7 @@
     const act = el.dataset.act === 'g-bloq' ? el.dataset.acao : el.dataset.act;
     if (!act || SEM_BALAO.has(act) || FERRAMENTA.test(act)) return '';
     if (el.dataset.f && ['chip', 'chip-todas', 'dd'].includes(act)) return chaveOpcao(el.dataset);
-    if (PELO_TEXTO.has(act)) {
-      const rotulo = el.cloneNode(true);
-      rotulo.querySelectorAll('[aria-hidden]').forEach(icone => icone.remove());
-      return juntar(act, slug(rotulo.textContent));
-    }
+    if (PELO_TEXTO.has(act)) return juntar(act, rotulo(el));
     const aba = el.getAttribute('role') === 'tab' ? 'aba' : act;
     return PELO_VALOR.has(act) ? juntar(aba, slug(el.dataset.v ?? el.dataset.i)) : act;
   }
@@ -62,9 +68,11 @@
   };
   const texto = ch => (config.travado ? undefined : salvos[ch]?.texto) ?? config.textos[ch] ?? padrao(ch);
 
-  // Botão com balão sob o elemento; null quando não há.
+  // Botão sob o elemento. Pelo teclado, o clique chega no campo de arquivo e o botão é o <label> dele.
+  const botao = no => (no?.type === 'file' && no.labels?.[0]?.closest('label.btn')) || no?.closest?.(CLICAVEL) || null;
+  // Só o botão que tem balão; null quando não há.
   function alvo(no) {
-    const el = no.closest?.('button, a, [role="button"], [data-act]');
+    const el = botao(no);
     return el && chave(el) ? el : null;
   }
 
@@ -108,7 +116,7 @@
   document.body.classList.add('com-baloes');
 
   LS.baloes = {
-    area, travado: config.travado, chave, texto, alvo,
+    area, travado: config.travado, chave, texto, alvo, botao, rotulo,
     vazio: '', // texto mostrado em botão sem balão (só no modo de edição)
     versao: ch => salvos[ch]?.versao || '',
     receber(itens) {

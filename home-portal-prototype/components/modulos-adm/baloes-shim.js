@@ -22,11 +22,13 @@
   LS.toast = LS.toast || (txt => (typeof toast === 'function' ? toast(txt) : undefined));
 
   // ---------- ações do kit ----------
+  // Página com o núcleo do kit (ls-base.js, no Suporte): o clique nas ações e o balão já são dele; aqui não se repetem.
+  const comNucleo = !!LS.acao;
   const acoes = (LS.acoes = LS.acoes || {});
   LS.acao = LS.acao || ((nome, fn) => { acoes[nome] = fn; });
   // eslint-disable-next-line no-undef
   if (!acoes['ts-menu']) acoes['ts-menu'] = () => (typeof fecharMenuTestes === 'function' ? fecharMenuTestes() : undefined);
-  document.addEventListener('click', ev => {
+  if (!comNucleo) document.addEventListener('click', ev => {
     const el = ev.target.closest?.('[data-act^="bl-"]');
     const fn = el && !el.hasAttribute('disabled') && acoes[el.dataset.act];
     if (!fn) return;
@@ -48,11 +50,13 @@
     }
     return '';
   }
+  // Botão ou link com cara de botão, mas sem data-act: vale o texto dele. "Mais..." fica fora, para abrir as ações.
+  const peloRotulo = el => (!el.dataset.act && el.matches('.btn, .gb:not(.mais)') ? LS.baloes.rotulo(el) : '');
   function prefixar(no) {
     const baloes = LS.baloes;
-    const el = no?.closest?.('button, a, [role="button"], [data-act]');
-    if (!baloes || !el) return;
-    if (el.dataset.balaoBase === undefined) el.dataset.balaoBase = baloes.chave(el) || '';
+    const el = baloes?.botao(no);
+    if (!el) return;
+    if (el.dataset.balaoBase === undefined) el.dataset.balaoBase = baloes.chave(el) || peloRotulo(el);
     const base = el.dataset.balaoBase;
     if (!base) return;
     const t = tela();
@@ -65,6 +69,7 @@
 
   // ---------- balão (mesmo desenho e posição de lib/kit/ls-base.js) ----------
   let dicaEl = null;
+  const balaoAberto = () => (comNucleo ? document.getElementById('ls-dica') : dicaEl);
   const esconderDica = () => {
     if (dicaEl) dicaEl.hidden = true;
   };
@@ -91,23 +96,26 @@
     dicaEl.style.top = y + 'px';
     dicaEl.style.setProperty('--seta', r.left + r.width / 2 - x + 'px');
   };
-  ['mouseover', 'focusin'].forEach(tipo =>
-    document.addEventListener(tipo, ev => {
+  if (!comNucleo) {
+    ['mouseover', 'focusin'].forEach(tipo =>
+      document.addEventListener(tipo, ev => {
+        const a = ev.target.closest?.('[data-dica]');
+        if (a && a.dataset.dica) mostrarDica(a);
+        else esconderDica();
+      })
+    );
+    document.addEventListener('mouseout', ev => {
       const a = ev.target.closest?.('[data-dica]');
-      if (a && a.dataset.dica) mostrarDica(a);
-      else esconderDica();
-    })
-  );
-  document.addEventListener('mouseout', ev => {
-    const a = ev.target.closest?.('[data-dica]');
-    if (a && !a.contains(ev.relatedTarget)) esconderDica();
-  });
-  document.addEventListener('focusout', esconderDica);
-  window.addEventListener('scroll', esconderDica, true);
-  window.addEventListener('hashchange', esconderDica);
+      if (a && !a.contains(ev.relatedTarget)) esconderDica();
+    });
+    document.addEventListener('focusout', esconderDica);
+    window.addEventListener('scroll', esconderDica, true);
+    window.addEventListener('hashchange', esconderDica);
+  }
   // Os módulos redesenham a tela por conta própria: o botão some embaixo do mouse e o balão ficaria solto.
   new MutationObserver(() => {
-    if (dicaEl && !dicaEl.hidden && !document.querySelector('[data-dica]')) esconderDica();
+    const dica = balaoAberto();
+    if (dica && !dica.hidden && !document.querySelector('[data-dica]')) dica.hidden = true;
     window.dispatchEvent(new CustomEvent('ls:render'));
   }).observe(document.getElementById('app') || document.body, { childList: true });
 })();
