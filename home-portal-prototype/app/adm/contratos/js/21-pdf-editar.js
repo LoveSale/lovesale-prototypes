@@ -526,6 +526,12 @@ function cveDoBloco(pg, p) {
     return e.y0 > l0.y && e.y0 < l0.y + 26 && e.x1 - e.x0 < pg.larg * 0.5 && !pg.pars.some((q) => q !== p && !q.fixo && Math.abs(q.l[0].x - l0.x) < 3 && q.l[q.l.length - 1].y > l0.y && q.l[q.l.length - 1].y < e.y1);
   });
 }
+// a linha embaixo do título: vai de um lado ao outro e fica mais perto dele do que do texto seguinte
+function cveRiscos(pg, p, seg) {
+  const u = p.l[p.l.length - 1];
+  const longe = seg ? Math.min(24, (u.y - seg.l[0].y) / 2) : 16;
+  return p.titulo ? pg.els.filter((e) => e.k === 'g' && !e.fixo && cveFino(e) && e.x1 - e.x0 > 40 && e.x0 < u.x2 && e.x1 > u.x && e.y1 < u.y && u.y - e.y0 < longe) : [];
+}
 const cveBolinha = (p, e) => e.x1 - e.x0 < 9 && e.x1 <= p.l[0].x + 1;
 // desloca um elemento; fy recebe a altura e devolve a nova
 function cveMover(e, fy) {
@@ -563,6 +569,7 @@ function cveRefazerPagina(doc, pg, ed, avisos) {
   const nos = [];
   const some = new Set();
   const ganha = [];
+  const presos = new Map(); // linha do título: anda com ele, e não com o que vem abaixo
   const atomos = [];
   faixas.forEach((f, i) => {
     const velhoPe = Math.min(...f.c.map((c) => c.peTxt));
@@ -580,11 +587,15 @@ function cveRefazerPagina(doc, pg, ed, avisos) {
         const e = ed.get(p.id);
         const pri = p.l[0].y;
         const ult = p.l[p.l.length - 1].y;
+        const prox = p.titulo && !e.apagado && e.depois.length && faixas[i + 1] ? faixas[i + 1].c[0].p : null;
+        const riscos = p.titulo && !e.apagado && e.depois.length ? cveRiscos(pg, p, prox) : [];
+        // com linha embaixo do título, o texto incluído entra depois dela, na distância que o contrato já usa
+        const abaixoDoRisco = riscos.length ? Math.max(doc.depoisTit, prox && !prox.cel && ult - prox.l[0].y <= 30 ? ult - prox.l[0].y : 0, ult - Math.min(...riscos.map((x) => x.y0)) + (e.depois[0].modelo || p).l[0].tam * 1.4) : 0;
         const inserir = (nv, ordem) => {
           const mod = nv.modelo || p;
           const { pals, escrito } = cvePalavras(doc, null, nv.txt, cveEstilo(mod));
           const depoisDoTit = p.titulo && !nv.antes && nv === e.depois[0];
-          const dist = nv.tipo === 'titulo' ? doc.antesTit : p.cel ? cveCompor(doc, p, pals, 0).passo : depoisDoTit ? doc.depoisTit : cveVao(doc, pg, p);
+          const dist = nv.tipo === 'titulo' ? doc.antesTit : p.cel ? cveCompor(doc, p, pals, 0).passo : depoisDoTit ? abaixoDoRisco || doc.depoisTit : cveVao(doc, pg, p);
           const y0 = cur === null ? pri : cur - dist;
           const r = cveCompor(doc, p, pals, y0, mod);
           nv.escrito = escrito;
@@ -619,6 +630,7 @@ function cveRefazerPagina(doc, pg, ed, avisos) {
           }
           ls.forEach((l) => { l.ordem = 0; });
           saida(ls, p, p.titulo);
+          riscos.forEach((x) => presos.set(x, { d: ult - cur, faixa: f }));
           d += (ls[0].y - cur) - (pri - ult);
         }
         e.depois.forEach((nv, j) => inserir(nv, 1 + j / 100));
@@ -655,7 +667,8 @@ function cveRefazerPagina(doc, pg, ed, avisos) {
   const graf = [];
   pg.els.forEach((e, k) => {
     if (e.k === 't' || e.fixo || some.has(e)) return;
-    const n = cveMover(e, fy);
+    const preso = presos.get(e);
+    const n = cveMover(e, preso ? (y) => y - preso.d - nos[faixas.indexOf(preso.faixa)].desce : fy);
     if (n.y1 - n.y0 < 0.3 && e.y1 - e.y0 > 2) return;
     graf.push({ ...n, ordem: k });
   });

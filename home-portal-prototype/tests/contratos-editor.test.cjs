@@ -57,6 +57,28 @@ test('o parágrafo incluído fica à mesma distância dos vizinhos que os outros
   }
 });
 
+// a linha que sublinha o título anda com ele: o texto incluído fica abaixo dela, nunca entre o título e a linha
+for (const cod of ['0021', '0011']) {
+  test(`contrato ${cod}: texto incluído depois de um título fica abaixo da linha do título`, async () => {
+    w.C = cod;
+    const r = simples(await roda(`
+      const { base, vals } = await provaBase(C); const titulos = base.blocos.map((b, i) => i).filter((i) => base.blocos[i].tipo === 'titulo').slice(0, 6); const fora = []; let vistos = 0;
+      for (const i of titulos) {
+        const lista = copia(base.blocos); lista.splice(i + 1, 0, { novo: true, tipo: 'texto', txt: 'Texto ZQXJ incluído depois do título.' });
+        const d = await cveAbrir(new Uint8Array((await cveGerar(base, lista, vals)).pronto).slice().buffer);
+        d.pags.forEach((pg) => {
+          const gl = pg.glifos.filter((g) => g.ch.trim()); const k = gl.map((g) => g.ch).join('').indexOf('ZQXJ'); if (k < 0) return;
+          const y = gl[k].y; const acima = Math.min(...gl.filter((g) => g.y > y + 2).map((g) => g.y)); const abaixo = Math.max(0, ...gl.filter((g) => g.y < y - 2).map((g) => g.y));
+          const riscos = pg.els.filter((e) => e.k === 'g' && cveFino(e) && e.x1 - e.x0 > 40 && e.y1 < acima + 1 && e.y0 > abaixo);
+          if (riscos.some((e) => e.y0 > y)) vistos++; else if (riscos.some((e) => e.y1 < y && e.y1 > abaixo + 6)) fora.push(base.blocos[i].txt);
+        });
+      }
+      return [vistos, fora];`));
+    assert.ok(r[0] > 0, 'nenhum título com linha foi conferido');
+    assert.deepEqual(r[1], [], 'a linha ficou embaixo do texto incluído');
+  });
+}
+
 // ---------- rascunho, avisos e falhas ----------
 // uma cópia do módulo por teste, com a janela trocada por um registro do que ela mostrou
 function tela(cod) {
