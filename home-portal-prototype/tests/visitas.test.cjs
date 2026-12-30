@@ -87,7 +87,10 @@ test('Avaliações: GRID adapter com Data e Hora separadas, Enviar link e Visual
   assert.match(html, /<th>Data<\/th><th>Hora<\/th>/);
   assert.match(html, /Enviar link/);
   assert.match(html, /Visualizar Avaliação/);
-  assert.doesNotMatch(html, /aguardando resposta|Avaliação agendada|Avaliação e conclusão/);
+  assert.doesNotMatch(html, /aguardando resposta|Avaliação agendada|Avaliação e conclusão|Nota do imóvel/);
+  // Enviar link sempre visível; .feito só quando o link foi enviado ou respondido.
+  const feitos = (html.match(/class="gb feito bloqueado"[\s\S]*?Enviar link<\/button>/g) || []).length;
+  assert.equal(feitos, 3, '3 registros da seed já tiveram link enviado/resposta');
   assert.doesNotMatch(abrir('mensagens', 'adm'), /data-act="fluxo-avaliar-visita"/, 'sem painel próprio em mensagens');
   assert.doesNotMatch(abrir('pedidos', 'adm'), /Visualizar Avaliação/, 'avaliações ficam só em #/avaliacoes');
   assert.equal(w.ApiVisitas.momentoAvaliacao, undefined, 'sem agendamento na API');

@@ -33,28 +33,35 @@
     return r.avaliacaoEnviadaEm ? { txt: "Link enviado", cor: "azul" } : { txt: "Confirmada", cor: "azul" };
   };
   const horas = r => Array.isArray(r.hora) ? r.hora.join(" · ") : (r.hora || "—");
-  // Resposta do corretor, curta, para conferir sem sair da tela.
-  const resposta = r => r.resultadoCorretorEnviado
-    ? API.resumoAvaliacao(r.relatorioCorretor || {}).replace(/\n/g, " · ")
-    : "";
+
+  // "Enviar link" fica sempre visível; .feito sai dos dados (link enviado ou
+  // respondido), nunca de clique antigo guardado por gradeCliques.
+  const botaoEnviar = r => {
+    if (!r.avaliacaoEnviadaEm && !r.resultadoCorretorEnviado) {
+      return ADM.gbGrade({ ico: "📝", txt: "Enviar link", act: "fluxo-avaliar-visita", id: r.id,
+        motivo: r.cancelamentoMotivo ? "Visita cancelada." :
+          !FD.CONFIRMACOES.every(c => FD.confirmacoes(r)[c.id]) ? "Aguarde as três confirmações." : "" });
+    }
+    const motivo = r.resultadoCorretorEnviado ? "O corretor já respondeu." : "O link já foi enviado ao corretor.";
+    return '<button type="button" class="gb feito bloqueado" data-act="g-bloq" data-acao="fluxo-avaliar-visita"' +
+      ' data-id="' + esc(r.id) + '" data-motivo="' + esc(motivo) + '" aria-disabled="true">' +
+      '<span aria-hidden="true">✔</span>Enviar link</button>';
+  };
 
   const linha = r => {
     const sit = situacao(r);
-    const enviado = Boolean(r.avaliacaoEnviadaEm);
     return "<tr>" +
-      ADM.codNome({ cod: r.id, nome: r.comprador,
-        detalhe: esc(resposta(r) || "Imóvel " + r.imovel) }) +
+      ADM.codNome({ cod: r.id, nome: r.comprador, detalhe: esc("Imóvel " + r.imovel) }) +
       UI.cel(esc(FD.nomeCaptador(r))) +
       UI.cel(esc(r.dia)) +
       UI.cel(esc(horas(r))) +
       UI.cel(UI.selo(sit.txt, sit.cor)) +
       '<td class="acoes">' +
       ADM.gbGrade({ ico: "📂", txt: "Abrir", act: "fluxo-abrir-visita", id: r.id, prim: true }) +
+      botaoEnviar(r) +
       (r.resultadoCorretorEnviado
         ? ADM.gbGrade({ ico: "👁", txt: "Visualizar Avaliação", act: "fluxo-ver-avaliacao", id: r.id })
-        : ADM.gbGrade({ ico: "📝", txt: "Enviar link", act: "fluxo-avaliar-visita", id: r.id,
-          feito: enviado,
-          motivo: r.cancelamentoMotivo ? "Visita cancelada." : "" })) +
+        : "") +
       "</td></tr>";
   };
 
