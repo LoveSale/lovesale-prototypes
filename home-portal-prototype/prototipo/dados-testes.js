@@ -25,7 +25,8 @@
     sitios: { nome: 'Sítios e Chácaras', caminho: 'app/dashboard/sitios/index.html', rotas: true },
     visitas: { nome: 'Visitas', caminho: 'app/dashboard/visitas/index.html', rotas: true },
     compradores: { nome: 'Compradores', caminho: 'app/dashboard/compradores/index.html', rotas: true },
-    'proposta-rapida': { nome: 'Proposta Rápida', caminho: 'app/adm/proposta-rapida/index.html', rotas: true }
+    'proposta-rapida': { nome: 'Proposta Rápida', caminho: 'app/adm/proposta-rapida/index.html', rotas: true },
+    contas: { nome: 'Contas', caminho: 'app/dashboard/contas/index.html', rotas: true }
   };
   const limite = 20;
 

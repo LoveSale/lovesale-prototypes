@@ -24,7 +24,8 @@ const paginas = {
   sitios: 'app/dashboard/sitios/index.html',
   visitas: 'app/dashboard/visitas/index.html',
   compradores: 'app/dashboard/compradores/index.html',
-  'proposta-rapida': 'app/adm/proposta-rapida/index.html'
+  'proposta-rapida': 'app/adm/proposta-rapida/index.html',
+  contas: 'app/dashboard/contas/index.html'
 };
 const responder = (dados, status = 200, headers = {}) => new Response(dados === null ? null : JSON.stringify(dados), {
   status,

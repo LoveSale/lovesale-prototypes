@@ -263,6 +263,47 @@ const areas = {
       "contato"
     ]
   },
+  "contas": {
+    "travado": false,
+    "textos": {
+      "ct-contas": "Contas a pagar e a receber.",
+      "ct-entrar-de-novo": "Encerra as contas abertas neste navegador e abre o login.",
+      "ct-lado-pagar": "Abre as suas contas a pagar.",
+      "ct-lado-receber": "Abre as suas contas a receber.",
+      "ct-area": "Volta para a sua área.",
+      "ct-mensagens": "Abre as suas mensagens e notificações.",
+      "ct-voltar": "Volta para a tela anterior.",
+      "ct-avisos": "Mostra as mensagens automáticas de contas.",
+      "ct-periodo": "Abre as contas de hoje, da semana e do mês, com os totais.",
+      "ct-vencidas": "Abre o relatório das contas em atraso, com valor principal, multa e valor com multa.",
+      "ct-bancos": "Cuidado! Nunca colocar sua senha financeira no sistema, mantenha somente em sua posse.",
+      "ct-anual-pagar": "Abre o relatório de janeiro a dezembro, com o total das contas pagas em cada mês.",
+      "ct-anual-receber": "Abre o relatório de janeiro a dezembro, com o total das contas recebidas em cada mês.",
+      "ct-periodo-hoje": "Mostra as contas que vencem hoje.",
+      "ct-periodo-semana": "Mostra as contas de segunda a domingo desta semana.",
+      "ct-periodo-mes": "Mostra as contas do primeiro ao último dia deste mês.",
+      "ct-abrir": "Abre esta conta.",
+      "ct-vencida": "Abre o cadastro da conta vencida.",
+      "ct-ano": "Mostra o resumo deste ano.",
+      "ct-mes": "Mostra as contas deste mês.",
+      "ct-ir": "Abre a tela de contas.",
+      "ct-cancelar-pagar": "Cancela esta conta a pagar. Antes, o sistema pede a sua confirmação.",
+      "ct-cancelar-receber": "Cancela esta conta a receber. Antes, o sistema pede a sua confirmação.",
+      "ct-baixar-pagar": "Registra que você já pagou esta conta. O sistema não faz o pagamento.",
+      "ct-baixar-receber": "Registra que você já recebeu esta conta.",
+      "ct-desfazer": "Volta a conta para as listas em aberto.",
+      "ct-doc-anexar": "Escolha um PDF ou uma imagem.",
+      "ct-doc-ver": "Mostra o documento anexado.",
+      "ct-doc-tirar": "Tira o documento desta conta.",
+      "ct-link-abrir": "Abre o endereço em outra aba. Antes, o sistema avisa que é um site de fora.",
+      "ct-banco-salvar": "Salva a conta bancária.",
+      "ct-banco-corrigir": "Abre a conta bancária selecionada para corrigir.",
+      "ct-pix-abrir": "Mostra os dados da conta selecionada para você conferir e copiar.",
+      "ct-pix-copiar": "Copia a mensagem toda, pronta para colar. Confira o titular antes.",
+      "ct-ver-termo": "Abre o termo de aceite.",
+      "ct-aceitar": "Aceita os termos e abre o seu cadastro."
+    }
+  },
   "visitas": {
     "travado": false,
     "textos": {

@@ -192,6 +192,9 @@
     })];
   }
 
+  const MODULOS_DO_SETOR = {
+    financeiro: { tit: 'CONTAS', emoji: '💳', href: '../app/dashboard/contas/index.html', linha: 'Contas a pagar e a receber' }
+  };
   function telaSetor(rota) {
     const chave = rota.startsWith('setor/') ? rota.slice('setor/'.length) : '';
     if (chave === 'colaboradores') return render('colaboradores');
@@ -209,7 +212,9 @@
     const aviso = perdido
       ? '<section class="card db-setor-vazio" role="status"><h2>Setor não encontrado</h2><p class="mp">Este endereço não existe no Dashboard ADM. Escolha um setor abaixo.</p></section>'
       : '';
-    const conteudo = aviso + (setor
+    // Setores que já têm módulo ligado mostram o quadro dele no lugar do "Em breve".
+    const modulo = MODULOS_DO_SETOR[setor?.chave];
+    const conteudo = aviso + (modulo ? LS.adm.quadros({ numerar: false, itens: [modulo] }) : setor
       ? '<section class="card db-setor-vazio"><h2>Em breve</h2><p class="mp">Este setor aguarda integração ao Dashboard ADM.</p></section>'
       : LS.adm.quadros({
         numerar: false,

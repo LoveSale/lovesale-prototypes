@@ -2044,7 +2044,7 @@
   // "Minha rotina" vale para qualquer usuário com conta; os atalhos próprios de cada role entram na frente dela.
   const ROTINA = [
     ['Agenda pessoal', '📅', ''],
-    ['Contas a pagar', '💳', ''],
+    ['CONTAS', '💳', 'app/dashboard/contas/index.html'],
     ['Indicações', '🤝', ''],
     ['Reunião', '👥', '']
   ];

@@ -1,0 +1,662 @@
+/* Love Sale · Contas a Pagar e Contas a Receber.
+   Só o que o PDF desenha e o Design Kit não tem: botões 3D com "?", balão aberto, faixa dos relatórios, barras e tarja.
+   Todas as cores vêm de styles/kit/tokens.css. */
+.ct-app .tit h1,
+.ct-card h2 {
+  color: var(--ls-azul);
+}
+.ct-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.ct-card h2 {
+  margin: 0;
+  font-size: var(--ls-fonte-subtitulo);
+}
+.ct-card-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ct-nota {
+  margin: 0;
+  font-size: var(--ls-fonte-pequena);
+  color: var(--ls-texto-suave);
+}
+.ct-previa,
+.ct-cuidado,
+.ct-situacao,
+.ct-relatorio .aviso {
+  margin: 0;
+  font-size: var(--ls-fonte-compacta);
+}
+.ct-cuidado b {
+  color: var(--ls-vermelho-texto);
+}
+/* Em Minhas contas bancárias o PDF desenha este aviso maior que os campos. */
+.ct-card > .ct-cuidado {
+  font-size: var(--ls-fonte-subtitulo-p);
+  line-height: 1.45;
+}
+
+/* Duas colunas: atalhos à esquerda e cadastro à direita. */
+.ct-duas {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.ct-grade-2,
+.ct-grade-3 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.ct-grade-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Botão 3D com o "?" vermelho. */
+.ct-3d {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 9px 14px;
+  border: 1.5px solid var(--ls-azul);
+  border-bottom-width: 5px;
+  border-radius: var(--ls-raio);
+  background: linear-gradient(180deg, var(--ls-branco), var(--ls-azul-claro-2));
+  color: var(--ls-azul-escuro);
+  font: inherit;
+  font-size: var(--ls-fonte-corpo);
+  text-align: left;
+  cursor: pointer;
+}
+.ct-3d:hover {
+  background: var(--ls-azul-claro-2);
+}
+.ct-3d:active {
+  transform: translateY(2px);
+}
+.ct-3d:focus-visible,
+.ct-mes-bt:focus-visible,
+.ct-lk:focus-visible {
+  outline: 3px solid var(--ls-amarelo);
+  outline-offset: 2px;
+}
+.ct-3d strong {
+  font-weight: var(--ls-peso-titulo);
+}
+.ct-3d-alto {
+  min-height: 84px;
+}
+.ct-duas-selecao .ct-3d-alto strong {
+  font-size: var(--ls-fonte-grande);
+}
+.ct-3d.on {
+  background: var(--ls-azul);
+  border-color: var(--ls-azul-escuro);
+  color: var(--ls-branco);
+}
+.ct-3d-contas {
+  min-height: 86px;
+}
+.ct-3d-contas strong {
+  font-size: var(--ls-fonte-subtitulo);
+}
+.ct-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--ls-raio-nav);
+  background: var(--ls-azul);
+}
+.ct-ico svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: var(--ls-amarelo);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ct-q {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--ls-raio-circulo);
+  background: var(--ls-vermelho);
+  color: var(--ls-branco);
+  font-size: var(--ls-fonte-media);
+  font-weight: var(--ls-peso-titulo);
+}
+.ct-3d > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ct-total {
+  font-size: var(--ls-fonte-titulo-p);
+  line-height: 1.25;
+}
+
+/* Balão aberto embaixo do atalho: o mesmo texto que o gestor edita em Testes › Editar balões. */
+.ct-atalhos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ct-balao {
+  position: relative;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--ls-azul);
+  border-radius: var(--ls-raio);
+  background: var(--ls-branco);
+  color: var(--ls-texto-2);
+  font-size: var(--ls-fonte-pequena);
+  line-height: 1.5;
+}
+.ct-balao::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 24px;
+  width: 11px;
+  height: 11px;
+  border: solid var(--ls-azul);
+  border-width: 1.5px 0 0 1.5px;
+  background: var(--ls-branco);
+  transform: rotate(45deg);
+}
+/* Aqui a explicação já está escrita embaixo do botão: o balão flutuante repetiria o mesmo texto. */
+body:has(.ct-atalho .ct-3d:is(:hover, :focus-visible)) #ls-dica {
+  display: none;
+}
+
+/* Cadastro. */
+.ct-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ct-campo > .rot {
+  font-weight: var(--ls-peso-forte);
+}
+.ct-campo > .rot small {
+  font-weight: var(--ls-peso-normal);
+  color: var(--ls-texto-suave);
+}
+.ct-salvo {
+  margin-left: 8px;
+  font-weight: var(--ls-peso-forte);
+}
+.ct-campo .erro:empty,
+.ct-carta .erro:empty,
+.ct-card > .erro:empty {
+  display: none;
+}
+.ct-trava {
+  display: flex;
+  align-items: center;
+  background: var(--ls-cinza-bloqueado);
+  color: var(--ls-texto-suave);
+}
+.ct-ops {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ct-op {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio);
+  background: var(--ls-azul-claro);
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-forte);
+  cursor: pointer;
+}
+.ct-op:has(input:checked) {
+  border-color: var(--ls-azul);
+}
+.ct-op:has(input:focus-visible) {
+  outline: 3px solid var(--ls-amarelo);
+}
+.ct-op:has(input:disabled) {
+  cursor: not-allowed;
+  color: var(--ls-texto-suave);
+}
+.ct-op input,
+.ct-tab input[type='radio'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ls-azul);
+}
+.ct-doc,
+.ct-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ct-doc {
+  padding: 8px 12px;
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio);
+  background: var(--ls-fundo-2);
+  font-size: var(--ls-fonte-compacta);
+}
+.ct-doc > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ct-doc b {
+  color: var(--ls-azul);
+}
+.ct-doc small {
+  color: var(--ls-texto-suave);
+}
+.ct-doc-bts {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+/* Observações: 5 linhas inteiras (rows="5"), sem espaço em cima nem embaixo para nenhuma sair cortada. */
+textarea.inp.ct-linhas,
+textarea.inp.ct-linhas:focus {
+  padding: 0 12px;
+  border-width: 1px;
+  line-height: 32px;
+  background-image: repeating-linear-gradient(transparent 0 31px, var(--ls-azul-borda) 31px 32px);
+  background-attachment: local;
+}
+textarea.inp.ct-linhas:focus {
+  box-shadow: inset 0 0 0 1px var(--ls-azul);
+}
+
+/* Listas. */
+.ct-tabwrap {
+  overflow-x: auto;
+}
+.ct-tab th {
+  background: var(--ls-azul-claro-2);
+  font-size: var(--ls-fonte-legenda);
+}
+.ct-tab .dir {
+  text-align: right;
+}
+.ct-tab .ct-abrir {
+  width: 74px;
+}
+.ct-tab .ct-multa b {
+  color: var(--ls-vermelho-texto);
+}
+.ct-tab .ct-com-multa b {
+  color: var(--ls-azul-escuro);
+}
+.ct-tab .dir,
+.ct-tab td:first-child {
+  white-space: nowrap;
+}
+.ct-tab tfoot td {
+  border-top: 2px solid var(--ls-azul-escuro);
+  background: var(--ls-amarelo-claro);
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-corpo);
+  font-weight: var(--ls-peso-titulo);
+}
+.ct-lk,
+.ct-mes-bt {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--ls-peso-titulo);
+  text-align: left;
+  cursor: pointer;
+}
+.ct-mes-bt {
+  color: inherit;
+}
+.ct-mes-bt:hover {
+  text-decoration: underline;
+}
+.ct-pix-cel {
+  overflow-wrap: anywhere;
+}
+.ct-vazia {
+  text-align: center;
+}
+
+/* Relatórios de vencidas e anual. */
+.ct-relatorio {
+  overflow: hidden;
+  border-radius: var(--ls-raio-g);
+  background: var(--ls-branco);
+  box-shadow: var(--ls-sombra-p);
+}
+.ct-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 22px;
+  border-bottom: 4px solid var(--ls-vermelho);
+  background: linear-gradient(110deg, var(--ls-azul-escuro), var(--ls-azul) 55%, var(--ls-azul-medio));
+  color: var(--ls-branco);
+}
+.ct-faixa h2,
+.ct-faixa p {
+  margin: 0;
+}
+.ct-faixa h2 {
+  font-size: var(--ls-fonte-titulo);
+}
+.ct-faixa p {
+  font-size: var(--ls-fonte-compacta);
+}
+.ct-faixa-total {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px;
+  border-radius: var(--ls-raio);
+  background: var(--ls-amarelo);
+  color: var(--ls-amarelo-texto);
+}
+.ct-faixa-total small {
+  font-weight: var(--ls-peso-forte);
+}
+.ct-faixa-total b {
+  font-size: var(--ls-fonte-titulo-m);
+  line-height: 1.2;
+}
+.ct-relatorio-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+}
+.ct-mes {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) 90px 110px;
+  align-items: center;
+  gap: 14px;
+  min-height: 38px;
+  padding: 6px 22px;
+  border-bottom: 1px solid var(--ls-cinza-bloqueado);
+  font-size: var(--ls-fonte-compacta);
+}
+.ct-mes-nome {
+  color: var(--ls-azul-escuro);
+  font-weight: var(--ls-peso-titulo);
+}
+.ct-barra {
+  height: 14px;
+  overflow: hidden;
+  border-radius: var(--ls-raio-pilula);
+  background: var(--ls-borda);
+}
+.ct-barra i {
+  display: block;
+  height: 100%;
+  border-radius: var(--ls-raio-pilula);
+  background: linear-gradient(90deg, var(--ls-azul), var(--ls-azul-medio));
+}
+.ct-mes-qtd {
+  color: var(--ls-texto-suave);
+  text-align: right;
+}
+.ct-mes-valor {
+  text-align: right;
+}
+.ct-nota-anual {
+  padding: 14px 22px;
+}
+
+/* Tarja da conta paga ou recebida. */
+.ct-paga {
+  overflow: hidden;
+}
+.ct-tarja {
+  margin: 14px -34px 22px;
+  padding: 14px 40px;
+  border-block: 3px solid var(--ls-amarelo);
+  background: var(--ls-apoio-verde-escuro-1);
+  box-shadow: var(--ls-sombra);
+  color: var(--ls-branco);
+  font-size: var(--ls-fonte-titulo-m);
+  font-weight: var(--ls-peso-titulo);
+  line-height: 1.3;
+  text-align: center;
+  transform: rotate(-2deg);
+}
+.ct-dados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+}
+.ct-dado {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ls-borda);
+  overflow-wrap: anywhere;
+}
+.ct-dado small {
+  color: var(--ls-texto-suave);
+}
+.ct-detalhe {
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-medio);
+}
+.ct-pe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Mensagens em carta. O texto é forte, como no PDF. */
+.ct-carta .lsm-carta-p {
+  font-weight: var(--ls-peso-titulo);
+}
+.ct-carta-pix .lsm-carta-logo {
+  width: 110px;
+}
+.ct-carta,
+.ct-carta-pe {
+  width: min(600px, 100%);
+  margin: 0 auto;
+}
+.ct-carta-pe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.ct-carta .ct-op {
+  margin-top: 18px;
+}
+.ct-depara {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 12px 0 0;
+  padding: 8px 14px;
+  border-radius: var(--ls-raio-p);
+  background: var(--ls-branco);
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-forte);
+}
+.ct-depara b {
+  color: var(--ls-azul);
+}
+.ct-termo-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.ct-termo-link .link {
+  padding-inline: 0;
+}
+.ct-pix {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px;
+  border: 2px solid var(--ls-amarelo);
+  border-radius: var(--ls-raio-nav);
+  background: var(--ls-amarelo-claro);
+  color: var(--ls-amarelo-texto);
+  overflow-wrap: anywhere;
+}
+.ct-pix small {
+  font-weight: var(--ls-peso-forte);
+}
+.ct-pix b {
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-titulo);
+}
+.ct-avisos {
+  align-items: start;
+}
+.ct-avisos h2 {
+  margin: 0 0 12px;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-grande);
+}
+.ct-so-previa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px dashed var(--ls-azul-borda);
+  border-radius: var(--ls-raio-m);
+  font-size: var(--ls-fonte-compacta);
+}
+
+@media (max-width: 900px) {
+  .ct-duas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ct-atalhos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ct-avisos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Celular: cada linha da lista vira um cartão, sem nada fora da tela. */
+@media (max-width: 760px) {
+  .ct-tab,
+  .ct-tab tbody,
+  .ct-tab tfoot,
+  .ct-tab tr {
+    display: block;
+  }
+  .ct-tab thead {
+    display: none;
+  }
+  .ct-tab tr {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--ls-azul-borda);
+  }
+  .ct-tab tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .ct-tab td,
+  .ct-tab td.ct-abrir {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    padding: 6px 0;
+    border: 0;
+    text-align: right;
+  }
+  .ct-tab td[data-rot]::before {
+    content: attr(data-rot);
+    flex: none;
+    max-width: 48%;
+    color: var(--ls-texto-suave);
+    font-size: var(--ls-fonte-pequena);
+    font-weight: var(--ls-peso-medio);
+    text-align: left;
+  }
+  .ct-tab tfoot tr {
+    border-top: 2px solid var(--ls-azul-escuro);
+    border-bottom: 0;
+    background: var(--ls-amarelo-claro);
+  }
+  .ct-tab tfoot td {
+    border: 0;
+  }
+  .ct-tab:not(.ct-tab-vencidas) tfoot tr {
+    display: flex;
+    gap: 12px;
+  }
+  .ct-tab:not(.ct-tab-vencidas) tfoot td:last-child {
+    justify-content: flex-end;
+  }
+  .ct-mes {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px 12px;
+    padding: 10px 14px;
+  }
+  .ct-barra {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .ct-tarja {
+    font-size: var(--ls-fonte-subtitulo);
+  }
+}
+@media (max-width: 560px) {
+  .ct-grade-2,
+  .ct-grade-3,
+  .ct-dados {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ct-3d {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .ct-atalhos .ct-3d {
+    min-height: 64px;
+    font-size: var(--ls-fonte-compacta);
+  }
+  .ct-link {
+    flex-wrap: wrap;
+  }
+  .ct-rodape .btn {
+    flex: 1 1 100%;
+  }
+  .ct-doc {
+    flex-wrap: wrap;
+  }
+}
