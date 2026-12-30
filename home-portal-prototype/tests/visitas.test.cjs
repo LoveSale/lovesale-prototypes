@@ -91,7 +91,7 @@ test('Avaliações: GRID adapter com Data e Hora separadas, Enviar link e Visual
   // Enviar link sempre visível; .feito só quando o link foi enviado ou respondido.
   const feitos = (html.match(/class="gb feito bloqueado"[\s\S]*?Enviar link<\/button>/g) || []).length;
   assert.equal(feitos, 3, '3 registros da seed já tiveram link enviado/resposta');
-  assert.doesNotMatch(abrir('mensagens', 'adm'), /data-act="fluxo-avaliar-visita"/, 'sem painel próprio em mensagens');
+  assert.match(abrir('mensagens', 'adm'), /Tela não encontrada/, 'não há módulo de mensagens dentro de visitas');
   assert.doesNotMatch(abrir('pedidos', 'adm'), /Visualizar Avaliação/, 'avaliações ficam só em #/avaliacoes');
   assert.equal(w.ApiVisitas.momentoAvaliacao, undefined, 'sem agendamento na API');
 });
@@ -177,6 +177,24 @@ test('resposta do corretor faz a visita ficar Realizada e registra a conclusão'
   const conclusao = w.ApiVisitas.mensagens().find(m => m.reg === 'V-0007' && m.cod === 'avaliacao-conclusao');
   assert.ok(conclusao);
   assert.match(conclusao.texto, /Nota do imóvel: 5/);
+});
+
+test('botão Mensagens abre modal com as 4 pessoas e leva ao módulo de mensagens existente', t => {
+  const { w, abrir } = modulo(t, 'corretor');
+  abrir('pedidos', 'corretor');
+  w.LS.acoes['fluxo-mensagem']({ dataset: { id: 'V-0004' } });
+  const modal = w.document.getElementById('modal');
+  assert.equal(modal.hidden, false);
+  assert.match(modal.innerHTML, /Com quem deseja mandar mensagens\?/);
+  for (const nome of ['Vendedor', 'Captador', 'Proprietário', 'Líder de vendas'])
+    assert.match(modal.innerHTML, new RegExp(nome));
+  const botoes = [...modal.querySelectorAll('button')];
+  const proprietario = botoes.find(b => b.textContent.includes('Proprietário'));
+  assert.ok(proprietario);
+  // Clica e confere que a conversa é criada no chat existente.
+  proprietario.click();
+  const conversas = w.ApiMensagensChat.pessoas({ papel: 'corretores', reg: 'CRT-0001', nome: w.FluxoDados.IMOVEL.corretor });
+  assert.ok(conversas.some(c => c.pessoa?.papel === 'proprietario' && c.pessoa?.reg === 'PR-0001'), 'conversa criada com o proprietário');
 });
 
 test('catálogo de mensagens padrão de visitas entra em Mensagens ADM Interno', t => {

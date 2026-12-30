@@ -66,8 +66,6 @@
     formStateVisitaId: "",
     // Busca em tempo real do grid de pedidos (enquanto digita).
     buscaPedidos: "",
-    // Destinatário escolhido na ação Mensagem (#/mensagens/<id>).
-    mensagemDestino: "",
     get erros() { return erros; },
     set erros(v) { erros = v || {}; },
     get perfil() { return perfil; },

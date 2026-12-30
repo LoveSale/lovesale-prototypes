@@ -25,8 +25,18 @@
   let { escolhida, fechada, limites, desenhada, rolar, rascunhos } = inicio();
   // Ids que continuam em Não lidas depois de lidos: o mesmo Set do filtro da tela (ls-todas-mensagens.js).
   let manter = new Set();
+  // Conversa pedida por outra tela (#/todas-mensagens?conversa=<id>), aberta ao entrar.
+  const conversaPedida = () => {
+    try {
+      const h = String(location.hash || '');
+      const q = h.includes('?') ? h.slice(h.indexOf('?') + 1) : location.search.replace(/^\?/, '');
+      return new URLSearchParams(q).get('conversa') || '';
+    } catch (_) { return ''; }
+  };
   function reiniciar() {
     ({ escolhida, fechada, limites, desenhada, rolar, rascunhos } = inicio());
+    const pedida = conversaPedida();
+    if (pedida) escolhida = pedida;
   }
   // A ADM só vê as mensagens da rede: a conversa entre duas pessoas é delas (LGPD).
   const minhasPessoas = () => (eu.somenteLeitura ? [] : C().pessoas(eu));

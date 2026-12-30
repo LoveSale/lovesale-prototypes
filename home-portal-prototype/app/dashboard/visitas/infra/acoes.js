@@ -92,16 +92,37 @@
   // Imóvel: abre a ficha/anúncio do imóvel em Lojas Comerciais (nova aba).
   LS.acao("fluxo-abrir-imovel", () =>
     window.open(LS.raiz + "app/dashboard/lojas/index.html#/imovel/LJ-0101/final", "_blank"));
-  // Mensagem: leva ao módulo de mensagens do pedido com a escolha do destinatário.
+  // Mensagem: escolhe com quem falar e abre o módulo de mensagens existente
+  // (chat entre pessoas) já com a conversa da pessoa selecionada.
+  const DESTINOS_MENSAGEM = [
+    { txt: "Vendedor", papel: "corretores", reg: "CRT-0001", nome: () => FD.IMOVEL.vendedor },
+    { txt: "Captador", papel: "corretores", reg: "CRT-0001", nome: r => FD.nomeCaptador(r) },
+    { txt: "Proprietário", papel: "proprietario", reg: "PR-0001", nome: () => FD.IMOVEL.proprietario },
+    { txt: "Líder de vendas", papel: "lideres", reg: "LID-0001", nome: () => FD.IMOVEL.lider }
+  ];
   LS.acao("fluxo-mensagem", el => {
     const r = API.achar(el.dataset.id);
-    const destinos = r ? BotoesVisitas.destinatarios(r) : [];
-    A.mensagemDestino = destinos.length ? destinos[0].nome : "";
-    LS.ir("mensagens/" + el.dataset.id);
-  });
-  LS.acao("fluxo-mensagem-destino", el => {
-    A.mensagemDestino = el.dataset.destino || "";
-    LS.render();
+    if (!r) return erroEstado("Visita não encontrada.");
+    const botoes = DESTINOS_MENSAGEM.map(d => ({
+      txt: d.txt,
+      cls: "azul",
+      fn: () => {
+        const nome = d.nome(r);
+        const pessoa = { papel: d.papel, reg: d.reg, nome };
+        const eu = { papel: "corretores", reg: "CRT-0001", nome: FD.IMOVEL.corretor };
+        const texto = "Olá, " + LS.primeiroNome(nome) + "! Aqui é da equipe Love Sale, sobre a visita " + r.id + ".";
+        const ret = window.ApiMensagensChat?.escreverPara(eu, pessoa, texto);
+        const conversa = ret?.id || (eu.papel + "|" + eu.reg + "~" + d.papel + "|" + d.reg);
+        window.location.href = LS.raiz + "app/dashboard/corretores/index.html#/todas-mensagens?conversa=" +
+          encodeURIComponent(conversa);
+      }
+    }));
+    botoes.push({ txt: "Fechar", cls: "contorno" });
+    LS.modal({
+      titulo: "Com quem deseja mandar mensagens?",
+      corpo: '<p class="mp">Escolha a pessoa para abrir a conversa no módulo de mensagens.</p>',
+      botoes
+    });
   });
 
   FD.CONFIRMACOES.forEach(c => {
@@ -150,10 +171,7 @@
       const ret = API.acoes.salvarCampos(el.dataset.id, A.formStateVisita);
       if (ret.erro) return erroEstado(ret.erro);
     }
-    const ret = executar("enviar-comprador", el.dataset.id);
-    // Abre a conversa com o comprador no módulo de mensagens do pedido.
-    A.mensagemDestino = "Comprador";
-    return ret;
+    return executar("enviar-comprador", el.dataset.id);
   });
 
   ["similares"].forEach(tipo => {
