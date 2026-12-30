@@ -657,7 +657,6 @@
       );
     });
     const grade = UI.grade({
-      titulo: 'Minhas propostas',
       desc: 'Propostas rápidas do corretor de vendas e do captador.',
       dica: '',
       filtro: filtroHtml,
@@ -671,7 +670,7 @@
     });
     return (
       topo('MINHAS PROPOSTAS', 'ADM · Propostas · Proposta rápida · Minhas propostas', '#/cadastro/1') +
-      '<main class="conteudo">' +
+      '<main class="conteudo pagina-grade">' +
       barraPrevia('minhas-propostas') +
       '<div class="pr-col-principal">' + grade + '</div>' +
       '</main>'
@@ -696,7 +695,6 @@
       );
     });
     const grade = UI.grade({
-      titulo: 'Todas as propostas da rede',
       desc: 'Propostas rápidas de todos os corretores.',
       dica: '',
       busca: busca || '',
@@ -709,7 +707,7 @@
     });
     return (
       topo('TODAS AS PROPOSTAS DA REDE', 'ADM · Propostas · Proposta rápida · Todas as propostas da rede', '#/cadastro/1') +
-      '<main class="conteudo">' +
+      '<main class="conteudo pagina-grade">' +
       barraPrevia('todas-propostas') +
       '<div class="pr-col-principal">' + grade + '</div>' +
       '</main>'
@@ -788,7 +786,6 @@
     const lista = filtrarPorBusca(API.acoes.listar(), busca);
     const linhas = lista.flatMap(p => linhasPropostaGrid(p, 6));
     const grade = UI.grade({
-      titulo: 'Propostas para aprovação',
       desc: 'Líder de vendas e ADM.',
       busca: busca || '',
       buscaPh: 'Buscar proposta, comprador ou imóvel',
@@ -800,7 +797,7 @@
     });
     return (
       topo('PROPOSTAS PARA APROVAÇÃO', 'ADM · Propostas · Proposta rápida · Propostas para aprovação', '#/cadastro/1') +
-      '<main class="conteudo">' +
+      '<main class="conteudo pagina-grade">' +
       barraPrevia('aprovacao') +
       '<div class="pr-col-principal">' + grade + '</div>' +
       '</main>'
@@ -840,7 +837,6 @@
     )).join('');
 
     const grade = UI.grade({
-      titulo: 'Propostas de todos os líderes',
       desc: modo === 'abertas' ? 'Exibindo propostas abertas.' : modo === 'fechadas' ? 'Exibindo propostas fechadas.' : 'Agrupadas por líder de vendas.',
       busca: busca || '',
       buscaPh: 'Buscar proposta, líder ou imóvel',
@@ -854,7 +850,7 @@
 
     return (
       topo('PROPOSTAS', 'ADM · Propostas') +
-      '<main class="conteudo">' +
+      '<main class="conteudo pagina-grade">' +
       barraPrevia('propostas-adm') +
       '<div class="pr-layout">' +
       '<aside class="pr-menu-lateral">' + menuAdm + '</aside>' +
