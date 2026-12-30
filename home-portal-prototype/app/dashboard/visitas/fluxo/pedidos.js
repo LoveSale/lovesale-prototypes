@@ -16,7 +16,7 @@
     const abrir = botao(B.ACAO.pedido, { id: r.id, prim: true });
     return abrir + B.pedidos(perfil, r).map(a => botao(a, {
       id: r.id, feito: a.confirmado || a.feito, bloqueio: a.bloqueio
-    })).join("");
+    })).join("") + botao(B.ACAO.imovel, { id: r.id });
   };
 
   P.pedidos = function pedidos(somenteMeus = false) {
