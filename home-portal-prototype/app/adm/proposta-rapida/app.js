@@ -508,7 +508,7 @@
       titulo: 'Fazer proposta contratual · ' + prop.id,
       largo: true,
       corpo:
-        '<div class="pr-alerta-amarelo"><span><b>Limite desta prévia local:</b> esta tela mostra as variáveis que serão levadas ao módulo de Contratos na integração final. O botão abaixo abre o módulo Contratos Digitáveis sem preencher o documento automaticamente nesta prévia.</span></div>' +
+        '<div class="pr-alerta-amarelo"><span><b>Atenção:</b> os dados abaixo não vão sozinhos para o contrato. Abra Contratos Digitáveis, escolha o contrato e preencha com estes valores.</span></div>' +
         '<div class="pr-tabela-wrap"><table class="gadv"><thead><tr><th>Variável</th><th>Valor</th><th>Origem</th></tr></thead><tbody>' + linhas + '</tbody></table></div>',
       botoes: [
         { txt: 'Fechar', cls: 'contorno' },

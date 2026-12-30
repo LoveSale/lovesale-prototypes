@@ -188,7 +188,8 @@ test('telas P1 a P19 renderizam sem erro e balões da área proposta-rapida est�
   const area = w.LS.baloesTextos.areas['proposta-rapida'];
   assert.ok(area, 'Área proposta-rapida ausente em lib/baloes-textos.js');
   assert.equal(area.travado, false);
-  assert.equal(Object.keys(area.textos).length, 29);
+  assert.equal(Object.keys(area.textos).length, 30);
+  assert.ok(area.textos['pr-ir-etapa-1'], 'FAZER PROPOSTA RÁPIDA explica o que faz');
 
   const script = w.ApiPropostaRapida.gerarScriptIA(w.ApiPropostaRapida.exemploCompleto());
   assert.match(script, /Calcule a parcela mensal de uma confissão de dívidas/);

@@ -2521,6 +2521,7 @@ const areas = {
   "proposta-rapida": {
     "travado": false,
     "textos": {
+      "pr-ir-etapa-1": "Abre uma proposta nova, a partir da primeira etapa.",
       "pr-item1-ver": "Abre o cadastro do imóvel selecionado.",
       "pr-item3-ver": "Abre o cadastro do comprador.",
       "pr-item26": "Deve ser transferido ao vendedor no dia da escritura.",
