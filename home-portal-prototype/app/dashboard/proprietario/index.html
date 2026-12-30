@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Love Sale · Mensagens do Proprietário</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="../../../public/assets/icone-aba.png" />
+    <link rel="stylesheet" href="../../../styles/kit/kit.css" />
+    <link rel="stylesheet" href="../../../styles/home/area-trabalho.css" />
+    <link rel="stylesheet" href="../../../prototipo/testes.css" />
+    <link rel="stylesheet" href="../../../prototipo/prototipo.css" />
+  </head>
+  <body data-testes="proprietario">
+    <div id="app"></div>
+    <div id="modal" hidden></div>
+    <div id="toast" role="status" hidden></div>
+
+    <!-- Kit (mesma ordem das páginas do portal). -->
+    <script src="../../../lib/modulos.js"></script>
+    <script src="../../../lib/mensagens-codigos.js"></script>
+    <script src="../../../lib/kit/ls-base.js"></script>
+    <script src="../../../lib/mensagens-sincronia.js"></script>
+    <script src="../../../lib/mensagens-popups.js"></script>
+    <script src="../../../lib/kit/ls-campos.js"></script>
+    <script src="../../../lib/kit/ls-enter.js"></script>
+    <script src="../../../lib/kit/ls-cadastro.js"></script>
+    <script src="../../../lib/kit/ls-api.js"></script>
+    <script src="../../../lib/api/todas-mensagens.js"></script>
+    <script src="../../../lib/api/mensagens-chat.js"></script>
+    <script src="../../../lib/kit/ls-todas-mensagens.js"></script>
+    <script src="../../../lib/kit/ls-mensagens-chat.js"></script>
+    <script src="../../../lib/baloes-textos.js"></script>
+    <script src="../../../lib/kit/ls-baloes.js"></script>
+    <script src="../../../lib/auth/sha256.js"></script>
+    <script src="../../../lib/auth/sessao.js"></script>
+    <script src="../../../prototipo/prototipo.js"></script>
+
+    <!-- Mensagens do proprietário do imóvel (conta demo, chat reaproveitado do kit). -->
+    <script>
+      (() => {
+        "use strict";
+        const LS = window.LS;
+        const eu = () => ({ papel: "proprietario", reg: "PR-0001", nome: "Roberto Nogueira" });
+        const TM = LS.ui.mensagensDaRole({
+          papel: "proprietario",
+          nome: () => eu().nome,
+          mensagens: () => []
+        });
+        LS.app = {
+          modulo: { codigo: "proprietario", nome: "Proprietário", sigla: "PR" },
+          render() {
+            const conta = eu();
+            LS.contasDemo?.carregar?.("proprietario");
+            const topo = LS.ui.topo({
+              titulo: "Mensagens",
+              trilha: "Rede Love Sale · Proprietário",
+              conta: LS.ui.menuConta({ nome: conta.nome, papel: "Proprietário · " + conta.reg, avisos: TM.naoLidas(conta),
+                itens: [
+                  { act: "ir", extra: 'data-v=""', icone: "ficha", rotulo: "Mensagens", on: true }
+                ] })
+            });
+            return '<div class="principal">' + topo +
+              LS.ui.todasMensagens({ papel: conta.papel, reg: conta.reg, usuario: conta.nome, voltar: null }) +
+              '</div>';
+          },
+          tela() { return { id: "todas-mensagens", nome: "Mensagens" }; },
+          podeReiniciar: () => false,
+          podePreencher: () => false
+        };
+        document.addEventListener("DOMContentLoaded", LS.render);
+      })();
+    </script>
+    <script src="../../../prototipo/versoes-testes.js"></script>
+    <script src="../../../prototipo/dados-testes.js"></script>
+    <script src="../../../prototipo/sincronia-testes.js"></script>
+    <script src="../../../prototipo/edicao-testes.js"></script>
+    <script src="../../../prototipo/edicao-baloes.js"></script>
+    <script src="../../../prototipo/botao-testes.js"></script>
+  </body>
+</html>

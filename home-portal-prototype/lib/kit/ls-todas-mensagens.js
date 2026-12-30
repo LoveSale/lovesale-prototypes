@@ -111,13 +111,18 @@
         return new URLSearchParams(q).get('conversa') || '';
       } catch (_) { return ''; }
     })();
-    if (conversa && !somenteLeitura) {
-      filtro.grupo = 'pessoas';
-      UI.mensagensChat.abrir(conversa);
-    }
+    if (conversa && !somenteLeitura) filtro.grupo = 'pessoas';
     filtro.grupo ||= somenteLeitura ? 'rede' : window.ApiMensagensChat.grupoInicial(ctx, API().naoLidas(papel, reg));
     const l = API().listar(papel, reg, { ...filtro, limite: Infinity });
-    const chat = UI.mensagensChat.corpo(l, { ...filtro }, { papel, reg, nome: usuario, somenteLeitura, suporteRota });
+    const dono = { papel, reg, nome: usuario, somenteLeitura, suporteRota };
+    const chat = UI.mensagensChat.corpo(l, { ...filtro }, dono);
+    if (conversa && !somenteLeitura) {
+      UI.mensagensChat.abrir(conversa);
+      const aberto = UI.mensagensChat.corpo(l, { ...filtro }, dono);
+      chat.html = aberto.html;
+      chat.visiveis = aberto.visiveis;
+      chat.naoLidas = aberto.naoLidas;
+    }
     visiveis = chat.visiveis;
     const chip = (v, txt, n) => '<button type="button" class="chip' + (filtro.aba === v ? ' on' : '') + '" data-act="tm-aba" data-v="' + v + '" aria-pressed="' + (filtro.aba === v) + '">' + esc(txt) + (n === undefined ? '' : ' (' + n + ')') + '</button>';
     const dicaBusca = 'Buscar por código ou palavra chave';

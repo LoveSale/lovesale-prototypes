@@ -16,7 +16,7 @@ Antes de começar, resetar a base de visitas no navegador: `RepoPedidos.resetar(
 
 ## 3. Quem sou eu: proprietário
 - Área de trabalho › **Visitações**: abrir, **Confirmar Proprietário**, voltar.
-- No **Mais...**: **Proprietário** fica desabilitado (auto-conversa); os demais abrem `app/dashboard/proprietario/index.html`, que **não existe** — pendência de decisão: o proprietário não tem módulo próprio no portal.
+- No **Mais...**: **Proprietário** fica desabilitado (auto-conversa); Vendedor, Captador e Líder de vendas abrem `app/dashboard/proprietario/index.html#/todas-mensagens?conversa=...` (página mínima que reaproveita o kit), já na conversa da pessoa, com campo para escrever e enviar.
 
 ## 4. Quem sou eu: ADM
 - Dashboard ADM › **Clientes e negócios › Visitas de imóveis** › **Visitações** → abre `visitas/index.html#/pedidos` e volta.
