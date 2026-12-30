@@ -203,6 +203,20 @@
       avaliacaoEnviadaEm: "18/12/2026 15:00", resultadoCorretorEnviado: true,
       relatorioCorretor: Object.assign({}, RELATORIO_EXEMPLO, { nota: 4, interesse: "Ainda decidindo" }),
       historico: [["18/12/2026 16:00", "Corretor captador · Avaliação enviada"]]
+    },
+    {
+      id: "V-0009", imovel: "IM-0345", comprador: "Helena Cardoso Vieira",
+      captador: IMOVEL.captador, dia: diaTeste(-1), hora: ["11:00"], pessoas: 2,
+      acompanhantes: "Marido", motivo: MAPS.opcoes.motivos[0], credito: MAPS.opcoes.credito[1],
+      maps: false, observacao: "", confirmacoes: TODOS,
+      historico: [["19/12/2026 11:30", "Comprador, captador e proprietário · Visita confirmada"]]
+    },
+    {
+      id: "V-0010", imovel: "IM-0345", comprador: "Marcos Vinícius Prado",
+      captador: IMOVEL.captador, dia: diaTeste(-2), hora: ["15:00", "16:00"], pessoas: 3,
+      acompanhantes: "Filha e esposa", motivo: MAPS.opcoes.motivos[2], credito: MAPS.opcoes.credito[0],
+      maps: true, observacao: "Quer ver a área externa.", confirmacoes: TODOS,
+      historico: [["18/12/2026 14:00", "Comprador, captador e proprietário · Visita confirmada"]]
     }
   ];
 

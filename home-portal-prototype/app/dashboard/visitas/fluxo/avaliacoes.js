@@ -45,7 +45,7 @@
     const motivo = r.resultadoCorretorEnviado ? "O corretor já respondeu." : "O link já foi enviado ao corretor.";
     return '<button type="button" class="gb feito bloqueado" data-act="g-bloq" data-acao="fluxo-avaliar-visita"' +
       ' data-id="' + esc(r.id) + '" data-motivo="' + esc(motivo) + '" aria-disabled="true">' +
-      '<span aria-hidden="true">✔</span>Enviar link</button>';
+      '<span aria-hidden="true">📝</span>Enviar link</button>';
   };
 
   const linha = r => {
