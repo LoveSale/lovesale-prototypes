@@ -9,6 +9,58 @@
   const B = LS.criarApi({ ns: "ls-visitas-v1", prefixo: "V", semente: () => FD.SEED });
 
   const achar = (id) => B.obter(id);
+  const R = window.RegrasVisitas;
+
+  // Conjunto completo de estados dos 3 botões, para a UI pintar cada um.
+  function estadoConfirmacoes(id) {
+    const r = achar(id);
+    if (!r) return null;
+    const feitas = FD.confirmacoes(r);
+    return FD.CONFIRMACOES.map(c => ({
+      id: c.id, perfil: c.perfil, nome: c.nome, rotulo: c.rotulo,
+      confirmado: feitas[c.id], podeUsar: FD.podeConfirmar(r, c.perfil)
+    }));
+  }
+
+  // Confirmação individual: aparece para todos, só o perfil dono da chave usa.
+  // Cada botão pinta apenas a sua própria chave, sem sobrescrever as demais.
+  // Mantém os campos legados confirmadoCorretor/confirmadoProprietario em
+  // sincronia para compatibilidade com o fluxo de produção.
+  function confirmarPerfil(id, chave, perfil, perfilChamador) {
+    const cfg = FD.CONFIRMACOES.find(c => c.id === chave);
+    if (!cfg) return { erro: "Confirmação não encontrada." };
+    if (perfilChamador && cfg.perfil !== perfilChamador)
+      return { erro: "Somente " + cfg.perfil.charAt(0).toUpperCase() + cfg.perfil.slice(1) + " usa este botão." };
+    const r = achar(id);
+    if (!r) return { erro: "Visita não encontrada." };
+    if (r.status >= 4) return { erro: "Não é possível confirmar uma visita cancelada." };
+    if (FD.confirmacoes(r)[chave]) return { erro: "Esta confirmação já foi registrada." };
+    const legado = chave === "captador" ? "confirmadoCorretor"
+      : chave === "proprietario" ? "confirmadoProprietario" : null;
+    B.atualizar(id, x => {
+      x.confirmacoes = Object.assign({}, FD.confirmacoes(x), { [chave]: true });
+      if (legado) x[legado] = true;
+    });
+    registrarHistorico(id, cfg.rotulo, cfg.nome + " registrada");
+    return confirmacaoTodos(id);
+  }
+
+  // Nova regra: o pedido só vira VISITA CONFIRMADA (02) quando os três
+  // perfis restantes confirmaram (comprador, captador e proprietário).
+  function confirmacaoTodos(id) {
+    const atual = achar(id);
+    if (atual.status !== 1) return { ok: true, confirmada: false, aviso: "Confirmação registrada." };
+    const feitas = FD.confirmacoes(atual);
+    const faltando = FD.CONFIRMACOES.filter(c => !feitas[c.id]);
+    if (faltando.length)
+      return { ok: true, confirmada: false, aviso: "Confirmação registrada. Aguardando: " +
+        faltando.map(c => c.perfil.charAt(0).toUpperCase() + c.perfil.slice(1)).join(", ") + "." };
+    mudar(id, 2, "Todos os perfis", "Visita confirmada por todos → status 02");
+    registrar("V08", id); // ao corretor
+    registrar("confirmada-comprador", id);
+    registrar("V09", id); // confirmação a todos
+    return { ok: true, confirmada: true, aviso: "Visita confirmada por todos os envolvidos." };
+  }
 
   // atualiza registro + histórico de uma vez (quem, quando, de qual para qual)
   function mudar(id, n, quem, texto) {
@@ -54,13 +106,15 @@
   // Cada ação devolve { ok: true, mensagens: [...], aviso } ou { erro: 'motivo' }.
   const acoes = {
     pedido(d) {
-      if (!LS.valido.data(d.dia || "") || !d.hora || (Array.isArray(d.hora) && !d.hora.length) || !d.pessoas)
+      const hora = R.normalizarHorarios(d);
+      if (!LS.valido.data(d.dia || "") || (hora && !hora.length) || !d.pessoas)
         return { erro: "Preencha data (dd/mm/aaaa), horário e número de pessoas." };
+      if (hora === null) return { erro: "Informe o outro horário desejado." };
       // Aceita hoje e datas futuras; horários de hoje não podem ser passados.
       {
         const erro = window.ValidacaoVisitas.erroData(d.dia);
         if (erro) return { erro };
-        const erroHora = window.ValidacaoVisitas.erroHoras(d.dia, d.hora);
+        const erroHora = window.ValidacaoVisitas.erroHoras(d.dia, hora, { hora });
         if (erroHora) return { erro: erroHora };
       }
       // Cada envio do C01 cria um pedido novo (status 01). Pedidos anteriores
@@ -68,11 +122,12 @@
       const comprador = window.PerfilVisitas.nome();
       const r = {
         id: B.proximoCodigo(), imovel: FD.IMOVEL.codigo,
-        comprador, dia: d.dia, hora: Array.isArray(d.hora) ? d.hora.slice() : [d.hora].filter(Boolean), pessoas: Number(d.pessoas),
+        comprador, captador: FD.nomeCaptador({ captador: d.captador }),
+        dia: d.dia, hora, pessoas: Number(d.pessoas),
         acompanhantes: d.acompanhantes || "", motivo: d.motivo || "", credito: d.credito || "",
         maps: d.maps === true || d.maps === "Sim", observacao: d.observacao || "",
-        status: 1, confirmadoCorretor: false, confirmadoProprietario: false,
-      historico: [[LS.agora(), "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"]]
+        status: 1, confirmadoCorretor: false, confirmadoProprietario: false, confirmacoes: {},
+        historico: [[LS.agora(), "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"]]
       };
       const l = B.lista();
       l.unshift(r);
@@ -82,26 +137,19 @@
       return { ok: true, id: r.id, aviso: "Pedido enviado ao corretor e ao proprietário." };
     },
 
-    // Confirmação: corretor e proprietário confirmam no pedido pendente (01).
-    // Só quando os dois confirmarem a visita passa a confirmada (02).
-    confirmar(id, quem = "Corretor captador") {
-      const r = achar(id);
-      if (!r) return { erro: "Visita não encontrada." };
-      if (r.status !== 1) return { erro: "Só é possível confirmar um pedido pendente." };
-      const chave = quem === "Proprietário" ? "confirmadoProprietario" : "confirmadoCorretor";
-      if (r[chave]) return { erro: quem + " já confirmou este pedido." };
-      B.atualizar(id, x => { x[chave] = true; });
-      registrarHistorico(id, quem, "Confirmou o pedido de visita");
-      const atual = achar(id);
-      if (atual.confirmadoCorretor && atual.confirmadoProprietario) {
-        mudar(id, 2, "Corretor e proprietário", "Visita confirmada pelos dois → status 02");
-        registrar("V08", id); // ao corretor
-        registrar("confirmada-comprador", id);
-        registrar("V09", id); // confirmação a todos
-        return { ok: true, confirmada: true, aviso: "Visita confirmada pelo corretor e pelo proprietário." };
-      }
-      return { ok: true, confirmada: false, aviso: quem + " confirmou. Aguardando a confirmação da outra parte." };
+    // Compatibilidade: a ação antiga "confirmar" vira a confirmação do
+    // perfil correspondente, cada uma pintando só a sua própria chave.
+    confirmar(id, quem = "Corretor captador", perfilChamador) {
+      if (perfilChamador === "comprador" || quem === "Comprador" || quem === "Usuário")
+        return acoes.confirmarUsuario(id, perfilChamador);
+      if (perfilChamador === "proprietario" || quem === "Proprietário")
+        return acoes.confirmarProprietario(id, perfilChamador);
+      return acoes.confirmarCaptador(id, perfilChamador);
     },
+
+    confirmarUsuario(id, perfilChamador) { return confirmarPerfil(id, "usuario", "comprador", perfilChamador); },
+    confirmarCaptador(id, perfilChamador) { return confirmarPerfil(id, "captador", "corretor", perfilChamador); },
+    confirmarProprietario(id, perfilChamador) { return confirmarPerfil(id, "proprietario", "proprietario", perfilChamador); },
 
     credito(id) {
       const r = achar(id);
@@ -184,10 +232,17 @@
       };
     },
 
+    // "Enviar para o Corretor": o corretor conferiu/alterou a C02 e envia o
+    // parecer ao comprador; abre conversa no módulo de mensagens e aguarda a
+    // confirmação dele antes de seguir o fluxo.
     "enviar-comprador"(id) {
-      if (!achar(id)) return { erro: "Visita não encontrada." };
-      registrar("dados-comprador", id);
-      return { ok: true, aviso: "Dados da visita enviados ao comprador." };
+      const r = achar(id);
+      if (!r) return { erro: "Visita não encontrada." };
+      if (r.status >= 4) return { erro: "Não é possível enviar parecer de uma visita encerrada." };
+      B.atualizar(id, x => { x.parecerEnviadoAoComprador = true; });
+      registrar("parecer-comprador", id);
+      registrarHistorico(id, "Corretor captador", "Parecer enviado ao comprador; aguardando confirmação");
+      return { ok: true, aviso: "Mensagem enviada ao comprador. Aguarde a confirmação dele.", conversa: "Comprador" };
     },
 
     // Correções feitas na C02 (campos 1 a 9, que o corretor pode corrigir).
@@ -197,8 +252,10 @@
       if (!d) return { erro: "Não há alterações para salvar." };
       const chaves = ["dia", "hora", "pessoas", "acompanhantes", "motivo", "credito", "maps", "observacao"];
       const antes = JSON.stringify(chaves.map(k => r[k]));
+      const hora = (d.hora !== undefined || d.horaOutros !== undefined) ? R.normalizarHorarios(d) : null;
+      if (hora === null) return { erro: "Informe o outro horário desejado." };
       const novos = {
-        dia: d.dia || r.dia, hora: Array.isArray(d.hora) ? d.hora.slice() : (d.hora ? [d.hora] : r.hora),
+        dia: d.dia || r.dia, hora: hora && hora.length ? hora : r.hora,
         pessoas: Number(d.pessoas) || r.pessoas,
         acompanhantes: d.acompanhantes || "", motivo: d.motivo || "",
         credito: d.credito || "",
@@ -228,5 +285,8 @@
     }
   };
 
-  window.ApiVisitas = Object.assign({}, B, { acoes, achar, dados: FT_dados });
+  window.ApiVisitas = Object.assign({}, B, {
+    acoes, achar, dados: FT_dados, estadoConfirmacoes,
+    confirmacoes: FD.confirmacoes, podeConfirmar: FD.podeConfirmar, nomeCaptador: FD.nomeCaptador
+  });
 })();

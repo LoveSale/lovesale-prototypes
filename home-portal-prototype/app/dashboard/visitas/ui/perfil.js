@@ -6,10 +6,10 @@
   "use strict";
 
   const LS = window.LS;
-  const TODOS = ["comprador", "corretor", "lider", "proprietario", "adm"];
+  const TODOS = ["comprador", "corretor", "lider", "proprietario", "vendedor", "adm"];
   const ROTULO = {
     comprador: "Comprador", corretor: "Corretor", lider: "Líder",
-    proprietario: "Proprietário", adm: "ADM"
+    proprietario: "Proprietário", vendedor: "Vendedor", adm: "ADM"
   };
 
   const ler = chave => {

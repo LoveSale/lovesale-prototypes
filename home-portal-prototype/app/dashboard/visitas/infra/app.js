@@ -38,7 +38,7 @@
   const idDe = rota => {
     if (rota === "") return "pedido";
     if (rota === "pedidos" || rota === "corretor" || rota === "meus-pedidos") return "pedidos";
-    if (rota === "mensagens") return "mensagens";
+    if (rota === "mensagens" || rota.startsWith("mensagens/")) return "mensagens";
     // Alias antigo: #/detalhes/V-... abre a mesma tela de visitação (#/visita).
     if (rota.startsWith("detalhes/") || rota.startsWith("visita/") || rota.startsWith("proprietario/")) return "visita";
     if (rota.startsWith("cancelamento/") || rota.startsWith("recusa/")) return "cancelamento";
@@ -47,8 +47,8 @@
   };
 
   const NOMES = {
-    pedido: "Pedido de visita",
-    pedidos: "Pedidos de visitas",
+    pedido: "Nova Visitação",
+    pedidos: "Visitações",
     visita: "Visita ao imóvel",
     cancelamento: "Cancelamento da visita",
     avaliar: "Avaliar visita",
@@ -74,7 +74,7 @@
         visita: () => P.visita && P.visita(rota.split("/")[1]),
         cancelamento: () => P.cancelamento && P.cancelamento(rota.split("/")[1]),
         avaliar: () => P.avaliar && P.avaliar(rota.split("/")[1]),
-        mensagens: () => P.mensagens && P.mensagens()
+        mensagens: () => P.mensagens && P.mensagens(rota.split("/")[1])
       }[id];
       const html = (pagina && pagina()) || '<main class="conteudo"><div class="card"><p>Tela não encontrada.</p></div></main>';
       this._tela = {

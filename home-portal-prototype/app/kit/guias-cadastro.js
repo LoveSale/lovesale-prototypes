@@ -246,7 +246,7 @@ window.GuiasCadastro = (() => {
         ['LS.bancarios.campos({ ids, req, travarDocumento })', 'Campos bancários e Pix iguais em todas as roles. LS.bancarios.BANCOS tem a lista.']
       ]) + '<h3>Telas do kit e da ADM</h3>' + tabela(['Função', 'Para que serve'], [
         ['LS.ui.cadastrosHome()', 'Lista de Escolha seu cadastro, usada na Home e no Login.'],
-        ['LS.visitasBotoes({ cls, cards })', 'Desenha os atalhos de Visitas como botões ou cartões. O grid de pedidos aparece para ADM, líderes e corretores.'],
+        ['LS.visitasBotoes({ cls, cards })', 'Desenha os atalhos de Visitações como botões ou cartões. O grid "Visitações" aparece para ADM, líder, proprietário e corretor.'],
         ['LS.gradeCliques', 'Lembra em azul suave o botão que o gestor já clicou. Automático na grade da ADM.'],
         ['LS.raiz', 'Caminho até a raiz do portal, para montar links que funcionam em qualquer pasta.'],
         ['LS.agora() · LS.hoje()', 'Data e hora no formato do portal, para o histórico e as mensagens.'],

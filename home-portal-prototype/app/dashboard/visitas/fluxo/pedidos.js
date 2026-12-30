@@ -1,4 +1,5 @@
-/* Grid P2 · Pedidos de visita. Todos veem status; só o corretor opera. */
+/* Grid P2 · Pedidos de visita. Todos veem status; só o corretor opera.
+   Botões montados pelo renderizador único (infra/componentes-acoes.js). */
 (() => {
   "use strict";
   const LS = window.LS;
@@ -8,14 +9,15 @@
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
 
-  // Os botões vêm do catálogo único (botoes.js), usado também pela C02.
-  // HTML direto: só "Abrir" é azul (prim); os demais ficam brancos, sem o
-  // marcador azul-claro de clique que o ADM aplica via gradeCliques.
-  const acoesDe = (r, perfil) =>
-    window.BotoesVisitas.pedidos(perfil, r).map((a, i) =>
-      `<button type="button" class="gb${i === 0 ? " prim" : ""}${a.feito ? " feito" : ""}" data-act="${esc(a.act)}" data-id="${esc(r.id)}" data-balao="${esc(a.balao)}">` +
-      `<span aria-hidden="true">${a.ico}</span>${esc(a.nome)}</button>`
-    ).join("");
+  const acoesDe = (r, perfil) => {
+    const B = window.BotoesVisitas;
+    const botao = window.ComponentesAcoesVisitas.botaoAcao;
+    // "Abrir" fica isolado como primário azul no início, antes das demais ações.
+    const abrir = botao(B.ACAO.pedido, { id: r.id, prim: true });
+    return abrir + B.pedidos(perfil, r).map(a => botao(a, {
+      id: r.id, feito: a.confirmado || a.feito, bloqueio: a.bloqueio
+    })).join("");
+  };
 
   P.pedidos = function pedidos(somenteMeus = false) {
     const comum = window.AppVisitas.comum;
@@ -38,29 +40,23 @@
         return termos.every(t => texto.includes(t));
       });
     }
-    // No pedido pendente, quem já confirmou sabe quem falta: o comprador vê
-    // "PEDIDO PENDENTE"; os demais veem "AGUARDANDO CORRETOR/PROPRIETÁRIO".
-    const seloStatus = (r, perfil) => {
+    const seloStatus = (r) => {
       const st = FD.status(r.status);
-      let nome = st.nome;
-      if (r.status === 1 && perfil !== "comprador") {
-        if (r.confirmadoCorretor && !r.confirmadoProprietario) nome = "AGUARDANDO PROPRIETÁRIO";
-        else if (r.confirmadoProprietario && !r.confirmadoCorretor) nome = "AGUARDANDO CORRETOR";
-      }
-      return UI.selo(nome, st.cor.replace(/^s-/, ""));
+      return UI.selo(st.nome, st.cor.replace(/^s-/, ""));
     };
     const linhas = pedidos.map(r =>
       `<tr><td><b><span class="nm">${esc(window.PerfilVisitas.nomeLimpo(r.comprador, "Comprador"))}</span></b></td>
+        <td>${esc(FD.nomeCaptador(r))}</td>
         ${UI.cel(r.dia)}${UI.cel(Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora)}${UI.cel(r.motivo)}${UI.cel(r.credito)}
-        <td>${seloStatus(r, perfil)}</td>
+        <td>${seloStatus(r)}</td>
         <td class="acoes">${acoesDe(r, perfil)}</td></tr>`
     );
     return comum.topo("Pedidos de visitas") + comum.barra() + `<main class="conteudo">${ADM.grade({
-      titulo: perfil === "comprador" ? "MEUS PEDIDOS DE VISITA" : "Pedidos de visitas",
+      titulo: perfil === "comprador" ? "MINHAS VISITAÇÕES" : "Visitações",
       desc: perfil === "comprador"
         ? "Seus pedidos de visita. Abra para ver os detalhes e acompanhe o status."
-        : `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. O pedido chega ao corretor e ao proprietário ao mesmo tempo; a visita fica confirmada quando os dois aprovam.`,
-      colunas: ["Nome comprador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Status", "Ações"],
+        : `${FD.GRIDS.P2.nome} — ${FD.GRIDS.P2.para}. A visita fica confirmada quando todos os envolvidos aprovam.`,
+      colunas: ["Nome comprador", "Captador", "Dia visita", "Hora visita", "Motivo", "Crédito", "Status", "Ações"],
       linhas,
       busca,
       buscaPh: "Buscar por nome, status, data ou motivo",

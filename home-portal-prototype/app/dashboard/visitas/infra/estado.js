@@ -10,7 +10,7 @@
 
   // O campo de data abre vazio: quem preenche o pedido escolhe a data.
   const formState = {
-    dia: "", hora: [], pessoas: "", acompanhantes: "", motivo: "", credito: "",
+    dia: "", hora: [], horaOutros: "", pessoas: "", acompanhantes: "", motivo: "", credito: "",
     maps: "", observacao: "", envPara: []
   };
   // Rascunho do formulário de cancelamento: um por pedido, nunca compartilhado
@@ -40,7 +40,7 @@
   // últimas respostas digitadas.
   function limparRascunhos() {
     Object.assign(formState, {
-      dia: "", hora: [], pessoas: "", acompanhantes: "",
+      dia: "", hora: [], horaOutros: "", pessoas: "", acompanhantes: "",
       motivo: "", credito: "", maps: "", observacao: "", envPara: []
     });
     Object.assign(formCancelamento, { motivoRecusa: "", textoRecusa: "" });
@@ -66,6 +66,8 @@
     formStateVisitaId: "",
     // Busca em tempo real do grid de pedidos (enquanto digita).
     buscaPedidos: "",
+    // Destinatário escolhido na ação Mensagem (#/mensagens/<id>).
+    mensagemDestino: "",
     get erros() { return erros; },
     set erros(v) { erros = v || {}; },
     get perfil() { return perfil; },
@@ -137,14 +139,14 @@
 
   // Regras de data e horário: infra/regras.js (via validacao.js).
   const erroData = valor => R.erroData(valor);
-  const erroHoras = (dia, horas) => R.erroHoras(dia, horas);
+  const erroHoras = (dia, horas, d) => R.erroHoras(dia, horas, d);
 
   // Feedback imediato dos horários no C01: ao selecionar uma chip ou mudar a
   // data, mostra no próprio campo se algum horário de hoje já passou.
   function validarHorasNoForm() {
     const el = document.querySelector('form[data-forma="pedido"] [data-f="hora"]');
     if (!el) return;
-    const msg = erroHoras(formState.dia, formState.hora);
+    const msg = erroHoras(formState.dia, formState.hora, formState);
     const campo = el.closest(".campo");
     let erroEl = campo?.querySelector(".erro");
     if (msg) {

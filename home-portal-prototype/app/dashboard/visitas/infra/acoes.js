@@ -11,10 +11,14 @@
   const V = window.ValidacaoVisitas;
   const A = window.FluxoApp;
 
-  // Ações que passam por executar(): confirmar é de corretor e proprietário;
-  // as demais, só do corretor. Maps/Zap/resultado/similares têm seus próprios
-  // handlers e verificam o perfil lá.
-  const OPERAR = ["confirmar", "credito", "enviar-comprador"];
+  // Ações que passam por executar(): cada confirmação tem o seu perfil dono;
+  // crédito e enviar-comprador são só do corretor.
+  const OPERAR = ["confirmarUsuario", "confirmarCaptador", "confirmarProprietario", "credito", "enviar-comprador"];
+  const CONFIRMAR_POR_PERFIL = {
+    comprador: "confirmarUsuario",
+    corretor: "confirmarCaptador",
+    proprietario: "confirmarProprietario"
+  };
   const podeOperar = () => A.perfil === "corretor";
   const semPermissao = () => LS.mensagem({ ...aviso("so-corretor"), botao: "ok" });
 
@@ -26,25 +30,28 @@
   const erroEstado = motivo => LS.mensagem({ ...aviso("acao-nao-possivel", { motivo }), botao: "ok" });
 
   function executar(nome, id, extra) {
-    // Confirmar é de corretor e proprietário; os demais são só do corretor.
-    const permitido = nome === "confirmar"
-      ? ["corretor", "proprietario"].includes(A.perfil)
+    const donoConfirmacao = Object.entries(CONFIRMAR_POR_PERFIL).find(([, acao]) => acao === nome)?.[0];
+    const permitido = donoConfirmacao
+      ? A.perfil === donoConfirmacao
       : !OPERAR.includes(nome) || podeOperar();
     if (!permitido) return semPermissao();
     const fn = API.acoes[nome];
     if (!fn) return LS.toast("Ação não encontrada: " + nome);
-    const ret = fn(id, extra);
+    const ret = fn(id, extra || A.perfil);
     // Ações de estado/única: clique repetido abre carta padrão com o motivo.
     if (ret.erro) {
-      if (["confirmar", "recusar", "cancelar", "enviar-comprador"].includes(nome))
+      if (nome.startsWith("confirmar") || ["recusar", "cancelar", "enviar-comprador"].includes(nome))
         return erroEstado(ret.erro);
       return LS.toast(ret.erro);
     }
     LS.render();
     if (nome === "credito") return A.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
-    // Quando os dois confirmam, o sistema real avisa o corretor, o comprador e
-    // todos os envolvidos; aqui só se registra no histórico.
-    const carta = nome === "confirmar" ? (ret.confirmada ? "confirmacao-completa" : "confirmacao-registrada") : "dados-enviados";
+    if (donoConfirmacao) return LS.toast(FD.CONFIRMACOES.find(c => c.id === nome.replace("confirmar", "").toLowerCase())?.rotulo || "Confirmado.");
+    if (nome === "enviar-comprador") {
+      A.mostrarMensagem("parecer-comprador", id, undefined, { botao: "ok" });
+      return;
+    }
+    const carta = "dados-enviados";
     const m = aviso(carta);
     LS.mensagem({ ...m, titulo: "✅ " + m.titulo, botao: "ok" });
   }
@@ -62,11 +69,17 @@
   }
   LS.acao("visitas-voltar", voltar);
 
-  // Depois de concluir o pedido (ou um cancelamento), substitui o hash atual
-  // pelo grid sem empurrar uma entrada no histórico: assim o "← Voltar" do topo
-  // (history.back()) não reabre o formulário e leva de volta à página de origem
-  // (normalmente a Home).
+  // Depois de enviar o pedido (ou um cancelamento), volta à página de onde a
+  // pessoa veio com history.back(). Se não houver página anterior de fora do
+  // módulo, limpa os rascunhos e abre o grid sem empurrar entrada no histórico.
   function irGridSemHistorico() {
+    const ref = document.referrer || "";
+    const INDEX_MODULO = LS.raiz + "app/dashboard/visitas/index.html";
+    const veioDoModulo = ref.startsWith(INDEX_MODULO) || ref.endsWith("app/dashboard/visitas/index.html");
+    if (history.length > 1 && !veioDoModulo && !location.hash.startsWith("#/pedidos")) {
+      return history.back();
+    }
+    A.limparRascunhos();
     history.replaceState(null, "", "#/pedidos");
     LS.render();
   }
@@ -79,12 +92,20 @@
   // Imóvel: abre a ficha/anúncio do imóvel em Lojas Comerciais (nova aba).
   LS.acao("fluxo-abrir-imovel", () =>
     window.open(LS.raiz + "app/dashboard/lojas/index.html#/imovel/LJ-0101/final", "_blank"));
-  // Mensagem nova (V14): local das chaves no módulo do imóvel (simulado).
-  LS.acao("fluxo-chaves", () => A.mostrarMensagem("V14"));
+  // Mensagem: leva ao módulo de mensagens do pedido com a escolha do destinatário.
+  LS.acao("fluxo-mensagem", el => {
+    const r = API.achar(el.dataset.id);
+    const destinos = r ? BotoesVisitas.destinatarios(r) : [];
+    A.mensagemDestino = destinos.length ? destinos[0].nome : "";
+    LS.ir("mensagens/" + el.dataset.id);
+  });
+  LS.acao("fluxo-mensagem-destino", el => {
+    A.mensagemDestino = el.dataset.destino || "";
+    LS.render();
+  });
 
-  LS.acao("fluxo-confirmar", el => {
-    const quem = A.perfil === "proprietario" ? "Proprietário" : "Corretor captador";
-    executar("confirmar", el.dataset.id, quem);
+  FD.CONFIRMACOES.forEach(c => {
+    LS.acao("fluxo-confirmar-" + c.id, el => executar(CONFIRMAR_POR_PERFIL[c.perfil], el.dataset.id, A.perfil));
   });
   LS.acao("fluxo-credito", el => executar("credito", el.dataset.id));
   // Avaliar visita: navega para a página #/avaliar/V-XXXX (só corretor).
@@ -128,10 +149,13 @@
       const ret = API.acoes.salvarCampos(el.dataset.id, A.formStateVisita);
       if (ret.erro) return erroEstado(ret.erro);
     }
-    return executar("enviar-comprador", el.dataset.id);
+    const ret = executar("enviar-comprador", el.dataset.id);
+    // Abre a conversa com o comprador no módulo de mensagens do pedido.
+    A.mensagemDestino = "Comprador";
+    return ret;
   });
 
-  ["zap", "similares"].forEach(tipo => {
+  ["similares"].forEach(tipo => {
     LS.acao("fluxo-modal-" + tipo, el => {
       // Contato é de todos; imóveis similares são do comprador.
       if (tipo === "similares" && A.perfil !== "comprador")

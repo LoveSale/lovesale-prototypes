@@ -57,6 +57,7 @@ const areas = {
       "lj-anexar": "Escolhe o arquivo deste documento no seu aparelho.",
       "lj-anexo-remover": "Tira o arquivo anexado para você escolher outro.",
       "lj-voltar": "Volta para a lista de imóveis que você abriu por último.",
+      "lj-voltar-final": "Volta para a tela de onde você veio.",
       "lj-sobre": "Mostra informações e notas sobre este módulo.",
       "lj-mi-link": "Mostra o link para o vendedor preencher os cadastros 1, 2 e 3. O link vale por 7 dias.",
       "lj-mi-lista": "Envia ao vendedor a lista dos documentos necessários.",
@@ -269,14 +270,16 @@ const areas = {
       "fluxo-abrir-visita": "Abre o pedido e a tela de visitação.",
       "fluxo-abrir-imovel": "Abre a ficha do imóvel em Lojas Comerciais em outra aba.",
       "fluxo-abrir-maps": "Abre a localização do imóvel no Google Maps.",
-      "fluxo-modal-zap": "Abre o perfil do usuário dentro do site, onde ficam os contatos: Vendedor captador, Corretor Vendas, Líder ou Proprietário.",
-      "fluxo-confirmar": "Confirma a visita. Corretor e proprietário confirmam; quando os dois confirmam, a visita fica confirmada.",
+      "fluxo-mensagem": "Leva ao módulo de mensagens para escolher com quem conversar sobre a visita: comprador, captador ou proprietário.",
+      "fluxo-confirmar-usuario": "Confirmação do comprador. Aparece para todos, mas só o comprador pode confirmar; pinta apenas o seu estado.",
+      "fluxo-confirmar-captador": "Confirmação do captador. Só o captador aciona e pinta o seu estado; a visita fica confirmada quando todos confirmam.",
+      "fluxo-confirmar-proprietario": "Confirmação do proprietário. Só o proprietário pode acionar; pinta o seu estado e a visita fica confirmada quando todos confirmam.",
+
       "fluxo-cancelar": "Cancela o pedido ou a visita e registra o motivo e quem cancelou.",
       "fluxo-credito": "Envia ao comprador o link da análise rápida de crédito.",
-      "fluxo-chaves": "Abre o módulo de chaves do imóvel (simulado neste protótipo).",
       "fluxo-avaliar-visita": "Abre a página de avaliação: o corretor registra como foi a visita após a data/hora. O envio finaliza a visita.",
       "fluxo-modal-similares": "Busca imóveis com os mesmos quartos, cidade e preço próximo.",
-      "fluxo-enviar-comprador": "Envia ao comprador o pedido de visita com os dados conferidos."
+      "fluxo-enviar-comprador": "Envia o parecer ao comprador, abre a conversa no módulo de mensagens e aguarda a confirmação dele."
     }
   },
   "captar-imovel": {

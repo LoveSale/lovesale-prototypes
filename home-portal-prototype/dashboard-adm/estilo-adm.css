@@ -966,6 +966,44 @@
 .g-acoes .gb {
   margin: 0;
 }
+/* Visitas: C02 em duas colunas (ações à esquerda, formulário à direita).
+   Botões usam .btn contorno do kit, sem CSS próprio nem opacity; ações já
+   executadas recebem a classe .feito do kit (fundo azul-clicado). */
+.visita-c02 {
+  display: grid;
+  grid-template-columns: minmax(210px, 300px) minmax(0, 1fr);
+  gap: 18px 24px;
+}
+.acoes-esq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+.acoes-esq .btn {
+  width: 100%;
+  margin: 0;
+}
+/* Ação já executada: mesma cor .feito do kit (sem opacity). */
+.acoes-esq .btn.feito,
+.envio-visita .btn.feito {
+  background: var(--ls-azul-clicado);
+  border-color: var(--ls-azul-clicado-borda);
+  color: var(--ls-azul-escuro);
+}
+/* Envio das respostas do formulário, abaixo do form na C02. */
+.envio-visita {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ls-borda);
+}
+@media (max-width: 780px) {
+  .visita-c02 {
+    grid-template-columns: 1fr;
+  }
+}
 /* Os grupos por módulo (.adv-acoes, .fot-acoes, …) não formam caixa própria: os botões
    viram itens da mesma linha, e o "Mais..." entra no fim dela. */
 .g-acoes

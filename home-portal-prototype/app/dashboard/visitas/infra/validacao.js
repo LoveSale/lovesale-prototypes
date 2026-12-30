@@ -12,7 +12,7 @@
 
   // Regras de data, horário e caret ficam em infra/regras.js (fonte única).
   const R = window.RegrasVisitas;
-  const { erroData, erroHoras, visitaAindaNaoAconteceu } = R;
+  const { erroData, erroHoras, visitaAindaNaoAconteceu, normalizarHorarios } = R;
 
   const CAMPOS_PEDIDO = [
     {
@@ -22,8 +22,15 @@
     },
     {
       id: "hora", l: "Quais os horários disponíveis nesse dia?", tipo: "multi", opcoes: FD.IMOVEL.horarios, max: 3, req: true,
-      valida(v, d) { return erroHoras(d.dia, v); }
+      // Usa d (rascunho passado pelo kit) em vez de estado global: funciona
+      // no C01 e na C02 e aceita horaOutros sozinho. O erro de "Outros" sem
+      // horário livre fica em horaOutros (validar), evitando aviso duplicado.
+      valida(v, d) {
+        const msg = erroHoras(d.dia, v, d);
+        return msg === "Informe o outro horário desejado." ? "" : msg;
+      }
     },
+    { id: "horaOutros", l: "Qual outro horário?", tipo: "texto", req: false, ph: "ex.: 17:30" },
     { id: "pessoas", l: "Quantas pessoas irão na visita?", tipo: "texto", mask: "num", req: true, ph: "____" },
     { id: "acompanhantes", l: "Estarei visitando o imóvel com estas pessoas", tipo: "texto", req: false, ph: "nomes" },
     { id: "motivo", l: "O motivo da visitação", tipo: "chips", opcoes: OPCOES.motivos, req: true },
@@ -63,9 +70,20 @@
     EXTRAS,
     erroData,
     erroHoras,
+    normalizarHorarios,
     visitaAindaNaoAconteceu,
     validar(d) {
-      return C.validar(CAMPOS_PEDIDO, d);
+      const erros = C.validar(CAMPOS_PEDIDO, d);
+      const hora = normalizarHorarios(d);
+      // "Outros" sem horário livre é erro do campo horaOutros, não uma exceção.
+      if (hora === null) {
+        delete erros.hora;
+        erros.horaOutros = "Informe o outro horário desejado.";
+      } else if (hora && hora.length && erros.hora === "Escolha uma opção.") {
+        // horaOutros sozinho já satisfaz o campo de horários.
+        delete erros.hora;
+      }
+      return erros;
     },
     // Trava: "o que mais gostou" e "o que não gostou" não podem repetir opções.
     validarRelatorio(d) {

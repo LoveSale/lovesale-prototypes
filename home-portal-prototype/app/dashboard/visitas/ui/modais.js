@@ -1,4 +1,4 @@
-/* Configurações dos modais de ação (C03 Maps, C07 relatório, Zap e similares). */
+/* Configurações dos modais de ação (C03 Maps e imóveis similares). */
 (() => {
   "use strict";
 
@@ -28,34 +28,6 @@
             a.mostrarMensagem("V03", id);
             return false;
           } }
-        ]
-      };
-    }
-    if (tipo === "zap") {
-      const perfil = a.perfil;
-      // Leva ao perfil do colaborador dentro do site (em outra aba) e mostra
-      // a carta padrão V15 explicando o que aconteceu.
-      const abrirPerfil = (caminho, nome) => () => {
-        window.open(LS.raiz + caminho, "_blank", "noopener,noreferrer");
-        a.mostrarMensagem("V15", "", undefined, { nome });
-        return false;
-      };
-      const botao = (quem, nome, caminho) => ({
-        txt: nome,
-        cls: perfil === quem ? "contorno" : "verde",
-        // Quem já é o perfil logado mostra carta explicando.
-        fn: perfil === quem
-          ? () => { a.mostrarMensagem("V15", "", undefined, { nome: "Você já está neste perfil" }); return false; }
-          : abrirPerfil(caminho, nome)
-      });
-      return {
-        titulo: "💬 CONTATO",
-        corpo: '<p class="mp">Escolha o perfil que você quer ver. Os contatos ficam no perfil do usuário:</p>',
-        botoes: [
-          botao("corretor", "Vendedor captador", "dashboard-adm/index.html#/corretores/ficha/CRT-0001"),
-          botao("corretor", "Corretor Vendas", "dashboard-adm/index.html#/corretores/ficha/CRT-0001"),
-          botao("lider", "Líder", "dashboard-adm/index.html#/lideres/ficha/LID-0001"),
-          botao("proprietario", "Proprietário", "app/dashboard/lojas/index.html#/imovel/LJ-0101/proprietarios")
         ]
       };
     }

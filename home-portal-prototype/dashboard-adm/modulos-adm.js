@@ -69,9 +69,9 @@
   // Botões direto (sem pop-up), um card por destino do módulo de visitas.
   const VISITAS_BASE = LS.raiz + 'app/dashboard/visitas/index.html';
   const CARDS_VISITAS = [
-    { tit: 'Novo Pedido', emoji: '＋', href: VISITAS_BASE, linha: 'Pedido de visita' },
-    { tit: 'Meus pedidos', emoji: '📋', href: VISITAS_BASE + '#/meus-pedidos', linha: 'Pedidos do usuário logado' },
-    { tit: 'Grid de Pedidos', emoji: '🗂', href: VISITAS_BASE + '#/pedidos', linha: 'Grid de pedidos de visitas' }
+    { tit: 'Nova Visitação', emoji: '＋', href: VISITAS_BASE, linha: 'Visitação de imóvel' },
+    { tit: 'Minhas Visitações', emoji: '📋', href: VISITAS_BASE + '#/meus-pedidos', linha: 'Visitações do usuário logado' },
+    { tit: 'Visitações', emoji: '🗂', href: VISITAS_BASE + '#/pedidos', linha: 'Grid de visitações' }
   ];
   const CARDS_NOS_SETORES = {
     'vendas-imoveis': CARDS_VISITAS,

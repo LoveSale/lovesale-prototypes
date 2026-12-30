@@ -35,10 +35,31 @@
     return emMinutos(hhmm) <= agora.getHours() * 60 + agora.getMinutes();
   }
 
+  // Normaliza os horários do pedido: "Outros" vira o horário livre digitado
+  // em horaOutros, que também é aceito sozinho. Devolve null quando "Outros"
+  // foi marcado sem texto livre, ou [] quando não há horário algum.
+  // Fonte única para validacao.js e api.js.
+  function normalizarHorarios(d) {
+    const lista = Array.isArray(d.hora) ? d.hora.slice() : (d.hora ? [d.hora] : []);
+    const livre = String(d.horaOutros || "").trim();
+    if (lista.includes("Outros")) {
+      const i = lista.indexOf("Outros");
+      if (!livre) return null;
+      lista.splice(i, 1, livre);
+    } else if (livre && !lista.length) {
+      lista.push(livre);
+    }
+    return lista.filter(Boolean);
+  }
+
   // Horários do pedido (multi, até 3): não podem ser passados hoje.
-  function erroHoras(dia, horas) {
-    if (erroData(dia) || !Array.isArray(horas) || !horas.length) return "";
-    const passados = horas.filter(h => ehHora(h) && horarioPassado(dia, h));
+  // Recebe o rascunho inteiro (d) para conferir "Outros" e horaOutros.
+  function erroHoras(dia, horas, d) {
+    const dados = d && typeof d === "object" ? d : { hora: horas };
+    const normalizados = normalizarHorarios(dados);
+    if (normalizados === null) return "Informe o outro horário desejado.";
+    if (erroData(dia) || !normalizados.length) return "";
+    const passados = normalizados.filter(h => ehHora(h) && horarioPassado(dia, h));
     return passados.length
       ? "Horários anteriores ao atual não estão disponíveis hoje: " + passados.join(", ") + "."
       : "";
@@ -84,7 +105,7 @@
   };
 
   window.RegrasVisitas = {
-    HOJE, emMinutos, ehHora, erroData, horarioPassado,
+    HOJE, emMinutos, ehHora, erroData, horarioPassado, normalizarHorarios,
     erroHoras, visitaAindaNaoAconteceu,
     ajusteCaret, digitosAte, posAposDigito, definirCaret
   };

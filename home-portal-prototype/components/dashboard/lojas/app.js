@@ -332,6 +332,14 @@
   };
   // Telas do vendedor e do proprietário: só quem veio de uma lista (simulação) vê o Voltar; quem abre pelo link do zap, não.
   const voltaSimulacao = () => (origem === null || !(EU?.adm || LS.captacao.ehCaptador(EU)) ? { voltar: '' } : voltaLista());
+  // Tela final: o Voltar (topo e cartão) leva de volta à tela de onde a pessoa veio.
+  // Quando não há página anterior nesta aba, mantém o destino padrão da lista.
+  const VOLTAR_ATRAS = { voltar: '#', rotuloVoltar: 'Voltar', atras: true };
+  const voltarAtras = () => {
+    if (history.length > 1) return history.back();
+    sair();
+  };
+  LS.acao('lj-voltar-final', voltarAtras);
   LS.acao('lj-voltar', sair);
   function menuConta(ativa) {
     if (!EU) return '';
@@ -390,9 +398,9 @@
       '</div>'
     );
   }
-  function cascaImovel(loja, titulo, trilha, miolo, { comSituacao = true } = {}) {
+  function cascaImovel(loja, titulo, trilha, miolo, { comSituacao = true, volta = null } = {}) {
     // O tipo do imóvel fica no cabeçalho, que não sai da tela ao rolar.
-    return pagina(topoCorretor(MOD.nome.toUpperCase() + ' · ' + titulo, trilha), colMain((comSituacao ? situacao(loja) : '') + miolo));
+    return pagina(topoCorretor(MOD.nome.toUpperCase() + ' · ' + titulo, trilha, '', volta || voltaLista()), colMain((comSituacao ? situacao(loja) : '') + miolo));
   }
 
   // ---------- início do módulo (corretor) ----------
@@ -1198,12 +1206,12 @@
       (D.temVenda({ finalidade: fin || D.FIN.VENDA }) ? item('Valor de venda', API.moeda(API.centavos(d6.valor_venda))) : '') +
       (D.temLocacao({ finalidade: fin }) ? item('Aluguel pedido', API.moeda(API.centavos(d6.aluguel))) : '') + item('Área', area) + '</div>' +
       '<div class="rodape"><button type="button" class="link" data-act="lj-sobre">SOBRE O MÓDULO · NOTAS E CORREÇÃO</button><div class="linha">' +
-      botao('← Voltar', 'lj-voltar') +
+      botao('← Voltar', 'lj-voltar-final') +
       botao(!API.podeEditar(EU, loja) ? 'VER CADASTRO' : API.completo(loja) ? 'REVER CADASTRO' : 'CONTINUAR CADASTRO', 'ir', { cls: 'verm', v: formulario(loja) }) +
       '</div></div></div>' +
       '<section class="card">' + pedidos + '<h4 class="kicker">HISTÓRICO</h4><ul class="hist">' +
       loja.historico.slice(-8).reverse().map(h => '<li><b>' + esc(API.quando(h.em)) + '</b> · ' + esc(h.por) + ': ' + esc(h.texto) + '</li>').join('') +
-      '</ul></section>');
+      '</ul></section>', { volta: VOLTAR_ATRAS });
   }
   LS.acao('lj-sobre', () => LS.toast('Sobre o módulo · notas e correção: destino a definir pelo gestor (???).'));
   function telaLocacao(loja) {

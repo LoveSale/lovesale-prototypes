@@ -99,20 +99,6 @@
         "[lista]\n" +
         "Corretor: [corretor]"
     },
-    // Mensagens criadas para a regra de carta padrão em todo botão.
-    V14: {
-      quando: "Ao abrir o módulo de chaves do imóvel",
-      titulo: "CHAVES DO IMÓVEL",
-      para: "Corretor",
-      texto: "Neste protótipo o módulo de chaves é simulado. No sistema, o corretor consulta o local das chaves cadastrado no imóvel e combina " +
-        "a retirada com o comprador."
-    },
-    V15: {
-      quando: "Ao abrir o perfil de outro cargo",
-      titulo: "PERFIL ABERTO",
-      para: "Todos",
-      texto: "Abrimos o perfil de [nome] em outra aba. Você pode voltar a esta visita a qualquer momento para continuar os testes."
-    },
     // Textos que dependem de quem fez a ação ou de quem recebe.
     "pedido-proprietario": {
       quando: "Quando um pedido novo chega ao proprietário",
@@ -171,16 +157,23 @@
       texto: "A visita está confirmada."
     },
     "dados-enviados": {
-      quando: "Na tela, ao enviar os dados da visita ao comprador",
-      titulo: "DADOS ENVIADOS AO COMPRADOR",
+      quando: "Na tela, ao enviar o parecer da visita ao comprador",
+      titulo: "MENSAGEM ENVIADA AO COMPRADOR",
       para: "Corretor",
-      texto: "Os dados da visita foram enviados ao comprador."
+      texto: "Foi enviada uma mensagem ao comprador com o parecer da visita. Aguarde a confirmação dele."
     },
     "dados-comprador": {
       quando: "Quando o corretor envia os dados da visita",
       titulo: "DADOS DA VISITA",
       para: "Comprador",
       texto: "Dados da visita enviados ao comprador pelo corretor."
+    },
+    "parecer-comprador": {
+      quando: "Quando o corretor envia o parecer da visita ao comprador em #/visita",
+      titulo: "PARECER DA VISITA ENVIADO AO COMPRADOR",
+      para: "Comprador",
+      texto: "O corretor [corretor] enviou o parecer sobre a visita ao imóvel [imovel].\n" +
+        "Uma conversa foi aberta no módulo de mensagens para você. Favor confirmar o recebimento e o parecer."
     },
     "so-corretor": {
       quando: "Quando outro cargo tenta uma ação do corretor",

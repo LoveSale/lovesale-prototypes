@@ -89,18 +89,20 @@ test('cargo vem da conta logada (Quem sou eu), sem Ver como nem ?perfil=', t => 
   assert.equal(dono.w.FluxoApp.perfil, 'proprietario');
 });
 
-test('confirmação do proprietário marca botão feito e mostra AGUARDANDO CORRETOR', t => {
+test('confirmação do proprietário marca botão feito e mantém status 01 enquanto faltam perfis', t => {
   const { w, abrir } = modulo(t, '', 'corretor');
   const antes = abrir('pedidos');
   const linha = antes.split('</tr>').find(parte => parte.includes('data-id="V-0006"')) || '';
-  assert.match(linha, /data-act="fluxo-confirmar"/);
-  assert.doesNotMatch(linha, /gb feito/, 'corretor ainda não confirmou');
-  assert.equal(w.ApiVisitas.acoes.confirmar('V-0006', 'Proprietário').erro, undefined);
-  assert.equal(w.ApiVisitas.achar('V-0006').confirmadoProprietario, true);
+  assert.match(linha, /data-acao="fluxo-confirmar-proprietario"/);
+  assert.match(linha, /g-bloq/, 'corretor não aciona confirmação do proprietário');
+  assert.equal(w.ApiVisitas.acoes.confirmarProprietario('V-0006', 'proprietario').erro, undefined);
+  assert.equal(w.ApiVisitas.achar('V-0006').confirmacoes.proprietario, true);
   const depois = abrir('pedidos').split('</tr>').find(parte => parte.includes('data-id="V-0006"')) || '';
-  assert.match(depois, /AGUARDANDO CORRETOR/, 'agora aguardando o corretor confirmar');
-  assert.equal(w.ApiVisitas.acoes.confirmar('V-0006', 'Corretor captador').confirmada, true);
-  assert.equal(w.ApiVisitas.achar('V-0006').status, 2);
+  assert.match(depois, /<button type="button" class="gb feito bloqueado" data-balao="fluxo-confirmar-proprietario"[^>]*><span aria-hidden="true">✅<\/span>Confirmar Proprietário<\/button>/,
+    'proprietário confirmado pinta só o seu botão, mantendo rótulo e ✅');
+  assert.match(depois, /Confirmar Proprietário/, 'rótulo permanece fixo após confirmação');
+  assert.equal(w.ApiVisitas.acoes.confirmarCaptador('V-0006', 'corretor').erro, undefined);
+  assert.equal(w.ApiVisitas.achar('V-0006').status, 1, 'status 02 exige os três perfis restantes');
 });
 
 test('Imóveis similares é sugestão do comprador, sem envio ao corretor', t => {
@@ -269,9 +271,10 @@ test('pedido pendente: Confirmar e Recusar sempre presentes; um só botão de de
     return B.pedidos(perfil, w.ApiVisitas.achar(id)).map(b => b.id);
   };
   for (const perfil of ['corretor', 'proprietario']) {
-    assert.ok(botoesDe('V-0006', perfil).includes('confirmar'), perfil + ': Confirmar presente');
+    assert.ok(botoesDe('V-0006', perfil).includes('confirmar-captador'), perfil + ': Confirmar do Captador presente');
+    assert.ok(botoesDe('V-0006', perfil).includes('confirmar-proprietario'), perfil + ': Confirmar do Proprietário presente');
     assert.ok(botoesDe('V-0006', perfil).includes('cancelarPedido'), perfil + ': Recusar presente');
-    assert.ok(botoesDe('V-0005', perfil).includes('confirmar'), perfil + ': Confirmar permanece após uso');
+    assert.ok(botoesDe('V-0005', perfil).includes('confirmar-captador'), perfil + ': Confirmar permanece após uso');
     assert.equal(botoesDe('V-0005', perfil).filter(id => id === 'cancelar').length, 0, 'sem botão Cancelar separado');
   }
   assert.ok(botoesDe('V-0004', 'corretor').includes('resultado'), 'Avaliar visita no lugar de Finalizar');
@@ -284,15 +287,15 @@ test('ação única: botão fica feito e clique repetido abre carta com o motivo
 
   // V-0005 já teve a confirmação do corretor: botão aparece marcado.
   const cfg = w.BotoesVisitas.pedidos('corretor', w.ApiVisitas.achar('V-0005'));
-  const confirmar = cfg.find(b => b.id === 'confirmar');
-  assert.ok(confirmar && confirmar.feito, 'Confirmar presente e marcado como feito');
+  const confirmar = cfg.find(b => b.id === 'confirmar-captador');
+  assert.ok(confirmar && confirmar.confirmado, 'Confirmação do Captador presente e pintada');
 
   // Clique repetido: a API barra e a carta padrão é aberta no #modal.
-  w.LS.acoes['fluxo-confirmar']({ dataset: { id: 'V-0005' } });
+  w.LS.acoes['fluxo-confirmar-captador']({ dataset: { id: 'V-0005' } });
   const modal = w.document.getElementById('modal');
   assert.equal(modal.hidden, false, 'modal aberto');
   assert.match(modal.innerHTML, /AÇÃO NÃO POSSÍVEL/, 'carta explica que não é possível');
-  assert.match(modal.innerHTML, /já confirmou/, 'com o motivo');
+  assert.match(modal.innerHTML, /já foi registrada/, 'com o motivo');
 });
 
 test('desistência e Confirmar sempre presentes, mesmo após encerrar', t => {
@@ -301,7 +304,10 @@ test('desistência e Confirmar sempre presentes, mesmo após encerrar', t => {
   for (const perfil of ['corretor', 'proprietario']) {
     for (const id of ['V-0006', 'V-0005', 'V-0004', 'V-0003', 'V-0002', 'V-0001']) {
       assert.ok(idsDe(id, perfil).includes('cancelarPedido'), perfil + '/' + id + ': desistência presente');
-      assert.ok(idsDe(id, perfil).includes('confirmar'), perfil + '/' + id + ': Confirmar presente');
+      assert.ok(idsDe(id, perfil).includes('confirmar-usuario'), perfil + '/' + id + ': Confirmar Comprador presente');
+      assert.ok(idsDe(id, perfil).includes('confirmar-captador'), perfil + '/' + id + ': Confirmar Captador presente');
+      assert.ok(idsDe(id, perfil).includes('confirmar-proprietario'), perfil + '/' + id + ': Confirmar Proprietário presente');
+      assert.equal(idsDe(id, perfil).includes('confirmar-vendedor'), false, perfil + '/' + id + ': sem Confirmar Vendedor');
     }
   }
   assert.ok(!idsDe('V-0002', 'corretor').includes('cancelar'), 'nenhum botão Cancelar separado');
@@ -338,7 +344,7 @@ test('botão de cancelamento é sempre rotulado Cancelar Pedido', t => {
   assert.equal(nome('V-0004'), 'Cancelar Pedido', 'visita confirmada');
 });
 
-test('todo botão de ação mostra carta padrão; Contato leva aos perfis', t => {
+test('botões de ação mostram carta padrão; Mensagem leva ao módulo com destinatários', t => {
   const { w, abrir } = modulo(t);
   w.FluxoApp.perfil = 'corretor';
   const modal = w.document.getElementById('modal');
@@ -349,7 +355,7 @@ test('todo botão de ação mostra carta padrão; Contato leva aos perfis', t =>
     assert.equal(modal.hidden, false, act + ': carta aberta');
     assert.match(modal.innerHTML, /lsm-carta/, act + ': desenho padrão');
   };
-  for (const act of ['fluxo-chaves', 'fluxo-confirmar', 'fluxo-credito', 'fluxo-enviar-comprador'])
+  for (const act of ['fluxo-confirmar-captador', 'fluxo-credito', 'fluxo-enviar-comprador'])
     abrirCarta(act);
 
   // Maps abre só o Google Maps, sem carta, com o endereço da loja linkada.
@@ -364,11 +370,14 @@ test('todo botão de ação mostra carta padrão; Contato leva aos perfis', t =>
   assert.match(urlAberta, /google\.com\/maps\/search/, 'abre o Google Maps');
   assert.match(decodeURIComponent(urlAberta), /Av\. Ana Costa, 210/, 'endereço da loja LJ-0101');
 
-  // Contato: botões apontam para os perfis dentro do site.
-  const cfg = w.PaginasVisitas.modal('zap', 'V-0003');
-  assert.equal(cfg.botoes.map(b => b.txt).join(' | '), 'Vendedor captador | Corretor Vendas | Líder | Proprietário');
-  cfg.botoes[0].fn();
-  assert.match(modal.innerHTML, /PERFIL ABERTO|V15/, 'carta V15 ao abrir perfil');
+  // Mensagem: leva ao módulo de mensagens com os 4 destinatários do pedido.
+  w.LS.acoes['fluxo-mensagem']({ dataset: { id: 'V-0003' } });
+  assert.equal(w.location.hash, '#/mensagens/V-0003');
+  w.LS.render();
+  const tela = w.document.getElementById('app').innerHTML;
+  assert.match(tela, /Escolha com quem você quer conversar/);
+  assert.deepEqual([...w.BotoesVisitas.destinatarios(w.ApiVisitas.achar('V-0003')).map(d => d.papel)],
+    ['Comprador', 'Captador', 'Proprietário', 'Vendedor']);
 });
 
 test('avaliação: mensagem antes de voltar ao grid; reenvio só se houve alteração', t => {
@@ -401,16 +410,14 @@ test('avaliação: mensagem antes de voltar ao grid; reenvio só se houve altera
   assert.equal(w.ApiVisitas.achar('V-0012').relatorioCorretor.nota, 5);
 });
 
-test('grid mostra quem falta confirmar no pedido pendente', t => {
+test('grid mostra PEDIDO PENDENTE enquanto nem todos confirmaram', t => {
   const { w, abrir } = modulo(t);
   const linha = (html, id) => html.split('</tr>').find(parte => parte.includes('data-id="' + id + '"')) || '';
   const gradeCorretor = abrir('pedidos', 'corretor');
-  // V-0006: ninguém confirmou → PEDIDO PENDENTE.
-  assert.match(linha(gradeCorretor, 'V-0006'), /PEDIDO PENDENTE/);
-  // V-0005: corretor confirmou → AGUARDANDO PROPRIETÁRIO.
-  assert.match(linha(gradeCorretor, 'V-0005'), /AGUARDANDO PROPRIETÁRIO/);
-  // V-0016: proprietário confirmou → AGUARDANDO CORRETOR.
-  assert.match(linha(gradeCorretor, 'V-0016'), /AGUARDANDO CORRETOR/);
+  // A nova regra mantém PEDIDO PENDENTE até os 3 perfis confirmarem.
+  for (const id of ['V-0006', 'V-0005', 'V-0016']) {
+    assert.match(linha(gradeCorretor, id), /PEDIDO PENDENTE/, id + ' ainda não tem as 3 confirmações');
+  }
   // Comprador em #/meus-pedidos vê só os seus, com PEDIDO PENDENTE.
   entrar(w, 'comprador');
   w.localStorage.setItem('ls-compradores-v1:sessao', JSON.stringify({ id: 'CP-0001', nome: 'Beatriz Lima Souza' }));
@@ -451,14 +458,21 @@ test('reset automático após 6h: sem timestamp ou vencido restaura SEED; recent
   assert.equal(recente[0].id, 'V-9999');
 });
 
-test('horários são só opções fixas, sem campo livre "Outro horário"', t => {
+test('horários incluem Outros com campo livre exigido quando marcado', t => {
   const { w, abrir } = modulo(t);
   const html = abrir('');
   assert.match(html, /data-v="17:00"/, 'opção 17:00');
-  assert.doesNotMatch(html, /data-v="Outro"/, 'sem opção Outro');
-  assert.equal(w.document.querySelector('[data-f="horaOutro"]'), null, 'sem campo livre de horário');
+  assert.match(html, /data-v="Outros"/, 'opção Outros');
+  assert.equal(w.document.querySelector('[data-f="horaOutro"]'), null, 'campo livre aparece só quando Outros é marcado');
   assert.equal(Array.from(w.FluxoDados.IMOVEL.horarios).join(','),
-    '09:00,10:00,11:00,14:00,15:00,16:00,17:00', 'só horários fixos');
+    '09:00,10:00,11:00,14:00,15:00,16:00,17:00,Outros', 'horários fixos mais Outros');
+  Object.assign(w.FluxoApp.formState, {
+    dia: '30/12/2026', hora: ['Outros'], horaOutros: '', pessoas: '2',
+    motivo: 'Para comprar', credito: 'Estou comprando à vista'
+  });
+  assert.ok(w.ValidacaoVisitas.validar(w.FluxoApp.formState).horaOutros, 'Outros sem texto é recusado');
+  w.FluxoApp.formState.horaOutros = '17:30';
+  assert.equal(w.ValidacaoVisitas.validar(w.FluxoApp.formState).horaOutros, undefined, 'Outros com texto é aceito');
 });
 
 
@@ -532,11 +546,11 @@ test('área de trabalho: visitas ficam só na seção própria, por cargo, sem d
   };
   for (const papel of ['adm', 'proprietario', 'corretor', 'lider', 'comprador']) {
     const { rotina, secao, total } = botoesDe(papel);
-    assert.ok(!rotina.some(b => /Pedido/.test(b)), papel + ': nada de visitas na rotina');
-    assert.ok(secao.includes('Novo Pedido'), papel + ': Novo Pedido');
-    assert.ok(secao.includes('Meus pedidos'), papel + ': Meus pedidos');
-    assert.equal(secao.includes('Grid de Pedidos'), ['adm', 'proprietario', 'corretor'].includes(papel),
-      papel + ': Grid de Pedidos');
+    assert.ok(!rotina.some(b => /Pedido|Visitação/.test(b)), papel + ': nada de visitas na rotina');
+    assert.ok(secao.includes('Nova Visitação'), papel + ': Nova Visitação');
+    assert.ok(secao.includes('Minhas Visitações'), papel + ': Minhas Visitações');
+    assert.equal(secao.includes('Visitações'), ['adm', 'proprietario', 'corretor', 'lider'].includes(papel),
+      papel + ': grid Visitações');
     assert.equal(total, secao.length, papel + ': nenhum botão de visitas duplicado na página');
   }
   assert.ok(!w.LS.visitasOpcoes, 'sem tela de opções/pop-up');
@@ -565,16 +579,16 @@ test('Proprietário no Quem sou eu: role com conta demo e confirmação da visit
   assert.equal(w.LS.visitasPapel(), 'proprietario', 'kit reconhece a sessão');
   assert.equal(w.FluxoApp.perfil, 'proprietario', 'módulo reconhece a conta de proprietário');
   const linha = abrir('pedidos').split('</tr>').find(p => p.includes('data-id="V-0006"')) || '';
-  assert.match(linha, /data-act="fluxo-confirmar"/, 'proprietário vê Confirmar');
-  assert.equal(w.ApiVisitas.acoes.confirmar('V-0006', 'Proprietário').erro, undefined);
-  assert.equal(w.ApiVisitas.achar('V-0006').confirmadoProprietario, true);
+  assert.match(linha, /data-act="fluxo-confirmar-proprietario"/, 'proprietário vê Confirmar do Proprietário');
+  assert.equal(w.ApiVisitas.acoes.confirmarProprietario('V-0006', 'proprietario').erro, undefined);
+  assert.equal(w.ApiVisitas.achar('V-0006').confirmacoes.proprietario, true);
 });
 
 test('enviar pedido: carta V01 com botão ok e navega ao grid só ao clicar', t => {
   const { w, abrir } = modulo(t, '', 'comprador');
   abrir('');
   Object.assign(w.FluxoApp.formState, {
-    dia: '30/12/2026', hora: ['10:00'], pessoas: '2', motivo: 'Para comprar', credito: 'Estou comprando à vista'
+    dia: '31/12/2026', hora: ['10:00'], pessoas: '2', motivo: 'Para comprar', credito: 'Estou comprando à vista'
   });
   w.LS.acoes['fluxo-enviar-pedido']();
   const carta = w.document.getElementById('modal');
@@ -660,7 +674,8 @@ test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
     assert.match(html, /inp-trav/, perfil + ': campos em só leitura');
     const corpo = html.match(/<main[\s\S]*?<\/main>/)?.[0] || '';
     assert.doesNotMatch(corpo, /class="inp"/, perfil + ': nenhum campo editável');
-    assert.doesNotMatch(html, /data-act="g-bloq"|data-act="fluxo-(confirmar|autorizar|credito|recusar|cancelar|finalizar|enviar-comprador)/, perfil + ': nenhum botão de operação');
+    assert.match(html, /data-act="g-bloq"/, perfil + ': confirmações visíveis, mas bloqueadas');
+    assert.doesNotMatch(html, /data-act="fluxo-(confirmar|autorizar|credito|recusar|cancelar|finalizar|enviar-comprador)/, perfil + ': nenhum botão de operação');
     assert.match(html, /STATUS DA VISITA/, perfil + ': vê só o status');
     assert.doesNotMatch(html, /AÇÕES · CORRETOR|AÇÕES · PROPRIETÁRIO|AÇÕES · COMPRADOR/, perfil + ': sem cartão de operações');
   }
@@ -674,22 +689,23 @@ test('Regra 1: ADM e líder só veem a C02, sem editar nem enviar', t => {
   assert.match(gridAdm, /Status<\/th>/, 'ADM vê a coluna Status');
   assert.match(gridAdm, /class="selo s-/, 'status por selo no grid');
   assert.match(gridAdm, /data-act="fluxo-abrir-visita"/, 'ADM pode abrir os detalhes');
-  for (const act of ['fluxo-confirmar', 'fluxo-credito', 'fluxo-cancelar', 'fluxo-cancelar']) {
-    assert.doesNotMatch(gridAdm, new RegExp('data-act="' + act + '"'), 'ADM não opera: ' + act);
+  for (const act of ['fluxo-confirmar-usuario', 'fluxo-confirmar-captador', 'fluxo-confirmar-proprietario', 'fluxo-credito', 'fluxo-cancelar']) {
+    assert.doesNotMatch(gridAdm, new RegExp('data-act="' + act + '"[^-]'), 'ADM não opera: ' + act);
   }
   assert.match(gridAdm, /data-act="fluxo-abrir-maps"/, 'ADM também abre o Maps');
-  assert.match(gridAdm, /data-act="fluxo-modal-zap"/, 'ZAP disponível para todos');
+  assert.match(gridAdm, /data-act="fluxo-mensagem"/, 'Mensagem disponível para todos');
   assert.match(abrir('corretor', 'corretor'), /class="acoes"/, 'corretor vê as ações no grid');
   assert.match(abrir('corretor', 'adm'), /data-act="fluxo-abrir-visita"/, 'ADM acompanha o grid com acesso de leitura');
 });
 
 
-test('corretor e proprietário confirmam: só com os dois a visita fica confirmada', t => {
+test('os três perfis confirmam: só então a visita fica confirmada', t => {
   const { w } = modulo(t);
   assert.equal(w.ApiVisitas.acoes.autorizar, undefined, 'ação AUTORIZAR não existe mais');
+  assert.equal(w.ApiVisitas.acoes.confirmarVendedor, undefined, 'ação Confirmar Vendedor não existe mais');
   // Pedido chega aos dois ao mesmo tempo (V02 ao corretor e ao proprietário).
   const criado = w.ApiVisitas.acoes.pedido({
-    dia: '30/12/2026', hora: ['10:00'], pessoas: '2', motivo: 'Para comprar', credito: 'Estou comprando à vista'
+    dia: '31/12/2026', hora: ['10:00'], pessoas: '2', motivo: 'Para comprar', credito: 'Estou comprando à vista'
   });
   assert.equal(criado.erro, undefined);
   const id = criado.id;
@@ -697,18 +713,21 @@ test('corretor e proprietário confirmam: só com os dois a visita fica confirma
   assert.equal(iniciais.length, 2, 'V02 enviada ao corretor e ao proprietário');
   assert.ok(iniciais.some(m => m.para === 'Proprietário'), 'proprietário recebe o pedido junto');
 
-  // Corretor confirma: ainda pendente.
+  // Corretor e proprietário confirmam: ainda pendente.
   w.FluxoApp.perfil = 'corretor';
-  w.LS.acoes['fluxo-confirmar']({ dataset: { id } });
-  assert.equal(w.ApiVisitas.achar(id).confirmadoCorretor, true);
-  assert.equal(w.ApiVisitas.achar(id).status, 1, 'falta o proprietário');
-
-  // Proprietário confirma: visita confirmada (02).
+  w.LS.acoes['fluxo-confirmar-captador']({ dataset: { id } });
+  assert.equal(w.ApiVisitas.achar(id).confirmacoes.captador, true);
+  assert.equal(w.ApiVisitas.achar(id).status, 1, 'falta o comprador');
   w.FluxoApp.perfil = 'proprietario';
-  w.LS.acoes['fluxo-confirmar']({ dataset: { id } });
+  w.LS.acoes['fluxo-confirmar-proprietario']({ dataset: { id } });
+  assert.equal(w.ApiVisitas.achar(id).status, 1, 'ainda falta o comprador');
+
+  // Comprador confirma: visita confirmada (02).
+  w.FluxoApp.perfil = 'comprador';
+  w.LS.acoes['fluxo-confirmar-usuario']({ dataset: { id } });
   const r = w.ApiVisitas.achar(id);
-  assert.equal(r.confirmadoProprietario, true);
-  assert.equal(r.status, 2, 'confirmação dos dois leva ao status 02');
+  assert.equal(r.confirmacoes.usuario, true);
+  assert.equal(r.status, 2, 'confirmação dos três leva ao status 02');
   const msgs = w.ApiVisitas.mensagens().filter(m => ['V08', 'confirmada-comprador'].includes(m.cod) && m.reg === id);
   assert.equal(msgs.length, 2, 'V08 enviada ao corretor e ao comprador');
   const aoComprador = msgs.find(m => m.para === 'Comprador');

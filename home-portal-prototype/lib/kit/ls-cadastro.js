@@ -951,12 +951,13 @@
   // O conjunto (cabeçalho + Voltar) é fixo no topo da janela para o Voltar não sumir ao rolar.
   // `voltar`: endereço do link (padrão: Home). Use '' para esconder a linha.
   // `tutorial`: false esconde o coração do Tutorial do módulo nas telas públicas (Login, Sobre Nós etc.).
-  UI.topo = ({ titulo, trilha = '', conta = '', nav = '', voltar, rotuloVoltar, tutorial = true }) => {
+  UI.topo = ({ titulo, trilha = '', conta = '', nav = '', voltar, rotuloVoltar, tutorial = true, atras = false }) => {
     // Sem `voltar`, o link é o Voltar do portal: uma tela por vez, até a Home (LS.voltar).
+    // `atras`: o módulo trata o clique com history.back() (volta à tela de origem).
     const automatico = voltar === undefined;
     if (automatico) voltar = LS.raiz + 'index.html';
     const linhaVoltar = voltar
-      ? '<div class="topo-voltar-linha"><a class="topo-voltar"' + (automatico ? ' data-voltar-auto' : '') + ' href="' +
+      ? '<div class="topo-voltar-linha"><a class="topo-voltar"' + (automatico ? ' data-voltar-auto' : '') + (atras ? ' data-voltar-atras' : '') + ' href="' +
         esc(voltar) +
         '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>' +
         esc(rotuloVoltar || (!automatico && new URL(voltar, location.href).href === LS.raiz + 'index.html' ? 'Voltar para home' : 'Voltar')) + '</a></div>'
@@ -1070,9 +1071,13 @@
     if (!LS.app) registrarTela();
   });
   document.addEventListener('click', ev => {
-    const link = ev.target.closest?.('.topo-voltar[data-voltar-auto]');
+    const link = ev.target.closest?.('.topo-voltar[data-voltar-auto], .topo-voltar[data-voltar-atras]');
     if (!link || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
     ev.preventDefault();
+    if (link.hasAttribute('data-voltar-atras')) {
+      document.querySelector('main [data-act="lj-voltar-final"]')?.click();
+      return;
+    }
     LS.voltar();
   });
   UI.navUsuario = itens =>
@@ -2070,12 +2075,12 @@
     const base = LS.raiz + 'app/dashboard/visitas/index.html';
     const papel = LS.visitasPapel();
     const itens = [
-      { txt: '＋ Novo Pedido', emoji: '＋', href: base, cls: 'btn azul' },
-      { txt: '📋 Meus pedidos', emoji: '📋', href: base + '#/meus-pedidos', cls }
+      { txt: '＋ Nova Visitação', emoji: '＋', href: base, cls: 'btn azul' },
+      { txt: '📋 Minhas Visitações', emoji: '📋', href: base + '#/meus-pedidos', cls }
     ];
-    // Grid de Pedidos só para ADM, Proprietário e Corretor.
-    if (['adm', 'proprietario', 'corretores'].includes(papel)) {
-      itens.push({ txt: '🗂 Grid de Pedidos', emoji: '🗂', href: base + '#/pedidos', cls });
+    // Grid "Visitações" para ADM, Líder, Proprietário e Corretor.
+    if (['adm', 'lideres', 'lider', 'proprietario', 'corretores'].includes(papel)) {
+      itens.push({ txt: '🗂 Visitações', emoji: '🗂', href: base + '#/pedidos', cls });
     }
     return itens.map(b => cards
       ? '<a class="qcard area-card" href="' + esc(b.href) + '">' +

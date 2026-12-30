@@ -4,51 +4,100 @@
    As regras de disponibilidade por perfil/status vivem aqui (sem HTML). */
 (() => {
   "use strict";
+  const FD = window.FluxoDados;
+  const esc = window.LS.esc;
 
-  // Ações padronizadas (rótulo curto, maiúsculas, como no grid do kit).
   const ACAO = {
     pedido:       { id: "pedido", ico: "📂", nome: "Abrir", act: "fluxo-abrir-visita", balao: "fluxo-abrir-visita" },
-    imovel:       { id: "imovel", ico: "🏠", nome: "Imóvel", act: "fluxo-abrir-imovel", balao: "fluxo-abrir-imovel" },
+    imovel:       { id: "imovel", ico: "🏠", nome: "Abrir imóvel", act: "fluxo-abrir-imovel", balao: "fluxo-abrir-imovel" },
     maps:         { id: "maps", ico: "📍", nome: "Maps", act: "fluxo-abrir-maps", balao: "fluxo-abrir-maps" },
-    zap:          { id: "zap", ico: "💬", nome: "Contato", act: "fluxo-modal-zap", balao: "fluxo-modal-zap" },
-    confirmar:    { id: "confirmar", ico: "✅", nome: "Confirmar visitação", act: "fluxo-confirmar", balao: "fluxo-confirmar" },
+    mensagem:     { id: "mensagem", ico: "💬", nome: "Mensagem", act: "fluxo-mensagem", balao: "fluxo-mensagem" },
     cancelarPedido: { id: "cancelarPedido", ico: "🚫", nome: "Cancelar Pedido", act: "fluxo-cancelar", balao: "fluxo-cancelar" },
     credito:      { id: "credito", ico: "💳", nome: "Análise de crédito", act: "fluxo-credito", balao: "fluxo-credito" },
-    chaves:       { id: "chaves", ico: "🔑", nome: "Chaves", act: "fluxo-chaves", balao: "fluxo-chaves" },
     resultado:    { id: "resultado", ico: "📝", nome: "Avaliar visita", act: "fluxo-avaliar-visita", balao: "fluxo-avaliar-visita" },
-    similares:    { id: "similares", ico: "🏘️", nome: "Imóveis similares", act: "fluxo-modal-similares", balao: "fluxo-modal-similares" }
+    similares:    { id: "similares", ico: "🏘️", nome: "Imóveis similares", act: "fluxo-modal-similares", balao: "fluxo-modal-similares" },
+    enviarComprador: { id: "enviarComprador", ico: "📨", nome: "Enviar para o Comprador", act: "fluxo-enviar-comprador", balao: "fluxo-enviar-comprador" }
   };
 
-  // Navegação: aparece para todo perfil, em todo momento.
-  const NAVEGACAO = [ACAO.pedido, ACAO.imovel, ACAO.maps, ACAO.zap];
-  // Ações de estado/ação única: ficam SEMPRE presentes (com marca "feito"
-  // depois de executadas). Crédito, chaves e maps são ações não únicas.
-  const marcar = (acao, feito) => feito ? { ...acao, feito: true } : acao;
+  // Confirmações de estado: aparecem para todos, mas só o perfil dono
+  // consegue acionar; cada uma pinta a sua própria chave em r.confirmacoes.
+  const CONFIRMACAO = Object.fromEntries(FD.CONFIRMACOES.map(c => [c.id, {
+    id: "confirmar-" + c.id, ico: "✅", nome: c.nome, rotulo: c.rotulo,
+    act: "fluxo-confirmar-" + c.id, balao: "fluxo-confirmar-" + c.id,
+    perfil: c.perfil, chave: c.id
+  }]));
+
+  // Renderizador único em infra/componentes-acoes.js, reusado aqui, no grid e
+  // na coluna esquerda da C02 (compatibilidade do nome exportado).
+  const botaoAcao = (a, id, opts = {}) =>
+    window.ComponentesAcoesVisitas.botaoAcao(a, Object.assign({}, opts, { id }));
+
+  // Rótulo amigável do perfil para mensagens de bloqueio (nunca o nome cru do cargo).
+  const rotuloPerfil = chave => {
+    const mapa = { comprador: "Comprador", corretor: "Corretor", proprietario: "Proprietário", vendedor: "Vendedor", lider: "Líder", adm: "ADM" };
+    return mapa[chave] || chave;
+  };
+
+  // Fonte única das confirmações: aparecem para todos, com rótulo do perfil
+  // dono na mensagem de bloqueio. A confirmação do cargo atual vem sempre
+  // primeiro; as demais mantêm a ordem do catálogo. Pedidos encerrados
+  // (cancelados ou realizados) ficam somente leitura.
+  function confirmacoesVisita(perfil, r) {
+    const conf = FD.confirmacoes(r);
+    const encerrado = r && r.status >= 4;
+    const ordem = [...FD.CONFIRMACOES].sort((a, b) =>
+      (b.perfil === perfil ? 1 : 0) - (a.perfil === perfil ? 1 : 0));
+    return ordem.map(c => {
+      const a = CONFIRMACAO[c.id];
+      const bloqueio = encerrado
+        ? "Pedido encerrado: não é possível confirmar."
+        : perfil !== c.perfil
+          ? "Somente " + rotuloPerfil(c.perfil) + " usa esta confirmação."
+          : "";
+      return { ...a, confirmado: conf[c.id], bloqueio };
+    });
+  }
+
   function pedidos(perfil, r) {
-    const oportuno = r.status >= 1 && r.status <= 3;
-    const botoes = [ACAO.pedido, ACAO.imovel];
-
-    // Confirmar e Cancelar Pedido: SEMPRE presentes para corretor e
-    // proprietário, em qualquer status. A marca "feito" mostra o que já foi
-    // executado; se a ação não for possível, o clique abre a carta com o motivo.
-    if (perfil === "corretor" || perfil === "proprietario") {
-      const confirmado = perfil === "corretor" ? r.confirmadoCorretor : r.confirmadoProprietario;
-      botoes.push(marcar(ACAO.confirmar, !!confirmado));
-      botoes.push(marcar(ACAO.cancelarPedido, !!r.cancelamentoMotivo));
-    }
-
-    // Navegação restante.
-    botoes.push(ACAO.maps, ACAO.zap);
-
-    // Ações não únicas (corretor): crédito e chaves podem ser repetidas.
-    if (perfil === "corretor") botoes.push(ACAO.credito, ACAO.chaves);
-    // Avaliar visita (substitui Finalizar): do corretor, sempre presente;
-    // marca "feito" após o envio, que também finaliza a visita.
-    if (perfil === "corretor")
-      botoes.push(marcar(ACAO.resultado, !!r.resultadoCorretorEnviado));
-    if (perfil === "comprador" && oportuno) botoes.push(ACAO.similares);
+    const encerrado = r && r.status >= 4;
+    const botoes = confirmacoesVisita(perfil, r);
+    const podeCancelar = !encerrado && (perfil === "corretor" || perfil === "proprietario");
+    const bloqueioCancelar = encerrado
+      ? "Pedido encerrado: não é possível cancelar."
+      : podeCancelar ? "" : "Somente Corretor e Proprietário cancelam.";
+    botoes.push(
+      ACAO.mensagem,
+      ACAO.maps,
+      ...(perfil === "corretor" ? [ACAO.credito] : []),
+      { ...ACAO.cancelarPedido, bloqueio: bloqueioCancelar }
+    );
+    if (perfil === "corretor") botoes.push({ ...ACAO.resultado, feito: !!r.resultadoCorretorEnviado });
+    if (perfil === "comprador" && r.status >= 1 && r.status <= 3) botoes.push(ACAO.similares);
     return botoes;
   }
 
-  window.BotoesVisitas = { pedidos };
+  // Ações na coluna esquerda de #/visita/<id> (sem Abrir, sem Finalizar, sem
+  // Chaves): "Abrir imóvel" separado no topo, depois as 4 confirmações e as
+  // demais ações. "Enviar para o Comprador" fica em enviarComprador(), abaixo
+  // do formulário, pois envia as respostas/parecer da C02.
+  function visita(perfil, r) {
+    return pedidos(perfil, r);
+  }
+
+  // Botão de envio das respostas do formulário, renderizado abaixo do form na
+  // C02 (perfil corretor), com o mesmo catálogo e estado .feito do kit.
+  function enviarComprador(perfil, r) {
+    if (perfil !== "corretor") return null;
+    const encerrado = r && r.status >= 4;
+    return { ...ACAO.enviarComprador,
+      feito: Boolean(r && r.parecerEnviadoAoComprador),
+      rotulo: "Parecer enviado ao comprador",
+      bloqueio: encerrado ? "Visita encerrada: não é possível enviar parecer." : "" };
+  }
+
+  function destinatarios(r) {
+    return FD.destinatarios(r);
+  }
+
+  window.BotoesVisitas = { ACAO, CONFIRMACAO, confirmacoesVisita, destinatarios, botaoAcao, pedidos, visita, enviarComprador };
 })();

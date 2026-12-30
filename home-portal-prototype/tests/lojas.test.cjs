@@ -895,26 +895,30 @@ test('Voltar: as telas internas voltam para a lista de onde o imóvel foi aberto
       w.document.querySelector('main [data-act="' + act + '"]').click();
       return w.location.hash;
     };
-    for (const tela of ['imovel/LJ-0101/inicial', 'imovel/LJ-0101/financeiro', 'imovel/LJ-0101/final', 'imovel/NADA', 'confirmacao/nao-existe', 'vendedor/nao-existe']) {
+    for (const tela of ['imovel/LJ-0101/inicial', 'imovel/LJ-0101/financeiro', 'imovel/NADA', 'confirmacao/nao-existe', 'vendedor/nao-existe']) {
       abrir(lista);
       abrir(tela);
       assert.deepEqual(topoDe(w), [hash, rotulo], conta + ' ' + lista + ' > ' + tela);
     }
-    for (const [tela, act] of [['imovel/LJ-0101/proprietarios', 'voltar-etapa'], ['imovel/LJ-0101/final', 'lj-voltar'], ['imovel/NADA', 'lj-voltar']]) {
+    for (const [tela, act] of [['imovel/LJ-0101/proprietarios', 'voltar-etapa'], ['imovel/NADA', 'lj-voltar']]) {
       assert.equal(voltar(tela, act), hash, conta + ' ' + lista + ' > ' + tela);
     }
+    // Na tela final, o topo e o botão do cartão voltam para a tela anterior (history.back).
+    abrir(lista);
+    abrir('imovel/LJ-0101/final');
+    assert.deepEqual(topoDe(w), ['#', 'Voltar'], conta + ' topo da tela final');
+    assert.equal(w.document.querySelector('main [data-act="lj-voltar-final"]').textContent.trim(), '← Voltar');
+    let voltou = 0;
+    w.history.back = () => { voltou++; };
+    w.document.querySelector('.topo-voltar').click();
+    w.document.querySelector('main [data-act="lj-voltar-final"]').click();
+    assert.equal(voltou, 2, 'os dois botões usam history.back()');
     assert.equal(voltar('imovel/LJ-0101/inicial', 'voltar-etapa'), '#/imovel/LJ-0101/proprietarios', 'entre cadastros, volta um passo');
     if (conta === 'ADM') {
       assert.equal(voltar('imovel/LJ-0095/locacao', 'lj-voltar'), hash);
       assert.equal(voltar('adm/mensagens', 'lj-voltar'), hash);
     }
   }
-  // a lista lembrada era da ADM: ao trocar para a corretora, o Voltar vai para as captações dela
-  const { abrir, w } = modulo(t, '', 'ADM');
-  abrir('adm/8');
-  entrarNaCaptacao(w, 'CRT-0001');
-  abrir('imovel/LJ-0101/final');
-  assert.deepEqual(topoDe(w), ['#/', 'Minhas captações']);
 });
 
 // ---------- contas do "Quem sou eu" (21/12/2026) ----------
@@ -1094,11 +1098,13 @@ test('quem entrou pela Home volta para a Home; ao passar por Minhas captações,
   const { abrir, w } = modulo(t, '', 'CRT-0001');
   const topo = () => w.document.querySelector('.topo-voltar');
   w.LS.captacao.marcarEntrada('home');
-  for (const tela of ['inicial', 'financeiro', 'final']) {
+  for (const tela of ['inicial', 'financeiro']) {
     abrir('imovel/LJ-0101/' + tela);
     assert.equal(topo().href, w.LS.raiz + 'index.html', tela);
     assert.match(topo().textContent, /Voltar para home/);
   }
+  abrir('imovel/LJ-0101/final');
+  assert.equal(topo().getAttribute('data-voltar-atras'), '', 'tela final volta pela tela de origem');
   abrir('');
   abrir('imovel/LJ-0101/inicial');
   assert.equal(topo().getAttribute('href'), '#/');

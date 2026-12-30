@@ -1,11 +1,13 @@
 /* C02 · Tela de visitação (#/visita/V-XXXX).
-   Corretor confirma o pedido; proprietário responde SIM/NÃO; líder e ADM só acompanham.
-   O corretor não tem botão de autorizar: CONFIRMAR envia o pedido ao proprietário. */
+   As ações ficam na coluna esquerda do formulário (padrão do kit), com
+   "Abrir imóvel" separado no topo. As 4 confirmações aparecem para todos,
+   mas só o perfil responsável pode acionar cada uma. Sem Finalizar nem Chaves. */
 (() => {
   "use strict";
   const LS = window.LS;
   const C = LS.campos;
   const FD = window.FluxoDados;
+  const B = window.BotoesVisitas;
   const esc = LS.esc;
   const P = (window.PaginasVisitas = window.PaginasVisitas || {});
 
@@ -20,7 +22,8 @@
 
     if (a.formStateVisitaId !== r.id) {
       a.formStateVisita = {
-        dia: r.dia, hora: Array.isArray(r.hora) ? r.hora.slice() : [r.hora], pessoas: String(r.pessoas),
+        dia: r.dia, hora: Array.isArray(r.hora) ? r.hora.slice() : [r.hora],
+        horaOutros: r.horaOutros || "", pessoas: String(r.pessoas),
         acompanhantes: r.acompanhantes || "", motivo: r.motivo, credito: r.credito,
         maps: r.maps ? "Sim" : "Não", observacao: r.observacao || ""
       };
@@ -33,34 +36,51 @@
       const v = a.formStateVisita?.[f.id];
       return `<div class="campo"><span class="rot">${esc(f.l)}</span><div class="inp-trav">${esc(Array.isArray(v) ? v.join(" · ") : (v || "—"))}</div></div>`;
     };
+    const horaTemOutros = Array.isArray(a.formStateVisita?.hora) && a.formStateVisita.hora.includes("Outros");
     const historico = (r.historico || []).map(h => `<li><b>${esc(h[0])}</b> · ${esc(h[1])}</li>`).join("");
+    const botao = window.ComponentesAcoesVisitas.botaoAcao;
+    const abrirImovel = botao(B.ACAO.imovel, { id: r.id, estilo: "c02" });
+    const acoes = B.visita(perfil, r).map(b => botao(b, {
+      id: r.id, feito: b.confirmado || b.feito, bloqueio: b.bloqueio, estilo: "c02"
+    })).join("");
+    const enviar = B.enviarComprador(perfil, r);
+    const botaoEnviar = enviar ? botao(enviar, {
+      id: r.id, feito: enviar.feito, bloqueio: enviar.bloqueio, estilo: "c02"
+    }) : "";
 
     return comum.topo("Visita ao imóvel · " + r.id) + comum.barra() + `<main class="conteudo">
+      <div class="visita-c02">
+      <div class="card hub-card">
+        <div class="form-top"><h2>🏠 AÇÕES DA VISITA</h2></div>
+        <div class="acoes-esq">
+          ${abrirImovel}
+          ${acoes}
+        </div>
+      </div>
       <div class="card hub-card">
         <div class="form-top"><h2>🏠 VISITAÇÃO · ÁREA DE SERVIÇO</h2></div>
         <p class="mp">${podeEditar
-          ? "Cadastro enviado pelo comprador. Confira os dados e use as ações do grid para operar."
+          ? "Cadastro enviado pelo comprador. Confira os dados e o andamento da visita."
           : perfil === "proprietario"
-            ? "Pedido do seu corretor. Use as ações do grid para responder."
+            ? "Pedido do seu corretor. Confira os dados e responda pelas ações à esquerda."
             : perfil === "comprador"
-              ? "Acompanhe sua visita e use as ações do grid para falar ou avaliar."
+              ? "Acompanhe sua visita e use as ações à esquerda para falar ou avaliar."
               : "Acompanhamento da visita. Somente as pessoas envolvidas operam."}</p>
         <div class="aviso">STATUS DA VISITA: <b>${esc(st.nome)}</b></div>
         <div class="campos">
           <div class="campo"><span class="rot">Visita</span><span class="cod">${esc(r.id)}</span></div>
           <div class="campo"><span class="rot">Nome do comprador</span><span>${esc(r.comprador)}</span></div>
+          <div class="campo"><span class="rot">Captador responsável</span><span>${esc(FD.nomeCaptador(r))}</span></div>
           <div class="campo"><span class="rot">Código do imóvel</span><span class="cod">${esc(r.imovel)}</span></div>
           ${campo("pessoas")}${campo("acompanhantes")}
-          ${campo("dia")}${campo("hora")}${campo("motivo")}
+          ${campo("dia")}${campo("hora")}${horaTemOutros ? campo("horaOutros") : ""}${campo("motivo")}
           ${campo("credito")}${campo("maps")}${campo("observacao")}
         </div>
-        ${podeEditar ? `<div class="rodape tut-bts">
-          <button type="button" class="btn azul" data-act="fluxo-enviar-comprador" data-id="${esc(r.id)}" data-balao="fluxo-enviar-comprador">📨 ENVIAR PARA COMPRADOR</button>
-          <button type="button" class="btn contorno" data-act="fluxo-avaliar-visita" data-id="${esc(r.id)}" data-balao="fluxo-avaliar-visita">🏁 FINALIZAR</button>
-        </div>` : ""}
+        ${r.cancelamentoMotivo ? `<div class="sec-t">CANCELAMENTO DO PEDIDO</div><p class="mp">${esc(r.cancelamentoMotivo)}</p>` : ""}
+        ${botaoEnviar ? `<div class="envio-visita">${botaoEnviar}</div>` : ""}
+        <div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul>
       </div>
-      ${r.cancelamentoMotivo ? `<div class="card"><div class="sec-t">CANCELAMENTO DO PEDIDO</div><p class="mp">${esc(r.cancelamentoMotivo)}</p></div>` : ""}
-      <div class="card"><div class="sec-t">Histórico do cadastro</div><ul class="hist">${historico}</ul></div>
+      </div>
     </main>`;
   };
 })();
