@@ -277,7 +277,7 @@ const areas = {
 
       "fluxo-cancelar": "Cancela o pedido ou a visita e registra o motivo e quem cancelou.",
       "fluxo-credito": "Envia ao comprador o link da análise rápida de crédito.",
-      "fluxo-avaliar-visita": "Abre a página de avaliação: o corretor registra como foi a visita após a data/hora. O envio finaliza a visita.",
+
       "fluxo-modal-similares": "Busca imóveis com os mesmos quartos, cidade e preço próximo.",
       "fluxo-enviar-comprador": "Envia o parecer ao comprador, abre a conversa no módulo de mensagens e aguarda a confirmação dele."
     }

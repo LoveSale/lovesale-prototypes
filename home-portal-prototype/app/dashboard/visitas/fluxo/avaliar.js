@@ -22,6 +22,28 @@
     const r = window.ApiVisitas.achar(id);
     if (!r) return comum.topo("Visita não encontrada") + comum.barra() + '<main class="conteudo"><div class="card"><p>Visita não encontrada.</p></div></main>';
 
+    // ADM abre em modo leitura: vê as respostas do corretor, sem formulário.
+    if (window.FluxoApp.perfil === "adm" && r.resultadoCorretorEnviado) {
+      const d = r.relatorioCorretor || {};
+      const horas = Array.isArray(r.hora) ? r.hora.join(" · ") : r.hora;
+      const item = (rot, val) => `<div class="campo"><span class="rot">${esc(rot)}</span><div class="inp-trav">${esc(Array.isArray(val) ? val.join(", ") : (val || "—"))}</div></div>`;
+      return comum.topo("Visualizar Avaliação · " + r.id) + comum.barra() + `<main class="conteudo">
+        <div class="card form"><div class="form-top"><h2>👁 AVALIAÇÃO DA VISITA</h2>${LS.ui.selo(r.id, "azul")}</div>
+          <p class="mp">${esc(r.comprador)} · ${esc(r.dia)} · ${esc(horas)}</p>
+          <div class="campos">
+            ${item("Nota do imóvel", d.nota)}
+            ${item("Aparência / limpeza", d.limpeza)}
+            ${item("Gostou", d.gostou)}
+            ${item("Não gostou", d.naoGostou)}
+            ${item("Interesse", d.interesse)}
+            ${item("Preço", d.preco)}
+            ${item("Sugestão de preço", d.sugestaoPreco)}
+            ${item("Comprador esteve na visita", d.decisor)}
+            ${item("Objetos / observações", d.objeto)}
+          </div>
+        </div></main>`;
+    }
+
     const bloqueio = motivoBloqueio(r);
     if (bloqueio) {
       return comum.topo("Avaliar visita") + comum.barra() +

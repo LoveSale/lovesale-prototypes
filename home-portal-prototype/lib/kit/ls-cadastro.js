@@ -1974,6 +1974,7 @@
   // ---------- texto com *negrito* (mensagens editáveis usam esse formato) ----------
   UI.formatar = t =>
     esc(t)
+      .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
       .replace(/\*([^*]+)\*/g, '<b>$1</b>')
       .replace(/\n/g, '<br>');
 

@@ -66,8 +66,14 @@
     modulo: { codigo: "visitas", nome: "Visitas", sigla: "VIS" },
     comum: { topo, barra, RAIZ },
     _tela: null,
+    _rota: LS.rota(),
 
     render(rota) {
+      if (this._rota !== rota) {
+        window.FluxoApp = window.FluxoApp || {};
+        window.FluxoApp.rotaAnterior = this._rota;
+      }
+      this._rota = rota;
       const perfil = (window.FluxoApp && window.FluxoApp.perfil) || PERFIL.atual();
       const id = visaoDoPerfil(idDe(rota), perfil);
       const pagina = {

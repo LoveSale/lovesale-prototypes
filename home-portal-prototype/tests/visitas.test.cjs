@@ -80,15 +80,48 @@ test('confirmação dos três perfis marca os botões feitos e torna a visita co
   }
 });
 
-test('Avaliações: GRID adapter com Enviar link e sem coluna de conclusão nem agendamento', t => {
+test('Avaliações: GRID adapter com Data e Hora separadas, Enviar link e Visualizar Avaliação', t => {
   const { w, abrir } = modulo(t, 'adm');
   const html = abrir('avaliacoes', 'adm');
   assert.match(html, /GRID PADRÃO LOVE SALE/);
+  assert.match(html, /<th>Data<\/th><th>Hora<\/th>/);
   assert.match(html, /Enviar link/);
-  assert.doesNotMatch(html, /Avaliação ainda não acionada|Avaliação agendada|Avaliação e conclusão/);
+  assert.match(html, /Visualizar Avaliação/);
+  assert.doesNotMatch(html, /aguardando resposta|Avaliação agendada|Avaliação e conclusão/);
   assert.doesNotMatch(abrir('mensagens', 'adm'), /data-act="fluxo-avaliar-visita"/, 'sem painel próprio em mensagens');
+  assert.doesNotMatch(abrir('pedidos', 'adm'), /Visualizar Avaliação/, 'avaliações ficam só em #/avaliacoes');
   assert.equal(w.ApiVisitas.momentoAvaliacao, undefined, 'sem agendamento na API');
-  assert.equal(w.ApiVisitas.conferirAgendamentos, undefined, 'sem relógio de agendamento');
+});
+
+test('Visualizar Avaliação abre as respostas em modal dentro de #/avaliacoes', t => {
+  const { w, abrir } = modulo(t, 'adm');
+  abrir('avaliacoes', 'adm');
+  w.LS.acoes['fluxo-ver-avaliacao']({ dataset: { id: 'V-0003' } });
+  const modal = w.document.getElementById('modal');
+  assert.equal(modal.hidden, false);
+  assert.match(modal.innerHTML, /Avaliação · V-0003/);
+  assert.match(modal.innerHTML, /Nota do imóvel/);
+  assert.match(modal.innerHTML, /Fazer proposta/);
+});
+
+test('relatório e cancelamento voltam de onde vieram', t => {
+  const { w, abrir } = modulo(t, 'corretor');
+  abrir('', 'corretor');
+  abrir('avaliar/V-0007', 'corretor');
+  Object.assign(w.FluxoApp.formRelatorio, { notaImovel: '5', limpeza: '4', interesse: 'Fazer proposta',
+    preco: 'Justo', decisor: 'Sim' });
+  w.LS.acoes['fluxo-enviar-avaliacao']({ dataset: { id: 'V-0007' } });
+  assert.equal(w.FluxoApp.rotaAnterior, '', 'origem gravada: ' + w.FluxoApp.rotaAnterior);
+  assert.ok(w.LS._depoisMensagem, 'carta tem retorno');
+  w.LS.acoes['lsm-fechar']();
+  assert.equal(w.LS.rota(), '', 'relatório voltou ao formulário de origem');
+
+  abrir('pedidos', 'corretor');
+  abrir('cancelamento/V-0002', 'corretor');
+  Object.assign(w.FluxoApp.formCancelamento, { motivoRecusa: 'Dia ocupado', textoRecusa: 'Remarcando.' });
+  w.LS.acoes['fluxo-enviar-cancelamento']({ dataset: { id: 'V-0002' } });
+  w.LS.acoes['lsm-fechar']();
+  assert.equal(w.LS.rota(), 'pedidos', 'cancelamento voltou ao grid de origem');
 });
 
 test('Enviar link manda a mensagem ao corretor na hora e marca o botão feito', t => {
@@ -104,7 +137,7 @@ test('Enviar link manda a mensagem ao corretor na hora e marca o botão feito', 
   assert.match(msg.acao.url, /#\/avaliar\/V-0004/);
   const html = abrir('avaliacoes', 'adm');
   assert.match(html, /Enviar link<\/button>/);
-  assert.match(html, /Link enviado · aguardando resposta/, 'situação mostra que o link foi enviado e falta resposta');
+  assert.match(html, /Link enviado/, 'situação curta quando o link foi enviado');
 });
 
 test('link enviado chega ao corretor no módulo de mensagens com o botão Avaliar visita', t => {

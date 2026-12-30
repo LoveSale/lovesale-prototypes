@@ -14,7 +14,7 @@
     mensagem:     { id: "mensagem", ico: "💬", nome: "Mensagem", act: "fluxo-mensagem", balao: "fluxo-mensagem" },
     cancelarPedido: { id: "cancelarPedido", ico: "🚫", nome: "Cancelar Pedido", act: "fluxo-cancelar", balao: "fluxo-cancelar" },
     credito:      { id: "credito", ico: "💳", nome: "Análise de crédito", act: "fluxo-credito", balao: "fluxo-credito" },
-    resultado:    { id: "resultado", ico: "📝", nome: "Avaliar visita", act: "fluxo-avaliar-visita", balao: "fluxo-avaliar-visita", somenteAdm: true },
+
     similares:    { id: "similares", ico: "🏘️", nome: "Imóveis similares", act: "fluxo-modal-similares", balao: "fluxo-modal-similares" },
     enviarComprador: { id: "enviarComprador", ico: "📨", nome: "Enviar para o Comprador", act: "fluxo-enviar-comprador", balao: "fluxo-enviar-comprador" }
   };
@@ -71,8 +71,6 @@
       ...(perfil === "corretor" ? [ACAO.credito] : []),
       { ...ACAO.cancelarPedido, bloqueio: bloqueioCancelar }
     );
-    // "Avaliar visita" saiu dos grids e de #/visita/<id>: agora é ação só da
-    // ADM, no módulo de mensagens (e na ADM em Visitas).
     if (perfil === "comprador" && !encerrado) botoes.push(ACAO.similares);
     return botoes;
   }

@@ -111,12 +111,15 @@
   // Avaliar visita: ação da ADM no módulo de mensagens. Agenda o envio do link
   // para a área de serviço do corretor no horário marcado (ou no dia da visita).
   LS.acao("fluxo-avaliar-visita", el => {
-    if (A.perfil !== "adm") return LS.toast("Somente a ADM aciona a avaliação da visita.");
+    if (A.perfil !== "adm") return LS.toast("Somente a ADM envia o link de avaliação.");
     const ret = API.acoes.avaliarVisita(el.dataset.id, A.perfil);
     if (ret.erro) return erroEstado(ret.erro);
     LS.render();
     return LS.toast(ret.aviso);
   });
+  // Volta para a tela de onde a pessoa veio (sem forçar o grid).
+  const voltarDeOndeVeio = origem => () => LS.ir(origem == null ? "pedidos" : origem);
+
   LS.acao("fluxo-enviar-avaliacao", el => {
     if (A.perfil !== "corretor") return semPermissao();
     const f = A.formRelatorio;
@@ -131,7 +134,7 @@
       decisor: f.decisor, limpeza: Number(f.limpeza), objeto: f.objeto || ""
     });
     if (ret.erro) return erroEstado(ret.erro);
-    A.mostrarMensagem(ret.reenvio ? "avaliacao-reenviada" : "avaliacao-enviada", el.dataset.id, () => LS.ir("pedidos"));
+    A.mostrarMensagem(ret.reenvio ? "avaliacao-reenviada" : "avaliacao-enviada", el.dataset.id, voltarDeOndeVeio(A.rotaAnterior));
   });
 
   // Maps abre diretamente a localização do imóvel no Google Maps, sem carta.
@@ -193,8 +196,8 @@
       : API.acoes.cancelar(el.dataset.id, motivo, quem);
     if (ret.erro) return erroEstado(ret.erro);
     const pedidoCancelado = pedidoPendente;
-    // A carta fica na tela até a pessoa clicar em "ok"; só então volta ao grid.
-    A.mostrarMensagem(pedidoCancelado ? "pedido-cancelado" : "visita-cancelada", el.dataset.id, irGridSemHistorico);
+    // A carta fica na tela até a pessoa clicar em "ok"; só então volta de onde veio.
+    A.mostrarMensagem(pedidoCancelado ? "pedido-cancelado" : "visita-cancelada", el.dataset.id, voltarDeOndeVeio(A.rotaAnterior));
   });
 
   LS.acao("tutorial", () => UI.tutorial({
