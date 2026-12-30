@@ -452,7 +452,8 @@
     'minha-equipe:P1': 448,
     'minha-equipe:P6': 449,
     'minha-equipe:P9': 450,
-    'minha-equipe:nova-captacao': 451
+    'minha-equipe:nova-captacao': 451,
+    'visitas:parecer-comprador': 452
   };
   const EXEMPLOS = 5;
   const PROVISORIO = 4000;
