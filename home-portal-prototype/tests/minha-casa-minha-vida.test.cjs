@@ -90,7 +90,9 @@ const TITULOS = ['O que muda em 2027', 'Em qual faixa o comprador entra?', 'Qual
 test('Perguntas: título, mensagem e os 10 botões na ordem; cada um abre a resposta e volta', async () => {
   const w = pagina(PAGINA, '?de=corretores');
   const d = w.document;
-  assert.equal(d.querySelector('.mcmv h2').textContent, 'MINHA CASA, MINHA VIDA');
+  assert.equal(d.querySelector('.topo h1').textContent, 'MINHA CASA, MINHA VIDA');
+  assert.equal(d.querySelector('.trilha').textContent, '');
+  assert.equal(d.querySelector('.mcmv h2').textContent, 'Selecione o conteúdo de seu interesse.');
   assert.equal(d.querySelector('.mcmv-mensagem').textContent, 'Selecione o conteúdo de seu interesse.');
   assert.deepEqual([...d.querySelectorAll('.mcmv-pergunta')].map(limpo), TITULOS.map((t, i) => i + 1 + ' ' + t));
   for (const [i, titulo] of TITULOS.entries()) {
@@ -99,7 +101,7 @@ test('Perguntas: título, mensagem e os 10 botões na ordem; cada um abre a resp
     assert.equal(w.location.hash, '#/pergunta-' + (i + 1));
     assert.equal(limpo(d.querySelector('.mcmv h2')), i + 1 + ' ' + titulo);
     assert.equal(d.activeElement, d.querySelector('.mcmv h2'));
-    assert.equal(d.querySelector('.trilha').textContent, 'Minha Casa, Minha Vida › Pergunta ' + (i + 1));
+    assert.equal(d.querySelector('.trilha').textContent, 'Pergunta ' + (i + 1));
     assert.equal(d.querySelector('.topo-voltar').getAttribute('href'), '#/');
     assert.deepEqual([...d.querySelectorAll('.mcmv-saida > *')].map(limpo), ['Voltar às perguntas', 'Voltar para minha área de serviço']);
     assert.equal(d.querySelectorAll('.mcmv :is(input, select, textarea, form)').length, 0);

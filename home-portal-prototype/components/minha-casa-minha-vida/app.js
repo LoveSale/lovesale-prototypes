@@ -85,7 +85,7 @@
   const saida = () => '<a class="btn contorno" data-balao="voltar-area" href="' + esc(area()) + '">Voltar para minha área de serviço</a>';
 
   const telaPerguntas = () =>
-    '<h2 class="mcmv-titulo" tabindex="-1">' + esc(Texto.titulo) + '</h2><p class="mcmv-mensagem">' + esc(Texto.mensagem) + '</p>' +
+    '<h2 class="mcmv-mensagem" tabindex="-1">' + esc(Texto.mensagem) + '</h2>' +
     '<div class="mcmv-perguntas">' + Texto.perguntas.map(({ titulo }, i) =>
       '<button type="button" class="mcmv-pergunta" data-act="ir" data-v="pergunta-' + (i + 1) + '">' +
       '<span class="mcmv-numero">' + (i + 1) + '</span> <span>' + esc(titulo) + '</span></button>').join('') + '</div>' +
@@ -106,7 +106,7 @@
     render: () => {
       const numero = perguntaAberta();
       return '<div class="principal cheia">' +
-        UI.topo({ titulo: Texto.titulo, trilha: NOME + (numero ? ' › Pergunta ' + numero : ''), voltar: numero ? '#/' : area() }) +
+        UI.topo({ titulo: Texto.titulo, trilha: numero ? 'Pergunta ' + numero : '', voltar: numero ? '#/' : area() }) +
         '<main class="site mcmv"><article class="card mcmv-folha">' + (numero ? telaResposta(numero) : telaPerguntas()) + '</article></main></div>';
     }
   };

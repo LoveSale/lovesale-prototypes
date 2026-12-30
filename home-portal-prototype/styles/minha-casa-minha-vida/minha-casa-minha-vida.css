@@ -26,11 +26,8 @@
   font-size: var(--ls-fonte-grande);
   line-height: 1.4;
 }
-.mcmv-titulo {
-  color: var(--ls-azul);
-  font-size: var(--ls-fonte-titulo);
-}
 .mcmv-mensagem {
+  color: var(--ls-azul);
   font-size: var(--ls-fonte-subtitulo);
   font-weight: var(--ls-peso-forte);
 }
