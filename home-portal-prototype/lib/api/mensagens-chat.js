@@ -29,7 +29,7 @@
     return ordenar(setores.map(s => montar(s, itens.filter(m => m.setor === s))));
   }
   // Ordem só pela data da última mensagem, enviada ou recebida. Abrir, ler ou ter pendência não muda o lugar do contato.
-  const ordenar = lista => [...lista].sort((a, b) => b.ultima.ts - a.ultima.ts);
+  const ordenar = lista => [...lista].sort((a, b) => (b.ultima?.ts || 0) - (a.ultima?.ts || 0));
   // Parte da conversa que aparece: as mais novas. Não esconde mensagem pendente que ficou para trás.
   function trecho(conversa, limite = POR_CONVERSA) {
     const total = conversa.mensagens.length;
@@ -78,7 +78,7 @@
 
   // Conversas de quem está logado, no formato da tela. Só entra quem participa.
   function pessoas(eu) {
-    return ler().filter(c => c.pessoas.includes(chave(eu)) && c.mensagens.length).map(c => {
+    return ler().filter(c => c.pessoas.includes(chave(eu)) && (c.mensagens.length || c.nomes)).map(c => {
       const outra = c.pessoas.find(k => k !== chave(eu));
       const pessoa = pessoaDe(outra);
       const mensagens = c.mensagens.map(m => ({ ...m, minha: m.de === chave(eu), vista: m.lida, lida: m.de === chave(eu) || m.lida }));
@@ -99,7 +99,8 @@
       if (f.cargo?.length && !f.cargo.includes(f.nomeCargo(c.pessoa.papel))) return [];
       const achouPessoa = normal([c.nome, f.nomeCargo(c.pessoa.papel), c.pessoa.reg].join(' ')).includes(busca);
       const mensagens = c.mensagens.filter(m => m.ts >= de && m.ts <= ate && (achouPessoa || normal(m.texto).includes(busca)));
-      return mensagens.length ? [{ ...montar(c.id, mensagens), nome: c.nome, pessoa: c.pessoa }] : [];
+      return mensagens.length || (!busca && de === -Infinity && ate === Infinity && c.pessoa)
+        ? [{ ...montar(c.id, mensagens), nome: c.nome, pessoa: c.pessoa }] : [];
     });
   }
   // Seletor da tela (24/12/2026). pessoas: conversas com outras roles. rede: tudo que o sistema, a ADM e o suporte enviam.

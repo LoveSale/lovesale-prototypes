@@ -60,12 +60,13 @@
     return texto === diaDe(ontem) ? 'Ontem' : texto;
   }
   const quando = m => {
+    if (!m || m.ts == null) return '—';
     const rotulo = nomeDoDia(dia(m));
     return rotulo === 'Hoje' ? hora(m) : rotulo;
   };
   const texto = m => String(m.texto || '').replace(/\[nome\]/g, eu.nome);
   // Prévia do contato: o título da última mensagem, em uma linha só.
-  const previa = m => (m.titulo ? (m.termo ? '📄 ' : '') + m.titulo : (m.minha ? 'Você: ' : '') + m.texto);
+  const previa = m => !m ? 'Nenhuma mensagem' : (m.titulo ? (m.termo ? '📄 ' : '') + m.titulo : (m.minha ? 'Você: ' : '') + m.texto);
   const corDe = id => T().setor(id).cor;
   const avatar = id => '<span class="chat-avatar chat-' + corDe(id) + '" aria-hidden="true">' + (ICONES[id] || '💬') + '</span>';
   const avatarDe = c => (c.pessoa ? '<span class="chat-avatar chat-iniciais chat-' + CORES[c.pessoa.papel] + '" aria-hidden="true">' + esc(LS.iniciais(c.nome)) + '</span>' : avatar(c.id));

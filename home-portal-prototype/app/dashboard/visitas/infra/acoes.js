@@ -100,6 +100,18 @@
     { txt: "Proprietário", papel: "proprietario", reg: "PR-0001", nome: () => FD.IMOVEL.proprietario },
     { txt: "Líder de vendas", papel: "lideres", reg: "LID-0001", nome: () => FD.IMOVEL.lider }
   ];
+  // Conta ativa no "Quem sou eu" (sem senha, dados fictícios) e a página da role.
+  const contaAtiva = () => {
+    const eu = LS.contasDemo?.atual?.();
+    if (!eu) return null;
+    const codigo = eu.papel?.codigo || "";
+    const raizSite = new URL("/", location.href).href;
+    const modulo = LS.modulos?.obter?.(codigo);
+    const relativo = modulo?.caminho?.split("#")[0] || "app/dashboard/" + (codigo || "corretores") + "/index.html";
+    const caminho = new URL(relativo, raizSite).href;
+    return { papel: codigo, reg: eu.reg || eu.id || "", nome: eu.nome || "", pagina: caminho };
+  };
+
   LS.acao("fluxo-mensagem", el => {
     const r = API.achar(el.dataset.id);
     if (!r) return erroEstado("Visita não encontrada.");
@@ -109,15 +121,29 @@
       fn: () => {
         const nome = d.nome(r);
         const pessoa = { papel: d.papel, reg: d.reg, nome };
-        const eu = { papel: "corretores", reg: "CRT-0001", nome: FD.IMOVEL.corretor };
-        const texto = "Olá, " + LS.primeiroNome(nome) + "! Aqui é da equipe Love Sale, sobre a visita " + r.id + ".";
-        const ret = window.ApiMensagensChat?.escreverPara(eu, pessoa, texto);
-        const conversa = ret?.id || (eu.papel + "|" + eu.reg + "~" + d.papel + "|" + d.reg);
-        // Entrar na conta demo do corretor (mesma do "Quem sou eu", dados
-        // fictícios) para que o módulo de mensagens existente abra a conversa.
-        LS.store("ls-corretores-v1").gravar("sessao", { email: "crt@lovesale.com", reg: "CRT-0001" });
-        window.location.href = LS.raiz + "app/dashboard/corretores/index.html#/todas-mensagens?conversa=" +
-          encodeURIComponent(conversa);
+        const abrir = eu => {
+          // Só registra a conversa (sem mandar mensagem automática) e abre o
+          // chat existente da conta logada já nessa conversa.
+          const chave = p => p.papel + "|" + p.reg;
+          const id = [chave(eu), chave(pessoa)].sort().join("~");
+          const lista = window.ApiMensagensChat?.st.ler("conversas", []) || [];
+          if (!lista.some(c => c.id === id)) {
+            const nomes = {};
+            nomes[chave(eu)] = eu.nome;
+            nomes[chave(pessoa)] = nome;
+            window.ApiMensagensChat.st.gravar("conversas", [...lista,
+              { id, pessoas: [chave(eu), chave(pessoa)], nomes, mensagens: [] }]);
+          }
+          window.location.href = eu.pagina + "#/todas-mensagens?conversa=" + encodeURIComponent(id);
+        };
+        const eu = contaAtiva();
+        if (eu) return abrir(eu);
+        // Sem conta ativa: entra na conta demo de corretor (mesma do "Quem sou eu").
+        Promise.resolve(LS.contasDemo?.entrar?.("corretores")).then(() => {
+          const depois = contaAtiva();
+          if (depois) abrir(depois);
+          else window.location.href = LS.raiz + "app/dashboard/corretores/index.html#/todas-mensagens";
+        });
       }
     }));
     LS.modal({

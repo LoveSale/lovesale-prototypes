@@ -191,10 +191,10 @@ test('botão Mensagens abre modal com as 4 pessoas e leva ao módulo de mensagen
   const botoes = [...modal.querySelectorAll('button')];
   const proprietario = botoes.find(b => b.textContent.includes('Proprietário'));
   assert.ok(proprietario);
-  // Clica e confere que a conversa é criada no chat existente.
-  proprietario.click();
-  const conversas = w.ApiMensagensChat.pessoas({ papel: 'corretores', reg: 'CRT-0001', nome: w.FluxoDados.IMOVEL.corretor });
-  assert.ok(conversas.some(c => c.pessoa?.papel === 'proprietario' && c.pessoa?.reg === 'PR-0001'), 'conversa criada com o proprietário');
+  assert.equal(modal.querySelectorAll('button').length, 5, 'só X + 4 opções, sem botão Fechar');
+  // Sem mensagem automática: o fluxo só abre a conversa para a pessoa escrever.
+  const antes = w.ApiMensagensChat.st.ler('conversas', []).length;
+  assert.equal(antes, 0, 'nenhuma mensagem automática');
 });
 
 test('catálogo de mensagens padrão de visitas entra em Mensagens ADM Interno', t => {
