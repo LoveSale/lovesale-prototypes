@@ -313,7 +313,7 @@ const areas = {
       "fluxo-abrir-maps": "Abre a localização do imóvel no Google Maps.",
       "fluxo-mensagem": "Leva ao módulo de mensagens para escolher com quem conversar sobre a visita: comprador, captador ou proprietário.",
       "fluxo-confirmar-usuario": "Confirmação do comprador. Aparece para todos, mas só o comprador pode confirmar; pinta apenas o seu estado.",
-      "fluxo-confirmar-captador": "Confirmação do captador. Só o captador aciona e pinta o seu estado; a visita fica confirmada quando todos confirmam.",
+      "fluxo-confirmar-captador": "Confirmação do vendedor. Só o vendedor aciona e pinta o seu estado; a visita fica confirmada quando todos confirmam.",
       "fluxo-confirmar-proprietario": "Confirmação do proprietário. Só o proprietário pode acionar; pinta o seu estado e a visita fica confirmada quando todos confirmam.",
 
       "fluxo-cancelar": "Cancela o pedido ou a visita e registra o motivo e quem cancelou.",
