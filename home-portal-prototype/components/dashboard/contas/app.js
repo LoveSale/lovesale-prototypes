@@ -48,19 +48,24 @@
   const cartao = (titulo, miolo, extra = '') => '<section class="card form ct-card"><div class="ct-card-topo"><h2>' + esc(titulo) + '</h2>' + extra +
     '</div>' + miolo + '</section>';
 
+  const PAPEIS = { adm: 'SuperADM', compradores: 'Comprador', proprietario: 'Proprietário', ...(LS.contaCadastro?.papeis || {}) };
+  const papelDe = d => {
+    const cargo = PAPEIS[d.papel] || LS.modulos?.obter?.(d.papel)?.nome || d.papel;
+    return d.reg ? cargo + ' · ' + d.reg : cargo;
+  };
   function conta(d) {
     return UI.menuConta({
       nome: d.nome,
-      papel: 'Nome do usuário',
+      papel: papelDe(d),
       itens: [
         { act: 'ct-area', icone: 'ficha', rotulo: d.adm ? 'Dashboard ADM' : 'Área de trabalho' },
         ...(d.mensagens ? [{ act: 'ct-mensagens', icone: 'balao', rotulo: 'Mensagens / Notificações' }] : [])
       ]
     });
   }
-  const pagina = ({ titulo, trilha, miolo, nota = true }) => {
+  const pagina = ({ titulo, trilha, miolo, nota = true, voltar: destino = '' }) => {
     const d = API.dono();
-    return '<div class="principal cheia ct-app">' + UI.topo({ titulo, trilha, conta: d ? conta(d) : '', voltar: '' }) +
+    return '<div class="principal cheia ct-app">' + UI.topo({ titulo, trilha, conta: d ? conta(d) : '', voltar: destino }) +
       '<main class="conteudo">' + miolo + (nota ? '<p class="ct-nota ct-nota-pagina">' + NOTA + '</p>' : '') + '</main></div>';
   };
   // Mensagem em carta, com assinatura, logo da rede e a linha De / Para embaixo, como no PDF.
@@ -77,13 +82,13 @@
   const paraUsuario = () => 'USUÁRIO — ' + API.dono().nome;
 
   const naoAchou = lado => pagina({
-    titulo: 'CONTA NÃO ENCONTRADA', trilha: 'Contas', nota: false,
+    titulo: 'CONTA NÃO ENCONTRADA', trilha: 'Contas', nota: false, voltar: '#/' + (lado ? lado + '/periodo/mes' : ''),
     miolo: cartao(M['nao-encontrada'].titulo,
       '<p class="mp">' + UI.formatar(M['nao-encontrada'].texto) + '</p><p class="mcodigo">CÓD <b>' + M['nao-encontrada'].codigo + '</b></p><div class="rodape">' +
       voltar(lado ? lado + '/periodo/mes' : '') + '</div>')
   });
   const semSessao = () => pagina({
-    titulo: 'CONTAS', trilha: 'Contas', nota: false,
+    titulo: 'CONTAS', trilha: 'Contas', nota: false, voltar: LS.raiz + 'index.html',
     miolo: '<div class="ct-carta">' + LS.mensagemHTML({
       ...LS.mensagensPadrao.usar('contas:' + (API.duvida() ? 'entrar-de-novo' : 'entrar')),
       botao: false, tela: true,
@@ -94,7 +99,7 @@
 
   // ---------- seleção ----------
   const telaSelecao = () => pagina({
-    titulo: 'CONTAS', trilha: 'Contas › A pagar ou a receber', nota: false,
+    titulo: 'CONTAS', trilha: 'Contas › A pagar ou a receber', nota: false, voltar: LS.raiz + API.dono().area,
     miolo: '<p class="aviso ct-previa"><b>Prévia com dados de exemplo.</b> Aqui, hoje é sempre ' + data(API.hoje()) + '.</p>' +
       '<div class="ct-duas ct-duas-selecao"><div>' + irPara('', iconeContas + '<strong>CONTAS</strong>', 'ct-3d ct-3d-contas', 'ct-contas') + '</div>' +
       cartao('Selecione', '<div class="ct-grade-2">' + Object.entries(D.LADOS).map(([lado, L]) =>
@@ -108,7 +113,7 @@
 
   // ---------- termo de aceite (uma vez por usuário) ----------
   const telaTermo = lado => pagina({
-    titulo: 'TERMOS DE ACEITE', trilha: 'Contas › ' + D.LADOS[lado].nome + ' › Termos de aceite', nota: false,
+    titulo: 'TERMOS DE ACEITE', trilha: 'Contas › ' + D.LADOS[lado].nome + ' › Termos de aceite', nota: false, voltar: '#/',
     miolo: carta({
       titulo: M.termo.titulo, codigo: M.termo.codigo, att: 'Equipe Love Sale', de: REDE, para: paraUsuario(),
       corpo: textoCarta(M.termo) +
@@ -213,7 +218,7 @@
       '<button type="button" class="btn verm-cont" data-act="ct-cancelar" data-balao="ct-cancelar-' + lado + '">' + L.cancelar + '</button>' +
       '<button type="button" class="btn azul" data-act="ct-baixar" data-balao="ct-baixar-' + lado + '">' + L.confirmar + '</button></div></div>';
     return pagina({
-      titulo: L.tituloCadastro, trilha: 'Contas › ' + L.nome + ' › Cadastro',
+      titulo: L.tituloCadastro, trilha: 'Contas › ' + L.nome + ' › Cadastro', voltar: '#/' + (id && listaDe(lado) ? listaDe(lado) : ''),
       miolo: '<div class="ct-duas">' + atalhos(lado) +
         cartao(L.cartao, miolo, '<span class="salvo" data-ct-salvo-geral role="status">' +
           (!c.id ? 'Salva automático' : Object.keys(erros).length ? '' : '✓ Salvo') + '</span>') + '</div>'
@@ -249,7 +254,7 @@
     const p = API.periodo(lado, atual);
     const semData = API.semData(lado);
     return pagina({
-      titulo: 'CONTAS POR PERÍODO', trilha: 'Contas › ' + L.nome + ' › Hoje, na semana e no mês', nota: false,
+      titulo: 'CONTAS POR PERÍODO', trilha: 'Contas › ' + L.nome + ' › Hoje, na semana e no mês', nota: false, voltar: '#/' + lado + '/cadastro',
       miolo: '<div class="ct-grade-3">' + Object.entries(PERIODOS).map(([k, [txt]]) => {
         const t = API.periodo(lado, k);
         return irPara(lado + '/periodo/' + k, interroga + '<span><strong>' + txt + '</strong><b class="ct-total">' + moeda(t.principal) +
@@ -280,7 +285,7 @@
       moeda(v.multa), 'dir') +
       celula('Valor com multa', moeda(v.total), 'dir');
     return pagina({
-      titulo: 'CONTAS VENCIDAS', trilha: 'Contas › ' + L.nome + ' › Vencidas', nota: false,
+      titulo: 'CONTAS VENCIDAS', trilha: 'Contas › ' + L.nome + ' › Vencidas', nota: false, voltar: '#/' + lado + '/cadastro',
       miolo: '<section class="ct-relatorio">' + faixaAzul('Contas em atraso', v.qtd + (v.qtd === 1 ? ' conta vencida' : ' contas vencidas'),
         'Total com multa', moeda(v.total)) +
         '<div class="ct-relatorio-corpo">' + (v.qtd
@@ -303,7 +308,7 @@
       '<span class="ct-barra" aria-hidden="true"><i style="width:' + Math.round((m.total / maior) * 1000) / 10 + '%"></i></span>' +
       '<span class="ct-mes-qtd">' + contas(m.qtd) + '</span><b class="ct-mes-valor">' + moeda(m.total) + '</b></div>').join('');
     return pagina({
-      titulo: 'RESUMO DAS CONTAS ANUAL', trilha: 'Contas › ' + L.nome + ' › Resumo das contas anual', nota: false,
+      titulo: 'RESUMO DAS CONTAS ANUAL', trilha: 'Contas › ' + L.nome + ' › Resumo das contas anual', nota: false, voltar: '#/' + lado + '/cadastro',
       miolo: '<div class="abas" role="group" aria-label="Ano do resumo">' + lista.map(a => irPara(lado + '/anual/' + a, a, a === ano ? 'on' : '', 'ct-ano')
         .replace('<button ', '<button aria-pressed="' + (a === ano) + '" ')).join('') + '</div>' +
         '<section class="ct-relatorio">' + faixaAzul('Contas ' + L.feitas + ' em ' + ano, 'Janeiro a dezembro', 'Total ' + L.feito + ' no ano',
@@ -321,7 +326,7 @@
       celula('Vencimento', data(i.venc) || 'Sem data') + celula(L.quem, nomeOu(i.quem)) + celula('Referência da conta', nomeOu(i.referencia)) +
       celula('Valor ' + L.feito, '<b>' + moeda(i.total) + '</b>', 'dir') + '</tr>').join('');
     return pagina({
-      titulo: L.tituloFeitas, trilha: 'Contas › ' + L.nome + ' › Resumo das contas anual › ' + nomeMes, nota: false,
+      titulo: L.tituloFeitas, trilha: 'Contas › ' + L.nome + ' › Resumo das contas anual › ' + nomeMes, nota: false, voltar: '#/' + lado + '/anual/' + ano,
       miolo: cartao('Contas ' + L.feitas + ' em ' + nomeMes.toLowerCase() + ' de ' + ano, (r.qtd
         ? tabela([['Ações'], [L.data], ['Vencimento'], [L.quem], ['Referência da conta'], ['Valor ' + L.feito, 'dir']], linhas,
           '<td colspan="5">Total · ' + contas(r.qtd) + '</td><td class="dir">' + moeda(r.total) + '</td>')
@@ -336,7 +341,7 @@
     if (!b) return naoAchou(lado);
     const item = (rot, valor) => '<div class="ct-dado"><small>' + esc(rot) + '</small><b>' + valor + '</b></div>';
     return pagina({
-      titulo: L.tituloFeita, trilha: 'Contas › ' + L.nome + ' › Conta ' + L.feita,
+      titulo: L.tituloFeita, trilha: 'Contas › ' + L.nome + ' › Conta ' + L.feita, voltar: '#/' + (listaDe(lado) || lado + '/periodo/mes'),
       miolo: '<div class="ct-form" data-ct-form data-lado="' + lado + '" data-id="' + esc(id) + '" data-venc="' + esc(venc) + '">' +
         '<section class="card form ct-card ct-paga"><div class="ct-card-topo"><h2>' + L.cartao + '</h2></div>' +
         '<div class="ct-tarja" role="status"><span aria-hidden="true">✔</span> ' + L.tarja + '</div><div class="ct-dados">' +
@@ -380,7 +385,7 @@
       celula('Conta', nomeOu(x.conta)) + celula('Tipo', esc(API.tipoCurto(x.tipo) || 'Não informado')) + celula('Chave Pix', nomeOu(x.pix),
         'ct-pix-cel') + '</tr>').join('');
     return pagina({
-      titulo: 'MINHAS CONTAS BANCÁRIAS', trilha: 'Contas › ' + L.nome + ' › Minhas contas bancárias', nota: false,
+      titulo: 'MINHAS CONTAS BANCÁRIAS', trilha: 'Contas › ' + L.nome + ' › Minhas contas bancárias', nota: false, voltar: '#/' + lado + '/cadastro',
       miolo: cartao(editando ? 'Corrigir conta bancária' : 'Cadastro da conta bancária', cuidado() + CAMPOS_BANCO.map(x => texto(x)).join('') +
         '<div class="campo ct-campo"><span class="rot" id="ct-r-tipo">5. Tipo de conta</span>' +
           '<div class="ct-ops" role="radiogroup" aria-labelledby="ct-r-tipo">' +
@@ -403,7 +408,7 @@
     const linha = (rot, v) => paragrafo('<b>' + rot + ': ' + nomeOu(v) + '</b>');
     const pix = API.pixDe(b.pix);
     return pagina({
-      titulo: 'COPIAR PIX PARA ENVIO', trilha: 'Contas › ' + D.LADOS[lado].nome + ' › Minhas contas bancárias › Pix', nota: false,
+      titulo: 'COPIAR PIX PARA ENVIO', trilha: 'Contas › ' + D.LADOS[lado].nome + ' › Minhas contas bancárias › Pix', nota: false, voltar: '#/' + lado + '/bancos',
       miolo: '<div class="ct-carta-pix">' + carta({
         titulo: 'DADOS DA CONTA PARA PIX', att: API.dono().nome, de: paraUsuario(), para: 'Quem vai pagar',
         corpo: linha('Titular', b.titular) + linha('Banco', b.banco) + linha('Agência', b.agencia) + linha('Conta', b.conta) + linha('Tipo',
@@ -423,7 +428,7 @@
     const recebe = !!reg && !!window.ApiTodasMensagens?.liberado(papel);
     const antiga = API.avisos().find(a => a.lado === lado && a.tipo === 'tres-anos');
     return pagina({
-      titulo: 'MENSAGENS DE CONTAS', trilha: 'Contas › ' + L.nome + ' › Prévia das mensagens', nota: false,
+      titulo: 'MENSAGENS DE CONTAS', trilha: 'Contas › ' + L.nome + ' › Prévia das mensagens', nota: false, voltar: '#/',
       miolo: '<p class="aviso ct-previa"><b>Prévia das mensagens automáticas.</b> ' + (recebe
         ? 'O alerta do dia também chega em Minhas Mensagens, na sua área de trabalho.'
         : 'Este tipo de conta ainda não recebe avisos em Minhas Mensagens: a prévia aparece só aqui.') +
