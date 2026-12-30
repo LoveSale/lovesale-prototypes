@@ -263,11 +263,17 @@
       return { ok: true, aviso: r.status === 5 ? "Cancelamento atualizado. Motivo e responsável registrados." : "Visita cancelada. Motivo e responsável registrados." };
     },
 
-    // Finalizar visita (botão da C02): 2 → 3, envia V09.
+    // Finalizar visita: 2 → 3, envia V09. Só depois de confirmada pelas 3
+    // partes e de o corretor ter recebido a mensagem de avaliação.
     realizar(id) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
       if (r.status !== 2) return { erro: "Só é possível finalizar uma visita confirmada." };
+      const feitas = FD().confirmacoes(r);
+      if (!FD().CONFIRMACOES.every(c => feitas[c.id]))
+        return { erro: "A visita só é confirmada quando comprador, captador e proprietário concordam." };
+      if (!r.avaliacaoEnviadaEm)
+        return { erro: "O corretor ainda não recebeu a mensagem de avaliação." };
       mudar(id, 3, "Corretor captador", "Visita realizada → status 03");
       registrar("V09", id);
       return { ok: true, aviso: "Visita realizada. V09 enviada a todos." };
@@ -305,12 +311,21 @@
       };
     },
 
-    // #/avaliar: relatório do corretor, só depois de confirmada e realizada
-    // (status 3) e da data/hora da visita. Não altera o status.
+    // #/avaliar: relatório do corretor, só depois de ele ter recebido a
+    // mensagem de avaliação e da data/hora da visita. Ao enviar o resultado,
+    // a visita passa a "Realizada" (status 03) e a conclusão fica na ADM.
     relatorio(id, dados) {
       const r = achar(id);
       if (!r) return { erro: "Visita não encontrada." };
-      const erro = window.RegrasVisitas.visitaAindaNaoAconteceu(r);
+      if (!r.avaliacaoEnviadaEm)
+        return { erro: "O corretor ainda não recebeu a mensagem de avaliação." };
+      const feitas = FD().confirmacoes(r);
+      if (r.status >= 2 && !FD().CONFIRMACOES.every(c => feitas[c.id]))
+        return { erro: "A visita só é avaliada depois que comprador, captador e proprietário confirmam." };
+      // A data/hora da visita precisa ter passado (o status 3 é atingido aqui,
+      // junto com o resultado, por isso não exigimos status 3 antes do envio).
+      const erro = window.RegrasVisitas.visitaAindaNaoAconteceu(
+        Object.assign({}, r, { status: Math.max(r.status, 3) }));
       if (erro) return { erro };
       // Reenvio só quando houve alteração nas respostas (comparação normalizada
       // para ignorar campos de texto/chips vazios omitidos).
@@ -325,6 +340,10 @@
         normalizar(r.relatorioCorretor || {}) === normalizar(dados);
       if (iguais) return { erro: "A avaliação já foi enviada e nada foi alterado." };
       const reenvio = !!r.resultadoCorretorEnviado;
+      if (r.status === 2) {
+        const realizada = acoes.realizar(id);
+        if (realizada.erro) return realizada;
+      }
       B.atualizar(id, x => {
         x.relatorioCorretor = dados;
         x.resultadoCorretorEnviado = true;

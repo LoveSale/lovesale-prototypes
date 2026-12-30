@@ -126,6 +126,40 @@ test('avaliação do corretor registra a conclusão e as respostas para a ADM', 
   assert.match(w.ApiVisitas.resumoAvaliacao(dados), /Armário com folga/);
 });
 
+test('seed: Visita confirmada (02) e Realizada (03) têm as 3 confirmações feitas', t => {
+  const { w, abrir } = modulo(t, 'corretor');
+  for (const r of w.ApiVisitas.lista()) {
+    if (r.status < 2) continue;
+    assert.equal(r.confirmacoes.usuario, true, r.id + ': Comprador confirmado');
+    assert.equal(r.confirmacoes.captador, true, r.id + ': Captador confirmado');
+    assert.equal(r.confirmacoes.proprietario, true, r.id + ': Proprietário confirmado');
+    if (r.status === 3) {
+      assert.ok(r.avaliacaoEnviadaEm, r.id + ': corretor recebeu a mensagem');
+      assert.equal(r.resultadoCorretorEnviado, true, r.id + ': resultado enviado');
+      assert.ok(r.relatorioCorretor, r.id + ': respostas registradas');
+    }
+  }
+  const html = abrir('visita/V-0003', 'corretor');
+  for (const nome of ['Confirmar Comprador', 'Confirmar Captador', 'Confirmar Proprietário']) {
+    assert.match(html, new RegExp('class="btn contorno feito[^"]*"[^>]*><span aria-hidden="true">✅</span>' + nome + '</button>'),
+      nome + ' aparece como feito em #/visita');
+  }
+});
+
+test('Realizada (03) só depois da mensagem ao corretor e do resultado enviado', t => {
+  const { w } = modulo(t, 'corretor');
+  w.ApiVisitas.atualizar('V-0006', r => { r.dia = '01/01/2020'; r.hora = ['10:00']; });
+  w.ApiVisitas.acoes.confirmarProprietario('V-0006', 'proprietario');
+  w.ApiVisitas.acoes.confirmarCaptador('V-0006', 'corretor');
+  w.ApiVisitas.acoes.confirmarUsuario('V-0006', 'comprador');
+  assert.equal(w.ApiVisitas.achar('V-0006').status, 2);
+  assert.match(w.ApiVisitas.acoes.realizar('V-0006').erro || '', /não recebeu a mensagem/);
+  assert.match(w.ApiVisitas.acoes.relatorio('V-0006', { nota: 5 }).erro || '', /não recebeu a mensagem/);
+  w.ApiVisitas.atualizar('V-0006', r => { r.avaliacaoEnviadaEm = '02/01/2020 10:00'; });
+  assert.equal(w.ApiVisitas.acoes.relatorio('V-0006', { nota: 5 }).erro, undefined);
+  assert.equal(w.ApiVisitas.achar('V-0006').status, 3);
+});
+
 test('catálogo de mensagens padrão de visitas entra em Mensagens ADM Interno', t => {
   const { w } = modulo(t, 'adm');
   const lista = w.LS.mensagensPadrao.lista().filter(m => m.chave.startsWith('visitas:'));

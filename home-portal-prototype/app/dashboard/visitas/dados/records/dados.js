@@ -128,7 +128,7 @@
       dia: diaTeste(3), hora: "16:00", pessoas: 2, acompanhantes: "",
       motivo: MAPS.opcoes?.motivos?.[1], credito: MAPS.opcoes?.credito?.[1],
       maps: false, observacao: "",
-      status: 1, confirmadoCorretor: false, confirmadoProprietario: false, confirmacoes: { captador: false, proprietario: false },
+      status: 1, confirmadoCorretor: false, confirmadoProprietario: false, confirmacoes: { usuario: false, captador: false, proprietario: false },
       historico: [["18/12/2026 09:12", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"]]
     },
     {
@@ -137,7 +137,7 @@
       dia: diaTeste(2), hora: "10:00", pessoas: 2, acompanhantes: "Marido",
       motivo: MAPS.opcoes?.motivos?.[0], credito: MAPS.opcoes?.credito?.[1],
       maps: false, observacao: "Chegar 10 minutos antes.",
-      status: 1, confirmadoCorretor: true, confirmadoProprietario: false, confirmacoes: { captador: true, proprietario: false },
+      status: 1, confirmadoCorretor: true, confirmadoProprietario: false, confirmacoes: { usuario: false, captador: true, proprietario: false },
       historico: [
         ["18/12/2026 09:12", "Sistema · Pedido enviado ao corretor e ao proprietário → status 01"],
         ["18/12/2026 10:20", "Corretor captador · Confirmou o pedido de visita"]
@@ -298,6 +298,36 @@
         ["21/12/2026 11:00", "Proprietário · Confirmou o pedido de visita"]]
     }
   ];
+
+  // Regra das 3 confirmações: "Visita confirmada" (02) só existe quando
+  // comprador, captador e proprietário confirmaram. Todo registro da seed com
+  // status >= 2 tem as 3 chaves marcadas, para os botões aparecerem como feitos.
+  // "Realizada" (03) só aparece depois que o corretor recebeu a mensagem de
+  // avaliação e enviou o resultado; os registros de exemplo com status 3 já
+  // trazem o resultado preenchido.
+  const RELATORIO_EXEMPLO = {
+    nota: 5, limpeza: 4, gostou: ["Localização", "Iluminação"], naoGostou: [],
+    interesse: "Fazer proposta", preco: "Justo para o mercado", sugestaoPreco: "",
+    decisor: "Sim", objeto: ""
+  };
+  SEED.forEach(r => {
+    const feitas = r.status >= 2;
+    r.confirmacoes = {
+      usuario: feitas || Boolean(r.confirmacoes?.usuario),
+      captador: feitas || Boolean(r.confirmacoes?.captador),
+      proprietario: feitas || Boolean(r.confirmacoes?.proprietario)
+    };
+    if (feitas) {
+      r.confirmadoCorretor = true;
+      r.confirmadoProprietario = true;
+    }
+    if (r.status === 3) {
+      r.avaliacaoEnviadaEm = r.avaliacaoEnviadaEm || "18/12/2026 16:00";
+      r.relatorioCorretor = r.relatorioCorretor || Object.assign({}, RELATORIO_EXEMPLO);
+      r.resultadoCorretorEnviado = true;
+      r.avaliacaoConcluidaEm = r.avaliacaoConcluidaEm || "18/12/2026 16:30";
+    }
+  });
 
   window.FluxoDados = {
     html, status, IMOVEL, PESSOAS, CONFIRMACOES, confirmacoes, podeConfirmar, nomeCaptador, destinatarios,

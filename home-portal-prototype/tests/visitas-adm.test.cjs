@@ -54,3 +54,13 @@ test('GRID da ADM em Visitas mostra o andamento e as respostas da avaliação', 
   assert.match(html, /V-0003/);
   assert.doesNotMatch(html, /V-0006/, 'agendada não aparece na aba de concluídas');
 });
+
+test('setor visitas-de-imoveis da ADM tem o link para Resultados das visitações', t => {
+  const w = adm();
+  t.after(() => w.close());
+  w.location.hash = '#/setor/visitas-de-imoveis';
+  w.LS.render();
+  const html = w.document.getElementById('app').innerHTML;
+  assert.match(html, /Resultados das visitações/);
+  assert.match(html, /dashboard-adm\/index\.html#\/visitas/);
+});
