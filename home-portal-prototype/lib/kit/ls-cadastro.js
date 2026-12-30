@@ -2131,6 +2131,14 @@
     if (k === 'compradores') return { id: rota, titulo, html: '<main class="site area-conteudo">' + UI.areaCompradores() + '</main>' };
     return { id: rota, titulo, html: '<main class="conteudo"><div class="card form"><h2>' + esc(titulo) + '</h2><p class="mp">Esta tela ainda está em preparação.</p></div></main>' };
   };
+  // Minha Casa, Minha Vida (29/12/2026): último cartão da "Minha rotina" de todo cadastro. ?de= diz para qual área a página volta.
+  UI.cartaoMinhaCasa = () => {
+    const codigo = /[/]dashboard[/]([a-z0-9]+)[/]/.exec(location.pathname)?.[1];
+    if (!codigo) return '';
+    const comprador = codigo === 'compradores' && /^c[/](CMP-\d+)[/]/.exec(LS.rota())?.[1];
+    return '<a class="qcard area-card" href="' + esc(LS.raiz + 'app/minha-casa-minha-vida/index.html?de=' + codigo + (comprador ? ':' + comprador : '')) +
+      '"><span class="area-card-emoji" aria-hidden="true">🏠</span><strong>MINHA CASA, MINHA VIDA</strong><small>Abrir</small></a>';
+  };
   // 5º item (opcional): { act } troca a ação do clique; { fim: true } leva o cartão para a seção própria no fim da página (Suporte).
   // Cadastro ainda não aprovado (rota acompanhar/acompanhamento): o cartão vira "Ver cadastro" e abre a ficha (#/ver-cadastro).
   UI.areaTrabalho = ({ usuario, cargo, aviso = '', conteudo = '', cadastro = 'acompanhar', rotulo = 'Acompanhar cadastro', extras = [], antes = [], mensagens = true, negocios = [], sinosNegocios = {} }) => {
@@ -2156,7 +2164,7 @@
       secaoNegocios(negocios, sinosNegocios) +
       captacao +
       '<section class="area-secao" aria-labelledby="area-rotina"><h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>' +
-      '<div class="area-grade rotina">' + cards + UI.rotinaCards() + '</div></section>' +
+      '<div class="area-grade rotina">' + cards + UI.rotinaCards() + UI.cartaoMinhaCasa() + '</div></section>' +
       UI.areaVisitas() +
       (negocios.includes('compradores') ? '' : UI.areaCompradores()) +
       conteudo +

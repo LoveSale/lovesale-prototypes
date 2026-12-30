@@ -2542,6 +2542,26 @@ const areas = {
       "pr-adm-fechadas": "Mostra as propostas fechadas.",
       "pr-adm-aceita": "EM CONSTRUÇÃO"
     }
+  },
+  "minha-casa-minha-vida": {
+    "travado": false,
+    "textos": {
+      "voltar-topo": "Volta para a tela anterior.",
+      "tutorial": "Mostra como usar esta tela.",
+      "ir-pergunta-1": "Abre a resposta da pergunta 1.",
+      "ir-pergunta-2": "Abre a resposta da pergunta 2.",
+      "ir-pergunta-3": "Abre a resposta da pergunta 3.",
+      "ir-pergunta-4": "Abre a resposta da pergunta 4.",
+      "ir-pergunta-5": "Abre a resposta da pergunta 5.",
+      "ir-pergunta-6": "Abre a resposta da pergunta 6.",
+      "ir-pergunta-7": "Abre a resposta da pergunta 7.",
+      "ir-pergunta-8": "Abre a resposta da pergunta 8.",
+      "ir-pergunta-9": "Abre a resposta da pergunta 9.",
+      "ir-pergunta-10": "Abre a resposta da pergunta 10.",
+      "mcmv-perguntas": "Volta para a lista das 10 perguntas.",
+      "voltar-area": "Volta para a sua área de trabalho.",
+      "abrir-fonte": "Abre a página da fonte em outra aba."
+    }
   }
 };
 

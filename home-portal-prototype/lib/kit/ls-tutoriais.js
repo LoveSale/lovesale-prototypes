@@ -33,6 +33,7 @@
     'correspondentes bancarios': 'mostra quem pode ajudar no financiamento do seu cliente.',
     'minhas captacoes': 'mostra os imóveis que você captou.',
     'minhas mensagens': 'conversas com pessoas da rede e avisos da Love Sale. O sino mostra quantas você ainda não leu.',
+    'minha casa, minha vida': 'mostra 10 perguntas com respostas sobre o programa.',
     suporte: 'fala com os gestores e com o suporte técnico. O sino mostra as respostas novas.',
     'meu grid': 'mostra a linha do seu cadastro, com os botões de serviços, conta, histórico, líder, contrato e outros.',
     'lista de documentos do imovel': 'mostra os documentos do imóvel que você precisa pedir ao cliente.',

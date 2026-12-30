@@ -161,7 +161,7 @@ test('Área de trabalho única: sem conta mostra o cartão padrão de acesso; ca
     const html = p.w.LS.ui.areaTrabalho({ usuario: 'Fulano', cargo: 'Cargo' });
     const raizHtml = p.w.document.createElement('div');
     raizHtml.innerHTML = html;
-    assert.deepEqual(titulos(raizHtml.querySelector('.rotina')).slice(-4), ROTINA, modulo + ' tem a rotina completa');
+    assert.deepEqual(titulos(raizHtml.querySelector('.rotina')).slice(-5), [...ROTINA, 'MINHA CASA, MINHA VIDA'], modulo + ' tem a rotina completa');
     const captacao = raizHtml.querySelector('#area-captacao') !== null;
     assert.equal(captacao, ['corretores', 'lideres'].includes(modulo), modulo + ': captação só para corretores e líderes');
   }

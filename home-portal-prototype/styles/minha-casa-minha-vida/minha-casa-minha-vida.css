@@ -1,0 +1,463 @@
+/* Minha Casa, Minha Vida · composição da página com peças e tokens do Design Kit. */
+/* Título do topo em azul, como no PDF; esta folha só é carregada neste módulo. */
+.topo .tit h1 {
+  color: var(--ls-azul);
+}
+.mcmv-folha {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 26px 28px;
+}
+.mcmv-folha :is(h2, h3, p, ul, ol, dl, dd) {
+  margin: 0;
+}
+.mcmv-folha :is(ul, ol) {
+  padding: 0;
+  color: inherit;
+  font-size: var(--ls-fonte-corpo);
+  list-style: none;
+}
+.mcmv-folha h2:focus {
+  outline: none;
+}
+.mcmv-folha h3 {
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-grande);
+  line-height: 1.4;
+}
+.mcmv-titulo {
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-titulo);
+}
+.mcmv-mensagem {
+  font-size: var(--ls-fonte-subtitulo);
+  font-weight: var(--ls-peso-forte);
+}
+.mcmv-texto {
+  font-size: var(--ls-fonte-media);
+  line-height: 1.65;
+}
+.mcmv-numero {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--ls-raio-circulo);
+  background: var(--ls-azul-medio);
+  color: var(--ls-branco);
+  font-size: var(--ls-fonte-media);
+  font-weight: var(--ls-peso-titulo);
+}
+
+/* ---------- botões 3D das perguntas ---------- */
+.mcmv-perguntas,
+.mcmv-cartoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.mcmv-pergunta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  padding: 12px 18px;
+  border: 1px solid var(--ls-azul-feito);
+  border-radius: var(--ls-raio-m);
+  background: linear-gradient(var(--ls-branco), var(--ls-azul-claro-2));
+  box-shadow:
+    0 5px 0 var(--ls-azul-feito-borda),
+    var(--ls-sombra);
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-media);
+  font-weight: var(--ls-peso-forte);
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+.mcmv-pergunta:hover {
+  border-color: var(--ls-azul-medio);
+}
+.mcmv-pergunta:active {
+  box-shadow: 0 1px 0 var(--ls-azul-feito-borda);
+  transform: translateY(4px);
+}
+.mcmv-folha :is(.mcmv-pergunta, .btn):focus-visible {
+  outline: 3px solid var(--ls-azul-medio);
+  outline-offset: 3px;
+}
+.mcmv-saida {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ls-borda);
+}
+
+/* Botões de voltar em 3D, como no PDF (regra 6); só neste módulo. */
+.mcmv-saida .btn {
+  border: 1px solid var(--ls-azul-feito);
+  background: linear-gradient(var(--ls-branco), var(--ls-fundo-2));
+  box-shadow: 0 4px 0 var(--ls-azul-feito);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.mcmv-saida .btn:hover {
+  border-color: var(--ls-azul-medio);
+}
+.mcmv-saida .btn:active {
+  box-shadow: 0 1px 0 var(--ls-azul-feito);
+  transform: translateY(3px);
+}
+
+/* ---------- respostas ---------- */
+.mcmv-faixa-titulo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: var(--ls-raio-m);
+  background: linear-gradient(90deg, var(--ls-azul-claro-2), var(--ls-branco));
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-titulo-p);
+  line-height: 1.35;
+}
+.mcmv-icone {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--ls-raio);
+  background: var(--ls-azul-claro-2);
+  color: var(--ls-azul-escuro);
+}
+.mcmv-icone svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mcmv-icone.certo {
+  background: var(--ls-verde-claro);
+  color: var(--ls-verde-texto);
+}
+.mcmv-icone.erro {
+  background: var(--ls-vermelho-claro);
+  color: var(--ls-vermelho-alerta);
+}
+.mcmv-aviso {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  color: var(--ls-amarelo-texto);
+  font-size: var(--ls-fonte-corpo);
+  line-height: 1.6;
+}
+.mcmv-aviso.azulbox {
+  background: var(--ls-azul-claro);
+  color: var(--ls-azul-escuro);
+}
+.mcmv-aviso.grande {
+  font-size: var(--ls-fonte-subtitulo);
+}
+.mcmv-aviso .mcmv-icone:is(.lampada, .alerta) {
+  background: var(--ls-branco);
+}
+.mcmv-aviso .mcmv-icone.alerta {
+  color: var(--ls-apoio-laranja-escuro-1);
+}
+.mcmv-comparar,
+.mcmv-lista,
+.mcmv-passos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mcmv-comparar li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-m);
+}
+.mcmv-comparar-nome {
+  flex: 1;
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-media);
+}
+.mcmv-valor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 160px;
+  padding: 8px 10px;
+  border-radius: var(--ls-raio);
+  background: var(--ls-fundo);
+  font-size: var(--ls-fonte-grande);
+  text-align: center;
+}
+.mcmv-valor small {
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-forte);
+}
+.mcmv-valor.depois {
+  background: var(--ls-verde-claro);
+  color: var(--ls-verde-texto);
+}
+.mcmv-faixas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.mcmv-faixa {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-m);
+}
+.mcmv-faixa h3 {
+  padding: 16px;
+  background: var(--ls-azul-claro-2);
+  color: var(--ls-azul-escuro);
+}
+.mcmv-faixa dl {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.mcmv-faixa dt {
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-compacta);
+}
+.mcmv-faixa dd {
+  font-weight: var(--ls-peso-forte);
+  line-height: 1.5;
+}
+.mcmv-faixa .mcmv-renda {
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-grande);
+}
+.mcmv-subsidio {
+  margin: auto -16px 0;
+  padding: 12px 16px 0;
+  border-top: 1px solid var(--ls-borda);
+}
+.mcmv-subsidio .selo {
+  margin-top: 4px;
+  font-size: var(--ls-fonte-pequena);
+}
+.mcmv-cartao {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-m);
+}
+.mcmv-cartao p {
+  margin-top: 2px;
+  line-height: 1.6;
+}
+.mcmv-passos {
+  gap: 22px;
+}
+.mcmv-passos li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.mcmv-passos li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% + 17px);
+  left: 16px;
+  width: 2px;
+  height: calc(100% - 12px);
+  background: var(--ls-azul-borda);
+}
+.mcmv-passos p {
+  font-size: var(--ls-fonte-media);
+  line-height: 1.6;
+}
+.mcmv-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-m);
+  background: var(--ls-fundo-2);
+}
+.mcmv-lista li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.6;
+}
+.mcmv-lista .mcmv-icone {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ls-raio-circulo);
+}
+.mcmv-lista .mcmv-icone svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- tabelas ---------- */
+.mcmv-tabela {
+  overflow: hidden;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio-m);
+  background: var(--ls-branco);
+}
+.mcmv-tabela table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.mcmv-tabela :is(th, td) {
+  padding: 12px 16px;
+  line-height: 1.5;
+  text-align: left;
+}
+.mcmv-tabela th {
+  background: var(--ls-azul-claro-2);
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-compacta);
+}
+.mcmv-tabela td {
+  border-top: 1px solid var(--ls-borda);
+}
+.mcmv-tabela tbody tr:nth-child(even) {
+  background: var(--ls-fundo-2);
+}
+.mcmv-tabela td:first-child {
+  color: var(--ls-azul-escuro);
+}
+.mcmv-tabela.juros :is(th, td):not(:first-child) {
+  text-align: center;
+}
+/* Percentuais maiores que a renda, como no PDF; a altura da linha não muda. */
+:is(.mcmv-cotista, .mcmv-nao-cotista) {
+  font-size: var(--ls-fonte-grande);
+  line-height: 1;
+}
+.mcmv-cotista {
+  color: var(--ls-azul);
+}
+.mcmv-nao-cotista {
+  color: var(--ls-texto-2);
+}
+.mcmv-tabela .tag {
+  display: inline-block;
+  padding: 4px 10px;
+  background: var(--ls-azul-claro-2);
+  font-size: var(--ls-fonte-pequena);
+}
+.mcmv-tabela.juros th:first-child,
+.mcmv-tabela.exemplo th:nth-child(2),
+.mcmv-tabela.renda th:nth-child(2) {
+  width: 43%;
+}
+.mcmv-tabela.exemplo th:last-child {
+  width: 23%;
+}
+.mcmv-tabela.fontes th:last-child {
+  width: 124px;
+}
+.mcmv-abrir {
+  height: 38px;
+  padding: 0 16px;
+  font-size: var(--ls-fonte-compacta);
+}
+
+@media (max-width: 1100px) {
+  .mcmv-faixas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Celular: uma coluna; cada linha de tabela vira um cartão com o nome da coluna. */
+@media (max-width: 700px) {
+  .mcmv-folha {
+    padding: 18px 16px;
+  }
+  .mcmv-perguntas,
+  .mcmv-cartoes,
+  .mcmv-faixas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mcmv-comparar li {
+    flex-wrap: wrap;
+    padding: 14px;
+  }
+  .mcmv-comparar-nome {
+    flex-basis: 100%;
+  }
+  .mcmv-valor {
+    flex: 1;
+    width: auto;
+  }
+  .mcmv-secao {
+    padding: 14px;
+  }
+  .mcmv-saida .btn {
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    padding-block: 8px;
+  }
+  .mcmv-tabela :is(table, tbody, tr, td) {
+    display: block;
+    width: 100%;
+  }
+  .mcmv-tabela thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mcmv-tabela tr {
+    padding: 12px 14px;
+  }
+  .mcmv-tabela tr + tr {
+    border-top: 1px solid var(--ls-borda);
+  }
+  .mcmv-tabela td,
+  .mcmv-tabela.juros td:not(:first-child) {
+    display: flex;
+    gap: 12px;
+    padding: 4px 0;
+    border: 0;
+    text-align: left;
+  }
+  .mcmv-tabela td::before {
+    content: attr(data-coluna);
+    flex: 0 0 38%;
+    color: var(--ls-texto-suave);
+    font-size: var(--ls-fonte-compacta);
+  }
+  .mcmv-tabela td > div {
+    flex: 1;
+    min-width: 0;
+  }
+}
