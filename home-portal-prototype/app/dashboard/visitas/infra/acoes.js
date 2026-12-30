@@ -117,7 +117,6 @@
           encodeURIComponent(conversa);
       }
     }));
-    botoes.push({ txt: "Fechar", cls: "contorno" });
     LS.modal({
       titulo: "Com quem deseja mandar mensagens?",
       corpo: '<p class="mp">Escolha a pessoa para abrir a conversa no módulo de mensagens.</p>',

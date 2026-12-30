@@ -110,8 +110,7 @@
           item("Objetos / observações", d.objeto);
     LS.modal({
       titulo: "Avaliação · " + r.id,
-      corpo,
-      botoes: [{ txt: "Fechar", cls: "contorno" }]
+      corpo
     });
   });
 })();
