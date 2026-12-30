@@ -75,7 +75,7 @@ test('confirmação dos três perfis marca os botões feitos e torna a visita co
   assert.equal(w.ApiVisitas.acoes.confirmarUsuario('V-0006', 'comprador').erro, undefined);
   assert.equal(w.FluxoDados.status(w.ApiVisitas.achar('V-0006')).codigo, 'confirmado');
   const html = abrir('visita/V-0006', 'corretor');
-  for (const nome of ['Confirmar Comprador', 'Confirmar Captador', 'Confirmar Proprietário']) {
+  for (const nome of ['Confirmar Comprador', 'Confirmar Vendedor', 'Confirmar Proprietário']) {
     assert.match(html, new RegExp('class="btn contorno feito[^"]*"[^>]*><span aria-hidden="true">✅</span>' + nome + '</button>'));
   }
 });
