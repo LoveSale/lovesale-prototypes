@@ -52,9 +52,9 @@
   // Confirmações independentes por perfil: visíveis a todos, utilizáveis só
   // pelo perfil responsável; cada botão pinta apenas a sua própria chave.
   const CONFIRMACOES = [
-    { id: "usuario", perfil: "comprador", nome: "Confirmar Comprador", rotulo: "Comprador confirmado" },
-    { id: "captador", perfil: "corretor", nome: "Confirmar Vendedor", rotulo: "Vendedor confirmado" },
-    { id: "proprietario", perfil: "proprietario", nome: "Confirmar Proprietário", rotulo: "Proprietário confirmado" }
+    { id: "usuario", perfil: "comprador", nome: "Confirmar Comprador" },
+    { id: "captador", perfil: "corretor", nome: "Confirmar Vendedor" },
+    { id: "proprietario", perfil: "proprietario", nome: "Confirmar Proprietário" }
   ];
   const confirmacoes = (r) => Object.fromEntries(CONFIRMACOES.map(c => [c.id, Boolean(r && r.confirmacoes && r.confirmacoes[c.id])]));
   // Situação derivada dos dados — não há mais campo de status escrito.

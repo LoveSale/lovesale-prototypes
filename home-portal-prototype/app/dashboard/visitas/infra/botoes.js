@@ -22,7 +22,7 @@
   // Confirmações de estado: aparecem para todos, mas só o perfil dono
   // consegue acionar; cada uma pinta a sua própria chave em r.confirmacoes.
   const CONFIRMACAO = Object.fromEntries(FD.CONFIRMACOES.map(c => [c.id, {
-    id: "confirmar-" + c.id, ico: "✅", nome: c.nome, rotulo: c.rotulo,
+    id: "confirmar-" + c.id, ico: "✅", nome: c.nome,
     act: "fluxo-confirmar-" + c.id, balao: "fluxo-confirmar-" + c.id,
     perfil: c.perfil, chave: c.id
   }]));
@@ -90,7 +90,6 @@
     const encerrado = r && (r.cancelamentoMotivo || r.resultadoCorretorEnviado);
     return { ...ACAO.enviarComprador,
       feito: Boolean(r && r.parecerEnviadoAoComprador),
-      rotulo: "Parecer enviado ao comprador",
       bloqueio: encerrado ? "Visita encerrada: não é possível enviar parecer." : "" };
   }
 

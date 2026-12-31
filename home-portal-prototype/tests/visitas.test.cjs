@@ -78,6 +78,9 @@ test('confirmação dos três perfis marca os botões feitos e torna a visita co
   for (const nome of ['Confirmar Comprador', 'Confirmar Vendedor', 'Confirmar Proprietário']) {
     assert.match(html, new RegExp('class="btn contorno feito[^"]*"[^>]*><span aria-hidden="true">✅</span>' + nome + '</button>'));
   }
+  const rotulosBotoes = [...html.matchAll(/<button[^>]*>(?:<span[^>]*>[^<]*<\/span>)?([^<]+)<\/button>/g)].map(m => m[1].trim());
+  assert.equal(rotulosBotoes.some(t => /confirmad[oa]/i.test(t)), false, 'nenhum botão troca o rótulo para "confirmado"');
+  assert.equal(w.FluxoDados.CONFIRMACOES.some(c => c.rotulo), false, 'sem rótulo alternativo');
 });
 
 test('Avaliações: GRID adapter com Data e Hora separadas, Enviar link e Visualizar Avaliação', t => {
