@@ -46,7 +46,7 @@
     }
     LS.render();
     if (nome === "credito") return A.mostrarMensagem(ret.aviso.includes("V05") ? "V05" : "V04", id);
-    if (donoConfirmacao) return LS.toast(FD.CONFIRMACOES.find(c => c.id === nome.replace("confirmar", "").toLowerCase())?.rotulo || "Confirmado.");
+    if (donoConfirmacao) return;
     if (nome === "enviar-comprador") {
       A.mostrarMensagem("parecer-comprador", id, undefined, { botao: "ok" });
       return;

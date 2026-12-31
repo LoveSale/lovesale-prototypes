@@ -20,9 +20,8 @@
   function botaoAcao(a, opts = {}) {
     const feito = Boolean(opts.feito);
     const bloqueio = opts.bloqueio || "";
-    const confirmacao = a.act && a.act.startsWith("fluxo-confirmar-");
-    const nome = !confirmacao && feito && a.rotulo ? a.rotulo : a.nome;
-    const ico = feito && !confirmacao ? "✔" : a.ico;
+    const nome = a.nome;
+    const ico = a.ico;
     const dataId = opts.id ? ` data-id="${esc(opts.id)}"` : "";
     const extras = bloqueio
       ? ` data-act="g-bloq" data-acao="${esc(a.act)}"${dataId} data-motivo="${esc(bloqueio)}" aria-disabled="true"`
