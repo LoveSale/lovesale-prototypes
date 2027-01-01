@@ -43,7 +43,7 @@ for (const [papel, dono] of Object.entries(DONO)) {
     const T = w.ApiTodasMensagens;
     const [dele, outro] = T.usuarios().filter(u => u.papel === papel);
     const doUsuario = catalogo(w, papel).filter(m => [].concat(m.para).includes(dono));
-    assert.ok(doUsuario.length >= 8, papel + ' tem mensagens ao usuário');
+    assert.ok(doUsuario.length >= (papel === 'locatarios' ? 5 : 8), papel + ' tem mensagens ao usuário');
     const total = () => T.resumoUsuarios([dele])[0].mensagens;
     const antes = total();
     // Correspondentes não expõe registrarMensagem: grava pela mesma base do kit.
@@ -60,7 +60,7 @@ for (const [papel, dono] of Object.entries(DONO)) {
 
 test('Catálogos: todo destinatário tem para onde ir (usuário, outra role, ADM ou mural da rede)', () => {
   const w = adm();
-  const entreRoles = ['Líder', 'líder', 'corretor', 'CORRETOR', 'Correspondente', 'CORRESPONDENTE', 'Responsável'];
+  const entreRoles = ['Líder', 'líder', 'corretor', 'Corretor', 'CORRETOR', 'Correspondente', 'CORRESPONDENTE', 'Responsável'];
   for (const [papel, dono] of Object.entries(DONO)) {
     for (const m of catalogo(w, papel)) {
       for (const para of [].concat(m.para)) assert.ok(para === dono || /^ADM/.test(para) || entreRoles.includes(para) || (para === 'Rede' && m.id === 'CR-11'), papel + ' ' + m.id + ' → ' + para);
@@ -71,30 +71,25 @@ test('Catálogos: todo destinatário tem para onde ir (usuário, outra role, ADM
 test('Locatários: o corretor e o correspondente recebem os avisos deles', () => {
   const w = adm();
   const L = w.ApiLocatarios;
-  const correspondente = L.correspondentesSpc().find(c => /^COR-/.test(c.id));
-  const novo = L.lista().find(r => r.status === 'NOVO LOCATÁRIO – PENDENTE' && !r.correspondente);
-  L.atualizar(novo.id, r => { r.d.autoriza_consulta_spc = r.d.autoriza_consulta_spc || true; });
-  const envio = Object.entries(L.acoes).find(([, fn]) => /autoriza_consulta_spc/.test(String(fn)) && /\[5\]/.test(String(fn)))[1];
-  const ret = envio(novo.id, correspondente.id);
+  const gestor = { papel: 'adm', nome: 'ADM interna' };
+  const correspondente = L.correspondentes(gestor).find(c => /^COR-/.test(c.id));
+  const ret = L.acoes.enviarCorrespondente('LOC-0003', correspondente.id, gestor);
   assert.equal(ret.ok, true, ret.erro);
-  assert.ok(tem(w, 'correspondentes', correspondente.id, 'locatarios:LS-0205'));
-  const aguarda = L.lista().find(r => r.status === 'APROVADO – AGUARDANDO CORRETOR');
-  const corretor = L.corretores.find(c => /^CRT-\d/.test(c.id));
-  const a = L.acoes.atribuir(aguarda.id, corretor.id, 'B', 'Nota fictícia');
+  assert.ok(tem(w, 'correspondentes', correspondente.id, 'locatarios:spc'));
+  const [corretor, outro] = L.corretores().filter(c => /^CRT-\d/.test(c.id) && c.id !== 'CRT-0001');
+  const a = L.acoes.atribuir('LOC-0002', 'rede', corretor.id, gestor);
   assert.equal(a.ok, true, a.erro);
-  assert.ok(tem(w, 'corretores', corretor.id, 'locatarios:LS-0213'));
-  assert.ok(tem(w, 'locatarios', aguarda.id, 'locatarios:LS-0211'), 'o locatário também recebe');
-  const outro = L.corretores.find(c => /^CRT-\d/.test(c.id) && c.id !== corretor.id);
-  assert.ok(!tem(w, 'corretores', outro.id, 'locatarios:LS-0213'), 'outro corretor não recebe');
+  assert.ok(tem(w, 'corretores', corretor.id, 'locatarios:atende'));
+  assert.ok(!tem(w, 'corretores', outro.id, 'locatarios:atende'), 'outro corretor não recebe');
   // O corretor abre a própria área e encontra a mensagem.
   const usuario = pagina('app/dashboard/corretores/index.html', w);
-  assert.ok(doGrid(usuario, 'corretores', corretor.id).some(m => m.cod === numero(w, 'locatarios:LS-0213')), 'o número é o mesmo na área dele');
+  assert.ok(doGrid(usuario, 'corretores', corretor.id).some(m => m.cod === numero(w, 'locatarios:atende')), 'o número é o mesmo na área dele');
 });
 
 test('Corretores: consulta SPC e lembrete chegam ao correspondente; realocação chega ao líder', () => {
   const w = adm();
   const C = w.ApiCorretores;
-  const correspondente = w.ApiLocatarios.correspondentesSpc().find(c => /^COR-/.test(c.id)).id;
+  const correspondente = w.ApiCorrespondentes.vitrine()[0].id;
   const pendente = C.lista().find(r => r.status === 'pendente');
   const enviarSpc = Object.values(C.acoes).find(fn => /'CR-03'/.test(String(fn)));
   const r = enviarSpc(pendente.id, correspondente);

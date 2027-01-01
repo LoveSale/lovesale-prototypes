@@ -37,7 +37,7 @@ async function main() {
   const w = paginaAdm();
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   await tick();
-  const modulos = ['advogados', 'correspondentes', 'corretores', 'fotografos', 'investidores', 'lideres', 'locatarios'];
+  const modulos = ['advogados', 'correspondentes', 'corretores', 'fotografos', 'investidores', 'lideres']; // Locatários só tem o Abrir (01/01/2027)
   for (const modulo of modulos) {
     w.LS.ir(modulo);
     await tick();
@@ -55,7 +55,7 @@ async function main() {
     });
   }
   assert.equal(erros.length, 0, erros.join('\n'));
-  console.log('OK · "Mais..." abre as ações da própria linha nas 7 grades, inclusive a última.');
+  console.log('OK · "Mais..." abre as ações da própria linha nas 6 grades, inclusive a última.');
 }
 
 main().catch(e => {

@@ -241,11 +241,22 @@ window.FluxoCadastros = (() => {
           fonte: 'lib/api/corretores.js · resultadoCreci, registrarSpcAdm, enviarCpf'
         },
         {
+          t: 'Conferir documentos',
+          tipo: 'trava',
+          quem: 'ADM Interna',
+          curto: 'Antes de aprovar.',
+          onde: 'Documento recusado volta só ele para o corretor reenviar. A aprovação espera.',
+          fazer: 'Na ficha, use Conferir docs e marque Confirmar ou Recusar em cada documento.',
+          fase2: ADM_FASE2,
+          links: [adm('corretores/pendentes', 'Abrir na ADM')],
+          fonte: 'lib/api/corretores.js · conferirDocs, reenviarDoc'
+        },
+        {
           t: 'Aprovar o cadastro',
           tipo: 'trava',
           quem: 'ADM Interna',
-          curto: 'Só com CRECI ATIVO.',
-          onde: 'A aprovação exige CRECI ATIVO. O SPC é opcional: sem ele, o histórico registra "aprovado pela ADM sem consulta SPC".',
+          curto: 'Completo, CRECI ATIVO e documentos conferidos.',
+          onde: 'A aprovação exige cadastro completo, CRECI ATIVO e documentos conferidos. O SPC é opcional: sem ele, o histórico registra "aprovado pela ADM sem consulta SPC".',
           fazer: 'Em Pendentes, use Aprovar, peça ajuste ou recuse.',
           fase2: ADM_FASE2,
           links: [adm('corretores/pendentes', 'Abrir na ADM')],
@@ -256,34 +267,22 @@ window.FluxoCadastros = (() => {
           tipo: 'trava',
           quem: 'ADM Interna',
           curto: 'Líder, Rede ou sem líder.',
-          onde: 'Aprovado, mas parado até a ADM escolher. Com a Rede Love Sale ou sem líder, o aceite do líder é pulado e o cadastro vai direto para a conferência dos documentos.',
-          fazer: 'Em Pendentes › Escolher liderança, defina uma das 3 opções. Um líder com a equipe cheia não pode receber.',
+          onde: 'Aprovado, mas parado até a ADM escolher. Definida a liderança, falta só liberar o início. O líder não aceita nem devolve: ele é avisado.',
+          fazer: 'Em Pendentes › Escolher liderança, defina uma das 3 opções. Líder com a equipe cheia não aparece, e só corretor com o cadastro completo entra em equipe.',
           fase2: ADM_FASE2,
           links: [adm('corretores/pendentes', 'Abrir na ADM')],
           fonte: 'lib/api/corretores.js · escolherLideranca'
         },
         {
-          t: 'Aceite do líder',
-          tipo: 'trava',
-          quem: 'Líder de Vendas',
-          curto: 'Até 48 h para aceitar.',
-          onde: 'Parado até o líder aceitar ou devolver. Passar de 48 h só gera aviso à ADM; o sistema não aceita sozinho.',
-          fazer: 'Na tela de espera do corretor, use Líder aceitou. Ou, na ADM, troque a liderança para a Rede Love Sale.',
-          fase2: 'O líder, na Área do Líder definitiva (outra equipe).',
-          links: [usuario('corretores', 'Simular como corretor'), adm('corretores/pendentes', 'Abrir na ADM')],
-          deps: { lider: 'trava', prazos: 'apoio' },
-          fonte: 'lib/api/corretores.js · liderAceitar, liderDevolver, realocar'
-        },
-        {
           t: 'Liberar o início',
           tipo: 'trava',
           quem: 'ADM Interna',
-          curto: 'Conferir documentos e aprovar.',
-          onde: 'São duas ações: conferir cada documento e, depois, aprovar o início dos trabalhos.',
-          fazer: 'Em Pendentes › Conferir documentos, aprove os arquivos e depois o início dos trabalhos.',
+          curto: 'Último passo da ADM.',
+          onde: 'Os documentos já foram conferidos antes da aprovação.',
+          fazer: 'Em Pendentes, use Liberar no cadastro já aprovado e com a liderança definida.',
           fase2: ADM_FASE2,
           links: [adm('corretores/pendentes', 'Abrir na ADM')],
-          fonte: 'lib/api/corretores.js · conferirDocs, aprovarInicio'
+          fonte: 'lib/api/corretores.js · aprovarInicio'
         },
         {
           t: 'Corretor ATIVO',
@@ -382,7 +381,7 @@ window.FluxoCadastros = (() => {
           curto: 'Falta 1 corretor ATIVO.',
           onde: 'Não impede o líder de trabalhar, mas o status só vira ATIVO COM EQUIPE com pelo menos 1 corretor ATIVO na equipe.',
           fazer: 'Leve um corretor da equipe até ATIVO (raia Corretores). O status do líder muda sozinho.',
-          fase2: 'O líder aceita corretores na Área do Líder e o backend atualiza o status.',
+          fase2: 'A ADM coloca o corretor na equipe e o backend atualiza o status.',
           links: [adm('corretores/pendentes', 'Abrir Corretores na ADM')],
           deps: { lider: 'trava' },
           fonte: 'lib/api/lideres.js · sincronizarEquipe'
@@ -407,84 +406,48 @@ window.FluxoCadastros = (() => {
       passos: [
         entrada('locatarios', 'a ADM, líderes e corretores'),
         {
-          t: 'Cadastro completo',
+          t: 'Cadastro do locatário',
           quem: 'Locatário',
-          curto: '6 etapas, com autorização SPC.',
-          onde: 'Depende só do locatário. Sem a autorização o CPF não vai ao correspondente (LGPD).',
-          fazer: 'Preencha as 6 etapas e os aceites e envie de uma vez.',
+          curto: 'Uma tela, 15 perguntas e 3 aceites.',
+          onde: 'Depende só do locatário. Para enviar, bastam o WhatsApp e os três aceites; o que ficar em branco vira pergunta em aberto.',
+          fazer: 'Abra como locatário, responda e use Enviar cadastro.',
           fase2: 'O próprio locatário, no site oficial.',
           links: [usuario('locatarios', 'Abrir o cadastro')],
           fonte: 'lib/api/locatarios.js · enviar'
         },
         {
-          t: 'Renda (SPC opcional)',
+          t: 'Perguntas em aberto',
+          quem: 'Locatário',
+          curto: 'Responde só o que falta.',
+          onde: 'O sistema avisa na hora. A equipe também pode devolver o cadastro com o botão Falta informações, em até 5 linhas.',
+          fazer: 'Em LOC-0003, use Falta informações e depois abra como locatário.',
+          fase2: 'O próprio locatário, no site oficial.',
+          links: [adm('locatarios', 'Abrir Novo locatário')],
+          fonte: 'lib/api/locatarios.js · completar, falta'
+        },
+        {
+          t: 'SPC e renda',
           tipo: 'trava',
-          quem: 'ADM Interna',
-          curto: 'Renda obrigatória; SPC opcional.',
-          onde: 'A ADM confere a renda. O SPC pode ser registrado pela própria ADM ou, se ela quiser, encaminhado ao correspondente.',
-          fazer: 'Em Pendentes, use Analisar renda. No botão SPC, escolha Registrar resultado (ADM) ou Encaminhar ao correspondente.',
-          fase2: 'ADM Interna confere a renda e, se quiser, o SPC. O Correspondente Bancário é opcional.',
-          links: [adm('locatarios/novos', 'Abrir na ADM'), adm('correspondentes/consultas', 'Fila SPC (opcional)')],
+          quem: 'ADM, líder ou corretor',
+          curto: 'Renda de 3 vezes o valor máximo.',
+          onde: 'O correspondente responde o SPC na área dele. A análise de renda compara a renda bruta com o valor total máximo.',
+          fazer: 'Na ficha, use Enviar para correspondente e Enviar para análise de renda. Responda o SPC pela fila da ADM ou como correspondente.',
+          fase2: 'O correspondente e a equipe que atende o locatário.',
+          links: [adm('locatarios', 'Abrir Novo locatário'), adm('correspondentes/consultas', 'Fila SPC')],
           deps: { spc: 'apoio', prazos: 'apoio' },
-          fonte: 'lib/api/locatarios.js · resultadoRenda, resultadoSPC, enviarVerificacao'
+          fonte: 'lib/api/locatarios.js · enviarCorrespondente, resultadoSpc, analisarRenda'
         },
         {
-          t: 'Aprovar o cadastro',
-          tipo: 'trava',
-          quem: 'ADM Interna',
-          curto: 'Renda conferida (SPC opcional).',
-          onde: 'Aprova com a renda "Conferida". O SPC é opcional; se for registrado com restrição, resta pedir ajuste ou recusar.',
-          fazer: 'Em Pendentes, use Aprovar.',
-          fase2: ADM_FASE2,
-          links: [adm('locatarios/verificacoes', 'Abrir na ADM')],
-          fonte: 'lib/api/locatarios.js · aprovarBasico'
-        },
-        {
-          t: 'Escolher corretor',
-          tipo: 'trava',
-          quem: 'ADM Interna',
-          curto: 'Corretor, líder ou Rede.',
-          onde: 'A garantia só é conferida depois que a ADM define quem vai atender. O aceite do corretor (12 h) corre em paralelo.',
-          fazer: 'Em Pendentes › Escolher corretor, atribua um corretor, um líder ou a Rede Love Sale (opções A, B e C). ' +
-            'Para o aceite, use Meus locatários; se atrasar, prorrogue ou troque o corretor.',
-          fase2: ADM_FASE2,
-          links: [adm('locatarios/escolher-corretor', 'Abrir na ADM')],
-          fonte: 'lib/api/locatarios.js · atribuir'
-        },
-        {
-          t: 'Conferir garantia',
-          tipo: 'trava',
-          quem: 'ADM Interna',
-          curto: 'Com fiador, o fiador precisa aceitar.',
-          onde: 'Parado até a ADM conferir a garantia. Se for fiador, a ADM confirma também o aceite dele.',
-          fazer: 'Em Pendentes › Conferir garantia, confira ou peça ajuste.',
-          fase2: ADM_FASE2,
-          links: [adm('locatarios/completos', 'Abrir na ADM')],
-          fonte: 'lib/api/locatarios.js · conferirGarantia'
-        },
-        {
-          t: 'Liberar locação',
-          tipo: 'trava',
-          quem: 'ADM Interna',
-          curto: 'Libera por 90 dias.',
-          onde: 'Precisa de garantia conferida e corretor definido.',
-          fazer: 'Em Pendentes › Conferir garantia, use Liberar.',
-          fase2: ADM_FASE2,
-          links: [adm('locatarios/completos', 'Abrir na ADM')],
-          fonte: 'lib/api/locatarios.js · liberar'
-        },
-        {
-          t: 'Aprovado para alugar',
+          t: 'Verificado',
           tipo: 'fim',
-          quem: 'Vale 90 dias',
-          curto: 'Visita e proposta com o corretor.',
-          onde: 'Cadastro concluído; não é contrato. O corretor precisa aceitar o atendimento para marcar visita ou registrar proposta. ' +
-            'Vence em 90 dias.',
-          fazer: 'Simule visita e proposta em Meus locatários. Cadastro vencido é reaberto pela ficha.',
-          fase2: 'CRM de locação (outra equipe) e uma rotina do backend para o vencimento.',
-          links: [adm('locatarios/cadastrados', 'Ver aprovados'), adm('locatarios/corretor', 'Ver como corretor')],
-          deps: { crm: 'apoio', prazos: 'apoio' },
-          fonte: 'lib/api/locatarios.js · visita, proposta, verificarPrazos'
+          quem: 'ADM, líder ou corretor',
+          curto: 'SPC e renda com resultado.',
+          onde: 'Os dois resultados aparecem no grid e na ficha. A aprovação virá da Central de Aprovações, em construção.',
+          fazer: 'Abra LOC-0001 para ver um locatário verificado.',
+          fase2: 'Central de Aprovações.',
+          links: [adm('locatarios/ficha/LOC-0001', 'Ver um verificado')],
+          deps: { crm: 'apoio' },
+          fonte: 'lib/api/locatarios.js · recalcular'
         }
       ]
     },
@@ -633,14 +596,12 @@ window.FluxoCadastros = (() => {
     {
       id: 'lider',
       t: 'Área do Líder',
-      libera: 'Aceitar o corretor na equipe e avaliar o fotógrafo.',
+      libera: 'Avaliar o fotógrafo.',
       porque: 'A decisão é do líder, não da ADM.',
-      onde: 'O corretor espera o aceite (48 h). O fotógrafo espera o parecer, sem prazo. O líder só vira ATIVO COM EQUIPE com 1 corretor ATIVO.',
-      fazer: 'Corretor: na tela de espera, use Líder aceitou. Fotógrafo: em Com o líder da região, use Simular resposta. ' +
-        'A ADM também pode trocar a liderança ou retomar o cadastro.',
+      onde: 'O fotógrafo espera o parecer, sem prazo. O líder só vira ATIVO COM EQUIPE com 1 corretor ATIVO.',
+      fazer: 'Em Com o líder da região, use Simular resposta. A ADM também pode retomar o cadastro.',
       fase2: 'Área do Líder definitiva (outra equipe). A fila de fotógrafos ainda precisa ser criada lá.',
       links: [
-        usuario('corretores', 'Corretor em espera'),
         adm('fotografos/pendentes', 'Fotógrafo com o líder'),
         usuario('lideres', 'Abrir a Área do Líder')
       ]
@@ -651,10 +612,10 @@ window.FluxoCadastros = (() => {
       libera: 'Iniciar atendimento, marcar visita e captar.',
       porque: 'O dia a dia do corretor é de outra equipe.',
       onde: 'Só o investidor trava aqui, até o responsável iniciar o atendimento. Locatários, captação e negócios usam a área sem travar o cadastro.',
-      fazer: 'Use as simulações da ADM: Meus locatários, Meus investidores e Captação.',
+      fazer: 'Use Novo locatário, na área do corretor, e as simulações da ADM: Meus investidores e Captação.',
       fase2: 'Equipe da Área de Trabalho / CRM / Captação.',
       links: [
-        adm('locatarios/corretor', 'Meus locatários'),
+        usuario('corretores', 'Abrir como corretor'),
         adm('investidores/responsavel', 'Meus investidores'),
         adm('investidores/captacao', 'Captação')
       ]
@@ -664,8 +625,8 @@ window.FluxoCadastros = (() => {
       t: 'Mensageria e prazos',
       libera: 'Enviar WhatsApp e e-mail e rodar os relógios.',
       porque: 'O protótipo só confere prazos quando alguém abre a tela.',
-      onde: 'Nenhum prazo libera cadastro sozinho. Eles avisam ou vencem: SPC 24 h, aceite do corretor 12 h, investidor 24 h, ' +
-        'aceite do líder 48 h, locatário 90 dias, reavaliação do líder 6 meses.',
+      onde: 'Nenhum prazo libera cadastro sozinho. Eles avisam ou vencem: SPC 24 h, investidor 24 h, ' +
+        'reavaliação do líder 6 meses.',
       fazer: 'Abra a ADM para os prazos serem conferidos. As mensagens ficam registradas no sistema, sem envio real.',
       fase2: 'Backend: rotinas automáticas e integração com WhatsApp e e-mail.',
       links: [adm('setor/tecnologia', 'Tecnologia › Mensagens ADM Interno'), adm('corretores/mensagens', 'Mensagens de Corretores')]

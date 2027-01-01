@@ -48,7 +48,7 @@ function investidor(rota, mudar = {}) {
 }
 
 test('resumo de todos os cadastros (22/12/2026): sem botão no topo, termos no fim e uma vez só', () => {
-  const vezes = { administradoras: 1, advogados: 1, compradores: 1, correspondentes: 1, corretores: 2, fotografos: 1, investidores: 1, lideres: 1, locatarios: 1 };
+  const vezes = { administradoras: 1, advogados: 1, compradores: 1, correspondentes: 1, corretores: 2, fotografos: 1, investidores: 1, lideres: 1 }; // Locatários não tem resumo (01/01/2027)
   for (const [modulo, n] of Object.entries(vezes)) {
     const js = fs.readFileSync(path.join(raiz, 'components/dashboard', modulo, 'app.js'), 'utf8');
     assert.equal([...js.matchAll(/UI\.resumoEnvio\(/g)].length, n, modulo);
@@ -123,7 +123,7 @@ test('investidores: sem Ocupação atual e sem "Todas da lista" em Onde quer com
 });
 
 test('corretor que indicou: digitar procura por nome ou cidade, sem acento, em todas as roles', () => {
-  for (const modulo of ['administradoras', 'advogados', 'correspondentes', 'corretores', 'fotografos', 'investidores', 'lideres', 'locatarios']) {
+  for (const modulo of ['administradoras', 'advogados', 'correspondentes', 'corretores', 'fotografos', 'investidores', 'lideres']) {
     const js = fs.readFileSync(path.join(raiz, 'components/dashboard', modulo, 'dados.js'), 'utf8');
     assert.match(js, /cadastroBasico\.(etapa|secoes)\(/, modulo + ' usa o básico unificado');
   }

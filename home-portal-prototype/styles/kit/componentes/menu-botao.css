@@ -20,7 +20,8 @@
 .menu-bt-abrir.on {
   background: var(--ls-azul-claro);
 }
-.menu-bt[open] .menu-bt-seta {
+.menu-bt[open] > .menu-bt-abrir .menu-bt-seta,
+.filtro-grupo[open] .menu-bt-seta {
   transform: rotate(180deg);
 }
 .menu-bt-lista {
@@ -63,6 +64,105 @@
 .menu-bt-lista button[aria-pressed='true'] {
   font-weight: var(--ls-peso-forte);
 }
+/* Botão Filtro (LS.ui.filtroBotao): menu suspenso com categorias que abrem e caixas de marcar. */
+.menu-bt-abrir svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.filtro-n {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: var(--ls-raio-pilula);
+  background: var(--ls-azul);
+  color: var(--ls-branco);
+  font-size: var(--ls-fonte-legenda);
+}
+.filtro-painel {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  width: 320px;
+  padding: 6px;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio);
+  background: var(--ls-branco);
+  box-shadow: var(--ls-sombra-alto);
+}
+.filtro-painel p {
+  margin: 0;
+  padding: 10px;
+}
+.filtro-painel > .btn {
+  margin: 6px;
+}
+.filtro-grupo summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 12px;
+  border-radius: var(--ls-raio);
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-forte);
+  list-style: none;
+  cursor: pointer;
+}
+.filtro-grupo summary::-webkit-details-marker {
+  display: none;
+}
+.filtro-grupo summary:hover,
+.filtro-grupo[open] summary {
+  background: var(--ls-azul-claro);
+}
+.filtro-nome {
+  flex: 1;
+  min-width: 0;
+}
+.filtro-opcoes {
+  display: grid;
+  padding: 4px 0 8px;
+}
+.filtro-opcao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 12px 4px 20px;
+  border-radius: var(--ls-raio);
+  font-size: var(--ls-fonte-compacta);
+  cursor: pointer;
+}
+.filtro-opcao:hover,
+.filtro-opcao:focus-within {
+  background: var(--ls-fundo);
+}
+.filtro-opcao input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ls-azul);
+}
+.filtro-opcao .cnt {
+  margin-inline-start: auto;
+}
+/* Opção sem ninguém continua à vista, mais clara. */
+.filtro-opcao.zero {
+  color: var(--ls-texto-suave);
+}
+.filtro-grupo summary:focus-visible,
 .menu-bt-abrir:focus-visible,
 .menu-bt-lista button:focus-visible {
   outline: 3px solid var(--ls-azul-medio);

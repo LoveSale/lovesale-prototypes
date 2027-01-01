@@ -17,7 +17,7 @@ const ROLES = {
   advogados: { api: 'ApiAdvogados', dados: 'AdvogadosDados', comPessoa: r => !!r.falta || r.status === 'PREENCHENDO PERFIL' },
   fotografos: { api: 'ApiFotografos', dados: 'FotografosDados', comPessoa: status('PENDENTE DE INFORMAÇÕES') },
   investidores: { api: 'ApiInvestidores', dados: 'InvestidoresDados', comPessoa: () => false },
-  locatarios: { api: 'ApiLocatarios', dados: 'LocatariosDados', comPessoa: status('FALTA INFORMAÇÕES', 'APROVADO – PERFIL INCOMPLETO') },
+  locatarios: { api: 'ApiLocatarios', dados: 'LocatariosDados', comPessoa: r => !!r.falta || r.id === 'LOC-0003' }, // LOC-0003: perguntas em aberto
   administradoras: { api: 'ApiAdministradoras', dados: 'AdministradorasDados', comPessoa: status('falta_info', 'perfil_incompleto') },
   escreventes: { api: 'ApiEscreventes', dados: 'EscreventesDados', comPessoa: status('indicado', 'link') },
   despachantes: { api: 'ApiDespachantes', dados: 'DespachantesDados', comPessoa: status('pendente') }
@@ -46,7 +46,8 @@ for (const [role, cfg] of Object.entries(ROLES)) {
   test(role + ': cadastro enviado abre só para consulta', t => {
     const { w, erros } = pagina(t, role);
     const API = w[cfg.api];
-    const enviados = API.lista().filter(r => !cfg.comPessoa(r));
+    // Com documento recusado, a pessoa reenvia só o arquivo (31/12/2026): o teste fica em correcao-focada.
+    const enviados = API.lista().filter(r => !cfg.comPessoa(r) && !API.docsParaReenviar?.(r).length);
     assert.ok(enviados.length, 'exemplos já enviados');
     const rotas = ['ver-cadastro', 'meus-dados', 'resumo', ...w[cfg.dados].etapas.map(e => 'cadastro/' + e.slug)];
     for (const r of enviados) {

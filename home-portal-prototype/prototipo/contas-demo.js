@@ -50,10 +50,9 @@
       nome: 'Líder de vendas',
       ico: '🧭',
       demo: 'LID-0001',
-      sub: 'Ativo com equipe: aceite pendente, perfil incompleto, documentos, ativos e inativo',
+      sub: 'Ativo, com 9 corretores na equipe e uma vaga',
       preparar: r => {
-        const ret = window.ApiCorretores.demoEquipeLider(r.id);
-        if (!ret.ok) throw new Error(ret.erro);
+        window.ApiCorretores.refazerEquipeExemplo();
         const corretor = window.ApiCorretores.lista().find(c => c.lider_id === r.id && c.status === 'ativo');
         if (corretor) compradoresDe(corretor.id);
       }
@@ -73,7 +72,7 @@
     { codigo: 'correspondentes', nome: 'Correspondente bancário', ico: '🏦', demo: 'COR-0001', sub: 'Ativo' },
     { codigo: 'fotografos', nome: 'Fotógrafo', ico: '📷', demo: 'FOT-0001', sub: 'Ativo' },
     { codigo: 'investidores', nome: 'Investidor', ico: '📈', demo: 'INV-0006', sub: 'Em compra, com atendimento' },
-    { codigo: 'locatarios', nome: 'Locatário', ico: '🔑', demo: 'LOC-0005', sub: 'Cadastro aprovado para locação' },
+    { codigo: 'locatarios', nome: 'Locatário', ico: '🔑', demo: 'LOC-0001', sub: 'Cadastro completo e verificado' },
     { codigo: 'administradoras', nome: 'Administradora', ico: '🏢', demo: 'ADMI-0009', sub: 'Ativa' },
     {
       codigo: 'proprietario',

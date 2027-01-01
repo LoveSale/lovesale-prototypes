@@ -469,6 +469,21 @@
     if (!gravar(S)) return { erro: ERRO_GRAVAR, campo: 'resposta' };
     return { pedido: semOQueEDaEquipe(p) };
   }
+  // Resposta da ADM a um pedido, dada por outra tela da ADM (ex.: Todas equipes). Mesmo formato da resposta em app/suporte/.
+  function atender(papel, reg, id, texto, quem) {
+    const S = ler();
+    const p = S.pedidos.find(x => x.id === id && dono(x, papel, reg));
+    if (!p) return { erro: 'Pedido não encontrado.' };
+    if (concluido(p)) return { erro: ERRO_CONCLUIDO };
+    const ts = horaNaConversa(p, agora(S));
+    p.respostas.push({ ts, quem, papel: 'Gestor', texto });
+    p.status = /^(sugestao|ouvidoria)$/.test(p.tipo) ? 'RESPONDIDA' : 'RESPONDIDO';
+    p.resolvido = '';
+    p.historico.push({ ts, quem, acao: 'Resposta enviada · status ' + p.status + ' (SU-10)' });
+    S.avisos.push({ id: 'A-' + (S.avisos.length + 1), codigo: 'SU-10', ts, pedido_id: p.id, canal: 'Área de trabalho', lido: false,
+      titulo: titulo('SU-10', 'SUA RESPOSTA CHEGOU'), texto, sigilo: false, para: (S.usuarios[p.corretor_id] || {}).nome || reg, para_id: p.corretor_id });
+    return gravar(S) ? { pedido: p } : { erro: ERRO_GRAVAR };
+  }
   // Conversa desta conta, pronta para a tela.
   function conversaDe(papel, reg, p) {
     const S = ler();
@@ -596,6 +611,7 @@
     conversaHTML,
     receberResposta,
     responder,
+    atender,
     rascunhoResposta,
     ERRO_GRAVAR,
     ERRO_ANEXO,

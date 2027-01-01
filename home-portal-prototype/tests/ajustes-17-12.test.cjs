@@ -97,7 +97,8 @@ test('Área de trabalho: "Ver cadastro" abre a ficha em todos os cadastros; MINH
     assert.match(ficha.textContent, new RegExp(r.id));
     // Atalhos do alto (26/12/2026): cada etapa apontada existe e todo botão tem balão.
     const atalhos = [...ficha.querySelectorAll('.fc-acoes .gb')];
-    assert.ok(atalhos.length >= 3, 'atalhos em ' + m);
+    // Locatários tem só o pedido e os termos (01/01/2027).
+    assert.ok(atalhos.length >= (m === 'locatarios' ? 2 : 3), 'atalhos em ' + m);
     for (const b of atalhos.filter(x => x.dataset.act === 'ficha-secao')) assert.ok(w.document.getElementById('rs-bloco-' + b.dataset.v), m + ': ' + b.textContent);
     for (const b of atalhos) {
       const chave = b.dataset.act === 'ir' ? 'ir-' + b.dataset.v : b.dataset.act;

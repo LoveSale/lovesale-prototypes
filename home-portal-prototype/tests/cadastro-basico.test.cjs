@@ -1,4 +1,5 @@
 /* Cadastro básico unificado (18/12/2026).
+   Locatários ficou de fora em 01/01/2027: cadastro de uma tela, com perguntas próprias (tests/locatarios.test.cjs).
    A primeira etapa é igual nas 9 roles de cadastro de pessoas: nome, CPF, WhatsApp, e-mail travado, como conheceu
    (com a lista suspensa só dos corretores ATIVOS), observações em 2 linhas e somente os aceites LGPD e WhatsApp.
    O que está no básico não se repete nas etapas seguintes (menos nos dados bancários). */
@@ -18,8 +19,7 @@ const MODULOS = {
   escreventes: 'EscreventesDados',
   fotografos: 'FotografosDados',
   investidores: 'InvestidoresDados',
-  lideres: 'LideresDados',
-  locatarios: 'LocatariosDados'
+  lideres: 'LideresDados'
 };
 const ROTULOS = ['Nome completo', 'CPF', 'WhatsApp com DDD', 'E-mail', 'Como conheceu a Rede Love Sale?', 'Corretor que indicou', 'Observações'];
 // Dados bancários podem repetir nome e CPF do titular (exceção pedida).

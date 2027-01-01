@@ -4,8 +4,8 @@
    A ADM confere os documentos, consulta o CRECI (RN-03, com resultado, quem consultou e quando) e só então aprova: três ações separadas.
    Entrada (ROLES-E-INTEGRACOES §3.1): aberta pelo site (`criarConta`), por convite da ADM (`convidar` · + Convidar líder) ou por promoção de um Corretor ATIVO
    (`promoverCorretor` · corretor_origem_id), que reaproveita Básico, CRECI, endereço, atividade parcial e bancários do corretor.
-   Equipe (§4): a vaga fica reservada já no encaminhamento do corretor (RN-19, contagem em ApiCorretores.ocupadas) e o líder
-   fica ATIVO COM EQUIPE com pelo menos 1 corretor ATIVO (RN-20 · `sincronizarEquipe`). */
+   Equipe (§4): a ADM coloca o corretor direto na equipe, se houver vaga (RN-19, contagem em ApiCorretores.ocupadas; até 10 por líder), e o líder
+   não aceita nem devolve (31/12/2026). Ele fica ATIVO COM EQUIPE com pelo menos 1 corretor ATIVO (RN-20 · `sincronizarEquipe`). */
 window.ApiLideres = (() => {
   'use strict';
   const D = window.LideresDados,
@@ -18,11 +18,11 @@ window.ApiLideres = (() => {
   const chavesDocumentos = () => D.DOCS;
   const parecer = (motivo = '', por = LS.quemAdm()) => ({ motivo, por, em: LS.agora() });
 
-  // Equipe real: corretores aceitos (APROVADO, PERFIL COMPLETO ou ATIVO) do módulo Corretores com este líder (window.ApiCorretores).
+  // Equipe real: corretores ligados ao líder (APROVADO, PERFIL COMPLETO ou ATIVO) do módulo Corretores com este líder (window.ApiCorretores).
   // Sem o módulo carregado na página, a equipe aparece vazia.
   const CR = () => window.ApiCorretores || null;
   const equipe = r => (r && CR() ? CR().equipe(r.id) : []);
-  // Vagas reservadas (RN-19): equipe + encaminhados aguardando o aceite de 48 h.
+  // Vagas usadas (RN-19).
   const reservadas = (r, menosId = '') => (r && CR() ? CR().ocupadas(r.id, menosId) : equipe(r).length);
 
   // ---------- dados de exemplo (fictícios, com aparência real) ----------
@@ -165,9 +165,9 @@ window.ApiLideres = (() => {
     ...extra
   });
   const semente = () => {
-    // LID-0001 recebe os corretores de exemplo do módulo Corretores (CRT-0001 a CRT-0017 ATIVOS, CRT-0020 e CRT-0026): capacidade 20.
+    // LID-0001 recebe os corretores de exemplo do módulo Corretores (CRT-0001 a CRT-0008 e CRT-0017, ATIVOS) e fica com uma vaga.
     const ativo = registro(1, 'ativo', { nivel: 'Diamante', verificadoEm: Date.now() - 60 * DIA });
-    ativo.d.capacidade_supervisao_opcao = '20';
+    ativo.d.capacidade_supervisao_opcao = '10';
     ativo.hist.push(
       [LS.agora(), 'ADM interna · EM ANÁLISE → VERIFICADO · CRECI conferido (simulação)'],
       [LS.agora(), 'ADM interna · nível definido: Diamante'],
@@ -201,7 +201,9 @@ window.ApiLideres = (() => {
 
   // ---------- consultas ----------
   // Limite da equipe (RN-19): a quantidade que o líder disse que consegue supervisionar.
-  const capacidade = r => (r.d.capacidade_supervisao_opcao === D.SUPERVISAO_OUTRA ? D.quantidadeEscrita(r.d.capacidade_supervisao_outra) : +r.d.capacidade_supervisao_opcao || 0);
+  // Vagas da equipe: o que o líder informou, até 10. Se a ADM mudou o tamanho da equipe (31/12/2026), vale o número dela.
+  const capacidade = r => r.limite_equipe || Math.min(D.MAXIMO_EQUIPE,
+    r.d.capacidade_supervisao_opcao === D.SUPERVISAO_OUTRA ? D.quantidadeEscrita(r.d.capacidade_supervisao_outra) : +r.d.capacidade_supervisao_opcao || 0);
   // Especializações em que o líder conhece muito (grid, filtros e aviso para a ADM).
   const prefVendas = d => K.conheceMuito(d, 'espec_vendas', D.ESPEC_VENDAS);
   const prefLocacao = d => K.conheceMuito(d, 'espec_locacao', D.ESPEC_LOCACAO);
@@ -774,8 +776,27 @@ window.ApiLideres = (() => {
       if (ret.ok) mensagem(9, ret.r, {}, nivel + '|' + ret.r.hist.length);
       return ret;
     },
-    // RN-19 (chamado pelo módulo Corretores ao encaminhar, aceitar, realocar ou reativar): a equipe nunca passa da capacidade,
-    // contando as vagas reservadas pelos encaminhados. Só registra no histórico; o status vem de sincronizarEquipe (RN-20).
+    // A ADM muda o tamanho da equipe deste líder. Nunca fica menor que as vagas já ocupadas.
+    limitarEquipe(id, limite) {
+      const r0 = B.obter(id);
+      if (!r0) return erro('Líder não encontrado.');
+      const n = Number(limite);
+      const usadas = reservadas(r0);
+      if (!Number.isInteger(n) || n < 1 || n > D.LIMITE_ADM) return erro('Escreva um número de 1 a ' + D.LIMITE_ADM + '.');
+      if (n < usadas) return erro('A equipe já tem ' + usadas + ' vagas ocupadas. O tamanho não pode ser menor que isso.');
+      const antes = capacidade(r0);
+      if (n === antes) return erro('A equipe já é de até ' + n + ' corretores.');
+      return mudar(
+        id,
+        r => ['verificado', 'ativo'].includes(r.status),
+        r => {
+          r.limite_equipe = n;
+          return 'tamanho da equipe: ' + antes + ' → ' + n + ' corretores';
+        },
+        LS.quemAdm()
+      );
+    },
+    // RN-19 (chamado pelo módulo Corretores ao escolher a liderança, realocar ou reativar): a equipe nunca passa da capacidade. Só registra no histórico; o status vem de sincronizarEquipe (RN-20).
     vincularCorretor(id, c, texto = 'entrou na equipe') {
       const r0 = B.obter(id);
       if (!r0) return erro('Líder não encontrado.');
@@ -789,7 +810,7 @@ window.ApiLideres = (() => {
         'Corretores'
       );
     },
-    // Corretor sai da equipe (devolução, troca de líder, recusa ou inativação): libera a vaga na hora.
+    // Corretor sai da equipe (troca de líder, recusa ou inativação): libera a vaga na hora.
     desvincularCorretor(id, c, texto = 'saiu da equipe') {
       if (!c || !c.id) return erro('Corretor inválido.');
       return mudar(

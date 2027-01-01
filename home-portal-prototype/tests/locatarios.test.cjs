@@ -1,423 +1,381 @@
-/* Teste local de fluxo DOM. Depende do jsdom em ../../love-sale/frontend/node_modules (PC de desenvolvimento).
-  Rode na raiz: node Cadastros/tests/locatarios.test.cjs. Não substitui o teste visual no navegador. */
+/* Locatários · cadastro de uma tela (PDF de 01/01/2027, P1 a P7). Usa o jsdom local; não substitui a conferência no navegador.
+   Rode na raiz: node --test tests/locatarios.test.cjs. Dados fictícios. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { test } = require('node:test');
 const { JSDOM, VirtualConsole } = require('jsdom');
 const { autenticarAdm } = require('./sessao-fixture.cjs');
-const raiz = path.resolve(__dirname, '..'), erros = [];
-const tick = () => new Promise(resolve => setTimeout(resolve, 25));
-function pagina(rel) {
-  const file = path.join(raiz, rel), html = fs.readFileSync(file, 'utf8'), vc = new VirtualConsole();
-  vc.on('jsdomError', e => erros.push(e.message));
-  const dom = new JSDOM(html, { url: 'http://localhost/' + rel, runScripts: 'outside-only', virtualConsole: vc });
-  autenticarAdm(dom.window);
-  dom.window.scrollTo = () => { };
-  dom.window.HTMLElement.prototype.scrollIntoView = () => { };
-  for (const s of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g))
-    dom.window.eval(fs.readFileSync(path.resolve(path.dirname(file), s[1]), 'utf8'));
-  return dom;
-}
-const click = (w, act, extra = '') => { const el = w.document.querySelector('[data-act="' + act + '"]' + extra); assert.ok(el, act + extra); el.click(); };
-const D6 = d => d.nome_completo && d.cidade_busca && d.tipo_garantia && d.rg && d.ref_pessoal_nome && d.canais;
-async function main() {
-  const dom = pagina('app/dashboard/locatarios/index.html'), w = dom.window;
-  await tick();
-  click(w, 'bv-criar');
-  await tick();
-  w.LS.app.preencher();
-  click(w, 'aceitar-convite');
-  await tick();
-  click(w, 'lsm-fechar');
-  const API = w.ApiLocatarios, A = API.acoes, S = w.LocatariosDados.ST, V = w.ValidacaoLocatarios;
-  assert.equal(w.LocatariosMensagens.length, 28);
-  assert.ok(!w.LocatariosMensagens.find(m => m.id === 'LS-0226').texto.endsWith('?'));
-  const msgAntiga = w.LS.ui.mensagens({ categorias: [], formatar: true,
-    itens: [{ titulo: 'Teste', texto: '*SEU CORRETOR DE LOCAÇÃO:*', tag: 'AVISOS' }] });
-  assert.match(msgAntiga, /<b>SEU CORRETOR DE LOCAÇÃO:<\/b>/);
-  assert.equal(w.LS.mascara('rg', '457218903'), '45.721.890-3');
-  assert.match(w.location.hash, /locatario/);
-  click(w, 'avancar');
-  assert.ok(w.document.querySelector('.tem-erro'), 'básico vazio não avança');
-  for (const slug of ['locatario', 'imovel', 'garantia']) {
-    assert.match(w.location.hash, new RegExp(slug));
-    if (slug === 'imovel') {
-      // Cadastro básico unificado (18/12/2026): renda e moradores ficam na etapa Imóvel.
-      click(w, 'avancar');
-      assert.match(w.document.body.textContent, /RL-08/);
-      assert.match(w.document.body.textContent, /Renda do titular/);
-      assert.match(w.document.body.textContent, /Renda do cônjuge ou parceiro\(a\)/);
-      assert.doesNotMatch(w.document.body.textContent, /Profissão do marido|Profissão da esposa/);
-    }
-    w.LS.app.preencher();
-    if (slug === 'imovel') {
-      assert.ok(w.document.querySelector('.linha [data-act="loc-mor-add"]'));
-      click(w, 'loc-mor-add');
-      assert.equal(w.document.querySelectorAll('.linha-repetivel').length, 2);
-      assert.ok(w.document.querySelector('.linha-repetivel [data-loc-mor="idade"]'));
-      w.document.querySelector('[data-act="loc-mor-del"][data-i="1"]').click();
-    }
-    if (slug === 'imovel') {
-      assert.ok(w.document.querySelector('.valor-calculado[data-loc-pct]'));
-      const selecionar = (campo, valor) => {
-        w.document.querySelector('[data-act="dd"][data-f="' + campo + '"]').click();
-        w.document.querySelector('[data-act="dd-op"][data-f="' + campo + '"][data-v="' + valor + '"]').click();
-      };
-      selecionar('cidade_busca', 'Guarujá');
-      // Bairros (22/12/2026): uma lista só, com busca, que continua aberta para escolher os três.
-      const bairros = () => Object.values(w.ApiLocatarios.st.ler('rascunhos', {}))[0].d.bairros_busca;
-      const marcar = b => w.document.querySelector('[data-act="dd-varias"][data-f="bairros_busca"][data-v="' + b + '"]').click();
-      w.document.querySelector('[data-act="dd"][data-f="bairros_busca"]').click();
-      marcar('Enseada');
-      marcar('Tombo');
-      const busca = w.document.querySelector('[data-dd-busca="bairros_busca"]');
-      busca.value = 'Bairro Novo';
-      busca.dispatchEvent(new w.Event('input', { bubbles: true }));
-      marcar('Bairro Novo');
-      assert.deepEqual([...bairros()], ['Enseada', 'Tombo', 'Bairro Novo'], 'escolhe vários e adiciona o que não está na lista');
-      marcar('Astúrias');
-      assert.equal(bairros().length, 3, 'o 4º bairro é bloqueado');
-      w.document.querySelector('[data-act="dd-tirar"][data-v="Tombo"]').click();
-      assert.deepEqual([...bairros()], ['Enseada', 'Bairro Novo']);
-      selecionar('cidade_busca', 'Santos');
-      assert.equal(bairros().length, 0, 'trocar a cidade limpa os bairros');
-      w.LS.app.preencher();
-    }
-    if (slug === 'garantia') {
-      const titulos = [...w.document.querySelectorAll('.sec-t')].map(x => x.textContent);
-      assert.ok(titulos.some(x => x.startsWith('PARTE 2 · INFORMAÇÕES')));
-      // Os aceites da rede e do SPC vieram do básico (cadastro básico unificado, 18/12/2026).
-      assert.ok(titulos.some(x => x.startsWith('PARTE 3 · ACEITES')));
-      assert.ok(!titulos.some(x => x.startsWith('PARTE 4')));
-    }
-    click(w, 'avancar');
-    await tick();
-    if (slug === 'locatario') {
-      // Fim do Cadastro Básico (18/12/2026): mensagem padrão › coração do fundador › etapa seguinte.
-      assert.match(w.document.body.textContent, /Recebemos seu cadastro básico/);
-      click(w, 'lsm-fechar');
-      assert.match(w.document.body.textContent, /FICAMOS MUITO CONTENTES/);
-      click(w, 'cor-continuar');
-      await tick();
-    }
-  }
-  // Padrão de 17/12/2026: sem parada no básico, o locatário segue direto para as etapas 4 a 6.
-  assert.equal(API.st.ler('sessao', {}).reg, undefined, 'nada é enviado antes das seis etapas');
-  for (const slug of ['pessoais', 'referencias', 'comunicacao']) {
-    assert.match(w.location.hash, new RegExp(slug));
-    w.LS.app.preencher();
-    if (slug === 'pessoais') {
-      assert.equal(w.document.querySelectorAll('.campo.trav .ast').length, 0);
-      w.fetch = async () => ({ ok: true, json: async () => ({ logradouro: 'Rua de Teste', bairro: 'Gonzaga', localidade: 'Santos', uf: 'SP' }) });
-      const cep = w.document.querySelector('[data-f="cep"]'); cep.value = '11060003';
-      cep.dispatchEvent(new w.Event('input', { bubbles: true })); await tick();
-      assert.equal(w.document.querySelector('[data-f="logradouro"]').value, 'Rua de Teste');
-    }
-    if (slug === 'comunicacao') {
-      const escolher = (campo, valor) => w.document.querySelector('[data-f="' + campo + '"][data-v="' + valor + '"]').click();
-      escolher('ofertas_zap', 'Não'); assert.equal(w.document.querySelector('[data-f="frequencia_ofertas"]'), null);
-      escolher('decisor', 'Sim'); assert.ok(w.document.querySelector('[data-f="decisor_whatsapp"]'));
-      w.LS.app.preencher(); escolher('decisor', 'Não'); assert.equal(w.document.querySelector('[data-f="decisor_whatsapp"]'), null);
-    }
-    click(w, 'avancar');
-    await tick();
-  }
-  assert.match(w.location.hash, /resumo/);
-  assert.equal(w.document.querySelector('.rs-guia-fim, .rs-topo'), null);
-  for (const id of ['aceite_lgpd', 'aceite_termos_rede', 'autoriza_consulta_spc'])
-    assert.ok(w.document.querySelector('[data-f="' + id + '"]').checked, id + ' vem marcado da etapa');
-  click(w, 'loc-enviar-perfil');
-  await tick();
-  assert.equal(w.location.hash, '#/area');
-  const id = API.st.ler('sessao', {}).reg;
-  assert.ok(id);
-  const reg = () => API.obter(id);
-  assert.equal(reg().status, S.NOVO);
-  assert.equal(reg().completo, true);
-  assert.ok(D6(reg().d), 'as seis etapas chegam juntas');
-  assert.ok(w.document.querySelector('#app > .mensagem-cadastro .lsm-carta'));
-  click(w, 'lsm-fechar');
-  assert.ok(w.document.querySelector('.area-trabalho-pessoal .area-hero'));
-  assert.ok(w.document.querySelector('main [data-v="ver-cadastro"]'));
-  assert.equal(w.document.querySelector('[data-act="loc-retomar"]'), null);
-  assert.equal(A.aprovarBasico(id).ok, false);
-  assert.equal(A.liberar(id).ok, false);
-  assert.equal(A.enviarVerificacao(id, 'Sérgio Almeida').ok, true);
-  assert.equal(A.resultadoSPC(id, 'Nada consta').ok, true);
-  assert.equal(A.aprovarBasico(id).ok, false);
-  assert.equal(A.resultadoRenda(id, 'Conferida').ok, true);
-  assert.equal(A.aprovarBasico(id).ok, true);
-  assert.equal(reg().status, S.AGU);
-  assert.equal(A.atribuir(id, 'CRT-0002', 'A').ok, false);
-  assert.equal(A.atribuir(id, 'CRT-0001', 'A').ok, true);
-  assert.ok(!API.mensagens().find(m => m.cod === 'LS-0211' && m.reg === id).texto.includes('*'));
-  assert.equal(API.mensagens().some(m => m.cod === 'LS-0212' && m.reg === id), false, 'sem pedido para completar o perfil');
-  assert.equal(reg().status, S.COMPLETO, 'com o corretor indicado, segue direto para a conferência da garantia');
-  w.LS.render();
-  await tick();
-  assert.ok(w.document.querySelector('.coracao, .lsm-coracao, [data-act="cor-continuar"]'), 'coração do fundador na primeira visita');
-  click(w, 'cor-continuar');
-  await tick();
-  assert.match(w.document.querySelector('.aviso-cadastro').textContent, /escolher um imóvel para locação/);
-  assert.equal(A.atribuir(id, 'CRT-0001', 'A').ok, false);
-  assert.equal(A.liberar(id).ok, false);
-  assert.equal(A.conferirGarantia(id).ok, true);
-  assert.equal(A.liberar(id).ok, true);
-  assert.equal(reg().status, S.LOC);
-  w.LS.render();
-  assert.equal(w.document.querySelector('.statusbox'), null, 'aprovado não mostra a barra de status');
-  assert.equal(w.document.querySelector('.aviso-cadastro'), null);
-  assert.ok(reg().venc > Date.now());
-  assert.equal(A.proposta(id, 'IMV-0350').ok, false);
-  assert.equal(A.aceitar(id).ok, true);
-  assert.equal(A.proposta(id, 'IMV-0350').ok, true);
-  assert.ok(V.etapa(2, { ...reg().d, autoriza_consulta_spc: false }).autoriza_consulta_spc, 'autorização SPC em Garantia');
-  assert.equal(A.enviarBasico(reg().d).ok, false);
-  assert.ok(V.etapa(1, { ...reg().d, cidade_busca: 'Campinas' }).cidade_busca);
-  const adm = pagina('dashboard-adm/index.html'), a = adm.window;
-  await tick();
-  for (let i = 0; i < w.localStorage.length; i++) {
-    const k = w.localStorage.key(i);
-    a.localStorage.setItem(k, w.localStorage.getItem(k));
-  }
-  assert.ok(a.LocatariosDados.cidades.every(c => a.ApiLocatarios.corretores.some(x => x.cidade === c)));
-  a.LS.ir('locatarios/completos'); await tick();
-  const linhaPerfil = a.document.querySelector('[data-act="loc-garantia"][data-id="LOC-0004"]').closest('tr');
-  assert.equal(linhaPerfil.querySelectorAll('.gb.proxima').length, 0);
-  assert.equal(linhaPerfil.querySelector('[data-act="loc-garantia"]').dataset.act, 'loc-garantia');
-  assert.equal(linhaPerfil.querySelector('[data-acao="loc-atribuir"]').dataset.act, 'g-bloq');
-  assert.match(linhaPerfil.querySelector('[data-acao="loc-atribuir"]').dataset.motivo, /garantia/i);
-  assert.equal(linhaPerfil.querySelectorAll('.gb').length, 12);
-  assert.equal(linhaPerfil.querySelector('.loc-imovel').children.length, 3, 'imóvel em tipo, dormitórios e valor');
-  assert.equal(linhaPerfil.querySelector('.loc-renda').children.length, 3, 'renda em resultado, percentual e valor');
-  assert.equal(a.ApiLocatarios.acoes.conferirGarantia('LOC-0004').ok, true);
-  a.LS.render();
-  const linhaConferida = a.document.querySelector('[data-act="loc-atribuir"][data-id="LOC-0004"]').closest('tr');
-  assert.equal(linhaConferida.querySelectorAll('.gb').length, 12);
-  assert.equal(linhaConferida.querySelector('[data-acao="loc-garantia"]').dataset.act, 'g-bloq');
-  assert.ok(!linhaConferida.querySelector('[data-acao="loc-garantia"]').classList.contains('feito'), 'azul suave só depois do clique do gestor');
-  assert.equal(linhaConferida.querySelectorAll('.gb.proxima').length, 0);
-  assert.equal(a.ApiLocatarios.acoes.aprovarBasico('LOC-0003').ok, true);
-  a.LS.ir('locatarios/escolher-corretor');
-  await tick();
-  a.document.querySelector('[data-act="loc-atribuir"][data-id="LOC-0003"]').click();
-  assert.ok(a.document.querySelector('#modal.modal-formulario .mc-largo'));
-  assert.doesNotMatch(a.document.querySelector('#modal').textContent, /Informe o registro fictício/);
-  const chip = v => a.document.querySelector('[data-f="loc_opcao"][data-v="' + v + '"]').click();
-  const abrirLista = () => a.document.querySelector('[data-act="dd"][data-f="loc_corretor"]').click();
-  chip('Corretor de locação da área');
-  abrirLista();
-  assert.ok(a.document.querySelectorAll('[data-act="dd-op"][data-f="loc_corretor"]').length >= 1);
-  a.document.querySelector('[data-act="dd-op"][data-f="loc_corretor"]').click();
-  chip('Corretor da rede');
-  abrirLista();
-  assert.ok(a.document.querySelectorAll('[data-act="dd-op"][data-f="loc_corretor"]').length >= 16);
-  chip('Rede Love Sale · Armando Ferrari Neto');
-  abrirLista();
-  assert.equal(a.document.querySelectorAll('[data-act="dd-op"][data-f="loc_corretor"]').length, 1);
-  a.document.querySelector('[data-act="dd-op"][data-f="loc_corretor"]').click();
-  click(a, 'mbotao', '[data-i="0"]');
-  assert.equal(a.ApiLocatarios.obter('LOC-0003').corretor.id, 'CRT-FUNDADOR');
-  for (const rota of ['locatarios', 'locatarios/novos', 'locatarios/verificacoes', 'locatarios/completos', 'locatarios/corretor',
-    'locatarios/ficha/' + id, 'locatarios/corretor-ficha/' + id, 'locatarios/mensagens', 'locatarios/mensagens-padrao']) {
-    a.LS.ir(rota);
-    await tick();
-    assert.ok(a.document.querySelector('#app').textContent.trim(), rota);
-    if (rota === 'locatarios/ficha/' + id) {
-      const ficha = a.document.querySelector('#app');
-      assert.ok(ficha.textContent.includes(reg().d.cpf), 'CPF à mostra (29/12/2026)');
-      assert.equal(ficha.querySelector('[data-act="ficha-dados"], .hist'), null);
-    }
-    if (rota.includes('corretor-ficha'))
-      assert.doesNotMatch(a.document.querySelector('#app').textContent, /Renda do titular|Renda do cônjuge|CPF do fiador|Consulta SPC/);
-    if (rota.includes('corretor-ficha')) {
-      assert.ok(!a.document.querySelector('#app').textContent.includes(reg().d.cpf));
-      assert.equal(a.document.querySelector('[data-act="ficha-dados"], [data-act="ficha-documentos"]'), null);
-    }
-  }
-  // ---------- Fase 3 · Líderes elegíveis (Líder também é CORRETOR), sugestão do indicador ?ref= e SPC pela fila ----------
-  const LA = a.ApiLocatarios, LI = a.ApiLideres, Q = a.ApiCorrespondentes.consultas, cor = a.ApiCorrespondentes.vitrine()[0];
-  const elegiveis = LA.corretores.map(c => c.id);
-  assert.ok(elegiveis.includes('LID-0001') && elegiveis.includes('LID-0002'), 'Líderes VERIFICADO/ATIVO elegíveis');
-  assert.ok(!elegiveis.includes('LID-0003') && !elegiveis.includes('LID-0004'), 'Líder em ajuste/análise fora');
-  LI.atualizar('LID-0002', x => { x.d.cidade_atuacao = 'Santos'; });
-  const lid2 = LA.corretores.find(c => c.id === 'LID-0002');
-  assert.ok(lid2.lider && lid2.especialidades.includes('Locação'), 'matriz de Locação do Líder vira especialidade Locação');
-  assert.ok(LA.locacaoDaArea(lid2, 'Santos'), 'Líder de locação da área entra na opção A');
-  const basicoDe = (n, extra) => {
-    const ex = LA.exemplo(n), d = {};
-    for (const f of [0, 1, 2].flatMap(i => a.ValidacaoLocatarios.campos(i))) if (ex[f.id] !== undefined) d[f.id] = ex[f.id];
-    return { ...d, ...ex, cpf: a.LS.cpfTeste(478699000 + n), email: 'fase3-' + n + '@example.invalid', ...extra };
+
+const RAIZ = path.resolve(__dirname, '..');
+const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
+const USUARIO = 'app/dashboard/locatarios/index.html';
+const ADM = { papel: 'adm', nome: 'ADM interna' };
+const espera = (ms = 25) => new Promise(resolve => setTimeout(resolve, ms));
+
+function abrir(t, rel, { guardado = {}, busca = '', hash = '', adm = false } = {}) {
+  const arquivo = path.join(RAIZ, rel);
+  const html = fs.readFileSync(arquivo, 'utf8');
+  const erros = [];
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', e => { if (!/not implemented/i.test(e.message)) erros.push(e.message); });
+  const w = new JSDOM(html, { url: 'http://localhost/' + rel + busca + hash, runScripts: 'outside-only', virtualConsole: vc }).window;
+  t.after(() => {
+    w.close();
+    assert.deepEqual(erros, []);
+  });
+  for (const [k, v] of Object.entries(guardado)) w.localStorage.setItem(k, v);
+  if (adm) autenticarAdm(w);
+  w.scrollTo = () => {};
+  w.HTMLElement.prototype.scrollIntoView = () => {};
+  for (const [, src] of html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)) w.eval(fs.readFileSync(path.resolve(path.dirname(arquivo), src), 'utf8'));
+  const d = w.document;
+  const $ = s => d.querySelector(s);
+  const todos = s => [...d.querySelectorAll(s)];
+  return {
+    w, $, todos, L: w.ApiLocatarios, D: w.LocatariosDados, S: w.LocatariosDados.ST, guardar: () => ({ ...w.localStorage }),
+    async ir(rota) {
+      w.LS.ir(rota);
+      await espera();
+      w.LS.render();
+    },
+    async clicar(seletor) {
+      const el = $(seletor);
+      assert.ok(el, 'na tela: ' + seletor);
+      el.click();
+      await espera();
+    },
+    digitar(seletor, valor) {
+      const el = $(seletor);
+      assert.ok(el, 'na tela: ' + seletor);
+      el.value = valor;
+      el.dispatchEvent(new w.Event('input', { bubbles: true }));
+    },
+    modal: () => (d.getElementById('modal').hidden ? '' : d.getElementById('modal').textContent),
+    botaoModal: txt => todos('#modal .mpe button').find(b => b.textContent.trim() === txt)
   };
-  const conv = { origem_cadastro: a.LS.convite.ORIGEM, origem_ref: true };
-  const viaLid = LA.acoes.enviarBasico(basicoDe(7, { ...conv, indicador_codigo: 'LID-0002' }));
-  assert.equal(viaLid.ok, true, viaLid.erro);
-  let sug = LA.sugestao(LA.obter(viaLid.id));
-  assert.equal(sug.id, 'LID-0002');
-  assert.equal(sug.opcao, 'A');
-  // CRT do convite sem especialidade Locação: sugerido na opção B
-  const crtSemLoc = LA.corretores.find(c => !c.lider && c.id !== 'CRT-FUNDADOR' && !c.especialidades.includes('Locação'));
-  const viaCrt = LA.acoes.enviarBasico(basicoDe(8, { ...conv, indicador_codigo: crtSemLoc.id }));
-  assert.equal(LA.sugestao(LA.obter(viaCrt.id)).opcao, 'B');
-  // indicador não elegível (Líder em análise): sem sugestão
-  const viaLid4 = LA.acoes.enviarBasico(basicoDe(9, { ...conv, indicador_codigo: 'LID-0004' }));
-  assert.equal(LA.sugestao(LA.obter(viaLid4.id)), null);
-  // SPC pela fila do Correspondente (consentimento do Básico)
-  assert.equal(LA.acoes.enviarVerificacao(viaLid.id, cor.nome).ok, true);
-  const spc = Q.daOrigem('locatarios', viaLid.id);
-  assert.ok(spc && spc.tipo === 'SPC' && spc.status === 'aguardando', 'pedido SPC na fila');
-  assert.equal(Q.responderSPC(spc.id, { resultado: 'SEM_RESTRICOES', correspondente_id: cor.id }).ok, true);
-  assert.equal(LA.obter(viaLid.id).spc, 'Nada consta', 'resposta da fila devolvida ao locatário');
-  assert.equal(LA.acoes.resultadoRenda(viaLid.id, 'Conferida').ok, true);
-  assert.equal(LA.acoes.aprovarBasico(viaLid.id).ok, true);
-  // ADM: modal já vem com a opção A e o Líder do convite
-  a.LS.ir('locatarios/escolher-corretor');
-  await tick();
-  a.document.querySelector('[data-act="loc-atribuir"][data-id="' + viaLid.id + '"]').click();
-  assert.match(a.document.querySelector('#modal').textContent, /Sugestão: indicador do convite LID-0002 \(Líder\)/);
-  assert.ok(a.document.querySelector('[data-f="loc_opcao"][data-v="Corretor de locação da área"]').classList.contains('on'));
-  abrirLista();
-  const opsA = [...a.document.querySelectorAll('[data-act="dd-op"][data-f="loc_corretor"]')].map(x => x.textContent);
-  assert.match(opsA[0], /LID-0002 · Líder/, 'indicador no topo');
-  a.document.querySelector('[data-act="dd-op"][data-f="loc_corretor"]').click();
-  click(a, 'mbotao', '[data-i="0"]');
-  assert.equal(LA.obter(viaLid.id).corretor.id, 'LID-0002');
-  assert.equal(LA.obter(viaLid.id).corretor.lider, true);
-  // Grid 4: ver como o Líder
-  a.LS.ir('locatarios/corretor');
-  await tick();
-  assert.ok([...a.document.querySelectorAll('[data-loc-corretor] option')].some(o => o.value === 'LID-0002' && /Líder/.test(o.textContent)));
-  a.LS.adm.estado('locatarios').verComo = 'LID-0002';
-  a.LS.render();
-  assert.ok(a.document.querySelector('[data-id="' + viaLid.id + '"]'), 'Grid 4 do Líder mostra o locatário');
-  a.LS.adm.estado('locatarios').verComo = '';
-  const novo = 'LOC-0001', ativo = 'LOC-0005', atraso = 'LOC-0007', rede = 'LOC-0008', vencido = 'LOC-0012';
-  const acoes = LA.acoes;
-  const botao = (acao, codigo = novo) => a.document.querySelector('[data-act="loc-' + acao + '"][data-id="' + codigo + '"], ' +
-    '[data-acao="loc-' + acao + '"][data-id="' + codigo + '"]');
-  const modal = () => a.document.getElementById('modal');
-  a.LS.ir('locatarios/novos');
-  await tick();
-  assert.equal(botao('enviar-spc').dataset.act, 'loc-enviar-spc');
-  assert.equal(botao('analisar-renda').dataset.act, 'loc-analisar-renda');
-  // Botão SPC (11/12/2026): primeiro a escolha entre registrar pela ADM ou encaminhar ao correspondente.
-  botao('enviar-spc').click();
-  assert.match(modal().textContent, /Encaminhar ao correspondente.*Registrar resultado \(ADM\)/);
-  modal().querySelector('[data-act="mbotao"][data-i="1"]').click();
-  await tick();
-  assert.equal(modal().querySelector('[data-f="loc_verificacao"], [data-f="loc_renda"]'), null);
-  modal().querySelector('[data-act="dd"][data-f="loc_correspondente"]').click();
-  const superadmin = modal().querySelector('[data-act="dd-op"][data-f="loc_correspondente"]');
-  assert.match(superadmin.textContent, /^SUPERADMIN · Superadmin/);
-  superadmin.click();
-  click(a, 'mbotao', '[data-i="0"]');
-  const consulta = Q.daOrigem('locatarios', novo);
-  assert.equal(consulta.correspondente_id, 'SUPERADMIN');
-  a.LS.ir('locatarios/verificacoes');
-  await tick();
-  assert.equal(botao('resultado-spc'), null);
-  assert.match(botao('analisar-renda').closest('tr').textContent, /AguardandoSuperadmin/);
-  assert.equal(botao('analisar-renda').dataset.act, 'loc-analisar-renda');
-  LA.atualizar(novo, r => { r.d.profissao_esposa = 'Arquiteta'; r.d.renda_bruta_esposa = 'R$ 3.500,00'; });
-  botao('analisar-renda').click();
-  const resumo = modal().querySelector('.fc-campos');
-  const dados = LA.obter(novo).d, camposLoc = a.LocatariosCampos;
-  for (const valor of [novo, dados.nome_completo, dados.profissao_marido, dados.renda_bruta_marido, dados.profissao_esposa,
-    dados.renda_bruta_esposa, LA.moeda(camposLoc.renda(dados)), dados.tipo_imovel, dados.cidade_busca, dados.valor_total_max,
-    dados.moradores[0].nome, dados.moradores[0].parentesco, dados.moradores[0].idade + ' anos', dados.tipo_garantia])
-    assert.ok(resumo.textContent.includes(valor), valor);
-  assert.equal(resumo.querySelector('.s-' + camposLoc.cor(dados)).textContent, camposLoc.percentual(dados));
-  modal().querySelector('[data-f="loc_renda"][data-v="Conferida"]').click();
-  click(a, 'mbotao', '[data-i="0"]');
-  // A ADM aprova direto com a renda conferida, sem esperar o SPC do correspondente (decisão de 11/12/2026).
-  assert.equal(botao('aprovar').dataset.act, 'loc-aprovar');
-  assert.equal(Q.responderSPC(consulta.id, { resultado: 'SEM_RESTRICOES', correspondente_id: 'SUPERADMIN' }).ok, true);
-  assert.equal(LA.obter(novo).spc, 'Nada consta');
-  a.LS.render();
-  assert.equal(botao('aprovar').dataset.act, 'loc-aprovar');
-  // O fluxo anterior permitia registrar a renda antes de encaminhar a consulta.
-  LA.atualizar(novo, r => { r.status = S.VERIF; r.spc = ''; r.correspondente = ''; });
-  a.LS.render();
-  assert.equal(botao('enviar-spc').dataset.act, 'loc-enviar-spc');
-  a.LS.ir('locatarios/ficha/' + novo);
-  await tick();
-  assert.equal(botao('enviar-spc').dataset.act, 'loc-enviar-spc');
-  assert.equal(botao('resultado-spc'), null);
-  assert.equal(acoes.prorrogar(rede).ok, false);
-  assert.equal(LA.obter(rede).prazo ?? null, null);
-  assert.equal(acoes.prorrogar(atraso).ok, true);
-  assert.ok(LA.obter(atraso).prazo > Date.now());
-  assert.equal(acoes.prorrogar(atraso).ok, false);
-  assert.equal(acoes.recusar(atraso, 'Renda').ok, true);
-  assert.equal(acoes.aceitar(atraso).ok, false);
-  assert.equal(acoes.reabrir(atraso, 'Renda esclarecida.').r.status, S.COMPLETO, 'cadastro completo volta à conferência da garantia');
-  // Escolher corretor também tem saída; motivos fora de SPC/Renda/Garantia exigem explicação.
-  assert.equal(acoes.recusar('LOC-0006', 'Desistência do locatário').ok, false);
-  assert.equal(acoes.recusar('LOC-0006', 'Desistência do locatário', 'Alugou por outra imobiliária.').ok, true);
-  assert.match(LA.obter('LOC-0006').motivo, /Desistência.*outra imobiliária/);
-  // Abrir em Meus locatários não aceita o atendimento; Aceitar é um botão próprio.
-  const semAceite = 'LOC-0013';
-  a.LS.ir('locatarios/corretor');
-  await tick();
-  botao('abrir-corretor', semAceite).click();
-  await tick();
-  assert.equal(LA.obter(semAceite).aceitoEm ?? null, null);
-  botao('aceitar', semAceite).click();
-  click(a, 'mbotao', '[data-i="0"]');
-  assert.ok(LA.obter(semAceite).aceitoEm);
-  assert.ok(!LA.obter(novo).hist.some(([, t]) => t.includes('cartão de contato')));
-  a.LS.ir('locatarios/ficha/' + novo);
-  await tick();
-  botao('zap').click();
-  assert.ok(LA.obter(novo).hist.some(([, t]) => t.includes('cartão de contato')));
-  assert.ok(LA.obter(novo).hist.some(([, t]) => t.includes('análise de renda')));
-  assert.ok(LA.obter(novo).hist.some(([, t]) => t.includes('abriu a ficha')));
-  a.LS.fecharModal();
-  assert.equal(acoes.inativar(ativo, ' ').ok, false);
-  assert.equal(acoes.inativar(ativo, 'Locação suspensa a pedido do titular.').ok, true);
-  assert.equal(LA.grupoCadastro(LA.obter(ativo)), 'recusados');
-  assert.equal(acoes.proposta(ativo, 'IMV-1234').ok, false);
-  assert.equal(acoes.reabrir(ativo, '').ok, false);
-  assert.equal(acoes.reabrir(ativo, 'Titular retomou a busca.').r.status, S.COMPLETO);
-  assert.equal(acoes.liberar(ativo).ok, false);
-  assert.match(LA.obter(ativo).hist.at(-1)[1], /Armando \(ADM\).*reabriu.*Titular retomou/);
-  assert.equal(acoes.reabrir(vencido, 'Solicitou nova conferência.').r.status, S.COMPLETO);
-
-  // Armazenamento anterior com um cadastro manual ocupando o código de um novo exemplo.
-  const antigos = LA.lista().filter(r => Number(r.id.slice(4)) <= 5);
-  const manual = { ...LA.obter(viaLid.id), id: 'LOC-0006', exemplo: undefined };
-  LA.gravarLista([...antigos, manual]);
-  LA.sincronizarExemplos();
-  const migrados = LA.lista();
-  assert.equal(JSON.stringify(LA.obter(manual.id)), JSON.stringify(manual));
-  assert.equal(new Set(migrados.map(r => r.id)).size, migrados.length);
-  assert.ok(migrados.some(r => r.id !== manual.id && r.exemplo === manual.id));
-  LA.sincronizarExemplos();
-  assert.equal(JSON.stringify(LA.lista()), JSON.stringify(migrados));
-
-  // SuperADM sem depender do Correspondente (decisão de 11/12/2026).
-  const SL = a.LocatariosDados.ST;
-  // Dois exemplos voltam a NOVO, sem verificações, para simular cadastros recém-chegados.
-  const recemChegado = id => LA.atualizar(id, r => Object.assign(r, { status: SL.NOVO, fase: 'basico', spc: '', renda: '', correspondente: '',
-    consultaId: '', d: { ...r.d, autoriza_consulta_spc: true } }));
-  const [idSem, idCom] = LA.lista().slice(-2).map(r => r.id);
-  recemChegado(idSem);
-  recemChegado(idCom);
-  const semSpc = LA.obter(idSem);
-  assert.equal(LA.acoes.aprovarBasico(semSpc.id).ok, false, 'sem renda conferida não aprova');
-  assert.equal(LA.acoes.resultadoRenda(semSpc.id, 'Conferida').ok, true);
-  assert.equal(LA.acoes.aprovarBasico(semSpc.id).ok, true, 'renda conferida: aprova sem SPC');
-  assert.equal(LA.obter(semSpc.id).aprovadoSemSpc, true);
-  assert.match(LA.obter(semSpc.id).hist.at(-1)[1], /aprovado sem consulta SPC/);
-  const comSpc = LA.obter(idCom);
-  assert.equal(LA.acoes.resultadoSPC(comSpc.id, 'Restrição').ok, true, 'a ADM registra o SPC sem correspondente');
-  assert.equal(LA.obter(comSpc.id).correspondente, 'ADM (consulta direta)');
-  assert.equal(LA.acoes.resultadoRenda(comSpc.id, 'Conferida').ok, true);
-  assert.equal(LA.acoes.aprovarBasico(comSpc.id).ok, false, 'SPC com restrição bloqueia a aprovação');
-  assert.deepEqual(erros, []);
-  dom.window.close();
-  adm.window.close();
-  console.log('OK · Locatários: seis etapas, verificações, corretor, garantia, validade, grids, restrição de campos e Fase 3 (Líderes elegíveis A/B/Grid 4, ' +
-    'sugestão do indicador ?ref=, SPC pela fila do Correspondente).');
 }
-main().catch(e => { console.error(e); process.exit(1); });
+const entrar = (p, papel, reg) => {
+  const api = p.w['Api' + papel[0].toUpperCase() + papel.slice(1)];
+  api.st.gravar('sessao', { email: api.obter(reg).d.email, reg });
+};
+const ACEITES = ['aceite_lgpd', 'aceite_termos_rede', 'autoriza_consulta_spc'];
+const minimo = (p, extra = {}) => ({ email: 'novo.locatario@example.invalid', whatsapp: '(13) 98800-1122', ...Object.fromEntries(ACEITES.map(a => [a, true])), ...extra });
+const completo = (p, extra = {}) => ({ ...p.L.exemplo(7), cpf: p.w.LS.cpfTeste(478637777), ...minimo(p), ...extra });
+const titulos = (p, reg) => p.L.mensagens().filter(m => m.reg === reg).map(m => m.para + ' · ' + m.titulo);
+
+test('P1: 15 perguntas na ordem do PDF, três aceites e as listas fechadas', t => {
+  const p = abrir(t, USUARIO);
+  const { D } = p;
+  assert.deepEqual([...D.CAMPOS].filter(f => f.n).map(f => f.n), Array.from({ length: 15 }, (_, i) => i + 1));
+  assert.deepEqual([...D.ACEITES].map(a => a.id), ACEITES);
+  const op = id => [...D.CAMPOS.find(f => f.id === id).opcoes];
+  assert.equal(op('cidade_busca').length, 16);
+  assert.deepEqual(op('qtd_moradores'), ['1', '2', '3', '4', '5', 'Mais de 5']);
+  assert.deepEqual(op('tipo_imovel'), ['Casa', 'Apartamento', 'Loja comercial']);
+  assert.deepEqual(op('dormitorios'), ['1', '2', '3', '4+']);
+  assert.deepEqual(op('mobilias'), ['Sem mobílias', 'Somente com mobílias', 'Tanto faz']);
+  assert.deepEqual(op('tipo_garantia'), ['Fiador com escritura', 'Fiador sem escritura', '3 meses depósito', 'Seguro fiança']);
+  const bairros = [...D.bairrosDaCidade('Santos')];
+  assert.equal(bairros[0], 'Qualquer um');
+  assert.deepEqual(bairros.slice(1), bairros.slice(1).sort((a, b) => a.localeCompare(b, 'pt-BR')), 'ordem alfabética');
+  const visivel = (id, d) => p.w.LS.campos.visivel(D.CAMPOS.find(f => f.id === id), d);
+  assert.equal(visivel('animais', { tem_animais: 'Não' }), false);
+  assert.equal(visivel('animais_outros', { tem_animais: 'Sim', animais: ['Gato', 'Outros'] }), true);
+  assert.equal(visivel('garagem_outro', { tipo_garagem: 'Outro' }), true);
+  assert.equal(visivel('dormitorios', { tipo_imovel: 'Loja comercial' }), false);
+});
+
+test('P1: só o WhatsApp e os três aceites são obrigatórios; resposta errada não passa', t => {
+  const p = abrir(t, USUARIO);
+  const A = p.L.acoes;
+  for (const falta of ['whatsapp', ...ACEITES]) assert.equal(A.enviar(minimo(p, { [falta]: falta === 'whatsapp' ? '' : false })).ok, false, 'sem ' + falta);
+  const V = p.w.ValidacaoLocatarios;
+  assert.deepEqual(Object.keys(V.envio({})).sort(), ['whatsapp', ...ACEITES].sort());
+  assert.ok(V.envio(minimo(p, { cpf: '123' })).cpf, 'CPF incompleto');
+  assert.ok(V.envio(minimo(p, { cidade_busca: 'Santos', bairros_busca: ['Enseada do Guarujá'] })).bairros_busca, 'bairro de outra cidade');
+  assert.ok(V.envio(minimo(p, { nome_completo: 'Ana' })).nome_completo);
+  const ret = A.enviar(minimo(p));
+  assert.equal(ret.ok, true, ret.erro);
+  assert.equal(ret.completo, false);
+  assert.equal(ret.r.status, p.S.NOVO);
+  assert.equal(ret.r.aceites.length, 3);
+  assert.ok(ret.r.aceites.every(a => a.em && a.ip), 'data, hora e IP de cada aceite');
+  assert.ok(titulos(p, ret.id).includes('Locatário · CADASTRO INCOMPLETO'));
+  assert.ok(titulos(p, ret.id).some(x => x.startsWith('ADM · Novo locatário')));
+});
+
+test('P1 completo: mensagem de cadastro recebido e CPF sem repetir', t => {
+  const p = abrir(t, USUARIO);
+  const ret = p.L.acoes.enviar(completo(p));
+  assert.equal(ret.ok, true, ret.erro);
+  assert.equal(ret.completo, true);
+  assert.ok(titulos(p, ret.id).includes('Locatário · Cadastro recebido'));
+  const outro = p.L.acoes.enviar(completo(p, { email: 'outro@example.invalid', whatsapp: '(13) 98800-3344' }));
+  assert.match(outro.erro, /CPF já tem cadastro/);
+});
+
+test('P2, P5, P1 e P7 pela tela: do link do corretor ao cadastro completo', async t => {
+  const c = abrir(t, USUARIO);
+  entrar(c, 'corretores', 'CRT-0001');
+  await c.ir('meus/enviar-link');
+  assert.match(c.$('#app').textContent, /Para enviar o link de pedido de locação, favor colocar o nome e zap do locatário\./);
+  assert.equal(c.todos('#app input').length, 2, 'somente dois campos');
+  await c.clicar('[data-act="loc-link-enviar"]');
+  assert.equal(c.todos('.tem-erro').length, 2);
+  c.digitar('[data-f="loc_nome"]', 'Beatriz Nunes Prado');
+  c.digitar('[data-f="loc_zap"]', '13991234567');
+  await c.clicar('[data-act="loc-link-enviar"]');
+  assert.match(c.modal(), /CADASTRO DE LOCATÁRIO/);
+  assert.match(c.modal(), /Olá, Beatriz! ❤️\s+Faça o seu cadastro/);
+  const endereco = new URL(c.$('.previa-zap').textContent.match(/http\S+/)[0]);
+  assert.doesNotMatch(endereco.href, /Beatriz|99123/, 'o link não leva dados pessoais');
+  assert.match(c.$('#modal a.btn').href, /^https:\/\/wa\.me\/5513991234567\?text=/);
+
+  // P5: a abertura do link.
+  const l = abrir(t, USUARIO, { guardado: c.guardar(), busca: endereco.search });
+  l.L.st.gravar('sessao', {});
+  await l.ir('');
+  assert.match(l.$('#app').textContent, /FAZER MEU CADASTRO/);
+  assert.match(l.$('#app').textContent, /Para: LOCATÁRIO — Beatriz Nunes Prado/);
+  // A assinatura fica no corpo da mensagem, antes do botão; o link vem centralizado depois dele.
+  assert.match(l.$('.lsm-carta-conteudo').textContent, /zap\.att\.\. Equipe Love Sale.*FAZER MEU CADASTRO.*Já tenho cadastro/s);
+  assert.ok(l.$('.lsm-carta-link > [data-act="entrar"]'));
+  await l.clicar('[data-act="bv-criar"]');
+  l.digitar('#c_email', 'beatriz@example.invalid');
+  l.digitar('#c_senha', 'TesteLocatario1!');
+  l.digitar('#c_senha2', 'TesteLocatario1!');
+  await l.clicar('[data-act="aceitar-convite"]');
+  await espera(60);
+  assert.equal(l.w.LS.rota(), 'cadastro', 'do login direto para o cadastro');
+  assert.equal(l.$('[data-f="nome_completo"]').value, 'Beatriz Nunes Prado');
+  assert.equal(l.$('[data-f="whatsapp"]').value, '(13) 99123-4567');
+  const perguntas = () => l.todos('.fnum .rot').map(x => parseInt(x.textContent, 10)).filter(Boolean);
+  assert.deepEqual(l.todos('.passo').map(x => x.lastChild.textContent), ['Cadastro', 'Termos de aceite'], 'barra de etapas do kit');
+  assert.match(l.$('.form-top').textContent, /1 · Cadastro do locatário.*Etapa 1 de 2/);
+  assert.equal(l.$('.fnum .rot').textContent.replace(/\s/g, ' '), '1. Nome completo *');
+  assert.deepEqual(perguntas(), Array.from({ length: 15 }, (_, i) => i + 1), 'uma pergunta por linha, na ordem');
+  assert.equal(l.todos('.fnum-op[data-f="cidade_busca"]').length, 16);
+  await l.clicar('[data-act="chip"][data-f="tem_animais"][data-v="Sim"]');
+  l.digitar('[data-f="whatsapp"]', '');
+  await l.ir('cadastro/termos');
+  assert.ok(l.$('.passo.bloq'), 'sem WhatsApp, os termos ficam com cadeado');
+  await l.clicar('[data-act="avancar"]');
+  assert.equal(l.todos('.tem-erro').length, 1, 'só o WhatsApp prende a etapa');
+  l.digitar('[data-f="whatsapp"]', '13991234567');
+  await l.clicar('[data-act="avancar"]');
+  await espera();
+  assert.equal(l.w.LS.rota(), 'cadastro/termos');
+  assert.deepEqual(perguntas(), [16]);
+  assert.equal(l.todos('.fnum-aceite .btn').length, 3);
+  await l.clicar('[data-act="loc-enviar"]');
+  assert.equal(l.todos('.tem-erro').length, 3, 'só os aceites faltam');
+  for (const a of ACEITES) l.$('[data-f="' + a + '"]').click();
+  await l.clicar('[data-act="loc-enviar"]');
+  await espera(60);
+
+  // P7: só o que ficou em aberto.
+  assert.equal(l.w.LS.rota(), 'incompleto');
+  assert.match(l.$('#app').textContent, /CADASTRO INCOMPLETO/);
+  assert.match(l.$('#app').textContent, /De: CORRETOR — Mariana Alves Ribeiro/);
+  await l.clicar('[data-act="loc-completar"]');
+  for (const id of ['nome_completo', 'whatsapp', 'tem_animais', ...ACEITES]) assert.equal(l.$('#app [data-f="' + id + '"]'), null, id + ' já respondido');
+  for (const id of ['cpf', 'animais', 'cidade_busca', 'renda_bruta']) assert.ok(l.$('#app [data-f="' + id + '"]'), id + ' em aberto');
+  l.w.LS.app.preencher();
+  await l.clicar('[data-act="loc-enviar"]');
+  await espera(60);
+  const r = l.L.lista()[0];
+  assert.equal(r.d.nome_completo, 'Beatriz Nunes Prado');
+  assert.equal(r.remetente.id, 'CRT-0001', 'fica com o corretor que enviou o link');
+  assert.equal(l.L.abertas(r).length, 0);
+  assert.equal(r.status, l.S.NOVO);
+  assert.ok(titulos(l, r.id).includes('Corretor · Seu locatário completou o cadastro'));
+  assert.match(l.$('#app').textContent, /CADASTRO ENVIADO · Protocolo LOC-0004/);
+  await l.clicar('.lsm-carta-btn');
+  await l.ir('area');
+  assert.ok(l.$('.area-trabalho-pessoal'));
+  await l.ir('completar');
+  assert.equal(l.$('[data-act="loc-enviar"]'), null, 'completo não abre o formulário de novo');
+});
+
+test('bairros: até três ou "Qualquer um", e trocar a cidade limpa a escolha', async t => {
+  const p = abrir(t, USUARIO);
+  await p.L.criarConta('bairros@example.invalid', 'TesteLocatario1!');
+  p.L.st.gravar('sessao', { email: 'bairros@example.invalid' });
+  const q = abrir(t, USUARIO, { guardado: p.guardar() });
+  await q.ir('cadastro');
+  const d = () => q.L.st.ler('rascunhos', {})['bairros@example.invalid'].d;
+  const marcar = (f, v) => q.clicar('.fnum-op[data-f="' + f + '"][data-v="' + v + '"]');
+  assert.equal(q.todos('[data-f="bairros_busca"]').length, 0, 'sem cidade, sem bairros');
+  await marcar('cidade_busca', 'Santos');
+  assert.equal(q.todos('.fnum-op[data-f="bairros_busca"]').pop().textContent, 'Qualquer um', 'no fim da lista');
+  for (const b of ['Boqueirão', 'Embaré', 'Gonzaga', 'Aparecida']) await marcar('bairros_busca', b);
+  assert.deepEqual([...d().bairros_busca], ['Boqueirão', 'Embaré', 'Gonzaga'], 'o 4º não entra');
+  await marcar('bairros_busca', 'Qualquer um');
+  assert.deepEqual([...d().bairros_busca], ['Qualquer um']);
+  await marcar('cidade_busca', 'Guarujá');
+  assert.equal(d().bairros_busca.length, 0);
+  // Outro: e Outros? abrem a linha de escrever dentro da própria opção.
+  await marcar('tipo_garagem', 'Outro');
+  q.digitar('.fnum-escreve input[data-f="garagem_outro"]', 'Uma moto');
+  assert.equal(d().garagem_outro, 'Uma moto');
+});
+
+test('P3: só o Abrir na linha, mais novos no topo e cada perfil vê os seus', async t => {
+  const p = abrir(t, 'dashboard-adm/index.html', { adm: true });
+  await p.ir('locatarios');
+  assert.deepEqual(p.todos('.gadv th').map(x => x.textContent.trim()), ['Código', 'Locatário', 'Cidade', 'Garantia', 'Recebido em', 'Status', 'Ações']);
+  assert.deepEqual(p.todos('.gadv tbody .cod').map(x => x.textContent), ['LOC-0003', 'LOC-0002', 'LOC-0001']);
+  for (const tr of p.todos('.gadv tbody tr')) assert.deepEqual([...tr.querySelectorAll('button')].map(b => b.dataset.act), ['loc-abrir']);
+  assert.match(p.$('[data-loc="LOC-0001"]').textContent, /SPC: Sem restrições/);
+  assert.match(p.$('[data-loc="LOC-0002"]').textContent, /Renda: Compatível/);
+  assert.deepEqual(['LOC-0001', 'LOC-0002', 'LOC-0003'].map(id => p.L.obter(id).status), [p.S.OK, p.S.VERIF, p.S.NOVO]);
+  await p.ir('setor/locatarios');
+  assert.equal(p.w.location.hash, '#/locatarios', 'Clientes e negócios abre o mesmo grid');
+
+  const c = abrir(t, USUARIO);
+  entrar(c, 'corretores', 'CRT-0001');
+  await c.ir('meus');
+  assert.deepEqual(c.todos('.gadv tbody .cod').map(x => x.textContent), ['LOC-0003', 'LOC-0001']);
+  await c.ir('meus/ficha/LOC-0002');
+  assert.match(c.$('#app').textContent, /Não existe locatário com esse código entre os seus/);
+  assert.equal(c.L.acoes.falta('LOC-0002', 'x', { papel: 'corretor', id: 'CRT-0001' }).ok, false, 'a regra vale também na API');
+  const l = abrir(t, USUARIO);
+  entrar(l, 'lideres', 'LID-0001');
+  await l.ir('lider');
+  assert.ok(l.todos('.gadv tbody .cod').some(x => x.textContent === 'LOC-0002'));
+  const semConta = abrir(t, USUARIO);
+  await semConta.ir('meus');
+  assert.match(semConta.$('#app').textContent, /Entre na sua conta de corretor/);
+});
+
+test('P4: 16 itens, data do cadastro, 11 botões com "?" e balão, sem histórico', async t => {
+  const p = abrir(t, 'dashboard-adm/index.html', { adm: true });
+  const textos = p.w.LS.baloesTextos.areas;
+  await p.ir('locatarios/ficha/LOC-0003');
+  const app = p.$('#app').textContent;
+  assert.match(app, /CADASTRO RECEBIDO EM 31\/12\/2026/);
+  const itens = p.todos('.fnum-resposta dt').map(x => parseInt(x.textContent, 10)).filter(Boolean);
+  assert.deepEqual(itens, Array.from({ length: 16 }, (_, i) => i + 1));
+  assert.match(app, /478\.635\.103-\d\d/, 'CPF à mostra');
+  assert.doesNotMatch(app, /Histórico do cadastro|Ocultar dados|Exibir dados/);
+  const botoes = p.todos('.lado-bt');
+  assert.deepEqual(botoes.map(b => b.querySelector('.lado-txt').firstChild.textContent.trim()), [
+    'Enviar link análise completa aos locatários?', 'Imóveis compatíveis', 'Pedido imóvel na rede', 'Enviar para correspondente', 'Enviar para análise de renda',
+    'Enviar para seguro fiança', 'Falta informações', 'Falar com locatário', 'Google Contatos', 'Dicas de atendimento', 'Aprovar'
+  ]);
+  assert.equal(p.todos('.lado-ajuda').length, 11);
+  for (const b of botoes) for (const area of ['adm', 'locatarios']) assert.ok(textos[area].textos[b.dataset.balao], area + ': ' + b.dataset.balao);
+  for (const act of ['loc-imoveis', 'loc-pedido-rede', 'loc-seguro', 'loc-google', 'loc-dicas', 'loc-aprovar']) {
+    await p.clicar('.lado-bt[data-act="' + act + '"]');
+    assert.match(p.modal(), /constru/i, act);
+    p.w.LS.fecharModal();
+  }
+  await p.clicar('.lado-bt[data-act="loc-google"]');
+  assert.match(p.modal(), /Fernanda Lima Barbosa Santos Novo locatário/);
+  p.w.LS.fecharModal();
+  await p.clicar('.lado-bt[data-act="loc-analise"]');
+  assert.match(p.modal(), /LOCATÁRIOS · ANÁLISE DE CRÉDITO/);
+  assert.match(p.modal(), /att\.\. Corretor Mariana Alves Ribeiro/);
+});
+
+test('análise de renda: pelo menos 3 vezes o valor máximo; sem os valores, explica', t => {
+  const p = abrir(t, USUARIO);
+  const A = p.L.acoes;
+  assert.match(A.analisarRenda('LOC-0003', ADM).erro, /Falta a renda ou o valor máximo/);
+  const analisar = renda => {
+    p.L.atualizar('LOC-0003', r => {
+      r.renda = null;
+      Object.assign(r.d, { valor_total_max: 'R$ 2.500,00', renda_bruta: renda });
+    });
+    return A.analisarRenda('LOC-0003', ADM).r;
+  };
+  assert.equal(analisar('R$ 7.499,99').renda.resultado, 'abaixo');
+  assert.equal(analisar('R$ 7.500,00').renda.resultado, 'ok', 'exatamente 3 vezes');
+  assert.equal(p.L.obter('LOC-0003').status, p.S.VERIF);
+  assert.match(A.analisarRenda('LOC-0003', ADM).erro, /já foi analisada/);
+  // Valor novo no P7 pede outra análise.
+  A.falta('LOC-0003', 'Confira o valor máximo.', ADM);
+  assert.equal(A.completar('LOC-0003', { ...p.L.obter('LOC-0003').d, tipo_garagem: 'Não preciso', mobilias: 'Tanto faz', valor_total_max: 'R$ 4.000,00' }).ok, true);
+  assert.equal(p.L.obter('LOC-0003').renda, null);
+});
+
+test('P6: vai para a fila do correspondente e a resposta volta para o grid e a ficha', async t => {
+  const p = abrir(t, 'dashboard-adm/index.html', { adm: true });
+  await p.ir('locatarios/correspondente/LOC-0002');
+  assert.equal(p.todos('.lado-bt').length, 11, 'mantém os botões');
+  assert.deepEqual(p.todos('.gadv th').map(x => x.textContent), ['Nome completo', 'CPF', 'Cidade', 'Valor máximo de aluguel']);
+  await p.clicar('[data-act="loc-correspondente-enviar"]');
+  assert.match(p.$('#app').textContent, /Selecione o correspondente/);
+  await p.clicar('[data-act="dd"][data-f="loc_correspondente"]');
+  await p.clicar('[data-act="dd-op"][data-f="loc_correspondente"]');
+  await p.clicar('[data-act="loc-correspondente-enviar"]');
+  assert.equal(p.w.location.hash, '#/locatarios/ficha/LOC-0002');
+  const fila = p.w.ApiCorrespondentes.consultas;
+  const q = fila.daOrigem('locatarios', 'LOC-0002');
+  assert.equal(q.status, 'aguardando');
+  assert.equal(fila.responderSPC(q.id, { resultado: 'SEM_RESTRICOES', correspondente_id: q.correspondente_id }).ok, true);
+  const r = p.L.obter('LOC-0002');
+  assert.equal(r.status, p.S.OK, 'SPC e renda com resultado: verificado');
+  await p.ir('locatarios');
+  assert.match(p.$('[data-loc="LOC-0002"]').textContent, /VERIFICADO.*SPC: Sem restrições/);
+  assert.ok(!p.L.correspondentes({ papel: 'corretor' }).some(c => c.id === 'SUPERADMIN'), 'a consulta direta é só da ADM');
+  assert.equal(p.L.acoes.enviarCorrespondente('LOC-0002', q.correspondente_id, ADM).ok, false, 'já respondido');
+});
+
+test('Falta informações: até 5 linhas, volta ao locatário e o P7 mostra o que foi pedido', async t => {
+  const p = abrir(t, 'dashboard-adm/index.html', { adm: true });
+  await p.ir('locatarios/ficha/LOC-0001');
+  await p.clicar('.lado-bt[data-act="loc-falta"]');
+  const enviar = texto => {
+    p.$('#loc-falta-texto').value = texto;
+    p.botaoModal('Enviar').click();
+  };
+  enviar('');
+  assert.match(p.$('#loc-falta-erro').textContent, /Escreva o que falta/);
+  enviar('1\n2\n3\n4\n5\n6');
+  assert.match(p.$('#loc-falta-erro').textContent, /até 5 linhas/);
+  enviar('Confirme a renda.\n<img src=x>\n3\n4\n5');
+  await espera();
+  assert.equal(p.L.obter('LOC-0001').status, p.S.FALTA);
+  assert.match(p.L.acoes.falta('LOC-0001', 'de novo', ADM).erro, /já voltou/);
+  const l = abrir(t, USUARIO, { guardado: p.guardar() });
+  entrar(l, 'locatarios', 'LOC-0001');
+  await l.ir('incompleto');
+  assert.match(l.$('#app').textContent, /Confirme a renda\./);
+  assert.equal(l.$('#app .lsm-carta img[src="x"]'), null, 'o texto da equipe não vira HTML');
+  await l.clicar('[data-act="loc-completar"]');
+  assert.ok(l.$('#app [data-f="renda_bruta"]'), 'sem pergunta em aberto, abre o cadastro para corrigir');
+  await l.clicar('[data-act="loc-enviar"]');
+  await espera(60);
+  assert.equal(l.L.obter('LOC-0001').status, l.S.OK, 'nada mudou: SPC e renda continuam valendo');
+});
+
+test('quem atende: corretor da área, da rede ou a Rede Love Sale, escolhido só pela ADM', t => {
+  const p = abrir(t, USUARIO);
+  const A = p.L.acoes;
+  assert.equal(A.atribuir('LOC-0003', 'lovesale', '', { papel: 'corretor', id: 'CRT-0001' }).ok, false);
+  const area = p.L.paraAtender(p.L.obter('LOC-0003'), 'area');
+  assert.ok(area.every(c => c.cidade === 'Santos' && c.especialidades.includes('Locação')));
+  assert.equal(A.atribuir('LOC-0003', 'area', 'CRT-9999', ADM).ok, false);
+  const ret = A.atribuir('LOC-0003', 'lovesale', '', ADM);
+  assert.equal(ret.ok, true);
+  assert.equal(p.L.assinatura(ret.r), 'Equipe Love Sale');
+  const outro = p.L.paraAtender(ret.r, 'rede').find(c => /^CRT-/.test(c.id) && c.id !== 'CRT-0001');
+  assert.equal(A.atribuir('LOC-0003', 'rede', outro.id, ADM).ok, true);
+  assert.ok(p.L.visivel(p.L.obter('LOC-0003'), { papel: 'corretor', id: outro.id }));
+  assert.ok(p.L.visivel(p.L.obter('LOC-0003'), { papel: 'corretor', id: 'CRT-0001' }), 'quem enviou o link continua vendo');
+});
+
+test('nada da versão anterior e regras do Design Kit', () => {
+  const arquivos = ['components/dashboard/locatarios/app.js', 'components/dashboard/locatarios/dados.js', 'components/dashboard/locatarios/grade.js',
+    'components/dashboard/locatarios/mensagens.js', 'lib/api/locatarios.js', 'lib/validation/locatarios.js', 'dashboard-adm/modulos/locatarios.js', 'styles/kit/componentes/botoes-lado.css', 'styles/kit/componentes/formulario-numerado.css'];
+  for (const a of arquivos) {
+    const texto = ler(a);
+    assert.doesNotMatch(texto, /(color|background|border)[^;\n]{0,20}#[0-9a-fA-F]{3,8}\b|<dialog|base64|animation|[぀-ヿ㐀-鿿가-힯]/, a);
+    assert.doesNotMatch(texto, /ls-locatarios-v1|PERFIL INCOMPLETO|AGUARDANDO CORRETOR|aprovarBasico|conferirGarantia|referencias|estado_civil|LS-02\d\d/, a);
+  }
+  assert.ok(!fs.existsSync(path.join(RAIZ, 'components/dashboard/locatarios/campos.js')));
+  assert.doesNotMatch(ler('dashboard-adm/estilo-adm.css'), /\.loc-/);
+  assert.doesNotMatch(ler('components/fluxo-cadastros/dados.js'), /Meus locatários|locatarios\/(corretor|novos|completos|cadastrados)/);
+});

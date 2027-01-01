@@ -25,26 +25,6 @@ function pagina(rel) {
   return dom.window;
 }
 
-test('Locatários: o envio exige as seis etapas e a indicação do corretor leva direto à garantia', () => {
-  const w = pagina('app/dashboard/locatarios/index.html');
-  const API = w.ApiLocatarios, A = API.acoes, S = w.LocatariosDados.ST, V = w.ValidacaoLocatarios;
-  const d = { ...API.exemplo(41), email: 'loc.completo@example.invalid', cpf: w.LS.cpfTeste(478639941), whatsapp: API.whatsappTeste() };
-  const basico = Object.fromEntries(Object.entries(d).filter(([k]) => [0, 1, 2].some(i => V.campos(i).some(f => f.id === k))));
-  assert.equal(A.enviar(basico).ok, false, 'só o básico não é enviado');
-  const ret = A.enviar(d);
-  assert.equal(ret.ok, true, ret.erro);
-  const r = () => API.obter(ret.id);
-  assert.equal(r().status, S.NOVO);
-  assert.equal(r().completo, true);
-  assert.equal(A.resultadoRenda(ret.id, 'Conferida').ok, true);
-  assert.equal(A.aprovarBasico(ret.id).ok, true);
-  assert.equal(A.atribuir(ret.id, 'CRT-FUNDADOR', 'C').ok, true);
-  assert.equal(r().status, S.COMPLETO, 'sem a parada em "Perfil incompleto"');
-  assert.equal(A.conferirGarantia(ret.id, r().d.tipo_garantia === 'Fiador').ok, true);
-  assert.equal(A.liberar(ret.id).ok, true);
-  assert.equal(r().status, S.LOC);
-});
-
 test('Administradoras: o envio exige o perfil 5.1 a 5.6 e a aprovação segue para a conferência dos documentos', () => {
   const w = pagina('app/dashboard/administradoras/index.html');
   const API = w.ApiAdministradoras, A = API.acoes;
@@ -60,7 +40,7 @@ test('Administradoras: o envio exige o perfil 5.1 a 5.6 e a aprovação segue pa
   assert.equal(API.percentual(API.obter(ret.id)), 100);
 });
 
-test('Corretores: o envio exige as 9 etapas e a liderança leva direto à conferência dos documentos', () => {
+test('Corretores: o envio exige as 9 etapas e os documentos são conferidos antes da aprovação', () => {
   const w = pagina('app/dashboard/corretores/index.html');
   const API = w.ApiCorretores, A = API.acoes;
   const d = { ...API.exemplo(61), email: 'crt.completo@example.invalid', cpf: w.LS.cpfTeste(642189961), whatsapp: API.whatsappTeste(),
@@ -76,34 +56,40 @@ test('Corretores: o envio exige as 9 etapas e a liderança leva direto à confer
   assert.equal(r().completo, true);
   assert.equal(API.pct(r().d), 100);
   assert.equal(A.resultadoCreci(ret.id, 'ATIVO').ok, true);
+  assert.ok(API.docsAConferir(r()).length > 0, 'documentos na fila de conferência');
+  assert.match(A.aprovar(ret.id).erro, /Confira todos os documentos/);
+  assert.equal(A.conferirDocs(ret.id, Object.fromEntries(API.docsAConferir(r()).map(k => [k, { st: 'ok', ref: API.refDocumento(r(), k) }]))).ok, true);
   assert.equal(A.aprovar(ret.id).ok, true);
   assert.equal(A.escolherLideranca(ret.id, { vinculo: 'SEM_LIDER' }).ok, true);
   assert.equal(r().status, 'completo', 'sem a parada em "Perfil incompleto"');
-  assert.ok(API.docsAConferir(r()).length > 0, 'documentos na fila de conferência (Grid 7)');
+  assert.equal(API.docsAConferir(r()).length, 0);
+  assert.equal(A.aprovarInicio(ret.id).ok, true);
 });
 
 test('as telas não pedem mais o "cadastro básico" antes da aprovação', () => {
-  for (const m of ['corretores', 'locatarios', 'administradoras']) {
+  for (const m of ['corretores', 'administradoras']) {
     const app = ler('components/dashboard/' + m + '/app.js');
     assert.doesNotMatch(app, /\['Crie sua conta', 'e (faça|preencha) o cadastro básico'\]/, m);
   }
   assert.doesNotMatch(ler('components/dashboard/administradoras/app.js'), /Depois da aprovação da primeira etapa você completa o perfil/);
 });
 
-test('Corretores: a ADM confirma os documentos pela ficha e libera o início (rechecagem do Testador, 17/12/2026)', async () => {
+test('Corretores: a ADM confirma os documentos pela ficha e só depois aprova (17/12/2026; antes da aprovação desde 31/12/2026)', async () => {
   const w = pagina('dashboard-adm/index.html');
   const API = w.ApiCorretores, A = API.acoes;
-  // CRT-0026 tem os documentos aguardando conferência (Grid 7).
-  w.LS.ir('corretores/ficha/CRT-0026');
+  // CRT-0027 tem CRECI ATIVO e os documentos aguardando conferência.
+  assert.match(API.bloqueio.aprovar(API.obter('CRT-0027')), /Confira todos os documentos/);
+  w.LS.ir('corretores/ficha/CRT-0027');
   await new Promise(r => setTimeout(r, 50));
   const total = w.document.querySelectorAll('[data-act="cr-doc-ok"]').length;
   assert.ok(total > 0, 'botões Confirmar na ficha');
   // Cada clique confirma um documento diferente (os já confirmados continuam com o botão até concluir).
-  const pend = API.docsAConferir(API.obter('CRT-0026'));
+  const pend = API.docsAConferir(API.obter('CRT-0027'));
   for (const k of pend) w.document.querySelector('[data-act="cr-doc-ok"][data-k="' + k + '"]')?.click();
   await new Promise(r => setTimeout(r, 20));
-  assert.equal(API.docsAConferir(API.obter('CRT-0026')).length, 0, 'pareceres salvos');
-  assert.equal(A.aprovarInicio('CRT-0026').ok, true, 'Liberar deixa de ficar bloqueado');
+  assert.equal(API.docsAConferir(API.obter('CRT-0027')).length, 0, 'pareceres salvos');
+  assert.equal(API.bloqueio.aprovar(API.obter('CRT-0027')), '', 'Aprovar deixa de ficar bloqueado');
+  assert.equal(A.aprovar('CRT-0027').ok, true);
 });
 
 test('Administradoras: Pedir informações em cadastro completo abre os 9 blocos na correção (17/12/2026)', async () => {

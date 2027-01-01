@@ -64,7 +64,7 @@ async function main() {
   await tick();
   a.LS.ir('lideres');
   await tick();
-  assert.equal(LA.capacidade(LA.obter('LID-0001')), 20);
+  assert.equal(LA.capacidade(LA.obter('LID-0001')), 10);
   assert.equal(LA.obter('LID-0001').status, 'ativo');
   assert.equal(LA.obter('LID-0002').status, 'verificado');
   const totalConvites = LA.convites().length;
@@ -328,7 +328,7 @@ async function main() {
   legado.window.close();
   recarga.window.close();
 
-  // ---------- 3. Área do Líder: Grid 5 (aceite 48 h), Grid 6 (vagas RN-19, link ?ref=LID), mural ----------
+  // ---------- 3. Área do Líder: equipe (vagas RN-19, link ?ref=LID) e mural ----------
   const base = copiar(a);
   base['ls-lideres-v1:sessao'] = JSON.stringify({ email: 'lider2@example.invalid', reg: 'LID-0002' });
   const lp = pagina('app/dashboard/lideres/index.html', base),
@@ -339,59 +339,35 @@ async function main() {
   l.LS.ir('area');
   await tick(80);
   assert.equal(l.document.querySelectorAll('.area-trabalho-pessoal .gpad').length, 0, 'área só com botões (29/12/2026)');
-  assert.equal(l.document.querySelector('.area-card[data-v="area-equipe"] .area-card-sino').textContent.trim(), '🔔 1', 'o botão Equipe avisa quem espera o aceite');
-  l.LS.ir('equipe/novos');
+  assert.ok(!l.document.querySelector('.area-card[data-v="area-equipe"] .area-card-sino')?.textContent.trim(), 'sem fila de aceite, sem sino');
+  l.LS.ir('equipe/minha-equipe');
   await tick(80);
-  assert.match(texto(l), /GRID PADRÃO LOVE SALE · NOVOS CORRETORES.*Código.*Nome.*Cidades.*Bairros.*Nota da ADM.*Prazo/s);
-  assert.match(texto(l), /CRT-0025/);
-  assert.match(texto(l), /PRAZO VENCIDO/, 'encaminhado há mais de 48 h');
-  assert.match(texto(l), /Guilhermina/, 'nota da ADM no Grid 5');
-  l.LS.ir('equipe/vinculados');
+  assert.match(texto(l), /1\/\d+ ?Quantidade na equipe/);
+  l.LS.ir('area-convites');
   await tick(80);
-  assert.match(texto(l), /Corretores vinculados/);
-  const link = l.document.querySelector('.g-cartao [data-act="copiar-link"]').dataset.id;
-  assert.match(link, /corretores\/index\.html\?ref=LID-0002$/);
-  assert.doesNotMatch(link, /Renata/, 'link sem o nome do líder');
-  assert.equal(L.reservadas(L.obter('LID-0002')), 1, 'CRT-0025 já reserva a vaga (RN-19)');
-  // aceitar pela tela
-  l.LS.ir('equipe/novos');
-  await tick(80);
-  click(l, 'lid-aceitar-cr', '[data-id="CRT-0025"]');
-  click(l, 'mbotao', '[data-i="0"]');
-  await tick();
-  assert.equal(CR.obter('CRT-0025').status, 'completo', 'cadastro completo (17/12/2026): após o aceite, vai direto para a conferência dos documentos');
-  assert.ok(CR.mensagens().some(m => m.reg === 'CRT-0025' && m.cod === 'CR-09'));
-  assert.ok(L.equipe(L.obter('LID-0002')).some(x => x.id === 'CRT-0025'), 'entra no Grid 6');
+  const link = l.document.querySelector('[data-act="copiar-link"][data-id*="/corretores/"]').dataset.id;
+  assert.equal(L.reservadas(L.obter('LID-0002')), 1);
   assert.equal(L.obter('LID-0002').status, 'verificado', 'RN-20: ainda sem corretor ATIVO');
-  // devolver pela tela (motivo obrigatório)
   assert.equal(CR.acoes.aprovar('CRT-0024').ok, true);
-  assert.equal(CR.acoes.escolherLideranca('CRT-0024', { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0002', nota_adm: 'Teste' }).ok, true);
-  assert.equal(L.reservadas(L.obter('LID-0002')), 2);
-  l.LS.render();
-  click(l, 'lid-devolver-cr', '[data-id="CRT-0024"]');
-  click(l, 'mbotao', '[data-i="0"]');
-  assert.ok(!l.document.querySelector('#lid-dev-erro').hidden, 'sem motivo não devolve');
-  l.document.getElementById('lid-dev-motivo').value = 'Já tenho corretor nesses bairros.';
-  click(l, 'mbotao', '[data-i="0"]');
-  await tick();
-  assert.equal(CR.obter('CRT-0024').status, 'escolher_lider', 'volta à escolha da liderança');
-  assert.equal(L.reservadas(L.obter('LID-0002')), 1, 'vaga liberada na hora');
   // RN-19: com as vagas cheias a ADM não encaminha mais
   L.atualizar('LID-0002', x => (x.d.capacidade_supervisao_opcao = '3'));
   assert.equal(CR.acoes.escolherLideranca('CRT-0024', { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0002' }).ok, true);
-  CR.atualizar('CRT-0018', x => Object.assign(x, { status: 'aguardando_lider', lider_id: 'LID-0002', vinculo: 'SUBALTERNO_LIDER', encaminhadoEm: Date.now() }));
+  assert.equal(CR.acoes.realocar('CRT-0026', { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0002' }).ok, true);
   assert.equal(L.reservadas(L.obter('LID-0002')), 3);
   assert.equal(L.acoes.vincularCorretor('LID-0002', { id: 'CRT-0099', nome: 'Teste' }).ok, false, 'equipe no limite (RN-19)');
+  assert.match(CR.acoes.realocar('CRT-0009', { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0002' }).erro, /limite de 3/);
+  l.LS.render();
+  assert.equal(l.ApiMinhaEquipe.completa('LID-0002'), true, 'equipe completa');
   assert.ok(!CR.lideresDisponiveis(CR.obter('CRT-0022')).find(o => o.id === 'LID-0002').livre, 'sem vaga para nova aprovação');
   // mural: observação sigilosa só para a ADM
   l.LS.ir('area-mural');
   await tick(80);
   assert.match(texto(l), /MURAL DA REDE/);
-  click(l, 'lid-obs-cr', '[data-id="CRT-0025"]');
+  click(l, 'lid-obs-cr', '[data-id="CRT-0024"]');
   l.document.getElementById('lid-obs-texto').value = 'Conheço o trabalho, recomendo (teste).';
   click(l, 'mbotao', '[data-i="0"]');
-  assert.equal(CR.obter('CRT-0025').observacoes.length, 1);
-  assert.ok(CR.mensagens().some(m => m.cod === 'CR-16' && m.para === 'ADM interna' && m.reg === 'CRT-0025'));
+  assert.equal(CR.obter('CRT-0024').observacoes.length, 1);
+  assert.ok(CR.mensagens().some(m => m.cod === 'CR-16' && m.para === 'ADM interna' && m.reg === 'CRT-0024'));
   // RN-20: 1º corretor ATIVO → ATIVO COM EQUIPE (Cód. 10 e 11); sem nenhum ATIVO → VERIFICADO
   CR.atualizar('CRT-0025', x => Object.assign(x, { status: 'ativo', ativoEm: Date.now() }));
   L.acoes.sincronizarEquipe('LID-0002');
@@ -509,7 +485,7 @@ async function main() {
 
   assert.deepEqual(erros, []);
   [adm, cv, lp, cp, adm2, pp, adm3].forEach(x => x.window.close());
-  console.log('OK · Líderes: convite pessoal de uso único (token), Grid 5 (48 h), Grid 6 (RN-19, link ?ref=LID), RN-20, mural e promoção CRT → LID.');
+  console.log('OK · Líderes: convite pessoal de uso único (token), equipe (RN-19, link ?ref=LID), RN-20, mural e promoção CRT → LID.');
 }
 main().catch(e => {
   console.error(e);

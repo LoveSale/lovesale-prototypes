@@ -961,17 +961,16 @@
       },
       locatarios: {
         nome: 'Locatários',
-        colunas: ['Locatário', 'Imóvel', 'Renda', 'SPC', 'Corretor', 'Status', 'Ações'],
-        nomeNaPrimeira: true,
-        acoes: ['Abrir', 'Zap', 'SPC', 'Analisar renda', 'Aprovar', 'Corretor', 'Garantia', 'Liberar', 'Pedir ajuste', 'Recusar', 'Reabrir', 'Histórico'],
+        colunas: ['Código', 'Locatário', 'Cidade', 'Garantia', 'Recebido em', 'Status', 'Ações'],
+        acoes: ['Abrir'],
         linhas: [
-          { cod: 'LOC-2001', nome: 'Pessoa de Exemplo Um', local: 'Santos/SP', grupo: 'pendentes', celulas: ['Apartamento<small>2 dormitórios</small><small>R$ 2.300,00</small>', 'A conferir', 'Aguardando', 'A definir<small>Sem corretor</small>'], status: ['AGUARDANDO ANÁLISE', 'amarelo'] },
-          { cod: 'LOC-2002', nome: 'Pessoa de Exemplo Dois', local: 'Santos/SP', grupo: 'cadastrados', celulas: ['Apartamento<small>2 dormitórios</small><small>R$ 2.300,00</small>', 'Conferida<small>28%</small><small>R$ 8.200,00</small>', 'Nada consta<small>Pessoa de Exemplo</small>', 'Corretor de Exemplo<small>Válido até 06/02/2027</small>'], status: ['CADASTRO APROVADO PARA LOCAÇÃO', 'verde'] },
-          { cod: 'LOC-2003', nome: 'Pessoa de Exemplo Três', local: 'Guarujá/SP', grupo: 'recusados', celulas: ['Casa<small>3 dormitórios</small><small>R$ 3.100,00</small>', 'Não conferida', 'Com restrição<small>SPC</small>', 'A definir'], status: ['RECUSADO', 'cinza'] }
+          { cod: 'LOC-2001', nome: 'Pessoa de Exemplo Um', local: '', grupo: 'pendentes', celulas: ['<b>Pessoa de Exemplo Um</b>', 'Santos', 'Fiador com escritura', '06/12/2026'], status: ['NOVO LOCATÁRIO PENDENTE', 'amarelo'] },
+          { cod: 'LOC-2002', nome: 'Pessoa de Exemplo Dois', local: '', grupo: 'pendentes', celulas: ['<b>Pessoa de Exemplo Dois</b>', 'Guarujá', 'Seguro fiança', '05/12/2026'], status: ['EM VERIFICAÇÃO', 'azul'] },
+          { cod: 'LOC-2003', nome: 'Pessoa de Exemplo Três', local: '', grupo: 'pendentes', celulas: ['<b>Pessoa de Exemplo Três</b>', 'Santos', '3 meses depósito', '04/12/2026'], status: ['VERIFICADO', 'verde'] }
         ]
       }
     };
-    // As abas contam os exemplos por grupo: sempre há pelo menos um pendente, um cadastrado e um recusado.
+    // As abas contam os exemplos por grupo: na maioria há um pendente, um cadastrado e um recusado (Locatários só tem pendentes).
     const abasGrade = g => [
       { v: 'todos', txt: 'Todos', n: g.linhas.length, on: true },
       { v: 'preenchendo', txt: 'Preenchendo', n: 0 },
@@ -1034,7 +1033,7 @@
       { tit: 'Administradoras de Imóveis', icone: 'ficha', act: 'ir', linha: '3 pendentes · 5 cadastrados' },
       { tit: 'Correspondentes Bancários', icone: 'banco', act: 'ir', linha: '2 pendentes · 4 cadastrados' },
       { tit: 'Investidores de Leilão', icone: 'leilao', act: 'ir', linha: '3 novos · 5 cadastrados' },
-      { tit: 'Locatários', icone: 'locacao', act: 'ir', linha: '2 novos · 5 cadastrados' },
+      { tit: 'Locatários', icone: 'locacao', act: 'ir', linha: '3 em andamento' },
       { tit: 'Líderes de Vendas', icone: 'lider', act: 'ir', linha: '1 em análise · 4 cadastrados' },
       { tit: 'Corretores', icone: 'corretor', act: 'ir', linha: '2 esperando a ADM · 21 cadastrados', pendencias: 2 }
     ];
@@ -1134,8 +1133,7 @@
       ['Corretores (crt-)', '.crt-acoes .crt-cadastros'],
       ['Fotógrafos (fot-)', '.fot-acoes .fot-cadastros'],
       ['Investidores (inv-)', '.inv-acoes .inv-cadastrados .inv-grid .inv-responsavel'],
-      ['Líderes (lid-)', '.lid-acoes .lid-cadastros .lid-convites .lid-filtros .lid-promover .lid-voltar'],
-      ['Locatários (loc-)', '.loc-acoes .loc-corretor-grade .loc-grid .loc-imovel .loc-renda']
+      ['Líderes (lid-)', '.lid-acoes .lid-cadastros .lid-convites .lid-filtros .lid-promover .lid-voltar']
     ];
 
     // ---------- página ----------
@@ -1471,7 +1469,7 @@
             ['AGUARDANDO APROVAÇÃO', 'amarelo'], ['EM VERIFICAÇÃO', 'azul'], ['APROVADO', 'verde'],
             ['FALTA INFORMAÇÕES', 'vermelho'], ['INATIVO', 'cinza']
           ].map(s => UI.selo(s[0], s[1])).join('') + '</div>',
-          "LS.ui.selo('APROVADO', 'verde')"),
+          "LS.ui.selo('APROVADO', 'verde')   ·   com explicação: LS.ui.seloDica('Link enviado', 'amarelo', 'O que aconteceu e o que falta.')"),
 
         sec('progresso', 'Progresso do cadastro',
           'O total é sempre o número de etapas (decisão 23). A pessoa faz o cadastro completo de uma vez; a etapa seguinte abre quando a anterior fica completa e, antes disso, explica o motivo ao clicar.',
@@ -1641,12 +1639,12 @@
         sec('menu-modulo', 'Menu do módulo na ADM',
           'Módulo da ADM com várias telas mostra as telas dele no alto da barra lateral, acima dos setores. A tela aberta fica azul.',
           '<div class="vt-caixa vt-limpa vt-estreita">' +
-            '<nav class="db-modulo" aria-label="Exemplo de menu do módulo"><div class="db-grupo">Colaboradores</div>' +
-              [['Colaboradores', LS.icones.pessoa, true], ['Contratação / Contrato', LS.icones.documento], ['Valores de contratação', LS.icones.dinheiro], ['Tutorial do módulo', LS.icones.coracao]]
+            '<nav class="db-modulo" aria-label="Exemplo de menu do módulo"><div class="db-grupo">Todas equipes</div>' +
+              [['Todas equipes', LS.icones.pessoa, true], ['Avisos dos líderes', LS.icones.alerta], ['Mensagens', LS.icones.balao]]
                 .map(([nome, icone, on]) => '<button type="button" class="db-setor' + (on ? ' on' : '') + '" tabindex="-1">' + icone + '<span>' + nome + '</span></button>').join('') +
             '</nav>' +
           '</div>',
-          "LS.adm.shell({ trilha, voltar, miolo, menu: { titulo: 'Colaboradores', itens: [{ nome: 'Contratos', v: 'colaboradores/contrato', icone: LS.icones.documento, on: true }] } })"),
+          "LS.adm.shell({ trilha, voltar, miolo, menu: { titulo: 'Todas equipes', itens: [{ nome: 'Avisos dos líderes', v: 'todas-equipes/avisos', icone: LS.icones.alerta, on: true }] } })"),
 
         sec('sessao', 'Autenticação e sessão compartilhada (lib/auth/)',
           'Uma só sessão SuperADM no navegador para Home, Login, Dashboard ADM e o starter. Usuário e senha conferidos por hash SHA-256; ' +
@@ -2058,15 +2056,38 @@
                 '<p>Pelo presente termo, a <strong>[RAZÃO SOCIAL]</strong> e <strong>Pessoa de Exemplo</strong> combinam as condições abaixo.</p>' +
                 '<p><strong>1. OBJETO.</strong> Texto da cláusula de exemplo.</p></article>' +
             '</div>' +
-            '<div class="vt-peca"><small>Campos especiais · formulario.css (.valor-calculado, .campos.linha-repetivel) · Locatários</small>' +
+            '<div class="vt-peca"><small>Campos especiais · formulario.css (.valor-calculado, .campos.linha-repetivel)</small>' +
               '<div class="campo"><div class="rot">Renda total (calculada)</div><div class="valor-calculado"><b>' + LS.exemplos.moeda + '</b></div></div>' +
               '<div class="campos linha-repetivel sep-topo"><label class="campo"><div class="rot">Nome</div><input class="inp ok" tabindex="-1" placeholder="Pessoa de Exemplo"></label>' +
                 '<label class="campo"><div class="rot">Parentesco</div><input class="inp ok" tabindex="-1" placeholder="Filho(a)"></label>' +
                 '<label class="campo"><div class="rot">Idade</div><input class="inp ok" tabindex="-1" placeholder="0"></label>' +
                 '<button class="mini" type="button" tabindex="-1">Remover</button></div>' +
             '</div>' +
+            '<div class="vt-peca"><small>Botões ao lado da ficha · LS.ui.botoesLado + LS.ui.paginaLado · botoes-lado.css · Locatários</small>' +
+              UI.paginaLado({
+                botoes: UI.botoesLado({ titulo: 'Exemplo de atendimento', id: 'LOC-2001', itens: [
+                  { act: 'loc-zap', txt: 'Falar com locatário', feito: true },
+                  { act: 'loc-renda', txt: 'Enviar para análise de renda', motivo: 'Falta a renda ou o valor máximo.' },
+                  { act: 'loc-imoveis', txt: 'Imóveis compatíveis', obra: true }
+                ] }),
+                conteudo: '<header class="card fnum-faixa"><div><h2>LOC-2001 · Pessoa de Exemplo Um</h2><p>CADASTRO RECEBIDO EM 06/12/2026</p></div>' + UI.selo('EM VERIFICAÇÃO', 'azul') + '</header>' +
+                  C.cartaoForm('1 · Cadastro', C.respostasNumeradas([{ n: 1, l: 'Nome completo', v: 'Pessoa de Exemplo Um' }, { n: 2, l: 'Cidade', v: 'Santos' }]))
+              }) +
+            '</div>' +
+            '<div class="vt-peca"><small>Formulário numerado · LS.campos.secaoNumerada · formulario-numerado.css · Locatários</small>' +
+              C.cartaoForm('1 · Exemplo', C.secaoNumerada({
+                nota: 'Texto de apoio no fim da seção.', pergunta: { n: 4, nome: 'Aceites' },
+                campos: [
+                  { id: 'fnum_nome', n: 1, l: 'Nome completo', tipo: 'texto' },
+                  { id: 'fnum_garagem', n: 2, l: 'Garagem', tipo: 'chips', opcoes: ['Não preciso', '1 ou mais automóveis', 'Outro'], textos: { Outro: 'Outro:' }, escreve: { Outro: 'fnum_outro' } },
+                  { id: 'fnum_bairros', n: 3, l: 'Bairros', tipo: 'multi', max: 3, exclusivo: 'Qualquer um', opcoes: ['Aparecida', 'Boqueirão', 'Embaré', 'Gonzaga', 'Qualquer um'] },
+                  { id: 'fnum_aceite', l: 'Aceito os termos de exemplo', tipo: 'aceite' }
+                ]
+              }, { fnum_garagem: 'Não preciso', fnum_bairros: ['Boqueirão', 'Gonzaga'] }) +
+              '<div class="rodape"><button type="button" class="btn contorno" tabindex="-1">Voltar</button><button type="button" class="btn azul" tabindex="-1">Enviar</button></div>') +
+            '</div>' +
           '</div>',
-          '.esc-tab   ·   .pf-galeria   ·   .fot-precos   ·   .contrato-fot-papel   ·   .valor-calculado   ·   .linha-repetivel'),
+          '.esc-tab   ·   .pf-galeria   ·   .fot-precos   ·   .contrato-fot-papel   ·   .valor-calculado   ·   .linha-repetivel   ·   LS.ui.botoesLado   ·   LS.ui.paginaLado   ·   LS.campos.secaoNumerada   ·   LS.campos.respostasNumeradas'),
 
         sec('area', 'Área de trabalho e menu da conta',
           'A mesma tela para todas as roles. O módulo só passa o nome, o cargo e os cartões.',
@@ -2100,7 +2121,7 @@
             '</div>' +
           '</div>',
           "LS.ui.areaTrabalho({ usuario, cargo, antes: TM.cartoes(r), mensagens: false, extras: [[rota, titulo, emoji, sino, { act }]] })  ·  LS.ui.menuAcompanhamento({ nome, papel, naoLidas, rota })  ·  " +
-          'LS.ui.navUsuario(itens)  ·  LS.ui.linksConvite(codigo)'),
+          'LS.ui.navUsuario(itens)  ·  LS.ui.linksConvite(codigo, { bloqueios })'),
 
         sec('suporte-tela', 'Suporte dentro da área',
           'A pessoa escolhe o atendimento, descreve e acompanha em Meus pedidos. Já vem pronto com Minhas Mensagens.',

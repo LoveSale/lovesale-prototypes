@@ -11,6 +11,10 @@
   padding-top: 0;
   padding-bottom: var(--eq-topo);
 }
+/* Distribuir cliente e Distribuir captação não têm título, descrição nem busca: sem o espaço vazio em cima do grid. */
+.g-2-botoes .g-topo:has(> .g-ferramentas:only-child:empty) {
+  display: none;
+}
 /* Tabela com opção (rádio) por linha. */
 .eq-c-radio {
   width: 44px;
@@ -43,7 +47,38 @@
 .eq-linha:has(input:disabled) {
   cursor: default;
 }
-/* Folha da equipe: logo, título, contador e tabela. */
+/* Bolinhas das etapas em cima do cartão do cadastro. */
+.eq-cadastro {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+/* Número que abre a lista (Captações e Compradores de Minha equipe). */
+.eq-qtd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1.5px solid var(--ls-azul);
+  border-radius: var(--ls-raio);
+  background: var(--ls-branco);
+  color: var(--ls-azul);
+  font: inherit;
+  font-weight: var(--ls-peso-extra);
+  cursor: pointer;
+}
+.eq-qtd:hover {
+  background: var(--ls-azul-claro);
+}
+.eq-qtd.zero {
+  border-color: transparent;
+  background: none;
+  color: var(--ls-texto-apagado);
+  cursor: default;
+}
+/* Folha da equipe: contador e tabela; na ADM, também logo e título. */
 .eq-folha {
   display: flex;
   flex-direction: column;
@@ -56,6 +91,16 @@
   align-items: center;
   gap: 16px;
   text-align: center;
+}
+.eq-folha-topo.so-contador {
+  display: flex;
+  justify-content: flex-end;
+}
+.eq-pessoa .selo {
+  display: table;
+  max-width: 170px;
+  margin-top: 4px;
+  white-space: normal;
 }
 .eq-folha-topo img {
   width: 170px;
@@ -145,6 +190,17 @@
 }
 .eq-modal-escolha .gadv {
   --ls-acoes-max: 100px;
+}
+/* Abrir e Remover lado a lado. */
+.eq-folha .gadv td.acoes {
+  white-space: nowrap;
+}
+/* Mensagem ou motivo escrito pelo líder: mantém as linhas dele. */
+.eq-texto {
+  min-width: 220px;
+  max-width: 420px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 /* ADM › Todas equipes. À direita, espaço para os botões Quem sou eu e Testes não cobrirem o Abrir. */
 .eq-adm {

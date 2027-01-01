@@ -112,7 +112,8 @@ test('balões dos botões nos nove cadastros, com edição pelo menu Testes', ()
   for (const m of CADASTROS) {
     const html = ler('app/dashboard/' + m + '/index.html');
     assert.ok(textos.areas[m] && textos.areas[m].travado === false, 'área ' + m);
-    assert.ok(textos.areas[m].textos.avancar, 'texto de Avançar em ' + m);
+    // Locatários não tem etapas (01/01/2027): o botão é Enviar cadastro.
+    assert.ok(textos.areas[m].textos[m === 'locatarios' ? 'loc-enviar' : 'avancar'], 'texto de Avançar em ' + m);
     const ordem = ['ls-api.js', 'baloes-textos.js', 'ls-baloes.js', 'edicao-baloes.js', 'botao-testes.js'].map(s => html.indexOf(s));
     assert.ok(ordem.every((pos, i) => pos > 0 && (i === 0 || pos > ordem[i - 1])), 'ordem dos scripts em ' + m);
   }

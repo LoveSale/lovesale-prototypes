@@ -547,6 +547,60 @@
       '</div></section>'
     );
   };
+  // ---------- formulário numerado (01/01/2027) ----------
+  // Uma pergunta por linha, com o número no texto (f.n: 1. Nome completo). Vai dentro de UI.formEtapa ou de C.cartaoForm.
+  // chips, bool e multi viram caixas iguais: f.colunas diz quantas por linha. f.textos troca o texto que aparece na opção; f.grupo(d) é o título azul acima delas.
+  // f.escreve: { opção: 'id do campo' } põe a linha para escrever dentro da caixa. f.abrir: { act, v } é o botão Abrir do aceite.
+  const rotuloNumerado = f => esc((f.n ? f.n + '. ' : '') + (f.nome || f.l));
+  const numerado = (f, miolo, err) =>
+    '<div class="campo' + (f.n ? '' : ' fnum-sub') + (err ? ' tem-erro' : '') + '"><div class="rot">' + rotuloNumerado(f) + (f.n ? '&nbsp;<span class="ast">*</span>' : '') + '</div>' +
+    miolo + dicaHTML(f) + erroHTML(err) + '</div>';
+  const campoDaOpcao = (f, o, d, campos) => campos.find(g => g.id === f.escreve?.[o] && C.visivel(g, d));
+  const caixasNumeradas = (f, d, erros, campos) => {
+    const marcadas = f.tipo === 'multi' ? C.itens(f, d) : [d[f.id]];
+    const ops = C.ops(f, d);
+    // A opção que vale sozinha (ex.: Qualquer um) fica no fim, na linha inteira.
+    const ordem = [...ops.filter(o => o !== f.exclusivo), ...ops.filter(o => o === f.exclusivo)];
+    let erro = erros[f.id];
+    const caixas = ordem.map(o => {
+      const on = marcadas.includes(o);
+      const caixa = '<button type="button" class="fnum-op' + (f.tipo !== 'multi' || o === f.exclusivo ? ' unica' : '') + (o === f.exclusivo ? ' larga' : '') + (on ? ' on' : '') +
+        '" data-act="chip" data-f="' + f.id + '" data-v="' + esc(o) + '" aria-pressed="' + on + '">' + esc(f.textos?.[o] || o) + '</button>';
+      if (!f.escreve?.[o]) return caixa;
+      const g = campoDaOpcao(f, o, d, campos);
+      if (g) erro = erro || erros[g.id];
+      return '<div class="fnum-escreve' + (on ? ' on' : '') + '">' + caixa +
+        (g ? '<input class="fnum-linha" data-f="' + g.id + '" type="text" value="' + esc(d[g.id] || '') + '" aria-label="' + esc(g.nome || g.l) + '" autocomplete="off">' : '') + '</div>';
+    });
+    return numerado(f, (f.grupo ? '<div class="fnum-grupo">' + esc(f.grupo(d)) + '</div>' : '') + '<div class="fnum-ops" role="group" aria-label="' + esc(f.nome || f.l) + '" style="--fnum-colunas: ' + (f.colunas || Math.min(ops.length, 4)) + '">' + caixas.join('') + '</div>', erro);
+  };
+  const aceiteNumerado = (f, d, erros) =>
+    '<div class="campo' + (erros[f.id] ? ' tem-erro' : '') + '"><div class="fnum-aceite"><label class="ck"><input type="checkbox" data-f="' + f.id + '"' + (C.aceito(f, d) ? ' checked' : '') + '> <span>' + esc(f.l) + '</span></label>' +
+    (f.abrir ? '<button type="button" class="btn contorno mini" data-act="' + esc(f.abrir.act) + '" data-v="' + esc(f.abrir.v) + '" aria-label="' + esc('Abrir: ' + f.l) + '">Abrir</button>' : '') +
+    '</div>' + erroHTML(erros[f.id]) + '</div>';
+  // Cartão com o título padrão do formulário, para tela sem etapas.
+  C.cartaoForm = (titulo, miolo) =>
+    '<section class="card form"><div class="form-top"><h2>' + esc(titulo) + '</h2></div>' + miolo + '</section>';
+  // s: { titulo (opcional, em vermelho), campos, pergunta: { n, nome } para os aceites, nota (texto cinza no fim) }
+  C.secaoNumerada = (s, d, erros = {}) => {
+    const visiveis = s.campos.filter(f => C.visivel(f, d));
+    const naCaixa = new Set(visiveis.flatMap(f => Object.keys(f.escreve || {}).map(o => campoDaOpcao(f, o, d, visiveis)?.id)));
+    const aceites = visiveis.filter(f => f.tipo === 'aceite');
+    const linhas = visiveis.filter(f => f.tipo !== 'aceite' && !naCaixa.has(f.id)).map(f => {
+      if (['chips', 'bool', 'multi'].includes(f.tipo)) return C.ops(f, d).length ? caixasNumeradas(f, d, erros, visiveis) : numerado(f, '', erros[f.id]);
+      const semAsterisco = C.travado(f, d) && f.n;
+      return C.html({ ...f, span: 1, lHtml: rotuloNumerado(f) + (semAsterisco ? '&nbsp;<span class="ast">*</span>' : '') }, d, erros);
+    });
+    if (aceites.length) {
+      linhas.push((s.pergunta ? '<div class="rot">' + rotuloNumerado(s.pergunta) + '&nbsp;<span class="ast">*</span></div>' : '') +
+        '<div class="fnum-aceites">' + aceites.map(f => aceiteNumerado(f, d, erros)).join('') + '</div>');
+    }
+    return '<section class="secao fnum">' + (s.titulo ? '<div class="sec-t">' + esc(s.titulo) + '</div>' : '') + linhas.join('') + (s.nota ? '<p class="fnum-nota">' + esc(s.nota) + '</p>' : '') + '</section>';
+  };
+  // Ficha no mesmo desenho. itens: [{ n, l, v (HTML já seguro) }].
+  C.respostasNumeradas = itens =>
+    '<dl class="fnum-respostas">' + itens.map(i => '<div class="fnum-resposta"><dt>' + rotuloNumerado(i) + '</dt><dd>' + i.v + '</dd></div>').join('') + '</dl>';
+
   // A numeração das partes acompanha apenas as seções visíveis.
   C.secoesVisiveis = (secoes, d, filtro = f => C.visivel(f, d)) =>
     secoes

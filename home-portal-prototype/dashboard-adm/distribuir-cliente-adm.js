@@ -1,6 +1,6 @@
 /* ===== Dashboard ADM · DISTRIBUIR CLIENTE (29/12/2026) =====
    Clientes e negócios › Distribuir Cliente (#/setor/distribuir-cliente): grid dos compradores; Selecionar Líder abre o pop-up com os líderes.
-   O líder recebe em Distribuir Cliente, na área de trabalho dele. Regras em lib/api/minha-equipe.js (clientes e enviarCliente);
+   O líder recebe em Equipe › Distribuir cliente. Regras em lib/api/minha-equipe.js (clientes e enviarCliente);
    o grid e o pop-up em components/dashboard/minha-equipe/telas.js. Carregado depois de minha-equipe-adm.js. */
 (() => {
   'use strict';

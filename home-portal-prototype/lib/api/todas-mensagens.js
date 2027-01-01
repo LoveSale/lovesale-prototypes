@@ -124,7 +124,7 @@
     },
     locatarios: {
       lgpd: 'aceite_lgpd',
-      so: { regs: ['LOC-0005', 'LOC-0015'], origem: 'aceite_termos_rede', titulo: 'Termos da Rede Love Sale', arquivo: 'Termos da Rede Love Sale' },
+      so: { regs: ['LOC-0001', 'LOC-0002'], origem: 'aceite_termos_rede', titulo: 'Termos da Rede Love Sale', arquivo: 'Termos da Rede Love Sale' },
       avisos: [
         ['Financeiro', 'Garantia', 'Documentos da garantia do aluguel', 'Deixe os documentos da garantia prontos: eles são conferidos antes da escolha do imóvel.'],
         ['ADM Rede', 'Visitas', 'Visitas no fim de ano', 'As visitas aos imóveis param em 25/12 e 01/01. Combine outro dia com o seu corretor.']
@@ -625,7 +625,6 @@
     if (m.para === DONO[origem] && !m.lider && !m.correspondente) return m.reg ? [{ papel: origem, reg: m.reg }] : [];
     let codigos = m.destinos || [m.lider || m.correspondente || m.resp];
     // Mensagens gravadas antes dos destinos: usa o vínculo atual do cadastro.
-    if (!m.destinos && origem === 'locatarios' && m.para === 'CORRETOR') codigos = [cadastro(m.reg)?.corretor?.id];
     if (!m.destinos && origem === 'fotografos' && m.para === 'líder') codigos = [cadastro(m.reg)?.lider_id];
     return codigos.filter(Boolean).map(reg => ({ papel: papelDoCodigo(reg), reg })).filter(x => x.papel);
   }
@@ -688,6 +687,27 @@
     if (recolherLembretes(b)) mudou = true;
     if (mudou) gravar(b);
     return b;
+  }
+
+  // Aviso que perdeu o valor (ex.: o líder cancelou o envio). qual(m) acha o aviso nas mensagens gravadas pelo cadastro `origem`; vale o mais novo.
+  // Não lido: sai do cadastro e de Minhas Mensagens da pessoa. Já lido: fica como está. Devolve true quando a pessoa já tinha lido.
+  function retirarAviso(origem, reg, qual) {
+    const loja = LS.store(nsDe(origem));
+    const gravadas = loja.ler('mensagens', []) || [];
+    const aviso = gravadas.filter(qual).sort((a, b) => (+b.ts || 0) - (+a.ts || 0))[0];
+    if (!aviso) return false;
+    const b = base();
+    const caixa = chaveUsuario(papelDoCodigo(reg), reg);
+    const m = b.mensagens.find(x => x.origem === String(aviso.id) && x.para.reg === reg);
+    const e = (m && b.estado[caixa]?.[m.id]) || {};
+    if (e.lida || e.abertaEm) return true;
+    loja.gravar('mensagens', gravadas.filter(x => x !== aviso));
+    if (m) {
+      b.mensagens = b.mensagens.filter(x => x !== m);
+      if (b.estado[caixa]) delete b.estado[caixa][m.id];
+      gravar(b);
+    }
+    return false;
   }
 
   // ---------- ADM ----------
@@ -888,6 +908,7 @@
     conferirEscrita,
     enviarParaPessoa,
     destinosComunicado,
+    retirarAviso,
     comunicar,
     corrigir,
     importar,

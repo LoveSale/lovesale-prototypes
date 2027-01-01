@@ -10,6 +10,7 @@ const { JSDOM } = require('jsdom');
 const { autenticarAdm } = require('./sessao-fixture.cjs');
 
 const raiz = path.resolve(__dirname, '..');
+// Locatários não pede mais estado civil nem nacionalidade (cadastro de uma tela, 01/01/2027).
 const ROLES = [
   ['advogados', 'AdvogadosDados'],
   ['administradoras', 'AdministradorasDados'],
@@ -17,8 +18,7 @@ const ROLES = [
   ['corretores', 'CorretoresDados'],
   ['fotografos', 'FotografosDados'],
   ['investidores', 'InvestidoresDados'],
-  ['lideres', 'LideresDados'],
-  ['locatarios', 'LocatariosDados']
+  ['lideres', 'LideresDados']
 ];
 
 function pagina(rel, armazenado = {}) {
@@ -40,7 +40,7 @@ const camposComEtapa = D =>
     e.secoes.flatMap(s => s.campos.map(f => ({ f, etapa: i, slug: e.slug })))
   );
 
-test('estado civil e nacionalidade obrigatórios fora do cadastro básico nas oito roles', () => {
+test('estado civil e nacionalidade obrigatórios fora do cadastro básico nas sete roles', () => {
   for (const [modulo, global] of ROLES) {
     const w = pagina('app/dashboard/' + modulo + '/index.html');
     const D = w[global];
@@ -84,7 +84,7 @@ test('estado civil e nacionalidade obrigatórios fora do cadastro básico nas oi
   }
 });
 
-test('nacionalidade estrangeira exige o campo livre nas oito roles', () => {
+test('nacionalidade estrangeira exige o campo livre nas sete roles', () => {
   const validacoes = {
     advogados: 'ValidacaoAdvogados',
     administradoras: 'ValidacaoAdministradoras',
@@ -92,8 +92,7 @@ test('nacionalidade estrangeira exige o campo livre nas oito roles', () => {
     corretores: 'ValidacaoCorretores',
     fotografos: 'ValidacaoFotografos',
     investidores: 'ValidacaoInvestidores',
-    lideres: 'ValidacaoLideres',
-    locatarios: 'ValidacaoLocatarios'
+    lideres: 'ValidacaoLideres'
   };
   for (const [modulo, global] of ROLES) {
     const w = pagina('app/dashboard/' + modulo + '/index.html');

@@ -378,11 +378,10 @@ window.CorretoresDados = (() => {
   };
   const ESTACOES_ADM = [
     { v: 'basico', txt: 'Cadastros recebidos', guia: 'Envie CPF e CRECI.', coluna: 'Verificações', adm: true },
-    { v: 'verificados', txt: 'Resultado SPC/CRECI', guia: 'Aprove o cadastro.', coluna: 'Verificações', adm: true },
+    { v: 'verificados', txt: 'Resultado SPC/CRECI', guia: 'Confira os documentos e aprove.', coluna: 'Verificações', adm: true },
     { v: 'lideranca', txt: 'Escolher liderança', guia: 'Defina quem vai liderar.', coluna: 'Convite', adm: true },
-    { v: 'lider', txt: 'Aguardando líder', guia: 'Prazo de 48 h para aceite.', coluna: 'Liderança' },
     { v: 'perfil', txt: 'Preenchendo perfil', guia: 'Acompanhe o progresso.', coluna: 'Progresso' },
-    { v: 'liberacao', txt: 'Conferir documentos', guia: 'Confira antes de liberar.', coluna: 'Documentos', adm: true },
+    { v: 'liberacao', txt: 'Liberar início', guia: 'Libere o início dos trabalhos.', coluna: 'Documentos', adm: true },
     { v: 'atrasadas', txt: 'Atrasados', guia: 'Prazo estourado.', coluna: 'Atraso', adm: true }
   ];
   const STATUS_ADM = {
@@ -393,7 +392,6 @@ window.CorretoresDados = (() => {
     escolher_lider: 'O cadastro foi aprovado. A ADM precisa escolher a liderança do corretor.',
     falta: 'O corretor precisa enviar a correção solicitada para retomar a análise.',
     recusado: 'A ADM recusou o cadastro. A decisão fica registrada na ficha.',
-    aguardando_lider: 'O líder escolhido tem 48 h para aceitar o corretor na equipe.',
     aprovado: 'O corretor foi aprovado e está preenchendo o perfil.',
     completo: 'O perfil está completo. A liberação depende da conferência dos documentos.',
     ativo: 'O corretor está liberado para iniciar os trabalhos.',
@@ -401,7 +399,7 @@ window.CorretoresDados = (() => {
   };
   const BANCARIOS = ['banco', 'agencia', 'conta', 'tipo_conta', 'favorecido', 'titular_tipo', 'cpf_cnpj_titular', 'pix'];
 
-  // ---------- os 10 status oficiais da v5 (+ INATIVO preservado da v2) ----------
+  // ---------- os status oficiais da v5 (+ INATIVO preservado da v2) ----------
   const status = (txt, cor) => ({ txt, cor });
   const ST = {
     convidado: status('PREENCHENDO CADASTRO', 'amarelo'),
@@ -411,7 +409,6 @@ window.CorretoresDados = (() => {
     falta: status('FALTA INFORMAÇÕES', 'vermelho'),
     recusado: status('RECUSADO', 'cinza'),
     escolher_lider: status('APROVADO – ESCOLHER LIDERANÇA', 'azul'),
-    aguardando_lider: status('APROVADO – AGUARDANDO LÍDER', 'azul'),
     aprovado: status('APROVADO – PERFIL INCOMPLETO', 'azul'),
     completo: status('PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO', 'amarelo'),
     ativo: status('ATIVO', 'verde'),
@@ -419,7 +416,7 @@ window.CorretoresDados = (() => {
   };
   // Vínculo de liderança na aprovação (ROLES-E-INTEGRACOES §4).
   const VINCULOS = {
-    SUBALTERNO_LIDER: 'Corretor subalterno de um Líder (aceite em 48 h)',
+    SUBALTERNO_LIDER: 'Corretor da equipe de um Líder (com vaga)',
     SUBALTERNO_REDE: 'Corretor subalterno da Rede Love Sale (Armando Ferrari Neto)',
     SEM_LIDER: 'Corretor sem líder no momento'
   };
@@ -512,19 +509,19 @@ window.CorretoresDados = (() => {
       'Você foi aprovado!',
       ['Parabéns, [nome_corretor]! O seu cadastro foi aprovado.', 'Liderança: [lider].', '[proximo_passo]'],
       'CADASTRO',
-      'Líder aceitou, ou ADM escolheu Rede Love Sale / sem líder: APROVADO – PERFIL INCOMPLETO'
+      'ADM escolheu a liderança: um líder, a Rede Love Sale ou sem líder'
     ),
     M(
       10,
       'Líder',
-      'Novo corretor para aceitar (48 h)',
+      'Novo corretor na sua equipe',
       [
-        '[lider], a ADM encaminhou o corretor [nome_corretor] ([cod_corretor]) para a sua equipe.',
+        '[lider], a ADM colocou o corretor [nome_corretor] ([cod_corretor]) na sua equipe.',
         'Bairros: [bairros]. Nota da ADM: [nota_adm]',
-        'Aceite ou devolva em até 48 horas na Área do Líder.'
+        'Ele já aparece em Equipe › Minha equipe, na sua área de trabalho.'
       ],
       'EQUIPE',
-      'ADM escolhe SUBALTERNO_LIDER (Grid 5 do Líder)'
+      'ADM escolhe um líder para o corretor'
     ),
     M(
       11,
@@ -554,7 +551,7 @@ window.CorretoresDados = (() => {
       14,
       ['ADM interna', 'Líder'],
       'Perfil 100% completo',
-      ['O corretor [nome_corretor] ([cod_corretor]) completou o perfil.', 'A ADM confere os documentos e libera o início dos trabalhos (Grid 7). 👉 [link_grid]'],
+      ['O corretor [nome_corretor] ([cod_corretor]) completou o perfil.', 'O cadastro foi aprovado. Falta a ADM liberar o início dos trabalhos (Grid 7). 👉 [link_grid]'],
       'CADASTRO',
       'Perfil 100% + aceite dos termos: PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO'
     ),
@@ -666,10 +663,10 @@ window.CorretoresDados = (() => {
   const AVISOS = LS.mensagensPadrao.catalogar('corretores', {
     realocado: { para: 'Líder', quando: 'Quando a ADM troca o corretor de equipe.', titulo: 'Corretor realocado para a sua equipe',
       texto: 'A ADM realocou [nome] ([codigo]) para a sua equipe. [nota]' },
-    devolvido: { para: 'ADM interna', quando: 'Quando o líder devolve o corretor.', titulo: 'Corretor devolvido pelo líder',
-      texto: '[nome] ([codigo]) foi devolvido por [lider]. Motivo: [motivo]' },
-    aceiteAtrasado: { para: 'ADM interna', quando: 'Quando o líder não responde em 48 horas.', titulo: 'Aceite do líder atrasado',
-      texto: '[nome] ([codigo]) espera o aceite de [lider] há mais de 48 h.' },
+    removidoAdm: { para: 'ADM', quando: 'Quando o líder remove um corretor da equipe.', titulo: 'Corretor removido da equipe pelo líder',
+      texto: '[lider] ([lider_codigo]) removeu [nome] ([codigo]) da equipe.\nMotivo: [motivo]\nO corretor está sem líder: escolha a nova liderança na ficha dele, no botão Liderança.' },
+    removido: { para: 'Corretor', quando: 'Quando o líder remove o corretor da equipe. O motivo vai só para a ADM.', titulo: 'Você saiu da equipe',
+      texto: '[nome], você não faz mais parte da equipe de [lider].\nO seu cadastro não muda. A equipe Love Sale vai definir a sua nova liderança.' },
     promocao: { para: 'Corretor', quando: 'Quando a ADM convida o corretor para ser líder.', titulo: 'Você foi convidado para ser Líder de Vendas!',
       texto: 'Parabéns, [nome]! A equipe Love Sale convidou você para ser promovido a Líder de Vendas ([processo]). Seus dados já foram aproveitados — acesse sua Área de trabalho e clique em "Completar cadastro de líder".' }
   });
@@ -678,8 +675,8 @@ window.CorretoresDados = (() => {
     {
       titulo: 'Para que serve',
       itens: [
-        'Cadastrar os corretores da Rede Love Sale: cadastro completo de uma vez, verificação de CPF (SPC) e CRECI, aprovação, liderança e conferência dos documentos.',
-        'Definir a liderança de cada corretor: um Líder (aceite em 48 h), a Rede Love Sale ou sem líder.'
+        'Cadastrar os corretores da Rede Love Sale: cadastro completo de uma vez, verificação de CPF (SPC) e CRECI, conferência dos documentos, aprovação e liderança.',
+        'Definir a liderança de cada corretor: um Líder com vaga na equipe, a Rede Love Sale ou sem líder.'
       ]
     },
     {
@@ -695,7 +692,7 @@ window.CorretoresDados = (() => {
       itens: [
         'O Básico já pede o aceite LGPD e a autorização de consulta de CPF e CRECI.',
         'SPC (pelo correspondente) e CRECI são verificados em paralelo; a aprovação é sempre da ADM.',
-        'Depois da aprovação, o corretor completa as etapas restantes; a ADM confere os documentos e libera o ATIVO.',
+        'A ADM confere os documentos antes de aprovar. Cadastro incompleto ou com documento recusado não é aprovado.',
         'CPF, dados bancários e documentos só para a ADM, mascarados e com registro de quem abriu.'
       ]
     }

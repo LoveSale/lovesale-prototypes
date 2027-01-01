@@ -48,10 +48,9 @@
       codigo: 'locatarios',
       nome: 'Locatários',
       sigla: 'LOC',
-      ns: 'ls-locatarios-v1',
-      scripts: ['campos', 'termos', 'mensagens'],
-      dependeDe: ['correspondentes', 'corretores'],
-      integraCom: ['lideres'],
+      ns: 'ls-locatarios-v2',
+      scripts: ['termos', 'mensagens'],
+      dependeDe: ['correspondentes', 'corretores', 'lideres'],
       conviteDaRede: true
     },
     {

@@ -106,7 +106,7 @@ for (const papel of PAPEIS) {
     const e = await criar(w, papel);
     w.LS.ir(papel);
     await espera(20);
-    const aba = w.document.querySelector('[data-act="aba"][data-v="preenchendo"]');
+    const aba = w.document.querySelector('[data-act$="aba"][data-v="preenchendo"]');
     assert.ok(aba, 'filtro Preenchendo');
     aba.click();
     await espera(20);

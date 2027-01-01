@@ -53,7 +53,8 @@ async function main() {
   for (const mod of ['advogados', 'correspondentes', 'fotografos', 'locatarios', 'investidores', 'corretores']) {
     const p = pagina('app/dashboard/' + mod + '/index.html'), w = p.window;
     await tick();
-    assert.match(w.document.body.textContent, /CADASTRO ABERTO/, mod + ': entrada aberta');
+    // Locatários abre com a mensagem do PDF (P5).
+    assert.match(w.document.body.textContent, mod === 'locatarios' ? /FAZER MEU CADASTRO/ : /CADASTRO ABERTO/, mod + ': entrada aberta');
     assert.ok(w.document.querySelector('[data-act="bv-criar"]'), mod + ': botão para começar');
   }
   const lid = pagina('app/dashboard/lideres/index.html');
@@ -92,11 +93,12 @@ async function main() {
   const Q = a.ApiCorrespondentes.consultas, L = a.ApiLocatarios, S = a.LocatariosDados.ST;
   const cor = a.ApiCorrespondentes.vitrine()[0];
   assert.ok(cor, 'há correspondente ATIVO');
-  const loc = L.lista().find(r => r.status === S.NOVO && r.d.autoriza_consulta_spc && !r.correspondente);
+  const ADM = { papel: 'adm', nome: 'ADM interna' };
+  const loc = L.lista().find(r => r.status === S.NOVO && r.d.autoriza_consulta_spc && !r.spc);
   assert.ok(loc, 'locatário novo com aceite SPC');
   const pedido = consentimento => ({ tipo: 'SPC', modulo: 'locatarios', ref_id: loc.id, nome: 'X', cpf: loc.d.cpf, consentimento });
   assert.equal(Q.solicitar(pedido(false)).ok, false, 'sem consentimento');
-  assert.equal(L.acoes.enviarVerificacao(loc.id, cor.nome).ok, true);
+  assert.equal(L.acoes.enviarCorrespondente(loc.id, cor.id, ADM).ok, true);
   const spc = Q.daOrigem('locatarios', loc.id);
   assert.ok(spc && /^SPC-\d{4}$/.test(spc.id) && spc.status === 'aguardando');
   assert.equal(Q.solicitar(pedido(true)).ok, false, 'sem duplicar');
@@ -114,28 +116,20 @@ async function main() {
   assert.equal(resp('', '').ok, false);
   assert.equal(resp('Pendência fictícia', 'consulta.pdf', 'COR-0004').ok, false, 'só correspondente ativo');
   assert.equal(resp('Pendência fictícia', 'consulta.pdf').ok, true);
-  assert.equal(L.obter(loc.id).spc, 'Restrição', 'resposta devolvida a Locatários');
+  assert.equal(L.obter(loc.id).spc.resultado, 'COM_RESTRICOES', 'resposta devolvida a Locatários');
   assert.equal(Q.obter(spc.id).entregue, true);
-  // caminho antigo (nome fictício) continua aceito e o resultado manual fecha o pedido
-  const loc2 = L.lista().find(r => r.status === S.NOVO && r.d.autoriza_consulta_spc && !r.correspondente);
-  if (loc2) {
-    assert.equal(L.acoes.enviarVerificacao(loc2.id, 'Sérgio Almeida').ok, true);
-    assert.equal(L.acoes.resultadoSPC(loc2.id, 'Nada consta').ok, true);
-    assert.equal(Q.daOrigem('locatarios', loc2.id).status, 'respondida');
-  }
-  assert.ok(L.acoes.falta(loc.id, 'Confira o CPF.').ok);
-  assert.ok(L.acoes.reenviar(loc.id, loc.d).ok);
-  assert.ok(L.acoes.enviarVerificacao(loc.id, cor.id).ok);
-  const anterior = Q.daOrigem('locatarios', loc.id);
-  assert.ok(L.acoes.falta(loc.id, 'O CPF precisa de nova correção.').ok);
+  // CPF corrigido pelo locatário: o pedido sem resposta é cancelado e a consulta recomeça.
+  assert.ok(L.acoes.enviarCorrespondente('LOC-0002', cor.id, ADM).ok);
+  const anterior = Q.daOrigem('locatarios', 'LOC-0002');
+  assert.ok(L.acoes.falta('LOC-0002', 'Confira o CPF.', ADM).ok);
+  assert.ok(L.acoes.completar('LOC-0002', { ...L.obter('LOC-0002').d, cpf: LS.cpfTeste(478636666) }).ok);
   assert.equal(Q.obter(anterior.id).status, 'cancelada');
-  assert.ok(L.acoes.reenviar(loc.id, loc.d).ok);
-  assert.ok(L.acoes.enviarVerificacao(loc.id, cor.id).ok);
-  const novo = Q.daOrigem('locatarios', loc.id);
+  assert.ok(L.acoes.enviarCorrespondente('LOC-0002', cor.id, ADM).ok);
+  const novo = Q.daOrigem('locatarios', 'LOC-0002');
   assert.notEqual(novo.id, anterior.id);
-  assert.equal(L.acoes.resultadoSPC(loc.id, 'Nada consta', anterior.id).ok, false);
+  assert.equal(L.acoes.resultadoSpc('LOC-0002', 'SEM_RESTRICOES', anterior.id).ok, false);
   assert.ok(Q.responderSPC(novo.id, { resultado: 'SEM_RESTRICOES', correspondente_id: cor.id }).ok);
-  assert.equal(L.obter(loc.id).spc, 'Nada consta');
+  assert.equal(L.obter('LOC-0002').spc.resultado, 'SEM_RESTRICOES');
 
   // ---------- 5. fila compartilhada: pré-análise de crédito de Investidores ----------
   const I = a.ApiInvestidores, inv = I.obter('INV-0001');
@@ -171,8 +165,8 @@ async function conferirQuadros(a) {
     ['fotografos', a.ApiFotografos, [[fot.ST.AGUARD, fot.ST.ANALISE, fot.ST.LIDER, fot.ST.PEND], [fot.ST.ATIVO], [fot.ST.REC, fot.ST.INATIVO]]],
     ['investidores', a.ApiInvestidores, [['novo'], ['atendimento', 'aguardando', 'compra'], ['inativo']]],
     ['locatarios', a.ApiLocatarios, [
-      [loc.ST.NOVO, loc.ST.VERIF, loc.ST.OK, loc.ST.FALTA, loc.ST.AGU, loc.ST.APROV, loc.ST.COMPLETO],
-      [loc.ST.LOC], [loc.ST.REC, loc.ST.VENC, loc.ST.SEMINT]
+      // Sem aprovação nem recusa até a Central de Aprovações (01/01/2027).
+      [loc.ST.NOVO, loc.ST.VERIF, loc.ST.OK, loc.ST.FALTA], [], []
     ]],
     ['lideres', a.ApiLideres, [['analise', 'ajuste', 'promocao'], ['verificado', 'ativo'], ['bloqueado']]],
     ['corretores', a.ApiCorretores, [
@@ -189,10 +183,6 @@ async function conferirQuadros(a) {
     let id = 9000;
     const porGrupo = estados.map((valores, i) => valores.map(status => {
       const r = { ...base, id: prefixo + '-' + id++, status };
-      if (modulo === 'locatarios') {
-        r.fase = status === loc.ST.COMPLETO ? 'perfil' : 'basico';
-        r.venc = Date.now() + 86400000;
-      }
       if (modulo === 'correspondentes') r.contrato = { em: '01/12/2026', versao: 'teste' };
       assert.equal(api.grupoCadastro(r), grupos[i], modulo + ' · ' + status);
       return r;
@@ -219,8 +209,9 @@ async function conferirQuadros(a) {
       }
       if (['advogados', 'fotografos', 'investidores', 'correspondentes', 'locatarios', 'corretores', 'lideres'].includes(modulo)) {
         // As rotas por grupo continuam abrindo o mesmo grid, já filtrado.
+        // Em Locatários, os três abrem o grid inteiro.
         const visiveis = [...a.document.querySelectorAll('.gadv tbody .cod')].map(el => el.textContent);
-        assert.deepEqual(visiveis.sort(), porGrupo[i].map(r => r.id).sort(), modulo + ' · ' + grupo);
+        assert.deepEqual(visiveis.sort(), porGrupo[modulo === 'locatarios' ? 0 : i].map(r => r.id).sort(), modulo + ' · ' + grupo);
         continue;
       }
       const visiveis = new Set();
@@ -239,7 +230,7 @@ async function conferirQuadros(a) {
   await tick();
   const rotas = [
     'correspondentes/financeiro', 'correspondentes/consultas', 'investidores/financiamentos',
-    'investidores/captacao', 'investidores/responsavel', 'locatarios/corretor'
+    'investidores/captacao', 'investidores/responsavel'
   ];
   assert.deepEqual([...a.document.querySelectorAll('.dbq-abrir')].map(b => b.dataset.v), rotas);
   for (const rota of rotas) {

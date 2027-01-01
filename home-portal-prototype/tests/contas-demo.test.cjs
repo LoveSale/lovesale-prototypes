@@ -66,16 +66,14 @@ test('Contas demo: entrar troca a conta sem senha e mantém uma conta por navega
   assert.equal(D.atual(), null);
 });
 
-test('Contas demo do líder: equipe com aceite pendente (48 h), sem duplicar, e compradores da equipe', async () => {
+test('Contas demo do líder: equipe com 9 corretores e uma vaga, e compradores da equipe', async () => {
   const { w } = pagina();
   const D = w.LS.contasDemo;
   await D.entrar('lideres');
   await D.entrar('lideres');
   const C = w.ApiCorretores;
-  const fila = C.paraAceitar('LID-0001');
-  assert.equal(fila.filter(c => !c.prazo.atrasado).length, 1);
-  const situacoes = new Set(C.lista().filter(c => c.lider_id === 'LID-0001').map(c => c.status));
-  for (const st of ['aguardando_lider', 'aprovado', 'completo', 'ativo', 'inativo']) assert.ok(situacoes.has(st), 'equipe sem ' + st);
+  assert.equal(C.equipe('LID-0001').length, 9);
+  assert.equal(C.lideresDisponiveis(C.obter('CRT-0029')).find(l => l.id === 'LID-0001').livre, 1);
   assert.ok(w.ApiCompradores.lista().some(r => r.lider?.id === 'LID-0001' && !r.corretor));
   assert.equal(D.atual().reg, 'LID-0001');
 });
@@ -87,7 +85,10 @@ test('Contas demo 100% finalizadas: abrem direto na área de trabalho, sem boas-
   const fot = w.ApiFotografos.obter('FOT-0001');
   assert.equal(fot.coracaoVisto, true, 'fotógrafo demo já viu o coração e a escolha (LS-0321/LS-0322)');
   await D.entrar('locatarios');
-  assert.equal(w.ApiLocatarios.st.ler('bem-vindo-LOC-0005', false), true, 'locatário demo já viu o coração (LS-0225)');
+  const loc = w.ApiLocatarios.obter('LOC-0001');
+  assert.equal(D.atual().reg, 'LOC-0001');
+  assert.equal(loc.status, w.LocatariosDados.ST.OK, 'locatário demo verificado');
+  assert.equal(w.ApiLocatarios.abertas(loc).length, 0, 'sem pergunta em aberto');
   // Área de trabalho do comprador com o mesmo estilo das outras roles.
   const html = fs.readFileSync(path.join(raiz, 'app/dashboard/compradores/index.html'), 'utf8');
   assert.match(html, /styles\/home\/area-trabalho\.css/);

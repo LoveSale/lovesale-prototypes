@@ -1,0 +1,220 @@
+/* Love Sale · Design Kit · formulário numerado (LS.campos.secaoNumerada e respostasNumeradas).
+   Título, rótulo, campo, aviso e rodapé são os do formulário padrão (formulario.css). Aqui ficam só as peças próprias:
+   uma pergunta por linha e opções em caixas do mesmo tamanho, com círculo (uma resposta) ou quadrado (várias). */
+.fnum {
+  gap: 16px;
+}
+.fnum-pagina {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.fnum-sub > .rot,
+.fnum-grupo {
+  color: var(--ls-azul);
+}
+.fnum-grupo {
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-medio);
+}
+.fnum-nota {
+  margin: 0;
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-pequena);
+}
+
+/* Opções em caixas iguais, na altura e com a borda do campo. --fnum-colunas vem do campo. */
+.fnum-ops {
+  display: grid;
+  grid-template-columns: repeat(var(--fnum-colunas, 4), minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.fnum-op,
+.fnum-escreve,
+.fnum-aceite {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--ls-apoio-azul-claro-1);
+  border-radius: var(--ls-raio);
+  background: var(--ls-azul-claro);
+  color: var(--ls-texto);
+}
+.fnum-op {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: var(--ls-fonte-compacta);
+  text-align: left;
+  cursor: pointer;
+}
+.fnum-op::before {
+  display: grid;
+  box-sizing: border-box;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--ls-azul);
+  border-radius: var(--ls-raio-micro);
+  background: var(--ls-branco);
+  color: var(--ls-branco);
+  font-size: var(--ls-fonte-micro);
+  line-height: 1;
+  content: '';
+}
+.fnum-op.unica::before {
+  border-radius: var(--ls-raio-circulo);
+}
+.fnum-op.on::before {
+  background: var(--ls-azul);
+  content: '✓';
+}
+.fnum-op.unica.on::before {
+  background: var(--ls-azul);
+  box-shadow: inset 0 0 0 3px var(--ls-branco);
+  content: '';
+}
+.fnum-op:hover,
+.fnum-op.on,
+.fnum-escreve.on {
+  border-color: var(--ls-azul);
+}
+.fnum-op.on,
+.fnum-escreve.on {
+  background: var(--ls-azul-claro-2);
+  font-weight: var(--ls-peso-medio);
+}
+.fnum-op:focus-visible {
+  outline: 3px solid var(--ls-amarelo);
+  outline-offset: 2px;
+}
+.fnum-op.larga {
+  grid-column: 1 / -1;
+}
+/* Opção com uma linha para escrever: o traço vira campo quando ela é escolhida. */
+.fnum-escreve .fnum-op {
+  flex: 1;
+  min-height: 42px;
+  border: 0;
+  background: none;
+}
+.fnum-escreve.on .fnum-op {
+  flex: none;
+  padding-right: 0;
+}
+.fnum-escreve:not(.on) .fnum-op::after {
+  flex: 1;
+  max-width: 110px;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--ls-azul);
+  content: '';
+}
+.fnum-linha {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  margin-right: 12px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--ls-azul);
+  outline: none;
+  background: none;
+  color: var(--ls-texto);
+  font: inherit;
+  font-size: var(--ls-fonte-corpo);
+}
+.fnum-linha:focus {
+  border-bottom-width: 2px;
+}
+.campo.tem-erro :is(.fnum-op:not(.on), .fnum-escreve, .fnum-aceite) {
+  border-color: var(--ls-vermelho);
+}
+
+/* Termos de aceite: um por linha, com o botão Abrir no canto. */
+.fnum-aceites {
+  display: grid;
+  gap: 8px;
+}
+.fnum-aceite {
+  justify-content: space-between;
+  padding: 5px 12px;
+}
+.fnum-aceite .ck {
+  flex: 1;
+}
+.fnum-aceite .btn {
+  flex: none;
+  height: 32px;
+}
+
+/* Ficha: pergunta à esquerda, resposta na caixa azul à direita. */
+.fnum-respostas {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.fnum-resposta {
+  display: grid;
+  grid-template-columns: minmax(200px, 38%) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.fnum-resposta dt {
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-medio);
+}
+.fnum-resposta dd {
+  min-width: 0;
+  min-height: 38px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--ls-raio);
+  background: var(--ls-azul-claro);
+  font-size: var(--ls-fonte-compacta);
+  overflow-wrap: anywhere;
+}
+.fnum-resposta dd small {
+  color: var(--ls-texto-suave);
+}
+
+/* Faixa com a data e o status no começo da ficha. */
+.fnum-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fnum-faixa h2 {
+  margin: 0 0 2px;
+  color: var(--ls-azul);
+  font-size: var(--ls-fonte-subtitulo);
+}
+.fnum-faixa p {
+  margin: 0;
+  color: var(--ls-azul-escuro);
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-forte);
+}
+/* Escolha em lista: o botão à esquerda abre a lista e a caixa à direita mostra a escolha. */
+.fnum-escolha {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.fnum-escolha .btn {
+  height: 44px;
+}
+@media (max-width: 720px) {
+  .fnum-ops {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fnum-resposta,
+  .fnum-escolha {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}

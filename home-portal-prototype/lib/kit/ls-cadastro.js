@@ -12,6 +12,9 @@
   // Selo de status: cor por significado (amarelo = aguardando, azul = em andamento, verde = ok, vermelho = problema, cinza = inativo).
   UI.selo = (txt, cor = 'amarelo') => '<span class="selo s-' + cor + '">' + esc(txt) + '</span>';
 
+  // Selo que explica o estado (01/01/2027): a explicação abre no mouse, no clique e no teclado, em vez de ficar escrita embaixo.
+  UI.seloDica = (txt, cor, dica) => '<button type="button" class="selo selo-dica s-' + cor + '" data-dica="' + esc(dica) + '" aria-description="' + esc(dica) + '">' + esc(txt) + '</button>';
+
   // ---------- botão e célula da grade padrão (usuário e ADM) ----------
   // motivo preenchido = botão cinza que explica por que está bloqueado (decisão 3).
   // aviso = mantém o botão com aparência normal, mas o clique continua explicando o bloqueio.
@@ -151,6 +154,11 @@
     dica = 'Botão indisponível: clique para ver o motivo.',
     // buscaAbaixo: a busca sai da direita e fica em linha própria, entre o título e as abas (Advogados, 16/12/2026).
     buscaAbaixo = false,
+    // filtroBusca: botão de filtro na mesma linha, depois da busca (com buscaAbaixo). Ex.: LS.ui.menuBotao (01/01/2027).
+    filtroBusca = '',
+    // sugestoes: [{ v, txt, cod, det }] que completam a busca enquanto a pessoa digita. O clique chama sugestaoAct com data-v.
+    sugestoes = [],
+    sugestaoAct = '',
     // semBusca: grid de uma linha só (ex.: Meu grid do despachante), sem o campo de busca.
     semBusca = false,
     // semAcoes: tabela só de leitura (ex.: relatório), sem a coluna de botões no fim.
@@ -164,6 +172,11 @@
       '" aria-label="' +
       esc(buscaPh) +
       '"></label>';
+    const listaSugestoes = sugestoes.length
+      ? '<div class="g-sugestoes" role="group" aria-label="Sugestões da busca">' + sugestoes.map(s =>
+        '<button type="button" data-act="' + esc(sugestaoAct) + '" data-v="' + esc(s.v) + '"><span><b>' + esc(s.txt) + '</b> · ' + esc(s.cod) + '</span>' +
+        (s.det ? '<small>' + esc(s.det) + '</small>' : '') + '</button>').join('') + '</div>'
+      : '';
     const texto = [desc, dica].filter(Boolean).join(' ');
     // Sem título e sem descrição, a busca e os botões começam à esquerda, no lugar deles.
     const cabeca = (titulo ? '<h2 class="g-titulo">' + esc(titulo) + '</h2>' : '') + (texto ? '<div class="g-desc">' + esc(texto) + '</div>' : '');
@@ -175,7 +188,7 @@
     (convidar ? '<button class="btn verm g-convidar" data-act="' + convidarAct + '">+ ' + esc(convidar) + '</button>' : '') +
     (acaoDireita ? '<div class="g-direita">' + acaoDireita + '</div>' : '') +
     '</div></div>' +
-    (buscaAbaixo ? '<div class="g-busca-linha">' + campoBusca + '</div>' : '') +
+    (buscaAbaixo ? '<div class="g-busca-linha"><div class="g-busca-caixa">' + campoBusca + listaSugestoes + '</div>' + filtroBusca + '</div>' : '') +
     (navegacao ||
       (abas.length
         ? '<div class="abas">' +
@@ -203,6 +216,27 @@
     document.addEventListener('input', ev => {
       if (ev.target.dataset && ev.target.dataset.gbusca) fn(ev.target.value);
     });
+
+  // Sugestões da busca: aparecem com o cursor na busca. Setas andam, Enter escolhe (direto do campo, se só houver uma) e Esc fecha.
+  document.addEventListener('mousedown', ev => {
+    if (ev.target.closest?.('.g-sugestoes')) ev.preventDefault(); // a busca não perde o cursor antes do clique
+  });
+  document.addEventListener('keydown', ev => {
+    const caixa = ev.target.closest?.('.g-busca-caixa');
+    const lista = caixa?.querySelector('.g-sugestoes:not([hidden])');
+    if (!lista || ev.isComposing) return;
+    const campo = caixa.querySelector('[data-gbusca]');
+    const botoes = [...lista.children];
+    const onde = botoes.indexOf(ev.target);
+    if (ev.key === 'Escape') {
+      campo.focus();
+      lista.hidden = true;
+    } else if (ev.key === 'ArrowDown') (botoes[onde + 1] || botoes[0]).focus();
+    else if (ev.key === 'ArrowUp') (botoes[onde - 1] || (onde ? botoes.at(-1) : campo)).focus();
+    else if (ev.key === 'Enter' && ev.target === campo && botoes.length === 1) botoes[0].click();
+    else return;
+    ev.preventDefault();
+  });
 
   // ---------- FICHA do cadastro (24/12/2026: saiu da ADM para o kit) ----------
   // ADM: ADM.ficha, dentro da moldura, com Ver docs. Área do usuário (ex.: Compradores do líder e do corretor): LS.ui.ficha, num cartão.
@@ -322,6 +356,22 @@
   UI.ficha = opcoes => '<section class="card fc-cartao">' + UI.fichaMiolo(opcoes) + '</section>';
   LS.acao('ficha-ir', el => document.getElementById('fc-et-' + el.dataset.v)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 
+  // ---------- botões ao lado da ficha (01/01/2027) ----------
+  // Coluna de botões à esquerda e o conteúdo à direita. itens: [{ act, v, balao, txt, obra, motivo, feito, on }]; id vai em data-id e v em data-v.
+  // Botão que só muda de tela: act 'ir', v com a rota e balao com a chave do texto.
+  // O "?" mostra o balão do botão (lib/baloes-textos.js, pela ação). obra: etiqueta EM CONSTRUÇÃO. motivo: o clique explica por que não dá.
+  UI.botoesLado = ({ titulo, itens, id = '' }) =>
+    '<nav class="lado-botoes" aria-label="' + esc(titulo) + '">' + itens.map(b => ({ balao: b.act, ...b })).map(b =>
+      '<div class="lado-item"><button type="button" class="lado-bt' + (b.on ? ' on' : '') + '" data-id="' + esc(id) + '" data-balao="' + esc(b.balao) + '" ' + (b.v ? 'data-v="' + esc(b.v) + '" ' : '') +
+      (b.motivo ? 'data-act="g-bloq" data-acao="' + esc(b.act) + '" data-motivo="' + esc(b.motivo) + '"' : 'data-act="' + esc(b.act) + '"') +
+      (b.on ? ' aria-current="page"' : '') + '><span class="lado-txt">' + esc(b.txt) + (b.feito ? ' <span aria-label="já feito">✓</span>' : '') +
+      (b.obra ? '<small class="lado-obra">EM CONSTRUÇÃO</small>' : '') + '</span></button>' +
+      '<button type="button" class="lado-ajuda" data-act="lado-ajuda" data-balao="' + esc(b.balao) + '" aria-label="' + esc('Como funciona: ' + b.txt) + '">?</button></div>').join('') +
+    '</nav>';
+  UI.paginaLado = ({ botoes, conteudo }) => '<div class="lado-pagina">' + botoes + '<div class="lado-conteudo">' + conteudo + '</div></div>';
+  // No toque não existe passar o mouse: o clique no "?" mostra o mesmo texto do balão.
+  LS.acao('lado-ajuda', el => LS.toast(LS.baloes?.texto(el.dataset.balao) || 'Este botão ainda não tem explicação.'));
+
   // ---------- botão com menu suspenso (24/12/2026) ----------
   // Para escolher UMA opção de uma lista comprida, no lugar de muitas abas. opcoes: [[valor, texto, quantidade]]; a primeira é "todos".
   // Cada opção chama a ação `act` com data-v. Escolher, clicar fora ou apertar Esc fecha a lista.
@@ -336,8 +386,35 @@
         (n === undefined ? '' : '<span class="cnt">' + n + '</span>') + '</button>').join('') +
       '</div></details>';
   };
+  // ---------- botão Filtro: menu suspenso com categorias de marcar (01/01/2027) ----------
+  // grupos: [{ id, nome, marcados: [valores], opcoes: [[valor, quantidade]] }]. Cada categoria abre a sua lista; uma aberta por vez.
+  // Dá para marcar várias: dentro da categoria vale qualquer uma; entre categorias, todas. Nada marcado = todos.
+  // Passe todas as opções que existem: a que não tem ninguém aparece mais clara. Grupo sem opção não aparece.
+  // Cada caixa chama a ação `act` com data-g e data-v (liga ou desliga); sem data-g, limpa tudo. O menu só fecha fora dele ou com Esc.
+  UI.filtroBotao = ({ id, act, txt = 'Filtro', grupos, vazio = 'Esta lista ainda não tem o que filtrar.' }) => {
+    const usados = grupos.filter(g => g.opcoes.length);
+    const ligados = usados.reduce((n, g) => n + g.marcados.length, 0);
+    const atual = document.getElementById(id);
+    const aberta = atual?.querySelector('.filtro-grupo[open]')?.dataset.grupo;
+    const numero = n => (n ? '<span class="filtro-n" aria-hidden="true">' + n + '</span>' : '');
+    const seta = '<span class="menu-bt-seta" aria-hidden="true">▾</span>';
+    const opcao = (g, [v, n]) =>
+      '<label class="filtro-opcao' + (n ? '' : ' zero') + '"><input type="checkbox" data-act="' + esc(act) + '" data-g="' + esc(g.id) + '" data-v="' + esc(v) + '" data-opcao="' + esc(g.id + ':' + v) + '"' +
+      (g.marcados.includes(v) ? ' checked' : '') + '><span>' + esc(v) + '</span><span class="cnt">' + n + '</span></label>';
+    const categoria = g =>
+      '<details class="filtro-grupo" name="' + esc(id) + '-grupo" data-grupo="' + esc(g.id) + '"' + (g.id === aberta ? ' open' : '') + '>' +
+      '<summary><span class="filtro-nome">' + esc(g.nome) + '</span>' + numero(g.marcados.length) + seta + '</summary>' +
+      '<div class="filtro-opcoes" role="group" aria-label="' + esc(g.nome) + '">' + g.opcoes.map(o => opcao(g, o)).join('') + '</div></details>';
+    return '<details class="menu-bt filtro-bt" id="' + esc(id) + '" data-enter="nao"' + (atual?.open ? ' open' : '') + '>' +
+      '<summary class="btn contorno menu-bt-abrir' + (ligados ? ' on' : '') + '" data-balao="' + esc(id) + '" aria-label="' + esc(txt + (ligados ? ': ' + ligados + (ligados === 1 ? ' marcado' : ' marcados') : '')) + '">' +
+      LS.icones.filtro + '<span class="menu-bt-txt">' + esc(txt) + '</span>' + numero(ligados) + seta + '</summary><div class="filtro-painel">' +
+      (usados.map(categoria).join('') || '<p class="mp">' + esc(vazio) + '</p>') +
+      (ligados ? '<button type="button" class="btn contorno mini" data-act="' + esc(act) + '" data-g="" data-v="" data-opcao="limpar">Limpar filtros</button>' : '') +
+      '</div></details>';
+  };
+  // Compara pelo id: a escolha redesenha a tela e troca o elemento que recebeu o clique.
   const fecharMenusBotao = fica => document.querySelectorAll('.menu-bt[open]').forEach(m => {
-    if (m !== fica) m.open = false;
+    if (m.id !== fica?.id) m.open = false;
   });
   document.addEventListener('click', ev => {
     const menu = ev.target.closest?.('.menu-bt');
@@ -345,6 +422,10 @@
     fecharMenusBotao(opcao ? null : menu);
     // Depois da escolha a tela pode redesenhar: o cursor do teclado volta para o botão.
     if (opcao) document.getElementById(menu.id)?.querySelector('summary').focus();
+    const filtro = ev.target.closest?.('.filtro-painel [data-opcao]');
+    if (!filtro || filtro.isConnected) return;
+    const novo = document.getElementById(menu.id);
+    ([...(novo?.querySelectorAll('[data-opcao]') || [])].find(b => b.dataset.opcao === filtro.dataset.opcao) || novo?.querySelector('summary'))?.focus();
   });
   document.addEventListener('keydown', ev => {
     const aberto = ev.key === 'Escape' && document.querySelector('.menu-bt[open]');
@@ -1402,8 +1483,8 @@
 
   // ---------- progresso do cadastro ----------
   // etapas: [{ nome, estado: 'ok' | 'atual' | '' | 'bloq', msg, contar }]; contar: false fica fora do "faltam".
-  // legenda: false esconde a legenda. O total exibido é sempre o número de etapas (decisão 23).
-  UI.progresso = ({ etapas, atual, pct, legendaBloqueio = '', legendaAtual = 'preenchendo agora', legenda = true }) => {
+  // semBarra: true deixa só as bolinhas (consulta). act: ação do clique, no lugar de 'etapa'. legenda: false esconde a legenda. O total exibido é sempre o número de etapas (decisão 23).
+  UI.progresso = ({ etapas, atual, pct, legendaBloqueio = '', legendaAtual = 'preenchendo agora', legenda = true, semBarra = false, act = 'etapa' }) => {
     const n = etapas.length,
       faltam = etapas.filter((e, i) => e.estado !== 'ok' && e.contar !== false && i !== atual).length;
     const passo = (e, i) =>
@@ -1415,7 +1496,7 @@
           '</span></button>'
         : '<button class="passo ' +
           (e.estado || '') +
-          '" data-act="etapa" data-i="' +
+          '" data-act="' + esc(act) + '" data-i="' +
           i +
           '"><span class="bola">' +
           (e.estado === 'ok' ? '✓' : i + 1) +
@@ -1423,7 +1504,7 @@
           esc(e.nome) +
           '</span></button>';
     return (
-      '<div class="card passos-card"><div class="prog"><b>Etapa ' +
+      '<div class="card passos-card">' + (semBarra ? '' : '<div class="prog"><b>Etapa ' +
       (atual + 1) +
       ' de ' +
       n +
@@ -1432,7 +1513,7 @@
       pct +
       '% preenchido</span></div><div class="barra"><i style="width:' +
       pct +
-      '%"></i></div>' +
+      '%"></i></div>') +
       '<div class="passos-l" style="grid-template-columns: repeat(' +
       n +
       ', minmax(0,1fr))">' +
@@ -2113,23 +2194,35 @@
       itens.map(cartaoArea).join('') + '</div></section>'
     : '');
   // Clientes e negócios (29/12/2026): primeira seção da área de Corretores e Líderes. negocios: chaves de NEGOCIOS, na ordem dos cartões.
-  // Compradores reúne os botões de comprador; Locatários ainda está vazio. Só do líder: Equipe e Distribuir Cliente (components/dashboard/minha-equipe) e Meus investidores. sinosNegocios: { chave: pendências }. O app da role chama UI.telaNegocio(rota, negocios) antes das próprias rotas.
+  // Compradores e Locatários reúnem os botões de cada um. Só do líder: Equipe, com Distribuir cliente dentro (components/dashboard/minha-equipe), e Meus investidores. sinosNegocios: { chave: pendências }. O app da role chama UI.telaNegocio(rota, negocios) antes das próprias rotas.
   const NEGOCIOS = {
     compradores: ['Compradores', '🛍️'],
     locatarios: ['Locatários', '🗝️'],
     equipe: ['Equipe', '👥'],
-    'distribuir-cliente': ['Distribuir Cliente', '🔀'],
     investidores: ['Meus investidores', '💼']
   };
   const PREFIXO_NEGOCIO = 'area-';
-  const secaoNegocios = (chaves, sinos) => UI.areaSecao({ id: 'area-negocios', titulo: 'Clientes e negócios', itens: chaves.map(k => [PREFIXO_NEGOCIO + k, ...NEGOCIOS[k], sinos[k]]) });
-  // Devolve { id, titulo, html } da tela do cartão (Compradores: os botões de UI.areaCompradores; Locatários: ainda vazia), ou null quando a rota não é de um deles.
+  // Nela, Minhas Mensagens é o primeiro cartão (31/12/2026); nas outras roles, continua em Minha rotina.
+  const ehMensagens = item => /(^|[/])todas-mensagens$/.test(item[0]);
+  const secaoNegocios = (chaves, sinos, mensagens) => UI.areaSecao({ id: 'area-negocios', titulo: 'Clientes e negócios', itens: chaves.length ? [...mensagens, ...chaves.map(k => [PREFIXO_NEGOCIO + k, ...NEGOCIOS[k], sinos[k]])] : [] });
+  // Devolve { id, titulo, html } da tela do cartão (Compradores: UI.areaCompradores; Locatários: UI.areaLocatarios), ou null quando a rota não é de um deles.
   UI.telaNegocio = (rota, chaves) => {
     const k = chaves.find(x => rota === PREFIXO_NEGOCIO + x);
     if (!k) return null;
     const [titulo] = NEGOCIOS[k];
     if (k === 'compradores') return { id: rota, titulo, html: '<main class="site area-conteudo">' + UI.areaCompradores() + '</main>' };
+    if (k === 'locatarios') return { id: rota, titulo, html: '<main class="site area-conteudo">' + UI.areaLocatarios() + '</main>' };
     return { id: rota, titulo, html: '<main class="conteudo"><div class="card form"><h2>' + esc(titulo) + '</h2><p class="mp">Esta tela ainda está em preparação.</p></div></main>' };
+  };
+  // Locatários (01/01/2027): enviar o link pelo zap e o grid Novo locatário (os do corretor; os da equipe, no líder).
+  UI.areaLocatarios = () => {
+    const codigo = /[/]dashboard[/]([a-z0-9]+)[/]/.exec(location.pathname)?.[1] || '';
+    const pagina = LS.raiz + 'app/dashboard/locatarios/index.html#/' + (codigo === 'lideres' ? 'lider' : 'meus');
+    const card = (href, emoji, titulo, sub) =>
+      '<a class="qcard area-card" href="' + esc(href) + '"><span class="area-card-emoji" aria-hidden="true">' + emoji + '</span><strong>' + esc(titulo) + '</strong><small>' + esc(sub) + '</small></a>';
+    return '<section class="area-secao" aria-labelledby="area-locatarios"><h2 class="area-secao-titulo" id="area-locatarios">Locatários</h2><div class="area-grade">' +
+      card(pagina + '/enviar-link', '🔗', 'Enviar link', 'Pedido de locação pelo zap') +
+      card(pagina, '🗝️', 'Novo locatário', 'Lista, ficha e atendimento') + '</div></section>';
   };
   // Minha Casa, Minha Vida (29/12/2026): último cartão da "Minha rotina" de todo cadastro. ?de= diz para qual área a página volta.
   UI.cartaoMinhaCasa = () => {
@@ -2150,7 +2243,8 @@
       ...extras
     ];
     const noFim = atalhos.filter(item => item[4]?.fim);
-    const cards = atalhos.filter(item => !item[4]?.fim).map(cartaoArea).join('');
+    const noInicio = negocios.length ? atalhos.filter(ehMensagens) : [];
+    const cards = atalhos.filter(item => !item[4]?.fim && !noInicio.includes(item)).map(cartaoArea).join('');
     const suporte = UI.areaSecao({ id: 'area-suporte', titulo: 'Suporte', itens: noFim });
     // Captação de imóveis é atalho de corretores e líderes de venda apenas.
     const captacao = /[/]dashboard[/](corretores|lideres)[/]/.test(location.pathname)
@@ -2161,7 +2255,7 @@
       '<section class="area-hero" aria-labelledby="area-titulo"><p class="kicker">' + esc(cargo) + '</p>' +
       '<h1 id="area-titulo">Área de trabalho</h1><p>Olá, ' + esc(usuario) + '.</p></section>' +
       aviso +
-      secaoNegocios(negocios, sinosNegocios) +
+      secaoNegocios(negocios, sinosNegocios, noInicio) +
       captacao +
       '<section class="area-secao" aria-labelledby="area-rotina"><h2 class="area-secao-titulo" id="area-rotina">Minha rotina</h2>' +
       '<div class="area-grade rotina">' + cards + UI.rotinaCards() + UI.cartaoMinhaCasa() + '</div></section>' +
@@ -2266,7 +2360,8 @@
 
   // ---------- links de convite (?ref=CODIGO) de quem pode convidar (ROLES-E-INTEGRACOES §3.3) ----------
   // Mostra só os módulos que o código pode convidar. O link leva apenas o código, nunca o nome de quem convida.
-  UI.linksConvite = (codigo, titulo = 'MEUS LINKS DE CONVITE') => {
+  // bloqueios (opcional): { <módulo>: 'motivo' } para o convite que a pessoa não pode mandar agora; o clique em Copiar explica.
+  UI.linksConvite = (codigo, { titulo = 'MEUS LINKS DE CONVITE', bloqueios = {} } = {}) => {
     const c = LS.convite.normalizar(codigo);
     const mods = LS.modulos.lista.filter(m => LS.roles.podeConvidar(c, m.codigo));
     if (!c || !mods.length) return '';
@@ -2286,7 +2381,7 @@
             '<td><small class="quebra-tudo">' +
             esc(link) +
             '</small></td><td class="acoes">' +
-            UI.gb({ ico: '🔗', txt: 'Copiar', act: 'copiar-link', id: link }) +
+            UI.gb({ ico: '🔗', txt: 'Copiar', act: 'copiar-link', id: link, aviso: true, motivo: bloqueios[m.codigo] || '' }) +
             '</td></tr>'
           );
         })

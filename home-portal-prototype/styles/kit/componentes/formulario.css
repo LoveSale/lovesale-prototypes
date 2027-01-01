@@ -6,6 +6,10 @@
   gap: 10px;
   align-items: center;
 }
+/* Botões de uma tabela que se edita (ex.: + Nova entrega e Salvar), no canto direito. */
+.linha-direita {
+  justify-content: flex-end;
+}
 .form {
   border-top: 4px solid var(--ls-azul);
   display: flex;

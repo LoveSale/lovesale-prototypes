@@ -8,7 +8,8 @@
   const svg = (...partes) => '<svg viewBox="0 0 24 24">' + partes.join('') + '</svg>';
   const SETORES = [
     { grupo: 'Clientes e negócios', emoji: '🏡' },
-    // Compradores e Locatários (29/12/2026): telas ainda vazias. O cadastro das duas roles continua em Pessoas & contratação › Cadastros.
+    // Compradores (29/12/2026): tela ainda vazia. Locatários (01/01/2027) abre o grid Novo locatário (modulos/locatarios.js).
+    // O cadastro das duas roles continua em Pessoas & contratação › Cadastros.
     {
       nome: 'Compradores',
       role: true,

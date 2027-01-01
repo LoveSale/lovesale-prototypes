@@ -16,6 +16,16 @@
   white-space: nowrap;
   display: inline-block;
 }
+/* Selo com explicação (LS.ui.seloDica): o texto abre no mouse, no clique e no teclado. */
+.selo-dica {
+  border: 0;
+  font-family: inherit;
+  cursor: help;
+}
+.selo-dica:focus-visible {
+  outline: 2px solid var(--ls-azul);
+  outline-offset: 2px;
+}
 .s-amarelo {
   background: var(--ls-amarelo-claro);
   color: var(--ls-apoio-laranja-escuro-7);

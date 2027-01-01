@@ -1,8 +1,8 @@
 /* Corretores · dados do PROTÓTIPO e regras do módulo v5 (docs/modulos/corretores.md + docs/ROLES-E-INTEGRACOES.md).
    Fluxo: CONVIDADO (conta) → Básico → NOVO CORRETOR – PENDENTE → EM VERIFICAÇÃO (SPC pela fila de Correspondentes + CRECI, em paralelo)
-   → VERIFICADO → ADM aprova o básico → ADM escolhe 1 das 3 opções de liderança, em outra estação (SUBALTERNO_LIDER com aceite do líder em 48 h, SUBALTERNO_REDE
-   ou SEM_LIDER) → APROVADO – PERFIL INCOMPLETO → etapas 2 a 9 → PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO → ADM confere os documentos e
-   aprova o início dos trabalhos → ATIVO. Também: FALTA INFORMAÇÕES, RECUSADO (reabrível) e INATIVO (preservado da v2).
+   → VERIFICADO → ADM confere os documentos e só então aprova o cadastro completo (31/12/2026) → ADM escolhe 1 das 3 opções de liderança, em outra estação (SUBALTERNO_LIDER: entra direto na equipe, se houver vaga e o cadastro estiver completo; SUBALTERNO_REDE
+   ou SEM_LIDER) → PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO → ADM libera o início dos trabalhos → ATIVO.
+   APROVADO – PERFIL INCOMPLETO só existe em registros gravados antes desta regra. Também: FALTA INFORMAÇÕES, RECUSADO (reabrível) e INATIVO (preservado da v2).
    Toda mudança de status passa por `acoes` e fica no histórico. Nenhum cadastro é apagado.
    Integração: Líderes (window.ApiLideres · vagas RN-19 e ATIVO COM EQUIPE RN-20), Correspondentes (fila SPC-0000),
    Locatários/Investidores/vitrine consomem `ativos()`. Código oficial CRT-0000 (registros legados CR-0000 são migrados). */
@@ -12,7 +12,6 @@ window.ApiCorretores = (() => {
     V = window.ValidacaoCorretores;
   const HORA = 3600000,
     DIA = 24 * HORA,
-    PRAZO_LIDER = 48 * HORA,
     PRAZO_SPC = DIA, // "1 dia útil" (protótipo: 24 h corridas)
     DIAS_LEMBRETE = 5;
   const lideres = () => window.ApiLideres || null;
@@ -182,13 +181,15 @@ window.ApiCorretores = (() => {
     const { spc, creciVer } = verificacoesOk();
     return { spc, creciVer: { ...creciVer, ...parecerExemplo() } };
   };
+  // Corretores de exemplo da equipe de LID-0001: 9, para sobrar uma vaga. Os outros ficam com a Rede Love Sale.
+  const naEquipeExemplo = n => n <= 8 || n === 17;
   const semente = () => {
     const l = [];
     for (let n = 1; n <= 17; n++) {
       const r = registro(n, 'ativo', {
         ...verificacoesOk(),
-        lider_id: 'LID-0001',
-        vinculo: 'SUBALTERNO_LIDER',
+        lider_id: naEquipeExemplo(n) ? 'LID-0001' : D.REDE.id,
+        vinculo: naEquipeExemplo(n) ? 'SUBALTERNO_LIDER' : 'SUBALTERNO_REDE',
         aprovadoEm: Date.now() - (25 - n) * DIA,
         data_aprovacao: LS.hoje(),
         data_ingresso: LS.hoje(),
@@ -196,38 +197,37 @@ window.ApiCorretores = (() => {
       });
       r.docs = docsOk(r.d);
       r.hist.push(
-        [LS.agora(), 'ADM interna · VERIFICADO → APROVADO – AGUARDANDO LÍDER · liderança: SUBALTERNO_LIDER (LID-0001)'],
-        [LS.agora(), 'Líder LID-0001 · APROVADO – AGUARDANDO LÍDER → APROVADO – PERFIL INCOMPLETO · aceitou na equipe'],
-        [LS.agora(), 'Corretor · APROVADO – PERFIL INCOMPLETO → PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO · perfil 100%'],
+        [LS.agora(), 'ADM interna · APROVADO – ESCOLHER LIDERANÇA → PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO · liderança: ' + r.vinculo + ' (' + r.lider_id + ')'],
         [LS.agora(), 'ADM interna · PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO → ATIVO · início dos trabalhos aprovado']
       );
       l.push(r);
     }
-    l.push(registro(18, 'pendente', { completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(18), enviadoEm: Date.now() - 60 * HORA }));
+    const enviado = { completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, salvos: D.PERFIL.slice() };
+    const r18 = registro(18, 'pendente', { ...enviado, enviadoEm: Date.now() - 60 * HORA });
+    r18.docs = docsOk(r18.d, '');
+    l.push(r18);
     // CRECI enviado e aguardando; o CPF ainda não foi ao correspondente (a ADM envia pela tela).
-    const r19 = registro(19, 'verificacao', { completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(19), enviadoEm: Date.now() - 20 * HORA });
+    const r19 = registro(19, 'verificacao', { ...enviado, enviadoEm: Date.now() - 20 * HORA });
+    r19.docs = docsOk(r19.d, '');
     r19.creciVer = { status: 'aguardando', enviadoEm: Date.now() - 18 * HORA };
     r19.hist.push([LS.agora(), 'ADM interna · NOVO CORRETOR – PENDENTE → EM VERIFICAÇÃO · CRECI enviado para verificação']);
     l.push(r19);
-    const r20 = registro(20, 'aprovado', {
-      ...verificacoesOk(),
-      d: ateEtapa(exemplo(20), 3),
-      lider_id: 'LID-0001',
-      vinculo: 'SUBALTERNO_LIDER',
-      aprovadoEm: Date.now() - 10 * HORA,
-      data_aprovacao: LS.hoje(),
-      salvos: ['profissional', 'bancarios']
-    });
-    r20.hist.push([LS.agora(), 'Líder LID-0001 · aceitou na equipe · APROVADO – PERFIL INCOMPLETO'], [LS.agora(), 'Corretor · Profissional e Bancários salvos (25%)']);
+    // CRECI ATIVO e um documento recusado: a aprovação espera o corretor reenviar o arquivo.
+    const r20 = registro(20, 'verificado', { ...enviado, ...consultasExemplo(), enviadoEm: Date.now() - 30 * HORA });
+    r20.docs = docsOk(r20.d);
+    r20.docs.doc_comprovante_residencia = { ...parecerExemplo(), st: 'erro', motivo: 'O comprovante tem mais de 90 dias. Envie um mais recente.', arquivo: r20.d.doc_comprovante_residencia };
+    r20.hist.push([LS.agora(), 'Sistema · EM VERIFICAÇÃO → VERIFICADO · SPC sem restrições e CRECI ATIVO (CR-06)'],
+      [LS.agora(), 'Armando (ADM) · documentos conferidos · reenvio pedido: doc_comprovante_residencia']);
     l.push(r20);
     const motivo21 = 'O número do CRECI físico não confere com o seu nome na consulta. Confira o número e a UF.';
-    const r21 = registro(21, 'falta', { ...parecerExemplo(), completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(21), motivo: motivo21,
-      faltaDe: 'basico', faltaEm: Date.now() - 30 * HORA });
+    const r21 = registro(21, 'falta', { ...enviado, ...parecerExemplo(), motivo: motivo21, faltaDe: 'basico', faltaEm: Date.now() - 30 * HORA });
+    r21.docs = docsOk(r21.d, '');
     r21.hist.push([LS.agora(), 'ADM interna · VERIFICADO → FALTA INFORMAÇÕES · Motivo: ' + motivo21]);
     l.push(r21);
     const motivo22 = 'CRECI cancelado na consulta do conselho regional.';
-    const r22 = registro(22, 'recusado', { ...parecerExemplo(), d: basico(exemplo(22)), motivo: motivo22,
+    const r22 = registro(22, 'recusado', { ...enviado, ...parecerExemplo(), motivo: motivo22,
       creciVer: { ...consultasExemplo().creciVer, resultado: 'INATIVO' } });
+    r22.docs = docsOk(r22.d, '');
     r22.hist.push([LS.agora(), 'ADM interna · VERIFICADO → RECUSADO · Motivo: ' + motivo22]);
     l.push(r22);
     const r23 = registro(23, 'inativo', {
@@ -241,53 +241,53 @@ window.ApiCorretores = (() => {
     r23.docs = docsOk(r23.d);
     r23.hist.push([LS.agora(), 'ADM interna · ATIVO → INATIVO · Motivo: Pediu afastamento da rede por 6 meses.']);
     l.push(r23);
-    // Grid 3: SPC e CRECI respondidos, esperando a aprovação.
-    const r24 = registro(24, 'verificado', { ...consultasExemplo(), completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(24), enviadoEm: Date.now() - 40 * HORA });
+    // Grid 3: SPC e CRECI respondidos e documentos conferidos, esperando a aprovação.
+    const r24 = registro(24, 'verificado', { ...enviado, ...consultasExemplo(), enviadoEm: Date.now() - 40 * HORA });
+    r24.docs = docsOk(r24.d);
     r24.hist.push([LS.agora(), 'Sistema · EM VERIFICAÇÃO → VERIFICADO · SPC sem restrições e CRECI ATIVO (CR-06)']);
     l.push(r24);
-    // Grid 5 de LID-0002: encaminhado há 50 h (passou do prazo de 48 h · Grid 8).
-    const r25 = registro(25, 'aguardando_lider', {
+    // Equipe de LID-0002: aprovado, entrou direto e espera a liberação do início dos trabalhos.
+    const r25 = registro(25, 'completo', {
       ...verificacoesOk(),
-      completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(25),
+      completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() },
       lider_id: 'LID-0002',
       vinculo: 'SUBALTERNO_LIDER',
       nota_adm: 'Corretor com boa carteira em Praia Grande. Indicado para reforçar a equipe na Guilhermina.',
-      encaminhadoEm: Date.now() - 50 * HORA
+      aprovadoEm: Date.now() - 2 * DIA,
+      data_aprovacao: LS.hoje(),
+      completoEm: Date.now() - 2 * DIA,
+      salvos: D.PERFIL.slice()
     });
-    r25.hist.push([LS.agora(), 'ADM interna · VERIFICADO → APROVADO – AGUARDANDO LÍDER · liderança: SUBALTERNO_LIDER (LID-0002)']);
+    r25.docs = docsOk(r25.d);
+    r25.hist.push([LS.agora(), 'ADM interna · APROVADO – ESCOLHER LIDERANÇA → PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO · liderança: SUBALTERNO_LIDER (LID-0002)']);
     l.push(r25);
-    // Grid 7: perfil 100%, documentos a conferir.
+    // Grid 7: aprovado, com a Rede Love Sale, esperando a liberação do início dos trabalhos.
     const r26 = registro(26, 'completo', {
       ...verificacoesOk(),
-      lider_id: 'LID-0001',
-      vinculo: 'SUBALTERNO_LIDER',
+      ...enviado,
+      lider_id: D.REDE.id,
+      vinculo: 'SUBALTERNO_REDE',
       aprovadoEm: Date.now() - 4 * DIA,
       data_aprovacao: LS.hoje(),
       completoEm: Date.now() - 3 * HORA,
       salvos: D.PERFIL.slice()
     });
-    r26.docs = docsOk(r26.d, '');
-    r26.hist.push([LS.agora(), 'Corretor · APROVADO – PERFIL INCOMPLETO → PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO · perfil 100% (CR-26)']);
+    r26.docs = docsOk(r26.d);
+    r26.hist.push([LS.agora(), 'ADM interna · APROVADO – ESCOLHER LIDERANÇA → PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO · liderança: SUBALTERNO_REDE']);
     l.push(r26);
-    // Subalterno da Rede Love Sale (Armando), perfil parado há 6 dias (Grid 8).
-    const r27 = registro(27, 'aprovado', {
-      ...verificacoesOk(),
-      d: ateEtapa(exemplo(27), 2),
-      lider_id: D.REDE.id,
-      vinculo: 'SUBALTERNO_REDE',
-      aprovadoEm: Date.now() - 6 * DIA,
-      data_aprovacao: LS.hoje(),
-      salvos: ['profissional']
-    });
-    r27.hist.push([LS.agora(), 'ADM interna · VERIFICADO → APROVADO – PERFIL INCOMPLETO · liderança: SUBALTERNO_REDE']);
+    // CRECI ATIVO, SPC sem consulta (opcional) e documentos ainda para conferir.
+    const r27 = registro(27, 'verificacao', { ...enviado, creciVer: consultasExemplo().creciVer, enviadoEm: Date.now() - 26 * HORA });
+    r27.docs = docsOk(r27.d, '');
+    r27.hist.push([LS.agora(), 'ADM interna · NOVO CORRETOR – PENDENTE → EM VERIFICAÇÃO · CRECI ATIVO']);
     l.push(r27);
     // Conta criada, básico ainda não enviado.
     const r28 = registro(28, 'convidado', { d: { email: exemplo(28).email, origem: '', indicador_codigo: '' }, enviadoEm: 0 });
     r28.hist = [[LS.agora(), 'Sistema · conta criada · CONVIDADO (CR-01)']];
     l.push(r28);
-    // Básico aprovado, esperando a escolha da liderança.
-    const r29 = registro(29, 'escolher_lider', { ...consultasExemplo(), completo: true, aceiteRede: { versao: D.TERMO_REDE.versao, em: LS.agora() }, d: exemplo(29), enviadoEm: Date.now() - 44 * HORA });
-    r29.hist.push([LS.agora(), 'Armando (ADM) · VERIFICADO → APROVADO – ESCOLHER LIDERANÇA · cadastro básico aprovado']);
+    // Aprovado, esperando a escolha da liderança.
+    const r29 = registro(29, 'escolher_lider', { ...enviado, ...consultasExemplo(), enviadoEm: Date.now() - 44 * HORA });
+    r29.docs = docsOk(r29.d);
+    r29.hist.push([LS.agora(), 'Armando (ADM) · VERIFICADO → APROVADO – ESCOLHER LIDERANÇA · cadastro aprovado']);
     l.push(r29);
     return l.reverse();
   };
@@ -367,6 +367,9 @@ window.ApiCorretores = (() => {
     if (Object.values(rs).map(x => separarFaculdade(x && x.d)).some(Boolean)) B.st.gravar('rascunhos', rs);
   };
   migrarFaculdade();
+  // Etapas que ainda faltam no cadastro do corretor. Sem nenhuma, o cadastro está completo.
+  const etapasFaltando = r => D.etapas.filter((_, i) => !V.completa(i, r.d)).map(e => e.nome);
+  const cadastroCompleto = r => D.etapas.every((_, i) => V.completa(i, r.d));
   // Completa exemplos v5 ausentes em navegadores migrados da v2 sem tocar em cadastros manuais nem testes legados.
   const sincronizarExemplos = () => {
     const l = B.lista();
@@ -388,9 +391,142 @@ window.ApiCorretores = (() => {
     if (mudou) B.gravarLista(l);
   };
   sincronizarExemplos();
+  // Exemplos ativos de versões antigas da prévia não têm as respostas das etapas novas e aparecem incompletos.
+  // Só neles (CRT-0001 a CRT-0017, com o nome do exemplo), completa o que está vazio. Cadastro feito por alguém não muda.
+  const completarExemplos = () => {
+    const l = B.lista();
+    let mudou = false;
+    for (const r of l) {
+      const n = Number(/^CRT-(\d{4})$/.exec(r.id)?.[1]);
+      if (!(n >= 1 && n <= 17) || r.status !== 'ativo' || cadastroCompleto(r)) continue;
+      const ex = exemplo(n);
+      if (!r.exemplo && r.d.nome_completo !== ex.nome_completo) continue;
+      for (const [k, v] of Object.entries(ex)) if (LS.vazio(r.d[k]) && !LS.vazio(v)) r.d[k] = v;
+      r.docs = { ...docsOk(r.d), ...r.docs };
+      mudou = true;
+    }
+    if (mudou) B.gravarLista(l);
+  };
+  completarExemplos();
+  // Regra de 31/12/2026: os documentos são conferidos antes da aprovação. Uma vez por navegador, só nos exemplos da prévia:
+  // o que não pode mais acontecer (aprovado incompleto ou sem documentos conferidos) volta para a situação atual do exemplo.
+  const atualizarExemplos = () => {
+    if (B.st.ler('exemplos-docs-antes', false)) return;
+    const l = B.lista();
+    for (const novo of semente().filter(x => Number(x.id.slice(4)) >= 18 && x.status !== 'convidado')) {
+      const i = l.findIndex(x => x.id === novo.id && (x.exemplo || x.d?.nome_completo === novo.d.nome_completo));
+      if (i < 0) continue;
+      const r = l[i];
+      const conferidos = V.docsObrigatorios(r.d).every(k => r.docs?.[k]?.st === 'ok');
+      const aprovado = ['escolher_lider', 'aprovado', 'completo'].includes(r.status);
+      if (!cadastroCompleto(r) || (r.status === novo.status && !conferidos)) l[i] = novo;
+      else if (aprovado && !conferidos) r.docs = docsOk(r.d);
+      else if (!Object.keys(r.docs || {}).length) r.docs = docsOk(r.d, '');
+    }
+    B.gravarLista(l);
+    B.st.gravar('exemplos-docs-antes', true);
+  };
+  atualizarExemplos();
+  // Regra de 31/12/2026: o líder não aceita nem devolve; a ADM coloca o corretor direto na equipe, com até 10 por líder.
+  // Vale uma vez por navegador, para o que foi gravado antes:
+  // - exemplos da prévia que passavam do limite vão para a Rede Love Sale (ficam os que o líder já cadastrou e os da equipe de exemplo);
+  // - quem esperava o aceite entra na equipe, se o cadastro está completo e ainda cabe; senão, a ADM escolhe a liderança de novo.
+  const LIMITE_EQUIPE = 10;
+  const LIMITE_MOTIVO = { linhas: 3, letras: 300 };
+  const PASSOU_REDE = 'Sistema · exemplo da prévia passou para a Rede Love Sale (até 10 corretores por líder)';
+  const naEquipeDe = (l, liderId) => l.filter(r => r.lider_id === liderId && RESERVA_ST.includes(r.status)).length;
+  const juntarEquipes = () => {
+    if (B.st.ler('equipe-unica', false)) return;
+    const l = B.lista();
+    const fichas = LS.store('ls-minha-equipe-v1').ler('fichas', null) || [];
+    const cadastrado = r => naEquipeExemplo(Number(r.id.slice(4))) || fichas.some(f => f.lider === r.lider_id && f.corretor === r.id);
+    const ehExemplo = r => {
+      const n = Number(r.id.slice(4));
+      return !!r.demoLider || (n >= 1 && n <= 26 && r.id !== 'CRT-0025' && (r.exemplo || r.d.nome_completo === exemplo(n).nome_completo));
+    };
+    for (const r of l) {
+      if (r.lider_id !== 'LID-0001' || r.status === 'inativo' || !ehExemplo(r) || cadastrado(r)) continue;
+      r.lider_id = D.REDE.id;
+      r.vinculo = 'SUBALTERNO_REDE';
+      if (r.status === 'aguardando_lider') seguirAposLideranca(r);
+      B.historico(r, PASSOU_REDE);
+    }
+    for (const r of l.filter(x => x.status === 'aguardando_lider')) {
+      const naEquipe = l.filter(x => x !== r && x.lider_id === r.lider_id && RESERVA_ST.includes(x.status)).length;
+      if (cadastroCompleto(r) && naEquipe < LIMITE_EQUIPE) {
+        seguirAposLideranca(r);
+        B.historico(r, 'Sistema · entrou na equipe de ' + r.lider_id + ' (o aceite do líder deixou de existir)');
+      } else {
+        Object.assign(r, { status: 'escolher_lider', lider_id: '', vinculo: '', nota_adm: '' });
+        B.historico(r, 'Sistema · a ADM precisa escolher a liderança de novo (cadastro incompleto ou equipe sem vaga)');
+      }
+      r.encaminhadoEm = 0;
+    }
+    B.gravarLista(l);
+    B.st.gravar('equipe-unica', true);
+  };
+  // A primeira versão da regra acima tirava a equipe de exemplo inteira quando o líder ainda não tinha cadastrado ninguém.
+  // Uma vez por navegador, devolve esses exemplos enquanto houver vaga. Quem a ADM mudou depois não volta.
+  const devolverEquipeExemplo = () => {
+    if (B.st.ler('equipe-exemplo-devolvida', false)) return;
+    const l = B.lista();
+    for (const r of l) {
+      const hist = r.hist || [];
+      const saiu = hist.findIndex(h => h[1] === PASSOU_REDE);
+      if (saiu < 0 || !naEquipeExemplo(Number(r.id.slice(4))) || r.lider_id !== D.REDE.id || !RESERVA_ST.includes(r.status)) continue;
+      if (hist.slice(saiu + 1).some(h => /lideran|LID-|Rede Love Sale/i.test(h[1])) || naEquipeDe(l, 'LID-0001') >= LIMITE_EQUIPE) continue;
+      r.lider_id = 'LID-0001';
+      r.vinculo = 'SUBALTERNO_LIDER';
+      B.historico(r, 'Sistema · exemplo da prévia voltou para a equipe de LID-0001');
+    }
+    B.gravarLista(l);
+    B.st.gravar('equipe-exemplo-devolvida', true);
+  };
+  // Só fica na equipe de um líder quem tem o cadastro completo e aprovado. Quem foi ligado antes desta regra passa para a
+  // Rede Love Sale, sem perder nenhum dado; quem está corrigindo a pedido da ADM guarda a vaga. Uma vez por navegador.
+  const passarParaRede = r => {
+    r.lider_id = D.REDE.id;
+    r.vinculo = 'SUBALTERNO_REDE';
+    B.historico(r, 'Sistema · cadastro incompleto não entra na equipe de um líder: passou para a Rede Love Sale');
+  };
+  const tirarIncompletos = () => {
+    if (B.st.ler('equipe-so-completos', false)) return;
+    const l = B.lista();
+    const fora = l.filter(r => ehLider(r.lider_id) && r.status !== 'falta' && RESERVA_ST.includes(r.status) && !cadastroCompleto(r));
+    const refazer = fora.some(r => r.lider_id === 'LID-0001');
+    fora.forEach(passarParaRede);
+    B.gravarLista(l);
+    B.st.gravar('equipe-so-completos', true);
+    refazerEquipeExemplo(refazer);
+  };
+  // Equipe de exemplo de LID-0001 sem ninguém para mostrar: refaz com os 9 exemplos completos e ativos, enquanto houver vaga.
+  // Dados pessoais só são completados nos exemplos fictícios. Usada também pelo botão "Quem sou eu".
+  const refazerEquipeExemplo = (sempre = false) => {
+    const l = B.lista();
+    const daEquipe = () => l.filter(r => r.lider_id === 'LID-0001' && RESERVA_ST.includes(r.status));
+    if (!l.some(r => r.exemplo || /@example\.invalid$/i.test(r.d?.email || '')) || (!sempre && daEquipe().some(cadastroCompleto))) return false;
+    if (!daEquipe().some(cadastroCompleto)) daEquipe().forEach(passarParaRede);
+    for (const modelo of semente().filter(x => x.lider_id === 'LID-0001' && x.status === 'ativo')) {
+      const r = l.find(x => x.d?.email === modelo.d.email) || l.find(x => x.id === modelo.id && x.d?.nome_completo === modelo.d.nome_completo);
+      if (r && r.lider_id !== D.REDE.id && ehLider(r.lider_id) && cadastroCompleto(r)) continue;
+      if (r?.saidas?.length) continue; // removido pelo líder: não volta sozinho
+      if (daEquipe().length >= LIMITE_EQUIPE) break;
+      if (!r) {
+        if (l.some(x => x.id === modelo.id)) modelo.id = B.proximoCodigo();
+        l.unshift(modelo);
+        continue;
+      }
+      if (!cadastroCompleto(r)) r.d = { ...r.d, ...modelo.d };
+      r.docs = { ...modelo.docs, ...r.docs };
+      Object.assign(r, { status: 'ativo', lider_id: 'LID-0001', vinculo: 'SUBALTERNO_LIDER' });
+      B.historico(r, 'Sistema · exemplo da prévia voltou para a equipe de LID-0001');
+    }
+    B.gravarLista(l);
+    return true;
+  };
 
   // ---------- consultas ----------
-  const RESERVA_ST = ['aguardando_lider', 'aprovado', 'completo', 'ativo', 'falta'];
+  const RESERVA_ST = ['aprovado', 'completo', 'ativo', 'falta'];
   const EQUIPE_ST = ['aprovado', 'completo', 'ativo'];
   const PERFIL_IDX = D.etapas.map((_, i) => i).slice(1);
   const completa = (i, d) => V.completa(i, d);
@@ -420,7 +556,7 @@ window.ApiCorretores = (() => {
   const lider = r => (r && ehLider(r.lider_id) && lideres() ? lideres().obter(r.lider_id) : null);
   const nomeLider = r =>
     !r ? '' : r.vinculo === 'SUBALTERNO_REDE' ? D.REDE.nome : r.vinculo === 'SEM_LIDER' ? 'Sem líder' : lider(r)?.d.nome_completo || '';
-  // Vagas usadas no líder: encaminhados (aguardando aceite) + equipe aceita · RN-19 (reserva já no encaminhamento).
+  // Vagas usadas no líder (RN-19): a equipe e quem está corrigindo ou completando o cadastro, que continua com a vaga guardada.
   const ocupadas = (liderId, menosId = '') => B.lista().filter(c => c.id !== menosId && c.lider_id === liderId && RESERVA_ST.includes(c.status)).length;
   const ativosDaEquipe = liderId => B.lista().filter(c => c.lider_id === liderId && c.status === 'ativo').length;
   const resumoCorretor = c => ({
@@ -431,16 +567,8 @@ window.ApiCorretores = (() => {
     pct: pct(c.d),
     entrou: c.aprovadoEm ? new Date(c.aprovadoEm).toLocaleDateString('pt-BR') : ''
   });
-  // Equipe aceita de um líder (Grid 6) e encaminhados para aceite (Grid 5) · usados pelo módulo Líderes de Vendas.
+  // Corretores ligados a um líder · usado pelo módulo Líderes de Vendas.
   const equipe = liderId => B.lista().filter(c => c.lider_id === liderId && EQUIPE_ST.includes(c.status)).map(resumoCorretor);
-  const prazoLider = (r, agora = Date.now()) => {
-    const h = (agora - (r.encaminhadoEm || agora)) / HORA;
-    return { horas: h, resta: Math.max(0, 48 - h), atrasado: h >= 48 };
-  };
-  const paraAceitar = liderId =>
-    B.lista()
-      .filter(c => c.lider_id === liderId && c.status === 'aguardando_lider')
-      .map(c => ({ ...resumoCorretor(c), bairros: bairros(c.d), nota_adm: c.nota_adm || '', whatsapp: c.d.whatsapp, prazo: prazoLider(c) }));
   // Líderes VERIFICADO / ATIVO COM EQUIPE para a aprovação: sugestão no topo = líder do convite (indicador LID) ou da cidade com menor equipe.
   const lideresDisponiveis = r => {
     const L = lideres();
@@ -490,17 +618,19 @@ window.ApiCorretores = (() => {
     status: D.ST[r.status].txt,
     pct: pct(r.d)
   });
-  // Documentos: obrigatórios conferidos pela ADM no Grid 7 (PERFIL COMPLETO).
+  // Documentos: a ADM confere os obrigatórios antes de aprovar. Depois da aprovação, só registros antigos ainda têm o que conferir.
+  const podeConferir = r => ['pendente', 'verificacao', 'verificado', 'escolher_lider', 'completo'].includes(r.status);
   const docsAConferir = r => V.docsObrigatorios(r.d).filter(k => r.d[k] && !r.docs?.[k]?.st);
   const refDocumento = (r, k) => r.d.anexos?.[k] || (r.exemplo && r.d[k] === exemplo(Number(r.id.slice(4)))[k] ? 'exemplo' : '');
   const docsAprovados = r => V.docsObrigatorios(r.d).every(k => r.d[k] && r.docs?.[k]?.st === 'ok');
   const docsComErro = r => D.DOCS.filter(k => r.docs?.[k]?.st === 'erro');
+  // Documentos recusados que o corretor precisa reenviar agora.
+  const docsParaReenviar = r => (podeConferir(r) ? docsComErro(r) : []);
   const docsPendentes = r => ['completo', 'ativo'].includes(r.status) && V.docsObrigatorios(r.d).some(k => r.docs?.[k]?.st !== 'ok');
-  // Pendências atrasadas (Grid 8): SPC > 1 dia útil, aceite do líder > 48 h, perfil incompleto > 5 dias.
+  // Pendências atrasadas (Grid 8): SPC > 1 dia útil e perfil incompleto > 5 dias.
   const atrasos = (r, agora = Date.now()) => {
     const l = [];
     if (r.spc && r.spc.status === 'aguardando' && agora - r.spc.enviadoEm >= PRAZO_SPC) l.push('SPC sem resposta há mais de 1 dia útil');
-    if (r.status === 'aguardando_lider' && prazoLider(r, agora).atrasado) l.push('Aceite do líder passou de 48 h');
     if (r.status === 'aprovado' && r.aprovadoEm && agora - r.aprovadoEm >= DIAS_LEMBRETE * DIA && pct(r.d) < 100)
       l.push('Perfil incompleto há mais de 5 dias');
     return l;
@@ -508,7 +638,7 @@ window.ApiCorretores = (() => {
   const estacao = r => {
     if (r.status === 'falta') return r.faltaDe === 'perfil' ? 'liberacao' : 'basico';
     if (['convidado', 'pendente', 'verificacao'].includes(r.status)) return 'basico';
-    return { verificado: 'verificados', escolher_lider: 'lideranca', aguardando_lider: 'lider', aprovado: 'perfil', completo: 'liberacao' }[r.status];
+    return { verificado: 'verificados', escolher_lider: 'lideranca', aprovado: 'perfil', completo: 'liberacao' }[r.status];
   };
   // O que a ADM ainda pode fazer na verificação (Grid 1).
   const podeEnviarCpf = r =>
@@ -603,8 +733,14 @@ window.ApiCorretores = (() => {
     return d;
   };
   // Líderes: registra a entrada/saída na equipe e recalcula VERIFICADO ⇄ ATIVO COM EQUIPE (RN-20).
-  const entrouNaEquipe = (liderId, r, texto) =>
-    ehLider(liderId) && lideres() ? lideres().acoes.vincularCorretor(liderId, resumoCorretor(r), texto) : { ok: true };
+  // Só entra na equipe de um líder quem tem o cadastro completo (31/12/2026) e se houver vaga (conferida em vincularCorretor).
+  const motivoEquipe = r => (cadastroCompleto(r) ? '' : 'O cadastro deste corretor está incompleto. Ele só pode entrar na equipe de um líder depois de completar: ' + etapasFaltando(r).join(', ') + '.');
+  const entrouNaEquipe = (liderId, r, texto) => {
+    if (!ehLider(liderId)) return { ok: true };
+    const motivo = motivoEquipe(r);
+    if (motivo) return erro(motivo);
+    return lideres() ? lideres().acoes.vincularCorretor(liderId, resumoCorretor(r), texto) : { ok: true };
+  };
   const saiuDaEquipe = (liderId, r, texto) =>
     ehLider(liderId) && lideres() ? lideres().acoes.desvincularCorretor(liderId, resumoCorretor(r), texto) : { ok: true };
   const sincronizarLider = liderId => {
@@ -627,23 +763,29 @@ window.ApiCorretores = (() => {
   };
   const VINCULOS_OK = Object.keys(D.VINCULOS);
   const notaOk = t => String(t || '').length <= 500 && String(t || '').split('\n').length <= 5;
-  const motivoAprovacao = r => r.creciVer?.resultado === 'ATIVO' ? '' :
-    'A aprovação exige CRECI ATIVO. Resultado: ' + (r.creciVer?.resultado || 'sem consulta') + '. Refaça a consulta.';
+  // Cadastro que ainda precisa de correção não é aprovado (31/12/2026): a ADM usa Pedir ajuste e a pessoa completa.
+  const motivoAprovacao = r => {
+    if (!cadastroCompleto(r)) return 'O cadastro está incompleto e não pode ser aprovado. Falta: ' + etapasFaltando(r).join(', ') + '. Use Pedir ajuste para o corretor completar.';
+    if (r.creciVer?.resultado !== 'ATIVO')
+      return 'A aprovação exige CRECI ATIVO. Resultado: ' + (r.creciVer?.resultado || 'sem consulta') + '. Refaça a consulta.';
+    const recusados = docsComErro(r).map(nomeDoc);
+    if (recusados.length) return 'Aguarde o corretor reenviar: ' + recusados.join(', ') + '.';
+    return docsAprovados(r) ? '' : 'Confira todos os documentos antes de aprovar. Use Conferir docs na ficha.';
+  };
   const podeRegistrarCreci = r => r.status === 'verificado' ||
     (['pendente', 'verificacao'].includes(r.status) && r.creciVer?.status !== 'respondida');
   const fasePerfil = r => r.status === 'aprovado' || (r.status === 'falta' && r.faltaDe === 'perfil');
-  // Status em que a ADM pode aprovar o cadastro (com CRECI ATIVO).
+  // Status em que a ADM pode aprovar o cadastro (completo, com CRECI ATIVO e documentos conferidos).
   const PODE_APROVAR = ['pendente', 'verificacao', 'verificado'];
   // Padrão de 17/12/2026: o corretor envia o cadastro completo (9 etapas) de uma vez.
-  // Com a liderança definida, quem já tem o perfil 100% segue direto para a conferência dos documentos (Grid 7).
+  // Com a liderança definida, quem tem o cadastro completo segue direto para a liberação do início dos trabalhos (Grid 7).
   const docsParaConferir = r => Object.fromEntries(
     D.DOCS.filter(k => r.d[k]).map(k => [k, r.docs?.[k]?.st === 'ok' && r.docs[k].arquivo === r.d[k] ? r.docs[k] : { st: '', motivo: '', arquivo: r.d[k] }])
   );
-  const vaiDiretoParaConferencia = r => !!r.completo && pct(r.d) >= 100 && !!r.d.aceite_termos_rede;
   const seguirAposLideranca = r => {
     r.aprovadoEm = Date.now();
     r.data_aprovacao = LS.hoje();
-    if (!vaiDiretoParaConferencia(r)) {
+    if (!cadastroCompleto(r)) {
       r.status = 'aprovado';
       return;
     }
@@ -651,7 +793,10 @@ window.ApiCorretores = (() => {
     r.completoEm = Date.now();
     r.docs = docsParaConferir(r);
   };
-  const PROXIMO_COMPLETO = 'A ADM vai conferir os seus documentos para liberar o início dos trabalhos.';
+  juntarEquipes();
+  devolverEquipeExemplo();
+  tirarIncompletos();
+  const PROXIMO_COMPLETO = 'Os seus documentos já foram conferidos. Falta a ADM liberar o início dos trabalhos.';
   const PROXIMO_PERFIL = 'Abra Meu cadastro para completar as etapas restantes.';
   const avisarAprovado = r => {
     if (r.status === 'completo') {
@@ -770,10 +915,12 @@ window.ApiCorretores = (() => {
       if (!completa(0, d) || !completa(1, d)) return erro('Confira o cadastro básico e os dados profissionais.');
       if (!d.aceite_lgpd || !d.autoriza_consulta_cpf_creci) return erro('Marque o aceite LGPD e a autorização de consulta de CPF e CRECI.');
       if (duplicado({ d, id })) return erro('CPF ou CRECI já cadastrado.');
+      if (B.obter(id)?.completo && !cadastroCompleto({ d })) return erro('Complete antes de enviar: ' + etapasFaltando({ d }).join(', ') + '.');
       const ret = mudar(
         id,
         r => r.status === 'falta' && r.faltaDe !== 'perfil',
         r => {
+          if (r.completo && !r.aceiteRede) r.aceiteRede = { versao: D.TERMO_REDE.versao, em: LS.agora() };
           r.d = limparAux({ ...r.d, ...copia(r.completo ? d : basico(d)) });
           if (r.completo) r.docs = docsParaConferir(r);
           r.status = 'pendente';
@@ -936,8 +1083,8 @@ window.ApiCorretores = (() => {
       );
     },
     // Passo 5B · escolha de 1 das 3 opções oficiais de liderança (CR-15).
-    //   SUBALTERNO_LIDER: líder VERIFICADO/ATIVO com vaga (RN-19) + nota_adm (até 5 linhas) → APROVADO – AGUARDANDO LÍDER (CR-10, 48 h).
-    //   SUBALTERNO_REDE (Armando, sem prazo) ou SEM_LIDER → APROVADO – PERFIL INCOMPLETO (CR-09, CR-12 e mural CR-11).
+    //   SUBALTERNO_LIDER: líder VERIFICADO/ATIVO com vaga (RN-19) e corretor com o cadastro completo. Entra direto na equipe; o líder só é avisado (CR-10).
+    //   SUBALTERNO_REDE (Armando) ou SEM_LIDER: qualquer cadastro aprovado. Os três seguem para a etapa seguinte (CR-09, CR-12 e mural CR-11).
     escolherLideranca(id, { vinculo, lider_id = '', nota_adm = '' } = {}) {
       const r0 = B.obter(id);
       if (!r0) return erro('Cadastro não encontrado.');
@@ -958,64 +1105,23 @@ window.ApiCorretores = (() => {
           r.vinculo = vinculo;
           r.nota_adm = vinculo === 'SUBALTERNO_LIDER' ? nota_adm : '';
           if (vinculo === 'SUBALTERNO_LIDER') {
-            r.lider_id = lider_id;
-            r.status = 'aguardando_lider';
-            r.encaminhadoEm = Date.now();
-            const v = entrouNaEquipe(lider_id, r, 'encaminhado para aceite em 48 h · vaga reservada (RN-19)');
+            const v = entrouNaEquipe(lider_id, r, 'entrou na equipe pela ADM');
             if (!v.ok) return { erro: v.erro };
-            return 'liderança: SUBALTERNO_LIDER (' + lider_id + ' · ' + op.nome + ') · aguardando aceite em 48 h';
+            r.lider_id = lider_id;
+            seguirAposLideranca(r);
+            return 'liderança: SUBALTERNO_LIDER (' + lider_id + ' · ' + op.nome + ') · entrou na equipe';
           }
           r.lider_id = vinculo === 'SUBALTERNO_REDE' ? D.REDE.id : '';
           seguirAposLideranca(r);
           return 'liderança: ' + vinculo + (vinculo === 'SUBALTERNO_REDE' ? ' (' + D.REDE.nome + ')' : '') +
-            (r.status === 'completo' ? ' · cadastro completo: documentos para a ADM conferir' : '');
+            (r.status === 'completo' ? ' · aguardando a liberação do início dos trabalhos' : '');
         },
         LS.quemAdm()
       );
       if (!ret.ok) return ret;
       mensagem('CR-15', ret.r, {}, String(ret.r.hist.length));
-      if (ret.r.status === 'aguardando_lider') mensagem('CR-10', ret.r, {}, String(ret.r.encaminhadoEm));
-      else avisarAprovado(ret.r);
-      return ret;
-    },
-    // Grid 5 do Líder · "Aceitar na equipe" (até 48 h): APROVADO – PERFIL INCOMPLETO (CR-09 + coração, CR-12 e mural CR-11).
-    liderAceitar(id, liderId) {
-      const ret = mudar(
-        id,
-        r => r.status === 'aguardando_lider' && r.lider_id === liderId,
-        r => {
-          r.aceitoEm = Date.now();
-          seguirAposLideranca(r);
-          entrouNaEquipe(liderId, r, 'aceito na equipe pelo líder');
-          return 'aceito na equipe' + (r.status === 'completo' ? ' · cadastro completo: documentos para a ADM conferir' : '');
-        },
-        'Líder ' + liderId
-      );
-      if (ret.ok) avisarAprovado(ret.r);
-      return ret;
-    },
-    // Grid 5 do Líder · "Devolver à ADM" com motivo: volta para a escolha da liderança e libera a vaga na hora.
-    liderDevolver(id, liderId, motivo) {
-      motivo = String(motivo || '').trim();
-      if (!motivo) return erro('Escreva o motivo da devolução.');
-      const ret = mudar(
-        id,
-        r => r.status === 'aguardando_lider' && r.lider_id === liderId,
-        r => {
-          r.status = 'escolher_lider';
-          r.devolucoes = [...(r.devolucoes || []), { lider: liderId, motivo, em: LS.agora() }];
-          r.lider_id = '';
-          r.vinculo = '';
-          r.nota_adm = '';
-          r.encaminhadoEm = 0;
-          saiuDaEquipe(liderId, r, 'devolvido à ADM · vaga liberada');
-          return 'devolvido à ADM pelo líder ' + liderId;
-        },
-        'Líder ' + liderId,
-        motivo
-      );
-      if (ret.ok)
-        avisoAdm(ret.r, 'devolvido', { lider: liderId, motivo }, ret.r.hist.length);
+      mensagem('CR-10', ret.r, {}, String(ret.r.aprovadoEm));
+      avisarAprovado(ret.r);
       return ret;
     },
     // Falta informações (CR-07): texto obrigatório. Do Grid 1/3 corrige o Básico; do Grid 7 corrige o perfil (a vaga continua reservada).
@@ -1025,15 +1131,17 @@ window.ApiCorretores = (() => {
       if (texto.length > 400) return erro('Use no máximo 400 caracteres.');
       const ret = mudar(
         id,
-        r => ['pendente', 'verificacao', 'verificado', 'completo'].includes(r.status),
+        r => PODE_APROVAR.includes(r.status),
         r => {
-          r.faltaDe = r.status === 'completo' ? 'perfil' : 'basico';
-          if (r.faltaDe === 'basico') cancelarSpcAberto(r, 'ADM pediu correção do cadastro básico');
+          r.faltaDe = 'basico';
+          cancelarSpcAberto(r, 'ADM pediu correção do cadastro básico');
+          // Cadastro antigo, só com o básico: a correção abre todas as etapas, porque a aprovação exige o cadastro completo.
+          if (!cadastroCompleto(r)) r.completo = true;
           r.status = 'falta';
           r.faltaEm = Date.now();
           r.motivo = texto;
           Object.assign(r, parecerAdm());
-          return r.faltaDe === 'perfil' ? 'correção pedida no perfil' : r.completo ? 'correção pedida no cadastro' : 'correção pedida no cadastro básico';
+          return r.completo ? 'correção pedida no cadastro' : 'correção pedida no cadastro básico';
         },
         LS.quemAdm(),
         texto
@@ -1050,7 +1158,7 @@ window.ApiCorretores = (() => {
       const ret = mudar(
         id,
         // CONVIDADO também pode ser encerrado: a conta foi criada e o básico nunca chegou.
-        r => ['convidado', 'pendente', 'verificacao', 'verificado', 'escolher_lider', 'falta', 'aguardando_lider'].includes(r.status),
+        r => ['convidado', 'pendente', 'verificacao', 'verificado', 'escolher_lider', 'falta'].includes(r.status),
         r => {
           if (RESERVA_ST.includes(r.status)) saiuDaEquipe(r.lider_id, r, 'cadastro recusado · vaga liberada');
           cancelarSpcAberto(r, 'cadastro recusado');
@@ -1152,9 +1260,9 @@ window.ApiCorretores = (() => {
     // Grid 7 · conferência dos documentos. Documento com erro pede reenvio individual (aviso CR-07 sem trocar o status).
     conferirDocs(id, resultado) {
       const atual = B.obter(id);
-      if (atual?.status !== 'completo') return erro('Ação indisponível neste status.');
-      const entradas = Object.entries(resultado || {}).filter(([k, v]) => D.DOCS.includes(k) && ['ok', 'erro'].includes(v.st) && atual.docs[k] &&
-        !atual.docs[k].st);
+      if (!atual || !podeConferir(atual)) return erro('Ação indisponível neste status.');
+      const entradas = Object.entries(resultado || {}).filter(([k, v]) => D.DOCS.includes(k) && ['ok', 'erro'].includes(v.st) && atual.d[k] &&
+        !atual.docs?.[k]?.st);
       if (!entradas.length) return erro('Nenhum documento aguarda conferência.');
       if (entradas.some(([, v]) => v.st === 'erro' && !String(v.motivo || '').trim())) return erro('Informe o motivo do reenvio.');
       const desatualizado = entradas.some(([k, v]) => {
@@ -1165,9 +1273,10 @@ window.ApiCorretores = (() => {
       const erros = [];
       const ret = mudar(
         id,
-        r => r.status === 'completo',
+        podeConferir,
         r => {
           const registro = parecerAdm();
+          r.docs = r.docs || {};
           r.docsPor = registro.por;
           r.docsEm = registro.em;
           entradas.forEach(([k, v]) => {
@@ -1189,7 +1298,7 @@ window.ApiCorretores = (() => {
       if (!arquivo || !D.DOCS.includes(chave)) return erro('Anexe o arquivo.');
       return mudar(
         id,
-        r => r.status === 'completo' && r.docs?.[chave]?.st === 'erro',
+        r => docsParaReenviar(r).includes(chave),
         r => {
           r.d[chave] = arquivo;
           if (ref) (r.d.anexos ||= {})[chave] = ref;
@@ -1227,8 +1336,8 @@ window.ApiCorretores = (() => {
     realocar(id, { vinculo, lider_id = '', nota_adm = '' } = {}) {
       const r0 = B.obter(id);
       if (!r0) return erro('Cadastro não encontrado.');
-      if (!['aguardando_lider', 'aprovado', 'completo', 'ativo', 'inativo'].includes(r0.status))
-        return erro('Realocação só para corretores aguardando líder, aprovados, ativos ou inativos.');
+      if (!['aprovado', 'completo', 'ativo', 'inativo'].includes(r0.status))
+        return erro('Realocação só para corretores aprovados, ativos ou inativos.');
       if (!VINCULOS_OK.includes(vinculo)) return erro('Escolha uma das 3 opções de liderança.');
       if (!notaOk(nota_adm)) return erro('A nota para o líder tem no máximo 5 linhas (500 caracteres).');
       const novoId = vinculo === 'SUBALTERNO_LIDER' ? lider_id : vinculo === 'SUBALTERNO_REDE' ? D.REDE.id : '';
@@ -1237,6 +1346,8 @@ window.ApiCorretores = (() => {
       if (vinculo === 'SUBALTERNO_LIDER') {
         op = lideresDisponiveis(r0).find(x => x.id === lider_id);
         if (!op) return erro('Escolha um líder verificado ou ativo.');
+        const incompleto = motivoEquipe(r0);
+        if (incompleto) return erro(incompleto);
         if (op.livre <= 0 && r0.status !== 'inativo') return erro('A equipe de ' + op.nome + ' já está no limite de ' + op.capacidade + ' corretores (RN-19).');
       }
       const anterior = r0.lider_id;
@@ -1253,14 +1364,6 @@ window.ApiCorretores = (() => {
           r.lider_id = novoId;
           r.vinculo = vinculo;
           r.nota_adm = String(nota_adm || '').trim();
-          if (r.status === 'aguardando_lider') {
-            if (vinculo === 'SUBALTERNO_LIDER') {
-              r.encaminhadoEm = Date.now();
-            } else {
-              seguirAposLideranca(r);
-              r.encaminhadoEm = 0;
-            }
-          }
           return 'liderança trocada: ' + (anterior || 'sem líder') + ' → ' + (novoId || 'sem líder') + ' (' + vinculo + ')';
         },
         LS.quemAdm()
@@ -1281,6 +1384,34 @@ window.ApiCorretores = (() => {
             evento: [id, 'realocacao', novoId, ret.r.hist.length].join('|')
           });
       }
+      return ret;
+    },
+    // O líder remove o corretor da própria equipe (31/12/2026). O status não muda: ele fica sem líder até a ADM escolher outra liderança.
+    // O motivo fica em `saidas` e no aviso da ADM. Não vai para o histórico, que o corretor também lê.
+    removerDaEquipe(id, liderId, motivo) {
+      motivo = String(motivo || '').trim();
+      const r0 = B.obter(id);
+      if (!r0 || !ehLider(liderId) || r0.lider_id !== liderId || !EQUIPE_ST.includes(r0.status)) return erro('Este corretor não está na sua equipe.');
+      if (!motivo) return erro('Escreva o motivo da remoção.');
+      if (motivo.length > LIMITE_MOTIVO.letras || motivo.split('\n').length > LIMITE_MOTIVO.linhas) return erro('O motivo tem no máximo ' + LIMITE_MOTIVO.linhas + ' linhas (' + LIMITE_MOTIVO.letras + ' letras).');
+      const quem = nomeLider(r0);
+      const ret = mudar(
+        id,
+        r => r.lider_id === liderId,
+        r => {
+          saiuDaEquipe(liderId, r, 'removido da equipe pelo líder · vaga liberada');
+          Object.assign(r, { lider_id: '', vinculo: 'SEM_LIDER', nota_adm: '' });
+          r.saidas = [...(r.saidas || []), { em: Date.now(), lider: liderId, nome: quem, motivo }];
+          return 'saiu da equipe de ' + quem + ' (' + liderId + ')';
+        },
+        'Líder de vendas'
+      );
+      if (!ret.ok) return ret;
+      sincronizarLider(liderId);
+      const evento = 'saida' + ret.r.saidas.length;
+      avisoAdm(ret.r, 'removidoAdm', { lider: quem, lider_codigo: liderId, motivo }, evento);
+      const aviso = LS.mensagensPadrao.usar(D.AVISOS.removido.codigo, { nome: LS.primeiroNome(nome(ret.r)), lider: quem });
+      B.registrarMensagem({ cod: aviso.codigo, titulo: aviso.titulo, tag: 'EQUIPE', texto: aviso.texto, para: 'Corretor', reg: id, evento: [id, evento].join('|') });
       return ret;
     },
     // Só dentro da ficha, com motivo. Sai da equipe (libera a vaga); reativar volta ao status anterior (respeita RN-19).
@@ -1368,7 +1499,7 @@ window.ApiCorretores = (() => {
     },
     // Lembretes por prazo (o job real é do backend; aqui roda ao abrir as telas). Cada lembrete sai uma vez por evento.
     //   CR-13: todo dia (12 h) por 5 dias enquanto o perfil não chega a 100%; no 5º dia avisa também a ADM e o líder.
-    //   CR-04: espelha os lembretes da fila SPC (24 h e depois a cada 2 h). Aceite do líder > 48 h: aviso à ADM (Grid 8).
+    //   CR-04: espelha os lembretes da fila SPC (24 h e depois a cada 2 h).
     verificarPrazos(agora = Date.now()) {
       if (fila()) fila().verificarPrazos(agora);
       for (const r of B.lista()) {
@@ -1386,16 +1517,14 @@ window.ApiCorretores = (() => {
             mensagem('CR-04', r, { lembrete: String(n), correspondente_id: q.correspondente_id }, q.id + ' l' + n);
           }
         }
-        if (r.status === 'aguardando_lider' && prazoLider(r, agora).atrasado)
-          avisoAdm(r, 'aceiteAtrasado', { lider: r.lider_id }, 'lider' + r.encaminhadoEm);
       }
     },
-    // Só no protótipo: adianta o relógio do cadastro (lembretes, 48 h do líder, 5 dias do perfil).
+    // Só no protótipo: adianta o relógio do cadastro (lembretes e 5 dias do perfil).
     simularTempo(id, horas) {
       if (!window.LS_PROTOTIPO) return erro('Disponível só no protótipo.');
       const ms = horas * HORA;
       const r = B.atualizar(id, x => {
-        ['enviadoEm', 'encaminhadoEm', 'aprovadoEm'].forEach(k => x[k] && (x[k] -= ms));
+        ['enviadoEm', 'aprovadoEm'].forEach(k => x[k] && (x[k] -= ms));
         if (x.spc && x.spc.enviadoEm) x.spc.enviadoEm -= ms;
       });
       if (!r) return erro('Cadastro não encontrado.');
@@ -1411,33 +1540,11 @@ window.ApiCorretores = (() => {
     const r = B.obter(LS.convite.normalizar(cod));
     return r ? { nome: nome(r), status: r.status, ativo: r.status === 'ativo' } : null;
   });
-  // Conta demo do líder (botão "Quem sou eu" da prévia): garante na equipe dele um corretor em APROVADO – AGUARDANDO LÍDER,
-  // dentro do prazo de 48 h, para os botões Aceitar na equipe e Devolver à ADM. Chamar de novo não duplica: o mesmo
-  // corretor de demonstração (demoLider) volta para a fila do líder. Dados fictícios.
-  const demoEquipeLider = liderId => {
-    if (!ehLider(liderId)) return { ok: false, erro: 'Líder não encontrado.' };
-    const l = B.lista();
-    let r = l.find(c => c.demoLider === liderId);
-    if (!r) {
-      const n = l.reduce((m, c) => Math.max(m, +String(c.id).split('-')[1] || 0), 0) + 1;
-      r = registro(n, 'aguardando_lider', { ...verificacoesOk(), completo: true, demoLider: liderId });
-      r.aceiteRede = { versao: D.TERMO_REDE.versao, em: LS.agora() };
-      l.unshift(r);
-    }
-    r.status = 'aguardando_lider';
-    r.lider_id = liderId;
-    r.vinculo = 'SUBALTERNO_LIDER';
-    r.nota_adm = 'Corretor de demonstração: aceite na equipe ou devolva à ADM.';
-    r.encaminhadoEm = Date.now() - 5 * HORA;
-    r.hist.push([LS.agora(), 'Prévia · conta demo do líder · APROVADO – AGUARDANDO LÍDER (' + liderId + ')']);
-    B.gravarLista(l);
-    return { ok: true, corretor: r };
-  };
   // ---------- motivos de bloqueio e ações já feitas (regras, não desenho) ----------
   // A grade única da ADM mostra os botões sempre; o motivo aparece no clique ("Ação bloqueada"). Texto vazio = ação liberada.
   const em = (r, ...lista) => lista.includes(r.status);
   const ANALISE = ['pendente', 'verificacao', 'verificado'];
-  const APOS_APROVAR = ['escolher_lider', 'aguardando_lider', 'aprovado', 'completo', 'ativo', 'inativo'];
+  const APOS_APROVAR = ['escolher_lider', 'aprovado', 'completo', 'ativo', 'inativo'];
   const bloqueio = {
     zap: r => (r.d.whatsapp ? '' : 'WhatsApp ainda não informado.'),
     // SPC: a ADM registra o resultado direto ou, se quiser, encaminha ao correspondente (decisão de 11/12/2026).
@@ -1474,9 +1581,7 @@ window.ApiCorretores = (() => {
     },
     falta: r => {
       if (r.status === 'falta') return 'Já existe um pedido de ajuste aguardando o corretor.';
-      return em(r, ...ANALISE, 'completo')
-        ? ''
-        : 'O pedido de ajuste só se aplica ao cadastro em análise. Para documentos, use Conferir docs.';
+      return em(r, ...ANALISE) ? '' : 'O pedido de ajuste é feito antes da aprovação do cadastro.';
     },
     // Encerrar, Recusar ou Inativar, conforme o status.
     encerrar: r => {
@@ -1506,9 +1611,9 @@ window.ApiCorretores = (() => {
     promover: r => !!promocao(r)
   };
   return {
-    demoEquipeLider,
     aguardaAdm: r => {
-      if (r.status === 'completo' && docsComErro(r).length) return Object.values(r.docs).some(doc => !doc.st);
+      // Documento recusado: a ADM só espera o corretor quando não resta mais nada para ela conferir.
+      if (docsParaReenviar(r).length) return docsAConferir(r).length > 0 || (em(r, ...ANALISE) && r.creciVer?.resultado !== 'ATIVO');
       return esperaAdm(r);
     },
     // CONVIDADO: criou a conta e ainda está preenchendo; não conta como pendente da ADM (22/12/2026).
@@ -1522,6 +1627,8 @@ window.ApiCorretores = (() => {
     exemplo,
     pct,
     blocosFaltam,
+    etapasFaltando,
+    cadastroCompleto,
     nome,
     creci,
     cidade,
@@ -1530,14 +1637,17 @@ window.ApiCorretores = (() => {
     lider,
     nomeLider,
     ocupadas,
+    refazerEquipeExemplo,
+    LIMITE_MOTIVO,
     ativosDaEquipe,
     equipe,
-    paraAceitar,
-    prazoLider,
+    motivoEquipe,
     lideresDisponiveis,
     fichaComercial,
     docsPendentes,
     docsAConferir,
+    docsParaReenviar,
+    podeConferir,
     refDocumento,
     docsAprovados,
     docsComErro,

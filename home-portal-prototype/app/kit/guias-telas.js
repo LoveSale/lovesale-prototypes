@@ -57,7 +57,7 @@ ADM.registrar({
       html: () => tabela(['Tela', 'Endereço', 'Peça do kit'], [
         ['Convite', c('#/'), c('LS.convite.entrada') + ' + ' + c('LS.ui.boasVindas')],
         ['Criar conta e entrar', c('#/criar-conta') + ' · ' + c('#/entrar'), c('LS.ui.criarConta') + ' · ' + c('LS.ui.entrar')],
-        ['Etapa do cadastro', c('#/cadastro/<etapa>'), c('LS.ui.progresso') + ' + ' + c('LS.ui.formEtapa') + ' + ' + c('LS.campos.secao')],
+        ['Etapa do cadastro', c('#/cadastro/<etapa>'), c('LS.ui.progresso') + ' (só as bolinhas, para consulta: ' + c('semBarra: true') + ') + ' + c('LS.ui.formEtapa') + ' + ' + c('LS.campos.secao')],
         ['Resumo e envio', c('#/resumo'), c('LS.ui.resumoTitulo') + ' + ' + c('LS.ui.resumoBloco') + ' + ' + c('LS.ui.resumoEnvio')],
         ['Área de trabalho', c('#/area'), c('LS.ui.areaTrabalho')],
         ['Meu cadastro', c('#/ver-cadastro'), c('LS.ui.fichaCadastro') + ' + ' + c('LS.ui.blocosFicha')],

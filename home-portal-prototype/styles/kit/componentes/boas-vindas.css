@@ -99,6 +99,27 @@
   grid-row: 2;
   margin-block: 28px;
 }
+/* De e Para, embaixo do cartão da mensagem. */
+.principal.cheia > .topo-fixo + .bv > .lsm-carta-de {
+  grid-row: 3;
+  width: min(600px, 94vw);
+}
+.lsm-carta-de {
+  margin: -36px 0 28px;
+  padding: 10px 24px;
+  border: 1px solid var(--ls-borda);
+  border-radius: var(--ls-raio-p);
+  background: var(--ls-branco);
+  color: var(--ls-texto-forte);
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-forte);
+}
+.lsm-carta-de b {
+  color: var(--ls-azul);
+}
+.lsm-carta-de b:last-of-type {
+  margin-left: 8px;
+}
 .bv-coracao {
   width: 76px;
   height: 76px;

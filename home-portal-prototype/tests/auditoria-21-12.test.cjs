@@ -159,13 +159,14 @@ test('contrato do correspondente mostra a versão do termo', () => {
   assert.doesNotMatch(js, /\[versao_termo\]/);
 });
 
-test('ADM · locatários: abas trocam também nas rotas de estação', t => {
+test('ADM · locatários: abas trocam também nas rotas por grupo', t => {
   const w = abrir(t, 'dashboard-adm/index.html', { adm: true });
-  const doc = ir(w, 'locatarios/novos');
-  const ligada = () => doc.querySelector('.loc-grid .on[data-act="aba"]').dataset.v;
-  assert.equal(ligada(), 'pendentes');
-  for (const v of ['todos', 'cadastrados', 'recusados', 'pendentes']) {
-    clicar(doc.querySelector('.loc-grid [data-act="aba"][data-v="' + v + '"]'));
+  const S = w.LocatariosDados.ST;
+  const doc = ir(w, 'locatarios/pendentes');
+  const ligada = () => doc.querySelector('.abas .on[data-act="loc-aba"]').dataset.v;
+  assert.equal(ligada(), '', 'os quadros da ADM abrem o grid inteiro');
+  for (const v of [S.NOVO, S.VERIF, S.OK, S.FALTA, 'preenchendo', '']) {
+    clicar(doc.querySelector('[data-act="loc-aba"][data-v="' + v + '"]'));
     assert.equal(ligada(), v);
   }
 });
@@ -178,15 +179,12 @@ test('convites: corretor recusado ou inativo e líder bloqueado não convidam ma
       { id: 'CRT-0803', status: 'ativo', d: { nome_completo: 'Ativo Teste' } }
     ])
   };
-  const texto = ref => {
-    const conteudo = ir(modulo(t, 'locatarios', { busca: '?ref=' + ref, guardado }), '').body.textContent;
-    assert.match(conteudo, /Faça seu pedido de imóvel/, ref + ': tela de entrada aberta');
-    return conteudo;
-  };
-  assert.doesNotMatch(texto('CRT-0801'), /Código do convite/);
-  assert.doesNotMatch(texto('CRT-0802'), /Código do convite/);
-  assert.match(texto('CRT-0803'), /Código do convite: CRT-0803/);
-  assert.match(texto('CRT-0899'), /Código do convite: CRT-0899/, 'código fora deste navegador continua aceito');
+  // O convite vai guardado com a conta: só entra o código de quem ainda pode convidar.
+  const lido = ref => modulo(t, 'locatarios', { busca: '?ref=' + ref, guardado }).LS.convite.lerRef('locatarios');
+  assert.ok(!lido('CRT-0801'));
+  assert.ok(!lido('CRT-0802'));
+  assert.equal(lido('CRT-0803'), 'CRT-0803');
+  assert.equal(lido('CRT-0899'), 'CRT-0899', 'código fora deste navegador continua aceito');
   const w = modulo(t, 'locatarios', { guardado });
   const ns = w.LS.modulos.obter('lideres').ns;
   w.LS.store(ns).gravar('cadastros', [{ id: 'LID-0801', status: 'bloqueado', d: {} }, { id: 'LID-0802', status: 'ativo', d: {} }]);
@@ -194,9 +192,8 @@ test('convites: corretor recusado ou inativo e líder bloqueado não convidam ma
   assert.equal(w.LS.roles.podeConvidar('LID-0802', 'locatarios'), true);
 });
 
-test('boas-vindas de aprovação não abrem para locatário vencido nem fotógrafo inativo', () => {
+test('boas-vindas de aprovação não abrem para fotógrafo inativo', () => {
   const ler = m => fs.readFileSync(path.join(raiz, 'components/dashboard', m, 'app.js'), 'utf8');
-  assert.match(ler('locatarios'), /liberado\(r\) && r\.status !== S\.VENC && !st\.ler\('bem-vindo-/);
   assert.match(ler('fotografos'), /if \(r\.status === ST\.ATIVO && !r\.coracaoVisto\)/);
 });
 
@@ -253,7 +250,8 @@ test('Meus dados e Ver cadastro: volta para a área de trabalho em todos os cada
         assert.equal(doc.querySelectorAll('main .linha > [data-act="ir"][data-v="area"]').length, 1, m + ' ' + r.id + ' ' + rota);
       }
     }
-    assert.ok(viuDados, m + ': Meus dados conferido');
+    // Locatários tem só Ver cadastro (01/01/2027).
+    assert.ok(viuDados || m === 'locatarios', m + ': Meus dados conferido');
   }
 });
 

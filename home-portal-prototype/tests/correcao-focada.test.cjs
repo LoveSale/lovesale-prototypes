@@ -227,29 +227,38 @@ test('corretores · falta de informações no cadastro completo abre as 9 etapas
   assert.equal(p.r().motivo, '');
 });
 
-// Deixa CRT-0026 (perfil completo) com a carteira do CRECI recusada e os outros documentos aprovados.
+// Deixa CRT-0027 (em análise, antes da aprovação) com a carteira do CRECI recusada e os outros documentos aprovados.
 const recusarCreci = api => {
-  const r = api.obter('CRT-0026');
-  return api.acoes.conferirDocs('CRT-0026', Object.fromEntries(api.docsAConferir(r).map(k => [k, {
+  const r = api.obter('CRT-0027');
+  return api.acoes.conferirDocs('CRT-0027', Object.fromEntries(api.docsAConferir(r).map(k => [k, {
     ref: api.refDocumento(r, k), ...(k === 'doc_creci_pf' ? { st: 'erro', motivo: 'Carteira ilegível.' } : { st: 'ok' })
   }])));
 };
-test('corretores · documento recusado no perfil completo', async t => {
-  const p = await abrir(t, 'corretores', 'CRT-0026', recusarCreci);
+test('corretores · documento recusado antes da aprovação', async t => {
+  const p = await abrir(t, 'corretores', 'CRT-0027', recusarCreci);
+  assert.match(p.texto(), /pediu uma correção no seu cadastro/, 'a área avisa');
+  await p.ir('correcao');
   conferirTela(p, 'Carteira ilegível.', { uploads: ['doc_creci_pf'] });
   await p.ir('cadastro/bancarios');
-  assert.ok(p.$('.cf-banner'), 'perfil completo continua travado');
+  assert.ok(p.$('.cf-banner'), 'o restante do cadastro continua travado');
   await p.preencher();
   await enviar(p);
-  assert.equal(p.r().status, 'completo');
+  assert.equal(p.r().status, 'verificacao', 'CRECI e SPC não são refeitos');
   assert.equal(p.r().docs.doc_creci_pf.st, '');
   assert.equal(p.r().docs.doc_cpf_cnh.st, 'ok');
 });
 
+const ajusteAntigo = (api, motivo) => {
+  api.atualizar('CRT-0026', r => {
+    Object.assign(r, { status: 'falta', faltaDe: 'perfil', faltaEm: Date.now(), motivo });
+    api.historico(r, 'ADM · correção pedida no perfil');
+  });
+};
 test('corretores · ajuste do perfil combinado com documento recusado', async t => {
   const p = await abrir(t, 'corretores', 'CRT-0026', api => {
-    recusarCreci(api);
-    return api.acoes.faltaInfo('CRT-0026', 'Confira também a conta bancária.');
+    // Só registros gravados antes de 31/12/2026: hoje a correção é pedida antes da aprovação.
+    ajusteAntigo(api, 'Confira também a conta bancária.');
+    api.atualizar('CRT-0026', r => (r.docs.doc_creci_pf = { st: 'erro', motivo: 'Carteira ilegível.', arquivo: r.d.doc_creci_pf }));
   });
   const antes = p.r();
   conferirTela(p, 'Confira também a conta bancária.', { uploads: ['doc_creci_pf'], etapas: [1, 2, 3, 4, 5, 6, 7, 8] });
@@ -266,7 +275,7 @@ test('corretores · ajuste do perfil combinado com documento recusado', async t 
 });
 
 test('corretores · ajuste do perfil sem documento recusado', async t => {
-  const p = await abrir(t, 'corretores', 'CRT-0026', api => api.acoes.faltaInfo('CRT-0026', 'Confira a agência.'));
+  const p = await abrir(t, 'corretores', 'CRT-0026', api => ajusteAntigo(api, 'Confira a agência.'));
   conferirTela(p, 'Confira a agência.', { etapas: [1, 2, 3, 4, 5, 6, 7, 8] });
   await p.clicar('cf-etapa', '[data-i="2"]');
   p.digitar('agencia', '4321');
@@ -303,37 +312,13 @@ test('líderes · documento recusado é o único item da tela', async t => {
   assert.deepEqual([...p.api.docsAConferir(p.r()).map(doc => doc.chave)], [chave], 'só o reenviado volta para a conferência');
 });
 
-test('locatários · cadastro completo em correção abre as seis etapas (17/12/2026)', async t => {
-  const p = await abrir(t, 'locatarios', 'LOC-0009');
-  const S = p.w.LocatariosDados.ST;
-  conferirTela(p, p.r().motivo, { etapas: [0, 1, 2, 3, 4, 5] });
-  await conferirResumo(p);
-  await corrigirEtapa(p, 0);
-  await enviar(p);
-  assert.equal(p.r().status, S.NOVO);
-  assert.equal(p.r().motivo, '');
-});
-
-test('locatários · perfil em correção mantém travadas as etapas 1 e 2 já aprovadas', async t => {
-  const p = await abrir(t, 'locatarios', 'LOC-0010');
-  const antes = p.r();
-  const S = p.w.LocatariosDados.ST;
-  conferirTela(p, antes.motivo, { etapas: [2, 3, 4, 5] });
-  await p.ir('cadastro/' + p.w.LocatariosDados.etapas[0].slug);
-  assert.equal(p.$('input[data-f="nome_completo"]'), null);
-  await p.ir('acompanhar');
-  await corrigirEtapa(p, 2);
-  await enviar(p);
-  assert.equal(p.r().status, S.COMPLETO);
-  semMudar(antes.d, p.r().d, ['nome_completo', 'cpf', 'cidade_busca']);
-});
-
+// Locatários não usa a correção por etapas desde 01/01/2027: responde só as perguntas em aberto (tests/locatarios.test.cjs).
 test('nova rodada de correção descarta o rascunho anterior e o motivo é escapado', async t => {
-  const p = await abrir(t, 'locatarios', 'LOC-0009');
+  const p = await abrir(t, 'lideres', 'LID-0003');
   await corrigirEtapa(p, 0);
   assert.equal(p.reenviar().disabled, false);
-  p.api.atualizar('LOC-0009', r => { r.motivo = '<img src=x> Novo motivo'; });
+  p.api.atualizar('LID-0003', r => Object.assign(r, { motivo: '<img src=x> Novo motivo', ajusteEm: 'nova rodada' }));
   await p.ir('correcao');
-  conferirTela(p, '<img src=x> Novo motivo', { etapas: [0, 1, 2, 3, 4, 5] });
+  conferirTela(p, '<img src=x> Novo motivo', { etapas: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] });
   assert.equal(p.$('.cf-banner img'), null);
 });

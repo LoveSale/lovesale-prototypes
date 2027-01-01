@@ -109,7 +109,7 @@
       const mensagens = st.ler('mensagens', []) || [];
       const novas = [];
       for (const e of LS.preenchimento.lista(papel)) {
-        const degrau = [...LEMBRETE_DIAS, ARQUIVO_DIAS].filter(n => n <= e.dias).pop();
+        const degrau = [...(inicio.lembretes || LEMBRETE_DIAS), ARQUIVO_DIAS].filter(n => n <= e.dias).pop();
         if (!degrau) continue;
         const ts = e.ultimoAvanco + degrau * DIA_MS;
         const id = 'm-' + String(ts).padStart(13, '0') + '-a' + e.id.split('-')[1] + 'd' + degrau;

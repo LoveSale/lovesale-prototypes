@@ -2,7 +2,7 @@
    Padrão de 17/12/2026 · cadastro completo de uma vez: entrada aberta ou por convite (?ref=) › conta (CONVIDADO · CR-01) ›
    9 etapas (Básico com LGPD e autorização SPC/CRECI, perfil, documentos e termos da rede, com os avisos do módulo) › resumo ›
    ENVIAR CADASTRO › NOVO CORRETOR – PENDENTE (CR-02) › EM VERIFICAÇÃO › VERIFICADO › aprovação da ADM (CR-15) ›
-   AGUARDANDO LÍDER (48 h) ou liderança da rede › PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO (CR-09 › coração) › ATIVO (CR-18).
+   liderança definida pela ADM › PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO (CR-09 › coração) › ATIVO (CR-18).
    Registros antigos, enviados só com o básico, seguem o fluxo anterior (Meu cadastro com as etapas 2 a 9 depois da aprovação).
    Área: própria linha, liderança, links de convite (?ref=CRT-0000), mural da rede (CR-11/CR-16), vitrine de correspondentes. */
 (() => {
@@ -91,9 +91,9 @@
   // Área de trabalho liberada após aprovação e definição da liderança.
   const liberado = r => !!r && (['aprovado', 'completo', 'ativo'].includes(r.status) || fasePerfil(r));
   const editavelBasico = r => !r || r.status === 'convidado' || (r.status === 'falta' && r.faltaDe !== 'perfil');
-  const emAnalise = r => !!r && ['pendente', 'verificacao', 'verificado', 'escolher_lider', 'aguardando_lider'].includes(r.status);
+  const emAnalise = r => !!r && ['pendente', 'verificacao', 'verificado', 'escolher_lider'].includes(r.status);
   const analiseBasico = 'A ADM está verificando seu cadastro. Após a aprovação e a definição da liderança, você poderá completar seu perfil.';
-  const analiseCompleto = 'A ADM está verificando seu CPF e seu CRECI. Após a aprovação e a definição da liderança, a equipe confere seus documentos.';
+  const analiseCompleto = 'A ADM está verificando seu CPF, seu CRECI e seus documentos. Depois da aprovação, ela define a sua liderança.';
   const analise = r => (r?.completo ? analiseCompleto : analiseBasico);
   // Cadastro completo de uma vez: antes do envio (ou na correção de um cadastro completo) todas as etapas ficam abertas.
   const todasAbertas = r => !r || r.status === 'convidado' || !!r.completo;
@@ -101,7 +101,7 @@
     const k = D.etapas.findIndex((_, i) => !completa(i));
     return k < 0 ? N - 1 : k;
   };
-  const analisePerfil = 'A ADM está conferindo seus documentos. Após a aprovação, serão liberadas as funcionalidades de corretor ativo.';
+  const analisePerfil = 'Seu cadastro foi aprovado. Assim que a ADM liberar o início dos trabalhos, você passa a usar as funcionalidades de corretor ativo.';
   const mensagens = r => API.mensagens().filter(m => m.para === 'Corretor' && m.reg === r.id);
   // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'corretores', nome: r => API.nome(r), mensagens: mensagens, semArea: r => r.status === 'convidado' });
@@ -235,8 +235,10 @@
     );
   };
   const docsComErro = r => D.DOCS.filter(k => r.docs?.[k]?.st === 'erro');
+  // Documento recusado na conferência: o corretor reenvia só o arquivo, antes da aprovação.
+  const reenviandoDoc = r => !!r && API.docsParaReenviar(r).length > 0;
   // A correção foca o Básico ou as etapas do perfil que precisam de revisão.
-  const corrigindoPerfil = r => !!r && ((r.status === 'falta' && r.faltaDe === 'perfil') || (r.status === 'completo' && docsComErro(r).length > 0));
+  const corrigindoPerfil = r => !!r && ((r.status === 'falta' && r.faltaDe === 'perfil') || reenviandoDoc(r));
   const corrigindoBasico = r => !!r && r.status === 'falta' && r.faltaDe !== 'perfil';
   const iDocs = D.etapas.findIndex(e => e.slug === 'documentos');
   // Cadastros do perfil salvos depois do pedido (no perfil cada etapa é salva direto no cadastro).
@@ -300,17 +302,6 @@
         avisoTexto: 'Para saber o motivo e os próximos passos, fale com o suporte Love Sale.',
         alerta: true
       });
-    if (r.status === 'aguardando_lider')
-      return UI.espera({
-        ...base,
-        etiqueta: 'CADASTRO APROVADO',
-        titulo: 'Você foi aprovado!',
-        texto: 'a ADM aprovou o seu cadastro e encaminhou você para um líder de equipe da sua região.',
-        avisoTitulo: 'Aguardando o aceite do líder',
-        avisoTexto: r.completo
-          ? 'O líder tem até 48 horas para aceitar você na equipe. Depois do aceite, a ADM confere os seus documentos.'
-          : 'O líder tem até 48 horas para aceitar você na equipe. Depois do aceite você completa o seu perfil.'
-      });
     if (r.status === 'escolher_lider')
       return UI.espera({
         ...base,
@@ -320,11 +311,11 @@
         texto: r.completo ? 'a ADM aprovou o seu cadastro e está definindo a sua liderança.' : 'a ADM aprovou o seu cadastro básico e está definindo a sua liderança.',
         avisoTitulo: 'Próximo passo',
         avisoTexto: r.completo
-          ? 'Assim que a liderança for definida, a ADM confere os seus documentos.'
+          ? 'Assim que a liderança for definida, a ADM libera o início dos seus trabalhos.'
           : 'Assim que a liderança for definida você será avisado aqui para completar o seu perfil.'
       });
     if (r.status === 'completo')
-      return UI.espera({ ...base, titulo: 'Perfil enviado', texto: 'recebemos seu perfil completo.', avisoTexto: analisePerfil });
+      return UI.espera({ ...base, titulo: 'Cadastro aprovado', texto: 'o seu cadastro está completo e aprovado.', avisoTexto: analisePerfil });
     const verificando = r.status === 'verificacao' || r.status === 'verificado';
     return UI.espera({
       ...base,
@@ -335,7 +326,7 @@
           ' A equipe Love Sale vai verificar o seu CPF e o seu CRECI em até 24 horas.',
       avisoTitulo: 'Acompanhe sua aprovação',
       avisoTexto: r.completo
-        ? 'Você será avisado aqui assim que a ADM concluir a análise. Depois da aprovação e da liderança, a ADM confere os seus documentos.'
+        ? 'Você será avisado aqui assim que a ADM concluir a análise. Antes de aprovar, a ADM confere os seus documentos.'
         : 'Você será avisado aqui assim que a ADM concluir a análise. Depois da aprovação você completa o seu perfil.'
     });
   }
@@ -379,10 +370,11 @@
     );
   }
 
+  const pedidoCorrecao = '<div class="card form"><div class="aviso"><b>A equipe pediu uma correção no seu cadastro.</b></div>' +
+    '<button class="btn azul grande" data-act="ir" data-v="correcao">CORRIGIR CADASTRO</button></div>';
   function area(r) {
     const avisoPerfil = corrigindoPerfil(r)
-      ? '<div class="card form"><div class="aviso"><b>A equipe pediu uma correção no seu cadastro.</b></div>' +
-        '<button class="btn azul grande" data-act="ir" data-v="correcao">CORRIGIR CADASTRO</button></div>'
+      ? pedidoCorrecao
       : fasePerfil(r)
       ? '<div class="card form"><div class="aviso"><b>Seu perfil está ' +
         API.pct(r.d) +
@@ -426,7 +418,7 @@
 
   function meusDados(r) {
     abrirReenvio(r);
-    const erros = r.status === 'completo' ? docsComErro(r) : [];
+    const erros = API.docsParaReenviar(r);
     const reenvio = erros.length
       ? C.secao(
           {
@@ -483,7 +475,7 @@
             titulo: ent.titulo,
             texto:
               (ent.ref ? 'Você foi convidado para fazer parte da Rede Love Sale como corretor. ' : 'Faça parte da Rede Love Sale como corretor. ') +
-              'Preencha o cadastro completo de uma vez: a equipe verifica o seu CPF e o seu CRECI, define a sua liderança e confere os seus documentos.' +
+              'Preencha o cadastro completo de uma vez: a equipe verifica o seu CPF e o seu CRECI, confere os seus documentos e define a sua liderança.' +
               ent.selo,
             passos: [
               ['Crie sua conta', 'e preencha o cadastro completo'],
@@ -575,13 +567,18 @@
       }
       return ['hub', 'Meu cadastro', pagina('Meu cadastro', hub(r), 'perfil')];
     }
+    if (emAnalise(r) && reenviandoDoc(r) && rota && rota !== 'area') {
+      if (rota === 'resumo') return resumoCorrecao(r, resumo(r.d));
+      reenviandoDocs = true;
+      return telaCorrecao(UI.correcaoFocada(correcao(r)));
+    }
     if (emAnalise(r) && (!rota || rota === 'area')) {
-      const aviso = UI.cadastroEmAnalise({
+      const aviso = reenviandoDoc(r) ? pedidoCorrecao : UI.cadastroEmAnalise({
         codigo: r.id,
-        titulo: ['escolher_lider', 'aguardando_lider'].includes(r.status) ? 'Definição da liderança' : 'Cadastro em verificação',
-        texto: ['escolher_lider', 'aguardando_lider'].includes(r.status)
+        titulo: r.status === 'escolher_lider' ? 'Definição da liderança' : 'Cadastro em verificação',
+        texto: r.status === 'escolher_lider'
           ? r.completo
-            ? 'Seu cadastro foi aprovado. Assim que a liderança for definida, a ADM confere seus documentos.'
+            ? 'Seu cadastro foi aprovado. Assim que a liderança for definida, a ADM libera o início dos seus trabalhos.'
             : 'Seu cadastro básico foi aprovado. Você poderá completar seu perfil assim que a liderança for definida.'
           : analise(r)
       });
@@ -920,7 +917,7 @@
       cls: 'azul',
       fn: () => {
         const ids = cfg.docs.map(doc => doc.campo.id);
-        if (r.status === 'completo') {
+        if (r.status !== 'falta') {
           for (const k of ids) if (!tratar(A.reenviarDoc(r.id, k, RD.d[k], RD.d.anexos?.[k]))) return false;
         } else {
           const d = { ...r.d, anexos: { ...r.d.anexos } };

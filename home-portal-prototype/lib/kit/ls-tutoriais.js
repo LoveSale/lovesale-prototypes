@@ -24,8 +24,10 @@
   // ---------- Área de trabalho: explica só os cartões e blocos que estão na tela da pessoa ----------
   const CARTOES = {
     compradores: 'reúne o convite, os lembretes e a lista dos seus compradores.',
-    locatarios: 'vai reunir os seus locatários. A tela ainda está em preparação.',
-    equipe: 'reúne tudo dos seus corretores: novos para aceitar, cadastro, minha equipe, vinculados e distribuição de captação. O sino mostra quantos esperam o seu aceite.',
+    locatarios: 'reúne o envio do link de locação e a lista dos seus locatários.',
+    'enviar link': 'manda pelo zap o pedido de locação para o locatário preencher.',
+    'novo locatario': 'mostra os seus locatários, os mais novos no topo. Abrir leva para a ficha.',
+    equipe: 'reúne tudo dos seus corretores: cadastro, minha equipe e distribuição de clientes e captações.',
     'distribuir cliente': 'passa para um corretor da sua equipe o comprador que a ADM enviou para você.',
     'meus investidores': 'mostra os investidores que estão com você.',
     'mural da rede': 'mostra os corretores que acabaram de entrar.',
@@ -57,7 +59,6 @@
   };
   const BLOCOS = [
     [/^meus investidores/, 'Meus investidores: os investidores que estão com você.'],
-    [/^novos corretores para aceitar/, 'Novos corretores para aceitar: responda em até 48 horas.'],
     [/^minha equipe/, 'Minha equipe: os corretores ligados a você e as vagas reservadas.'],
     [/^meus links de convite/, 'Meus links de convite: quem se cadastra por eles chega com o seu código.'],
     [/^mural da rede/, 'Mural da rede: os corretores que acabaram de entrar.'],
@@ -134,38 +135,32 @@
     { titulo: 'Bom saber', itens: ['A escolha da análise de crédito do comprador ainda está em construção.'] }
   ];
 
-  const emPreparacao = [{ titulo: 'Para que serve', itens: ['Esta tela ainda está em preparação. Use Voltar para retornar à área de trabalho.'] }];
   const TELAS = {
     area,
     'area-compradores': () => [
       { titulo: 'Para que serve', itens: ['Reúne tudo dos seus compradores.'] },
       { titulo: 'O que cada botão faz', itens: textos('.area-card strong').map(t => t + ': ' + CARTOES[chaveDe(t)]) }
     ],
-    'area-locatarios': emPreparacao,
+    'area-locatarios': () => [
+      { titulo: 'Para que serve', itens: ['Reúne tudo dos seus locatários.'] },
+      { titulo: 'O que cada botão faz', itens: textos('.area-card strong').map(t => t + ': ' + CARTOES[chaveDe(t)]) }
+    ],
     // Minha Equipe (29/12/2026)
     'area-equipe': [
-      { titulo: 'Para que serve', itens: ['Reúne tudo da sua equipe. Cada botão abre uma parte.'] },
+      { titulo: 'Para que serve', itens: ['Reúne tudo da sua equipe: os botões ficam à esquerda e o cadastro do corretor, à direita.'] },
       { titulo: 'O que cada botão faz', itens: [
-        'Novos corretores: aceite ou devolva quem a ADM encaminhou. O prazo é de 48 horas.',
-        'Cadastro do corretor: guarda o que você sabe sobre cada corretor. Só você e o gestor da rede veem.',
-        'Minha equipe: mostra quem já tem cadastro, até o limite de 10.',
-        'Corretores vinculados: mostra todos os ligados a você e o link para convidar.',
-        'Distribuir captação: passa para um corretor o imóvel que a ADM enviou.',
-        'Ver regras de comissão ainda está em construção.'
+        'Abrir cadastro corretor: mostra a lista dos seus corretores para você escolher um.',
+        'Ver regras de comissão ainda está em construção.',
+        'Minha equipe: mostra os corretores da sua equipe, até o limite de 10. Dali você também remove um corretor.',
+        'Distribuir cliente: passa para um corretor o comprador que a ADM enviou.',
+        'Distribuir captação: passa para um corretor o imóvel que a ADM enviou.'
       ] },
-      { titulo: 'Bom saber', itens: ['Para passar um comprador a um corretor, use Distribuir Cliente, na área de trabalho.'] }
-    ],
-    'equipe-novos': [
-      { titulo: 'Para que serve', itens: ['Mostra os corretores que a ADM encaminhou para você.'] },
-      { titulo: 'Como usar', itens: ['Aceitar coloca o corretor na sua equipe.', 'Devolver manda de volta para a ADM, com o motivo.', 'Zap abre a conversa com o corretor.'] },
-      { titulo: 'Bom saber', itens: ['O prazo para responder é de 48 horas.'] }
-    ],
-    'equipe-vinculados': [
-      { titulo: 'Para que serve', itens: ['Mostra todos os corretores ligados a você, com cadastro na equipe ou não.'] },
-      { titulo: 'Como usar', itens: ['Abrir mostra a ficha do corretor.', 'Convidar corretor copia o link com o seu código.'] }
-    ],
-    'equipe-ficha': [
-      { titulo: 'Para que serve', itens: ['Mostra os dados de trabalho deste corretor. CPF completo, conta bancária e documentos ficam só com a ADM.'] }
+      { titulo: 'Como preencher o cadastro', itens: [
+        'Escolha o corretor. Nome, cidade e bairros aparecem sozinhos.',
+        'Responda às perguntas de 5 a 12.',
+        'Marque os três termos e clique em Salvar. Só você e o gestor da rede veem.',
+        'As bolinhas de cima mostram o cadastro que o próprio corretor preencheu, só para consulta.'
+      ] }
     ],
     'area-investidores': [{ titulo: 'Para que serve', itens: ['Mostra os investidores que se cadastraram pelo seu link de convite.'] }],
     'area-mural': [
@@ -187,13 +182,15 @@
       { titulo: 'Como preencher', itens: [
         'Escolha o corretor. Nome, cidade e bairros aparecem sozinhos.',
         'Responda às perguntas de 5 a 12.',
-        'Marque os três termos e clique em Salvar.'
+        'Marque os três termos e clique em Salvar.',
+        'As bolinhas de cima mostram o cadastro que o próprio corretor preencheu, só para consulta.'
       ] },
-      { titulo: 'Bom saber', itens: ['O limite é de 10 corretores. Com 10, você ainda pode abrir e editar os que já estão na equipe.'] }
+      { titulo: 'Bom saber', itens: ['Corretor com o cadastro incompleto não entra na equipe. A tela mostra o que falta.', 'O limite é de 10 corretores, e a ADM pode mudar. Quem coloca o corretor na equipe é a ADM.'] }
     ],
     'equipe-minha-equipe': [
-      { titulo: 'Para que serve', itens: ['Mostra os corretores que você já cadastrou e quantos dos 10 lugares estão ocupados.'] },
-      { titulo: 'Como usar', itens: ['O ✓ mostra se o corretor trabalha com venda, locação ou ambos.', 'Abrir leva para o cadastro dele, onde você pode mudar as respostas.'] }
+      { titulo: 'Para que serve', itens: ['Mostra todos os corretores da sua equipe e quantos lugares estão ocupados.'] },
+      { titulo: 'Como usar', itens: ['O ✓ mostra se o corretor trabalha com venda, locação ou ambos.', 'CADASTRO A FAZER: você ainda não respondeu às perguntas sobre este corretor.', 'Convidar corretor está em construção.', 'O número em Captações e Compradores abre a lista do que está com ele.', 'Abrir leva para o cadastro dele, onde você pode mudar as respostas.', 'Remover tira o corretor da equipe. Você escreve o motivo, que só a ADM vê; o que estava com ele volta para você.'] },
+      { titulo: 'Equipe completa', itens: ['Sem vaga, uma mensagem avisa toda vez que você abre esta tela.', 'Falar com o gestor manda uma mensagem para a ADM, que pode aumentar a equipe. A resposta chega em Suporte, em Meus pedidos.'] }
     ],
     'area-distribuir-cliente': [
       { titulo: 'Para que serve', itens: ['Mostra como dividir os compradores com a sua equipe. Leia e clique em Ver novos compradores.'] }
@@ -201,7 +198,7 @@
     'distribuir-cliente-compradores': [
       { titulo: 'Para que serve', itens: ['Passa para um corretor da sua equipe o comprador que a ADM enviou para você.'] },
       { titulo: 'Como usar', itens: ['Na linha do comprador, clique em Selecionar Corretor.', 'Escolha o corretor na lista que abre.', 'Confirme o envio.'] },
-      { titulo: 'Bom saber', itens: ['Comprador já enviado fica verde, com o nome do corretor. Só corretor ativo aparece na lista.'] }
+      { titulo: 'Bom saber', itens: ['Comprador já enviado fica azul, com o nome do corretor.', 'Cancelar desfaz o envio: o comprador sai da área do corretor e volta para você como Novo.', 'Só corretor ativo aparece na lista.'] }
     ],
     'equipe-distribuir-captacao': [
       { titulo: 'Para que serve', itens: ['Mostra como dividir as captações com a sua equipe. Leia e clique em Ver novas captações.'] }
@@ -209,7 +206,7 @@
     'equipe-nova-captacao': [
       { titulo: 'Para que serve', itens: ['Passa para um corretor da sua equipe a captação que a ADM enviou para você.'] },
       { titulo: 'Como usar', itens: ['Na linha da captação, clique em Selecionar Corretor.', 'Escolha o corretor na lista que abre.', 'Confirme o envio.'] },
-      { titulo: 'Bom saber', itens: ['Captação já enviada fica verde, com o nome do corretor. Só corretor ativo aparece na lista.'] }
+      { titulo: 'Bom saber', itens: ['Captação já enviada fica azul, com o nome do corretor.', 'Cancelar desfaz o envio: a captação sai da área do corretor e volta para você como Nova.', 'Só corretor ativo aparece na lista.'] }
     ],
     'todas-mensagens': [
       { titulo: 'Para que serve', itens: ['Reúne em um só lugar as suas conversas e os avisos da Rede Love Sale.'] },

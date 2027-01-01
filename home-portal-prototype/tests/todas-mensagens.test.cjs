@@ -828,7 +828,7 @@ const ROLES = {
   correspondentes: ['COR-0001', 'COR-0002'],
   fotografos: ['FOT-0001', 'FOT-0010'],
   investidores: ['INV-0006', 'INV-0003'],
-  locatarios: ['LOC-0005', 'LOC-0015'],
+  locatarios: ['LOC-0001', 'LOC-0002'],
   administradoras: ['ADMI-0009', 'ADMI-0010'],
   compradores: ['CMP-0001', 'CMP-0002']
 };
@@ -849,7 +849,6 @@ for (const [papel, regs] of Object.entries(ROLES)) {
     for (const [i, reg] of regs.entries()) {
       const outro = regs[1 - i];
       const de = entrarNaRole(w, papel, reg);
-      if (papel === 'locatarios') w.ApiLocatarios.st.gravar('bem-vindo-' + reg, true); // já viu a mensagem do coração
       // Fotógrafos: a mesma mensagem abre 300 ms depois da página e podia cobrir a área no meio do teste.
       if (papel === 'fotografos') w.ApiFotografos.atualizar(reg, x => { x.coracaoVisto = true; });
       w.LS.ir(de + 'area');

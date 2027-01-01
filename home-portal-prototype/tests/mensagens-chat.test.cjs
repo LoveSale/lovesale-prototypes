@@ -23,7 +23,7 @@ const OUTRAS = [
   conversa('correspondentes|COR-0001', 0, [['eu', 19, 'O banco pediu a averbação.'], ['ela', 19, 'Certo.']]),
   conversa('compradores|CMP-0001', 1, [['eu', 20, 'Bom dia!'], ['ela', 21, 'Quem paga o ITBI?']]),
   conversa('investidores|INV-0006', 0, [['ela', 17, 'O imóvel está ocupado.']]),
-  conversa('locatarios|LOC-0005', 0, [['ela', 18, 'Posso sair antes do fim do contrato?']])
+  conversa('locatarios|LOC-0001', 0, [['ela', 18, 'Posso sair antes do fim do contrato?']])
 ];
 
 async function abrir({ papel = 'advogados', reg = 'ADV-0105', outras = [] } = {}) {

@@ -1,10 +1,10 @@
 /* Líderes de Vendas · visão do líder. Telas montadas só com LS.ui e LS.campos; as regras ficam em lib/api/lideres.js
-   (e, para o aceite/devolução do corretor, em lib/api/corretores.js).
+   (e, da equipe, em lib/api/minha-equipe.js).
    Fluxo: cadastro aberto pelo site (ou, opcional, convite pessoal da ADM · ?convite=<token>) › conta › 10 etapas em ordem (salvas na hora · RN-07) › resumo com o termo de aceite ›
    PARABÉNS e EM ANÁLISE (Cód. 3) › VERIFICADO (Cód. 6) ou AJUSTE PEDIDO (Cód. 7) › Área do Líder.
    Promoção de Corretor ATIVO: entra com o mesmo e-mail e senha de corretor; Básico e Bancários vêm do corretor e ele completa
    só as etapas exclusivas de líder.
-   Área do Líder: própria linha, Grid 5 (aceitar/devolver corretor em 48 h), Grid 6 Minha equipe (vagas reservadas RN-19,
+   Área do Líder: própria linha, Equipe (até 10 corretores, colocados pela ADM · RN-19,
    ATIVO COM EQUIPE RN-20, link ?ref=LID-0000), mural da rede (CR-11/CR-16) e links de convite. */
 (() => {
   'use strict';
@@ -53,8 +53,8 @@
   };
   const dadosAbertos = () => (RV && LS.rota() === 'reavaliacao' ? RV : R.d);
   // Minha Equipe (29/12/2026): telas P1 a P4, P6, P7, P9 e P10 em components/dashboard/minha-equipe/telas.js.
-  // Equipe e Distribuir Cliente (29/12/2026). As tabelas de novos e de vinculados são deste módulo.
-  const EQ = window.MinhaEquipe.lider({ meu, novos: r => aceiteCard(r), vinculados: r => equipeCard(r), quantosNovos: r => novosCorretores(r) });
+  // Distribuir cliente e Distribuir captação ficam dentro de Equipe.
+  const EQ = window.MinhaEquipe.lider({ meu });
   C.definir(D.etapas.flatMap(e => e.secoes.flatMap(s => s.campos)).concat(D.aceites, EQ.campos));
   // Conta bancária depois do envio (kit).
   const conta = UI.contaDepois({ meu, conta: D.CONTA, bloqueio: API.bloqueioConta, validar: V.conta, salvar: A.cadastrarConta });
@@ -100,8 +100,7 @@
     );
   // Minhas Mensagens e Suporte da role (kit): cartão da área, sino do menu e telas.
   const TM = UI.mensagensDaRole({ papel: 'lideres', nome: r => r.d.nome_completo, mensagens: mensagens });
-  const NEGOCIOS = ['compradores', 'locatarios', 'equipe', 'distribuir-cliente', 'investidores'];
-  const novosCorretores = r => CR()?.paraAceitar(r.id).length || 0;
+  const NEGOCIOS = ['compradores', 'locatarios', 'equipe', 'investidores'];
   const topo = (titulo, rota, trilha = 'Rede Love Sale · Líderes de Vendas') => {
     const r = meu();
     const naoLidas = TM.naoLidas(r);
@@ -222,56 +221,6 @@
     (['verificado', 'ativo'].includes(r.status) ? UI.selo('✓ LÍDER VERIFICADO', 'verde') : '') +
     (r.nivel ? UI.selo('NÍVEL ' + r.nivel.toUpperCase(), 'azul') : UI.selo('NÍVEL A DEFINIR PELA ADM', 'cinza')) +
     '</div>';
-  // Equipe › Novos corretores (Grid 5) · Novos corretores para aceitar (48 h): nota da ADM, bairros, Aceitar na equipe, Zap e Devolver à ADM (com motivo).
-  const aceiteCard = r => UI.grade({
-    desc: 'Aceite ou devolva em até 48 horas. A vaga já fica reservada.',
-    dica: '',
-    semBusca: true,
-    gpadT: 'NOVOS CORRETORES',
-    colunas: ['Código', 'Nome', 'Cidades', 'Bairros', 'Nota da ADM', 'Prazo', 'Ações'],
-    linhas: (CR()?.paraAceitar(r.id) || []).map(c =>
-      '<tr><td><span class="cod">' + esc(c.id) + '</span></td><td><span class="nm">' + esc(c.nome) + '</span></td>' +
-      '<td>' + esc(c.cidade || '—') + '</td><td>' + UI.pares(c.bairros || '—') + '</td><td>' + esc(c.nota_adm || 'Sem nota da ADM') + '</td>' +
-      '<td>' + (c.prazo.atrasado ? UI.selo('PRAZO VENCIDO', 'vermelho') : UI.selo('RESTAM ' + Math.ceil(c.prazo.resta) + ' H', 'amarelo')) + '</td><td class="acoes">' +
-      UI.gb({ ico: '✅', txt: 'Aceitar', act: 'lid-aceitar-cr', id: c.id, destaque: 'Esta ação é sua, líder: aceite o corretor na equipe ou devolva à ADM em até 48 h.' }) +
-      UI.gb({ ico: '💬', txt: 'Zap', act: 'lid-zap-cr', id: c.id }) +
-      UI.gb({ ico: '↩️', txt: 'Devolver', act: 'lid-devolver-cr', id: c.id }) +
-      '</td></tr>'),
-    vazio: 'Nenhum corretor esperando o seu aceite.'
-  });
-  // Equipe › Corretores vinculados (Grid 6): corretores reais do módulo Corretores (só os da própria equipe · ficha sem CPF, banco, SPC ou documentos).
-  let buscaVinculados = '';
-  const equipeCard = r => {
-    const semAcento = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const todos = API.equipe(r);
-    const ativos = todos.filter(c => c.status === 'ativo').length;
-    const linhas = todos.map(c => ({ ...c, f: CR().fichaComercial(CR().obter(c.id)) }))
-      .filter(c => semAcento([c.id, c.nome, c.f.cidade, c.f.bairros, c.f.especialidades].join(' ')).includes(semAcento(buscaVinculados.trim())));
-    const status = c => window.CorretoresDados.ST[c.status];
-    return UI.grade({
-      desc: todos.length + (todos.length === 1 ? ' corretor ligado' : ' corretores ligados') + ' a você, ' + ativos + (ativos === 1 ? ' ativo.' : ' ativos.') + ' O link de convite leva só o seu código, nunca o seu nome.',
-      dica: '',
-      busca: buscaVinculados,
-      buscaPh: 'Buscar por nome, código, cidade ou bairro',
-      acaoExtra: '<button type="button" class="btn azul" data-act="copiar-link" data-id="' + esc(LS.convite.link(r.id, 'corretores')) + '">🔗 Convidar corretor</button>',
-      gpadT: 'CORRETORES VINCULADOS',
-      colunas: ['Corretor', 'CRECI', 'Cidades', 'Bairros', 'Especialidades', 'Entrou em', 'Status', 'Ações'],
-      linhas: linhas.map(c => '<tr>' + UI.codNome({ cod: c.id, nome: c.nome }) +
-        '<td class="sem-quebra">' + esc(c.f.creci) + '</td><td>' + esc(c.f.cidade) + '</td><td>' + UI.pares(c.f.bairros) + '</td><td>' + esc(c.f.especialidades) + '</td>' +
-        '<td class="sem-quebra">' + esc(c.entrou || '—') + '</td><td class="selo-quebra">' + UI.selo(status(c).txt, status(c).cor) + '<small>Perfil ' + c.pct + '%</small></td><td class="acoes">' +
-        UI.gb({ ico: '📂', txt: 'Abrir', act: 'lid-abrir-corretor', id: c.id, prim: true }) + '</td></tr>'),
-      vazio: todos.length ? 'Nenhum corretor com essa busca.' : 'Sua equipe ainda não tem corretores. Os encaminhados pela ADM chegam em Novos corretores.'
-    });
-  };
-  // A busca redesenha o grid sem tirar o cursor do campo.
-  UI.ligarBusca(texto => {
-    const pos = document.activeElement?.selectionStart;
-    buscaVinculados = texto;
-    LS.render();
-    const campo = document.querySelector('[data-gbusca]');
-    campo?.focus();
-    campo?.setSelectionRange(pos, pos);
-  });
   // Rede Love Sale › Mural da rede (CR-11): novos corretores aprovados; observação sigilosa só para a ADM (CR-16).
   const muralCard = r => {
     const CRS = CR();
@@ -320,8 +269,8 @@
   const BLOCOS = {
     'area-investidores': ['Meus investidores', r => window.GradeInvestidores.meus(r.id)],
     'area-mural': ['Mural da rede', r => muralCard(r)],
-    // Líder (CORRETOR + LIDER) convida Corretores, Locatários e Investidores (?ref=LID-0000).
-    'area-convites': ['Links de convite', r => UI.linksConvite(r.id)],
+    // Líder (CORRETOR + LIDER) convida Corretores, Locatários e Investidores (?ref=LID-0000). Corretor, só com vaga na equipe.
+    'area-convites': ['Links de convite', r => UI.linksConvite(r.id, { bloqueios: { corretores: window.ApiMinhaEquipe.motivoConvite(r.id) } })],
     'area-correspondentes': ['Correspondentes bancários', () => window.VitrineCorrespondentes()]
   };
   const telaBloco = (rota, r) => {
@@ -329,28 +278,6 @@
     const [titulo, html] = BLOCOS[rota];
     return [rota, titulo, pagina(titulo, '<main class="conteudo pagina-grade">' + html(r) + '</main>', 'area', 'Área de Trabalho · ' + titulo)];
   };
-  // Equipe › Corretores vinculados › 📂 Abrir: ficha em página própria, sem CPF completo, dados bancários ou documentos (LGPD).
-  const FICHA_CORRETOR = 'equipe/vinculados/';
-  const telaCorretor = (rota, r) => {
-    if (!rota.startsWith(FICHA_CORRETOR)) return null;
-    const c = CR()?.obter(rota.slice(FICHA_CORRETOR.length));
-    const titulo = 'Ficha do corretor';
-    if (!c || c.lider_id !== r.id) return ['equipe-ficha', titulo, pagina(titulo, main('<div class="card form"><p class="mp">Este corretor não é da sua equipe.</p></div>'), 'area')];
-    const f = CR().fichaComercial(c);
-    const campos = [
-      ['CPF', f.cpf], ['Celular', f.celular], ['CRECI', f.creci], ['Cidade de atuação', f.cidade], ['Especialidades', f.especialidades], ['Bairros de atuação', f.bairros],
-      ['Tempo de profissão', f.tempo], ['Perfil preenchido', f.pct + '%'], ['Nota da ADM', f.nota_adm || 'Sem nota']
-    ].map(([l, v]) => ({ l, v: esc(v) }));
-    const miolo = UI.fichaMiolo({
-      nome: f.nome,
-      linha: f.id,
-      selo: UI.selo(f.status),
-      prog: null,
-      etapas: [{ avulsa: 'VISÃO DO LÍDER', titulo: 'Dados do corretor', secoes: [{ t: 'SEM CPF COMPLETO, DADOS BANCÁRIOS OU DOCUMENTOS (LGPD)', campos }] }]
-    });
-    return ['equipe-ficha', titulo, pagina(titulo, '<main class="site area-conteudo">' + miolo + '</main>', 'area', 'Área de Trabalho · Equipe · Corretores vinculados')];
-  };
-
   function espera(r) {
     const ST = D.ST[r.status];
     if (r.status === 'bloqueado')
@@ -464,7 +391,7 @@
     const tm = r?.status !== 'promocao' && TM.tela(rota, r);
     if (tm) return [tm.id, tm.titulo, pagina(tm.titulo, tm.html, tm.id)];
     if (r && liberado(r)) {
-      const bloco = r.status !== 'bloqueado' && (telaBloco(rota, r) || telaCorretor(rota, r));
+      const bloco = r.status !== 'bloqueado' && telaBloco(rota, r);
       if (bloco) return bloco;
       const equipe = r.status !== 'bloqueado' && EQ.tela(rota, r);
       if (equipe) return [equipe.id, equipe.titulo, pagina(equipe.titulo, equipe.html, 'area', equipe.trilha)];
@@ -530,7 +457,6 @@
             antes: TM.cartoes(r),
             mensagens: false,
             negocios: NEGOCIOS,
-            sinosNegocios: { equipe: novosCorretores(r) },
             aviso: conta.aviso(r) + reavaliacaoCard(r),
             conteudo: UI.areaSecao({ id: 'area-rede', titulo: 'Rede Love Sale', itens: REDE })
           }),
@@ -756,73 +682,6 @@
       }
     });
   });
-  // Grid 5: aceite / devolução (regra em ApiCorretores.acoes · a vaga já está reservada desde o encaminhamento).
-  const doGrid5 = id => {
-    const r = meu(),
-      CRS = CR(),
-      c = CRS && CRS.obter(id);
-    return r && c && c.lider_id === r.id && c.status === 'aguardando_lider' ? { r, c, CRS } : null;
-  };
-  LS.acao('lid-aceitar-cr', el => {
-    const x = doGrid5(el.dataset.id);
-    if (!x) return LS.toast('Este corretor não está esperando o seu aceite.');
-    LS.confirmar({
-      ...LS.popup('lider-aceitar', { nome: x.CRS.nome(x.c) }),
-      sim: 'Aceitar na equipe',
-      cls: 'verde',
-      fn: () => {
-        if (!tratar(x.CRS.acoes.liderAceitar(x.c.id, x.r.id))) return false;
-        LS.render();
-        LS.toast('Corretor aceito na equipe.');
-      }
-    });
-  });
-  LS.acao('lid-devolver-cr', el => {
-    const x = doGrid5(el.dataset.id);
-    if (!x) return LS.toast('Este corretor não está esperando o seu aceite.');
-    LS.modal({
-      titulo: 'Devolver à ADM · ' + x.c.id,
-      corpo:
-        '<p class="mp">O corretor volta para a ADM escolher outra liderança e a vaga é liberada na hora.</p>' +
-        '<label class="campo"><div class="rot">Motivo da devolução <span class="ast">*</span></div>' +
-        '<textarea class="inp vazio" id="lid-dev-motivo" rows="3" maxlength="400"></textarea></label><div class="erro" id="lid-dev-erro" hidden></div>',
-      botoes: [
-        {
-          txt: 'Devolver à ADM',
-          cls: 'verm',
-          fn: () => {
-            const ret = x.CRS.acoes.liderDevolver(x.c.id, x.r.id, document.getElementById('lid-dev-motivo').value);
-            if (!ret.ok) {
-              const e = document.getElementById('lid-dev-erro');
-              e.hidden = false;
-              e.textContent = ret.erro;
-              return false;
-            }
-            LS.render();
-            LS.toast('Corretor devolvido à ADM.');
-          }
-        },
-        { txt: 'Cancelar', cls: 'contorno' }
-      ]
-    });
-  });
-  LS.acao('lid-zap-cr', el => {
-    const x = doGrid5(el.dataset.id);
-    if (!x) return;
-    LS.modal({
-      titulo: 'WhatsApp · ' + x.c.id,
-      corpo:
-        '<p class="mp"><b>' +
-        esc(x.CRS.nome(x.c)) +
-        '</b> · ' +
-        esc(x.c.d.whatsapp) +
-        '</p><p>Olá, ' +
-        esc(LS.primeiroNome(x.CRS.nome(x.c))) +
-        '! Sou ' +
-        esc(LS.primeiroNome(x.r.d.nome_completo)) +
-        ', líder de equipe da Rede Love Sale.</p><p class="aviso">Prévia da mensagem. No protótipo nada é enviado.</p>'
-    });
-  });
   LS.acao('lid-obs-cr', el => {
     const r = meu(),
       CRS = CR(),
@@ -855,7 +714,6 @@
       ]
     });
   });
-  LS.acao('lid-abrir-corretor', el => LS.ir(FICHA_CORRETOR + el.dataset.id));
   LS.acao('lid-meu-hist', () => {
     const r = meu();
     if (!r) return;
@@ -963,7 +821,7 @@
     podePreencher: () =>
       LS.rota() === 'criar-conta' ||
       conta.aberta() ||
-      (EQ.aberta() && LS.app.tela().id === 'equipe-cadastro') ||
+      (EQ.podePreencher() && meu()?.status !== 'bloqueado' && ['area-equipe', 'equipe-cadastro'].includes(LS.app.tela().id)) ||
       LS.app.tela().id === 'correcao' ||
       (!!sessao().email && editavel(meu()) && (LS.rota().startsWith('cadastro/') || (LS.rota() === 'resumo' && !emAjuste(meu())))) ||
       (LS.rota() === 'reavaliacao' && !!RV),

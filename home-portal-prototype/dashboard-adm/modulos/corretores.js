@@ -130,7 +130,7 @@
   };
   const statusGrade = r => {
     if (r.status === 'falta' && r.faltaDe !== 'perfil') return { txt: 'Travado · corrigir cadastro', cor: 'vermelho' };
-    if (API.docsComErro(r).length && r.status === 'completo') return { txt: 'Travado · reenviar documento', cor: 'vermelho' };
+    if (API.docsParaReenviar(r).length) return { txt: 'Travado · reenviar documento', cor: 'vermelho' };
     return D.ST[r.status] || { txt: r.status, cor: 'cinza' };
   };
   const celulaStatus = r => {
@@ -177,7 +177,6 @@
   const celulaLideranca = r => {
     const devolucao = (r.devolucoes || []).at(-1);
     const detalhe = r.status === 'escolher_lider' ? (r.d.indicador_codigo || 'Sem convite')
-      : r.status === 'aguardando_lider' ? 'Restam ' + Math.ceil(API.prazoLider(r).resta) + ' h'
         : ['aprovado', 'completo'].includes(r.status) ? 'Perfil ' + API.pct(r.d) + '%'
           : r.status === 'ativo' ? 'Ativo na rede'
             : r.status === 'inativo' ? (r.antes ? 'Antes: ' + (D.ST[r.antes]?.txt || r.antes) : 'Inativo')
@@ -269,7 +268,7 @@
   function ficha(r) {
     const d = r.d;
     const docs = D.DOCS.filter(k => r.d[k]);
-    const pendentesDocs = r.status === 'completo' ? API.docsAConferir(r) : [];
+    const pendentesDocs = API.podeConferir(r) ? API.docsAConferir(r) : [];
     const conferindo = pendentesDocs.length > 0;
     const revisados = pendentesDocs.filter(k => {
       const x = conferenciaAtual(r).est[k];
@@ -325,6 +324,10 @@
           (r.devolucoes || []).map(x => '<b>' + esc(x.em) + '</b> · ' + esc(x.lider) + ' · ' + esc(x.motivo))
         ) +
         lista(
+          'REMOVIDO DA EQUIPE PELO LÍDER (SÓ A ADM VÊ)',
+          (r.saidas || []).map(x => '<b>' + esc(new Date(x.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })) + '</b> · ' + esc(x.nome) + ' (' + esc(x.lider) + ') · Motivo: ' + esc(x.motivo))
+        ) +
+        lista(
           'OBSERVAÇÕES SIGILOSAS (SÓ A ADM VÊ)',
           (r.observacoes || []).map(x => '<b>' + esc(x.em) + '</b> · ' + esc(x.autor) + ': ' + esc(x.texto))
         ) +
@@ -348,13 +351,13 @@
         'Confira um documento por linha e use <b>Confirmar</b> ou <b>Recusar</b>. Já revisados: <b>' +
         revisados + ' de ' + pendentesDocs.length + '</b>.</div></div>';
     const conferir =
-      r.status === 'completo' && !API.docsComErro(r).length && API.docsAConferir(r).length
+      pendentesDocs.length
         ? { txt: '📑 ' + API.docsAConferir(r).length + ' documento(s) aguardando conferência.', act: 'cr-conferir', id: r.id, botao: 'Conferir documentos' }
         : null;
     const extras =
       (r.spc ? bt(r, '📄', 'Abrir SPC', 'spc') : '') +
       (r.creciVer ? bt(r, '🏛️', 'Abrir CRECI', 'creci-ver') : '') +
-      (r.vinculo || ['escolher_lider', 'aguardando_lider', 'aprovado', 'completo', 'ativo', 'inativo'].includes(r.status)
+      (r.vinculo || ['escolher_lider', 'aprovado', 'completo', 'ativo', 'inativo'].includes(r.status)
         ? bt(r, '👥', 'Ver líder', 'ver-lider') : '') +
       bt(r, '🔒', 'Nota ADM', 'obs');
     return ADM.ficha({
@@ -376,14 +379,16 @@
     A.verificarPrazos();
     const l = API.lista();
     API.lembrarAdm('ADM interna', [
-      ...l.filter(r => r.status === 'pendente').map(r => r.id + ' · ' + API.nome(r) + ': consultar o CRECI e aprovar (SPC opcional)'),
+      ...l.filter(r => r.status === 'pendente').map(r => r.id + ' · ' + API.nome(r) + ': consultar o CRECI, conferir os documentos e aprovar (SPC opcional)'),
       ...l.filter(r => r.status === 'verificacao' && r.creciVer?.status === 'aguardando').map(r => r.id + ' · ' + API.nome(r) + ': registrar o resultado do CRECI'),
       ...l.filter(r => r.status === 'verificado').map(r => {
-        const acao = API.motivoAprovacao(r) ? 'refazer a consulta do CRECI' : 'aprovar o cadastro';
+        const acao = !API.cadastroCompleto(r) ? 'pedir ajuste, porque o cadastro está incompleto' : !API.motivoAprovacao(r) ? 'aprovar o cadastro'
+          : r.creciVer?.resultado !== 'ATIVO' ? 'refazer a consulta do CRECI'
+            : API.docsAConferir(r).length ? 'conferir os documentos' : 'aguardar o reenvio de documento';
         return r.id + ' · ' + API.nome(r) + ': ' + acao;
       }),
       ...l.filter(r => r.status === 'escolher_lider').map(r => r.id + ' · ' + API.nome(r) + ': escolher a liderança'),
-      ...l.filter(r => r.status === 'completo').map(r => r.id + ' · ' + API.nome(r) + ': conferir documentos e liberar o início dos trabalhos'),
+      ...l.filter(r => r.status === 'completo').map(r => r.id + ' · ' + API.nome(r) + ': liberar o início dos trabalhos'),
       ...l.filter(r => API.atrasos(r).length).map(r => r.id + ' · ' + API.nome(r) + ': ' + API.atrasos(r).join(', '))
     ]);
   };
@@ -458,7 +463,7 @@
     });
   const metadados = (por, em) => '<p><b>Por</b> ' + esc(por || 'Sem registro') + '<br><b>Em</b> ' + esc(em || 'Sem registro') + '</p>';
   bind('status', r => {
-    const erros = r.status === 'completo' ? API.docsComErro(r) : [];
+    const erros = API.docsParaReenviar(r);
     const motivo = ['falta', 'inativo', 'recusado'].includes(r.status) ? r.motivo : '';
     const [em, evento] = (r.hist || []).findLast(([, t]) => motivo ? t.endsWith('Motivo: ' + motivo) :
       t.split(' · ').some(parte => parte.endsWith('→ ' + D.ST[r.status]?.txt))) || [];
@@ -631,9 +636,7 @@
       titulo: 'Líderes para ' + r.id,
       corpo:
         '<p class="mp">' +
-        (r.status === 'aguardando_lider'
-          ? 'Encaminhado a <b>' + esc(API.nomeLider(r)) + '</b> (' + esc(r.lider_id) + '). Restam ' + Math.ceil(API.prazoLider(r).resta) + ' h para o aceite.'
-          : 'A liderança é escolhida depois da aprovação do cadastro.') +
+        'A liderança é escolhida depois da aprovação do cadastro.' +
         (ind ? '<br>Convite: <b>' + esc(ind.codigo) + '</b> · ' + esc(ind.nome) : '') +
         '</p><ul class="hist">' +
         (ops.length
@@ -660,12 +663,15 @@
   const formLideranca = (r, { titulo, botao, intro, fn }) => {
     const ops = API.lideresDisponiveis(r).filter(o => o.livre > 0 || (r.status === 'inativo' && o.id !== r.lider_id));
     const rotulo = o => (o.sugerido ? '★ ' : '') + o.id + ' · ' + o.nome + ' · ' + o.cidade + ' · ' + o.livre + ' vaga(s)' + (o.indicador ? ' · convite' : '');
+    // Só entra em equipe quem tem o cadastro completo e aprovado (31/12/2026).
+    const incompleto = API.motivoEquipe(r);
+    const vinculos = Object.entries(D.VINCULOS).filter(([k]) => !incompleto || k !== 'SUBALTERNO_LIDER').map(([, v]) => v);
     const nomes = Object.fromEntries(Object.entries(D.VINCULOS).map(([k, v]) => [v, k]));
     form({
       titulo,
-      intro,
+      intro: intro + (incompleto ? '<div class="aviso">' + esc(incompleto) + ' Por enquanto, escolha a Rede Love Sale ou sem líder.</div>' : ops.length ? '' : '<div class="aviso">Nenhum líder tem vaga na equipe agora.</div>'),
       defs: [
-        { id: 'cr_vinculo', l: 'Liderança', tipo: 'chips', opcoes: Object.values(D.VINCULOS), span: 3 },
+        { id: 'cr_vinculo', l: 'Liderança', tipo: 'chips', opcoes: vinculos, span: 3 },
         { id: 'cr_lider', l: 'Líder', tipo: 'select', span: 3, opcoes: ops.map(rotulo), se: d => nomes[d.cr_vinculo] === 'SUBALTERNO_LIDER' },
         {
           id: 'cr_nota',
@@ -705,22 +711,13 @@
       intro:
         '<div class="aviso"><b>' +
         esc(API.nome(r)) +
-        '</b>.<br>Escolha a liderança. Ao indicar um líder, reserve a vaga por 48 h para o aceite. Com a Rede Love Sale ' +
-        'ou sem líder, ' + (r.completo ? 'o cadastro completo segue direto para a conferência dos documentos.' : 'o corretor pode preencher o perfil imediatamente.') + '</div>',
+        '</b>.<br>Escolha a liderança. Só aparecem líderes com vaga: o corretor entra direto na equipe, e o líder é avisado. ' +
+        (API.motivoEquipe(r) ? '' : 'Depois, falta só liberar o início dos trabalhos.') + '</div>',
       fn: v =>
         executar(
           A.escolherLideranca(r.id, v),
-          v.vinculo === 'SUBALTERNO_LIDER' ? 'Corretor encaminhado ao líder.'
-            : r.completo ? 'Liderança definida. O cadastro segue para a conferência dos documentos.' : 'Liderança definida. O corretor já pode preencher o perfil.',
-          x => {
-            if (x.status === 'aguardando_lider') {
-              const lider = window.ApiLideres.sessaoLider().reg === x.lider_id;
-              ADM.destino({ nome: 'Com o líder da região', simulado: true,
-                detalhe: 'O cadastro aguarda o aceite de ' + API.nomeLider(x) + '. Abra Novos corretores na Área do Líder.' +
-                  (lider ? '' : ' Entre com a conta do líder indicado.'),
-                href: '../app/dashboard/lideres/index.html#/' + (lider ? 'area' : 'entrar') });
-            }
-          }
+          v.vinculo === 'SUBALTERNO_LIDER' ? 'Corretor incluído na equipe do líder.'
+            : r.completo ? 'Liderança definida. Falta liberar o início dos trabalhos.' : 'Liderança definida. O corretor já pode preencher o perfil.'
         )
     })
   );
@@ -753,9 +750,8 @@
     form({
       titulo: 'Pedir ajuste',
       intro:
-        '<p class="mp">O corretor recebe este pedido e corrige ' +
-        (r.status === 'completo' ? 'o Meu Perfil (a vaga no líder continua reservada).' : 'o cadastro (as verificações são refeitas).') +
-        '</p>',
+        '<p class="mp">O corretor recebe este pedido e corrige o cadastro (as verificações são refeitas). ' +
+        'Para trocar só um documento, use Conferir docs na ficha.</p>',
       defs: [{ id: 'cr_falta', l: 'O que falta ou precisa corrigir', tipo: 'area', span: 3, linhas: 3 }],
       botao: 'Enviar pedido',
       fn: v => executar(A.faltaInfo(r.id, v.cr_falta), 'Pedido de ajuste enviado ao corretor.')

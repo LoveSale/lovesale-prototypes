@@ -71,7 +71,7 @@ async function main() {
   );
   assert.equal(D.etapas.length, 9, 'Básico + 8.1 a 8.8');
   assert.ok(D.etapas.every(e => e.secoes.every((s, i) => s.titulo.startsWith('PARTE ' + (i + 1) + ' · '))));
-  assert.equal(Object.keys(D.ST).filter(k => !['inativo', 'escolher_lider'].includes(k)).length, 10, 'os 10 status oficiais (+ ESCOLHER LIDERANÇA e INATIVO)');
+  assert.equal(Object.keys(D.ST).filter(k => !['inativo', 'escolher_lider'].includes(k)).length, 9, 'os status oficiais, sem AGUARDANDO LÍDER (+ ESCOLHER LIDERANÇA e INATIVO)');
   assert.ok(V.campos(5).some(f => f.id === 'especialidades' && f.max === 3), '8.5 mantém especialidades (até 3)');
   assert.ok(V.campos(5).some(f => f.id === 'especialidade_filtro'));
   // Cadastro básico unificado (18/12/2026): LGPD e WhatsApp no Básico; a autorização SPC/CRECI segue em Profissional.
@@ -80,11 +80,8 @@ async function main() {
   assert.ok(API.lista().every(r => /^CRT-\d{4}$/.test(r.id)), 'código oficial CRT-0000');
   assert.equal(API.ativos().length, 17);
   assert.equal(API.ativos().filter(c => c.d.especialidades.includes('Leilões de imóveis')).length, 3);
-  assert.equal(API.equipe('LID-0001').length, 19, '17 ATIVOS + CRT-0020 (perfil) + CRT-0026 (completo)');
-  assert.deepEqual(
-    [...API.paraAceitar('LID-0002').map(c => c.id)],
-    ['CRT-0025']
-  );
+  assert.equal(API.equipe('LID-0001').length, 9, 'até 10 por líder: sobra uma vaga');
+  assert.deepEqual([...API.equipe('LID-0002').map(c => c.id)], ['CRT-0025']);
   assert.equal(w.LS.convite.idCorretor('CR-0005'), 'CRT-0005', 'legado CR-0005 vira CRT-0005');
 
   // ---------- 2. Entrada aberta › conta (CONVIDADO · CR-01) › Básico com bairros em chips ----------
@@ -223,6 +220,7 @@ async function main() {
   assert.equal(reg().status, 'verificado');
   assert.equal(JSON.stringify(reg().spc), spcRespondido);
 
+  const conferirTudo = cod => A.conferirDocs(cod, Object.fromEntries(API.docsAConferir(API.obter(cod)).map(k => [k, { st: 'ok', ref: API.refDocumento(API.obter(cod), k) }])));
   // ---------- 3B. SuperADM aprova sem depender do Correspondente (decisão de 11/12/2026) ----------
   // A lista é restaurada no fim do bloco: os passos seguintes usam os exemplos originais.
   const listaAntes3B = JSON.stringify(API.lista());
@@ -231,7 +229,9 @@ async function main() {
   assert.match(A.aprovar(direto.id).erro || '', /CRECI ATIVO/, 'sem CRECI ATIVO não aprova');
   assert.equal(A.resultadoCreci(direto.id, 'ATIVO').ok, true);
   assert.equal(API.obter(direto.id).status, 'verificacao', 'CRECI sem SPC continua em verificação');
-  assert.equal(A.aprovar(direto.id).ok, true, 'a ADM aprova com CRECI ATIVO, sem SPC');
+  assert.match(A.aprovar(direto.id).erro || '', /Confira todos os documentos antes de aprovar/);
+  assert.equal(conferirTudo(direto.id).ok, true, 'documentos conferidos antes da aprovação (31/12/2026)');
+  assert.equal(A.aprovar(direto.id).ok, true, 'a ADM aprova com CRECI ATIVO e documentos conferidos, sem SPC');
   assert.equal(API.obter(direto.id).status, 'escolher_lider');
   assert.equal(API.obter(direto.id).basicoAprovado.semSpc, true);
   assert.match(API.obter(direto.id).hist.at(-1)[1], /aprovado pela ADM sem consulta SPC/);
@@ -251,6 +251,28 @@ async function main() {
 
   // ---------- 4. Aprovação com as 3 opções oficiais de liderança (CR-15) ----------
   assert.equal(A.escolherLideranca(id, { vinculo: 'SEM_LIDER' }).ok, false, 'a liderança só depois de aprovar o básico');
+  // Documentos antes da aprovação: o recusado volta para o corretor e trava o Aprovar.
+  assert.match(A.aprovar(id).erro, /Confira todos os documentos/);
+  assert.equal(A.conferirDocs(id, {
+    doc_cpf_cnh: { st: 'ok', ref: 'exemplo' },
+    doc_creci_pf: { st: 'erro', motivo: 'Ilegível', ref: 'exemplo' }
+  }).ok, true);
+  assert.equal(reg().status, 'verificado', 'SPC e CRECI continuam valendo');
+  assert.match(A.aprovar(id).erro, /Aguarde o corretor reenviar/);
+  assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-07' && /Ilegível/.test(m.texto)));
+  w.LS.ir('correcao');
+  await tick();
+  assert.match(w.document.body.textContent, /REENVIO DE DOCUMENTO/);
+  assert.match(w.document.body.textContent, /Ilegível/);
+  assert.ok(!w.document.querySelector('#app').textContent.includes(reg().d.conta), 'conta fora da correção');
+  assert.equal(A.reenviarDoc(id, 'doc_cpf_cnh', 'novo.pdf').ok, false, 'só o documento apontado');
+  const arquivoCreci = reg().d.doc_creci_pf;
+  assert.equal(A.reenviarDoc(id, 'doc_creci_pf', arquivoCreci, 'versao-reenvio-teste').ok, true);
+  assert.equal(A.conferirDocs(id, { doc_creci_pf: { st: 'ok', arquivo: arquivoCreci, ref: 'exemplo' } }).ok, false);
+  assert.match(A.aprovar(id).erro, /Confira todos os documentos/, 'o reenviado também precisa ser conferido');
+  assert.equal(conferirTudo(id).ok, true);
+  assert.equal(reg().docsPor, w.LS.quemAdm());
+  assert.match(reg().docsEm, dataHora);
   assert.equal(A.aprovar(id).ok, true);
   assert.equal(reg().status, 'escolher_lider');
   assert.equal(API.estacao(reg()), 'lideranca');
@@ -266,27 +288,26 @@ async function main() {
   assert.equal(A.escolherLideranca(id, { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0002', nota_adm: '1\n2\n3\n4\n5\n6' }).ok, false, 'nota até 5 linhas');
   const antesVagas = API.ocupadas('LID-0002');
   assert.equal(A.escolherLideranca(id, { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0002', nota_adm: 'Boa carteira na região.' }).ok, true);
-  assert.equal(reg().status, 'aguardando_lider');
-  assert.equal(API.ocupadas('LID-0002'), antesVagas + 1, 'vaga reservada já no encaminhamento (RN-19)');
+  // Entra direto na equipe: o líder não aceita nem devolve (31/12/2026). Aprovado, espera só a liberação do início.
+  assert.equal(reg().status, 'completo');
+  assert.ok(!('liderAceitar' in A) && !('liderDevolver' in A));
+  assert.equal(API.ocupadas('LID-0002'), antesVagas + 1, 'ocupa a vaga (RN-19)');
   assert.equal(L.obter('LID-0002').status, 'verificado', 'RN-20: sem corretor ATIVO o líder continua VERIFICADO');
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-15' && m.para === 'ADM interna'));
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-10' && m.para === 'Líder' && m.lider === 'LID-0002'));
-  assert.ok(API.atrasos(API.obter('CRT-0025')).includes('Aceite do líder passou de 48 h'));
-  // devolução do líder libera a vaga e volta à escolha da liderança
-  assert.equal(A.liderDevolver('CRT-0025', 'LID-0002', '').ok, false);
-  assert.equal(A.liderDevolver('CRT-0025', 'LID-0001', 'x').ok, false, 'só o líder encaminhado');
-  assert.equal(A.liderDevolver('CRT-0025', 'LID-0002', 'Sem vaga no bairro.').ok, true);
-  assert.equal(API.obter('CRT-0025').status, 'escolher_lider');
-  assert.equal(API.ocupadas('LID-0002'), antesVagas);
-  // aceite do líder (Grid 5) → cadastro completo vai direto para PERFIL COMPLETO – AGUARDANDO LIBERAÇÃO (CR-09, mural CR-11 e CR-14)
-  assert.equal(A.liderAceitar(id, 'LID-0002').ok, true);
-  assert.equal(reg().status, 'completo');
-  assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-09' && m.para === 'Corretor' && /conferir os seus documentos/.test(m.texto)));
+  // Cadastro incompleto não entra em equipe de líder
+  API.atualizar('CRT-0029', x => (x.d.dias_semana = ''));
+  assert.match(A.escolherLideranca('CRT-0029', { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0002' }).erro, /incompleto.*Disponibilidade/);
+  assert.equal(API.obter('CRT-0029').status, 'escolher_lider');
+  assert.equal(A.realocar('CRT-0020', { vinculo: 'SUBALTERNO_LIDER', lider_id: 'LID-0002' }).ok, false, 'ainda não aprovado');
+  assert.equal(API.ocupadas('LID-0002'), antesVagas + 1);
+  // CR-09, mural CR-11 e CR-14
+  assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-09' && m.para === 'Corretor' && /documentos já foram conferidos/.test(m.texto)));
   assert.equal(API.mensagens().some(m => m.reg === id && m.cod === 'CR-12'), false, 'sem pedido para completar o perfil');
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-11' && m.para === 'Rede'));
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-14' && m.para === 'ADM interna'));
   assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-14' && m.para === 'Líder' && m.lider === 'LID-0002'));
-  // Rede Love Sale e sem líder: direto para a conferência dos documentos
+  // Rede Love Sale e sem líder: direto para a liberação do início
   assert.equal(A.aprovar('CRT-0024').ok, true);
   assert.equal(A.escolherLideranca('CRT-0024', { vinculo: 'SUBALTERNO_REDE' }).ok, true);
   assert.equal(API.obter('CRT-0024').status, 'completo');
@@ -300,29 +321,12 @@ async function main() {
   await tick();
   assert.equal(w.document.querySelector('[data-act="esc-op"]'), null, 'sem a escolha do perfil');
   assert.equal(w.location.hash, '#/area');
-  assert.ok(w.document.querySelector('.aviso-cadastro'), 'área com o aviso da conferência dos documentos');
+  assert.ok(w.document.querySelector('.aviso-cadastro'), 'área com o aviso da liberação');
   await fecharAvisos(w);
 
-  // ---------- 6. Grid 7: documentos e "Aprovar início de trabalhos" (CR-18, RN-20) ----------
-  assert.equal(A.aprovarInicio(id).ok, false, 'documentos ainda não conferidos');
-  assert.equal(A.conferirDocs(id, {
-    doc_cpf_cnh: { st: 'ok', ref: 'exemplo' },
-    doc_creci_pf: { st: 'erro', motivo: 'Ilegível', ref: 'exemplo' }
-  }).ok, true);
-  assert.equal(A.aprovarInicio(id).ok, false);
-  assert.ok(API.mensagens().some(m => m.reg === id && m.cod === 'CR-07' && /Ilegível/.test(m.texto)));
-  w.LS.ir('meus-dados');
-  await tick();
-  assert.match(w.document.body.textContent, /REENVIO DE DOCUMENTO/);
-  assert.ok(!w.document.querySelector('#app').textContent.includes(reg().d.conta), 'conta mascarada em Meus dados');
-  assert.equal(A.reenviarDoc(id, 'doc_cpf_cnh', 'novo.pdf').ok, false, 'só o documento apontado');
-  const arquivoCreci = reg().d.doc_creci_pf;
-  assert.equal(A.reenviarDoc(id, 'doc_creci_pf', arquivoCreci, 'versao-reenvio-teste').ok, true);
-  assert.equal(A.conferirDocs(id, { doc_creci_pf: { st: 'ok', arquivo: arquivoCreci, ref: 'exemplo' } }).ok, false);
-  const pendentes = Object.fromEntries(API.docsAConferir(reg()).map(k => [k, { st: 'ok', ref: API.refDocumento(reg(), k) }]));
-  assert.equal(A.conferirDocs(id, pendentes).ok, true);
-  assert.equal(reg().docsPor, w.LS.quemAdm());
-  assert.match(reg().docsEm, dataHora);
+  // ---------- 6. Grid 7: "Aprovar início de trabalhos" (CR-18, RN-20) ----------
+  assert.equal(A.faltaInfo(id, 'Correção depois da aprovação.').ok, false, 'a correção é pedida antes de aprovar');
+  assert.match(API.bloqueio.falta(reg()), /antes da aprovação/);
   assert.equal(A.aprovarInicio(id).ok, true);
   assert.equal(reg().status, 'ativo');
   assert.ok(reg().data_ingresso);
@@ -355,10 +359,14 @@ async function main() {
   assert.ok(!API.mensagens().some(m => m.reg === id && m.cod === 'CR-16' && m.para !== 'ADM interna'), 'observação só para a ADM');
   const liderPerfil = API.obter('CRT-0026').lider_id;
   const vagasAntesDoAjuste = API.ocupadas(liderPerfil);
-  assert.equal(A.faltaInfo('CRT-0026', 'Envie o comprovante de residência atualizado.').ok, true);
+  assert.equal(A.faltaInfo('CRT-0026', 'Envie o comprovante de residência atualizado.').ok, false, 'já aprovado');
+  assert.equal(A.faltaInfo('CRT-0027', 'Confira a conta bancária.').ok, true);
+  assert.equal(API.obter('CRT-0027').por, w.LS.quemAdm());
+  assert.match(API.obter('CRT-0027').em, dataHora);
+  assert.equal(A.aprovar('CRT-0027').ok, false, 'em correção não aprova');
+  // Registro antigo, em correção do perfil depois da aprovação: a vaga continua com ele.
+  API.atualizar('CRT-0026', x => Object.assign(x, { status: 'falta', faltaDe: 'perfil' }));
   assert.equal(API.ocupadas(liderPerfil), vagasAntesDoAjuste, 'a correção do perfil reserva a vaga');
-  assert.equal(API.obter('CRT-0026').por, w.LS.quemAdm());
-  assert.match(API.obter('CRT-0026').em, dataHora);
   assert.equal(API.estacao(API.obter('CRT-0026')), 'liberacao');
   assert.equal(API.obter('CRT-0026').faltaDe, 'perfil');
   // reabrir confere a unicidade de novo
@@ -375,7 +383,11 @@ async function main() {
   assert.equal(A.reabrir('CRT-0028', 'Voltou a responder.').ok, true);
   assert.equal(API.obter('CRT-0028').status, 'convidado');
   assert.equal(API.obter('CRT-0022').status, 'pendente');
-  // CR-13: lembrete diário por 5 dias e aviso à ADM depois do 5º dia (CRT-0027 · Rede Love Sale, perfil parado há 6 dias)
+  // CR-13 (só registros antigos, aprovados incompletos): lembrete diário por 5 dias e aviso à ADM depois do 5º dia
+  API.atualizar('CRT-0027', x => {
+    Object.assign(x, { status: 'aprovado', lider_id: 'REDE', vinculo: 'SUBALTERNO_REDE', aprovadoEm: Date.now() - 6 * 86400000 });
+    x.d.dias_semana = '';
+  });
   A.verificarPrazos();
   assert.equal(API.mensagens().filter(m => m.reg === 'CRT-0027' && m.cod === 'CR-13' && m.para === 'Corretor').length, 5);
   assert.ok(API.mensagens().some(m => m.reg === 'CRT-0027' && m.cod === 'CR-13' && m.para === 'ADM interna'));
@@ -440,9 +452,8 @@ async function main() {
   click(a, 'cr-escolher-lider', '[data-id="CRT-0025"]');
   assert.equal(a.document.querySelectorAll('#modal [data-act="chip"][data-f="cr_vinculo"]').length, 3);
   a.LS.fecharModal();
-  assert.match(linha('CRT-0020').cells[4].textContent, /Perfil \d+%/);
-  assert.equal(linha('CRT-0020').querySelectorAll('.gb').length, 12, 'Ações fixas no perfil (Conferir docs só na ficha)');
-  assert.equal(linha('CRT-0020').querySelectorAll('.gb.proxima').length, 0, 'Sem pulso no perfil');
+  assert.match(linha('CRT-0027').cells[4].textContent, /Perfil \d+%/);
+  assert.match(linha('CRT-0020').cells[5].textContent, /Travado · reenviar documento/);
   assert.ok(linhas().some(tr => tr.textContent.includes('CRT-0026')), 'Ajuste de perfil permanece no grid único');
   // Conferir docs abre a ficha na seção de documentos, um item por linha.
   a.ApiCorretores.atualizar('CRT-0026', x => {
@@ -470,8 +481,9 @@ async function main() {
   a.LS.ir('corretores/ficha/CRT-0026');
   await tick();
   assert.ok(a.document.querySelector('.fc-acoes [data-act="cr-recusar"]'));
+  const vagasAntesDaRecusa = a.ApiCorretores.ocupadas(liderPerfil);
   assert.equal(a.ApiCorretores.acoes.recusar('CRT-0026', 'Perfil sem retorno após o ajuste.').ok, true);
-  assert.equal(a.ApiCorretores.ocupadas(liderPerfil), vagasAntesDoAjuste - 1);
+  assert.equal(a.ApiCorretores.ocupadas(liderPerfil), vagasAntesDaRecusa - 1);
   a.LS.ir('corretores/pendentes');
   await tick();
   const filtroAtraso = a.document.querySelector('[data-cr-filtro="atraso"]');
@@ -545,14 +557,11 @@ async function main() {
   assert.deepEqual([...a.ApiCorretores.roles(a.ApiCorretores.obter('CRT-0003'))], ['CORRETOR'], 'LIDER só depois da verificação');
 
   // ---------- 9. Integrações: Locatários (A/B), Investidores (leilões) e Correspondentes (vitrine) ----------
-  const locs = a.ApiLocatarios.corretores;
+  const locs = a.ApiLocatarios.corretores();
   assert.ok(locs.some(c => c.id === id), 'corretor ATIVO novo disponível para Locatários');
-  assert.ok(a.LocatariosDados.cidades.every(c => locs.some(x => x.cidade === c)));
   assert.ok(a.ApiLocatarios.locacaoDaArea(locs.find(c => c.id === 'CRT-0001'), 'Santos'));
   assert.ok(!a.ApiLocatarios.locacaoDaArea(locs.find(c => c.id === 'CRT-0004'), 'Santos'), 'opção A exige Locação');
-  a.LS.ir('locatarios/corretor');
-  await tick();
-  assert.ok(a.document.querySelector('[data-loc-corretor]'), 'Grid 4 escolhe corretor ATIVO');
+  assert.ok(a.ApiLocatarios.paraAtender(a.ApiLocatarios.obter('LOC-0002'), 'rede').some(c => c.id === id), 'a ADM escolhe entre os corretores ATIVOS');
   // Investidores v3: Corretores ATIVOS + Líderes verificados; especialistas em investimento/leilões primeiro.
   assert.ok(a.ApiInvestidores.corretores()[0].leilao);
   assert.ok(a.ApiInvestidores.corretores().some(c => c.tipo === 'LID'), 'Líder verificado também é elegível');
@@ -600,7 +609,7 @@ async function main() {
   assert.equal(m.d.origem, 'Convite / Indicação da rede');
   assert.equal(m.d.indicador_codigo, 'CRT-0001');
   assert.equal(m.d.doc_cpf_cnh, 'cpf.pdf');
-  assert.equal(m.vinculo, 'SUBALTERNO_LIDER');
+  assert.equal(m.vinculo, 'SUBALTERNO_REDE', 'incompleto não fica na equipe de um líder (31/12/2026)');
   assert.ok(!m.d.autoriza_consulta_cpf_creci, 'autorização de consulta não é inventada');
   assert.equal(mig.window.ApiCorretores.st.ler('sessao', {}).reg, 'CRT-0005');
   assert.ok(mig.window.ApiCorretores.ativos().some(c => c.id === 'CRT-0005'), 'continua ATIVO para Locatários/Investidores');

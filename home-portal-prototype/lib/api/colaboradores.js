@@ -136,6 +136,11 @@ window.ApiColaboradores = (() => {
     situacao: situacaoContrato(r),
     enviado: r.contrato?.enviado || ''
   });
+  // Filtro da lista da ADM: o que falta nas entregas da pessoa. Pode ter mais de uma situação ao mesmo tempo.
+  const situacoesPagamento = r => {
+    const abertas = [...new Set(r.entregas.map(e => e.pagamento).filter(p => p !== D.PG.PAGO))];
+    return abertas.length ? abertas : r.entregas.length ? ['Tudo pago'] : ['Sem entregas'];
+  };
   const somaCentavos = lista => lista.reduce((soma, item) => soma + Number(LS.dig(item.valor)), 0);
   const moeda = centavos => LS.mascara('moeda', String(Math.max(0, Math.round(centavos))).padStart(3, '0'));
   const total = lista => moeda(somaCentavos(lista));
@@ -214,6 +219,34 @@ window.ApiColaboradores = (() => {
     return 'enviar o contrato para assinatura';
   };
   const aguardaAdm = r => !!proximo(r);
+  // Explicação do selo da lista e da ficha: o que aconteceu, quando, e o que falta fazer.
+  const em = data => (data ? ' em ' + data : '');
+  const motivoDe = registro => String(registro?.motivo || 'não informado').replace(/\.+$/, '');
+  const explicaSituacao = r => {
+    const falta = ehPendente(r) ? parteQueFalta(r) : -1;
+    const etapa = falta >= 0 ? 'etapa ' + (falta + 1) + ' (' + D.etapas[falta].nome + ')' : '';
+    if (r.status === ST.LINK_ENVIADO) {
+      const canal = { Zap: ' pelo Zap', 'E-mail': ' por e-mail' }[r.convite?.canal] || '';
+      return 'O link do cadastro foi enviado' + canal + em(r.convite?.enviadoEm) + (r.convite?.reenviadoEm ? ' e reenviado' + em(r.convite.reenviadoEm) : '') +
+        '. O colaborador ainda não enviou o cadastro preenchido. Se demorar, use Reenviar link.';
+    }
+    if (r.status === ST.RECEBIDO) {
+      return 'O colaborador preencheu o cadastro pelo link e enviou. ' +
+        (etapa ? 'Agora a ADM completa a ' + etapa + ' em Continuar contratação e depois aprova.' : 'Está completo: confira a ficha e clique em Aprovar ou Recusar.');
+    }
+    if (r.status === ST.PENDENTE) {
+      return 'A ADM começou este cadastro e ainda não terminou. ' + (etapa ? 'Falta a ' + etapa + '. ' : '') + 'Para terminar, clique em Continuar contratação.';
+    }
+    if (r.status === ST.RECUSADO) return 'A ADM recusou este cadastro' + em(r.recusado?.em) + '. Motivo: ' + motivoDe(r.recusado) + '.';
+    if (r.status === ST.ENCERRADO) {
+      return 'O contrato foi encerrado' + em(r.encerrado?.em) + ' e o acesso foi bloqueado. Motivo: ' + motivoDe(r.encerrado) + '. Para voltar, use Renovar contrato.';
+    }
+    if (estaAssinado(r)) return 'O colaborador assinou o contrato' + em(r.contrato.assinado) + '. Vale até ' + (r.d.data_termino || 'a data de término') + '.';
+    return r.contrato?.enviado
+      ? 'O contrato foi enviado' + em(r.contrato.enviado) + ' e o colaborador ainda não assinou. O acesso ao sistema só é liberado depois da assinatura.'
+      : 'O cadastro foi aprovado, mas o contrato ainda não foi enviado. Envie em Aprovação de contratação.';
+  };
+  const explicaSuspensao = r => (r.suspenso ? 'A ADM suspendeu o acesso ao sistema' + em(r.suspenso.em) + '. Motivo: ' + motivoDe(r.suspenso) + '. Para devolver, use Liberar acesso.' : '');
 
   // ---------- motivos de bloqueio: o texto aparece no clique ----------
   const soCadastrado = r => (ehPendente(r) ? 'Libera depois que o cadastro for concluído e aprovado.' : '');
@@ -441,6 +474,9 @@ window.ApiColaboradores = (() => {
     situacaoContrato,
     estaAssinado,
     acesso,
+    situacoesPagamento,
+    explicaSituacao,
+    explicaSuspensao,
     parteQueFalta,
     linkAberto,
     contrato,

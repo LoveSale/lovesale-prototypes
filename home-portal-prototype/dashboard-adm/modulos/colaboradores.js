@@ -27,35 +27,37 @@
   const selo = txt => UI.selo(txt, D.COR[txt] || 'cinza');
   const FECHAR = { txt: 'Fechar', cls: 'contorno' };
 
-  // ---------- moldura: menu lateral de 9 botões 3D (v8 / P16) ----------
+  // ---------- moldura: botões ao lado em todas as telas internas (v8 / P16), no lugar do menu da ADM ----------
   const GESTAO = {
     contrato: { nome: 'Aprovação de contratação', sub: 'Contrato de prestação de serviços entre empresas (PJ), sem vínculo empregatício', icone: I.documento },
     valores: { nome: 'Valores de contratação', sub: 'Valor combinado por entrega, pago à PJ com nota fiscal', icone: I.dinheiro },
     bonus: { nome: 'Bônus de produtividade', sub: 'Prêmio por resultado previsto no contrato: variável e pago por entrega', icone: I.lider }
   };
-  function menu() {
-    const aberta = parteDaRota()[0] || '';
-    return {
-      titulo: 'Colaboradores',
+  function botoesLado() {
+    const [aberta = '', idAberto] = parteDaRota();
+    const tela = (txt, rota) => ({ txt, act: 'ir', v: MOD.codigo + '/' + rota, balao: 'ir-' + MOD.codigo + '-' + rota, on: aberta === rota });
+    const janela = (txt, act, obra = false) => ({ txt, act: P + act, obra });
+    return UI.botoesLado({
+      titulo: 'Menu de Colaboradores',
       itens: [
-        { nome: 'Enviar cadastro', v: MOD.codigo + '/enviar', icone: I.balao, on: aberta === 'enviar' },
-        { nome: 'Aprovação de contratação', v: MOD.codigo + '/contrato', icone: I.documento, on: aberta === 'contrato' },
-        { nome: 'Modelo de contrato', v: MOD.codigo + '/modelo-contrato', icone: I.documento, on: aberta === 'modelo-contrato' },
-        { nome: 'Valores de contratação', v: MOD.codigo + '/valores', icone: I.dinheiro, on: aberta === 'valores' },
-        { nome: 'Pagamentos', v: MOD.codigo + '/pagamentos', icone: I.dinheiro, on: aberta === 'pagamentos' },
-        { nome: 'Recibo / Nota fiscal', act: P + 'modal-recibo', icone: I.documento },
-        { nome: 'Bônus de produtividade', act: P + 'modal-bonus', icone: I.lider },
-        { nome: 'Módulos', act: P + 'modal-modulos', icone: I.cadastrados },
-        { nome: 'Senhas de acesso', act: P + 'modal-senhas', icone: I.locacao },
-        { nome: 'Tutorial do módulo', act: P + 'tutorial', icone: I.coracao }
+        tela('Enviar cadastro', 'enviar'),
+        { txt: 'Cadastrar colaborador', act: P + 'novo', balao: P + 'novo', on: aberta === 'cadastro' && idAberto === 'novo' },
+        tela('Aprovação de contratação', 'contrato'),
+        tela('Modelo de contrato', 'modelo-contrato'),
+        tela('Valores de contratação', 'valores'),
+        tela('Pagamentos', 'pagamentos'),
+        janela('Recibo / Nota fiscal', 'modal-recibo', true),
+        janela('Bônus de produtividade', 'modal-bonus', true),
+        janela('Módulos', 'modal-modulos', true),
+        janela('Senhas de acesso', 'modal-senhas', true),
+        janela('Tutorial do módulo', 'tutorial')
       ]
-    };
+    });
   }
   const shell = (resto, miolo, voltar) => ADM.shell({
     trilha: ADM.trilha(MOD, ...resto),
     voltar: voltar || { act: 'ir', v: MOD.codigo },
-    miolo,
-    menu: menu()
+    miolo: '<div class="adm-pagina adm-folga">' + UI.paginaLado({ botoes: botoesLado(), conteudo: miolo }) + '</div>'
   });
   // Tela de preenchimento pelo link do colaborador: pública, cabeçalho em largura total (.principal.cheia) e sem menu lateral ADM.
   const shellConvite = (resto, miolo) =>
@@ -78,9 +80,25 @@
     '</tr></thead><tbody>' + linhas.join('') + '</tbody></table></div>';
   const travado = (l, v) => C.html({ id: 'auto', l, tipo: 'texto', travado: true }, { auto: v });
 
-  // ---------- P1 & P14: GRID com Pendentes, Cadastrados e Recusados + Consulta dupla ----------
+  // ---------- P1 & P14: GRID com Pendentes, Cadastrados e Recusados + filtro ao lado da busca (01/01/2027) ----------
   const FILTROS = Object.keys(ADM.gruposCadastro);
-  const consulta = { nome: '', setor: '' };
+  // Filtros de cada aba. opcoes: todas as que existem. valores(r): em quais opções a pessoa entra.
+  const setorEFuncao = [
+    { id: 'setor', nome: 'Setor', opcoes: D.SETORES, valores: r => [r.d.setor] },
+    { id: 'funcao', nome: 'Função', opcoes: D.FUNCOES, valores: r => [r.d.funcao] }
+  ];
+  const GRUPOS_FILTRO = {
+    pendentes: [{ id: 'situacao', nome: 'Situação', opcoes: Object.values(D.SITUACAO_PENDENTE), valores: r => [API.situacaoPendente(r)] }, ...setorEFuncao],
+    cadastrados: [
+      ...setorEFuncao,
+      { id: 'contrato', nome: 'Contrato', opcoes: [D.CONTRATO.AGUARDANDO, D.CONTRATO.ASSINADO], valores: r => [API.situacaoContrato(r)] },
+      { id: 'acesso', nome: 'Acesso ao sistema', opcoes: ['Liberado', 'Ainda não liberado', 'Suspenso'], valores: r => [API.estaAssinado(r) || r.suspenso ? API.acesso(r) : 'Ainda não liberado'] },
+      { id: 'pagamento', nome: 'Pagamento das entregas', opcoes: [D.PG.SEM_NOTA, D.PG.LIBERADO, 'Tudo pago', 'Sem entregas'], valores: API.situacoesPagamento }
+    ],
+    recusados: [{ id: 'situacao', nome: 'Situação', opcoes: ['Recusado', D.CONTRATO.ENCERRADO], valores: r => [API.situacaoContrato(r)] }, ...setorEFuncao]
+  };
+  let filtros = {};
+  let abaDosFiltros = ''; // trocar de aba limpa os filtros: cada aba tem os seus
   const botoesCadastrado = r => [
     ['📂', 'Abrir ficha', 'abrir'],
     ['📦', 'Entregas', 'entregas'],
@@ -109,96 +127,101 @@
   ];
   const acao = (r, [ico, txt, act]) =>
     ADM.gbGrade({ ico, txt, act: P + act, id: r.id, prim: act === 'abrir', motivo: API.bloqueio[act]?.(r) || '' });
-  const filtrar = lista => {
-    const busca = E().busca.toLowerCase().trim();
-    const digitos = LS.dig(busca);
-    const nomeFiltro = consulta.nome.toLowerCase().trim();
-    const setorFiltro = consulta.setor.toLowerCase().trim();
-    return lista.filter(r => {
-      if (nomeFiltro && !API.nome(r).toLowerCase().includes(nomeFiltro) && !r.id.toLowerCase().includes(nomeFiltro)) return false;
-      if (setorFiltro && String(r.d.setor || '').toLowerCase() !== setorFiltro) return false;
-      if (!busca) return true;
-      return [r.id, API.nome(r), r.d.email, r.d.funcao, r.d.setor].some(v => String(v || '').toLowerCase().includes(busca)) ||
-        (digitos && LS.dig(r.d.cpf).includes(digitos));
-    });
-  };
-  function celulaContrato(r) {
-    const falta = r.status === ST.PENDENTE ? API.parteQueFalta(r) + 1 : 0;
-    const nota = falta ? 'Falta a etapa ' + falta + ' do cadastro' : r.suspenso ? 'Acesso suspenso' : '';
-    return '<td>' + selo(API.situacaoContrato(r)) + (nota ? '<small>' + esc(nota) + '</small>' : '') + '</td>';
+  const semAcento = t => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  // Texto que a sugestão escreve na busca: nome e código, para achar só aquela pessoa.
+  const completo = r => API.nome(r) + ' · ' + r.id;
+  function combina(r) {
+    const busca = semAcento(E().busca);
+    const digitos = /\p{L}/u.test(busca) ? '' : LS.dig(busca);
+    return [completo(r), r.id, r.d.email, r.d.funcao, r.d.setor].some(v => semAcento(v).includes(busca)) ||
+      (!!digitos && LS.dig(r.d.cpf).includes(digitos));
   }
-  function barraConsulta() {
-    const opcoesSetor = '<option value="">Todos os setores</option>' +
-      D.SETORES.map(s => '<option value="' + esc(s) + '"' + (consulta.setor === s ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
-    return '<div class="card">' +
-      '<div class="campos tres">' +
-      '<label class="campo"><span class="rot">Consultar por nome</span>' +
-      '<input class="inp" type="text" data-col-q="nome" value="' + esc(consulta.nome) + '" placeholder="Digite o nome ou código"></label>' +
-      '<label class="campo"><span class="rot">Consultar por setor</span>' +
-      '<select class="inp" data-col-q="setor">' + opcoesSetor + '</select></label>' +
-      '<div class="campo"><span class="rot">&nbsp;</span>' +
-      '<div class="linha">' +
-      '<button type="button" class="btn azul" data-act="' + P + 'consultar">Consultar</button>' +
-      ((consulta.nome || consulta.setor) ? '<button type="button" class="btn contorno" data-act="' + P + 'limpar-consulta">Limpar</button>' : '') +
-      '</div></div></div></div>';
+  const passa = (r, grupos) => grupos.every(g => !filtros[g.id]?.length || g.valores(r).some(v => filtros[g.id].includes(v)));
+  // As sugestões procuram nas três abas; a linha mostra a função da pessoa.
+  function sugestoes() {
+    const busca = semAcento(E().busca);
+    if (!busca || API.lista().some(r => semAcento(completo(r)) === busca)) return [];
+    return API.lista().filter(combina).slice(0, 6)
+      .map(r => ({ v: r.id, txt: API.nome(r), cod: r.id, det: r.d.funcao || 'Sem função' }));
   }
+  const celulasPessoa = r => ADM.cel('<span class="cod">' + esc(r.id) + '</span>') + ADM.cel('<span class="nm">' + esc(API.nome(r)) + '</span>', esc(r.d.email));
+  const situacao = r => (API.ehPendente(r) ? API.situacaoPendente(r) : API.situacaoContrato(r));
+  const seloSituacao = r => UI.seloDica(situacao(r), D.COR[situacao(r)] || 'cinza', API.explicaSituacao(r)) +
+    (r.suspenso && !RECUSADOS_SET.has(r.status) ? ' ' + UI.seloDica('Acesso suspenso', 'vermelho', API.explicaSuspensao(r)) : '');
+  const celulaSituacao = r => '<td>' + seloSituacao(r) + '</td>';
+  // A quantidade de cada opção já considera os outros grupos escolhidos.
+  const botaoFiltro = (lista, grupos) => UI.filtroBotao({
+    id: P + 'filtros',
+    act: P + 'filtro',
+    grupos: grupos.map(g => {
+      const outros = lista.filter(r => passa(r, grupos.filter(x => x !== g)));
+      return { id: g.id, nome: g.nome, marcados: filtros[g.id] || [], opcoes: g.opcoes.map(v => [v, outros.filter(r => g.valores(r).includes(v)).length]) };
+    })
+  });
   function grade(rota) {
     const filtro = FILTROS.includes(rota) ? rota : 'cadastrados';
     const doGrupo = grupo => API.lista().filter(r => API.grupoCadastro(r) === grupo);
     const abas = FILTROS.map(v => '<button class="' + (v === filtro ? 'on' : '') + '" data-act="ir" data-v="' + MOD.codigo + '/' + v + '">' +
       esc(ADM.gruposCadastro[v].nome) + ' <span>' + doGrupo(v).length + '</span></button>');
-    const ordenados = filtrar(ADM.ordenarCadastros(doGrupo(filtro)).sort((a, b) => a.id.localeCompare(b.id)));
+    if (abaDosFiltros !== filtro) filtros = {};
+    abaDosFiltros = filtro;
+    const grupos = GRUPOS_FILTRO[filtro];
+    const ordenados = ADM.ordenarCadastros(doGrupo(filtro)).sort((a, b) => a.id.localeCompare(b.id)).filter(r => passa(r, grupos) && combina(r));
     let colunas, linhas;
     if (filtro === 'pendentes') {
-      colunas = ['Código / Nome', 'Situação', 'Ações'];
-      linhas = ordenados.map(r => {
-        const sit = API.situacaoPendente(r);
-        const det = r.status === ST.LINK_ENVIADO ? 'Aguardando envio pelo link' : r.status === ST.RECEBIDO ? 'Pronto para ADM concluir' : 'Em preenchimento';
-        return '<tr>' +
-          ADM.codNome({ cod: r.id, nome: API.nome(r), detalhe: esc(r.d.email) }) +
-          '<td>' + selo(sit) + '<small>' + esc(det) + '</small></td>' +
-          '<td class="acoes">' + botoesPendente(r).map(b => acao(r, b)).join('') + '</td></tr>';
-      });
-    } else if (filtro === 'recusados') {
-      colunas = ['Código / Nome', 'Função / Setor', 'Situação', 'Ações'];
+      colunas = ['Código', 'Nome', 'Situação', 'Ações'];
       linhas = ordenados.map(r => '<tr>' +
-        ADM.codNome({ cod: r.id, nome: API.nome(r), detalhe: esc(r.d.email) }) +
+        celulasPessoa(r) +
+        celulaSituacao(r) +
+        '<td class="acoes">' + botoesPendente(r).map(b => acao(r, b)).join('') + '</td></tr>');
+    } else if (filtro === 'recusados') {
+      colunas = ['Código', 'Nome', 'Função / Setor', 'Situação', 'Ações'];
+      linhas = ordenados.map(r => '<tr>' +
+        celulasPessoa(r) +
         ADM.cel(esc(r.d.funcao || '-'), esc(r.d.setor || '-')) +
-        celulaContrato(r) +
+        celulaSituacao(r) +
         '<td class="acoes">' + botoesRecusado(r).map(b => acao(r, b)).join('') + '</td></tr>');
     } else {
-      colunas = ['Código / Nome', 'Função / Setor', 'Contrato', 'Ações'];
+      colunas = ['Código', 'Nome', 'Função / Setor', 'Contrato', 'Ações'];
       linhas = ordenados.map(r => '<tr>' +
-        ADM.codNome({ cod: r.id, nome: API.nome(r), detalhe: esc(r.d.email) }) +
+        celulasPessoa(r) +
         ADM.cel(esc(r.d.funcao), esc(r.d.setor)) +
-        celulaContrato(r) +
+        celulaSituacao(r) +
         '<td class="acoes">' + botoesCadastrado(r).map(b => acao(r, b)).join('') + '</td></tr>');
     }
-    return shell([{ txt: ADM.gruposCadastro[filtro].nome }], barraConsulta() + ADM.grade({
+    return shell([{ txt: ADM.gruposCadastro[filtro].nome }], ADM.grade({
       titulo: 'Colaboradores da rede',
-      desc: 'Pessoas que trabalham internamente na Rede Love Sale.',
+      desc: '',
+      dica: '',
+      buscaAbaixo: true,
       busca: E().busca,
       buscaPh: 'Buscar por nome, código, função ou CPF',
-      convidar: 'Novo colaborador',
-      convidarAct: P + 'novo',
+      filtroBusca: botaoFiltro(doGrupo(filtro), grupos),
+      sugestoes: sugestoes(),
+      sugestaoAct: P + 'sugestao',
       navegacao: '<div class="abas">' + abas.join('') + '</div>',
       gpadT: MOD.sigla + ' · ' + ADM.gruposCadastro[filtro].nome.toUpperCase() + ' (ADM)',
       colunas,
       linhas,
-      vazio: 'Nenhum colaborador nesta aba.',
+      vazio: Object.values(filtros).some(l => l.length) || E().busca ? 'Nenhum colaborador encontrado com este filtro.' : 'Nenhum colaborador nesta aba.',
       rodape: '<p class="linha sep-topo">' + VOLTAR + '</p>'
     }), { act: 'adm-setor', v: 'pessoas-e-contratacao' });
   }
 
-  LS.acao(P + 'consultar', () => {
-    consulta.nome = document.querySelector('[data-col-q="nome"]')?.value || '';
-    consulta.setor = document.querySelector('[data-col-q="setor"]')?.value || '';
+  LS.acao(P + 'filtro', el => {
+    const { g, v } = el.dataset;
+    const marcados = filtros[g] || [];
+    filtros = g ? { ...filtros, [g]: marcados.includes(v) ? marcados.filter(x => x !== v) : [...marcados, v] } : {};
     LS.render();
   });
-  LS.acao(P + 'limpar-consulta', () => {
-    consulta.nome = '';
-    consulta.setor = '';
-    LS.render();
+  LS.acao(P + 'sugestao', el => {
+    const r = reg(el.dataset.v);
+    if (!r) return;
+    const aba = API.grupoCadastro(r);
+    E().busca = completo(r);
+    filtros = {};
+    if ((parteDaRota()[0] || 'cadastrados') === aba) LS.render();
+    else ir(aba);
   });
 
   // ---------- P13: Enviar cadastro (link de convite + prévia M1) ----------
@@ -298,7 +321,7 @@
     }).filter(Boolean);
     const cab = '<div class="card form"><div class="form-top"><div><h2>' + esc(API.nome(r)) + '</h2>' +
       '<p>' + esc([r.id, d.funcao || 'Sem função', d.setor || 'Sem setor', 'Acesso: ' + API.acesso(r)].join(' · ')) + '</p></div>' +
-      selo(API.situacaoContrato(r)) + '</div>' +
+      '<div class="linha">' + seloSituacao(r) + '</div></div>' +
       '<div class="linha">' + botoes.slice(1).map(b => acao(r, b)).join('') + '</div>';
     const b1 = bloco('DADOS BÁSICOS', '<div class="rs-grade">' +
       campoFicha('Nome completo', d.nome_completo) +
@@ -733,7 +756,7 @@
       sub: g.sub,
       nErros: Object.keys(F.erros).length,
       corpo: cabecaPessoa([['CNPJ', r.d.cnpj], tela === 'valores' ? ['Conta ou Pix em nome da PJ', r.d.conta_pix_pj] : ['Contrato', API.situacaoContrato(r)]]) +
-        bloco(t.titulo, tabela([...colunas.map(c => c.l), 'Ação'], linhas.length ? linhas : [vazia], ' esc-edita') + '<p class="linha sep-topo">' + botao(t.novo, P + 'novo-item', 'contorno') + ' ' + botao('Salvar', P + 'salvar-itens', 'azul', r.id) + '</p>') +
+        bloco(t.titulo, tabela([...colunas.map(c => c.l), 'Ação'], linhas.length ? linhas : [vazia], ' esc-edita') + '<p class="linha linha-direita sep-topo">' + botao(t.novo, P + 'novo-item', 'contorno') + ' ' + botao('Salvar', P + 'salvar-itens', 'azul', r.id) + '</p>') +
         bloco('TOTAL', '<div class="campo"><div class="rot">' + esc(t.total) + '</div><div class="valor-calculado"><b data-col-total aria-live="polite">' + esc(API.total(itens)) + '</b></div></div>') +
         '<div class="aviso">' + esc(D.AVISOS[tela]) + '</div>',
       acoes: tela === 'bonus' ? botao('Aprovar prêmio', P + 'aprovar', 'verde', r.id) : ''
@@ -956,16 +979,19 @@
     tempo_ramo: '5 anos', sistemas: 'Planilhas, editor de imagens e CRM', servico: 'Marketing',
     nome_convite: 'Lucas Exemplo Ferreira', celular_convite: '(13) 99700-4455', canal_convite: 'Zap'
   };
-  function pessoaNova() {
-    let n = 55;
-    while (API.usado('')('email', 'elisa' + n + '@example.invalid')) n += 1;
-    return {
+  // O número só vale se CPF, CNPJ e os dois e-mails estiverem livres: o e-mail do cadastro pode ter vindo do convite, então não basta olhar só ele.
+  function pessoaNova(exceto = '') {
+    const dados = n => ({
       ...EXEMPLO,
       cpf: LS.cpfTeste(731400000 + n),
-      cnpj: '00.000.000/00' + String(n).padStart(2, '0') + '-00',
+      cnpj: '00.000.000/' + String(n).padStart(4, '0') + '-00',
       email: 'elisa' + n + '@example.invalid',
       email_convite: 'convite' + n + '@example.invalid'
-    };
+    });
+    const livre = d => ['cpf', 'cnpj', 'email'].every(c => !API.usado(exceto)(c, d[c])) && !API.usado(exceto)('email', d.email_convite);
+    let n = 55;
+    while (!livre(dados(n))) n += 1;
+    return dados(n);
   }
   function preencher() {
     const [tela, , slug] = parteDaRota();
@@ -977,7 +1003,7 @@
       }
       conviteForm = { ...F.d };
     } else if (tela === 'cadastro' || tela === 'convite') {
-      const nova = pessoaNova();
+      const nova = pessoaNova(F.id);
       const opcoes = tela === 'convite' ? { convite: true } : {};
       for (let vez = 0; vez < 2; vez += 1) {
         for (const campo of V.campos(indiceDe(slug), opcoes)) {
@@ -1017,6 +1043,7 @@
     reiniciar() {
       F = null;
       ultimoConvite = null;
+      filtros = {};
       conviteForm = { nome_convite: '', celular_convite: '', email_convite: '', canal_convite: 'Zap' };
       API.reiniciarTudo();
       ir('');

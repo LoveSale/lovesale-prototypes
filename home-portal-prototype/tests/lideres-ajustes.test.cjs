@@ -42,6 +42,7 @@ test('Quantidade escrita à mão vira o limite da equipe', () => {
   const D = w.LideresDados;
   const limite = d => w.ApiLideres.capacidade({ d });
   assert.equal(limite({ capacidade_supervisao_opcao: '10' }), 10);
-  assert.equal(limite({ capacidade_supervisao_opcao: D.SUPERVISAO_OUTRA, capacidade_supervisao_outra: 'uns 40 corretores' }), 40);
+  assert.equal(limite({ capacidade_supervisao_opcao: D.SUPERVISAO_OUTRA, capacidade_supervisao_outra: 'uns 7 corretores' }), 7);
+  assert.equal(limite({ capacidade_supervisao_opcao: D.SUPERVISAO_OUTRA, capacidade_supervisao_outra: 'uns 40 corretores' }), 10, 'nunca passa de 10 por líder');
   assert.ok(!limite({ capacidade_supervisao_opcao: D.SUPERVISAO_OUTRA, capacidade_supervisao_outra: 'muitos' }), 'sem número não há limite');
 });

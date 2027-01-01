@@ -1,0 +1,76 @@
+/* Love Sale · Design Kit · botões de atendimento ao lado da ficha (LS.ui.botoesLado): coluna à esquerda e a ficha à direita.
+   Cada botão tem o "?" vermelho, que mostra o balão, e a etiqueta EM CONSTRUÇÃO quando ainda não funciona. */
+.lado-pagina {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.lado-botoes {
+  display: grid;
+  gap: 12px;
+}
+.lado-item {
+  position: relative;
+}
+.lado-bt {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px 8px 44px;
+  border: 1.5px solid var(--ls-azul-feito-borda);
+  border-bottom: 4px solid var(--ls-azul);
+  border-radius: var(--ls-raio);
+  background: linear-gradient(var(--ls-branco), var(--ls-azul-claro));
+  color: var(--ls-azul-escuro);
+  font: inherit;
+  font-size: var(--ls-fonte-compacta);
+  font-weight: var(--ls-peso-titulo);
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+.lado-bt:hover,
+.lado-bt.on {
+  border-color: var(--ls-azul);
+  background: var(--ls-azul-claro-2);
+}
+.lado-obra {
+  display: block;
+  margin-top: 2px;
+  color: var(--ls-vermelho);
+  font-size: var(--ls-fonte-micro);
+  font-weight: var(--ls-peso-forte);
+}
+.lado-ajuda {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ls-raio-circulo);
+  background: var(--ls-vermelho);
+  color: var(--ls-branco);
+  font: inherit;
+  font-size: var(--ls-fonte-pequena);
+  font-weight: var(--ls-peso-extra);
+  line-height: 1;
+  transform: translateY(-50%);
+  cursor: help;
+}
+.lado-conteudo {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+/* Mensagem pronta para o zap, em um pop-up. */
+.previa-zap {
+  margin: 10px 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

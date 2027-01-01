@@ -636,6 +636,21 @@
   min-height: 100vh;
   background: var(--ls-fundo);
 }
+/* Página com botões ao lado da ficha (LS.ui.paginaLado): o menu da ADM sai e fica só a coluna do módulo (01/01/2027). */
+.db-app:has(.lado-pagina) .db-lateral {
+  display: none;
+}
+/* A coluna do conteúdo já tem a folga da página: o .hub de dentro não repete. */
+.db-miolo .lado-pagina .lado-conteudo .hub {
+  padding: 0;
+}
+.lado-conteudo .adm-pagina {
+  min-height: 0;
+}
+/* Página sem moldura própria: folga em volta e espaço para os botões Quem sou eu e Testes. */
+.adm-folga {
+  padding: 20px 84px 40px 20px;
+}
 .hub {
   max-width: 1180px;
   margin: 0 auto;
@@ -699,6 +714,9 @@
   max-width: 100%;
   line-height: 1.3;
   text-align: center;
+}
+.db-miolo .gadv .selo-dica + .selo-dica {
+  margin-top: 4px;
 }
 .ficha {
   display: grid;
@@ -1012,7 +1030,6 @@
     .fot-acoes,
     .inv-acoes,
     .cor-acoes,
-    .loc-acoes,
     .crt-acoes,
     .lid-acoes
   ) {
@@ -1022,7 +1039,6 @@
 .fot-acoes,
 .inv-acoes,
 .cor-acoes,
-.loc-acoes,
 .crt-acoes,
 .lid-acoes {
   display: flex;
@@ -1160,7 +1176,6 @@
     .admi-cadastros,
     .lid-cadastros,
     .inv-grid,
-    .loc-grid,
     .lid-convites
   )
   .gadv {
@@ -1173,8 +1188,7 @@
     .crt-cadastros,
     .admi-cadastros,
     .lid-cadastros,
-    .inv-grid,
-    .loc-grid
+    .inv-grid
   )
   .gadv
   td {
@@ -1198,19 +1212,6 @@
 }
 .adv-conteudo .gadv th:nth-child(6) {
   width: 20%;
-}
-/* Visão do corretor (locatários): Código+Nome na primeira coluna, com a mesma proporção das demais. */
-.loc-corretor-grade .gadv th:nth-child(1) {
-  width: 46%;
-}
-.loc-corretor-grade .gadv th:nth-child(2) {
-  width: 17%;
-}
-.loc-corretor-grade .gadv th:nth-child(3) {
-  width: 20%;
-}
-.loc-corretor-grade .gadv th:nth-child(4) {
-  width: 17%;
 }
 /* Correspondentes · quatro grids (PDF v13). Pendentes: 1 Código/Nome · 2 Cidade · 3 Bancos · 4 Modalidades · 5 Enviado em · 6 Prazo · 7 Situação */
 .cor-pendentes .gadv th:nth-child(1) {
@@ -1280,25 +1281,6 @@
 }
 .cor-cadastros:is(.cor-recusados, .cor-inativos) .gadv th:nth-child(5) {
   width: 14%;
-}
-/* 1 Locatário · 2 Imóvel · 3 Renda · 4 SPC · 5 Corretor · 6 Status · 7 Ações */
-.loc-grid .gadv th:nth-child(1) {
-  width: 23%;
-}
-.loc-grid .gadv th:nth-child(2) {
-  width: 16%;
-}
-.loc-grid .gadv th:nth-child(3) {
-  width: 16%;
-}
-.loc-grid .gadv th:nth-child(4) {
-  width: 14.5%;
-}
-.loc-grid .gadv th:nth-child(5) {
-  width: 14.5%;
-}
-.loc-grid .gadv th:nth-child(6) {
-  width: 17%;
 }
 /* 1 Código · 2 Nome · 3 Serviços · 4 Cidades · 5 Documentos · 6 Status · 7 Ações */
 .fot-cadastros .gadv th:nth-child(1) {
@@ -1382,7 +1364,6 @@
     .admi-cadastros,
     .lid-cadastros,
     .inv-grid,
-    .loc-grid,
     .lid-convites
   )
   .gadv
@@ -1527,7 +1508,6 @@
     .admi-cadastros,
     .lid-cadastros,
     .inv-grid,
-    .loc-grid,
     .lid-convites
   )
   .gadv
@@ -1572,7 +1552,6 @@
       .admi-cadastros,
       .lid-cadastros,
       .inv-grid,
-      .loc-grid,
       .lid-convites
     )
     .gadv
@@ -1586,9 +1565,7 @@
 .gadv .nm {
   letter-spacing: -0.2px;
 }
-.cor-bancos,
-.loc-imovel,
-.loc-renda {
+.cor-bancos {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1597,10 +1574,6 @@
 }
 .cor-bancos .sv-tag {
   max-width: 100%;
-}
-.loc-imovel small,
-.loc-renda small {
-  line-height: 1.25;
 }
 .adv-status {
   display: inline-block;

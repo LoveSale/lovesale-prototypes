@@ -91,6 +91,8 @@ window.LideresDados = (() => {
   const ANOS_MERCADO = Array.from({ length: 25 }, (_, i) => i === 0 ? '1 ano' : (i + 1) + ' anos');
   const SUPERVISAO = ['1', '2', '3', '5', '10', '15', '20', '25', '30', '50'];
   const SUPERVISAO_OUTRA = 'Outra quantidade';
+  const MAXIMO_EQUIPE = 10; // corretores por líder, mesmo que ele tenha informado mais. A ADM pode mudar em Todas equipes
+  const LIMITE_ADM = 99; // maior tamanho de equipe que a ADM pode escrever
   const TAMANHOS = ['Até 3 pessoas', '4 a 5 pessoas', '6 a 10 pessoas', '11 a 15 pessoas', '16 a 20 pessoas', 'Mais de 20 pessoas'];
   // "Outra quantidade" é texto livre; o primeiro número escrito é o limite da equipe (RN-19).
   const quantidadeEscrita = txt => Number(/\d+/.exec(String(txt || '').replace(/(\d)\.(?=\d{3})/g, '$1'))?.[0] || 0);
@@ -599,9 +601,9 @@ window.LideresDados = (() => {
         '10 etapas em ordem; tudo é salvo na hora.',
         'Especializações em vendas e experiências em locação: conheço muito ou conheço pouco; notas de 1 a 5 em todas as competências.',
         'Só com as 10 etapas completas o cadastro vai para a ADM (EM ANÁLISE).',
-        'Dados bancários só para a ADM financeira; a equipe nunca passa da capacidade informada.',
+        'Dados bancários só para a ADM financeira; a equipe nunca passa da capacidade informada, com até 10 corretores por líder. Só a ADM pode aumentar.',
         'Entrada só por convite da ADM (+ Convidar líder) ou por promoção de um Corretor ATIVO (reaproveita os dados do corretor).',
-        'O líder aceita ou devolve o corretor encaminhado em até 48 h; a vaga fica reservada já no encaminhamento (RN-19).',
+        'A ADM coloca o corretor direto na equipe, só quando há vaga e o cadastro dele está completo; o líder é avisado (RN-19).',
         'ATIVO COM EQUIPE a partir do primeiro corretor ATIVO na equipe (RN-20).'
       ]
     }
@@ -643,6 +645,8 @@ window.LideresDados = (() => {
     TEMPOS,
     SUPERVISAO,
     SUPERVISAO_OUTRA,
+    MAXIMO_EQUIPE,
+    LIMITE_ADM,
     quantidadeEscrita,
     NIVEIS,
     CANAIS,

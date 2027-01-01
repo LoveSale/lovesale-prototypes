@@ -539,10 +539,58 @@
 /* Busca em linha própria, entre o título e as abas (buscaAbaixo: true). */
 .g-busca-linha {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   margin: 0;
 }
-.g-busca-linha .g-busca {
+.g-busca-caixa {
+  position: relative;
   width: min(100%, 520px);
+}
+/* Sugestões que completam a busca (sugestoes): só aparecem com o cursor na busca ou na lista. */
+.g-sugestoes {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  display: none;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--ls-azul-borda);
+  border-radius: var(--ls-raio);
+  background: var(--ls-branco);
+  box-shadow: var(--ls-sombra-alto);
+}
+.g-busca-caixa:focus-within .g-sugestoes:not([hidden]) {
+  display: grid;
+}
+.g-sugestoes button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--ls-raio);
+  background: transparent;
+  color: var(--ls-azul-escuro);
+  font-family: inherit;
+  font-size: var(--ls-fonte-compacta);
+  text-align: left;
+  cursor: pointer;
+}
+.g-sugestoes button:hover,
+.g-sugestoes button:focus-visible {
+  outline: 0;
+  background: var(--ls-azul-claro);
+}
+.g-sugestoes small {
+  flex-shrink: 0;
+  color: var(--ls-texto-suave);
+  font-size: var(--ls-fonte-pequena);
 }
 /* GRID padrão na área do usuário (LS.ui.grade): mesmo encaixe da ADM, dentro do cartão da página. */
 .g-cartao {
@@ -573,7 +621,7 @@
 }
 /* GRID em tela cheia (29/12/2026): é o tamanho padrão. Vale sozinho para a página com LS.ui.grade; outra tabela usa .pagina-grade.
    À direita, espaço para os botões Quem sou eu e Testes.
-   .g-1-botao e .g-3-botoes reservam só o espaço dos botões da linha. */
+   .g-1-botao, .g-2-botoes e .g-3-botoes reservam só o espaço dos botões da linha. */
 .conteudo:is(.pagina-grade, :has(> .g-cartao .gpad, > .col-main > .g-cartao .gpad)) {
   max-width: 1760px;
   padding-right: 100px;
@@ -581,6 +629,10 @@
 .pagina-grade.g-1-botao .g-cartao,
 .g-1-botao {
   --ls-acoes-max: 100px;
+}
+.pagina-grade.g-2-botoes .g-cartao,
+.g-2-botoes {
+  --ls-acoes-max: 168px;
 }
 .pagina-grade.g-3-botoes .g-cartao,
 .g-3-botoes {

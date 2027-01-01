@@ -1,221 +1,107 @@
-/* Locatários · especificação dos seis cadastros, listas fechadas e estados (PDFs do Armando). */
+/* Locatários · dados do cadastro (PDF "Cadastro do locatário", versão de 01/01/2027).
+   Duas etapas (P1): as 15 perguntas e os termos de aceite (16), no formulário numerado do kit (LS.campos.secaoNumerada). Rótulos e listas fechadas ficam aqui;
+   regras em lib/validation/locatarios.js e lib/api/locatarios.js; grid, ficha e envio do link em grade.js. */
 window.LocatariosDados = (() => {
   'use strict';
-  const F = (id, l, tipo = 'texto', extra = {}) => ({ id, l, tipo, ...extra });
-  const sec = (titulo, sub, campos, extra = {}) => ({ titulo, sub, campos, ...extra });
-  const etapa = (slug, nome, titulo, secoes) => ({
-    slug, nome, titulo, secoes: secoes.map((s, i) => ({ ...s, titulo: 'PARTE ' + (i + 1) + ' · ' + s.titulo }))
-  });
-  const cidades = ['Bertioga', 'Cubatão', 'Guarujá', 'Itanhaém', 'Mongaguá', 'Peruíbe', 'Praia Grande', 'Santos', 'São Vicente',
-    'Caraguatatuba', 'Ilhabela', 'São Sebastião', 'Ubatuba', 'Cananéia', 'Iguape', 'Ilha Comprida'];
-  const bairrosDaCidade = cidade => LS.lugares.bairros(cidade);
-  const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
-  const tipos = ['Casa', 'Apartamento', 'Loja comercial'];
-  const garantias = ['Fiador', 'Seguro fiança', 'Caução (até 3 aluguéis)', 'Título de capitalização'];
-  const fiador = d => d.tipo_garantia === 'Fiador';
-  const casado = d => ['Casado(a)', 'União estável'].includes(d.estado_civil);
-  // Aceite no padrão "· VER TERMO" (16/12/2026): o link fica só em VER TERMO. Os textos (termos.js) são catalogados
-  // no Controle de Termos pelo kit (LS.termos).
-  const link = (id, titulo, texto) => {
-    LS.termos.registrar('locatarios', id, {
-      titulo: texto.replace(/\.$/, ''),
-      texto: () => (window.LocatariosTermos?.[id]?.[1] || []).join('\n\n')
-    });
-    return F(id, titulo + texto, 'aceite', {
-      span: 3, html: LS.termos.rotulo((titulo + texto).replace(/\.$/, ''), 'locatarios', id, { act: 'loc-termo', v: id })
-    });
+  const LS = window.LS;
+  const F = (id, n, l, tipo = 'texto', extra = {}) => ({ id, n, l: n ? n + ' · ' + l : l, nome: l, tipo, ...extra });
+
+  const CIDADES = ['Bertioga', 'Cananéia', 'Caraguatatuba', 'Cubatão', 'Guarujá', 'Iguape', 'Ilha Comprida', 'Ilhabela', 'Itanhaém', 'Mongaguá',
+    'Peruíbe', 'Praia Grande', 'Santos', 'São Sebastião', 'São Vicente', 'Ubatuba'];
+  const QUALQUER_BAIRRO = 'Qualquer um';
+  const LOJA = 'Loja comercial';
+  const bairrosDaCidade = cidade => (cidade ? [QUALQUER_BAIRRO, ...LS.lugares.bairros(cidade).slice().sort((a, b) => a.localeCompare(b, 'pt-BR'))] : []);
+  const ANIMAL_OUTRO = 'Outros';
+  const GARAGEM_OUTRA = 'Outro';
+
+  // curto: nome na ficha. colunas, textos, grupo e escreve: desenho das opções (ls-campos.js).
+  // pai: pergunta que abre ou alimenta este campo. No P7, responder a pergunta em aberto mostra também o que depende dela.
+  const CAMPOS = [
+    F('nome_completo', 1, 'Nome completo', 'texto', { ph: '' }),
+    F('cpf', 2, 'CPF', 'texto', { mask: 'cpf' }),
+    F('whatsapp', 3, 'WhatsApp', 'texto', { mask: 'tel' }),
+    F('email', 4, 'E-mail', 'email', { travado: true }),
+    F('qtd_moradores', 5, 'Quantidade de moradores', 'chips', { opcoes: ['1', '2', '3', '4', '5', 'Mais de 5'], colunas: 6 }),
+    F('tem_animais', 6, 'Tem animais de estimação?', 'bool'),
+    F('animais', 0, 'Se sim, quais?', 'multi', {
+      opcoes: ['Cachorro', 'Gato', ANIMAL_OUTRO], textos: { [ANIMAL_OUTRO]: 'Outros?' }, escreve: { [ANIMAL_OUTRO]: 'animais_outros' }, se: d => d.tem_animais === 'Sim', pai: 'tem_animais'
+    }),
+    F('animais_outros', 0, 'Quais outros animais?', 'texto', {
+      se: d => d.tem_animais === 'Sim' && (d.animais || []).includes(ANIMAL_OUTRO), pai: 'animais', ph: 'Escreva quais são'
+    }),
+    F('cidade_busca', 7, 'Qual cidade deseja?', 'chips', { opcoes: CIDADES, curto: 'Cidade' }),
+    F('bairros_busca', 8, 'Quais bairros deseja?', 'multi', {
+      lista: true, item: 'bairro', max: 3, exclusivo: QUALQUER_BAIRRO, colunas: 4, pai: 'cidade_busca', curto: 'Bairros', grupo: d => 'Bairros de ' + d.cidade_busca,
+      opcoesDe: d => bairrosDaCidade(d.cidade_busca), dica: 'Os bairros da cidade escolhida aparecem sozinhos, em ordem alfabética. É só clicar: até 3 bairros ou qualquer um.'
+    }),
+    F('tipo_imovel', 9, 'Tipo de imóvel', 'chips', { opcoes: ['Casa', 'Apartamento', LOJA] }),
+    F('dormitorios', 10, 'Dormitórios', 'chips', { opcoes: ['1', '2', '3', '4+'], se: d => d.tipo_imovel !== LOJA }),
+    F('tipo_garagem', 11, 'Garagem', 'chips', { opcoes: ['Não preciso', '1 ou mais automóveis', GARAGEM_OUTRA], textos: { [GARAGEM_OUTRA]: 'Outro:' }, escreve: { [GARAGEM_OUTRA]: 'garagem_outro' } }),
+    F('garagem_outro', 0, 'Qual garagem?', 'texto', { se: d => d.tipo_garagem === GARAGEM_OUTRA, pai: 'tipo_garagem', ph: 'Escreva em uma linha' }),
+    F('mobilias', 12, 'Mobílias', 'chips', { opcoes: ['Sem mobílias', 'Somente com mobílias', 'Tanto faz'] }),
+    F('valor_total_max', 13, 'Valor total máximo: aluguel + IPTU + condomínio', 'texto', { mask: 'moeda', curto: 'Valor total máximo' }),
+    F('tipo_garantia', 14, 'Tipo de garantia', 'chips', {
+      opcoes: ['Fiador com escritura', 'Fiador sem escritura', '3 meses depósito', 'Seguro fiança'], colunas: 2
+    }),
+    F('renda_bruta', 15, 'Renda bruta total', 'texto', { mask: 'moeda' })
+  ];
+
+  // 16 · Termos de aceite. Os textos ficam em termos.js e entram no Controle de Termos pelo kit (LS.termos).
+  const aceite = (id, curto, texto) => {
+    LS.termos.registrar('locatarios', id, { titulo: texto, texto: () => (window.LocatariosTermos?.[id]?.[1] || []).join('\n\n') });
+    return { id, l: texto, nome: curto, tipo: 'aceite', span: 3, abrir: { act: 'loc-termo', v: id }, html: LS.termos.rotulo(texto, 'locatarios', id, { act: 'loc-termo', v: id }) };
   };
-  const aceites = [link('aceite_lgpd', 'Li e aceito a ', 'Política de Privacidade (LGPD).'),
-    link('aceite_termos_rede', 'Li e aceito os ', 'termos da Rede Love Sale.'),
-    link('autoriza_consulta_spc', 'Autorizo a ', 'consulta do meu CPF no SPC/Serasa.')];
+  const ACEITES = [
+    aceite('aceite_lgpd', 'LGPD', 'Aceito a Lei Geral de Proteção de Dados (LGPD)'),
+    aceite('aceite_termos_rede', 'Termos da rede', 'Aceito os termos da rede'),
+    aceite('autoriza_consulta_spc', 'Consulta de crédito', 'Autorizo a consulta aos órgãos de crédito dos nomes fornecidos no cadastro para locação')
+  ];
+
+  const SECOES = [
+    { slug: 'locatario', titulo: '1 · CADASTRO DO LOCATÁRIO', campos: CAMPOS },
+    { slug: 'termos', titulo: '2 · TERMOS DE ACEITE', campos: ACEITES, pergunta: { n: 16, nome: 'Aceites' }, nota: 'O sistema grava a data, a hora e o IP de cada aceite.' }
+  ];
+  // As duas etapas da barra de progresso.
   const etapas = [
-    // Cadastro básico unificado (18/12/2026): igual em todas as roles. Renda e moradores seguem em Imóvel,
-    // os aceites da rede e do SPC em Garantia e a data de nascimento em Pessoais.
-    LS.cadastroBasico.etapa({ modulo: 'locatarios', lgpd: 'aceite_lgpd', ids: { origem: 'origem_cadastro' } }, { slug: 'locatario' }),
-    etapa('imovel', 'Imóvel', 'Perfil do imóvel', [
-      sec('PROFISSÃO E RENDA', 'Informe pelo menos uma renda bruta mensal declarada.', [
-        // Identificadores legados preservados para rascunhos e registros existentes.
-        F('profissao_marido', 'Profissão do titular', 'texto', { req: false, span: 2 }),
-        F('renda_bruta_marido', 'Renda do titular', 'texto', { req: false, mask: 'moeda' }),
-        F('profissao_esposa', 'Profissão do cônjuge ou parceiro(a)', 'texto', { req: false, span: 2 }),
-        F('renda_bruta_esposa', 'Renda do cônjuge ou parceiro(a)', 'texto', { req: false, mask: 'moeda' })
-      ]),
-      sec('MORADORES E PETS', 'Informe quem vai morar no imóvel.', [
-        F('qtd_moradores', 'Quantas pessoas vão morar?', 'select', { opcoes: Array.from({ length: 10 }, (_, i) => String(i + 1)) }),
-        F('moradores', 'Moradores · nome, parentesco e idade', 'moradores', { req: false, span: 3 }),
-        F('tem_animais', 'Tem animais de estimação?', 'bool'), F('animais', 'Quais animais?', 'texto', { span: 2, se: d => d.tem_animais === 'Sim' })
-      ]),
-      sec('ONDE', 'Escolha uma cidade do litoral paulista e três bairros.', [
-        F('cidade_busca', 'Cidade onde busca imóvel', 'select', { opcoes: cidades, span: 2 }),
-        F('cod_imovel', 'Código do imóvel de interesse', 'texto', { req: false, ph: 'IMV-0345' }),
-        F('bairros_busca', 'Bairros onde busca imóvel (3 bairros)', 'multi', {
-          lista: true, item: 'bairro', min: 3, max: 3, livre: true, span: 3,
-          opcoesDe: d => bairrosDaCidade(d.cidade_busca), se: d => !!d.cidade_busca
-        })
-      ]),
-      sec('COMO', 'Escolha uma opção por pergunta.', [
-        F('tipo_imovel', 'Tipo de imóvel', 'chips', { opcoes: tipos, span: 3 }),
-        F('dormitorios', 'Quantos dormitórios?', 'chips', { opcoes: ['1', '2', '3', '4 ou mais'], span: 3 }),
-        F('tipo_garagem', 'Tipo de garagem', 'chips', { opcoes: ['Não preciso', 'Para 1 ou mais automóveis', 'Outro'], span: 3 }),
-        F('garagem_outro', 'Qual garagem?', 'texto', { span: 3, se: d => d.tipo_garagem === 'Outro' }),
-        F('mobilias', 'Mobílias?', 'chips', { opcoes: ['Todas', 'Só armários de cozinha', 'Não preciso', 'Com ou sem'], span: 3 })
-      ]),
-      sec('QUANTO', 'Informe o valor total. O comprometimento ideal é até 33%.', [
-        F('valor_total_max', 'Valor máximo de aluguel, IPTU e condomínio somados', 'texto', { mask: 'moeda', span: 2 }),
-        F('percentual_comprometimento', 'Comprometimento da renda', 'comprometimento', { req: false })
-      ]),
-      sec('INFORMAÇÕES COMPLEMENTARES', 'Informe suas preferências de mudança.', [
-        F('data_mudanca', 'Data desejada de mudança', 'texto', { mask: 'data' }),
-        F('precisa_lazer', 'Precisa de área de lazer ou piscina?', 'chips', { opcoes: ['Sim', 'Não', 'Tanto faz'], span: 2 }),
-        F('tempo_locacao', 'Quanto tempo pretende ficar?', 'chips', { opcoes: ['Até 1 ano', '1 a 3 anos', 'Mais de 3 anos'], span: 3 }),
-        F('acessibilidade', 'Algum morador precisa de acessibilidade?', 'bool', { span: 2 }),
-        F('acessibilidade_qual', 'Qual a necessidade?', 'texto', { span: 3, se: d => d.acessibilidade === 'Sim' })
-      ])
-    ]),
-    etapa('garantia', 'Garantia', 'Garantia da locação', [
-      sec('GARANTIA', 'Escolha uma garantia.', [F('tipo_garantia', 'Qual garantia você prefere?', 'chips', { opcoes: garantias, span: 3 })]),
-      sec('DADOS DO FIADOR', 'O fiador deverá fazer o próprio cadastro e aceite.', [
-        F('fiador_nome', 'Nome do fiador', 'texto', { se: fiador, span: 2 }), F('fiador_cpf', 'CPF do fiador', 'texto', { mask: 'cpf', se: fiador }),
-        F('fiador_whatsapp', 'WhatsApp do fiador', 'texto', { mask: 'tel', se: fiador }), F('fiador_imovel_proprio', 'Tem imóvel próprio?', 'bool', { se:
-          fiador })
-      ]),
-      sec('INFORMAÇÕES COMPLEMENTARES', 'Informe detalhes da garantia.', [
-        F('caucao_parcelas', 'Em quantas vezes pode pagar a caução?', 'chips', { opcoes: ['À vista', '2×', '3×'], span: 3, se: d =>
-          d.tipo_garantia === garantias[2] }),
-        F('fiador_cidade_imovel', 'Cidade do imóvel do fiador', 'select', { opcoesDe: () => LS.lugares.cidadesRede(), se: d => fiador(d) && d.fiador_imovel_proprio === 'Sim' }),
-        F('simular_seguro', 'Quer receber simulação do seguro fiança?', 'bool', { se: d => d.tipo_garantia === garantias[1], span: 2 })
-      ]),
-      sec('ACEITES OBRIGATÓRIOS', 'Leia e aceite os dois termos antes de continuar.', aceites.slice(1))
-    ]),
-    etapa('pessoais', 'Pessoais', 'Dados pessoais', [
-      sec('DOCUMENTO E ESTADO CIVIL', 'Confira os dados do cadastro básico e complete os demais.', [
-        F('i_cidade', 'Cidade onde busca imóvel', 'texto', { travado: true, resumo: false }),
-        F('data_nascimento', 'Data de nascimento', 'texto', { mask: 'data' }), F('rg', 'RG', 'texto', { mask: 'rg' }),
-        F('rg_orgao', 'Órgão emissor', 'texto', { ph: 'Ex.: SSP/SP' }), F('profissao', 'Profissão', 'texto', { span: 2 }),
-        F('estado_civil', 'Estado civil', 'chips', { opcoes: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'], span: 3 }),
-        F('nacionalidade', 'Nacionalidade', 'chips', { opcoes: ['Brasileira', 'Estrangeira'], span: 3, inline: true, larguras: [1, 1], largura: '341px' }),
-        F('nacionalidade_outra', 'Qual nacionalidade?', 'texto', { se: d => d.nacionalidade === 'Estrangeira', largura: '341px' })
-      ], { identidade: true }),
-      sec('ENDEREÇO E CONTATO', 'Informe seu endereço atual.', [
-        F('cep', 'CEP', 'texto', { mask: 'cep', enderecoCep: { numero: 'numero_complemento' } }),
-        F('logradouro', 'Rua / Logradouro', 'texto', { span: 2 }),
-        F('bairro', 'Bairro'), F('cidade', 'Cidade', 'select', { opcoesDe: d => LS.lugares.cidades(d.estado) }), F('estado', 'UF', 'select', { opcoes: UFS }),
-        F('numero_complemento', 'Número e complemento'), F('telefone', 'Telefone (DDD)', 'texto', { mask: 'tel', req: false })
-      ]),
-      sec('INFORMAÇÕES COMPLEMENTARES', 'Informe sua situação atual.', [
-        F('nome_conjuge', 'Nome do cônjuge', 'texto', { span: 2, se: casado }), F('cpf_conjuge', 'CPF do cônjuge', 'texto', { mask: 'cpf', se: casado }),
-        F('mora_aluguel', 'Mora de aluguel hoje?', 'bool')
-      ])
-    ]),
-    etapa('referencias', 'Referências', 'Referências', [
-      sec('LOCAÇÃO ANTERIOR', 'Se já alugou antes, informe a referência.', [F('ref_locacao_nome', 'Imobiliária ou proprietário anterior', 'texto', { req:
-        false, span: 2 }),
-        F('ref_locacao_tel', 'Telefone da referência', 'texto', { mask: 'tel', req: false }), F('ref_locacao_tempo', 'Tempo da locação anterior', 'texto', {
-          req: false })]),
-      sec('REFERÊNCIA PESSOAL OU COMERCIAL', 'Informe uma referência.', [F('ref_pessoal_nome', 'Nome da referência', 'texto', { span: 2 }),
-        F('ref_pessoal_tel', 'Telefone da referência', 'texto', { mask: 'tel' })]),
-      sec('INFORMAÇÕES COMPLEMENTARES', 'Informe os detalhes adicionais.', [F('autoriza_contato_ref', 'Autoriza o contato com suas referências?', 'bool', {
-        span: 2 }),
-        F('atraso_aluguel', 'Teve atraso de aluguel nos últimos 2 anos?', 'bool', { span: 2 }),
-        F('atraso_detalhe', 'Conte rapidamente', 'texto', { se: d => d.atraso_aluguel === 'Sim' }), F('motivo_mudanca', 'Motivo da mudança', 'area', { span:
-          3 })])
-    ]),
-    etapa('comunicacao', 'Comunicação', 'Comunicação', [
-      sec('CANAIS E HORÁRIOS', 'Marque todos que se aplicam.', [F('canais', 'Canais preferidos', 'multi', { opcoes: ['WhatsApp', 'Telefone', 'E-mail'],
-        span: 3 }),
-        F('horario_contato', 'Melhor horário para contato', 'multi', { opcoes: ['Manhã', 'Tarde', 'Noite'], span: 3 }),
-        F('horario_visitas', 'Melhor horário para visitas', 'multi', { opcoes: ['Dias úteis', 'Sábado', 'Domingo'], span: 3 }),
-        F('aceite_ofertas', 'Aceito receber imóveis no app e por e-mail (opcional).', 'aceite', { req: false, span: 3 }),
-        F('app_notificacoes', 'Ativar notificações do aplicativo (opcional).', 'aceite', { req: false, span: 3 })]),
-      sec('INFORMAÇÕES COMPLEMENTARES', 'Informe suas preferências de recebimento.', [F('ofertas_zap', 'Quer receber imóveis novos pelo WhatsApp?', 'bool',
-        { span: 2 }),
-        F('frequencia_ofertas', 'Com que frequência?', 'chips', { opcoes: ['Na hora', '1× por dia', '1× por semana'], span: 3, se: d =>
-          d.ofertas_zap === 'Sim' }),
-        F('decisor', 'Alguém mais decide a locação com você?', 'bool', { span: 3 }),
-        F('decisor_nome', 'Nome de quem decide', 'texto', { span: 2, se: d => d.decisor === 'Sim' }),
-        F('decisor_whatsapp', 'WhatsApp de quem decide', 'texto', { mask: 'tel', se: d => d.decisor === 'Sim' })])
-    ])
+    { slug: 'locatario', nome: 'Cadastro', titulo: 'Cadastro do locatário', secoes: [SECOES[0]] },
+    { slug: 'termos', nome: 'Termos de aceite', titulo: 'Termos de aceite', secoes: [SECOES[1]] }
   ];
-  // RL-27 · transições são controladas pela API, não pelo desenho.
-  const ST = { CONV: 'CONVIDADO', INCOMP: 'CADASTRO INCOMPLETO', SEMINT: 'SEM INTERESSE', OFERTAS: 'RECEBE OFERTAS',
-    NOVO: 'NOVO LOCATÁRIO – PENDENTE', VERIF: 'EM VERIFICAÇÃO', OK: 'VERIFICADO', FALTA: 'FALTA INFORMAÇÕES',
-    REC: 'RECUSADO', AGU: 'APROVADO – AGUARDANDO CORRETOR', APROV: 'APROVADO – PERFIL INCOMPLETO',
-    COMPLETO: 'PERFIL COMPLETO – AGUARDANDO APROVAÇÃO', LOC: 'CADASTRO APROVADO PARA LOCAÇÃO', VENC: 'VENCIDO' };
-  const cores = { NOVO: 'amarelo', VERIF: 'azul', OK: 'azul', FALTA: 'vermelho', REC: 'cinza', AGU: 'azul', APROV: 'azul',
-    COMPLETO: 'amarelo', LOC: 'verde', VENC: 'vermelho' };
-  const cor = status => cores[Object.keys(ST).find(k => ST[k] === status)] || 'cinza';
-  // Recusa: os três motivos da RL-16 e os demais, que exigem uma explicação.
-  const MOTIVOS_RECUSA = ['SPC', 'Renda', 'Garantia', 'Desistência do locatário', 'Dados divergentes ou falsos', 'Sem retorno do locatário', 'Outro'];
-  const MOTIVOS_OBJETIVOS = MOTIVOS_RECUSA.slice(0, 3);
-  // Explicação do status mostrada à ADM ao clicar no selo.
-  const STATUS_ADM = {
-    [ST.NOVO]: 'O cadastro foi recebido. Envie a consulta SPC para a fila.',
-    [ST.VERIF]: 'A consulta SPC e a análise de renda estão em andamento.',
-    [ST.OK]: 'SPC e renda foram respondidos. A ADM pode decidir sobre o cadastro.',
-    [ST.FALTA]: 'Aguarde o locatário corrigir e reenviar o cadastro.',
-    [ST.REC]: 'A ADM recusou ou inativou este cadastro. Ele pode ser reaberto pela ficha.',
-    [ST.AGU]: 'O cadastro foi aprovado. Escolha o corretor que fará o atendimento.',
-    [ST.APROV]: 'O locatário está completando o perfil.',
-    [ST.COMPLETO]: 'O perfil está completo. Confira a garantia antes de aprovar.',
-    [ST.LOC]: 'O locatário está aprovado para escolher um imóvel dentro da validade.',
-    [ST.VENC]: 'A validade de 90 dias terminou. O cadastro pode ser reaberto pela ficha.'
-  };
-  const ESTACOES_ADM = [
-    { v: 'novos', txt: 'Novos cadastros', guia: 'Receber ou pedir ajuste', adm: true, col: ['Imóvel', 'Renda'] },
-    { v: 'verificacoes', txt: 'SPC e Renda', guia: 'Conferir os dois resultados', adm: true, col: ['SPC', 'Renda'] },
-    { v: 'escolher-corretor', txt: 'Escolher corretor', guia: 'Definir quem vai atender', adm: true, col: ['Imóvel', 'Indicador'] },
-    { v: 'preenchendo-perfil', txt: 'Preenchendo perfil', guia: 'Acompanhar o aceite de 12 h', col: ['Corretor', 'Aceite'] },
-    { v: 'completos', txt: 'Conferir garantia', guia: 'Conferir e liberar por 90 dias', adm: true, col: ['Garantia', 'Corretor'] }
-  ];
-  const TUTORIAL = [{ titulo: 'Para que serve', itens: ['Receber pedidos de imóveis de locação no litoral de SP.'] },
-    { titulo: 'Vantagens', itens: ['Acompanhar o atendimento com um corretor da rede.'] },
-    { titulo: 'Regras em resumo', itens: ['Três etapas básicas, verificação, três etapas de perfil e aprovação por 90 dias.'] }];
-  // Preserva os valores antigos sem apagar respostas; novas informações são confirmadas pelo usuário.
-  const normalizar = d => {
-    // Até 21/12/2026 eram três campos (bairro_1 a bairro_3, com "Outro" à parte); hoje é uma lista só.
-    if (!Array.isArray(d.bairros_busca)) {
-      const antigos = [1, 2, 3].map(n => (d['bairro_' + n] === 'Outro' ? d['bairro_' + n + '_outro'] : d['bairro_' + n])).filter(Boolean);
-      if (antigos.length)
-        d.bairros_busca = [...new Set(antigos)];
-    }
-    for (const n of [1, 2, 3]) {
-      delete d['bairro_' + n];
-      delete d['bairro_' + n + '_outro'];
-    }
-    if (d.endereco && !d.endereco_migrado && !d.logradouro) {
-      const [rua, bairro, cidade] = d.endereco.split(',').map(x => x.trim());
-      d.logradouro = rua;
-      if (bairro)
-        d.bairro = bairro;
-      if (cidade)
-        d.cidade = cidade;
-      if (!d.estado && cidades.includes(cidade))
-        d.estado = 'SP';
-      d.endereco_migrado = true;
-    }
-    if (d.decisor && !['Sim', 'Não'].includes(d.decisor)) {
-      d.decisor_anterior = d.decisor;
-      d.decisor = /^ninguém$/i.test(d.decisor.trim()) ? 'Não' : 'Sim';
-      if (d.decisor === 'Sim' && !d.decisor_nome)
-        d.decisor_nome = d.decisor_anterior;
-    }
-    return d;
-  };
-  // Termos do resumo, acima de ENVIAR CADASTRO (22/12/2026): os que já foram marcados nas etapas vêm marcados.
-  const aceitesResumo = LS.aceitesResumo.campos({
-    modulo: 'locatarios',
-    lgpd: { chave: 'aceite_lgpd' },
-    spc: { daEtapa: true, chave: 'autoriza_consulta_spc' },
-    extras: [aceites[1]],
-    oportunidades: { id: 'aceite_ofertas' }
-  });
-  // Atalhos do alto de Meu cadastro (26/12/2026): secao desce até a etapa; v abre a página; act chama a ação do módulo.
-  const ATALHOS = Object.freeze([
-    { ico: '🏠', txt: 'Perfil do imóvel', secao: 'imovel' },
-    { ico: '🛡️', txt: 'Minha garantia', secao: 'garantia' },
-    { ico: '👤', txt: 'Dados pessoais', secao: 'pessoais' },
-    { ico: '🤝', txt: 'Quem me conhece', secao: 'referencias' },
-    { ico: '💬', txt: 'Meu contato', secao: 'comunicacao' }
+
+  const ST = Object.freeze({ NOVO: 'NOVO LOCATÁRIO PENDENTE', VERIF: 'EM VERIFICAÇÃO', OK: 'VERIFICADO', FALTA: 'FALTA INFORMAÇÕES' });
+  const CORES = { [ST.NOVO]: 'amarelo', [ST.VERIF]: 'azul', [ST.OK]: 'verde', [ST.FALTA]: 'vermelho' };
+  const cor = status => CORES[status] || 'cinza';
+
+  // Os 11 botões da ficha (P4), na ordem do PDF. obra: em construção. Balões em lib/baloes-textos.js, pela ação.
+  const BOTOES = Object.freeze([
+    { act: 'loc-analise', txt: 'Enviar link análise completa aos locatários?' },
+    { act: 'loc-imoveis', txt: 'Imóveis compatíveis', obra: true },
+    { act: 'loc-pedido-rede', txt: 'Pedido imóvel na rede', obra: true },
+    { act: 'loc-correspondente', txt: 'Enviar para correspondente' },
+    { act: 'loc-renda', txt: 'Enviar para análise de renda' },
+    { act: 'loc-seguro', txt: 'Enviar para seguro fiança', obra: true },
+    { act: 'loc-falta', txt: 'Falta informações' },
+    { act: 'loc-zap', txt: 'Falar com locatário' },
+    { act: 'loc-google', txt: 'Google Contatos', obra: true },
+    { act: 'loc-dicas', txt: 'Dicas de atendimento', obra: true },
+    { act: 'loc-aprovar', txt: 'Aprovar', obra: true }
   ]);
-  return { etapas, ATALHOS, aceitesResumo, cidades, bairrosDaCidade, tipos, garantias, aceites, ST, STATUS_ADM, MOTIVOS_RECUSA, MOTIVOS_OBJETIVOS, ESTACOES_ADM, cor, TUTORIAL, normalizar };
+
+  // Quem atende o locatário.
+  const ATENDE = Object.freeze({ area: 'Corretor de locação da área', rede: 'Corretor da rede', lovesale: 'Rede Love Sale (Armando Ferrari Neto)' });
+
+  const TUTORIAL = [
+    { titulo: 'Para que serve', itens: ['Receber o pedido de quem quer alugar um imóvel no litoral de São Paulo.'] },
+    { titulo: 'Como funciona', itens: [
+      'O corretor ou a ADM envia o link pelo zap. O locatário cria o login e cai direto no cadastro.',
+      'O cadastro tem duas etapas: as perguntas e os termos de aceite. Para enviar, bastam o WhatsApp e os três termos de aceite.',
+      'Se ficar alguma pergunta em aberto, o sistema pede para completar somente o que falta.'
+    ] },
+    { titulo: 'O que a equipe faz', itens: [
+      'Em Novo locatário, Abrir mostra os dados e os botões de atendimento.',
+      'O correspondente devolve o SPC e a análise de renda confere se a renda é de pelo menos 3 vezes o valor máximo.'
+    ] }
+  ];
+  const ATALHOS = Object.freeze([{ ico: '🔑', txt: 'Meu pedido', secao: 'locatario' }, { ico: '📜', txt: 'Termos', secao: 'termos' }]);
+
+  return Object.freeze({ CAMPOS, ACEITES, SECOES, etapas, CIDADES, QUALQUER_BAIRRO, LOJA, bairrosDaCidade, ST, cor, BOTOES, ATENDE, TUTORIAL, ATALHOS });
 })();

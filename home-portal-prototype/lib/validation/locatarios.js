@@ -1,37 +1,45 @@
-/* Locatários · validações das seis etapas, usadas na interface e na API de demonstração. */
+/* Locatários · validação do cadastro de uma tela (P1) e das perguntas em aberto (P7).
+   Para enviar: WhatsApp e os três aceites. O que foi respondido precisa estar certo; o que ficou vazio vira pergunta em aberto. */
 window.ValidacaoLocatarios = (() => {
-  const D = window.LocatariosDados, K = window.LocatariosCampos;
-  const campos = i => D.etapas[i].secoes.flatMap(s => s.campos);
-  const etapa = (i, d, usado = () => false) => {
-    const erros = LS.campos.validar(campos(i), d, (f, v) => {
-      if (!f.livre && ['select', 'chips', 'multi', 'bool'].includes(f.tipo)) {
-        const ops = LS.campos.ops(f, d), valores = Array.isArray(v) ? v : [v];
-        if (valores.some(x => !ops.includes(x)))
-          return 'Escolha uma opção da lista.';
-      }
-      if (f.id === 'cpf' && usado(LS.dig(v)))
-        return 'RL-04 · CPF já cadastrado.';
-      if (f.id === 'nome_completo' && v.trim().split(/\s+/).length < 2)
-        return 'Informe nome e sobrenome.';
-      if (f.id === 'data_nascimento') {
-        const [dia, mes, ano] = v.split('/').map(Number), hoje = new Date(), nascimento = new Date(ano + 18, mes - 1, dia);
-        if (nascimento > hoje)
-          return 'É necessário ter pelo menos 18 anos.';
-      }
-      if (f.id === 'valor_total_max' && !K.centavos(v))
-        return 'Informe um valor maior que zero.';
-      if (f.id === 'fiador_cpf' && LS.dig(v) === LS.dig(d.cpf))
-        return 'Informe o CPF do fiador, diferente do locatário.';
-      if (f.id === 'motivo_mudanca' && v.split('\n').length > 3)
-        return 'Informe o motivo em até três linhas.';
-      return '';
-    });
-    // A renda saiu do básico unificado (18/12/2026) e fica na etapa Imóvel.
-    if (D.etapas[i].slug === 'imovel' && !K.renda(d))
-      erros.renda_bruta_marido = 'RL-08 · Informe pelo menos uma renda maior que zero.';
-    return erros;
+  'use strict';
+  const LS = window.LS;
+  const D = window.LocatariosDados;
+  const C = LS.campos;
+  const centavos = v => Number(LS.dig(v)) || 0;
+  const emAberto = (f, d) => C.visivel(f, d) && LS.vazio(d[f.id]);
+
+  // Perguntas visíveis ainda sem resposta (ids, na ordem do formulário).
+  const abertas = d => D.CAMPOS.filter(f => emAberto(f, d)).map(f => f.id);
+
+  // Campos do P7: os que estavam em aberto e os que dependem deles.
+  const doPedido = ids => {
+    const mostrar = new Set(ids);
+    for (const f of D.CAMPOS) if (f.pai && mostrar.has(f.pai)) mostrar.add(f.id);
+    return D.CAMPOS.filter(f => mostrar.has(f.id));
   };
-  const completa = (i, d, usado) => !Object.keys(etapa(i, d, usado)).length;
-  const aceites = d => LS.campos.validar(D.aceitesResumo, d);
-  return { campos, etapa, completa, aceites };
+
+  const regra = (f, v, d, usado) => {
+    if (f.id === 'nome_completo' && String(v).trim().split(/\s+/).length < 2) return 'Informe nome e sobrenome.';
+    if (f.id === 'cpf' && usado(LS.dig(v))) return 'Este CPF já tem cadastro de locatário.';
+    if (f.mask === 'moeda' && !centavos(v)) return 'Informe um valor maior que zero.';
+    if (!f.lista && ['select', 'chips', 'multi', 'bool'].includes(f.tipo) && [].concat(v).some(x => !C.ops(f, d).includes(x))) return 'Escolha uma opção da lista.';
+    if (f.lista && C.itens(f, d).some(x => !C.ops(f, d).includes(x))) return 'Escolha bairros da cidade desejada.';
+    return '';
+  };
+
+  // Erros que impedem o envio. campos: só os que estão na tela (no P7, as perguntas em aberto).
+  const envio = (d, opcoes) => ({ ...perguntas(d, opcoes), ...aceites(d) });
+  // Só a etapa das perguntas: o que foi respondido está certo e o WhatsApp está preenchido.
+  function perguntas(d, { usado = () => false, campos = D.CAMPOS } = {}) {
+    const respondidos = campos.filter(f => f.id === 'whatsapp' || !emAberto(f, d));
+    return C.validar(respondidos, d, (f, v) => regra(f, v, d, usado));
+  }
+  const aceites = d => C.validar(D.ACEITES, d);
+  const completo = d => !abertas(d).length && !Object.keys(envio(d)).length;
+
+  // Uma etapa de cada vez, no formato que o kit usa para medir o andamento.
+  const campos = () => [...D.CAMPOS, ...D.ACEITES];
+  const completa = (i, d) => (i === 0 ? !abertas(d).length && !Object.keys(perguntas(d)).length : !Object.keys(aceites(d)).length);
+
+  return Object.freeze({ centavos, abertas, doPedido, envio, perguntas, aceites, completo, campos, completa });
 })();

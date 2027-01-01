@@ -23,16 +23,17 @@ function pagina(t, rel) {
 }
 const usuario = m => 'app/dashboard/' + m + '/index.html';
 const DADOS = { administradoras: 'aceitesEnvio', advogados: 'aceites', correspondentes: 'aceitesEnvio', corretores: 'aceites', fotografos: 'aceites',
-  investidores: 'aceites', lideres: 'aceites', locatarios: 'aceitesResumo' };
+  investidores: 'aceites', lideres: 'aceites' };
 const SPC = { correspondentes: 'aceite_consulta', corretores: 'autoriza_consulta_cpf_creci' };
 
+// Locatários não tem resumo desde 01/01/2027: cadastro de uma tela, com três aceites (tests/locatarios.test.cjs).
 test('termos do resumo em todos os cadastros: LGPD e SPC/Serasa obrigatórios, oportunidades opcional', t => {
   for (const [m, chave] of Object.entries(DADOS)) {
     const w = pagina(t, usuario(m));
     const D = w[m[0].toUpperCase() + m.slice(1) + 'Dados'];
     const lista = [...D[chave]];
     const spc = SPC[m] || 'autoriza_consulta_spc';
-    const oport = m === 'locatarios' ? 'aceite_ofertas' : 'autoriza_oportunidades';
+    const oport = 'autoriza_oportunidades';
     const vazio = Object.keys(w.LS.campos.validar(lista, {}));
     assert.ok(vazio.includes('aceite_lgpd') && vazio.includes(spc), m + ': obrigatórios');
     assert.ok(!vazio.includes(oport), m + ': oportunidades é opcional');

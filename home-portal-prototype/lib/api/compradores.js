@@ -250,6 +250,13 @@
     st.gravar('mensagens', [nova, ...mensagens()].slice(0, 300));
     return ret;
   }
+  // O corretor deixou de atender o comprador: o aviso do envio some, se ele ainda não leu; se já leu, recebe outro dizendo que foi cancelado.
+  function avisarCancelado(ret, corretorId) {
+    if (!ret.ok || !corretorId) return ret;
+    const envio = m => m.reg === ret.r.id && m.titulo === D.AVISOS.corretor.titulo && !!m.destinos?.includes(corretorId);
+    const jaLeu = window.ApiTodasMensagens?.retirarAviso('compradores', corretorId, envio);
+    return jaLeu ? avisar(ret, D.AVISOS['corretor-cancelado'].codigo, D.AVISOS['corretor-cancelado'], { destinos: [corretorId] }) : ret;
+  }
   const lembretes = () => st.ler('lembretes', []) || [];
   const meusLembretes = por => lembretes().filter(x => x.por === por);
   const proximo = () => codigo(lista().reduce((n, r) => Math.max(n, +String(r.id).split('-')[1] || 0), 0) + 1);
@@ -663,13 +670,18 @@
     enviarParaLider(id, liderId) {
       const l0 = lider(liderId);
       if (!l0) return erro('Escolha um líder de vendas.');
+      let anterior = '';
       const ret = atualizar(id, r => {
         if (r.lider?.id === l0.id) return erro(nome(r) + ' já está com ' + l0.nome + '.');
         r.lider = { id: l0.id, nome: l0.nome, cidade: l0.cidade, em: agora() };
         // Troca de líder: o corretor da equipe anterior deixa de ver o comprador.
-        if (r.corretor && !liderados(l0.id).some(c => c.id === r.corretor.id)) r.corretor = null;
+        if (r.corretor && !liderados(l0.id).some(c => c.id === r.corretor.id)) {
+          anterior = r.corretor.id;
+          r.corretor = null;
+        }
         historico(r, 'ADM enviou ao líder ' + l0.nome + ' (' + l0.id + ')');
       });
+      avisarCancelado(ret, anterior);
       return avisar(ret, D.AVISOS.lider.codigo, D.AVISOS.lider, { destinos: [l0.id] });
     },
     // Botão LIDERADOS (líder): ENVIAR PARA LIDERADO. Só o líder do comprador pode enviar, e só a um liderado dele.
@@ -683,6 +695,17 @@
         historico(r, 'Líder ' + r.lider.nome + ' enviou ao liderado ' + c.nome + ' (' + c.id + ')');
       });
       return avisar(ret, D.AVISOS.corretor.codigo, D.AVISOS.corretor, { destinos: [c.id] });
+    },
+    // Desfaz o envio ao liderado: o comprador volta para o líder como Novo e sai da área do corretor.
+    cancelarEnvioLiderado(id, liderId) {
+      const corretorId = obter(id)?.corretor?.id;
+      return avisarCancelado(atualizar(id, r => {
+        if (!r.lider || r.lider.id !== liderId) return erro('Este comprador não está com você.');
+        if (!r.corretor) return erro('Este comprador ainda não foi enviado para um corretor.');
+        const { id: codigo, nome: quem } = r.corretor;
+        r.corretor = null;
+        historico(r, 'Líder ' + r.lider.nome + ' cancelou o envio ao liderado ' + quem + ' (' + codigo + ')');
+      }), corretorId);
     },
     resumoContato(id, texto, por) {
       if (LS.vazio(texto)) return erro('Escreva o que foi conversado.');

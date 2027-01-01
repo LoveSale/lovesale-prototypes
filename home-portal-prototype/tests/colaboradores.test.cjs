@@ -122,11 +122,22 @@ test('módulo interno: na ADM funciona como os outros e fica fora do cadastro p�
   assert.deepEqual(w.erros, []);
 });
 
-test('P1 (v8): menu lateral com 9 botões 3D, consulta dupla, abas e ações', t => {
+test('P1 (v8): 9 botões ao lado, Cadastrar colaborador e o tutorial, sem o menu do módulo na barra da ADM, filtro por setor ao lado da busca, abas e ações', t => {
   const w = abrir(t);
   const doc = ir(w, '');
-  assert.deepEqual([...doc.querySelectorAll('.db-modulo .db-setor')].map(b => b.textContent.trim()), [
+  assert.equal(doc.querySelector('.db-modulo'), null, 'o menu do módulo saiu da barra da ADM');
+  for (const rota of ['', 'pendentes', 'enviar', 'contrato', 'modelo-contrato', 'valores', 'pagamentos', 'ficha/COL-0001', 'cadastro/novo/basico']) {
+    assert.equal(ir(w, rota).querySelectorAll('.lado-pagina > .lado-botoes .lado-bt').length, 11, 'botões ao lado em ' + (rota || 'grid'));
+  }
+  ir(w, 'enviar');
+  assert.equal(w.document.querySelector('.lado-bt.on').textContent, 'Enviar cadastro');
+  for (const b of w.document.querySelectorAll('.lado-ajuda')) assert.ok(w.LS.baloes.texto(b.dataset.balao), b.dataset.balao + ' tem balão');
+  clicar(w, '.lado-bt[data-v="colaboradores/pagamentos"]');
+  assert.match(w.location.hash, /colaboradores\/pagamentos$/);
+  ir(w, '');
+  assert.deepEqual([...w.document.querySelectorAll('.lado-bt')].map(b => b.textContent.replace('EM CONSTRUÇÃO', '').trim()), [
     'Enviar cadastro',
+    'Cadastrar colaborador',
     'Aprovação de contratação',
     'Modelo de contrato',
     'Valores de contratação',
@@ -137,16 +148,61 @@ test('P1 (v8): menu lateral com 9 botões 3D, consulta dupla, abas e ações', t
     'Senhas de acesso',
     'Tutorial do módulo'
   ]);
-  assert.ok(doc.querySelector('[data-col-q="nome"]') && doc.querySelector('[data-col-q="setor"]') && doc.querySelector('[data-act="col-consultar"]'));
+  assert.ok(doc.querySelector('.g-busca-linha > .g-busca-caixa + #col-filtros'), 'botão Filtro logo depois da busca');
+  assert.equal(doc.querySelector('[data-col-q], [data-act="col-consultar"]'), null, 'a faixa de consulta saiu');
   assert.deepEqual([...doc.querySelectorAll('.abas button')].map(b => b.textContent.trim()), ['Pendentes 1', 'Cadastrados 3', 'Recusados 0']);
   assert.equal(doc.querySelectorAll('.gadv tbody tr').length, 3);
-  doc.querySelector('[data-col-q="setor"]').value = 'Marketing';
-  clicar(w, '[data-act="col-consultar"]');
+  clicar(w, '[data-act="col-filtro"][data-g="setor"][data-v="Marketing"]');
   assert.equal(w.document.querySelectorAll('.gadv tbody tr').length, 1);
-  clicar(w, '[data-act="col-limpar-consulta"]');
+  assert.deepEqual([...w.document.querySelectorAll('.filtro-nome')].map(x => x.textContent), ['Setor', 'Função', 'Contrato', 'Acesso ao sistema', 'Pagamento das entregas']);
+  assert.equal(w.document.querySelectorAll('.filtro-painel [data-g="setor"]').length, w.ColaboradoresDados.SETORES.length, 'todos os setores, mesmo sem ninguém');
+  assert.equal(w.document.querySelectorAll('.filtro-painel [data-g="funcao"]').length, w.ColaboradoresDados.FUNCOES.length);
+  for (const r of w.ApiColaboradores.lista()) for (const s of w.ApiColaboradores.situacoesPagamento(r)) if (w.ApiColaboradores.grupoCadastro(r) === 'cadastrados') assert.ok(w.document.querySelector('[data-opcao="pagamento:' + s + '"]'), s);
+  assert.match(w.document.querySelector('[data-opcao="contrato:Contrato assinado"]').closest('label').querySelector('.cnt').textContent, /^0$/, 'a quantidade considera o setor escolhido');
+  clicar(w, '[data-opcao="contrato:Contrato assinado"]');
+  assert.match(w.document.querySelector('.gadv tbody').textContent, /Nenhum colaborador encontrado com este filtro/);
+  assert.equal(w.document.querySelector('.filtro-n').textContent, '2');
+  clicar(w, '[data-opcao="contrato:Contrato assinado"]');
+  assert.equal(w.document.querySelectorAll('.gadv tbody tr').length, 1, 'clicar de novo desliga');
+  clicar(w, '[data-opcao="setor:Tecnologia"]');
+  assert.equal(w.document.querySelectorAll('.gadv tbody tr').length, 2, 'duas opções da mesma categoria somam pessoas');
+  assert.equal(w.document.querySelectorAll('.filtro-painel input:checked').length, 2);
+  assert.equal(w.document.querySelector('[data-grupo="setor"] .filtro-n').textContent, '2', 'a categoria mostra só quantos estão marcados');
+  assert.equal(w.document.querySelector('.filtro-nome small'), null);
+  clicar(w, '[data-opcao="limpar"]');
   assert.equal(w.document.querySelectorAll('.gadv tbody tr').length, 3);
-  clicar(w, '[data-act="col-novo"]');
+  const digitar = texto => {
+    const campo = w.document.querySelector('[data-gbusca]');
+    campo.value = texto;
+    campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+    return [...w.document.querySelectorAll('.g-sugestoes button')].map(b => b.textContent);
+  };
+  assert.deepEqual(digitar('aná'), ['Ana Exemplo Souza · COL-0001Atendimento'], 'completa com nome, código e função, sem ligar para acento');
+  clicar(w, '.g-sugestoes button');
+  assert.equal(w.document.querySelector('[data-gbusca]').value, 'Ana Exemplo Souza · COL-0001');
+  assert.equal(w.document.querySelectorAll('.gadv tbody tr').length, 1);
+  assert.equal(w.document.querySelector('.g-sugestoes'), null, 'escolhida, a lista fecha');
+  assert.deepEqual(digitar('davi'), ['Davi Exemplo Moura · COL-0004' + (w.ApiColaboradores.obter('COL-0004').d.funcao || 'Sem função')], 'acha também quem está em outra aba');
+  clicar(w, '.g-sugestoes button');
+  assert.match(w.location.hash, /colaboradores\/pendentes$/);
+  ir(w, 'pendentes');
+  assert.deepEqual([...w.document.querySelectorAll('.filtro-nome')].map(x => x.textContent), ['Situação', 'Setor', 'Função']);
+  assert.match(w.document.querySelector('.gadv tbody').textContent, /COL-0004/);
+  digitar('');
+  ir(w, '');
+  assert.deepEqual([...w.document.querySelectorAll('.gadv th')].map(x => x.textContent), ['Código', 'Nome', 'Função / Setor', 'Contrato', 'Ações'], 'código em coluna própria');
+  const API = w.ApiColaboradores;
+  assert.equal(API.acoes.suspender('COL-0001', 'Férias.').ok, true);
+  const linha = [...ir(w, '').querySelectorAll('.gadv tbody tr')].find(x => /COL-0001/.test(x.textContent));
+  const selos = [...linha.querySelectorAll('.selo-dica')];
+  assert.deepEqual(selos.map(x => x.textContent), ['Contrato assinado', 'Acesso suspenso'], 'a suspensão continua à vista');
+  assert.match(selos[1].dataset.dica, /Motivo: Férias\. Para devolver, use Liberar acesso\./);
+  for (const r of API.lista()) assert.ok(API.explicaSituacao(r).length > 40, r.id + ' tem explicação');
+  assert.equal(w.document.querySelector('.gadv-cab [data-act="col-novo"], .g-convidar'), null, 'sem o botão + Novo colaborador em cima da grade');
+  clicar(w, '.lado-botoes [data-act="col-novo"]');
   assert.match(w.location.hash, /cadastro\/novo\/basico$/);
+  w.LS.render();
+  assert.equal(w.document.querySelector('.lado-botoes [data-act="col-novo"]').getAttribute('aria-current'), 'page', 'o botão lateral fica marcado no cadastro novo');
 });
 
 test('v8 convite (P13 → M1 → link com 4 etapas → P14 → Aprovar → Cadastrados)', t => {
@@ -172,7 +228,7 @@ test('v8 convite (P13 → M1 → link com 4 etapas → P14 → Aprovar → Cadas
 
   // Tela pelo link não tem menu lateral esquerdo nem campos exclusivos da ADM.
   const docConv = ir(w, 'convite/' + id + '/basico');
-  assert.equal(docConv.querySelector('.db-modulo'), null, 'sem menu lateral no preenchimento pelo link');
+  assert.equal(docConv.querySelector('.lado-botoes'), null, 'sem menu lateral no preenchimento pelo link');
   assert.equal(docConv.querySelector('[data-f="funcao"]'), null, 'sem campo exclusivo da ADM');
 
   // Duplicidade de CPF/CNPJ mostra o código COL-0001 existente.
@@ -355,7 +411,7 @@ test('correções item 56: convite sem sessão ADM, Continuar contratação, Ace
   publico.localStorage.removeItem('ls-homepage-sessao-v2');
   const docPub = ir(publico, 'convite/' + id + '/basico');
   assert.ok(docPub.querySelector('[data-f="nome_completo"]'), 'abre formulário sem sessão ADM');
-  assert.equal(docPub.querySelector('.db-modulo'), null, 'sem menu lateral ADM');
+  assert.equal(docPub.querySelector('.lado-botoes'), null, 'sem menu lateral ADM');
   assert.equal(docPub.querySelector('[data-f="funcao"]'), null, 'sem campo exclusivo da ADM');
 
   // Preenche P2, P3 (com currículo) e P4 pelo link e envia
@@ -444,7 +500,7 @@ test('perfil totalmente limpo: link opaco (sem PII na URL) abre P2 alinhado sem 
   limpo.LS.render();
   assert.ok(limpo.document.querySelector('.principal.cheia'), 'layout em largura total (.principal.cheia)');
   assert.ok(limpo.document.querySelector('[data-f="nome_completo"]'), 'renderiza P2 no perfil limpo');
-  assert.equal(limpo.document.querySelector('.db-modulo'), null, 'sem menu lateral ADM');
+  assert.equal(limpo.document.querySelector('.lado-botoes'), null, 'sem menu lateral ADM');
   assert.equal(limpo.document.querySelector('[data-f="funcao"]'), null, 'sem campo exclusivo da ADM');
   assert.equal(limpo.ApiColaboradores.situacaoPendente(limpo.ApiColaboradores.obter(conv.cadastro.id)), 'Link enviado');
 
@@ -470,4 +526,20 @@ test('etapa 1 é o cadastro básico do kit, com o e-mail livre; empresa e rede f
   assert.equal(doc.querySelector('[data-f="email"]').disabled || doc.querySelector('[data-f="email"]').readOnly, false, 'a ADM digita o e-mail');
   assert.ok(doc.querySelector('[data-termo="colaboradores:lgpd"]'), 'VER TERMO no aceite');
   assert.deepEqual(w.erros, []);
+});
+
+test('Preencher (01/01/2027): nunca repete CPF, CNPJ ou e-mail de outro colaborador, mesmo com o e-mail vindo do convite', t => {
+  const w = abrir(t);
+  const API = w.ApiColaboradores;
+  const convite = n => API.acoes.enviarConvite({ nome_convite: 'Pessoa Exemplo ' + n, celular_convite: '(13) 99700-44' + n, email_convite: 'convite' + n + '@example.invalid', canal_convite: 'Zap' }).cadastro.id;
+  const primeiro = convite(55);
+  const envio = API.acoes.enviarPeloLink(primeiro, { ...novos(w), cpf: w.LS.cpfTeste(731400055), cnpj: '00.000.000/0055-00', email: 'convite55@example.invalid' });
+  assert.equal(envio.ok, true, envio.erro);
+  const segundo = convite(56);
+  ir(w, 'convite/' + segundo + '/basico');
+  clicar(w, '[data-act="pt-preencher"]');
+  const valor = id => w.document.querySelector('[data-f="' + id + '"]')?.value;
+  assert.ok(valor('cpf'), 'o Preencher pôs um CPF');
+  assert.equal(API.usado(segundo)('cpf', valor('cpf')), '', 'CPF livre: ' + valor('cpf'));
+  assert.equal(w.document.querySelector('.tem-erro'), null, 'nenhum campo com erro depois do Preencher');
 });

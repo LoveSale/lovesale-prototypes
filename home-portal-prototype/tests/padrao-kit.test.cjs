@@ -60,7 +60,7 @@ test('grade da ADM: regra dos botões na API e nenhum botão com pulso ou cinza'
       w.location.hash = '#/' + codigo + rota;
       await tick();
       w.LS.render();
-      assert.ok(w.document.querySelector('#app .gb'), codigo + rota + ': tem botões');
+      assert.ok(w.document.querySelector('#app .gb, #app .lado-bt'), codigo + rota + ': tem botões');
       assert.equal(w.document.querySelectorAll('#app .gb.proxima, #app .gb.off').length, 0, codigo + rota);
     }
   }

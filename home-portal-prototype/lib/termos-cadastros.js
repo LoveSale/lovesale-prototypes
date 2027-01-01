@@ -401,17 +401,6 @@ window.TERMOS_CADASTROS = Object.freeze([
     "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
   },
   {
-    "codigo": "0041",
-    "origem": "cadastro:locatarios:oportunidades",
-    "titulo": "Locatários · Autorização para receber oportunidades de imóveis",
-    "modulo": "Cadastros",
-    "feito_por": "Equipe Love Sale",
-    "destinatarios": [
-      "Locatário"
-    ],
-    "conteudo": "AUTORIZAÇÃO PARA RECEBER OPORTUNIDADES DE IMÓVEIS\n\nAutorizo a Rede Love Sale a enviar oportunidades de imóveis para o meu WhatsApp e o meu e-mail.\n\nEsta autorização é opcional, não muda a análise do cadastro e pode ser cancelada a qualquer momento pelo suporte da Rede Love Sale.\n\nTexto a confirmar pelo jurídico da rede."
-  },
-  {
     "codigo": "0042",
     "origem": "cadastro:lideres:spc",
     "titulo": "Líderes de Vendas · Autorização de consulta ao SPC e à Serasa",

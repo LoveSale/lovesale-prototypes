@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const CAMPO = 'input:not([type=hidden]):not([type=file]):not([type=button]):not([type=submit]):not([readonly]), select, textarea, button.chip, .dd-btn, ' +
+  const CAMPO = 'input:not([type=hidden]):not([type=file]):not([type=button]):not([type=submit]):not([readonly]), select, textarea, button:is(.chip, .fnum-op), .dd-btn, ' +
     '[contenteditable="true"]';
   const FORA = '.g-busca, .var-lista, [class^="testes-"], [class*=" testes-"], [class^="bl-"], [data-enter="nao"]';
   const CAIXA = '.mcaixa, .lsm-carta, form, .form, main, #app';
@@ -15,7 +15,7 @@
 
   const visivel = el => !el.disabled && !el.closest('[hidden], fieldset:disabled') && (el.checkVisibility?.() ?? true);
   // Botões de resposta e radios do mesmo campo contam como um campo só.
-  const grupo = el => (el.matches('button.chip') ? 'chip:' + el.dataset.f : el.type === 'radio' ? 'radio:' + el.name : '');
+  const grupo = el => (el.matches('button:is(.chip, .fnum-op)') ? 'chip:' + el.dataset.f : el.type === 'radio' ? 'radio:' + el.name : '');
   const chave = el => grupo(el) || [el.id, el.dataset.f, el.dataset.v, el.name].filter(Boolean).join('|');
   const marcado = el => el.checked || el.classList.contains('on');
 
@@ -61,7 +61,7 @@
   // Setas: andam entre as opções do mesmo campo (botões de resposta e lista aberta).
   document.addEventListener('keydown', ev => {
     const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
-    const opcoes = ev.target.matches?.('button.chip, [data-act="dd-op"]') && ev.target.closest('.chips, .dd-lista')?.querySelectorAll('button');
+    const opcoes = ev.target.matches?.('button:is(.chip, .fnum-op), [data-act="dd-op"]') && ev.target.closest('.chips, .fnum-ops, .dd-lista')?.querySelectorAll('button');
     if (!passo || !opcoes || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     ev.preventDefault();
     const todas = [...opcoes];
@@ -74,7 +74,7 @@
   document.addEventListener('keydown', () => { peloTeclado = true; }, true);
   document.addEventListener('pointerdown', () => { peloTeclado = false; }, true);
   document.addEventListener('focusin', ev => {
-    opcao = ev.target.matches?.('button.chip, .dd-btn, input[type=checkbox][data-f], [data-act="dd-op"]') ? { ...ev.target.dataset } : null;
+    opcao = ev.target.matches?.('button:is(.chip, .fnum-op), .dd-btn, input[type=checkbox][data-f], [data-act="dd-op"]') ? { ...ev.target.dataset } : null;
   });
   window.addEventListener('hashchange', () => { opcao = null; });
   window.addEventListener('ls:render', () => {

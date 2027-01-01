@@ -5,23 +5,26 @@ window.MinhaEquipeDados = (() => {
   'use strict';
 
   const LS = window.LS;
-  const MAXIMO = 10;
   const VENDAS = 'Somente vendas';
   const LOCACOES = 'Somente locações';
   const AMBOS = 'Ambos';
-  const AVISO_MAXIMO = 'Máximo de 10 corretores por líder. Ao chegar em 10, a inclusão de novos corretores fica travada.';
+  const AVISO_MAXIMO = maximo => 'Máximo de ' + maximo + ' corretores nesta equipe. Ao chegar em ' + maximo + ', a inclusão de novos corretores fica travada.';
+  // Pedido do líder com a equipe cheia: chega no Suporte da ADM com este assunto e aparece em Todas equipes › Avisos dos líderes.
+  const ASSUNTO_AUMENTO = 'Aumentar o tamanho da equipe';
+  const LIMITE_PEDIDO = { linhas: 5, letras: 500 };
+  const SEM_VAGA = 'Sua equipe está completa. Para convidar outro corretor, é preciso ter uma vaga na equipe.';
 
   const MENSAGENS = LS.mensagensPadrao.catalogar('minha-equipe', {
     P1: {
       para: 'Líder',
-      quando: 'Quando o líder abre Cadastro do corretor, em Equipe.',
+      quando: 'Quando o líder abre Abrir cadastro corretor, em Equipe.',
       titulo: 'ATENÇÃO LÍDER DE VENDAS',
       texto: 'Faça o cadastro do seu novo liderado com as informações necessárias para seu próprio entendimento e que possam ajudar você durante os trabalhos futuros com esse corretor.\n\nEsse cadastro será visualizado somente por você e pelo gestor da rede.',
       botao: 'FAZER O CADASTRO'
     },
     P6: {
       para: 'Líder',
-      quando: 'Quando o líder abre Distribuir Cliente na área de trabalho.',
+      quando: 'Quando o líder abre Distribuir cliente, em Equipe.',
       titulo: 'DISTRIBUIR COMPRADOR',
       texto: 'Favor distribuir os compradores de maneira que possa ter o melhor aproveitamento.\n\nSe o comprador vier do imóvel captado por alguém da sua equipe, o comprador deve seguir para o captador.\n\nSeja o mais justo possível com sua equipe.',
       botao: 'VER NOVOS COMPRADORES'
@@ -38,6 +41,18 @@ window.MinhaEquipeDados = (() => {
       quando: 'Quando o líder envia a captação a um corretor.',
       titulo: 'Nova captação para você trabalhar',
       texto: 'Seu líder enviou para você a captação [codigo] ([imovel]).\nEla está no quadro Nova captação da sua área de trabalho.'
+    },
+    'captacao-cancelada': {
+      para: 'Corretor',
+      quando: 'Quando o líder cancela o envio da captação e o corretor já tinha lido o aviso.',
+      titulo: 'Envio de captação cancelado',
+      texto: 'O envio da captação [codigo] ([imovel]) para você foi cancelado.\nEla saiu do quadro Nova captação da sua área de trabalho.'
+    },
+    'tamanho-equipe': {
+      para: 'Líder',
+      quando: 'Quando a ADM muda o tamanho da equipe do líder.',
+      titulo: 'Tamanho da sua equipe',
+      texto: '[nome], a ADM mudou o tamanho da sua equipe.\nAgora ela pode ter até [maximo] corretores.'
     }
   });
   const RODAPE = tela => ({ esquerda: 'M – MINHA EQUIPE', direita: tela + ' · CÓD ' + LS.mensagensPadrao.exibir('minha-equipe', tela) });
@@ -70,18 +85,17 @@ window.MinhaEquipeDados = (() => {
       html: 'Li e aceito as responsabilidades dos negócios futuros. <button type="button" class="link" data-act="eq-ver-termo">Ver termo</button>'
     })
   ];
-  // Botões da tela Equipe (29/12/2026): cada parte tem a própria tela. O balão de cada um é editável em lib/baloes-textos.js (menu Testes › Editar balões).
+  // Coluna de botões da tela Equipe, ao lado do cadastro: os cinco do PDF, na ordem dele. O balão de cada um é editável em lib/baloes-textos.js (menu Testes › Editar balões).
   const BOTOES = [
-    { act: 'eq-novos', ico: '🤝', txt: 'Novos corretores', sub: 'Aceitar em até 48 horas' },
-    { act: 'eq-abrir-corretor', ico: '📋', txt: 'Cadastro do corretor', sub: 'Incluir na equipe' },
-    { act: 'eq-minha-equipe', ico: '👥', txt: 'Minha equipe', sub: 'Quem já tem cadastro' },
-    { act: 'eq-vinculados', ico: '🔗', txt: 'Corretores vinculados', sub: 'Todos os ligados a você' },
-    { act: 'eq-distribuir-captacao', ico: '🏘️', txt: 'Distribuir captação', sub: 'Enviar ao corretor' },
-    { act: 'eq-comissao', ico: '💰', txt: 'Ver regras de comissão', sub: 'Em construção' }
+    { act: 'eq-abrir-corretor', ico: '📋', txt: 'Abrir cadastro corretor' },
+    { act: 'eq-comissao', ico: '💰', txt: 'Ver regras de comissão' },
+    { act: 'eq-minha-equipe', ico: '👥', txt: 'Minha equipe' },
+    { act: 'eq-distribuir-cliente', ico: '🔀', txt: 'Distribuir cliente' },
+    { act: 'eq-distribuir-captacao', ico: '🏘️', txt: 'Distribuir captação' }
   ];
 
   // ---------- exemplos fictícios ----------
-  // LID-0001 começa com 9 cadastrados: dá para incluir o 10º e conferir a trava no 11º.
+  // A equipe de LID-0001 tem 9 corretores (lib/api/corretores.js): sobra uma vaga. CRT-0008 ainda não tem o cadastro feito pelo líder.
   const LIDER_EXEMPLO = 'LID-0001';
   const FICHAS_EXEMPLO = [
     ['CRT-0017', AMBOS, 'Em vendas', 'Imóveis de temporada e terrenos', 'Há 2 anos'],
@@ -91,8 +105,7 @@ window.MinhaEquipeDados = (() => {
     ['CRT-0004', VENDAS, 'Em vendas', 'Salas e lojas', 'Há 4 anos'],
     ['CRT-0005', AMBOS, 'Em vendas', 'Lançamentos', 'Há 8 meses'],
     ['CRT-0006', LOCACOES, 'Captando imóveis', 'Casas e terrenos', 'Há 2 anos'],
-    ['CRT-0007', AMBOS, 'Em vendas', 'Imóveis de temporada', 'Há 6 anos'],
-    ['CRT-0008', VENDAS, 'Captando imóveis', 'Alto padrão', 'Há 3 anos']
+    ['CRT-0007', AMBOS, 'Em vendas', 'Imóveis de temporada', 'Há 6 anos']
   ];
   const fichaExemplo = ([corretor, operacoes, confia, especializacao, tempo]) => ({
     lider: LIDER_EXEMPLO,
@@ -123,7 +136,7 @@ window.MinhaEquipeDados = (() => {
   const CAPTACOES_POR_MODULO = { 'LID-0002': 1, 'CRT-0001': 3, 'CRT-0002': 2 };
 
   return Object.freeze({
-    MAXIMO, VENDAS, LOCACOES, AMBOS, AVISO_MAXIMO, MENSAGENS, RODAPE, AUTOMATICO, CAMPOS, TERMOS, BOTOES,
+    VENDAS, LOCACOES, AMBOS, AVISO_MAXIMO, SEM_VAGA, ASSUNTO_AUMENTO, LIMITE_PEDIDO, MENSAGENS, RODAPE, AUTOMATICO, CAMPOS, TERMOS, BOTOES,
     PREENCHER: fichaExemplo(['', '', 'Em vendas', 'Apartamentos e casas', 'Há 2 anos']).d,
     FICHAS_EXEMPLO: FICHAS_EXEMPLO.map(fichaExemplo), CAPTACOES_EXEMPLO, CAPTACOES_POR_MODULO
   });
