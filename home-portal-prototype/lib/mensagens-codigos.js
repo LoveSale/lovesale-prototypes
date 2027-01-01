@@ -501,7 +501,28 @@
     'proposta-rapida:P9': 497,
     'proposta-rapida:P13': 498,
     'proposta-rapida:P14': 499,
-    'proposta-rapida:alerta-lider': 500
+    'proposta-rapida:alerta-lider': 500,
+    'popups:equipe-completa': 501,
+    'popups:locatario-em-construcao': 502,
+    'popups:locatario-google': 503,
+    'popups:locatario-aprovar': 504,
+    'corretores:removidoAdm': 505,
+    'corretores:removido': 506,
+    'locatarios:convite': 507,
+    'locatarios:incompleto': 508,
+    'locatarios:recebido': 509,
+    'locatarios:novo': 510,
+    'locatarios:novo-corretor': 511,
+    'locatarios:completou': 512,
+    'locatarios:completou-corretor': 513,
+    'locatarios:atende': 514,
+    'locatarios:spc': 515,
+    'locatarios:spc-resposta': 516,
+    'locatarios:analise': 517,
+    'locatarios:conversa': 518,
+    'compradores:corretor-cancelado': 519,
+    'minha-equipe:captacao-cancelada': 520,
+    'minha-equipe:tamanho-equipe': 521
   };
   const EXEMPLOS = 5;
   const PROVISORIO = 4000;
