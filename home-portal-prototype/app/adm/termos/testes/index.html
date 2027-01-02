@@ -28,7 +28,7 @@
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let testes = [], filtroStatus = 'abertos';
 const de = new URLSearchParams(location.search).get('de');
-if (de) { document.getElementById('voltar').href = '../?tela=' + encodeURIComponent(de); document.getElementById('voltar2').href = '../?tela=' + encodeURIComponent(de); }
+if (de) { document.getElementById('voltar').href = '../index.html?tela=' + encodeURIComponent(de); document.getElementById('voltar2').href = '../index.html?tela=' + encodeURIComponent(de); }
 function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; setTimeout(() => el.style.display = 'none', 2200); }
 function filtrados() {
   const m = document.getElementById('modulo').value;
@@ -46,7 +46,7 @@ function desenhar() {
   const grupos = {}; lista.forEach((t) => { const k = (t.modulo || '') + '|' + (t.tela_id || t.tela); (grupos[k] = grupos[k] || []).push(t); });
   el.innerHTML = Object.values(grupos).map((g) => {
     g.sort((a, b) => (a.concluido - b.concluido) || (a.concluido ? a.concluido_ts - b.concluido_ts : a.criado_ts - b.criado_ts));
-    const t0 = g[0]; const link = '../?tela=' + encodeURIComponent(t0.tela_id || '');
+    const t0 = g[0]; const link = '../index.html?tela=' + encodeURIComponent(t0.tela_id || '');
     return `<section class="tela"><div class="tela-top"><b>📍 ${esc(t0.modulo)} · ${esc(t0.tela)}</b><span>${g.filter((t) => !t.concluido).length} aberto(s)</span><a href="${link}">Ir para esta página →</a></div>` +
       g.map((t) => `<div class="item ${t.concluido ? 'feito' : ''}"><label class="ck"><input type="checkbox" data-id="${esc(t.id)}" ${t.concluido ? 'checked' : ''} aria-label="Marcar como concluído"><span>✓</span></label>
         <div class="tx"><b>${esc([t.linha_1, t.linha_2].map((x) => (x || '').trim()).filter(Boolean).join(' · '))}</b>${(t.linha_1 || '').length === 140 ? '<span class="cortado">Este texto tem exatamente 140 caracteres: pode ter sido cortado pelo limite antigo da API. O trecho perdido não pode ser recuperado aqui.</span>' : ''}
